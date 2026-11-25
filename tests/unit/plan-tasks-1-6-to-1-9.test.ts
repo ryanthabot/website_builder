@@ -130,7 +130,6 @@ function filesOfTasks1_2To1_5(): File[] {
     [/^### B\.2 /, 'src/site/spec/schema.ts'],
     [/^### B\.3 /, 'src/site/spec/validate.ts'],
     [/^### B\.4 /, 'src/site/spec/samples.ts'],
-    [/^### B\.5 /, 'src/site/spec/fixtures.ts'],
     [/^### C\.1 /, 'src/site/tokens/colour.ts'],
     [/^### C\.2 /, 'src/site/tokens/roles.ts'],
     [/^### C\.3 /, 'src/site/tokens/derive.ts'],
@@ -786,7 +785,8 @@ const STEPS: [string, () => void][] = [
       ),
   ],
   ['Task 1.7', () => build('1.7', [...filesOf('1.7'), ...filesUnder(/^### E\.2 /), ...filesUnder(/^### E\.3 /)], false)],
-  ['Task 1.8', () => build('1.8', [...filesOf('1.8'), ...filesUnder(/^### E\.4 /), ...filesUnder(/^### F\.1 /)], false)],
+  // Task 1.8 is the first task whose files import the fixture builder of B.5, so it is the task that makes it.
+  ['Task 1.8', () => build('1.8', [...filesOf('1.8'), ...filesUnder(/^### B\.5 /), ...filesUnder(/^### E\.4 /), ...filesUnder(/^### F\.1 /)], false)],
   ['Task 1.9', () => build('1.9', filesOf('1.9'), true)],
   ['the type check, the lint and every test file', checkAll],
   ['the stylesheet check', checkStylesheets],

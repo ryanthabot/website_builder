@@ -1621,12 +1621,13 @@ git commit -m "Task 1.7: section contract, catalog, lint and band rhythm"
 
 **Files:**
 - Create: `src/site/generator/render.tsx`
+- Create: `src/site/spec/fixtures.ts`
 - Create: `src/site/sections/faq/1/index.tsx`, `src/site/sections/faq/1/style.css`, `src/site/sections/faq/1/meta.ts`
 - Create: `tests/fixtures/seed.ts`
 - Test: `tests/unit/render.test.ts`
 
 **Needs:** Task 1.7.
-**Produces:** `isSample(ctx, sectionId, path, value)`, `BandContext`; `RenderInput`, `renderSection(input, section)`, `renderBody(input)`.
+**Produces:** `isSample(ctx, sectionId, path, value)`, `BandContext`; `RenderInput`, `renderSection(input, section)`, `renderBody(input)`; `FixtureSize`, `buildFixtureContent(design, size)`.
 
 The FAQ layout here is the worked example for all 150 layouts. Its full code is in Appendix E.4. Build every other layout the same way.
 
@@ -1690,7 +1691,7 @@ Expected: FAIL, `Failed to resolve import`.
 
 - [ ] **Step 3: Write the layout, then the renderer**
 
-The layout's three files are in Appendix E.4, the fixture builder is in Appendix B.5, and the renderer is in Appendix F.1.
+The layout's three files are in Appendix E.4, the fixture builder (`src/site/spec/fixtures.ts`, which no earlier task makes) is in Appendix B.5, and the renderer is in Appendix F.1.
 
 `tests/fixtures/seed.ts` names the layouts of Task 1.9, so it is made here and nothing calls it before Task 1.10:
 
