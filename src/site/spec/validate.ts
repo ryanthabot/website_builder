@@ -26,6 +26,11 @@ export function expand(root: unknown, path: string, where = ''): { where: string
   return expand((root as Record<string, unknown>)[head!], restPath, where ? `${where}.${head}` : head);
 }
 
+/**
+ * Where a link may go: a section of the page, a phone number, an email address or a web address.
+ * A link is written with its target as it is, so only these may pass. A browser drops tabs and line breaks before it
+ * reads a scheme, so each one must *start* with what it is: "#", "tel:", "mailto:", "http://" or "https://".
+ */
 const TARGET_RE = /^(#[a-z0-9-]{1,24}|tel:\+?[0-9 ().-]{5,25}|mailto:[^\s@]+@[^\s@]+\.[^\s@]+|https?:\/\/[^\s]{4,})$/;
 const MONEY_RE = /^\d{1,6}(\.\d{2})?$/;
 
@@ -99,7 +104,7 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
         break;
 
       default: {
-        // text, long and url. Trimmed first, so that a value of only spaces counts as nothing.
+        // text, long, url and target. Trimmed first, so that a value of only spaces counts as nothing.
         const text = typeof value === 'string' ? value.trim() : value;
         if (empty(text)) {
           if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
@@ -114,6 +119,8 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
           out.push(issue(sectionId, where, 'EXAMPLE_FACT', `${label} still shows the hint. Type the real one, or leave it empty.`));
         } else if (rule.type === 'url' && !isWebAddress(text)) {
           out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is a full web address, starting with http:// or https://.`));
+        } else if (rule.type === 'target' && !TARGET_RE.test(text)) {
+          out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} can point to a section, a phone number, an email address or a web address.`));
         }
       }
     }

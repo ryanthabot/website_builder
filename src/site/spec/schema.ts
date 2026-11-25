@@ -1,7 +1,11 @@
 import type { SectionType } from './design';
 
-/** A "url" is a web address. It is written into a link as it is, so it may be nothing but http or https. */
-export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean' | 'url';
+/**
+ * A "url" is a web address. It is written into a link as it is, so it may be nothing but http or https.
+ * A "target" is where a link goes, as for a button: a section of the page, a phone number, an email address or a web
+ * address. It too is written into a link as it is, so only these may pass.
+ */
+export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean' | 'url' | 'target';
 
 export interface FieldRule {
   /** From the section's content, or from the site. "*" stands for every item of a list, as in "items.*.name". */
@@ -251,7 +255,7 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
     fields: [
       f('tagline', 'marketing', 'text', 'Tagline', { example: 'Done well, every time.', max: 80 }),
       f('links.*.label', 'interface', 'text', 'Link text', { example: 'Services', required: true, max: 30 }),
-      f('links.*.target', 'interface', 'text', 'Where the link goes', { example: '#offers', required: true, max: 120 }),
+      f('links.*.target', 'interface', 'target', 'Where the link goes', { example: '#offers', required: true, max: 120 }),
       f('copyrightName', 'fact', 'text', 'Name in the copyright line', { hint: 'Trading name, if different', max: 60 }),
       f('legalLinks.*.label', 'interface', 'text', 'Link text', { example: 'Privacy', required: true, max: 30 }),
       f('legalLinks.*.url', 'fact', 'url', 'Where the link goes', { hint: 'https://', required: true, max: 300 }),
