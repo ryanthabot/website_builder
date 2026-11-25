@@ -4,18 +4,18 @@ import { dirname, join, relative, sep } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const ROOT = process.cwd();
-// The scratch copy goes inside the repository, in a folder git ignores, so that it finds the installed packages.
-// It is a new folder for each run, and it is removed after the test.
+// The scratch copies go inside the repository, in a folder git ignores, so that they find the installed packages.
+// Each is a new folder, and each is removed after the test.
 const ARTIFACTS = join(ROOT, 'artifacts');
-let scratch = '';
 // What "npx vitest" and "npx tsc" run when the packages are installed.
 const VITEST = join(ROOT, 'node_modules', 'vitest', 'vitest.mjs');
 const TSC = join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc');
 
 // plan.md gives its code and its tests as blocks in its text. This copies them into a scratch folder, as a builder
 // does who follows Tasks 1.2 to 1.5 word for word, and runs what the tasks say to run. So the plan is held to its
-// own standard: its code passes its tests, both pass the type check, and the accent text gets the visitor's colour.
-// The blocks are found by their headings, not by line number, so that editing the plan does not break this.
+// own standard: its code passes its tests, both pass the type check, the accent text gets the visitor's colour,
+// and every colour set in its table has its preset file. The blocks are found by their headings, not by line
+// number, so that editing the plan does not break this.
 
 const PLAN = readFileSync(join(ROOT, 'plan.md'), 'utf8').split(/\r?\n/);
 
@@ -131,29 +131,6 @@ function copyOfThePlan(): Map<string, FromPlan> {
   }
   for (const block of code(/^### C\.4 /)) filesNamedIn(block).forEach(put);
 
-  // The plan gives no file for the one colour set Stage 1 has, although the Sunlit theme uses it. Its four values
-  // are the plan's own, from the table of colour sets in Task 2.1, and its shape is "a preset file is small".
-  if (!files.has(`${PRESETS}/teal-sun.ts`)) {
-    const row = section(/^### Task 2\.1: /).lines.find((line) => line.startsWith('| `teal-sun` |'));
-    const cells = row?.split('|').map((cell) => cell.trim().replaceAll('`', '').trim());
-    if (!row || !cells || cells.length < 6) throw new Error('plan.md has no row for `teal-sun` in its colour sets.');
-    const [id, name, brand, highlight] = cells.slice(1, 5).map((cell) => `'${cell ?? ''}'`);
-    put({
-      file: `${PRESETS}/teal-sun.ts`,
-      line: PLAN.indexOf(row) + 1,
-      body: [
-        "import type { ColourPreset } from './types';",
-        '',
-        'export default {',
-        `  id: ${id},`,
-        `  name: ${name},`,
-        `  brand: ${brand},`,
-        `  highlight: ${highlight},`,
-        '} satisfies ColourPreset;',
-      ],
-    });
-  }
-
   // The two files of Task 1.1 that these tasks use: the type check's settings and the test runner's.
   const skeleton = blocks(section(/^### Task 1\.1: /));
   const settings = skeleton.find((b) => b.lang === 'json' && b.body.some((line) => line.includes('"compilerOptions"')));
@@ -164,8 +141,8 @@ function copyOfThePlan(): Map<string, FromPlan> {
   return files;
 }
 
-// Not from the plan. The plan's own tests do not notice that two roles never get the visitor's colour, so the
-// check that issue #4 asks for is written here: the number of fallbacks for #2ec4b6.
+// Not from the plan. It is the check issue #4 asks for: for #2ec4b6, on both bases, no role falls back. The plan
+// has its own test for it now, in Task 1.5. This one stays, so that the plan is also held to it from outside.
 const PROBE_FILE = 'tests/unit/accent-probe.test.ts';
 const PROBE = `import { describe, expect, it } from 'vitest';
 import { deriveColourSet } from '../../src/site/tokens/derive';
@@ -202,20 +179,40 @@ type Said = {
 
 const SAID: Said = { fromPlan: new Map(), tests: [], probe: [], accents: [], typeErrors: [] };
 
+// The scratch folders, each removed after the test. The first holds the plan's files exactly as the plan gives them.
+const FOLDERS: string[] = [];
+let scratch = '';
+
+/** A new, empty scratch folder. */
+function newScratch(): string {
+  mkdirSync(ARTIFACTS, { recursive: true });
+  const folder = mkdtempSync(join(ARTIFACTS, 'plan-tasks-1-2-to-1-5-'));
+  FOLDERS.push(folder);
+  return folder;
+}
+
+/** Writes files into a folder, making the folders they need. */
+function writeInto(folder: string, files: Map<string, FromPlan>): void {
+  for (const [file, { body }] of files) {
+    mkdirSync(dirname(join(folder, file)), { recursive: true });
+    writeFileSync(join(folder, file), body);
+  }
+}
+
 type Ran = { status: number | null; stdout: string; stderr: string };
 
 /**
- * Runs node in the scratch folder, with LF line endings on every system.
+ * Runs node in a folder, with LF line endings on every system.
  *
  * The variables that mark this process as a test worker, such as VITEST_WORKER_ID, are left out, so that the run
  * inside is a run of its own. No colour is printed, because the output is read.
  */
-function run(args: string[]): Ran {
+function run(args: string[], cwd: string): Ran {
   const env: NodeJS.ProcessEnv = Object.fromEntries(
     Object.entries(process.env).filter(([name]) => !/^VITE(ST)?_|^FORCE_COLOR$/.test(name)),
   );
   env.NO_COLOR = '1';
-  const child = spawnSync(process.execPath, args, { cwd: scratch, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const child = spawnSync(process.execPath, args, { cwd, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (child.error) throw child.error;
   const lf = (text: string): string => text.replaceAll('\r\n', '\n');
   return { status: child.status, stdout: lf(child.stdout), stderr: lf(child.stderr) };
@@ -229,8 +226,8 @@ function inThePlan(file: string, line: number): string {
   return start === undefined ? `${file}, line ${line}` : `${file}, plan.md line ${start + line - 1}`;
 }
 
-/** The name of a file of the scratch folder, from that folder on, with `/` between folders on every system. */
-const inside = (path: string): string => relative(scratch, path).split(sep).join('/');
+/** The name of a file of a scratch folder, from that folder on, with `/` between folders on every system. */
+const inside = (folder: string, path: string): string => relative(folder, path).split(sep).join('/');
 
 type JsonReport = {
   testResults: {
@@ -241,14 +238,14 @@ type JsonReport = {
   }[];
 };
 
-/** Runs test files of the scratch folder, as "Step 4: Run and see it pass" does, and reads what the run reported. */
-function test(files: string[]): { files: TestFile[]; printed: string } {
+/** Runs test files of a scratch folder, as "Step 4: Run and see it pass" does, and reads what the run reported. */
+function test(files: string[], cwd: string): { files: TestFile[]; printed: string } {
   const report = 'vitest-report.json';
-  const ran = run([VITEST, 'run', ...files, '--reporter=verbose', '--reporter=json', `--outputFile.json=${report}`]);
-  if (!existsSync(join(scratch, report))) throw new Error(`Vitest did not run:\n${ran.stdout}\n${ran.stderr}`);
-  const json = JSON.parse(readFileSync(join(scratch, report), 'utf8')) as JsonReport;
+  const ran = run([VITEST, 'run', ...files, '--reporter=verbose', '--reporter=json', `--outputFile.json=${report}`], cwd);
+  if (!existsSync(join(cwd, report))) throw new Error(`Vitest did not run:\n${ran.stdout}\n${ran.stderr}`);
+  const json = JSON.parse(readFileSync(join(cwd, report), 'utf8')) as JsonReport;
   const reported: TestFile[] = json.testResults.map((file) => {
-    const name = inside(file.name);
+    const name = inside(cwd, file.name);
     const tests = file.assertionResults;
     const failures: Failure[] = tests
       .filter((one) => one.status !== 'passed')
@@ -287,9 +284,9 @@ function accents(printed: string): Accent[] {
     .map((line) => JSON.parse(line.slice('ACCENT '.length)) as Accent);
 }
 
-/** "npm run typecheck" in the scratch folder: each line TypeScript reports, with its place in the plan. */
-function typeErrors(): string[] {
-  const ran = run([TSC, '--noEmit']);
+/** "npm run typecheck" in a scratch folder: each line TypeScript reports, with its place in the plan. */
+function typeErrors(cwd: string): string[] {
+  const ran = run([TSC, '--noEmit'], cwd);
   if (ran.status === 0) return [];
   const errors = ran.stdout
     .split('\n')
@@ -302,6 +299,25 @@ function typeErrors(): string[] {
 const testsOf = (task: Task): TestFile[] => SAID.tests.filter((file) => task.tests.includes(file.file));
 const passedIn = (files: TestFile[]): number => files.reduce((sum, file) => sum + file.passed, 0);
 const totalIn = (files: TestFile[]): number => files.reduce((sum, file) => sum + file.total, 0);
+
+/** The colour sets the plan decides in its table in Task 2.1, each as "id: brand highlight". */
+function setsInTheTable(): string[] {
+  return section(/^### Task 2\.1: /).lines.flatMap((line) => {
+    const row = /^\| `([\w-]+)` \| [^|]+ \| `?(#[0-9a-fA-F]{6})`? \| `?(#[0-9a-fA-F]{6})`? \|/.exec(line);
+    return row ? [`${row[1]}: ${(row[2] ?? '').toLowerCase()} ${(row[3] ?? '').toLowerCase()}`] : [];
+  });
+}
+
+/** The preset files Appendix C.4 gives, each as "id: brand highlight", in alphabetical order. */
+function setsInC4(): string[] {
+  return [...SAID.fromPlan]
+    .filter(([file]) => file.startsWith(`${PRESETS}/`) && !/\/(index|types)\.ts$/.test(file))
+    .map(([, { body }]) => {
+      const said = (key: string): string => new RegExp(`^  ${key}: '([^']*)',$`, 'm').exec(body)?.[1] ?? '';
+      return `${said('id')}: ${said('brand').toLowerCase()} ${said('highlight').toLowerCase()}`;
+    })
+    .sort();
+}
 
 /** The numbers of the runs. They are the report, and they go with every failure. */
 function summary(): string {
@@ -321,34 +337,31 @@ function summary(): string {
     SAID.random
       ? `Random colours: ${SAID.random.fellBack} fallbacks across ${SAID.random.sets} colour sets.`
       : "Random colours: the plan's test printed no number.",
+    `Colour sets: ${setsInTheTable().length} in the table of Task 2.1, ${setsInC4().length} preset files in Appendix C.4.`,
   ].join('\n');
 }
 
 beforeAll(() => {
-  mkdirSync(ARTIFACTS, { recursive: true });
-  scratch = mkdtempSync(join(ARTIFACTS, 'plan-tasks-1-2-to-1-5-'));
+  scratch = newScratch();
   SAID.fromPlan = copyOfThePlan();
-  for (const [file, { body }] of SAID.fromPlan) {
-    mkdirSync(dirname(join(scratch, file)), { recursive: true });
-    writeFileSync(join(scratch, file), body);
-  }
-  mkdirSync(dirname(join(scratch, PROBE_FILE)), { recursive: true });
-  writeFileSync(join(scratch, PROBE_FILE), PROBE);
+  writeInto(scratch, SAID.fromPlan);
+  writeInto(scratch, new Map([[PROBE_FILE, { body: PROBE, line: 0 }]]));
 
-  const plan = test(TASKS.flatMap((task) => task.tests));
+  const plan = test(TASKS.flatMap((task) => task.tests), scratch);
   SAID.tests = plan.files;
   SAID.random = randomFallbacks(plan.printed);
-  const probe = test([PROBE_FILE]);
+  const probe = test([PROBE_FILE], scratch);
   SAID.probe = probe.files;
   SAID.accents = accents(probe.printed);
-  SAID.typeErrors = typeErrors();
+  SAID.typeErrors = typeErrors(scratch);
   console.log(summary());
 });
 
 afterAll(() => {
-  if (!scratch) return;
-  rmSync(scratch, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-  expect(statSync(scratch, { throwIfNoEntry: false }), `${scratch} was left behind`).toBeUndefined();
+  for (const folder of FOLDERS.splice(0)) {
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    expect(statSync(folder, { throwIfNoEntry: false }), `${folder} was left behind`).toBeUndefined();
+  }
 });
 
 describe('plan.md Tasks 1.2 to 1.5, copied as the tasks say', () => {
@@ -378,5 +391,57 @@ describe('plan.md Tasks 1.2 to 1.5, copied as the tasks say', () => {
   it('do not fall back on both accent roles for every random colour', () => {
     if (!SAID.random) throw new Error("The plan's random test did not print how many roles fell back.");
     expect(SAID.random.fellBack, summary()).toBeLessThan(2 * SAID.random.sets);
+  });
+
+  it("give every colour set of the plan's table its own preset file, with the same brand and highlight", () => {
+    // A table that could not be read would make this pass with nothing to compare, so the plan's own minimum holds.
+    expect(setsInTheTable().length, 'the colour sets in the table of Task 2.1').toBeGreaterThanOrEqual(8);
+    expect(setsInC4(), summary()).toEqual(setsInTheTable().sort());
+  });
+});
+
+// What follows proves that the checks above can fail, as vision.md asks of every check. The faults are planted in
+// a second copy, so the plan's own files are never touched. Each planting proves that its fault is in the copy.
+
+describe('the same checks on a copy with faults planted in it', () => {
+  it('report a test that disagrees with the code, and a type error', () => {
+    const design = SAID.fromPlan.get('tests/unit/design.test.ts');
+    const samples = SAID.fromPlan.get('src/site/spec/samples.ts');
+    if (!design || !samples) throw new Error('The plan gives no design test and no samples.ts to plant faults in.');
+
+    // The fault issue #4 found in Task 1.2: 20 sections, which the code rightly allows, expected to be refused.
+    const good = 'Array.from({ length: 19 }';
+    const fault = 'Array.from({ length: 18 }';
+    if (!design.body.includes(good) || design.body.includes(fault)) {
+      throw new Error(
+        `The design test of plan.md does not have "${good}", or already has the fault "${fault}". `
+          + 'So this known-bad example cannot be planted in a copy of it.',
+      );
+    }
+    const broken = new Map(SAID.fromPlan);
+    broken.set('tests/unit/design.test.ts', { body: design.body.replace(good, fault), line: design.line });
+    // A type error, of the kind issue #4 found in the files of Tasks 1.2 to 1.5.
+    const notANumber = "const fault: number = 'not a number';";
+    broken.set('src/site/spec/samples.ts', { body: `${samples.body}${notANumber}\n`, line: samples.line });
+
+    const folder = newScratch();
+    writeInto(folder, broken);
+    // The faults are in the copy, and nowhere else.
+    expect(readFileSync(join(folder, 'tests/unit/design.test.ts'), 'utf8')).toContain(fault);
+    expect(readFileSync(join(folder, 'src/site/spec/samples.ts'), 'utf8')).toContain(notANumber);
+    expect(design.body).toContain(good);
+    expect(samples.body).not.toContain(notANumber);
+
+    const ran = test(['tests/unit/design.test.ts'], folder);
+    expect(ran.files.map((file) => [file.total, file.passed, file.failures.map((f) => f.test)])).toEqual([
+      [12, 11, ['validateDesign requires at least 4 sections and at most 20']],
+    ]);
+    // The failure is the test's own, not a file that could not be loaded.
+    expect(ran.files[0]?.failures[0]?.reason).toMatch(
+      /^AssertionError: expected \[\] to include 'TOO_MANY_SECTIONS' \(tests\/unit\/design\.test\.ts, plan\.md line \d+\)$/,
+    );
+    expect(typeErrors(folder)).toEqual([
+      expect.stringMatching(/^src\/site\/spec\/samples\.ts, plan\.md line \d+: error TS2322: /),
+    ]);
   });
 });
