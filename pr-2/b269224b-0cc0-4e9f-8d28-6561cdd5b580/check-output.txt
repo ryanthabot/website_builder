@@ -1,0 +1,43 @@
+=== npm run check ===
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/b269224b
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  10:44:53
+   Duration  187ms (transform 35%, import 28%, tests 26%, worker 11%)
+
+
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+
+
+Running 2 tests using 2 workers
+
+  ok 1 [sweep] ΓÇ║ tests\sweep\smoke.spec.ts:7:1 ΓÇ║ the sweep measures a page that is known to overflow (107ms)
+  ok 2 [sweep] ΓÇ║ tests\sweep\smoke.spec.ts:13:1 ΓÇ║ the sweep measures a page that fits (108ms)
+
+  2 passed (3.7s)
+=== npm run test:e2e ===
+
+> website-creator@0.0.0 test:e2e
+> playwright test --project=e2e --project=e2e-phone --pass-with-no-tests
+
+
