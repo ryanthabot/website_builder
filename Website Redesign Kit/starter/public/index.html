@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>{{business_name}} — {{service}} in {{area}}</title>
+  <meta name="description" content="{{description}}" />
+  <meta name="theme-color" content="#FBFAF7" />
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230A3A3E'/%3E%3Ctext x='28' y='48' font-family='Georgia,serif' font-weight='700' font-size='42' fill='%23fff' text-anchor='middle'%3E{{business_initial}}%3C/text%3E%3Cpath d='M51 7c1 5.4 2.9 7.3 8.3 8.3-5.4 1-7.3 2.9-8.3 8.3-1-5.4-2.9-7.3-8.3-8.3 5.4-1 7.3-2.9 8.3-8.3z' fill='%23F9D45C'/%3E%3C/svg%3E" />
+
+  <link rel="canonical" href="https://{{domain}}/" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="{{business_name}}" />
+  <meta property="og:title" content="{{business_name}} — {{tagline}}" />
+  <meta property="og:description" content="{{description}}" />
+  <meta property="og:url" content="https://{{domain}}/" />
+  <meta property="og:image" content="https://{{domain}}/images/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="{{og_image_alt}}" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- Fonts are hosted on this site (Fraunces and Inter, SIL Open Font Licence — see /fonts),
+       so nothing is fetched from a third party before the page can render. -->
+  <link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- Progressive enhancement flag: animations only run when JS is available -->
+  <script>document.documentElement.classList.add("js");</script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "{{business_name}}",
+    "description": "{{description}}",
+    "url": "https://{{domain}}/",
+    "image": "https://{{domain}}/images/og.jpg",
+    "telephone": "{{phone_structured}}",
+    "email": "{{email}}",
+    "priceRange": "$$",
+    "areaServed": { "@type": "AdministrativeArea", "name": "{{area}}" },
+    "address": {
+      "@type": "PostalAddress",
+      "addressLocality": "{{area}}",
+      "addressRegion": "{{region_code}}",
+      "addressCountry": "{{country_code}}"
+    }
+  }
+  </script>
+</head>
+<body>
+
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Icon set: Lucide, https://lucide.dev
+       Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT).
+       All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+       Permission to use, copy, modify, and/or distribute this software for any purpose with or
+       without fee is hereby granted, provided that the above copyright notice and this permission
+       notice appear in all copies.
+       THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS
+       SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL
+       THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+       WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
+       NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+       PERFORMANCE OF THIS SOFTWARE. -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+    <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-briefcase" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+    <symbol id="i-paw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/></symbol>
+    <symbol id="i-chair" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"/><path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"/><path d="M5 18v2"/><path d="M19 18v2"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+  </svg>
+
+
+  <!-- ============ HEADER ============ -->
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a href="#top" class="logo">
+        <span class="logo-mark" aria-hidden="true">{{business_initial}}<svg class="logo-spark" viewBox="0 0 24 24"><use href="#i-sparkles"></use></svg></span>
+        <span class="logo-text">{{business_name}}</span>
+      </a>
+
+      <nav class="nav" id="site-nav" aria-label="Primary">
+        <a href="#services">Services</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+        <div class="nav-extra">
+          <a href="#contact" class="btn btn-primary">Get a free quote</a>
+          <a href="tel:{{phone_digits}}" class="nav-phone"><svg class="icon" aria-hidden="true"><use href="#i-phone"></use></svg>{{phone}}</a>
+        </div>
+      </nav>
+
+      <a href="tel:{{phone_digits}}" class="header-phone"><svg class="icon" aria-hidden="true"><use href="#i-phone"></use></svg>{{phone}}</a>
+      <a href="#contact" class="btn btn-primary header-cta">Get a free quote</a>
+
+      <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
+        <svg class="icon icon-menu" aria-hidden="true"><use href="#i-menu"></use></svg>
+        <svg class="icon icon-close" aria-hidden="true"><use href="#i-x"></use></svg>
+      </button>
+    </div>
+  </header>
+
+
+  <main id="main">
+
+    <!-- ============ HERO ============ -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero-grid">
+
+        <div class="hero-media">
+          <div class="wipe" id="hero-wipe">
+            <picture>
+              <source media="(max-width: 879px)" srcset="images/hero-m-640.webp 640w, images/hero-m-750.webp 750w, images/hero-m-960.webp 960w" sizes="100vw" />
+              <img class="wipe-base" id="hero-img"
+                   src="images/hero-960.webp"
+                   srcset="images/hero-640.webp 640w, images/hero-960.webp 960w, images/hero-1280.webp 1280w"
+                   sizes="(max-width: 1100px) 46vw, 540px"
+                   width="1280" height="1600" fetchpriority="high" decoding="async"
+                   alt="{{hero_image_alt}}" />
+            </picture>
+            <!-- The "squeegee" effect: the photo starts hazy and is wiped clean. It suits a
+                 cleaning business. For any other business, delete the next two lines. The
+                 photo then simply appears. -->
+            <div class="wipe-haze" aria-hidden="true"></div>
+            <div class="wipe-blade" aria-hidden="true"></div>
+          </div>
+
+          <p class="hero-chip hero-chip--price">{{price_chip_prefix}} <strong>${{lowest_price_amount}}</strong></p>
+
+          <div class="hero-chip hero-chip--owner">
+            <img src="images/owner-avatar.webp" width="160" height="160" alt="" loading="lazy" decoding="async" />
+            <p><strong>{{owner_first_name}}</strong><span>{{owner_role}}</span></p>
+          </div>
+        </div>
+
+        <div class="hero-copy">
+          <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg>{{hero_eyebrow}}</p>
+          <h1 class="hero-title" id="hero-title">{{headline_start}} <span class="hl">{{headline_highlight}}</span></h1>
+          <p class="hero-sub">{{hero_sentence}}</p>
+
+          <div class="hero-actions">
+            <a href="#contact" class="btn btn-primary btn-lg">Get a free quote</a>
+            <a href="tel:{{phone_digits}}" class="btn btn-outline btn-lg"><svg class="icon" aria-hidden="true"><use href="#i-phone"></use></svg>{{phone}}</a>
+          </div>
+
+          <ul class="hero-facts">
+            <li><strong>From ${{lowest_price_amount}}</strong><span>{{lowest_price_condition}}</span></li>
+            <li><strong>{{offer}}</strong><span>{{offer_condition}}</span></li>
+            <li><strong>{{hours}}</strong><span>hours of contact</span></li>
+          </ul>
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- ============ SERVICE AREA STRIP ============ -->
+    <section class="areas" id="areas" aria-label="Service area">
+      <div class="container areas-inner">
+        <p class="areas-title"><svg class="icon" aria-hidden="true"><use href="#i-pin"></use></svg>{{area_title}}</p>
+        <ul class="areas-list">
+          <li>{{area_place_1}}</li>
+          <li>{{area_place_2}}</li>
+          <li>{{area_place_3}}</li>
+          <li>{{area_place_4}}</li>
+          <li>{{area_place_5}}</li>
+          <li>{{area_place_6}}</li>
+          <li>{{area_place_7}}</li>
+          <li>{{area_place_8}}</li>
+        </ul>
+      </div>
+    </section>
+
+
+    <!-- ============ SERVICES ============ -->
+    <section class="section" id="services" aria-labelledby="services-title">
+      <div class="container">
+        <header class="section-head rv">
+          <p class="eyebrow">Services</p>
+          <h2 id="services-title">{{services_heading}}</h2>
+          <p class="section-lead">{{services_lead}}</p>
+        </header>
+
+        <div class="services-grid">
+          <article class="service-card rv">
+            <div class="service-media">
+              <img src="images/service-1-720.webp" srcset="images/service-1-480.webp 480w, images/service-1-720.webp 720w"
+                   sizes="(max-width: 700px) 100vw, 380px" width="720" height="540" loading="lazy" decoding="async"
+                   alt="{{service_1_image_alt}}" />
+            </div>
+            <div class="service-body">
+              <h3>{{service_1_name}}</h3>
+              <p>{{service_1_sentence}}</p>
+              <p class="service-price">From <strong>${{lowest_price_amount}}</strong> <span>{{lowest_price_condition}}</span></p>
+            </div>
+          </article>
+
+          <article class="service-card rv">
+            <div class="service-media">
+              <img src="images/service-2-720.webp" srcset="images/service-2-480.webp 480w, images/service-2-720.webp 720w"
+                   sizes="(max-width: 700px) 100vw, 380px" width="720" height="540" loading="lazy" decoding="async"
+                   alt="{{service_2_image_alt}}" />
+            </div>
+            <div class="service-body">
+              <h3>{{service_2_name}}</h3>
+              <p>{{service_2_sentence}}</p>
+              <p class="service-price"><strong>Free quote</strong> <span>{{service_2_price_note}}</span></p>
+            </div>
+          </article>
+
+          <article class="service-card rv">
+            <div class="service-media">
+              <img src="images/service-3-720.webp" srcset="images/service-3-480.webp 480w, images/service-3-720.webp 720w"
+                   sizes="(max-width: 700px) 100vw, 380px" width="720" height="540" loading="lazy" decoding="async"
+                   alt="{{service_3_image_alt}}" />
+            </div>
+            <div class="service-body">
+              <h3>{{service_3_name}}</h3>
+              <p>{{service_3_sentence}}</p>
+              <p class="service-price"><strong>{{service_3_price_range}}</strong> <span>{{service_3_price_note}}</span></p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ============ WHAT'S INCLUDED ============ -->
+    <section class="section section-mint" id="included" aria-labelledby="included-title">
+      <div class="container included-grid">
+
+        <div class="included-copy rv">
+          <p class="eyebrow">What's included</p>
+          <h2 id="included-title">{{included_heading}}</h2>
+          <p class="included-lead">{{included_lead}}</p>
+          <p>{{included_more_sentence}} <a href="#contact">{{included_more_link}}</a>.</p>
+        </div>
+
+        <div class="checklist rv" id="checklist">
+          <p class="checklist-head"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>{{checklist_title}}</p>
+
+          <div class="checklist-groups">
+            <div class="check-group">
+              <h3>{{checklist_group_1}}</h3>
+              <ul>
+                <li style="--i:0"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>{{checklist_item_1}}</li>
+                <li style="--i:1"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>{{checklist_item_2}}</li>
+                <li style="--i:2"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>{{checklist_item_3}}</li>
+                <li style="--i:3"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>{{checklist_item_4}}</li>
+                <li style="--i:4"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>{{checklist_item_5}}</li>
+              </ul>
+            </div>
+
+            <div class="check-group">
+              <h3>{{checklist_group_2}}</h3>
+              <ul>
+                <li style="--i:5"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>{{checklist_item_6}}</li>
+                <li style="--i:6"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>{{checklist_item_7}}</li>
+                <li style="--i:7"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>{{checklist_item_8}}</li>
+                <li style="--i:8"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>{{checklist_item_9}}</li>
+                <li style="--i:9"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>{{checklist_item_10}}</li>
+              </ul>
+            </div>
+
+            <div class="check-group">
+              <h3>{{checklist_group_3}}</h3>
+              <ul>
+                <li style="--i:10"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>{{checklist_item_11}}</li>
+                <li style="--i:11"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>{{checklist_item_12}}</li>
+                <li style="--i:12"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>{{checklist_item_13}}</li>
+                <li style="--i:13"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>{{checklist_item_14}}</li>
+                <li style="--i:14"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>{{checklist_item_15}}</li>
+                <li style="--i:15"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>{{checklist_item_16}}</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- ============ PRICING ============ -->
+    <section class="section" id="pricing" aria-labelledby="pricing-title">
+      <div class="container">
+        <header class="section-head rv">
+          <p class="eyebrow">Pricing</p>
+          <h2 id="pricing-title">{{pricing_heading}}</h2>
+          <p class="section-lead">{{pricing_lead}}</p>
+        </header>
+
+        <div class="pricing-grid">
+          <div class="price-panel rv">
+            <h3 class="price-panel-title">{{service_1_name}}</h3>
+
+            <!-- The figures come from pricing.js, so the picker, the quote form and
+                 the emails can never disagree. The numbers below only show without JavaScript. -->
+            <div class="size-picker" id="size-picker" role="group" aria-label="{{size_question}}">
+              <button type="button" class="size-btn is-active" data-size="size1" aria-pressed="true">{{size_1_short}}</button>
+              <button type="button" class="size-btn" data-size="size2" aria-pressed="false">{{size_2_short}}</button>
+              <button type="button" class="size-btn" data-size="size3" aria-pressed="false">{{size_3_short}}</button>
+              <button type="button" class="size-btn" data-size="size4" aria-pressed="false">{{size_4_short}}</button>
+            </div>
+
+            <div class="price-display" aria-live="polite">
+              <p class="price-cell"><span class="price"><span class="price-cur">$</span><span id="price-once">{{price_1_1}}</span></span><span class="price-label">{{frequency_1_note}}</span></p>
+              <p class="price-cell price-cell--bi"><span class="price"><span class="price-cur">$</span><span id="price-repeat">{{price_1_2}}</span></span><span class="price-label">{{frequency_2_note}}</span></p>
+            </div>
+
+            <p class="price-note">{{price_note}}</p>
+
+            <!-- The complete price list, for screen readers and search engines.
+                 Sighted users get the same figures from the picker above. -->
+            <ul class="sr-only" aria-label="{{service_1_name}} prices">
+              <li>{{size_1_long}}: ${{price_1_1}} {{frequency_1_note}}, ${{price_1_2}} {{frequency_2_note}}</li>
+              <li>{{size_2_long}}: ${{price_2_1}} {{frequency_1_note}}, ${{price_2_2}} {{frequency_2_note}}</li>
+              <li>{{size_3_long}}: ${{price_3_1}} {{frequency_1_note}}, ${{price_3_2}} {{frequency_2_note}}</li>
+              <li>{{size_4_long}}: ${{price_4_1}} {{frequency_1_note}}, ${{price_4_2}} {{frequency_2_note}}</li>
+            </ul>
+            <!-- Carries the chosen step down into the quote form -->
+            <a href="#contact" class="btn btn-primary btn-block" data-quote-service="by_size" data-quote-size="picker">Get a free quote</a>
+          </div>
+
+          <div class="quote-cards">
+            <article class="quote-card rv">
+              <div class="quote-card-top">
+                <h3>{{service_2_name}}</h3>
+                <p class="quote-big">Free quote</p>
+              </div>
+              <p class="quote-desc">{{service_2_quote_note}}</p>
+              <a href="#contact" class="link-arrow" data-quote-service="by_quote">Ask for a quote<svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+            </article>
+
+            <article class="quote-card rv">
+              <div class="quote-card-top">
+                <h3>{{service_3_name}}</h3>
+                <p class="quote-big">{{service_3_price_range}}</p>
+              </div>
+              <p class="quote-desc">{{service_3_quote_note}}</p>
+              <a href="#contact" class="link-arrow" data-quote-service="flat_rate">Ask for a quote<svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+            </article>
+          </div>
+        </div>
+
+        <div class="offer-band rv">
+          <p class="offer-num" aria-hidden="true">{{offer_percent}}<span>%</span></p>
+          <div class="offer-copy">
+            <h3><span class="sr-only">{{offer_percent}} percent </span>{{offer_heading}}</h3>
+            <p>{{offer_sentence}}</p>
+          </div>
+          <a href="#contact" class="btn btn-dark btn-lg">Get my free quote</a>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ============ WHO IT'S FOR ============ -->
+    <section class="section section-white" id="fit" aria-labelledby="fit-title">
+      <div class="container">
+        <header class="section-head rv">
+          <p class="eyebrow">Who it's for</p>
+          <h2 id="fit-title">{{fit_heading}}</h2>
+        </header>
+
+        <ul class="fit-grid">
+          <li class="fit-item rv">
+            <span class="fit-icon"><svg class="icon" aria-hidden="true"><use href="#i-briefcase"></use></svg></span>
+            <h3>{{fit_1_title}}</h3>
+            <p>{{fit_1_sentence}}</p>
+          </li>
+          <li class="fit-item rv">
+            <span class="fit-icon"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg></span>
+            <h3>{{fit_2_title}}</h3>
+            <p>{{fit_2_sentence}}</p>
+          </li>
+          <li class="fit-item rv">
+            <span class="fit-icon"><svg class="icon" aria-hidden="true"><use href="#i-paw"></use></svg></span>
+            <h3>{{fit_3_title}}</h3>
+            <p>{{fit_3_sentence}}</p>
+          </li>
+          <li class="fit-item rv">
+            <span class="fit-icon"><svg class="icon" aria-hidden="true"><use href="#i-chair"></use></svg></span>
+            <h3>{{fit_4_title}}</h3>
+            <p>{{fit_4_sentence}}</p>
+          </li>
+          <li class="fit-item rv">
+            <span class="fit-icon"><svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg></span>
+            <h3>{{fit_5_title}}</h3>
+            <p>{{fit_5_sentence}}</p>
+          </li>
+          <li class="fit-item fit-item--cta rv">
+            <span class="fit-icon"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg></span>
+            <h3>{{fit_6_title}}</h3>
+            <p>{{fit_6_sentence}}</p>
+            <a href="#contact" class="link-arrow">Get a free quote<svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+
+    <!-- ============ ABOUT ============ -->
+    <section class="section" id="about" aria-labelledby="about-title">
+      <div class="container about-grid">
+
+        <div class="about-media rv">
+          <img src="images/owner-800.webp" srcset="images/owner-480.webp 480w, images/owner-800.webp 800w"
+               sizes="(max-width: 700px) 100vw, 440px" width="800" height="1000" loading="lazy" decoding="async"
+               alt="{{owner_image_alt}}" />
+          <p class="about-badge"><img src="images/owner-avatar.webp" width="160" height="160" alt="" loading="lazy" decoding="async" /><span><strong>{{owner_first_name}}</strong>{{owner_role}}</span></p>
+        </div>
+
+        <div class="about-copy rv">
+          <p class="eyebrow">{{about_eyebrow}}</p>
+          <h2 id="about-title">{{about_heading}}</h2>
+          <p>{{about_sentence_1}}</p>
+          <p>{{about_sentence_2}}</p>
+
+          <dl class="stats">
+            <div><dt>Service area</dt><dd>{{area}}</dd></div>
+            <div><dt>Hours of contact</dt><dd>{{hours}}</dd></div>
+            <div><dt>{{stat_3_label}}</dt><dd>{{stat_3_value}}</dd></div>
+          </dl>
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- ============ GET A QUOTE ============ -->
+    <section class="section section-dark" id="contact" aria-labelledby="contact-title">
+      <div class="container quote-grid">
+
+        <div class="quote-copy rv">
+          <p class="eyebrow eyebrow-light"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg>Get a quote</p>
+          <h2 id="contact-title">{{quote_heading}}</h2>
+
+          <ol class="steps">
+            <li>
+              <span class="step-num" aria-hidden="true">1</span>
+              <div><strong>{{step_1_title}}</strong><p>{{step_1_sentence}}</p></div>
+            </li>
+            <li>
+              <span class="step-num" aria-hidden="true">2</span>
+              <div><strong>{{step_2_title}}</strong><p>{{step_2_sentence}}</p></div>
+            </li>
+            <li>
+              <span class="step-num" aria-hidden="true">3</span>
+              <div><strong>{{step_3_title}}</strong><p>{{step_3_sentence}}</p></div>
+            </li>
+          </ol>
+
+          <div class="quote-contact">
+            <a href="tel:{{phone_digits}}" class="contact-big"><svg class="icon" aria-hidden="true"><use href="#i-phone"></use></svg>{{phone}}</a>
+            <a href="mailto:{{email}}" class="contact-big"><svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg>{{email}}</a>
+            <p class="contact-hours"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>Hours of contact: {{hours}}</p>
+          </div>
+        </div>
+
+        <form class="quote-form" id="quote-form" novalidate>
+          <div class="form-row">
+            <label for="name">Your name</label>
+            <input type="text" id="name" name="name" required autocomplete="name" />
+          </div>
+
+          <div class="form-cols">
+            <div class="form-row">
+              <label for="phone">Phone <span class="opt">(optional)</span></label>
+              <input type="tel" id="phone" name="phone" autocomplete="tel" inputmode="tel" />
+            </div>
+            <div class="form-row">
+              <label for="email">Email</label>
+              <input type="email" id="email" name="email" required autocomplete="email" inputmode="email" />
+            </div>
+          </div>
+
+          <div class="form-cols">
+            <div class="form-row">
+              <label for="home_size">{{size_label}}</label>
+              <select id="home_size" name="home_size" required>
+                <option value="">Choose…</option>
+                <option value="size1">{{size_1_long}}</option>
+                <option value="size2">{{size_2_long}}</option>
+                <option value="size3">{{size_3_long}}</option>
+                <option value="size4">{{size_4_long}}</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label for="service">Service</label>
+              <select id="service" name="service" required>
+                <option value="">Choose…</option>
+                <option value="by_size">{{service_1_name}}</option>
+                <option value="by_quote">{{service_2_name}}</option>
+                <option value="flat_rate">{{service_3_name}}</option>
+                <option value="unsure">{{service_4_name}}</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Shown only for the service priced by step and frequency -->
+          <div class="form-row" id="frequency-row" hidden>
+            <label for="frequency">{{frequency_label}} <span class="opt">(optional)</span></label>
+            <select id="frequency" name="frequency">
+              <option value="">Choose…</option>
+              <option value="once">{{frequency_1_label}}</option>
+              <option value="repeat">{{frequency_2_label}}</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <label for="message">Anything else? <span class="opt">(optional)</span></label>
+            <textarea id="message" name="message" rows="2" placeholder="{{message_hint}}"></textarea>
+          </div>
+
+          <!-- The estimated price for the choices above, worked out from pricing.js -->
+          <div class="estimate" id="estimate" aria-live="polite">
+            <p class="estimate-label">Estimated price</p>
+            <p class="estimate-figure" id="estimate-figure">{{estimate_prompt}}</p>
+            <p class="estimate-detail" id="estimate-detail">Your price appears here before you send.</p>
+            <p class="estimate-note">{{estimate_note}}</p>
+          </div>
+
+          <!-- Honeypot: hidden from people, bait for spam bots -->
+          <input type="text" id="website" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block">Request my free quote</button>
+          <p class="form-foot">{{offer_foot}}</p>
+        </form>
+
+      </div>
+    </section>
+
+  </main>
+
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <span class="logo-mark" aria-hidden="true">{{business_initial}}<svg class="logo-spark" viewBox="0 0 24 24"><use href="#i-sparkles"></use></svg></span>
+        <p><span class="footer-name">{{business_name}}</span><span class="footer-tag">{{tagline}}</span></p>
+      </div>
+
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="#services">Services</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#about">About</a>
+        <a href="#areas">Service area</a>
+        <a href="#contact">Contact</a>
+      </nav>
+
+      <div class="footer-meta">
+        <a href="tel:{{phone_digits}}">{{phone}}</a>
+        <a href="mailto:{{email}}">{{email}}</a>
+        <p>© {{year}} {{business_name}}<br />{{footer_place}}</p>
+      </div>
+    </div>
+  </footer>
+
+
+  <!-- ============ MOBILE ACTION BAR ============ -->
+  <div class="mobile-bar" id="mobile-bar">
+    <a href="tel:{{phone_digits}}" class="btn btn-outline"><svg class="icon" aria-hidden="true"><use href="#i-phone"></use></svg>Call</a>
+    <a href="#contact" class="btn btn-primary">Get a free quote</a>
+  </div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>

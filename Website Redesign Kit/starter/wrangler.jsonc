@@ -1,0 +1,26 @@
+// Configuration for deploying this site as a Cloudflare Worker.
+//
+// Cloudflare serves the files in /public directly. Requests that match no file
+// there (the quote form's endpoint, unknown addresses) are handled by src/index.js.
+//
+// It is deployed by Cloudflare's build from the repository with `npx wrangler
+// deploy`, or by hand with the same command. The site's address and the
+// RESEND_API_KEY secret are set in the Cloudflare dashboard and are deliberately
+// not listed here, so a deploy never changes them.
+
+{
+  // Must match the Worker's name in the Cloudflare dashboard exactly.
+  "name": "{{worker_name}}",
+  "main": "src/index.js",
+  // A recent date, in the form YYYY-MM-DD. It fixes which Worker features are on.
+  "compatibility_date": "2026-11-01",
+  // true while the site has no domain of its own: the Worker is then reachable
+  // at an address ending in workers.dev, shown in the dashboard. Set it to
+  // false at launch, once the domain is attached.
+  "workers_dev": true,
+  // Keeps anything set in the dashboard, such as the sending key.
+  "keep_vars": true,
+  "assets": {
+    "directory": "./public"
+  }
+}

@@ -1,0 +1,12244 @@
+# Website Creator Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Build Website Creator end to end: a library of 150 layouts under 10 themes, a generator that turns a design into a ready-to-deploy Cloudflare Workers site in the Redesign Kit's layout, a public builder page with wording and photos, an admin dashboard with a review loop and a one-click download, the owner's own public pages with a blog and legal pages, and a cookie banner that asks before anything tracks a visitor.
+
+**Architecture:** One library (`src/site/`) holds the design format, the content format, colour roles, themes, layouts, shared parts and the generator. The same code draws the preview in the browser and writes the files of a downloaded site. The builder page, the client's review page and the admin dashboard are one Preact app served by one Cloudflare Worker, which also holds the small API, a D1 database and an R2 bucket for photos. The owner's public pages (home, prices, how it works, the blog and the legal pages) are written to plain HTML when the project is built, so their content is in the page before any script runs. Client sites are plain HTML, CSS and JavaScript with a Worker that has no dependencies.
+
+**Tech Stack:** TypeScript; Vite; Preact with signals; `preact-render-to-string`; Cloudflare Workers with D1, R2, a rate-limit binding and Turnstile; Resend; `fflate`; `marked` for the owner's Markdown pages; Vitest; Playwright with axe-core; Lighthouse; Node 22 or newer.
+
+## Global Constraints
+
+These apply to every task. The values are copied from `vision.md`.
+
+- The library has 10 themes, 15 section types and 10 layouts per section type: 150 layouts. It has at least 8 colour presets.
+- The 15 section types are `header`, `hero`, `trust`, `offers`, `about`, `process`, `features`, `gallery`, `pricing`, `reviews`, `location`, `faq`, `cta`, `contact`, `footer`.
+- A site has at least 4 sections and at most 20. Header is first and footer is last. Only `offers`, `features`, `gallery` and `cta` may appear more than once.
+- A layout number is never reused. Theme, section, colour-set and role names are never renamed.
+- Contrast: 4.5:1 for text. 3:1 for large text, button edges and field borders.
+- Layout sweep: 13 widths from 320px to 1920px, zero sideways scroll, for every layout under every theme, with normal, long and minimum content.
+- Colours: every contrast pair passes for every preset and for 10,000 random custom colours.
+- Accessibility: a label on every field, touch targets of 44px, a visible focus ring on every band, reduced motion respected. The standard is WCAG 2.2 level AA.
+- Weight: the first screen of a client site on a phone is at most 300 KB in 15 requests. The same for each of the builder's public pages. Lighthouse on a phone scores 95 or higher, run by hand.
+- The server gets 10 milliseconds of processing per request on the free plan. Heavy work runs in the browser.
+- A client site has no framework, no build step, no packages, and no third-party script unless the owner switches one on.
+- `Website Redesign Kit/` is never modified.
+- Payment, AI and visitor accounts are out of scope.
+- No real email, deploy, DNS change or secret without the owner's explicit go-ahead.
+- Legal pages are drafts with marked blanks. The owner's lawyer reads them in Stage 5. No agent calls a page legally compliant.
+- No tool that watches a visitor is switched on by default. When one is on, nothing from it loads before the visitor presses "Accept". "Reject" is as easy as "Accept".
+- Every public page of the builder holds its content in its HTML. The designer is the only part that may need a script to appear.
+- The accessibility standard is WCAG 2.2 level AA. Automated checks use the axe tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`.
+- Lighthouse on a phone, on every public page of the builder and on a client site: performance 95 or higher, and 100 for accessibility, best practices and search engine optimisation.
+- Dependency versions are the ones the npm registry showed on 2026-11-24. They were looked up, not installed. Task 1.1 installs them and records any that do not work.
+
+| Package | Version | Package | Version |
+|---|---|---|---|
+| `preact` | 11.2.0 | `@preact/signals` | 2.11.4 |
+| `preact-render-to-string` | 6.8.3 | `@preact/preset-vite` | 2.10.6 |
+| `vite` | 8.3.8 | `@cloudflare/vite-plugin` | 1.70.1 |
+| `vitest` | 5.1.1 | `@playwright/test` | 1.65.1 |
+| `typescript` | 7.0.2 | `@cloudflare/workers-types` | 5.20261125.1 |
+| `wrangler` | 4.168.0 | `postcss` | 8.5.33 |
+| `fflate` | 0.8.3 | `idb` | 8.0.4 |
+| `lucide-static` | 1.79.0 | `@axe-core/playwright` | 4.14.1 |
+| `eslint` | 10.15.0 | `@eslint/js` | 10.0.1 |
+| `typescript-eslint` | 8.74.0 | Fontsource packages | 5.3.0 |
+| `marked` | 18.3.0 | `lighthouse` | 13.6.0 |
+| `chrome-launcher` | 1.2.3 | | |
+
+## Contents
+
+| Where | What it holds | Read it when |
+|---|---|---|
+| Part 0 | How to run this plan: the stages, the rules for parallel work, what "done" means, the report | First, in full |
+| Part 1 | Stage 1, the engine. Tasks 1.1 to 1.16 | You work on the engine |
+| Part 2 | Stage 2, the library. Tasks 2.1 to 2.5 | You build a theme, a layout or a starting design |
+| Part 3 | Stage 3, the builder page and the owner's public site. Tasks 3.1 to 3.11 | You build what the visitor sees |
+| Part 4 | Stage 4, the server and the admin dashboard. Tasks 4.1 to 4.13 | You build the server or the admin panel |
+| Part 5 | Stage 5, the owner's launch checks | The owner, at the end |
+| Appendix A | The design format | You save, read or change a design |
+| Appendix B | The content format, its rules, its validation and the test fixtures | You add or change a field |
+| Appendix C | Colour: the maths, the roles, how a colour set is worked out, the presets | You touch a colour |
+| Appendix D | Themes, fonts, icons, the base stylesheet and the shared parts | You build a theme or a part |
+| Appendix E | The section contract, the lint, the catalog, the worked layout, the reference layouts and the form markup | You build a layout |
+| Appendix F | The renderer, the interactions, the fixture pages, what a page holds, the stylesheets | You change how a page is written |
+| Appendix G | The generated project: its files, the generator, the templates, the three guides and the two emails | You change what a download holds |
+| Appendix H | The form endpoint of a client site | You change the client-site Worker |
+| Appendix I | The database | You change the tables |
+| Appendix J | The routes, the API client and the test double | You add or change a route |
+| Appendix K | The structure check, `check-site.mjs`, the sweep harness, the gallery and the sheets | You add or change a check |
+| Appendix L | The briefs for the 150 layouts | You build a layout |
+| Appendix M | Consent: the tools, the banner and the consent script | You switch on a tool, or touch the banner |
+| Appendix N | The legal pages: what each one must cover, and how a client site's are written | You write or change a legal page |
+| Appendix O | The owner's public site: the pages build, the blog, the search check and Lighthouse | You work on the owner's own pages |
+
+---
+
+## Part 0: How to run this plan
+
+### 0.1 What is in the folder
+
+- `vision.md` is the set of rules. Read all of it before any task.
+- `plan.md` is this file.
+- `Website Redesign Kit/` is the owner's kit: five documents, a starter site and scripts. It is never modified, and a test fails if one byte of it changes.
+- Everything else is created by this plan.
+
+### 0.2 Stages and streams
+
+| Stage | Part | When it runs | It ends when |
+|---|---|---|---|
+| 1. The engine | Part 1 | First. One stream, tasks in order | Task 1.16: a design with the reference layouts becomes a project that passes every check, on a light theme and on a dark one, with its legal pages and its cookie banner |
+| 2. The library | Part 2 | After Stage 1, at the same time as Stages 3 and 4 | Task 2.5: 10 themes, 150 layouts, 10 colour sets and 20 starting designs pass `npm run check`, and the owner has looked at the sheets |
+| 3. The builder page and the owner's public site | Part 3 | After Stage 1, at the same time as Stages 2 and 4 | Task 3.11: a person on a phone can design, add wording and photos, save and send. The owner's public pages, the blog and the legal pages exist and pass the search check |
+| 4. The server and the admin dashboard | Part 4 | After Stage 1, at the same time as Stages 2 and 3 | Task 4.13: the whole journey passes end to end, including deleting and exporting a design |
+| 5. The owner's launch checks | Part 5 | Last | The owner signs off |
+
+Stage 1 comes first because Stages 2, 3 and 4 are all built on its contracts. With many agents, run Stages 2, 3 and 4 at the same time once Task 1.16 is merged.
+
+Two tasks in Stage 1 come after the rest and only add: 1.15 (a client site's legal pages and search details) and 1.16 (the cookie banner). They change files that Tasks 1.8 to 1.14 made. They must be merged before Tasks 3.9 to 3.11 and 4.11, which use what they make.
+
+If your system already assigns work itself, keep its assignment. Use this plan for the order, the ownership and the acceptance.
+
+### 0.3 Rules for working in parallel
+
+1. Take the tasks of a stream in order. Never start a task before everything in its "Needs" line is merged.
+2. Touch only the paths a task lists. A change outside them goes in your report, not in your commit.
+3. One branch per task, named `task/<task id>-<short name>`. Commit in small steps.
+4. The appendices are contracts. If a contract is wrong, stop and report it with the test that proves it. Do not change it.
+5. If a bug in another task's files blocks you, write the failing test, report it, and carry on with what you can.
+6. A change in a protected area of `vision.md` goes to the owner's inbox.
+7. Never weaken a check to make it pass.
+8. A check you could not run is reported as not run.
+
+### 0.4 Definition of done
+
+A task is done when all of these hold:
+
+- The files it lists exist, and nothing else changed.
+- Its tests exist. They fail without the change and pass with it.
+- `npm run check` passes on your branch after you rebase it on `main`.
+- Anything a person can see has screenshots in `artifacts/<task id>/`. That folder is not committed.
+- Your report is written in the format of 0.5.
+- The commit message starts with the task id, for example `Task 4.3: create and save designs`.
+
+### 0.5 The report
+
+Write it in plain language, for the owner:
+
+```
+Task: <id and name>
+Verdict: done | blocked
+What changed: <files, one line each>
+Verified: <each command, and its result with numbers>
+Not run: <each check you did not run, and why>
+Screenshots: <paths, when the task changes anything visible>
+Questions for the owner: <only when blocked>
+```
+
+### 0.6 Stop and report when
+
+- A contract in an appendix is wrong or missing something.
+- A protected area needs a change.
+- A check cannot pass without being weakened.
+- You need a secret, an account, a deploy, a real email or a DNS change.
+- The same problem has blocked you twice.
+
+### 0.7 Commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Runs the app, the server and a local copy of the database. It writes the owner's public pages first |
+| `npm run typecheck` | Types only |
+| `npm run lint` | Lint only |
+| `npm run test` | Unit tests and generated-site tests |
+| `npm run test:sweep` | Layout sweep and accessibility in a browser |
+| `npm run test:e2e` | The whole journey in a browser, on a desktop size and on a phone size |
+| `npm run check` | Typecheck, lint, tests, sweep, a build and the search check. This is what CI runs |
+| `npm run pages` | Writes the owner's public pages, the blog, the sitemap and the not-found page from `content/` |
+| `npm run blog:image -- <file>` | Prepares a picture for a blog post, in two sizes |
+| `npm run check:seo` | Builds, then checks every public page of the builder the way a search engine reads it |
+| `npm run check:blanks` | Lists every blank left in the owner's legal pages. It must be empty before launch |
+| `npm run check:lighthouse` | Runs Lighthouse on three public pages. Start `npm run preview` first, or give it a live address |
+| `npm run gallery` | Builds a page with every layout under every theme |
+| `npm run sheets` | Screenshots the gallery into sheets for the owner |
+
+---
+
+## Part 1: Stage 1, the engine
+
+One stream. Tasks in order. Nothing here needs a Cloudflare account, a deploy or an email.
+
+The parts, in one picture:
+
+```
+src/site/
+  spec/        design.ts  content.ts  schema.ts        the formats (public API)
+  tokens/      roles.ts  colour.ts  derive.ts  presets.ts
+  themes/      types.ts  index.ts  <id>.ts  styles/<id>.css  base.css
+  contract/    section.ts  bands.ts  lint.ts  catalog.ts
+  parts/       Section, Button, Card, Photo … and parts.css
+  sections/    <type>/<n>/index.tsx  style.css  meta.ts
+  behaviours/  nav.js  reveal.js  carousel.js  form.js  action-bar.js  consent.js  boot.js
+  consent/     tools.ts  banner.ts  legal.ts
+  generator/   render.tsx  styles.ts  scripts.ts  project.ts  head.ts  photos.ts
+               worker/  config/  guides/  legal/  check-site.mjs
+  emails/      emails.js
+  fonts/  icons/  placeholders/  starters/
+```
+
+Outside `src/site/`: the owner's public pages in `src/pages/`, and their wording in `content/`. Appendix O describes them.
+
+### Task 1.1: Project skeleton
+
+**Files:**
+- Create: `package.json`, `tsconfig.json`, `vite.config.ts`, `vitest.config.ts`, `playwright.config.ts`, `wrangler.jsonc`
+- Create: `.gitignore`, `.dev.vars.example`, `eslint.config.js`, `index.html`, `public/_headers`, `.github/workflows/ci.yml`
+- Create: `src/builder/main.tsx`, `src/server/index.ts`
+- Create: `scripts/kit-manifest.mjs`, `kit-manifest.json`
+- Test: `tests/unit/kit-untouched.test.ts`, `tests/sweep/smoke.spec.ts`
+
+**Needs:** nothing. **Protected:** `package.json`, `wrangler.jsonc` and `.github/workflows/ci.yml` go to the owner's inbox.
+
+- [ ] **Step 1: Make the folder a repository, if it is not one**
+
+Run: `git rev-parse --is-inside-work-tree`
+Expected: `true`. If it prints an error, run `git init -b main`, then `git add vision.md plan.md "Website Redesign Kit"` and `git commit -m "Hand-over: vision, plan and kit"`.
+
+- [ ] **Step 2: Create `package.json`**
+
+```json
+{
+  "name": "website-creator",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:sweep": "playwright test --project=sweep",
+    "test:e2e": "playwright test --project=e2e --project=e2e-phone",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run test:sweep",
+    "gallery": "playwright test --project=tools tests/tools/gallery.spec.ts",
+    "sheets": "playwright test --project=tools tests/tools/sheets.spec.ts",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "deploy": "npm run db:migrate:remote && npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@preact/signals": "2.11.4",
+    "fflate": "0.8.3",
+    "idb": "8.0.4",
+    "preact": "11.2.0",
+    "preact-render-to-string": "6.8.3"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@cloudflare/vite-plugin": "1.70.1",
+    "@cloudflare/workers-types": "5.20261125.1",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
+    "@preact/preset-vite": "2.10.6",
+    "eslint": "10.15.0",
+    "postcss": "8.5.33",
+    "typescript": "7.0.2",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.3.8",
+    "vitest": "5.1.1",
+    "wrangler": "4.168.0"
+  }
+}
+```
+
+- [ ] **Step 3: Install**
+
+Run: `npm install && npx playwright install chromium`
+Expected: a lockfile with no errors. If a package will not install, use the nearest version that does and list it in your report.
+
+- [ ] **Step 4: Create the config files**
+
+`tsconfig.json`. The intent matters more than the names: strict, bundler resolution, JSX from Preact, types from Workers and Vite. TypeScript 7 may name or drop an option. Keep the intent and list any option you changed.
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["@cloudflare/workers-types", "vite/client"]
+  },
+  "include": ["src", "tests", "scripts", "*.ts"]
+}
+```
+
+`vite.config.ts`:
+
+```ts
+import { cloudflare } from '@cloudflare/vite-plugin';
+import preact from '@preact/preset-vite';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  plugins: [preact(), cloudflare()],
+});
+```
+
+`vitest.config.ts`:
+
+```ts
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    include: ['tests/unit/**/*.test.ts', 'tests/generated/**/*.test.ts'],
+    environment: 'node',
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
+  },
+});
+```
+
+`playwright.config.ts`:
+
+```ts
+import { defineConfig, devices } from '@playwright/test';
+
+export default defineConfig({
+  testDir: './tests',
+  fullyParallel: true,
+  retries: 0,
+  reporter: [['list']],
+  use: { trace: 'retain-on-failure' },
+  projects: [
+    { name: 'sweep', testMatch: /tests\/sweep\/.*\.spec\.ts/ },
+    { name: 'e2e', testMatch: /tests\/e2e\/.*\.spec\.ts/, use: { ...devices['Desktop Chrome']! } },
+    { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, use: { ...devices['Pixel 5']! } },
+  ],
+  webServer: {
+    command: 'npm run dev -- --port 5199',
+    port: 5199,
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+});
+```
+
+`wrangler.jsonc`. `database_id` stays a placeholder until the owner creates the database. Local work does not need a real one.
+
+```jsonc
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "website-creator",
+  "main": "src/server/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "website-creator",
+      "database_id": "REPLACE_WITH_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "website-creator-photos" }],
+  "ratelimits": [
+    { "name": "SUBMIT_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+    { "name": "LOGIN_LIMITER", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } }
+  ],
+  "triggers": { "crons": ["17 3 * * *"] },
+  "observability": { "enabled": true },
+  "vars": {
+    "ENV": "production",
+    "TURNSTILE_SITE_KEY": "",
+    "TURNSTILE_EXPECTED_HOST": "",
+    "ADMIN_NOTIFY_EMAIL": ""
+  }
+}
+```
+
+`eslint.config.js`:
+
+```js
+import js from '@eslint/js';
+import tseslint from 'typescript-eslint';
+
+export default tseslint.config(
+  { ignores: ['dist/**', '.wrangler/**', 'Website Redesign Kit/**', 'artifacts/**', 'gallery-out/**'] },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    rules: {
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+    },
+  },
+);
+```
+
+If lint cannot run with the installed TypeScript, use the simplest lint tool that can, keep `no-unused-vars` and the recommended rules, and list the tool in your report.
+
+`.gitignore`:
+
+```
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env
+.env.*
+!.dev.vars.example
+artifacts/
+gallery-out/
+test-results/
+playwright-report/
+.DS_Store
+Thumbs.db
+```
+
+`.dev.vars.example`. Copy it to `.dev.vars` for local work. The two Turnstile values are Cloudflare's published test keys, which always pass.
+
+```
+ENV=development
+ADMIN_SETUP_KEY=local-setup-key
+SESSION_SECRET=local-session-secret-at-least-32-characters-long
+RESEND_API_KEY=
+ADMIN_NOTIFY_EMAIL=you@example.com
+TURNSTILE_SITE_KEY=1x00000000000000000000AA
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+```
+
+`index.html`:
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Website Creator</title>
+    <meta name="robots" content="noindex" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/builder/main.tsx"></script>
+  </body>
+</html>
+```
+
+`public/_headers`:
+
+```
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' https://challenges.cloudflare.com; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+```
+
+- [ ] **Step 5: Create the two stubs**
+
+`src/builder/main.tsx`:
+
+```tsx
+import { render } from 'preact';
+
+render(<p>Website Creator</p>, document.getElementById('app')!);
+```
+
+`src/server/index.ts`:
+
+```ts
+export default {
+  async fetch(request): Promise<Response> {
+    const { pathname } = new URL(request.url);
+    if (pathname === '/api/config') return Response.json({ ok: true });
+    return new Response('Not found', { status: 404 });
+  },
+} satisfies ExportedHandler<Env>;
+```
+
+`Env` is declared in `src/server/env.d.ts`:
+
+```ts
+declare global {
+  interface Env {
+    DB: D1Database;
+    PHOTOS: R2Bucket;
+    SUBMIT_LIMITER: RateLimit;
+    LOGIN_LIMITER: RateLimit;
+    ENV: string;
+    ADMIN_SETUP_KEY?: string;
+    ADMIN_NOTIFY_EMAIL: string;
+    SESSION_SECRET?: string;
+    RESEND_API_KEY?: string;
+    TURNSTILE_SITE_KEY: string;
+    TURNSTILE_SECRET_KEY?: string;
+    TURNSTILE_EXPECTED_HOST: string;
+  }
+}
+export {};
+```
+
+- [ ] **Step 6: Write the failing tests**
+
+`tests/unit/kit-untouched.test.ts`:
+
+```ts
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const ROOT = join(process.cwd(), 'Website Redesign Kit');
+const MANIFEST = join(process.cwd(), 'kit-manifest.json');
+
+function walk(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) walk(full, out);
+    else out.push(full);
+  }
+  return out;
+}
+
+describe('the Website Redesign Kit', () => {
+  it('has exactly the files recorded in kit-manifest.json, byte for byte', () => {
+    const manifest = JSON.parse(readFileSync(MANIFEST, 'utf8')) as Record<string, string>;
+    const files = walk(ROOT).map((f) => f.slice(process.cwd().length + 1).split('\\').join('/'));
+    expect(files.sort()).toEqual(Object.keys(manifest).sort());
+    for (const file of files) {
+      expect(createHash('sha256').update(readFileSync(join(process.cwd(), file))).digest('hex'), file).toBe(
+        manifest[file],
+      );
+    }
+  });
+});
+```
+
+`tests/sweep/smoke.spec.ts`. It proves the sweep can fail, by measuring a page that is known to overflow.
+
+```ts
+import { expect, test } from '@playwright/test';
+
+async function sidewaysScroll(page: import('@playwright/test').Page): Promise<number> {
+  return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+}
+
+test('the sweep measures a page that is known to overflow', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.setContent('<!doctype html><p style="width:4000px">wide</p>');
+  expect(await sidewaysScroll(page)).toBeGreaterThan(0);
+});
+
+test('the sweep measures a page that fits', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.setContent('<!doctype html><p style="width:100%">fits</p>');
+  expect(await sidewaysScroll(page)).toBe(0);
+});
+```
+
+- [ ] **Step 7: Run them and see them fail**
+
+Run: `npx vitest run tests/unit/kit-untouched.test.ts`
+Expected: FAIL, because `kit-manifest.json` does not exist.
+
+- [ ] **Step 8: Record the kit**
+
+`scripts/kit-manifest.mjs`:
+
+```js
+// Records the hash of every file in the kit, so a test can prove the kit never changes.
+// Usage: node scripts/kit-manifest.mjs
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const root = join(process.cwd(), 'Website Redesign Kit');
+const files = {};
+function walk(dir, prefix = 'Website Redesign Kit/') {
+  for (const name of readdirSync(dir).sort()) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) walk(full, `${prefix}${name}/`);
+    else files[`${prefix}${name}`] = createHash('sha256').update(readFileSync(full)).digest('hex');
+  }
+}
+walk(root);
+writeFileSync(join(process.cwd(), 'kit-manifest.json'), `${JSON.stringify(files, null, 2)}\n`);
+console.log(`Recorded ${Object.keys(files).length} files.`);
+```
+
+Run: `node scripts/kit-manifest.mjs`
+Expected: `Recorded 46 files.`
+
+- [ ] **Step 9: Create the CI workflow**
+
+`.github/workflows/ci.yml`. The three actions were at their seventh major version on 2026-11-24, which is what the file uses. If a newer major exists when you write it, use that one and list it in your report.
+
+```yaml
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: python3 --version
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results/
+```
+
+- [ ] **Step 10: Run everything**
+
+Run: `npm run check && npm run test:e2e`
+Expected: typecheck, lint and the unit test pass. The sweep reports `2 passed`. `test:e2e` reports `no tests found`, because no end-to-end test exists yet. Make that not fail the run: add `passWithNoTests: true` only to the `e2e` and `e2e-phone` projects, and remove it in Task 4.12.
+
+- [ ] **Step 11: Commit**
+
+```bash
+git add -A
+git commit -m "Task 1.1: project skeleton, checks and CI"
+```
+
+### Task 1.2: The design format
+
+**Files:**
+- Create: `src/site/spec/design.ts`
+- Test: `tests/unit/design.test.ts`
+
+**Needs:** Task 1.1.
+**Produces:** `SECTION_TYPES`, `SectionType`, `REPEATABLE_TYPES`, `DESIGN_LIMITS`, `SectionInstance`, `ColourChoice`, `Design`, `DesignError`, `DesignResult`, `LayoutIndex`, `Catalog`, `validateDesign(input: unknown, catalog: Catalog): DesignResult`, `nextSectionId(sections: SectionInstance[], type: SectionType): string`.
+
+- [ ] **Step 1: Write the failing tests**
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { nextSectionId, validateDesign, type Catalog } from '../../src/site/spec/design';
+
+const catalog: Catalog = {
+  layouts: { layoutsOf: (type) => (type === 'faq' ? [1, 2] : [1]) },
+  themeIds: ['sunlit', 'bold'],
+  presetIds: ['teal-sun'],
+};
+const base = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' } };
+const s = (type: string, layout = 1, id = type) => ({ id, type, layout });
+const codes = (input: unknown) => {
+  const result = validateDesign(input, catalog);
+  return result.ok ? [] : result.errors.map((e) => e.code);
+};
+
+describe('validateDesign', () => {
+  it('accepts a valid design and returns it unchanged', () => {
+    const input = { ...base, sections: [s('header'), s('hero'), s('faq', 2), s('footer')] };
+    expect(validateDesign(input, catalog)).toEqual({ ok: true, design: input });
+  });
+
+  it('refuses anything that is not an object with version 1', () => {
+    expect(codes(null)).toEqual(['NOT_AN_OBJECT']);
+    expect(codes({ ...base, v: 2, sections: [] })).toContain('BAD_VERSION');
+  });
+
+  it('requires at least 4 sections and at most 20', () => {
+    expect(codes({ ...base, sections: [s('header'), s('footer')] })).toContain('TOO_FEW_SECTIONS');
+    const many = [s('header'), ...Array.from({ length: 18 }, (_, i) => s('cta', 1, `cta-${i + 1}`)), s('footer')];
+    expect(codes({ ...base, sections: many })).toContain('TOO_MANY_SECTIONS');
+  });
+
+  it('requires the header first and the footer last', () => {
+    expect(codes({ ...base, sections: [s('hero'), s('header'), s('faq'), s('footer')] })).toContain('HEADER_NOT_FIRST');
+    expect(codes({ ...base, sections: [s('header'), s('footer'), s('faq')] })).toContain('FOOTER_NOT_LAST');
+    expect(codes({ ...base, sections: [s('hero'), s('faq'), s('cta'), s('reviews')] })).toEqual(
+      expect.arrayContaining(['MISSING_HEADER', 'MISSING_FOOTER']),
+    );
+  });
+
+  it('allows one header and one footer only', () => {
+    expect(codes({ ...base, sections: [s('header'), s('header', 1, 'header-2'), s('faq'), s('footer')] })).toContain(
+      'NOT_REPEATABLE',
+    );
+  });
+
+  it('refuses a non-repeatable type twice and allows a repeatable one', () => {
+    expect(codes({ ...base, sections: [s('header'), s('faq'), s('faq', 1, 'faq-2'), s('footer')] })).toContain(
+      'NOT_REPEATABLE',
+    );
+    expect(codes({ ...base, sections: [s('header'), s('cta'), s('cta', 1, 'cta-2'), s('footer')] })).toEqual([]);
+  });
+
+  it('refuses an unknown type, layout, theme and preset', () => {
+    expect(codes({ ...base, sections: [s('header'), s('blog'), s('faq'), s('footer')] })).toContain('UNKNOWN_TYPE');
+    expect(codes({ ...base, sections: [s('header'), s('faq', 7), s('cta'), s('footer')] })).toContain('BAD_LAYOUT');
+    expect(codes({ ...base, theme: 'nope', sections: [s('header'), s('faq'), s('cta'), s('footer')] })).toContain(
+      'UNKNOWN_THEME',
+    );
+    expect(
+      codes({ ...base, colours: { preset: 'nope' }, sections: [s('header'), s('faq'), s('cta'), s('footer')] }),
+    ).toContain('BAD_COLOURS');
+  });
+
+  it('accepts custom colours only as #rrggbb', () => {
+    const sections = [s('header'), s('faq'), s('cta'), s('footer')];
+    expect(codes({ ...base, colours: { brand: '#2ec4b6' }, sections })).toEqual([]);
+    expect(codes({ ...base, colours: { brand: '#2EC4B6', highlight: '#f9d45c' }, sections })).toEqual([]);
+    expect(codes({ ...base, colours: { brand: 'teal' }, sections })).toContain('BAD_COLOURS');
+    expect(codes({ ...base, colours: { brand: '#2ec4b6', highlight: 'yellow' }, sections })).toContain('BAD_COLOURS');
+  });
+
+  it('refuses a duplicate id and a malformed id', () => {
+    expect(codes({ ...base, sections: [s('header'), s('faq', 1, 'same'), s('cta', 1, 'same'), s('footer')] })).toContain(
+      'DUPLICATE_ID',
+    );
+    expect(codes({ ...base, sections: [s('header'), s('faq', 1, 'Faq 1!'), s('cta'), s('footer')] })).toContain('BAD_ID');
+  });
+
+  it('collects every error, not only the first', () => {
+    const result = validateDesign({ ...base, theme: 'nope', sections: [s('footer')] }, catalog);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('nextSectionId', () => {
+  it('uses the type, then the type and a number', () => {
+    expect(nextSectionId([], 'cta')).toBe('cta');
+    expect(nextSectionId([s('cta')], 'cta')).toBe('cta-2');
+    expect(nextSectionId([s('cta'), s('cta', 1, 'cta-2')], 'cta')).toBe('cta-3');
+  });
+
+  it('keeps the starter field and drops unknown fields', () => {
+    const input = { ...base, sections: [s('header'), s('faq'), s('cta'), s('footer')], starter: 'plumbing/1', extra: 1 };
+    const result = validateDesign(input, catalog);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.design).toEqual({ v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, starter: 'plumbing/1', sections: input.sections });
+  });
+});
+```
+
+- [ ] **Step 2: Run and see it fail**
+
+Run: `npx vitest run tests/unit/design.test.ts`
+Expected: FAIL, `Failed to resolve import "../../src/site/spec/design"`.
+
+- [ ] **Step 3: Write the implementation**
+
+The whole file is in Appendix A. Create `src/site/spec/design.ts` with that code.
+
+- [ ] **Step 4: Run and see it pass**
+
+Run: `npx vitest run tests/unit/design.test.ts`
+Expected: PASS, 12 tests.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/site/spec/design.ts tests/unit/design.test.ts
+git commit -m "Task 1.2: the design format"
+```
+
+### Task 1.3: The content format and its rules
+
+**Files:**
+- Create: `src/site/spec/content.ts`, `src/site/spec/schema.ts`, `src/site/spec/validate.ts`, `src/site/spec/samples.ts`
+- Test: `tests/unit/content.test.ts`, `tests/unit/samples.test.ts`
+
+**Needs:** Task 1.2.
+**Produces:** the content types of Appendix B; `FieldKind`; `FieldRule`; `SECTION_RULES`; `SITE_RULES`; `ContentIssue`; `validateContent(content: Content, design: Design): ContentIssue[]`; `isBlocking(issues: ContentIssue[]): boolean`; `sampleMarks(content: Content, examples: Content, design: Design): SampleMark[]` with `SampleMark { sectionId: string; path: string; text: string }`.
+
+- [ ] **Step 1: Write the failing tests**
+
+```ts
+import { describe, expect, it } from 'vitest';
+import type { Design } from '../../src/site/spec/design';
+import { type Content, type FaqContent, type OffersContent } from '../../src/site/spec/content';
+import { isBlocking, sampleMarks, validateContent } from '../../src/site/spec/validate';
+
+const design: Design = {
+  v: 1,
+  theme: 'sunlit',
+  colours: { preset: 'teal-sun' },
+  sections: [
+    { id: 'header', type: 'header', layout: 1 },
+    { id: 'faq', type: 'faq', layout: 1 },
+    { id: 'offers', type: 'offers', layout: 1 },
+    { id: 'footer', type: 'footer', layout: 1 },
+  ],
+};
+const faq = (items: FaqContent['items'], heading = 'Questions'): FaqContent => ({ heading, items });
+const offers = (items: OffersContent['items']): OffersContent => ({
+  heading: 'What we do',
+  items: items.map((name, i) => ({ name, price: i % 2 ? { kind: 'fixed', amount: '45' } : { kind: 'quote' } })),
+});
+const withSections = (sections: Content['sections'], site: Content['site'] = { businessName: 'Northside' }): Content => ({
+  site,
+  sections,
+});
+const full = () =>
+  withSections({
+    header: {},
+    faq: faq(['a', 'b', 'c'].map((q) => ({ question: `${q}?`, answer: 'Yes.' }))),
+    offers: offers(['One', 'Two']),
+    footer: {},
+  });
+const where = (content: Content, code: string) =>
+  validateContent(content, design)
+    .filter((i) => i.code === code)
+    .map((i) => `${i.sectionId}:${i.path}`)
+    .sort();
+
+describe('validateContent', () => {
+  it('finds nothing wrong with complete content', () => {
+    const issues = validateContent(full(), design);
+    expect(issues).toEqual([]);
+    expect(isBlocking(issues)).toBe(false);
+  });
+
+  it('flags a required field that is empty, and that blocks sending', () => {
+    const content = full();
+    content.sections['faq'] = faq([], '');
+    expect(where(content, 'REQUIRED')).toEqual(['faq:heading']);
+    expect(isBlocking(validateContent(content, design))).toBe(true);
+  });
+
+  it('flags a list that is shorter than its minimum', () => {
+    const content = full();
+    content.sections['faq'] = faq([{ question: 'a?', answer: 'b' }]);
+    expect(where(content, 'TOO_FEW')).toEqual(['faq:items']);
+  });
+
+  it('flags text that is too long', () => {
+    const content = full();
+    content.sections['faq'] = faq([{ question: 'x'.repeat(200), answer: 'b' }, { question: 'c?', answer: 'd' }, {
+      question: 'e?',
+      answer: 'f',
+    }]);
+    expect(where(content, 'TOO_LONG')).toEqual(['faq:items.0.question']);
+  });
+
+  it('never treats an example of a fact as content', () => {
+    const content = full();
+    content.site.phone = '555-0100'; // the hint shown for the phone field
+    const issues = validateContent(content, design);
+    expect(issues.filter((i) => i.code === 'EXAMPLE_FACT').map((i) => `${i.sectionId}:${i.path}`)).toEqual(['site:phone']);
+    expect(isBlocking(issues)).toBe(true);
+  });
+
+  it('needs a description on every photo', () => {
+    const content = full();
+    content.sections['offers'] = { heading: 'Menu', items: [{ name: 'Pie', photo: { photoId: 'p1', alt: '' } }] };
+    expect(where(content, 'REQUIRED')).toEqual(['offers:items.0.photo']);
+  });
+
+  it('checks a section it has no rules for as empty', () => {
+    const content = full();
+    (content.sections as Record<string, unknown>)['reviews'] = { nonsense: true };
+    expect(validateContent(content, design).map((i) => i.code)).toEqual([]);
+  });
+});
+
+describe('sampleMarks', () => {
+  it('lists marketing lines that still hold their example, and nothing else', () => {
+    const content = full();
+    const examples = full();
+    examples.sections['faq'] = faq([{ question: 'a?', answer: 'b' }, { question: 'c?', answer: 'd' }, {
+      question: 'e?',
+      answer: 'f',
+    }], 'Questions');
+    examples.sections['offers'] = { heading: 'Our services', items: [] };
+    content.sections['offers'] = { heading: 'Our services', items: [] };
+    content.sections['faq'] = faq([{ question: 'a?', answer: 'b' }, { question: 'c?', answer: 'd' }, {
+      question: 'g?',
+      answer: 'h',
+    }], 'Changed');
+    expect(sampleMarks(content, examples, design)).toEqual([{ sectionId: 'offers', path: 'heading', text: 'Our services' }]);
+  });
+
+  it('lists nothing for facts and interface text', () => {
+    const examples = full();
+    const content = full();
+    content.sections['faq'] = faq((full().sections['faq'] as FaqContent).items, 'Our own heading');
+    content.sections['offers'] = { heading: 'Our own list', items: [] };
+    content.sections['header'] = { button: { label: 'Get a quote', target: '#offers' } };
+    examples.sections['header'] = { button: { label: 'Get a quote', target: '#offers' } };
+    content.site.phone = '416 555 0134';
+    examples.site.phone = '416 555 0134';
+    expect(sampleMarks(content, examples, design)).toEqual([]);
+  });
+});
+```
+
+- [ ] **Step 2: Run and see it fail**
+
+Run: `npx vitest run tests/unit/content.test.ts`
+Expected: FAIL, `Failed to resolve import`.
+
+- [ ] **Step 3: Write the implementation**
+
+The types are in Appendix B.1 and the rules in Appendix B.2. Create the four files with the code of Appendix B.3 and B.4.
+
+- [ ] **Step 4: Run and see it pass**
+
+Run: `npx vitest run tests/unit/content.test.ts`
+Expected: PASS, 9 tests.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/site/spec tests/unit/content.test.ts
+git commit -m "Task 1.3: the content format and its rules"
+```
+
+### Task 1.4: Colour maths and colour roles
+
+**Files:**
+- Create: `src/site/tokens/colour.ts`, `src/site/tokens/roles.ts`
+- Test: `tests/unit/colour.test.ts`
+
+**Needs:** Task 1.1.
+**Produces:** `RGB`, `OKLCH`, `hexToRgb`, `rgbToHex`, `rgbToOklab`, `oklabToRgb`, `toLch`, `fromLch`, `relativeLuminance`, `contrast`, `mix`, `Role`, `COLOUR_ROLES`, `REQUIRED_PAIRS`, `PairResult`, `verifyColourSet(roles: Record<Role, string>): PairResult[]`, `alphaSteps(roles): Record<string, string>`.
+
+- [ ] **Step 1: Write the failing tests**
+
+The contrast values are the WCAG working group's published examples, so a wrong formula cannot pass.
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { contrast, fromLch, hexToRgb, mix, rgbToHex, toLch } from '../../src/site/tokens/colour';
+import { COLOUR_ROLES, REQUIRED_PAIRS, verifyColourSet } from '../../src/site/tokens/roles';
+
+describe('colour maths', () => {
+  it('reads and writes hex', () => {
+    expect(hexToRgb('#2ec4b6')).toEqual({ r: 46, g: 196, b: 182 });
+    expect(rgbToHex({ r: 46, g: 196, b: 182 })).toBe('#2ec4b6');
+  });
+
+  it('computes WCAG contrast to two decimal places', () => {
+    expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 1);
+    expect(contrast('#767676', '#ffffff')).toBeCloseTo(4.54, 2);
+    expect(contrast('#777777', '#ffffff')).toBeCloseTo(4.48, 2);
+    expect(contrast('#fbfaf7', '#0a3a3e')).toBeCloseTo(11.9, 0);
+  });
+
+  it('round-trips a colour through OKLCH within one step', () => {
+    for (const hex of ['#2ec4b6', '#f9d45c', '#0a3a3e', '#b45309', '#eeeeee']) {
+      const back = fromLch(toLch(hex));
+      const a = hexToRgb(hex);
+      const b = hexToRgb(back);
+      expect(Math.max(Math.abs(a.r - b.r), Math.abs(a.g - b.g), Math.abs(a.b - b.b))).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('never leaves the sRGB colour range', () => {
+    const out = fromLch({ L: 0.8, C: 0.4, H: 40 });
+    for (const channel of Object.values(hexToRgb(out))) {
+      expect(channel).toBeGreaterThanOrEqual(0);
+      expect(channel).toBeLessThanOrEqual(255);
+    }
+  });
+
+  it('mixes two colours', () => {
+    expect(mix('#000000', '#ffffff', 0.5)).toBe('#808080');
+  });
+});
+
+describe('colour roles', () => {
+  it('checks every required pair and reports the ratio', () => {
+    const roles = Object.fromEntries(COLOUR_ROLES.map((r) => [r, '#808080'])) as Record<string, string>;
+    const results = verifyColourSet(roles);
+    expect(results).toHaveLength(REQUIRED_PAIRS.length);
+    expect(results.every((r) => r.pass)).toBe(false);
+    expect(results[0]).toMatchObject({ fg: 'ink', pass: false });
+    expect(typeof results[0]!.ratio).toBe('number');
+  });
+
+  it('accepts a set with room to spare', () => {
+    const good = {
+      bg: '#fbfaf7', surface: '#ffffff', tint: '#e6f4f0', ink: '#0a3a3e', body: '#2c5b5a', muted: '#556c6b',
+      action: '#2ec4b6', 'action-hover': '#45d3c6', 'on-action': '#0a3a3e', 'action-text': '#0b7a6e',
+      'action-light': '#6ee7db', highlight: '#f9d45c', 'on-highlight': '#0a3a3e', dark: '#0a3a3e',
+      deeper: '#062a2d', 'on-dark': '#ffffff', 'on-dark-soft': '#c9dadb', line: '#e1e8e5',
+      'line-strong': '#cbd8d4', field: '#ffffff', 'input-border': '#7c9690', error: '#b3261e', scrim: '#062a2d',
+    };
+    expect(verifyColourSet(good).filter((r) => !r.pass)).toEqual([]);
+  });
+});
+```
+
+- [ ] **Step 2: Run and see it fail**
+
+Run: `npx vitest run tests/unit/colour.test.ts`
+Expected: FAIL, `Failed to resolve import`.
+
+- [ ] **Step 3: Write the implementation**
+
+The code is Appendix C.1 for `colour.ts` and Appendix C.2 for `roles.ts`.
+
+- [ ] **Step 4: Run and see it pass**
+
+Run: `npx vitest run tests/unit/colour.test.ts`
+Expected: PASS, 7 tests.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/site/tokens tests/unit/colour.test.ts
+git commit -m "Task 1.4: colour maths and colour roles"
+```
+
+### Task 1.5: Working out a colour set, and the presets
+
+**Files:**
+- Create: `src/site/tokens/derive.ts`, `src/site/tokens/presets/index.ts`, `src/site/tokens/presets/<id>.ts` (one file per preset, so that no two agents edit the same file)
+- Test: `tests/unit/derive.test.ts`, `tests/unit/presets.test.ts`
+
+**Needs:** Task 1.4.
+**Produces:** `ColourSetResult`, `deriveColourSet(input: { brand: string; highlight?: string; base: 'light' | 'dark' }): ColourSetResult`; `ColourPreset`, `COLOUR_PRESETS`, `getPreset(id)`, `resolveColourSet(choice: ColourChoice, base: 'light' | 'dark'): ColourSetResult`.
+
+- [ ] **Step 1: Write the failing tests**
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { fromLch, toLch } from '../../src/site/tokens/colour';
+import { deriveColourSet } from '../../src/site/tokens/derive';
+
+const brands = ['#2ec4b6', '#f49a7a', '#111827', '#facc15', '#ffffff', '#000000', '#ff00ff', '#65a30d'];
+
+describe('deriveColourSet', () => {
+  for (const base of ['light', 'dark'] as const) {
+    it(`passes every pair for common brand colours on a ${base} base`, () => {
+      for (const brand of brands) {
+        const set = deriveColourSet({ brand, base });
+        expect(set.pairs.filter((p) => !p.pass), `${base} ${brand}`).toEqual([]);
+      }
+    });
+  }
+
+  it('never changes the hue of the brand colour', () => {
+    const set = deriveColourSet({ brand: '#2ec4b6', base: 'light' });
+    const hue = (hex: string) => toLch(hex).H;
+    const near = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b)) < 3;
+    expect(near(hue(set.roles['action-text']!), hue('#2ec4b6'))).toBe(true);
+    expect(near(hue(set.roles['action-light']!), hue('#2ec4b6'))).toBe(true);
+  });
+
+  it('uses the highlight it is given', () => {
+    expect(deriveColourSet({ brand: '#2ec4b6', highlight: '#ffd166', base: 'light' }).roles.highlight).toBe('#ffd166');
+  });
+
+  it('says which roles fell back to a neutral', () => {
+    const set = deriveColourSet({ brand: '#2ec4b6', base: 'light' });
+    expect(Array.isArray(set.fallbacks)).toBe(true);
+    for (const role of set.fallbacks) expect(set.roles[role]).toBeTruthy();
+  });
+
+  it('is deterministic', () => {
+    expect(deriveColourSet({ brand: '#b45309', base: 'light' })).toEqual(deriveColourSet({ brand: '#b45309', base: 'light' }));
+  });
+});
+
+describe('deriveColourSet on random colours', () => {
+  // A fixed-seed generator, so every run tests the same 10,000 colours.
+  function mulberry32(seed: number) {
+    return () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const random = mulberry32(20261124);
+  const colours = Array.from({ length: 10_000 }, () => {
+    const l = 0.3 + random() * 0.6;
+    const c = random() * 0.3;
+    const h = random() * 360;
+    return fromLch({ L: l, C: c, H: h });
+  });
+
+  it('passes every pair, or reports a fallback, for 10,000 random colours', () => {
+    let fallbacks = 0;
+    for (const base of ['light', 'dark'] as const) {
+      for (const brand of colours) {
+        const set = deriveColourSet({ brand, base });
+        expect(set.pairs.filter((p) => !p.pass), `${base} ${brand}`).toEqual([]);
+        fallbacks += set.fallbacks.length;
+      }
+    }
+    console.log(`Fallbacks across 20,000 colour sets: ${fallbacks}`);
+  });
+});
+```
+
+The presets have their own test file, `tests/unit/presets.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { COLOUR_PRESETS, getPreset, resolveColourSet } from '../../src/site/tokens/presets';
+
+describe('colour presets', () => {
+  it('has at least 8 presets with unique ids', () => {
+    expect(COLOUR_PRESETS.length).toBeGreaterThanOrEqual(8);
+    expect(new Set(COLOUR_PRESETS.map((p) => p.id)).size).toBe(COLOUR_PRESETS.length);
+  });
+
+  it('passes every pair on its own base, and on the other base too', () => {
+    for (const preset of COLOUR_PRESETS) {
+      for (const base of ['light', 'dark'] as const) {
+        const set = resolveColourSet({ preset: preset.id }, base);
+        expect(set.pairs.filter((p) => !p.pass), `${preset.id} on ${base}`).toEqual([]);
+      }
+    }
+  });
+
+  it('resolves a custom colour choice', () => {
+    const set = resolveColourSet({ brand: '#2ec4b6' }, 'light');
+    expect(set.pairs.every((p) => p.pass)).toBe(true);
+  });
+
+  it('returns undefined for an unknown preset', () => {
+    expect(getPreset('nope')).toBeUndefined();
+  });
+});
+```
+
+- [ ] **Step 2: Run and see it fail**
+
+Run: `npx vitest run tests/unit/derive.test.ts tests/unit/presets.test.ts`
+Expected: FAIL, `Failed to resolve import`.
+
+- [ ] **Step 3: Write the implementation**
+
+The code is Appendix C.3 for `derive.ts` and Appendix C.4 for the presets folder.
+
+- [ ] **Step 4: Run and see it pass**
+
+Run: `npx vitest run tests/unit/derive.test.ts tests/unit/presets.test.ts`
+Expected: PASS, 11 tests. The random test prints how many roles fell back. That number belongs in your report.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/site/tokens tests/unit/derive.test.ts tests/unit/presets.test.ts
+git commit -m "Task 1.5: colour sets and presets"
+```
+
+### Task 1.6: Themes, fonts, icons, base styles and the shared parts
+
+**Files:**
+- Create: `src/site/themes/types.ts`, `src/site/themes/index.ts`, `src/site/themes/sunlit.ts`
+- Create: `src/site/themes/styles/base.css`, `src/site/themes/styles/sunlit.css`
+- Create: `src/site/fonts/index.ts`, `src/site/fonts/sources/fraunces.json`, `src/site/fonts/sources/inter.json`, `scripts/copy-fonts.mjs`, `public/fonts/fraunces/*`, `public/fonts/inter/*`
+- Create: `src/site/icons/index.ts`, `src/site/icons/LICENSE`, `src/site/icons/symbols/*.svg`, `scripts/build-icons.mjs`
+- Create: `src/site/parts/index.tsx`, `src/site/parts/parts.css`
+- Modify: `package.json` (three dev dependencies)
+- Test: `tests/unit/themes.test.ts`, `tests/unit/parts.test.ts`
+
+**Needs:** Task 1.5. **Protected:** `public/fonts/**`.
+**Produces:** `Theme`, `THEMES`, `getTheme(id)`, `validateTheme(theme)`, `STYLE_TOKENS`, `fontFaces(theme, urlPrefix)`; `FONTS`; `ICON_NAMES`, `iconSymbols(names)`; the parts `Container`, `Section`, `SectionHeading`, `Button`, `Card`, `Eyebrow`, `Chip`, `Figure`, `Icon`, `Photo`, `Field`, `NavLinks`.
+
+- [ ] **Step 1: Write the failing tests**
+
+`tests/unit/themes.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { FONTS } from '../../src/site/fonts';
+import { resolveColourSet } from '../../src/site/tokens/presets';
+import { THEMES, getTheme, validateTheme } from '../../src/site/themes';
+
+describe('themes', () => {
+  it('finds a theme by id and returns undefined for an unknown one', () => {
+    expect(getTheme('sunlit')?.name).toBeTruthy();
+    expect(getTheme('nope')).toBeUndefined();
+  });
+
+  it('every theme is valid', () => {
+    expect(THEMES.length).toBeGreaterThanOrEqual(1);
+    expect(new Set(THEMES.map((t) => t.id)).size).toBe(THEMES.length);
+    for (const theme of THEMES) expect(validateTheme(theme), theme.id).toEqual([]);
+  });
+
+  it('every theme has a default colour set that passes on its own base', () => {
+    for (const theme of THEMES) {
+      const set = resolveColourSet({ preset: theme.colours.preset }, theme.base);
+      expect(set.pairs.filter((p) => !p.pass), theme.id).toEqual([]);
+    }
+  });
+
+  it('every theme uses registered fonts', () => {
+    for (const theme of THEMES) {
+      expect(FONTS[theme.fonts.display], theme.id).toBeTruthy();
+      expect(FONTS[theme.fonts.body], theme.id).toBeTruthy();
+    }
+  });
+});
+```
+
+`tests/unit/parts.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { render } from 'preact-render-to-string';
+import { Button, Card, Figure, Icon, Photo, Section, SectionHeading } from '../../src/site/parts';
+import type { LayoutMeta, RenderContext } from '../../src/site/contract/section';
+
+const meta: LayoutMeta = { type: 'faq', layout: 1, name: 'x', description: 'x', band: 'tint', behaviours: [], slots: [], density: 'many' };
+const section = { id: 'faq', type: 'faq' as const, layout: 1 };
+const ctx: RenderContext = {
+  mode: 'export',
+  photoSrc: (photoId, shape, width) => `/images/${photoId}-${shape}-${width}.webp`,
+  placeholderSrc: (shape, width) => `/placeholders/placeholder-${shape}-${width}.webp`,
+};
+
+describe('parts', () => {
+  it('Section writes the root every layout must have', () => {
+    const html = render(<Section section={section} meta={meta}><p>Body</p></Section>);
+    expect(html).toBe('<section id="faq" class="s-faq-1 ui-band-tint" data-band="tint" data-section="faq" aria-labelledby="faq-heading"><p>Body</p></section>');
+  });
+
+  it('Section uses header and footer elements for those two types', () => {
+    expect(render(<Section section={{ id: 'header', type: 'header', layout: 1 }} meta={{ ...meta, type: 'header' }}>A</Section>)).toMatch(/^<header /);
+    expect(render(<Section section={{ id: 'footer', type: 'footer', layout: 1 }} meta={{ ...meta, type: 'footer' }}>A</Section>)).toMatch(/^<footer /);
+  });
+
+  it('SectionHeading writes one h2 with the id the root points at', () => {
+    const html = render(<SectionHeading id="faq" section={section} ctx={ctx} eyebrow="Good to know" heading="Questions" intro="Ask us." />);
+    expect(html).toContain('<h2 id="faq-heading"');
+    expect(html.match(/<h2/g)).toHaveLength(1);
+  });
+
+  it('Button renders a link or a button, with one variant class', () => {
+    expect(render(<Button variant="primary" href="#contact">Go</Button>)).toContain('class="ui-btn ui-btn-primary"');
+    expect(render(<Button variant="secondary" type="submit">Send</Button>)).toContain('<button');
+  });
+
+  it('Photo writes srcset, sizes, width, height, the description and the focus point', () => {
+    const html = render(<Photo ctx={ctx} photo={{ photoId: 'p1', alt: 'A bright kitchen', focus: { x: 30, y: 40 } }} shape="card" sizes="(min-width: 640px) 33vw, 100vw" />);
+    expect(html).toContain('srcset="/images/p1-card-480.webp 480w, /images/p1-card-720.webp 720w"');
+    expect(html).toContain('sizes="(min-width: 640px) 33vw, 100vw"');
+    expect(html).toContain('alt="A bright kitchen"');
+    expect(html).toContain('object-position:30% 40%');
+    expect(html).toContain('width="720"');
+    expect(html).toContain('height="540"');
+  });
+
+  it('a missing photo shows the placeholder for the shape', () => {
+    const html = render(<Photo ctx={ctx} photo={undefined} shape="card" sizes="100vw" />);
+    expect(html).toContain('src="/placeholders/placeholder-card-720.webp"');
+    expect(html).toContain('alt=""');
+  });
+
+  it('Icon is decorative and uses the symbol', () => {
+    const html = render(<Icon name="phone" />);
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain('<use href="#i-phone"></use>');
+  });
+
+  it('Figure and Card render their content', () => {
+    expect(render(<Figure value="12" label="Years" />)).toContain('12');
+    expect(render(<Card><p>In</p></Card>)).toContain('class="ui-card"');
+  });
+});
+```
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npx vitest run tests/unit/themes.test.ts tests/unit/parts.test.ts`
+Expected: FAIL, `Failed to resolve import`.
+
+- [ ] **Step 3: Bring in the fonts and the icons**
+
+Run: `npm install --save-dev @fontsource-variable/fraunces@5.3.0 @fontsource-variable/inter@5.3.0 lucide-static@1.79.0`
+
+`src/site/fonts/sources/fraunces.json`:
+
+```json
+{
+  "id": "fraunces",
+  "family": "Fraunces",
+  "package": "@fontsource-variable/fraunces",
+  "file": "fraunces-latin-wght-normal.woff2",
+  "weight": "500 600"
+}
+```
+
+`src/site/fonts/sources/inter.json`:
+
+```json
+{
+  "id": "inter",
+  "family": "Inter",
+  "package": "@fontsource-variable/inter",
+  "file": "inter-latin-wght-normal.woff2",
+  "weight": "400 700"
+}
+```
+
+There is one file per font, and `src/site/fonts/index.ts` reads the whole folder, so a theme can bring its own font without two agents editing the same file.
+
+`scripts/copy-fonts.mjs`:
+
+```js
+// Copies the font files the library uses out of their packages, with their licences.
+// Usage: node scripts/copy-fonts.mjs
+import { copyFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const DIR = 'src/site/fonts/sources';
+const sources = readdirSync(DIR)
+  .filter((file) => file.endsWith('.json'))
+  .map((file) => JSON.parse(readFileSync(join(DIR, file), 'utf8')));
+for (const { package: pkg, id, file } of sources) {
+  const out = join('public', 'fonts', id);
+  mkdirSync(out, { recursive: true });
+  copyFileSync(join('node_modules', pkg, 'files', file), join(out, file));
+  copyFileSync(join('node_modules', pkg, 'LICENSE'), join(out, 'LICENSE'));
+  console.log(`${id}: ${file}`);
+}
+```
+
+`scripts/build-icons.mjs`:
+
+```js
+// Copies the icons the library may use out of lucide-static, keeping only the drawing
+// inside each <svg>. Lucide is under the ISC licence, so its notice travels with the icons.
+// Usage: node scripts/build-icons.mjs
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+export const ICONS = [
+  'arrow-left', 'arrow-right', 'award', 'badge-check', 'briefcase', 'building-2', 'calendar', 'camera', 'car',
+  'check', 'chevron-left', 'chevron-right', 'clock', 'dumbbell', 'external-link', 'facebook', 'flower-2',
+  'graduation-cap', 'hammer', 'heart', 'home', 'instagram', 'leaf', 'mail', 'map-pin', 'menu', 'minus',
+  'paintbrush', 'paw-print', 'phone', 'plus', 'quote', 'scissors', 'send', 'shield-check', 'shopping-bag',
+  'sparkles', 'star', 'stethoscope', 'truck', 'users', 'utensils', 'wrench', 'x',
+];
+const SRC = 'node_modules/lucide-static/icons';
+const OUT = 'src/site/icons/symbols';
+
+const have = new Set(readdirSync(SRC));
+const missing = ICONS.filter((name) => !have.has(`${name}.svg`));
+mkdirSync(OUT, { recursive: true });
+for (const name of ICONS.filter((n) => have.has(`${n}.svg`))) {
+  const svg = readFileSync(join(SRC, `${name}.svg`), 'utf8');
+  const inner = svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').trim();
+  writeFileSync(join(OUT, `${name}.svg`), `${inner}\n`);
+}
+copyFileSync(join('node_modules', 'lucide-static', 'LICENSE'), 'src/site/icons/LICENSE');
+console.log(`Copied ${ICONS.length - missing.length} icons. Missing: ${missing.join(', ') || 'none'}`);
+if (missing.length) process.exitCode = 1;
+```
+
+Run: `node scripts/copy-fonts.mjs && node scripts/build-icons.mjs`
+Expected: two font lines, then `Copied 44 icons. Missing: none`. If an icon is missing, put the nearest icon that exists in its place in `ICONS`, and list the swap in your report.
+
+- [ ] **Step 4: Write the implementation**
+
+The code is in Appendix D: D.1 `base.css`, D.2 style tokens and the Sunlit theme, D.3 the parts.
+
+- [ ] **Step 5: Run and see them pass**
+
+Run: `npx vitest run tests/unit/themes.test.ts tests/unit/parts.test.ts`
+Expected: PASS, 12 tests.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add -A
+git commit -m "Task 1.6: themes, fonts, icons, base styles and shared parts"
+```
+
+### Task 1.7: The section contract, the catalog, the lint and the band rhythm
+
+**Files:**
+- Create: `src/site/contract/section.ts`, `src/site/contract/catalog.ts`, `src/site/contract/lint.ts`, `src/site/contract/bands.ts`
+- Test: `tests/unit/lint.test.ts`, `tests/unit/bands.test.ts`
+
+**Needs:** Task 1.6.
+**Produces:** `Band`, `BANDS`, `Behaviour`, `BEHAVIOURS`, `PhotoShape`, `PHOTO_SHAPES`, `SlotSpec`, `LayoutMeta`, `LayoutProps`, `RenderContext`, `LayoutComponent`, `LayoutModule`, `DEFAULT_NAV_LABELS`, `DEFAULT_NAV_HIDDEN`; `LAYOUTS`, `getLayout(type, n)`, `catalog`, `layoutCss(type, n)`, `ALL_LAYOUT_CSS`; `lintLayoutCss(css, type, n)`; `resolveBands(bands)`.
+
+- [ ] **Step 1: Write the failing tests**
+
+`tests/unit/lint.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { lintLayoutCss } from '../../src/site/contract/lint';
+
+const lint = (css: string) => lintLayoutCss(css, 'faq', 1).map((e) => e.message);
+const refused: [string, RegExp][] = [
+  ['.s-faq-1 { color: #fff; }', /raw colour/],
+  ['.s-faq-1 { background: rgba(0, 0, 0, 0.5); }', /raw colour/],
+  ['.s-faq-1 { border-color: white; }', /raw colour/],
+  ['.s-faq-1 { color: var(--nope); }', /unknown token/],
+  ['.s-faq-2 { color: var(--ink); }', /outside its own root class/],
+  ['h2 { margin: 0; }', /outside its own root class/],
+  ['@font-face { font-family: X; }', /@font-face/],
+];
+
+describe('lintLayoutCss', () => {
+  it('accepts tokens under the layout’s own root class', () => {
+    expect(lint('.s-faq-1 { color: var(--ink); background: var(--bg); }')).toEqual([]);
+    expect(lint('@media (min-width: 640px) { .s-faq-1 .item { gap: var(--space-gap); } }')).toEqual([]);
+    expect(lint('.s-faq-1:hover { color: color-mix(in srgb, var(--ink) 80%, var(--bg)); }')).toEqual([]);
+    expect(lint('.s-faq-1 { --s-faq-1-gap: 4px; gap: var(--s-faq-1-gap); border: 1px solid var(--line-strong); }')).toEqual([]);
+    expect(lint('@keyframes s-faq-1-spin { to { rotate: 90deg; } }')).toEqual([]);
+    expect(lint('')).toEqual([]);
+  });
+
+  for (const [css, message] of refused) {
+    it(`refuses ${css}`, () => {
+      expect(lint(css).some((m) => message.test(m))).toBe(true);
+    });
+  }
+});
+```
+
+`tests/unit/bands.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { resolveBands } from '../../src/site/contract/bands';
+import type { Band } from '../../src/site/contract/section';
+
+describe('resolveBands', () => {
+  it('keeps every band that differs from the one above', () => {
+    expect(resolveBands(['page', 'tint', 'page', 'dark', 'surface'])).toEqual(['page', 'tint', 'page', 'dark', 'surface']);
+  });
+
+  it('sends the second of two equal bands back to the page background, unless both are the page background', () => {
+    const input: Band[] = ['tint', 'tint', 'dark', 'dark', 'surface', 'surface', 'page', 'page'];
+    expect(resolveBands(input)).toEqual(['tint', 'page', 'dark', 'page', 'surface', 'page', 'page', 'page']);
+  });
+});
+```
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npx vitest run tests/unit/lint.test.ts tests/unit/bands.test.ts`
+Expected: FAIL, `Failed to resolve import`.
+
+- [ ] **Step 3: Write the implementation**
+
+The code is Appendix E.1 for `section.ts`, E.2 for `lint.ts` and `bands.ts`, and E.3 for `catalog.ts`. `lint.ts` uses `postcss` to read the stylesheet.
+
+- [ ] **Step 4: Run and see them pass**
+
+Run: `npx vitest run tests/unit/lint.test.ts tests/unit/bands.test.ts`
+Expected: PASS, 10 tests.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/site/contract tests/unit/lint.test.ts tests/unit/bands.test.ts
+git commit -m "Task 1.7: section contract, catalog, lint and band rhythm"
+```
+
+### Task 1.8: The renderer and the first layout
+
+**Files:**
+- Create: `src/site/generator/sample.ts`, `src/site/generator/render.tsx`
+- Create: `src/site/sections/faq/1/index.tsx`, `src/site/sections/faq/1/style.css`, `src/site/sections/faq/1/meta.ts`
+- Create: `tests/fixtures/seed.ts`
+- Test: `tests/unit/render.test.ts`
+
+**Needs:** Task 1.7.
+**Produces:** `isSample(ctx, sectionId, path, value)`, `BandContext`; `RenderInput`, `renderSection(input, section)`, `renderBody(input)`.
+
+The FAQ layout here is the worked example for all 150 layouts. Its full code is in Appendix E.4. Build every other layout the same way.
+
+- [ ] **Step 1: Write the failing test**
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { renderBody, renderSection } from '../../src/site/generator/render';
+import { buildFixtureContent } from '../../src/site/spec/fixtures';
+import { LAYOUTS } from '../../src/site/contract/catalog';
+import type { Design } from '../../src/site/spec/design';
+
+const ctx = { mode: 'export' as const, photoSrc: (id: string, s: string, w: number) => `${id}-${s}-${w}.webp`, placeholderSrc: (s: string, w: number) => `placeholder-${s}-${w}.webp` };
+const design: Design = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: 'faq', type: 'faq', layout: 1 }] };
+
+describe('renderSection', () => {
+  it('renders a layout with its content', () => {
+    const content = buildFixtureContent(design, 'default');
+    const html = renderSection({ design, content, mode: 'export', ctx }, design.sections[0]!);
+    expect(html).toMatch(/^<section id="faq" class="s-faq-1 /);
+    expect(html).toContain('data-band="page"');
+    expect((html.match(/<details/g) ?? []).length).toBe(3);
+  });
+
+  it('throws for a layout that does not exist, instead of skipping it', () => {
+    const content = buildFixtureContent(design, 'default');
+    expect(() => renderSection({ design, content, mode: 'export', ctx }, { id: 'faq', type: 'faq', layout: 9 })).toThrow(/faq-9/);
+  });
+
+  it('marks a marketing line that still shows its example', () => {
+    const examples = buildFixtureContent(design, 'default');
+    const html = renderSection({ design, content: examples, mode: 'export', ctx, examples }, design.sections[0]!);
+    expect(html).toMatch(/<h2 id="faq-heading"[^>]* data-sample/);
+  });
+
+  it('marks nothing once the line is the client’s own', () => {
+    const examples = buildFixtureContent(design, 'default');
+    const content = buildFixtureContent(design, 'default');
+    (content.sections['faq'] as { heading: string }).heading = 'Our own heading';
+    const html = renderSection({ design, content, mode: 'export', ctx, examples }, design.sections[0]!);
+    expect(html).not.toContain('data-sample');
+  });
+});
+
+describe('renderBody', () => {
+  it('writes the header, then the other sections in order, then the footer', () => {
+    expect(LAYOUTS.size).toBe(1);
+    const content = buildFixtureContent(design, 'default');
+    const html = renderBody({ design, content, mode: 'export', ctx });
+    expect(html).toContain('<main id="main">');
+    expect(html.indexOf('id="main"')).toBeLessThan(html.indexOf('id="faq"'));
+  });
+});
+```
+
+- [ ] **Step 2: Run and see it fail**
+
+Run: `npx vitest run tests/unit/render.test.ts`
+Expected: FAIL, `Failed to resolve import`.
+
+- [ ] **Step 3: Write the layout, then the renderer**
+
+The layout's three files are in Appendix E.4, the fixture builder is in Appendix B.5, and the renderer is in Appendix F.1.
+
+`tests/fixtures/seed.ts`:
+
+```ts
+import type { Design, SectionType } from '../../src/site/spec/design';
+import { buildFixtureContent, type FixtureSize } from '../../src/site/spec/fixtures';
+
+/** A design made only of the layouts that exist, in the order header, hero, middle, contact, footer. */
+export function seed(
+  size: FixtureSize = 'default',
+  sections: SectionType[] = ['header', 'hero', 'faq', 'contact', 'footer'],
+) {
+  const design: Design = {
+    v: 1,
+    theme: 'sunlit',
+    colours: { preset: 'teal-sun' },
+    sections: sections.map((type) => ({ id: type, type, layout: 1 })),
+  };
+  return { design, content: buildFixtureContent(design, size), examples: buildFixtureContent(design, 'default') };
+}
+```
+
+- [ ] **Step 4: Run and see it pass**
+
+Run: `npx vitest run tests/unit/render.test.ts`
+Expected: PASS, 5 tests.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/site tests/fixtures/seed.ts tests/unit/render.test.ts
+git commit -m "Task 1.8: the renderer and the first layout"
+```
+
+### Task 1.9: The other reference layouts, and the contract test for every layout
+
+**Files:**
+- Create: `src/site/sections/header/1/*`, `src/site/sections/hero/1/*`, `src/site/sections/contact/1/*`, `src/site/sections/footer/1/*`, `src/site/sections/faq/2/*`
+- Test: `tests/unit/contract.test.ts`
+
+**Needs:** Task 1.8.
+**Produces:** the six reference layouts `header-1`, `hero-1`, `faq-1`, `faq-2`, `contact-1`, `footer-1`, which every later test is built on.
+
+Each layout is built exactly like Appendix E.4. What each one contains:
+
+| Layout | Name | Band | Behaviours | What it must contain |
+|---|---|---|---|---|
+| `header-1` | Sticky bar with a pill menu | `page` | `nav` | A `<header data-nav>`: the logo if the site has one, else the business name in the heading font. Links for every section that has a navigation label. A button to the first `contact` section, or to `tel:` when there is none. A `data-nav-toggle` button with the text "Menu", and a `data-nav-panel` holding the same links. The announcement line above, when there is one |
+| `hero-1` | Text beside a photo | `page` | `action-bar` | A two-column grid. Left: the small label, the `h1`, the sentence under it, two buttons, up to three facts. Right: the photo slot `photo`, with `hero-phone` below 880px and `hero-tall` from 880px |
+| `faq-2` | Two columns, heading stays in view | `surface` | none | Left: the small label, the heading and the sentence under it, which stay in view from 900px. Right: the same expand/collapse list as `faq-1` |
+| `contact-1` | Dark band with a form card | `dark` | `form`, `action-bar` | Left: the heading, the numbered steps when there are any, and phone, email and hours from the site. Right: a white card with the form of Appendix E.6 |
+| `footer-1` | Three columns | `dark` | none | The business name and tagline, the links, the contact details, the social links when the site has them, and the copyright line with the year. A footer that asks for the `dark` band gets the deeper colour |
+
+- [ ] **Step 1: Write the failing test**
+
+`tests/unit/contract.test.ts`. It runs on every layout that exists, so it grows with the library and nothing extra is needed for the other 145.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { LAYOUTS, layoutCss } from '../../src/site/contract/catalog';
+import { lintLayoutCss } from '../../src/site/contract/lint';
+import { renderSection } from '../../src/site/generator/render';
+import { buildFixtureContent } from '../../src/site/spec/fixtures';
+import { SECTION_RULES } from '../../src/site/spec/schema';
+import { iconSymbols } from '../../src/site/icons';
+import type { Design, SectionType } from '../../src/site/spec/design';
+import type { RenderContext } from '../../src/site/contract/section';
+
+const ctx: RenderContext = {
+  mode: 'export',
+  photoSrc: (id, shape, width) => `${id}-${shape}-${width}.webp`,
+  placeholderSrc: (shape, width) => `placeholder-${shape}-${width}.webp`,
+};
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const count = (html: string, tag: string) => (html.match(new RegExp(`<${tag}[ >]`, 'g')) ?? []).length;
+const render1 = (type: SectionType, layout: number, size: 'default' | 'long' | 'min' | 'many', withExamples = false) => {
+  const design: Design = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: type, type, layout }] };
+  const content = buildFixtureContent(design, size);
+  const examples = buildFixtureContent(design, 'default');
+  return renderSection({ design, content, mode: 'export', ctx, examples: withExamples ? examples : undefined }, design.sections[0]!);
+};
+
+describe('every layout obeys the contract', () => {
+  for (const [key, mod] of LAYOUTS) {
+    const type = mod.meta.type;
+    const n = mod.meta.layout;
+    describe(`${key}: ${mod.meta.name}`, () => {
+      it('has a meta that matches its folder, and a stylesheet that uses tokens only', () => {
+        expect(key).toBe(`${type}-${n}`);
+        expect(mod.meta.name.length).toBeLessThanOrEqual(40);
+        expect(mod.meta.description.length).toBeLessThanOrEqual(90);
+        expect(lintLayoutCss(mod.css, type, n)).toEqual([]);
+        expect(layoutCss(type, n)).toBe(mod.css);
+      });
+
+      for (const size of ['default', 'long', 'min', 'many'] as const) {
+        it(`renders with ${size} content`, () => {
+          const html = render1(type, n, size);
+          const root = type === 'header' ? 'header' : type === 'footer' ? 'footer' : 'section';
+          expect(html.startsWith(`<${root} id="${type}" class="s-${type}-${n} `)).toBe(true);
+          expect(html.endsWith(`</${root}>`)).toBe(true);
+        });
+      }
+
+      it('writes the right number of headings', () => {
+        const html = render1(type, n, 'default');
+        const h1 = count(html, 'h1');
+        const h2 = count(html, 'h2');
+        if (type === 'hero') expect([h1, h2]).toEqual([1, 0]);
+        else if (type === 'header' || type === 'footer') expect(h1 + h2).toBe(0);
+        else expect([h1, h2]).toEqual([0, 1]);
+      });
+
+      it('marks every marketing line that still shows its example', () => {
+        const html = render1(type, n, 'default', true);
+        const examples = buildFixtureContent({ v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: type, type, layout: n }] }, 'default');
+        const content = examples.sections[type] as Record<string, unknown>;
+        for (const field of SECTION_RULES[type].fields) {
+          if (field.kind !== 'marketing' || field.path.includes('*') || field.path.includes('.')) continue;
+          const value = content[field.path];
+          if (typeof value === 'string' && value) {
+            expect(html, field.path).toMatch(new RegExp(` data-sample[^>]*>${escapeRegExp(value)}`));
+          }
+        }
+      });
+
+      it('uses only icons that exist, and no emoji as an icon', () => {
+        const html = render1(type, n, 'default');
+        const used = [...html.matchAll(/<use href="#i-([a-z0-9-]+)"/g)].map((m) => m[1]!);
+        for (const name of used) expect(iconSymbols([name]), name).toContain(`id="i-${name}"`);
+        expect(html).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
+      });
+    });
+  }
+});
+
+describe('the reference set', () => {
+  it('has six layouts, and the catalog lists them', () => {
+    expect([...LAYOUTS.keys()].sort()).toEqual(['contact-1', 'faq-1', 'faq-2', 'footer-1', 'header-1', 'hero-1']);
+  });
+});
+```
+
+- [ ] **Step 2: Run and see it fail**
+
+Run: `npx vitest run tests/unit/contract.test.ts`
+Expected: FAIL on "the reference set has five layouts", with only `faq-1` found.
+
+- [ ] **Step 3: Build the five layouts**
+
+Follow Appendix E.4 for the shape of the files, and Appendix E.6 for the form markup in `contact-1`.
+
+- [ ] **Step 4: Run and see it pass**
+
+Run: `npx vitest run tests/unit/contract.test.ts`
+Expected: PASS. Eight tests for each of the six layouts, and one for the set: 49.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/site/sections tests/unit/contract.test.ts
+git commit -m "Task 1.9: the reference layouts and the contract test"
+```
+
+### Task 1.10: The interactions and the client-site script
+
+**Files:**
+- Create: `src/site/behaviours/boot.js`, `nav.js`, `reveal.js`, `carousel.js`, `form.js`, `action-bar.js`, `src/site/behaviours/index.ts`
+- Create: `src/site/generator/scripts.ts`
+- Create: `tests/fixtures/pages/nav.html`, `reveal.html`, `carousel.html`, `form.html`, `action-bar.html`
+- Create: `tests/helpers/page.ts`
+- Test: `tests/sweep/behaviours.spec.ts`
+
+**Needs:** Task 1.9.
+**Produces:** `buildClientScript(behaviours: Behaviour[]): string`, `INLINE_CLASS_SCRIPT`. The markup each interaction needs is in Appendix F.2.
+
+The five files are plain JavaScript with no imports and no dependencies. They ship inside every client site that uses them. Each one finds its elements by `data-` attributes and does nothing when it finds none.
+
+- [ ] **Step 1: Write the helper and the failing tests**
+
+`tests/helpers/page.ts`:
+
+```ts
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Page } from '@playwright/test';
+import type { Behaviour } from '../../src/site/contract/section';
+import { buildClientScript } from '../../src/site/generator/scripts';
+
+/** Opens a fixture page with the given interactions wired in, served from memory. */
+export async function openFixture(page: Page, name: string, behaviours: Behaviour[], respond?: () => Response) {
+  const html = readFileSync(join('tests/fixtures/pages', `${name}.html`), 'utf8').replace(
+    '/*__SCRIPT__*/',
+    buildClientScript(behaviours),
+  );
+  await page.route('http://site.test/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/inquiry') {
+      return route.fulfill({ response: respond ? respond() : new Response('{"ok":false}', { status: 502 }) });
+    }
+    return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html });
+  });
+  await page.goto('http://site.test/');
+}
+```
+
+`tests/sweep/behaviours.spec.ts`:
+
+```ts
+import { expect, test } from '@playwright/test';
+import { openFixture } from '../helpers/page';
+
+test('the menu opens, closes on Escape and gives focus back to its button', async ({ page }) => {
+  await openFixture(page, 'nav', ['nav']);
+  const toggle = page.getByRole('button', { name: 'Menu' });
+  const panel = page.locator('[data-nav-panel]');
+  await expect(panel).toBeHidden();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(panel).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(panel).toBeHidden();
+  await expect(toggle).toBeFocused();
+});
+
+test('the header knows when it is scrolled and which link is current', async ({ page }) => {
+  await openFixture(page, 'nav', ['nav']);
+  const nav = page.locator('[data-nav]');
+  await expect(nav).toHaveAttribute('data-scrolled', 'false');
+  await page.evaluate(() => window.scrollTo(0, 20));
+  await expect(nav).toHaveAttribute('data-scrolled', 'true');
+  await page.locator('#b').scrollIntoViewIfNeeded();
+  await expect(page.locator(`.ui-nav a[href="#b"]`).first()).toHaveAttribute('aria-current', 'true');
+});
+
+test('the page does not scroll behind an open menu', async ({ page }) => {
+  await openFixture(page, 'nav', ['nav']);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).toBe('hidden');
+});
+
+test('reveal shows what is in view, and everything at once under reduced motion', async ({ page }) => {
+  await openFixture(page, 'reveal', ['reveal']);
+  await expect(page.locator('[data-reveal]').first()).toHaveClass(/is-in/);
+  await expect(page.locator('[data-reveal]').last()).not.toHaveClass(/is-in/);
+  await page.locator('[data-reveal]').last().scrollIntoViewIfNeeded();
+  await expect(page.locator('[data-reveal]').last()).toHaveClass(/is-in/);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  const missing = await page.locator('[data-reveal]:not(.is-in)').count();
+  expect(missing).toBe(0);
+});
+
+test('the carousel moves one item at a time and skips what is off screen', async ({ page }) => {
+  await openFixture(page, 'carousel', ['carousel']);
+  const carousel = page.locator('[data-carousel]');
+  await expect(carousel).toHaveAttribute('data-index', '0');
+  await page.locator('[data-carousel-next]').click();
+  await expect(carousel).toHaveAttribute('data-index', '1');
+  await expect(page.locator('[data-carousel-item]').first()).toHaveAttribute('inert', '');
+  await page.locator('[data-carousel-prev]').click();
+  await expect(carousel).toHaveAttribute('data-index', '0');
+});
+
+test('the form names a missing field and sends nothing', async ({ page }) => {
+  let sent = 0;
+  await openFixture(page, 'form', ['form'], () => {
+    sent += 1;
+    return Response.json({ ok: true, copySent: true });
+  });
+  await page.getByRole('button', { name: 'Send' }).click();
+  expect(await page.evaluate(() => [...document.querySelectorAll(':invalid')].map((e) => (e as HTMLElement).id))).toEqual(['name', 'email']);
+  expect(sent).toBe(0);
+});
+
+test('the form promises a copy only when the server sent one', async ({ page }) => {
+  let copySent = true;
+  await openFixture(page, 'form', ['form'], () => Response.json({ ok: true, copySent }));
+  const fill = async () => {
+    await page.getByLabel('Name').fill('Jo');
+    await page.getByLabel('Email').fill('jo@example.com');
+    await page.getByRole('button', { name: 'Send' }).click();
+  };
+  await fill();
+  await expect(page.locator('[data-form-success]')).toContainText('jo@example.com');
+  await expect(page.locator('[data-form-success]')).toContainText('copy');
+  copySent = false;
+  await openFixture(page, 'form', ['form'], () => Response.json({ ok: true, copySent }));
+  await fill();
+  await expect(page.locator('[data-form-success]')).not.toContainText('copy');
+});
+
+test('the form falls back to the email program when sending fails, and can be used again', async ({ page }) => {
+  await openFixture(page, 'form', ['form']);
+  await page.getByLabel('Name').fill('Jo');
+  await page.getByLabel('Email').fill('jo@example.com');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.locator('[data-form-note]')).toContainText('email program');
+  expect(await page.getByRole('button', { name: 'Send' }).isDisabled()).toBe(false);
+});
+
+test('the action bar appears after the main button and hides at the form', async ({ page }) => {
+  await openFixture(page, 'action-bar', ['action-bar']);
+  const bar = page.locator('[data-action-bar]');
+  await expect(bar).toBeHidden();
+  await page.locator('#middle').scrollIntoViewIfNeeded();
+  await expect(bar).toBeVisible();
+  await page.locator('#form').scrollIntoViewIfNeeded();
+  await expect(bar).toBeHidden();
+});
+```
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npx playwright test --project=sweep tests/sweep/behaviours.spec.ts`
+Expected: FAIL, `Failed to resolve import` for `scripts.ts`.
+
+- [ ] **Step 3: Write the fixture pages, the interactions and the script builder**
+
+The five fixture pages are in Appendix F.3. The contract of each interaction is in Appendix F.2. `buildClientScript` puts `boot.js` first, then each requested interaction in the order of `BEHAVIOURS`, and wraps the lot in one IIFE with `;` between files.
+
+- [ ] **Step 4: Run and see them pass**
+
+Run: `npx playwright test --project=sweep tests/sweep/behaviours.spec.ts`
+Expected: PASS, 9 tests.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/site/behaviours src/site/generator/scripts.ts tests
+git commit -m "Task 1.10: the interactions and the client-site script"
+```
+
+### Task 1.11: The generator and the client-site Worker
+
+**Files:**
+- Create: `src/site/generator/project.ts`, `styles.ts`, `head.ts`, `photos.ts`, `guides.ts`
+- Create: `src/site/generator/worker/index.js`, `src/site/generator/worker/inquiry.js`
+- Create: `src/site/generator/config/site.config.js`, `src/site/emails/emails.js`
+- Create: `src/site/generator/guides/README.md`, `SETUP-GUIDE.md`, `HANDOFF.md`
+- Create: `src/site/placeholders/index.ts`, `src/site/placeholders/placeholders.json`, `public/placeholders/*`, `scripts/make-placeholders.mjs`
+- Create: `tests/fixtures/input.ts`, `tests/helpers/project.ts`
+- Test: `tests/generated/project.test.ts`, `tests/generated/worker.test.ts`
+
+**Needs:** Task 1.10.
+**Protected:** `src/site/generator/worker/**`, `src/site/generator/config/**`, `src/site/emails/**`, `src/site/generator/guides/**`, `src/site/placeholders/**`, `public/placeholders/**`.
+**Produces:** `ProjectFile`, `PhotoRendition`, `HandoffData`, `GenerateInput`, `generateProject(input): Promise<ProjectFile[]>`, `PLACEHOLDERS`, `isPlaceholder(bytes)`, `placeholderName(shapeId, width)`.
+
+- [ ] **Step 1: Write the helpers**
+
+`tests/helpers/project.ts`:
+
+```ts
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import type { ProjectFile } from '../../src/site/generator/project';
+
+export type Worker = { fetch: (request: Request, env: Record<string, unknown>) => Promise<Response> };
+
+/** Writes a project to a folder, exactly as it would be unzipped. */
+export function writeProject(dir: string, files: ProjectFile[]): string {
+  for (const file of files) {
+    mkdirSync(dirname(join(dir, file.path)), { recursive: true });
+    writeFileSync(join(dir, file.path), file.data);
+  }
+  return dir;
+}
+
+/** Loads the generated Worker in Node, from a private folder that Node treats as ES modules. */
+export async function loadWorker(files: ProjectFile[]): Promise<Worker> {
+  const dir = mkdtempSync(join(tmpdir(), 'wc-worker-'));
+  writeFileSync(join(dir, 'package.json'), '{ "type": "module" }\n');
+  writeProject(dir, files.filter((f) => f.path === 'site.config.js' || f.path.startsWith('src/')));
+  const nativeImport = new Function('url', 'return import(url)') as (url: string) => Promise<{ default: Worker }>;
+  return (await nativeImport(pathToFileURL(join(dir, 'src/index.js')).href)).default;
+}
+
+export const bytesOf = (data: string | Uint8Array): number => (typeof data === 'string' ? Buffer.byteLength(data) : data.byteLength);
+export const textOf = (data: string | Uint8Array): string => (typeof data === 'string' ? data : new TextDecoder().decode(data));
+```
+
+`tests/fixtures/input.ts`:
+
+```ts
+import { readFileSync } from 'node:fs';
+import type { GenerateInput } from '../../src/site/generator/project';
+import { seed } from './seed';
+
+/** A valid 1 by 1 WebP, used wherever a test needs a real photo. */
+export const TEST_WEBP = Uint8Array.from(
+  atob('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA'),
+  (c) => c.charCodeAt(0),
+);
+
+export const HERO_SHAPES = [
+  ['hero-phone', 640], ['hero-phone', 750], ['hero-phone', 960],
+  ['hero-tall', 640], ['hero-tall', 960], ['hero-tall', 1280],
+] as const;
+
+export function projectInput(size: 'default' | 'long' | 'min' | 'many' = 'default'): GenerateInput {
+  const { design, content, examples } = seed(size);
+  return {
+    design,
+    content,
+    examples,
+    slug: 'northside-home-services',
+    domain: 'https://northside.example',
+    timeZone: 'America/Toronto',
+    assets: { read: async (path) => new Uint8Array(readFileSync(path)) },
+    renditions: HERO_SHAPES.map(([shapeId, width]) => ({ photoId: 'p-photo-0', shapeId, width, data: TEST_WEBP })),
+    handoff: {
+      libraryVersion: 'test',
+      createdAt: '2026-11-24T12:00:00.000Z',
+      version: 3,
+      approvedAt: '2026-11-24T13:00:00.000Z',
+      contact: { name: 'Jo Smith', email: 'jo@example.com', businessName: 'Northside Home Services', town: 'Northside' },
+      conversation: [{ author: 'client', body: 'Can the hero photo be on the left?', createdAt: '2026-11-24T12:30:00.000Z' }],
+    },
+  };
+}
+```
+
+- [ ] **Step 2: Write the failing tests**
+
+`tests/generated/project.test.ts`:
+
+```ts
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { generateProject, type ProjectFile } from '../../src/site/generator/project';
+import { checkStructure } from '../../src/site/check/structure';
+import { projectInput, TEST_WEBP } from '../fixtures/input';
+import { bytesOf, textOf, writeProject } from '../helpers/project';
+
+const paths = (files: ProjectFile[]) => files.map((f) => f.path).sort();
+const text = (files: ProjectFile[], path: string) => textOf(files.find((f) => f.path === path)!.data);
+const size = (files: ProjectFile[], path: string) => bytesOf(files.find((f) => f.path === path)!.data);
+const files = await generateProject(projectInput());
+let dir = '';
+beforeAll(() => { dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-project-')), files); });
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+describe('generateProject', () => {
+  it('gives the same design the same files every time', async () => {
+    const again = await generateProject(projectInput());
+    expect(paths(again)).toEqual(paths(files));
+    for (const a of again) expect(Buffer.from(a.data).equals(Buffer.from(files.find((b) => b.path === a.path)!.data))).toBe(true);
+  });
+
+  it('writes exactly the files of Appendix G.1', () => {
+    expect(paths(files)).toEqual([
+      '.gitignore', 'HANDOFF.md', 'README.md', 'SETUP-GUIDE.md', 'check-site.mjs', 'site.config.js', 'wrangler.jsonc',
+      'public/_headers', 'public/favicon.svg', 'public/fonts/fraunces/LICENSE',
+      'public/fonts/fraunces/fraunces-latin-wght-normal.woff2', 'public/fonts/inter/LICENSE',
+      'public/fonts/inter/inter-latin-wght-normal.woff2', 'public/images/p-photo-0-hero-phone-640.webp',
+      'public/images/p-photo-0-hero-phone-750.webp', 'public/images/p-photo-0-hero-phone-960.webp',
+      'public/images/p-photo-0-hero-tall-640.webp', 'public/images/p-photo-0-hero-tall-960.webp',
+      'public/images/p-photo-0-hero-tall-1280.webp', 'public/index.html', 'public/robots.txt', 'public/script.js',
+      'public/styles.css', 'public/sitemap.xml', 'src/emails.js', 'src/index.js', 'src/inquiry.js',
+    ].sort());
+  });
+
+  it('uses a grey placeholder for a photo slot the client left empty', async () => {
+    const bare = await generateProject({ ...projectInput('min'), renditions: [] });
+    const images = paths(bare).filter((p) => p.startsWith('public/images/'));
+    expect(images.length).toBeGreaterThan(0);
+    expect(images.every((p) => p.includes('placeholder-'))).toBe(true);
+    for (const path of images) expect(bytesOf(bare.find((f) => f.path === path)!.data)).toBeGreaterThan(TEST_WEBP.byteLength);
+  });
+
+  it('names the Worker after the slug', () => {
+    expect(text(files, 'wrangler.jsonc')).toContain('"name": "northside-home-services"');
+  });
+
+  it('sets the theme and the colours on the page', () => {
+    const html = text(files, 'public/index.html');
+    expect(html).toMatch(/<html lang="en" data-theme="sunlit" style="--bg:#[0-9a-f]{6}/);
+    expect(text(files, 'public/styles.css')).toContain('[data-theme="sunlit"]');
+  });
+
+  it('ships only the layouts and interactions the design uses', () => {
+    const css = text(files, 'public/styles.css');
+    for (const id of ['s-header-1', 's-hero-1', 's-faq-1', 's-contact-1', 's-footer-1']) expect(css).toContain(`.${id}`);
+    expect(css).not.toContain('.s-faq-2');
+    const js = text(files, 'public/script.js');
+    expect(js).toContain('[data-nav]');
+    expect(js).toContain('[data-inquiry]');
+    expect(js).not.toContain('[data-carousel]');
+  });
+
+  it('ships the theme’s two fonts with their licences', () => {
+    const css = text(files, 'public/styles.css');
+    expect(css.match(/@font-face/g)).toHaveLength(2);
+    expect(css).toContain('fonts/fraunces/fraunces-latin-wght-normal.woff2');
+  });
+
+  it('has one h1, working in-page links, alt text on every image and a label on every field', () => {
+    const html = text(files, 'public/index.html');
+    expect(html.match(/<h1[ >]/g)).toHaveLength(1);
+    expect(html).not.toMatch(/<img(?![^>]*\balt=)[^>]*>/);
+    const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+    for (const [, target] of html.matchAll(/href="#([^"]+)"/g)) expect(ids.has(target!), target).toBe(true);
+    for (const [, id] of html.matchAll(/<input[^>]*\sid="([^"]+)"/g)) expect(html).toContain(`for="${id}"`);
+  });
+
+  it('adds the js class with one inline script, and allows exactly that script in its security header', () => {
+    const html = text(files, 'public/index.html');
+    const inline = /<script>([^<]+)<\/script>/.exec(html)?.[1];
+    expect(inline).toContain("classList.add('js')");
+    expect(html.match(/<script>/g)).toHaveLength(1);
+    const hash = createHash('sha256').update(inline!).digest('base64');
+    expect(text(files, 'public/_headers')).toContain(`'sha256-${hash}'`);
+  });
+
+  it('marks marketing lines that still show their example', async () => {
+    expect(text(files, 'public/index.html')).toContain('data-sample');
+    const own = await generateProject({ ...projectInput(), examples: undefined });
+    expect(text(own, 'public/index.html')).not.toContain('data-sample');
+  });
+
+  it('puts the business details in site.config.js and marks the ones the client did not give', async () => {
+    expect(text(files, 'site.config.js')).toContain('name: "Northside Home Services"');
+    expect(text(files, 'site.config.js')).not.toContain('SAMPLE');
+    expect(text(await generateProject(projectInput('min')), 'site.config.js')).toContain('SAMPLE');
+  });
+
+  it('writes the three guides from the handover details', () => {
+    expect(text(files, 'HANDOFF.md')).toContain('version 3');
+    expect(text(files, 'HANDOFF.md')).toContain('Can the hero photo be on the left?');
+    expect(text(files, 'README.md')).toContain('RESEND_API_KEY');
+    expect(text(files, 'SETUP-GUIDE.md')).toContain('Cloudflare');
+  });
+
+  it('has no structural errors, and lists what the owner must still fix', async () => {
+    const result = checkStructure(await generateProject(projectInput('min')));
+    expect(result.errors).toEqual([]);
+    expect(result.mustFix.some((m) => m.kind === 'sample')).toBe(true);
+    expect(result.mustFix.some((m) => m.kind === 'placeholder')).toBe(true);
+    expect(result.mustFix.some((m) => m.kind === 'config')).toBe(true);
+  });
+
+  it('keeps the first screen of a phone within 300 KB and 15 requests', () => {
+    const first = [
+      'public/index.html', 'public/styles.css', 'public/script.js',
+      'public/fonts/fraunces/fraunces-latin-wght-normal.woff2', 'public/fonts/inter/inter-latin-wght-normal.woff2',
+      'public/images/p-photo-0-hero-phone-640.webp',
+    ];
+    expect(first.length).toBeLessThanOrEqual(15);
+    expect(first.reduce((sum, path) => sum + size(files, path), 0)).toBeLessThanOrEqual(300 * 1024);
+  });
+
+  it('passes a syntax check on every script it ships', () => {
+    const modules = mkdtempSync(join(tmpdir(), 'wc-syntax-'));
+    writeFileSync(join(modules, 'package.json'), '{"type":"module"}');
+    for (const path of ['site.config.js', 'src/emails.js', 'src/index.js', 'src/inquiry.js']) {
+      mkdirSync(dirname(join(modules, path)), { recursive: true });
+      writeFileSync(join(modules, path), files.find((f) => f.path === path)!.data);
+      execFileSync(process.execPath, ['--check', join(modules, path)]);
+    }
+    execFileSync(process.execPath, ['--check', join(dir, 'check-site.mjs')]);
+    execFileSync(process.execPath, ['--check', join(dir, 'public/script.js')]);
+    rmSync(modules, { recursive: true, force: true });
+  });
+});
+```
+
+`tests/generated/worker.test.ts`:
+
+```ts
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { generateProject } from '../../src/site/generator/project';
+import { projectInput } from '../fixtures/input';
+import { loadWorker, textOf, type Worker } from '../helpers/project';
+
+type Send = { url: string; body: { to: string[]; reply_to: string; from: string; subject: string; html: string }; status: number };
+const ORIGIN = { 'content-type': 'application/json', origin: 'http://site.test' };
+const good = () => ({ name: 'Jo Smith', email: 'jo@example.com', phone: '416 555 0134', message: 'Hello' });
+let worker: Worker;
+let sends: Send[];
+let failFirst: boolean;
+let failSecond: boolean;
+let limited: boolean;
+let inbox: string;
+
+const env = () => ({ RESEND_API_KEY: 'test-key', INQUIRY_LIMITER: { limit: async () => ({ success: !limited }) } });
+const request = (body: unknown, headers: Record<string, string> = {}, raw = false) =>
+  new Request('http://site.test/api/inquiry', {
+    method: 'POST',
+    headers: { ...ORIGIN, 'cf-connecting-ip': '203.0.113.9', ...headers },
+    body: raw ? String(body) : JSON.stringify(body),
+  });
+const post = (body: unknown, headers: Record<string, string> = {}, e = env()) => worker.fetch(request(body, headers), e);
+
+beforeEach(async () => {
+  const files = await generateProject(projectInput());
+  inbox = /email: "([^"]+)"/.exec(textOf(files.find((f) => f.path === 'site.config.js')!.data))![1]!;
+  worker = await loadWorker(files);
+  sends = [];
+  failFirst = false;
+  failSecond = false;
+  limited = false;
+  vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+    sends.push({ url: String(url), body: JSON.parse(String(init?.body)), status: 200 });
+    const fail = sends.length === 1 ? failFirst : failSecond;
+    return new Response(fail ? '{"name":"validation_error"}' : '{"id":"ok"}', { status: fail ? 422 : 200 });
+  }));
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe('the client-site form endpoint', () => {
+  it('refuses anything but POST', async () => {
+    const res = await worker.fetch(new Request('http://site.test/api/inquiry'), env());
+    expect(res.status).toBe(405);
+    expect(await res.json()).toMatchObject({ ok: false });
+  });
+
+  it('answers ok to a filled spam field and sends nothing', async () => {
+    expect(await (await post({ ...good(), website: 'http://spam' })).json()).toEqual({ ok: true });
+    expect(sends).toHaveLength(0);
+  });
+
+  it('says the server is not configured when the sending key is missing', async () => {
+    const res = await post(good(), {}, { ...env(), RESEND_API_KEY: undefined });
+    expect(res.status).toBe(500);
+    expect(await res.text()).toContain('not configured');
+  });
+
+  it('refuses a body that is not JSON, a short name, and a missing or malformed email', async () => {
+    expect((await worker.fetch(request('not json', {}, true), env())).status).toBe(400);
+    for (const body of [{ ...good(), name: 'J' }, { ...good(), email: '' }, { ...good(), email: 'jo@nowhere' }]) {
+      expect((await post(body)).status, JSON.stringify(body)).toBe(400);
+    }
+    expect(sends).toHaveLength(0);
+  });
+
+  it('refuses a request from another site, and one that is over the limit', async () => {
+    expect((await post(good(), { origin: 'http://evil.test' })).status).toBe(403);
+    limited = true;
+    expect((await post(good())).status).toBe(429);
+    expect(sends).toHaveLength(0);
+  });
+
+  it('sends to the business first and the visitor second, with replies going both ways', async () => {
+    const res = await post({ ...good(), service: 'one', date: '2026-12-01' });
+    expect(await res.json()).toEqual({ ok: true, copySent: true });
+    expect(sends.map((s) => s.url)).toEqual(['https://api.resend.com/emails', 'https://api.resend.com/emails']);
+    expect(sends[0]!.body).toMatchObject({ to: [inbox], reply_to: 'jo@example.com' });
+    expect(sends[1]!.body).toMatchObject({ to: ['jo@example.com'], reply_to: inbox });
+    expect(sends[0]!.body.from).toMatch(/@northside\.example>$/);
+  });
+
+  it('tells the visitor when the business’s email is refused, and sends nothing else', async () => {
+    failFirst = true;
+    expect((await post(good())).status).toBe(502);
+    expect(sends).toHaveLength(1);
+  });
+
+  it('still succeeds when only the visitor’s copy is refused, and says so', async () => {
+    failSecond = true;
+    expect(await (await post(good())).json()).toEqual({ ok: true, copySent: false });
+  });
+
+  it('shows typed markup as text in both emails, and keeps line breaks out of the subject', async () => {
+    await post({ ...good(), name: 'Jo\n<script>alert(1)</script>', message: '<b>bold</b>' });
+    const html = JSON.stringify(sends.map((s) => s.body.html));
+    expect(html).toContain('&lt;script&gt;');
+    expect(html).not.toContain('<script>');
+    expect(html).not.toContain('<b>bold</b>');
+    expect(sends[0]!.body.subject).not.toContain('\n');
+  });
+
+  it('never puts the sending key into a response', async () => {
+    const res = await post(good(), {}, { ...env(), RESEND_API_KEY: 'sk_secret_123' });
+    expect(await res.text()).not.toContain('sk_secret_123');
+  });
+
+  it('answers a plain form post with a page, for a visitor without JavaScript', async () => {
+    const res = await post(new URLSearchParams(good()).toString(), { 'content-type': 'application/x-www-form-urlencoded' });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/html');
+    expect(await res.text()).toContain('Request received');
+  });
+
+  it('checks the bot token when a Turnstile secret is set', async () => {
+    const res = await post(good(), {}, { ...env(), TURNSTILE_SECRET_KEY: 'turn-secret' });
+    expect(res.status).toBe(403);
+    expect(sends.some((s) => s.url.includes('challenges.cloudflare.com'))).toBe(true);
+  });
+
+  it('answers 404 to an unknown API path, and a page to an unknown page', async () => {
+    expect((await worker.fetch(new Request('http://site.test/api/nope'), env())).status).toBe(404);
+    const page = await worker.fetch(new Request('http://site.test/nope'), env());
+    expect(page.status).toBe(404);
+    expect(await page.text()).toContain('isn’t here');
+  });
+});
+```
+
+- [ ] **Step 3: Run and see them fail**
+
+Run: `npx vitest run tests/generated`
+Expected: FAIL, `Failed to resolve import` for `project.ts`.
+
+- [ ] **Step 4: Build the placeholder photos**
+
+`scripts/make-placeholders.mjs`:
+
+```js
+// Builds the grey placeholder photos. Where the kit already has that shape, the file is a byte-for-byte
+// copy of the kit's, so the owner's own check still recognises it. The other shapes are drawn here.
+// Usage: node scripts/make-placeholders.mjs
+import { createHash } from 'node:crypto';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { chromium } from '@playwright/test';
+
+const KIT = 'Website Redesign Kit/starter/public/images';
+const OUT = 'public/placeholders';
+const FROM_KIT = [
+  ['hero-tall', 'hero-640.webp'], ['hero-tall', 'hero-960.webp'], ['hero-tall', 'hero-1280.webp'],
+  ['hero-phone', 'hero-m-640.webp'], ['hero-phone', 'hero-m-750.webp'], ['hero-phone', 'hero-m-960.webp'],
+  ['card', 'service-1-480.webp'], ['card', 'service-1-720.webp'],
+  ['portrait', 'owner-480.webp'], ['portrait', 'owner-800.webp'], ['avatar', 'owner-avatar.webp'],
+];
+const DRAWN = [['square', 480, 480], ['square', 720, 720], ['wide', 960, 411], ['wide', 1440, 617], ['wide', 1920, 823]];
+
+mkdirSync(OUT, { recursive: true });
+const name = (shape, file) => `placeholder-${shape}-${file.replace(/^[a-z0-9]+-(\d+)\.webp$/, '$1')}.webp`;
+for (const [shape, file] of FROM_KIT) copyFileSync(join(KIT, file), join(OUT, name(shape, file)));
+
+const browser = await chromium.launch();
+const page = await browser.newPage();
+for (const [shape, width, height] of DRAWN) {
+  const bytes = await page.evaluate(async ({ width, height }) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const g = canvas.getContext('2d');
+    g.fillStyle = '#c7ccce';
+    g.fillRect(0, 0, width, height);
+    g.fillStyle = '#626a6e';
+    g.font = `600 ${Math.max(16, Math.round(width / 14))}px sans-serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('PLACEHOLDER', width / 2, height / 2);
+    return new Uint8Array(await (await new Promise((r) => canvas.toBlob(r, 'image/webp', 0.8))).arrayBuffer());
+  }, { width, height });
+  writeFileSync(join(OUT, `placeholder-${shape}-${width}.webp`), bytes);
+}
+
+const files = [];
+for (const file of readdirSync(OUT).filter((f) => f.endsWith('.webp')).sort()) {
+  const data = readFileSync(join(OUT, file));
+  const { width, height } = await page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/webp;base64,${b64}`;
+    await img.decode();
+    return { width: img.naturalWidth, height: img.naturalHeight };
+  }, data.toString('base64'));
+  files.push({ shape: /^placeholder-(.+)-\d+\.webp$/.exec(file)[1], width, height, file, sha256: createHash('sha256').update(data).digest('hex') });
+}
+await browser.close();
+writeFileSync('src/site/placeholders/placeholders.json', `${JSON.stringify(files, null, 2)}\n`);
+console.log(`Recorded ${files.length} placeholders.`);
+```
+
+Run: `node scripts/make-placeholders.mjs`
+Expected: `Recorded 16 placeholders.`
+
+- [ ] **Step 5: Write the generator and port the Worker**
+
+Start by reading the kit's starter code, which this task builds on: `Website Redesign Kit/starter/src/index.js`, `inquiry.js`, `emails.js`, `public/pricing.js` and `public/script.js`. The generator is in Appendix G. The Worker port is in Appendix H, which lists every change from the kit.
+
+- [ ] **Step 6: Run and see them pass**
+
+Run: `npx vitest run tests/generated`
+Expected: PASS, 15 tests in `project.test.ts` and 13 in `worker.test.ts`.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add -A
+git commit -m "Task 1.11: the generator and the client-site Worker"
+```
+
+### Task 1.12: The structure check and `check-site.mjs`
+
+**Files:**
+- Create: `src/site/check/structure.ts`, `src/site/generator/check-site.mjs`
+- Test: `tests/generated/checks.test.ts`
+
+**Needs:** Task 1.11.
+**Produces:** `CheckIssue { code: string; kind: 'error' | 'sample' | 'placeholder' | 'config'; path: string; detail: string }`, `checkStructure(files: ProjectFile[]): { errors: CheckIssue[]; mustFix: CheckIssue[] }`.
+
+Two checks come out of this task. The structure check is TypeScript and runs in CI. `check-site.mjs` ships inside every download and runs with Node and nothing else.
+
+- [ ] **Step 1: Write the failing test**
+
+Every fault below is planted into a good generated site. Each must be reported. The ones the kit's own check also covers must make the kit's check fail too.
+
+```ts
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { checkStructure } from '../../src/site/check/structure';
+import { generateProject, type ProjectFile } from '../../src/site/generator/project';
+import { projectInput } from '../fixtures/input';
+import { writeProject } from '../helpers/project';
+
+type Fault = { name: string; code: string; kit?: boolean; plant: (files: ProjectFile[]) => void };
+const edit = (files: ProjectFile[], path: string, from: string | RegExp, to: string) => {
+  const file = files.find((f) => f.path === path)!;
+  const text = typeof file.data === 'string' ? file.data : new TextDecoder().decode(file.data);
+  const applies = typeof from === 'string' ? text.includes(from) : from.test(text);
+  if (!applies) throw new Error(`The fault does not apply to ${path}: ${String(from)}`);
+  file.data = text.replace(from, to);
+};
+const add = (path: string, data: string) => (files: ProjectFile[]) => { files.push({ path, data }); };
+
+const faults: Fault[] = [
+  { name: 'an unclosed tag', code: 'HTML_TAG_NOT_CLOSED', kit: true, plant: (f) => edit(f, 'public/index.html', '<main id="main">', '<main id="main"><div>') },
+  { name: 'two elements with the same id', code: 'DUPLICATE_ID', kit: true, plant: (f) => edit(f, 'public/index.html', '<main id="main">', '<main id="main"><p id="main"></p>') },
+  { name: 'a link with no target', code: 'DANGLING_LINK', kit: true, plant: (f) => edit(f, 'public/index.html', '</main>', '<a href="#nowhere">x</a></main>') },
+  { name: 'a second h1', code: 'MORE_THAN_ONE_H1', kit: true, plant: (f) => edit(f, 'public/index.html', '</main>', '<h1>Again</h1></main>') },
+  { name: 'an image without a description', code: 'IMG_WITHOUT_ALT', kit: true, plant: (f) => edit(f, 'public/index.html', / alt="[^"]*"/, '') },
+  { name: 'a field without a label', code: 'FIELD_WITHOUT_LABEL', kit: true, plant: (f) => edit(f, 'public/index.html', /<label for="contact-name">[^<]*<\/label>/, '') },
+  { name: 'a module script loaded the wrong way', code: 'SCRIPT_MODULE_NOT_MODULE', kit: true, plant: (f) => edit(f, 'public/index.html', '<script type="module" src="script.js"></script>', '<script src="script.js"></script>') },
+  { name: 'a file that is missing', code: 'MISSING_FILE', kit: true, plant: (f) => edit(f, 'public/index.html', '</head>', '<link rel="stylesheet" href="gone.css"></head>') },
+  { name: 'a file that nobody uses', code: 'UNUSED_FILE', kit: true, plant: add('public/images/stray.webp', 'x') },
+  { name: 'a font loaded from another server', code: 'FONT_NOT_HOSTED', kit: true, plant: (f) => edit(f, 'public/index.html', '</head>', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter"></head>') },
+  { name: 'a note to the client left in the text', code: 'LEFTOVER_NOTE', kit: true, plant: (f) => edit(f, 'public/index.html', '</main>', '<p>Replace this with your story</p></main>') },
+  { name: 'a blank left in', code: 'LEFTOVER_BLANK', kit: true, plant: (f) => edit(f, 'public/index.html', '</main>', '<p>{{business_name}}</p></main>') },
+  { name: 'an import that does not exist', code: 'MISSING_IMPORT', kit: true, plant: (f) => edit(f, 'src/index.js', '"./inquiry.js"', '"./gone.js"') },
+  { name: 'an old Pages functions folder', code: 'FUNCTIONS_FOLDER', kit: true, plant: add('functions/index.js', '') },
+  { name: 'a Worker name Cloudflare would refuse', code: 'BAD_WORKER_NAME', plant: (f) => edit(f, 'wrangler.jsonc', /"name": "[^"]+"/, '"name": "Northside Home"') },
+  { name: 'a broken settings block', code: 'BAD_JSON', plant: (f) => edit(f, 'public/index.html', /(<script type="application\/json" id="site-config">)[^<]*/, '$1{ not json') },
+];
+
+/** A good generated site with one fault planted in it. Throws when the fault does not apply, so a test can never pass because nothing was planted. */
+async function planted(plant: (files: ProjectFile[]) => void): Promise<ProjectFile[]> {
+  const files = (await generateProject(projectInput())).map((f) => ({ ...f, data: typeof f.data === 'string' ? f.data : f.data.slice() }));
+  plant(files);
+  return files;
+}
+
+function findPython(): string | null {
+  for (const cmd of ['python3', 'python']) {
+    try { execFileSync(cmd, ['--version'], { stdio: 'ignore' }); return cmd; } catch { /* try the next name */ }
+  }
+  return null;
+}
+
+describe('the structure check', () => {
+  for (const fault of faults) {
+    it(`reports ${fault.name}`, async () => {
+      expect(checkStructure(await planted(fault.plant)).errors.map((e) => e.code)).toContain(fault.code);
+    });
+  }
+
+  it('reports nothing structural on an untouched generated site', async () => {
+    expect(checkStructure(await generateProject(projectInput())).errors).toEqual([]);
+  });
+
+  it('lists samples, placeholders and unset settings as things to fix, not as errors', async () => {
+    const { errors, mustFix } = checkStructure(await generateProject(projectInput('min')));
+    expect(errors).toEqual([]);
+    expect(new Set(mustFix.map((m) => m.kind))).toEqual(new Set(['sample', 'placeholder', 'config']));
+  });
+});
+
+describe('the kit’s own structure check', () => {
+  const python = findPython();
+
+  it.skipIf(python === null)('passes on an untouched generated site', async () => {
+    const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-kit-')), await generateProject(projectInput()));
+    const out = spawnSync(python!, ['Website Redesign Kit/scripts/check_site.py', dir], { encoding: 'utf8' }).stdout;
+    expect(out.trim().split('\n').at(-1)).toBe('OK');
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it.skipIf(python === null)('fails on every fault it covers', async () => {
+    for (const fault of faults.filter((f) => f.kit)) {
+      const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-kit-')), await planted(fault.plant));
+      const out = spawnSync(python!, ['Website Redesign Kit/scripts/check_site.py', dir], { encoding: 'utf8' }).stdout;
+      expect(out.trim().split('\n').at(-1), fault.name).not.toBe('OK');
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it.runIf(python === null)('NOT RUN: Python is missing on this machine', () => {
+    console.warn('NOT RUN: Website Redesign Kit/scripts/check_site.py, because Python is missing.');
+  });
+});
+
+describe('check-site.mjs', () => {
+  it('does not pass while a sample, a placeholder or an unset setting remains', async () => {
+    const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-check-')), await generateProject(projectInput('min')));
+    const run = () => spawnSync(process.execPath, ['check-site.mjs'], { cwd: dir, encoding: 'utf8' });
+    const before = run();
+    expect(before.status).toBe(1);
+    expect(before.stdout).toContain('still example wording');
+    expect(before.stdout).toContain('placeholder');
+    expect(before.stdout).toContain('not set');
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('passes once they are gone', async () => {
+    const files = await generateProject({ ...projectInput(), examples: undefined });
+    const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-check-')), files);
+    const run = () => spawnSync(process.execPath, ['check-site.mjs'], { cwd: dir, encoding: 'utf8' });
+    expect(run().status).toBe(0);
+    rmSync(dir, { recursive: true, force: true });
+  });
+});
+```
+
+- [ ] **Step 2: Run and see it fail**
+
+Run: `npx vitest run tests/generated/checks.test.ts`
+Expected: FAIL, `Failed to resolve import` for `structure.ts`.
+
+- [ ] **Step 3: Port the kit’s check and write `check-site.mjs`**
+
+Read `Website Redesign Kit/scripts/check_site.py` and `Website Redesign Kit/04-qa-checklist.md`, section B. Port each thing the Python script looks for into `src/site/check/structure.ts`, so that the two agree on every fault marked `kit: true`. The codes and the rules are in Appendix K.1. Then write `check-site.mjs` from Appendix K.2.
+
+The kit's check reads the page's script for file names, and once reported `res.json()` as a missing file. Keep comments in the shipped script free of anything that ends in `.js`, unless that file exists.
+
+- [ ] **Step 4: Run and see it pass**
+
+Run: `npx vitest run tests/generated/checks.test.ts`
+Expected: PASS, 22 tests, or 21 when Python is missing and the "NOT RUN" test reports it.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/site/check src/site/generator/check-site.mjs tests/generated/checks.test.ts
+git commit -m "Task 1.12: the structure check and check-site.mjs"
+```
+
+### Task 1.13: The gallery, the sheets, the layout sweep and the accessibility audit
+
+**Files:**
+- Create: `tests/tools/gallery.spec.ts`, `tests/tools/sheets.spec.ts`
+- Modify: `playwright.config.ts` (adds a project `tools` for those two files)
+- Create: `tests/helpers/serve.ts`, `tests/sweep/sweep.ts`, `tests/sweep/a11y.ts`
+- Test: `tests/sweep/layouts.spec.ts`
+
+**Needs:** Task 1.12.
+**Produces:** `serveGallery(page, transform?)` and `serveProject(page, files)` in `tests/helpers/serve.ts`; `WIDTHS`, `layoutDocument(key, themeId, size)` and `measure()` in `tests/sweep/sweep.ts`.
+
+- [ ] **Step 1: Write the failing test**
+
+`tests/sweep/layouts.spec.ts`:
+
+```ts
+import { expect, test } from '@playwright/test';
+import { AxeBuilder } from '@axe-core/playwright';
+import { LAYOUTS } from '../../src/site/contract/catalog';
+import { THEMES } from '../../src/site/themes';
+import { serveGallery } from '../helpers/serve';
+import { WIDTHS, measure } from './sweep';
+
+test.describe.configure({ mode: 'parallel' });
+
+for (const [key, mod] of LAYOUTS) {
+  for (const theme of THEMES) {
+    for (const size of ['default', 'long', 'min', 'many'] as const) {
+      test(`${key} on ${theme.id}, ${size} wording: no sideways scroll at ${WIDTHS.length} widths`, async ({ page }) => {
+        await serveGallery(page);
+        await page.goto(`http://site.test/${key}/${theme.id}/${size}.html`);
+        for (const width of WIDTHS) {
+          await page.setViewportSize({ width, height: 800 });
+          const result = await page.evaluate(measure);
+          expect(result.overflow, `${key} ${theme.id} ${size} at ${width}px: ${result.offenders.join(', ')}`).toBe(0);
+        }
+      });
+    }
+
+    for (const width of [390, 1280]) {
+      test(`${key} on ${theme.id} at ${width}px: no accessibility violations`, async ({ page }) => {
+        await serveGallery(page);
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`http://site.test/${key}/${theme.id}/default.html`);
+        const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+        expect(scan.violations.map((v) => `${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
+      });
+    }
+  }
+}
+
+test('the sweep itself reports a layout known to overflow', async ({ page }) => {
+  await serveGallery(page, (html) => html.replace('</body>', '<div style="width:3000px">wide</div></body>'));
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(`http://site.test/${[...LAYOUTS.keys()][0]}/${THEMES[0]!.id}/default.html`);
+  expect((await page.evaluate(measure)).overflow).toBeGreaterThan(0);
+});
+```
+
+- [ ] **Step 2: Run and see it fail**
+
+Run: `npx playwright test --project=sweep tests/sweep/layouts.spec.ts`
+Expected: FAIL, `Failed to resolve import` for `../helpers/serve`.
+
+- [ ] **Step 3: Write the harness and the gallery**
+
+The harness is in Appendix K.3. `npm run gallery` writes one page per layout and theme to `gallery-out/`, plus an index page a person can open. `npm run sheets` screenshots one sheet per theme and section type, at 390px and at 1280px, into `artifacts/sheets/<theme>/<type>-<width>.png`. Each sheet shows every layout of that type in a column. `THEME=bold npm run sheets` and `LAYOUT=offers-3 npm run sheets` narrow it to one theme or one layout.
+
+- [ ] **Step 4: Run and see it pass**
+
+Run: `npx playwright test --project=sweep`
+Expected: PASS. Six layouts, one theme: 24 sweep tests, 12 accessibility tests and 1 test of the sweep.
+
+- [ ] **Step 5: Look at the result**
+
+Run: `npm run gallery && npm run sheets`
+Expected: sheets in `artifacts/sheets/sunlit/`. Put them in your report.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add tests playwright.config.ts
+git commit -m "Task 1.13: gallery, sheets, layout sweep and accessibility audit"
+```
+
+### Task 1.14: A dark theme
+
+**Files:**
+- Create: `src/site/themes/bold.ts`, `src/site/themes/styles/bold.css`
+- Create: `src/site/fonts/sources/archivo.json`, `public/fonts/archivo/*`, `src/site/tokens/presets/ember.ts`
+- Test: `tests/generated/engine.test.ts`, `tests/sweep/page.spec.ts`
+
+**Needs:** Task 1.13.
+**Protected:** `public/fonts/**`, `src/site/tokens/**`.
+
+A dark theme is added here, because the colour roles must be shown to work on a dark base before 145 more layouts are built on them.
+
+- [ ] **Step 1: Write the failing tests**
+
+`tests/generated/engine.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { THEMES, fontFaces, getTheme } from '../../src/site/themes';
+import { resolveColourSet } from '../../src/site/tokens/presets';
+import { generateProject } from '../../src/site/generator/project';
+import { checkStructure } from '../../src/site/check/structure';
+import { LAYOUTS } from '../../src/site/contract/catalog';
+import { projectInput } from '../fixtures/input';
+
+describe('the engine', () => {
+  it('has a light theme and a dark one', () => {
+    expect(THEMES.map((t) => t.base).sort()).toEqual(['dark', 'light']);
+  });
+
+  it('turns a design into a complete site on every theme', async () => {
+    for (const theme of THEMES) {
+      const input = projectInput();
+      const design = { ...input.design, theme: theme.id, colours: { preset: theme.colours.preset } };
+      expect(checkStructure(await generateProject({ ...input, design })).errors, theme.id).toEqual([]);
+    }
+  });
+
+  it('the dark theme ships its own font and a colour set that passes on its base', () => {
+    const bold = getTheme('bold')!;
+    expect(fontFaces(bold, 'fonts')).toContain('fonts/archivo/');
+    expect(resolveColourSet({ preset: bold.colours.preset }, 'dark').pairs.every((p) => p.pass)).toBe(true);
+  });
+
+  it('has the six reference layouts', () => {
+    expect([...LAYOUTS.keys()].sort()).toEqual(['contact-1', 'faq-1', 'faq-2', 'footer-1', 'header-1', 'hero-1']);
+  });
+});
+```
+
+`tests/sweep/page.spec.ts`:
+
+```ts
+import { expect, test } from '@playwright/test';
+import { THEMES } from '../../src/site/themes';
+import { generateProject } from '../../src/site/generator/project';
+import { projectInput } from '../fixtures/input';
+import { serveProject } from '../helpers/serve';
+import { WIDTHS, measure } from './sweep';
+
+for (const theme of THEMES) {
+  test(`${theme.id}: the reference layouts together do not scroll sideways`, async ({ page }) => {
+    const input = projectInput();
+    const design = { ...input.design, theme: theme.id, colours: { preset: theme.colours.preset } };
+    await serveProject(page, await generateProject({ ...input, design }));
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('http://site.test/index.html');
+      expect((await page.evaluate(measure)).overflow, `${theme.id} at ${width}px`).toBe(0);
+    }
+  });
+}
+```
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npx vitest run tests/generated/engine.test.ts`
+Expected: FAIL on "has a light theme and a dark one", because only Sunlit exists.
+
+- [ ] **Step 3: Add the theme**
+
+Add `src/site/fonts/sources/archivo.json` with `@fontsource-variable/archivo` and the file `archivo-latin-wght-normal.woff2`, install that package, and run `node scripts/copy-fonts.mjs`. The theme is Appendix D.4. Its default colour preset is added as its own file in `src/site/tokens/presets/` and must pass on both bases.
+
+- [ ] **Step 4: Run everything**
+
+Run: `npm run check`
+Expected: all green. Record the numbers from the sweep and from the random colour test in your report.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add -A
+git commit -m "Task 1.14: the Bold theme"
+```
+
+### Task 1.15: A client site's legal pages and search details
+
+**Files:**
+- Create: `src/site/generator/legal/index.ts`, `fields.ts`, `pages.ts`
+- Create: `src/site/generator/legal/privacy.html`, `terms.html`, `cookies.html`, `accessibility.html`
+- Modify: `src/site/generator/project.ts`, `render.tsx`, `head.ts`, `worker/sitemap.xml`, `guides/README.md`, `guides/SETUP-GUIDE.md`, `guides/HANDOFF.md`, `check-site.mjs`
+- Modify: `src/site/contract/section.ts` (`RenderContext` gains `href`), `src/site/parts/parts.css` (styles for long text), `src/site/parts/NavLinks.tsx`, the reference layouts of E.5 that link to a section, `src/site/check/structure.ts`
+- Modify tests: `tests/fixtures/input.ts`, `tests/generated/project.test.ts`, `tests/generated/checks.test.ts`, `tests/sweep/page.spec.ts`, `tests/helpers/serve.ts`, and every test that builds a `RenderContext`
+- Test: `tests/generated/legal.test.ts`, `tests/sweep/legal.spec.ts`
+
+**Needs:** Task 1.14. **Protected:** `src/site/generator/guides/**`, `src/site/generator/legal/**`, `src/site/contract/**`, `src/site/check/**`, `src/site/generator/check-site.mjs`.
+**Produces:** `LEGAL_PAGES`, `formFieldsOf(body)`, `legalPages(input, home, remember)`, `prioritiseHero(body)`, `relativeTo(from, target)`, `appendLegalLinks(design, content, href)`, `renderSubPage(input, article)`, `GenerateInput.legal`.
+
+What this adds, and the rules it keeps:
+
+- **Four pages in every download:** `public/privacy/index.html`, `public/terms/index.html`, `public/cookies/index.html` and `public/accessibility/index.html`. `GenerateInput.legal` is on unless it is set to `false`.
+- **Each page uses the site's own header and footer**, so it looks like the site and its links work. Between them are one `h1` and the text.
+- **The text is built from the site.** What the form asks for is read from the rendered home page. The business name and the contact email come from the content. The date is the day of the download.
+- **What only the client can know is a marked blank:** `<span data-sample data-blank="retention">[SAMPLE: how long enquiries are kept]</span>`. There are five: `retention`, `response`, `address`, `region` and `checked`. The structure check lists them as things to fix. `check-site.mjs` does not pass while one remains.
+- **Addresses are relative**, as the kit's Step 7 asks. From the home page a legal page is `privacy/`. From a legal page the home page's sections are `../#contact`. Every stylesheet, script and image on a legal page starts with `../`.
+- **The footer links to all four pages**, on every page. What the client typed as legal links comes first. The preview shows the same links, so the client sees what they will get.
+- **The wording is a draft for a lawyer.** `HANDOFF.md` says so. The page itself reads as finished.
+- **The head of every page follows the kit's Step 5.3, in its order.** This task adds a theme colour and the link-preview tags, which were missing from Appendix F.4.
+- **The title follows the kit's form** when the client gave the parts: `<business name> — <what it sells> in <area>`. If that is over 60 characters, then `<business name> — <tagline>` if the tagline fits and is the client's own. Otherwise the business name.
+- **The description** is the first of these that is 70 to 160 characters and is not an example: the hero's sentence, then the tagline. If none fits, the page has no description and the structure check lists it as something to fix.
+- **The hero's photo is fetched first.** It is never loaded late, it carries `fetchpriority="high"`, and the head holds a preload for it.
+- **The sitemap lists every page.** The kit's document says "the one page". The owner asked for legal pages, so this is the one place where the plan adds to the kit's list.
+- **The kit's check reads `public/index.html` only.** It was run on a stand-in site on 2026-11-24: it does not object to the extra pages, and it does not notice when one is missing. So the structure check reads every page.
+
+- [ ] **Step 1: Write the failing tests**
+
+`tests/generated/legal.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { checkStructure } from '../../src/site/check/structure';
+import { LEGAL_PAGES } from '../../src/site/generator/legal';
+import { generateProject, type GenerateInput } from '../../src/site/generator/project';
+import { projectInput, projectInputWithFittingWording } from '../fixtures/input';
+import { textOf } from '../helpers/project';
+
+const heroId = (input: GenerateInput) => input.design.sections.find((section) => section.type === 'hero')!.id;
+/** A hero sentence of a known length, so the description can be checked exactly. */
+const SENTENCE = 'A sentence of a known length between seventy and one hundred and sixty characters.';
+const FOLDERS = ['', ...LEGAL_PAGES.map((page) => `${page.slug}/`)];
+const files = await generateProject(projectInputWithFittingWording());
+const text = (path: string) => textOf(files.find((f) => f.path === path)!.data);
+
+describe('the legal pages of a client site', () => {
+  it('has the four pages, each with one h1, its own title, its own description and its own address', () => {
+    for (const page of LEGAL_PAGES) {
+      const html = text(`public/${page.slug}/index.html`);
+      expect(html.match(/<h1[ >]/g), page.slug).toHaveLength(1);
+      expect(html).toContain(`<title>${page.title} | Northside Home Services</title>`);
+      expect(html).toContain(`<meta name="description" content="${page.description}" />`);
+      expect(html).toContain(`<link rel="canonical" href="https://northside.example/${page.slug}/" />`);
+    }
+  });
+
+  it('gives every legal page a description a search engine can show', () => {
+    for (const page of LEGAL_PAGES) {
+      expect(page.description.length, page.slug).toBeGreaterThanOrEqual(70);
+      expect(page.description.length, page.slug).toBeLessThanOrEqual(160);
+    }
+  });
+
+  it('links all four pages from the footer of every page, with relative addresses', () => {
+    for (const from of FOLDERS) {
+      const html = text(`public/${from}index.html`);
+      for (const page of LEGAL_PAGES) expect(html, `${from} to ${page.slug}`).toContain(`href="${from ? '../' : ''}${page.slug}/"`);
+    }
+    for (const page of LEGAL_PAGES) {
+      const html = text(`public/${page.slug}/index.html`);
+      expect(html).toContain('href="../styles.css"');
+      // The skip link to "#main" is the one in-page link a legal page may have.
+      expect([...html.matchAll(/\shref="(#[a-z][^"]*)"/g)].map((m) => m[1])).toEqual(['#main']);
+    }
+  });
+
+  it('says what the form really asks for, read from the page itself', () => {
+    const home = text('public/index.html');
+    const privacy = text('public/privacy/index.html');
+    const asked = [...home.matchAll(/<(?:input|select|textarea)\b[^>]*\sname="([^"]+)"/g)].map((m) => m[1]!).filter((name) => name !== 'website');
+    expect(asked).toContain('name');
+    expect(asked).toContain('email');
+    const listed = [...privacy.matchAll(/<li data-field="([^"]+)">([^<]*)<\/li>/g)].map((m) => [m[1]!, m[2]!] as const);
+    expect(listed.map(([name]) => name)).toEqual(asked);
+    expect(listed[0]).toEqual(['name', 'your name']);
+    expect(privacy).toContain('Northside Home Services');
+  });
+
+  it('marks what only the client can know, and the check lists every mark', () => {
+    const { errors, mustFix } = checkStructure(files);
+    expect(errors).toEqual([]);
+    expect(mustFix.filter((m) => m.kind === 'legal').map((m) => `${m.path}: ${m.detail}`).sort()).toEqual([
+      'public/accessibility/index.html: checked',
+      'public/accessibility/index.html: response',
+      'public/privacy/index.html: address',
+      'public/privacy/index.html: region',
+      'public/privacy/index.html: response',
+      'public/privacy/index.html: retention',
+      'public/terms/index.html: address',
+      'public/terms/index.html: region',
+    ]);
+  });
+
+  it('can be switched off, and then there are no legal pages and no legal links', async () => {
+    const bare = await generateProject({ ...projectInputWithFittingWording(), legal: false });
+    expect(bare.map((f) => f.path).filter((p) => p.endsWith('/index.html'))).toEqual(['public/index.html']);
+    expect(textOf(bare.find((f) => f.path === 'public/index.html')!.data)).not.toContain('href="privacy/"');
+  });
+
+  it('fetches the hero photo first and never late', () => {
+    const html = text('public/index.html');
+    const hero = /<section[^>]*\ss-hero-\d+[^>]*>/.exec(html);
+    expect(hero).not.toBeNull();
+    const image = /<img\b[^>]*>/.exec(html.slice(hero!.index))![0];
+    expect(image).toContain('fetchpriority="high"');
+    expect(image).toContain('loading="eager"');
+    expect(html).toMatch(/<link rel="preload" as="image" imagesrcset="[^"]+" imagesizes="[^"]+" fetchpriority="high" \/>/);
+  });
+
+  it('keeps the title within 60 characters, and finds a description of 70 to 160', () => {
+    const html = text('public/index.html');
+    const title = /<title>([^<]*)<\/title>/.exec(html)![1]!;
+    expect(title.length).toBeLessThanOrEqual(60);
+    expect(title).toContain('Northside Home Services');
+    expect(/<meta name="description" content="([^"]*)" \/>/.exec(html)![1]).toBe(SENTENCE);
+    expect(html).toMatch(/<meta name="theme-color" content="#[0-9a-f]{6}" \/>/);
+    expect(html.indexOf('name="theme-color"')).toBeLessThan(html.indexOf('rel="canonical"'));
+  });
+
+  it('leaves the description out rather than use one that is too long, and says so', async () => {
+    const long = projectInput();
+    const id = heroId(long);
+    long.content.sections[id] = { ...long.content.sections[id], subheadline: 'x'.repeat(200) };
+    long.content.site.tagline = 'x'.repeat(200);
+    const made = await generateProject(long);
+    expect(textOf(made.find((f) => f.path === 'public/index.html')!.data)).not.toContain('name="description"');
+    expect(checkStructure(made).mustFix.map((m) => m.kind)).toContain('description');
+  });
+
+  it('lists every page in the sitemap, once', () => {
+    const listed = [...text('public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!).sort();
+    expect(listed).toEqual(['https://northside.example/', ...LEGAL_PAGES.map((page) => `https://northside.example/${page.slug}/`)].sort());
+  });
+});
+```
+
+`tests/sweep/legal.spec.ts`:
+
+```ts
+import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { THEMES } from '../../src/site/themes';
+import { LEGAL_PAGES } from '../../src/site/generator/legal';
+import { generateProject } from '../../src/site/generator/project';
+import { projectInput } from '../fixtures/input';
+import { serveProject } from '../helpers/serve';
+import { WIDTHS, measure } from './sweep';
+
+const FOLDERS = ['', ...LEGAL_PAGES.map((page) => `${page.slug}/`)];
+
+for (const theme of THEMES) {
+  test(`${theme.id}: the legal pages do not scroll sideways, and their links work`, async ({ page }) => {
+    const input = projectInput();
+    const design = { ...input.design, theme: theme.id, colours: { preset: theme.colours.preset } };
+    await serveProject(page, await generateProject({ ...input, design }));
+    for (const path of FOLDERS) {
+      await page.goto(`http://site.test/${path}`);
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 800 });
+        expect((await page.evaluate(measure)).overflow, `${path} at ${width}px`).toBe(0);
+      }
+    }
+    await page.goto('http://site.test/');
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy', exact: true }).click();
+    await expect(page).toHaveURL('http://site.test/privacy/');
+    await page.getByRole('banner').getByRole('link', { name: 'Contact', exact: true }).click();
+    await expect(page).toHaveURL('http://site.test/#contact');
+  });
+}
+
+test('the legal pages have no accessibility violations', async ({ page }) => {
+  await serveProject(page, await generateProject(projectInput()));
+  await page.setViewportSize({ width: 390, height: 800 });
+  for (const path of FOLDERS.slice(1)) {
+    await page.goto(`http://site.test/${path}`);
+    const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(scan.violations.map((v) => `${path} ${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
+  }
+});
+```
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npx vitest run tests/generated/legal.test.ts`
+Expected: FAIL, `Failed to resolve import` for `../../src/site/generator/legal`.
+
+- [ ] **Step 3: Write the pages and the search details**
+
+The code is in Appendix N.2 and the text of the four templates is in Appendix N.3. Each `{{token}}` in a template is filled, or the build throws.
+
+- `render.tsx`: `RenderContext.href` (Appendix E.1). `renderBody` calls `appendLegalLinks` first. `renderSubPage` writes a legal page from the design's header, the article and the design's footer.
+- **Links are written with `ctx.href`.** The `NavLinks` part and every layout that links to a section (a header's button to the contact form, for example) call `ctx.href('#contact')` and never write `href="#…"` of their own. A link written by hand breaks on a legal page, where the section is on another page. The contract test of Task 1.9 gains a check: the reference layouts, rendered for a page in a folder, hold no bare `href="#section"`.
+- The builder's preview gives `href` its own answer: an in-page link that goes nowhere, because there is nowhere to go. So the preview shows the four legal links in the footer, and clicking one does nothing.
+- `head.ts`: `prioritiseHero` and `relativeTo` (Appendix G.2, under the generator).
+- `project.ts`: the title, the description, the theme colour, the preload for the hero, the four pages and the sitemap (Appendix G.2).
+- `renderDocument`: the head in the order of Appendix F.4, and two new fields on `page`: `bodyStart` and `heldScripts`. Both are left empty here. Task 1.16 fills them.
+- `tests/fixtures/input.ts` gains a second fixture, because a test of the title and the description must know their length:
+
+```ts
+/** The seed, with a tagline and a hero sentence of a known length. The tests of the title and the description build on it. */
+export function projectInputWithFittingWording(size: 'default' | 'long' | 'min' | 'many' = 'default'): GenerateInput {
+  const input = projectInput(size);
+  const hero = input.design.sections.find((section) => section.type === 'hero')!;
+  input.content.site.tagline = 'Done well, every time.';
+  input.content.sections[hero.id] = { ...input.content.sections[hero.id], subheadline: 'A sentence of a known length between seventy and one hundred and sixty characters.' };
+  return input;
+}
+```
+
+- `tests/generated/project.test.ts`: the list of files that "writes exactly the files of Appendix G.1" expects gains the four legal pages. In sorted order they are `public/accessibility/index.html` and `public/cookies/index.html`, then, after the images, `public/privacy/index.html` and `public/terms/index.html`.
+- `tests/helpers/serve.ts`: a path that ends in `/` is a page. Serve `<path>index.html` for it.
+- The guides: Appendix G.5 gains a section in each of the three.
+
+- [ ] **Step 4: Teach the checks about pages, and prove each new one fails**
+
+`src/site/check/structure.ts` now works page by page. A page is `public/index.html` or `public/<name>/index.html`. Every rule that reads a page runs on each page, and resolves relative addresses from the page's own folder. The new codes are in Appendix K.1. A folder link such as `privacy/` is a reference to `privacy/index.html`, so a missing page is `MISSING_FILE`.
+
+Add these faults to the list in `tests/generated/checks.test.ts`, with its `drop` helper next to `edit` and `add`:
+
+```ts
+const drop = (path: string) => (files: ProjectFile[]) => {
+  const at = files.findIndex((f) => f.path === path);
+  if (at < 0) throw new Error(`There is no ${path} to drop.`);
+  files.splice(at, 1);
+};
+```
+
+```ts
+  { name: 'a legal page that is missing', code: 'LEGAL_PAGE_MISSING', plant: drop('public/privacy/index.html') },
+  { name: 'a title that is too long for a results page', code: 'TITLE_TOO_LONG', plant: (f) => edit(f, 'public/index.html', /<title>[^<]*<\/title>/, `<title>${'A very long title '.repeat(4)}</title>`) },
+  { name: 'a description that is too long for a results page', code: 'DESCRIPTION_TOO_LONG', plant: (f) => edit(f, 'public/index.html', /<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${'word '.repeat(40)}" />`) },
+  { name: 'a page with no title', code: 'TITLE_MISSING', plant: (f) => edit(f, 'public/terms/index.html', /<title>[^<]*<\/title>/, '') },
+  { name: 'a page with no canonical address', code: 'CANONICAL_MISSING', plant: (f) => edit(f, 'public/terms/index.html', /<link rel="canonical" href="[^"]*" \/>/, '') },
+  { name: 'a hero photo that loads late', code: 'HERO_IMAGE_LAZY', plant: (f) => edit(f, 'public/index.html', 'loading="eager" fetchpriority="high"', 'loading="lazy"') },
+  { name: 'a page the sitemap leaves out', code: 'PAGE_NOT_LISTED', plant: (f) => edit(f, 'public/sitemap.xml', /<url>\s*<loc>https:\/\/northside\.example\/privacy\/<\/loc>[\s\S]*?<\/url>/, '') },
+```
+
+These faults are planted into the site that `projectInputWithFittingWording()` makes, so the one that edits the description finds a description to edit. `planted` in `tests/generated/checks.test.ts` uses that fixture from this task on. One test changes its expectation, "lists samples, placeholders and unset settings as things to fix, not as errors": it now expects the kinds `sample`, `placeholder`, `config`, `legal` and `description`.
+
+`src/site/generator/check-site.mjs` reads every page, and lists a blank in a legal page as "a detail in a legal page that is not set". Its new loop is in Appendix K.2. Add one assertion to its test: the output of `projectInput()` contains that sentence, because the default site carries all five blanks.
+
+- [ ] **Step 5: Run everything**
+
+Run: `npm run check`
+Expected: all green. Record the numbers from the sweep in your report.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add -A
+git commit -m "Task 1.15: legal pages and search details for a client site"
+```
+
+### Task 1.16: The cookie banner and the consent interaction
+
+**Files:**
+- Create: `src/site/consent/tools.ts`, `src/site/consent/banner.ts`, `src/site/behaviours/consent.js`
+- Modify: `src/site/contract/section.ts` (`BEHAVIOURS` gains `consent`), `src/site/generator/scripts.ts`, `project.ts`, `legal/pages.ts`, `worker/_headers`, `guides/README.md`, `guides/SETUP-GUIDE.md`, `guides/HANDOFF.md`
+- Modify: `src/site/parts/parts.css` (the banner's styles), `src/site/check/structure.ts`
+- Modify tests: `tests/generated/project.test.ts`, `tests/generated/checks.test.ts`
+- Test: `tests/sweep/consent.spec.ts`, `tests/unit/consent.test.ts`
+
+**Needs:** Task 1.15. **Protected:** `src/site/contract/**`, `src/site/behaviours/consent.js`, `src/site/consent/**`, `src/site/check/**`, `src/site/generator/guides/**`, `src/site/generator/worker/_headers`.
+**Produces:** `ConsentTool`, `ActiveTool`, `CONSENT_TOOLS`, `consentBanner(tools, options)`, `heldScripts(tools)`, the `consent` interaction, `GenerateInput.tools`.
+
+The rules of consent. The code is in Appendix M.
+
+- **A tool is one script from another server.** Every tool on the list needs a yes, including the ones that set no cookie. Each one learns something about what a visitor does.
+- **No tool, no banner, no cookie.** That is the default, and `projectInput()` stays that way.
+- **With a tool switched on**, the home page holds that tool as a script the browser will not run (`type="text/plain"`) and the banner, hidden until the consent script opens it. Without JavaScript, neither ever runs.
+- **The Cookie policy page keeps the banner open**, so a choice can be changed there. It says which choice is stored.
+- **"Accept" and "Reject" have the same markup** apart from their names. A unit test proves it, so neither can quietly become smaller or paler.
+- **A choice is kept for a year**, in the cookie `consent`. It is set only by a click. The page then loads again, so what runs matches the choice.
+- **The security policy of the site allows the origins of the tools that are on, and no others.**
+- **The preview never shows the banner and never loads a tool.** The choice is made at download. The banner is not part of a design.
+- **Google Analytics is not on the list.** It needs a second piece of inline code, and the policy allows exactly one inline script. The list is data: a tool can be added later with its origin and its script.
+
+The two tools' addresses come from each service's own instructions. The first time one is switched on for real, the owner checks in the browser's network panel that it is not blocked (Stage 5).
+
+- [ ] **Step 1: Write the failing tests**
+
+`tests/sweep/consent.spec.ts` runs against a real generated site, with the tool's address answered from the test:
+
+```ts
+import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { THEMES } from '../../src/site/themes';
+import { generateProject } from '../../src/site/generator/project';
+import { projectInput } from '../fixtures/input';
+import { serveProject } from '../helpers/serve';
+import { WIDTHS, measure } from './sweep';
+
+const BANNER = { name: 'Cookies on this website' };
+
+/** A generated site with statistics switched on. `asked()` counts how often the page asked for the tool. */
+async function siteWithTool(page: import('@playwright/test').Page, path = '/') {
+  let asked = 0;
+  await page.route('https://static.cloudflareinsights.com/**', (route) => {
+    asked += 1;
+    return route.fulfill({ contentType: 'text/javascript', body: '' });
+  });
+  await serveProject(page, await generateProject({ ...projectInput(), tools: [{ id: 'cloudflare', account: 'abc123' }] }));
+  await page.goto(`http://site.test${path}`);
+  return () => asked;
+}
+
+/** Lets what the page started finish, without waiting a fixed time. */
+const settle = (page: import('@playwright/test').Page) =>
+  page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+
+test('with no choice stored, the banner shows and nothing has been asked for', async ({ page }) => {
+  const asked = await siteWithTool(page);
+  await expect(page.getByRole('region', BANNER)).toBeVisible();
+  await settle(page);
+  expect(asked()).toBe(0);
+  expect(await page.locator('script[type="text/plain"]').count()).toBe(1);
+});
+
+test('Reject stores the choice, asks for nothing, and the banner stays closed on the next visit', async ({ page }) => {
+  const asked = await siteWithTool(page);
+  await page.getByRole('button', { name: 'Reject' }).click();
+  await expect(page.getByRole('region', BANNER)).toBeHidden();
+  await settle(page);
+  expect(asked()).toBe(0);
+  const cookie = (await page.context().cookies()).find((c) => c.name === 'consent');
+  expect(cookie?.value).toBe('reject');
+  expect(cookie!.expires! - Date.now() / 1000).toBeGreaterThan(364 * 86_400);
+  await page.reload();
+  await expect(page.getByRole('region', BANNER)).toBeHidden();
+});
+
+test('Accept stores the choice, and the tool loads from then on', async ({ page }) => {
+  const asked = await siteWithTool(page);
+  await page.getByRole('button', { name: 'Accept' }).click();
+  await expect.poll(() => asked()).toBe(1);
+  await expect(page.getByRole('region', BANNER)).toBeHidden();
+  expect((await page.context().cookies()).find((c) => c.name === 'consent')?.value).toBe('accept');
+});
+
+test('Accept and Reject are the same size and sit on the same line', async ({ page }) => {
+  await siteWithTool(page);
+  const accept = (await page.getByRole('button', { name: 'Accept' }).boundingBox())!;
+  const reject = (await page.getByRole('button', { name: 'Reject' }).boundingBox())!;
+  expect(Math.abs(reject.height - accept.height)).toBeLessThan(1);
+  expect(Math.abs(reject.width - accept.width)).toBeLessThan(2);
+  expect(Math.abs(reject.y - accept.y)).toBeLessThan(1);
+});
+
+test('with no tool switched on, there is no banner and no cookie', async ({ page }) => {
+  await serveProject(page, await generateProject(projectInput()));
+  await page.goto('http://site.test/');
+  await settle(page);
+  await expect(page.getByRole('region', BANNER)).toHaveCount(0);
+  expect(await page.locator('script[type="text/plain"]').count()).toBe(0);
+  expect((await page.context().cookies()).map((c) => c.name)).toEqual([]);
+});
+
+test('the Cookie policy page keeps the banner open, so a choice can be changed', async ({ page }) => {
+  await page.context().addCookies([{ name: 'consent', value: 'accept', url: 'http://site.test/' }]);
+  const asked = await siteWithTool(page, '/cookies/');
+  await expect.poll(() => asked()).toBe(1);
+  await expect(page.getByText('You have accepted cookies.')).toBeVisible();
+  await page.getByRole('button', { name: 'Reject' }).click();
+  await expect(page.getByText('You have rejected cookies.')).toBeVisible();
+  await settle(page);
+  expect(asked()).toBe(1);
+  expect((await page.context().cookies()).find((c) => c.name === 'consent')?.value).toBe('reject');
+});
+
+test('the banner has no accessibility violations and does not make a phone page scroll sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await siteWithTool(page);
+  const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(scan.violations.map((v) => `${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
+for (const theme of THEMES) {
+  test(`${theme.id}: the banner does not make the site scroll sideways`, async ({ page }) => {
+    const input = projectInput();
+    const design = { ...input.design, theme: theme.id, colours: { preset: theme.colours.preset } };
+    await serveProject(page, await generateProject({ ...input, design, tools: [{ id: 'cloudflare', account: 'abc123' }] }));
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('http://site.test/');
+      await expect(page.getByRole('region', BANNER)).toBeVisible();
+      expect((await page.evaluate(measure)).overflow, `${theme.id} at ${width}px`).toBe(0);
+    }
+  });
+}
+```
+
+`tests/unit/consent.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { consentBanner, heldScripts } from '../../src/site/consent/banner';
+import { CONSENT_TOOLS } from '../../src/site/consent/tools';
+
+const cloudflare = { ...CONSENT_TOOLS.cloudflare!, account: 'abc123' };
+
+describe('the cookie banner', () => {
+  it('names the tool and gives Accept and Reject the same markup apart from their names', () => {
+    const html = consentBanner([cloudflare], { policyUrl: 'cookies/' });
+    expect(html).toContain('Cloudflare Web Analytics');
+    expect(html).toContain('href="cookies/"');
+    expect(html).toMatch(/tabindex="-1" hidden>/);
+    const buttons = [...html.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[0]);
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]!.replace(/accept/gi, 'x')).toBe(buttons[1]!.replace(/reject/gi, 'x'));
+  });
+
+  it('is open on the Cookie policy page, and needs no link to itself', () => {
+    const html = consentBanner([cloudflare], { open: true });
+    expect(html).toContain('data-consent-always');
+    expect(html).not.toMatch(/tabindex="-1" hidden>/);
+    expect(html).not.toContain('<a ');
+  });
+
+  it('holds a tool as a script the browser will not run', () => {
+    const html = heldScripts([cloudflare]);
+    expect(html).toContain('type="text/plain"');
+    expect(html).toContain('src="https://static.cloudflareinsights.com/beacon.min.js"');
+    expect(html).toContain('data-cf-beacon="{&quot;token&quot;: &quot;abc123&quot;}"');
+    expect(html).not.toContain('{{');
+  });
+
+  it('refuses a tool that is not on the list', () => {
+    expect(() => heldScripts([{ ...cloudflare, id: 'ga4' }])).toThrow(/not a tool/);
+  });
+});
+```
+
+Add to `tests/generated/project.test.ts`:
+
+```ts
+  it('holds a tool until the visitor says yes, and only then shows the banner', async () => {
+    const on = await generateProject({ ...projectInput(), tools: [{ id: 'cloudflare', account: 'abc123' }] });
+    const home = text(on, 'public/index.html');
+    expect(home).toContain('<script type="text/plain" data-consent-tool="cloudflare" src="https://static.cloudflareinsights.com/beacon.min.js"');
+    expect(home).toContain('data-consent');
+    expect(text(on, 'public/script.js')).toContain('data-consent-tool');
+    expect(text(on, 'public/_headers')).toContain(' https://static.cloudflareinsights.com;');
+    expect(text(on, 'public/_headers')).toContain(' https://cloudflareinsights.com;');
+    expect(text(on, 'public/cookies/index.html')).toContain('data-consent-always');
+    const off = await generateProject(projectInput());
+    expect(text(off, 'public/index.html')).not.toContain('data-consent');
+    expect(text(off, 'public/script.js')).not.toContain('data-consent-tool');
+    expect(text(off, 'public/_headers')).not.toContain('cloudflareinsights');
+    expect(text(off, 'public/cookies/index.html')).toContain('sets no cookies');
+  });
+
+  it('refuses a tool that is not on the list', async () => {
+    await expect(generateProject({ ...projectInput(), tools: [{ id: 'ga4', account: 'G-XXXX' }] })).rejects.toThrow(/not a tool/);
+  });
+```
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npx vitest run tests/unit/consent.test.ts && npx playwright test --project=sweep tests/sweep/consent.spec.ts`
+Expected: FAIL, `Failed to resolve import` for `../../src/site/consent/banner`, and the sweep finds no banner.
+
+- [ ] **Step 3: Write the tools, the banner and the script**
+
+Appendix M has all three files, the styles for `parts.css` and the changes in the generator. `GenerateInput` gains `tools?: { id: string; account: string }[]`.
+
+- [ ] **Step 4: Prove the new check fails**
+
+Add to `tests/generated/checks.test.ts`:
+
+```ts
+  it('reports a tool that loads before a yes', async () => {
+    const files = (await generateProject({ ...projectInput(), tools: [{ id: 'cloudflare', account: 'abc123' }] })).map((f) => ({ ...f, data: typeof f.data === 'string' ? f.data : f.data.slice() }));
+    edit(files, 'public/index.html', '<script type="text/plain" data-consent-tool=', '<script data-consent-tool=');
+    expect(checkStructure(files).errors.map((e) => e.code)).toContain('TOOL_NOT_HELD');
+  });
+```
+
+The rule is in Appendix K.1.
+
+- [ ] **Step 5: Run everything**
+
+Run: `npm run check`
+Expected: all green.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add -A
+git commit -m "Task 1.16: cookie banner and consent"
+```
+
+**Stage 1 is finished when all of these hold:**
+
+1. `npm run check` is green.
+2. A design made of the reference layouts becomes a complete project with no structural errors, on a light theme and on a dark theme. It has its four legal pages. With a tool switched on, it holds the tool and shows the banner.
+3. Every check has a fault that it is known to report.
+4. The kit's own check passes on a generated site, or is reported as not run.
+5. Your report gives the numbers: tests, sweep measurements, how many random colour sets fell back to a neutral, the first-screen weight, and the blanks a client site's legal pages carry.
+
+---
+
+## Part 2: Stage 2, the library
+
+Runs at the same time as Parts 3 and 4, once Task 1.16 is merged. This is where many agents work at once. Every piece lives in its own folder or file, so two agents never edit the same file.
+
+| Task | What it adds | Agents at once | Each agent touches only |
+|---|---|---|---|
+| 2.1 | The other nine themes, each with its default colour set | 9 | its own theme files, its own font source file and font folder, its own preset file |
+| 2.2 | The other 144 layouts | up to 144 | `src/site/sections/<type>/<n>/` |
+| 2.3 | Twenty starting designs with their example wording | up to 20 | `src/site/starters/<industry>/<n>.json` |
+| 2.4 | The test that the library is complete | 1 | two test files |
+| 2.5 | The owner's look at every layout | 1 to prepare | `docs/sign-off/library.md` |
+
+### Task 2.1: The other nine themes
+
+**Files:**
+- Create: `src/site/themes/<id>.ts` and `src/site/themes/styles/<id>.css` for each theme of Appendix D.5 except Sunlit and Bold
+- Create: `src/site/fonts/sources/<font>.json` and `public/fonts/<font>/*` for each new font
+- Create: `src/site/tokens/presets/<id>.ts` for each colour set of the table below
+- Test: `tests/unit/themes-differ.test.ts`
+
+**Needs:** Task 1.16. **Protected:** `public/fonts/**`, `src/site/tokens/**`.
+**Produces:** ten themes in `THEMES`. `THEMES` is built with `import.meta.glob`, so a new theme adds files and edits none.
+
+- [ ] **Step 1: Write the failing test**
+
+```ts
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { THEMES } from '../../src/site/themes';
+
+const signature = (t: (typeof THEMES)[number]) =>
+  [t.base, t.fonts.display, t.fonts.body, t.traits.corners, t.traits.depth, t.traits.motion, t.traits.headings];
+
+describe('the ten themes', () => {
+  it('are all there', () => {
+    expect(THEMES.map((t) => t.id).sort()).toEqual(['bold', 'clean-modern', 'corporate', 'creative', 'luxury', 'nature', 'playful', 'retro', 'sunlit', 'warm']);
+  });
+
+  it('differ from each other in at least three visible traits', () => {
+    for (const a of THEMES) {
+      for (const b of THEMES) {
+        if (a.id >= b.id) continue;
+        const differing = signature(a).filter((value, i) => value !== signature(b)[i]).length;
+        expect(differing, `${a.id} against ${b.id}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it('declare the corner style their stylesheet really uses', () => {
+    const radius = { pill: 'var(--radius-pill)', round: 'var(--radius-md)', sharp: 'var(--radius-sm)' } as const;
+    for (const theme of THEMES) {
+      const css = readFileSync(`src/site/themes/styles/${theme.id}.css`, 'utf8');
+      expect(/--btn-radius:\s*([^;]+);/.exec(css)?.[1]?.trim(), theme.id).toBe(radius[theme.traits.corners]);
+    }
+  });
+});
+```
+
+- [ ] **Step 2: Run and see it fail**
+
+Run: `npx vitest run tests/unit/themes-differ.test.ts`
+Expected: FAIL on "are all there", because only two themes exist.
+
+- [ ] **Step 3: Build the nine themes, one agent each**
+
+For each theme:
+
+1. Read Appendix D.2 for the tokens, and Appendix D.5 for the brief. Then read `Website Redesign Kit/01-design-system.md`.
+2. Add the font source file and run `node scripts/copy-fonts.mjs`. Every font must be under the SIL Open Font Licence and come from a Fontsource package.
+3. Write `src/site/themes/<id>.ts` and `src/site/themes/styles/<id>.css`.
+4. Write the theme's default colour set as its own `src/site/tokens/presets/<id>.ts`.
+5. Run `npx vitest run tests/unit/themes.test.ts tests/unit/themes-differ.test.ts tests/unit/presets.test.ts`.
+6. Run `THEME=<id> npm run sheets` and look at the sheets under the reference layouts.
+
+The colour sets. Two of the first three are the kit's own verified schemes. A hand-tuned role is allowed in a preset file when a pair cannot pass otherwise.
+
+| id | Name | Brand | Highlight | Default for |
+|---|---|---|---|---|
+| `teal-sun` | Teal and sun | `#2ec4b6` | `#f9d45c` | Sunlit (already there) |
+| `forest` | Forest | `#5bc48f` | `#f9d45c` | Nature |
+| `slate-clay` | Slate and clay | `#f49a7a` | `#f9d45c` | Corporate |
+| `ember` | Ember | `#ff6a3d` | `#ffd166` | Bold (already there) |
+| `ocean` | Ocean | `#2f6fed` | `#fbbf24` | Clean & Modern |
+| `berry` | Berry | `#c02663` | `#fde68a` | Warm |
+| `ink` | Ink | `#1f2937` | `#f59e0b` | Luxury |
+| `copper` | Copper | `#b45309` | `#fde68a` | Retro and Playful |
+| `plum` | Plum | `#7c3aed` | `#fde047` | Creative |
+| `olive` | Olive | `#6b9a2f` | `#fcd34d` | none |
+
+A preset file is small:
+
+```ts
+import type { ColourPreset } from './types';
+
+export default {
+  id: 'ocean',
+  name: 'Ocean',
+  brand: '#2f6fed',
+  highlight: '#fbbf24',
+} satisfies ColourPreset;
+```
+
+- [ ] **Step 4: Run and see it pass**
+
+Run: `npx vitest run tests/unit/themes.test.ts tests/unit/themes-differ.test.ts tests/unit/presets.test.ts`
+Expected: PASS, 11 tests across the three files.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add -A
+git commit -m "Task 2.1: the other nine themes"
+```
+
+### Task 2.2: The other 144 layouts
+
+**Files:**
+- Create: `src/site/sections/<type>/<n>/index.tsx`, `style.css`, `meta.ts`, one folder per layout
+- Test: `tests/unit/contract.test.ts` and `tests/sweep/layouts.spec.ts` (both from Stage 1, already covering every layout)
+
+**Needs:** Task 2.1.
+**Produces:** ten layouts, numbered 1 to 10, for each of the 15 section types.
+
+Each layout is one unit of work, so up to 144 agents can work at once. Work in batches of one section type, in this order: `offers`, `pricing`, `contact`, `about`, `features`, `process`, `header`, `hero`, `gallery`, `reviews`, `location`, `cta`, `trust`, `footer`, `faq`. The first four matter most to the owner's clients.
+
+For one layout:
+
+- [ ] **Step 1: Read before writing**
+
+Read Appendix E.1 (the contract), E.4 (the worked example), L (the brief for this layout), and `Website Redesign Kit/01-design-system.md`, sections 1 to 9.
+
+- [ ] **Step 2: Create the three files**
+
+Follow E.4 exactly. Every colour is a token. Every piece of wording comes from the content.
+
+- [ ] **Step 3: Run the checks for this layout**
+
+Run: `npx vitest run tests/unit/contract.test.ts -t "<type>-<n>"`
+Expected: PASS, 8 tests.
+
+Run: `npx playwright test --project=sweep tests/sweep/layouts.spec.ts -g "^<type>-<n> "`
+Expected: PASS: 40 sweep tests and 20 accessibility tests.
+
+- [ ] **Step 4: Look at it under every theme**
+
+Run: `LAYOUT=<type>-<n> npm run sheets`
+Expected: sheets in `artifacts/<type>-<n>/`. Look at each one. Fix what looks wrong and repeat Steps 3 and 4.
+
+- [ ] **Step 5: Run everything and commit**
+
+Run: `npm run check`
+Expected: all green.
+
+```bash
+git add src/site/sections/<type>/<n>
+git commit -m "Task 2.2: layout <type>-<n>"
+```
+
+**Design rules for every layout.** They come from the kit.
+
+- A layout is a different arrangement, not a recolour. Two layouts of one section type must not share their skeleton.
+- A "few" layout shows at most 6 items and puts the rest behind "Show more", which is a native expand/collapse element. A "many" layout shows every item.
+- The highlight colour marks one thing in a layout, never two.
+- The action colour is a fill. Text in the action colour uses `--action-text` or `--action-light`.
+- Body text is never smaller than `--text-xs`. Touch targets are at least 44px.
+- Photos show a result, not an audience. No emoji as an icon. One icon set.
+- Text may wrap. Nothing that holds text has a fixed height.
+- The phone comes first. Keep the phone page short.
+
+**A layout is done when** its contract tests pass, its sweep passes under all ten themes with all four kinds of wording, its accessibility audit passes, its sheets have been looked at by the agent, and its report gives the paths of the sheets.
+
+### Task 2.3: Twenty starting designs
+
+**Files:**
+- Create: `src/site/starters/index.ts`, `src/site/starters/<industry>/<n>.json` (two per industry)
+- Modify: `src/site/starters/types.ts`
+- Test: `tests/unit/starters.test.ts`
+
+**Needs:** Tasks 2.1 and 2.2.
+**Produces:** `Starter`, `INDUSTRIES`, `STARTERS`, `getStarter(id)`.
+
+A starting design is a finished design plus the example wording for its marketing lines and interface text. A visitor changes it instead of starting cold.
+
+```ts
+export interface Starter {
+  id: string;             // "<industry>/<n>", for example "food/1"
+  industry: string;
+  name: string;           // shown to the visitor, for example "Café with a menu"
+  design: Design;
+  examples: Content;      // marketing lines and interface text only. Every fact is empty
+}
+```
+
+- [ ] **Step 1: Write the failing test**
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { INDUSTRIES, STARTERS } from '../../src/site/starters';
+import { validateDesign } from '../../src/site/spec/design';
+import { catalog } from '../../src/site/contract/catalog';
+import { SECTION_RULES, SITE_RULES } from '../../src/site/spec/schema';
+import { validateContent } from '../../src/site/spec/validate';
+
+const TEN = ['auto', 'beauty', 'creative-events', 'food', 'health', 'home-services', 'pets', 'professional', 'retail', 'teaching'];
+
+describe('the starting designs', () => {
+  it('cover the ten industries with two each', () => {
+    expect(INDUSTRIES.map((i) => i.id).sort()).toEqual(TEN);
+    for (const id of TEN) expect(STARTERS.filter((s) => s.industry === id).length, id).toBeGreaterThanOrEqual(2);
+  });
+
+  it('are valid designs that use layouts which exist', () => {
+    for (const starter of STARTERS) expect(validateDesign(starter.design, catalog), starter.id).toMatchObject({ ok: true });
+  });
+
+  it('hold marketing lines and interface text, so that every gap is a missing fact', () => {
+    // True when an issue is about a fact: a fact field, or a list that holds only facts.
+    const aboutAFact = (starter: (typeof STARTERS)[number], issuePath: string, sectionId: string): boolean => {
+      const fields = sectionId === 'site'
+        ? SITE_RULES
+        : SECTION_RULES[starter.design.sections.find((s) => s.id === sectionId)!.type].fields;
+      const field = fields.find((x) => x.path === issuePath.replace(/\.\d+\./g, '.*.'));
+      if (field) return field.kind === 'fact';
+      return !fields.some((x) => x.path.startsWith(`${issuePath}.`) && x.kind !== 'fact');
+    };
+    for (const starter of STARTERS) {
+      for (const issue of validateContent(starter.examples, starter.design)) {
+        expect(aboutAFact(starter, issue.path, issue.sectionId), `${starter.id} ${issue.sectionId}:${issue.path}`).toBe(true);
+      }
+    }
+  });
+
+  it('give an example for every marketing line and every button', () => {
+    for (const starter of STARTERS) {
+      for (const section of starter.design.sections) {
+        for (const field of SECTION_RULES[section.type].fields) {
+          if (field.kind === 'fact' || field.path.includes('*')) continue;
+          const value = (starter.examples.sections[section.id] as Record<string, unknown>)[field.path];
+          expect(value, `${starter.id} ${section.id}:${field.path}`).toBeTruthy();
+        }
+      }
+    }
+  });
+
+  it('never contain a review, a guarantee or a credential', () => {
+    expect(STARTERS.flatMap((s) => s.design.sections).some((section) => section.type === 'reviews')).toBe(false);
+    for (const starter of STARTERS) {
+      for (const section of starter.design.sections) {
+        expect((starter.examples.sections[section.id] as Record<string, unknown>).badges, starter.id).toBeUndefined();
+      }
+    }
+  });
+});
+```
+
+- [ ] **Step 2: Run and see it fail**
+
+Run: `npx vitest run tests/unit/starters.test.ts`
+Expected: FAIL, `Failed to resolve import`.
+
+- [ ] **Step 3: Write the twenty starting designs, one agent each**
+
+Rules for the example wording:
+
+- It is trade-specific and reads like a finished site. It is written for a fictional business.
+- It holds marketing lines and interface text only. Prices, hours, addresses, reviews, credentials and guarantees are empty. They are the client's to type.
+- No business name that could be mistaken for a real one. The business name is a fact, so the starting design leaves it empty and the wording step asks for it.
+- Each industry's two starting designs differ in theme and in at least four layouts.
+
+- [ ] **Step 4: Run and see it pass**
+
+Run: `npx vitest run tests/unit/starters.test.ts`
+Expected: PASS, 5 tests.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/site/starters tests/unit/starters.test.ts
+git commit -m "Task 2.3: twenty starting designs"
+```
+
+### Task 2.4: The test that the library is complete
+
+**Files:**
+- Create: `tests/unit/library.test.ts`, `tests/sweep/starters.spec.ts`
+
+**Needs:** Task 2.3.
+
+- [ ] **Step 1: Write the test**
+
+`tests/unit/library.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { SECTION_TYPES } from '../../src/site/spec/design';
+import { LAYOUTS, catalog } from '../../src/site/contract/catalog';
+import { THEMES } from '../../src/site/themes';
+import { COLOUR_PRESETS } from '../../src/site/tokens/presets';
+import { STARTERS } from '../../src/site/starters';
+
+describe('the library', () => {
+  it('has ten layouts, numbered 1 to 10, for each of the 15 section types', () => {
+    for (const type of SECTION_TYPES) expect(catalog.layouts.layoutsOf(type), type).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(LAYOUTS.size).toBe(150);
+  });
+
+  it('has ten themes, at least eight colour presets and at least twenty starting designs', () => {
+    expect(THEMES).toHaveLength(10);
+    expect(COLOUR_PRESETS.length).toBeGreaterThanOrEqual(8);
+    expect(STARTERS.length).toBeGreaterThanOrEqual(20);
+  });
+});
+```
+
+`tests/sweep/starters.spec.ts` sweeps every starting design as a whole page at the 13 widths, with its example wording. Build it on `generateProject`, `serveProject`, `WIDTHS` and `measure` from Stage 1.
+
+- [ ] **Step 2: Run**
+
+Run: `npx vitest run tests/unit/library.test.ts && npx playwright test --project=sweep tests/sweep/starters.spec.ts`
+Expected: PASS.
+
+- [ ] **Step 3: Commit**
+
+```bash
+git add tests
+git commit -m "Task 2.4: the library is complete"
+```
+
+### Task 2.5: The owner looks at every layout
+
+**Files:**
+- Create: `docs/sign-off/library.md`
+
+**Needs:** Task 2.4.
+
+No layout ships until a person has looked at it under all ten themes. Agents screen first. They never approve.
+
+- [ ] **Step 1: Make the sheets**
+
+Run: `npm run sheets`
+Expected: one sheet per theme and section type in `artifacts/sheets/<theme>/<type>.png`, 150 in all.
+
+- [ ] **Step 2: Write the sign-off sheet**
+
+`docs/sign-off/library.md` holds a table with a row per section type and a column per theme, and a line under it for the owner's name and date. Each cell says which sheet it refers to.
+
+- [ ] **Step 3: Hand it to the owner**
+
+Put the paths of the sheets and of the sign-off sheet in your report. Stop there. The owner fills the sheet in and says what to change.
+
+**Stage 2 is finished when** `docs/sign-off/library.md` is filled in and signed, and every change the owner asked for is made and re-checked.
+
+---
+
+## Part 3: Stage 3, the builder page and the owner's public site
+
+Runs at the same time as Parts 2 and 4, once Task 1.16 is merged. Tasks in order.
+
+The tests here drive the real page in a browser. The server is not built yet, so its answers come from a test double, `tests/helpers/api.ts`, that follows Appendix J. The bot check is replaced by a double too. Task 4.12 runs the whole journey against the real server.
+
+Tasks 3.1 to 3.8 build the designer. Tasks 3.9 to 3.11 build the pages around it that a search engine reads: the home page, prices, how it works, the blog and the legal pages. Appendix O says how those pages are made.
+
+| Task | What it adds |
+|---|---|
+| 3.1 | The app shell, the routes, the state, the actions and the local draft |
+| 3.2 | The preview frame |
+| 3.3 | The design step: arrows, theme, colours, phone size, add, move, remove |
+| 3.4 | The wording step |
+| 3.5 | Photos |
+| 3.6 | Save, the private link, agreeing to the terms, and sending |
+| 3.7 | The client's review page |
+| 3.8 | The phone and accessibility pass |
+| 3.9 | The owner's public pages: the home page around the designer, prices, how it works, the not-found page, the sitemap and the search check |
+| 3.10 | The blog |
+| 3.11 | The five legal pages and the accessibility statement |
+
+Names used by the tests, which the page must use too:
+
+| What | Name |
+|---|---|
+| The link that starts a blank design | "Start from scratch" |
+| The step headings | "Design", "Your wording", "Review and send" |
+| The preview frame | `iframe` with `name="preview"` and the title "Preview of your website" |
+| The theme button, and its options | "Theme: Sunlit" (the name changes with the theme). Options are the theme names |
+| The colour button | "Colours" |
+| The preview size | Radio group "Preview size": "Desktop", "Tablet", "Phone" |
+| A section's controls | Group "FAQ section" (the section's own name). Buttons "Previous layout", "Next layout", "Move up", "Move down", "Remove section". Status "Layout 1 of 10: Single column list" |
+| Adding a section | Button "Add a section". Options are the section names |
+| A wording form | Group with the section's name. Its list's add button is "Add a question" for FAQs, "Add an item" otherwise |
+| Moving between steps | "Back", "Next: your wording", then "Next: review and send" |
+| Saving | Button "Save and get a link". Text box "Your private link". Button "Copy link" |
+| Sending | Fields "Your name", "Your email", "Phone (optional)", "Business name", "Town or area", "About your business (optional)". Tick box "I have read the Privacy policy and the Terms of use." Tick box "You may email me news and offers". Button "Send my design" |
+| After sending | Heading "Design sent" |
+| The designer on the home page | The link "Start designing" leads to the element `id="designer"`. Without a script, that element says the designer needs JavaScript |
+
+The section names are: Header, Hero, Trust, Offers, About, How it works, Features, Gallery, Pricing, Reviews, Location, FAQ, Call to action, Contact and booking, Footer.
+
+### Task 3.1: The app shell, the routes, the state and the local draft
+
+**Files:**
+- Create: `src/builder/main.tsx`, `src/builder/app.tsx`, `src/builder/blank.ts`
+- Create: `src/builder/state/index.ts`, `src/builder/state/actions.ts`, `src/builder/state/draft.ts`
+- Create: `src/builder/pages/StartPage.tsx`, `src/builder/pages/StepShell.tsx`
+- Create: `src/shared/api.ts`, `src/site/starters/types.ts`
+- Create: `tests/helpers/turnstile.ts`, `tests/helpers/api.ts`, `tests/helpers/builder.ts`, `tests/fixtures/starter.ts`
+- Test: `tests/unit/actions.test.ts`, `tests/e2e/start.spec.ts`
+
+**Needs:** Task 1.16.
+**Produces:** the signals `design`, `content`, `examples`, `starterId`, `step`, `device`, `selectedSectionId`; `InvalidDesign`; the pure actions `setLayout`, `moveSection`, `removeSection`, `addSection`, `setTheme`, `setColours`, `applyStarter`; `blankDesign()`; `ruleExamples(design)`; `saveLocalDraft`, `loadLatestDraft`, `clearLocalDraft`; the API client of Appendix J.3.
+
+Every action takes a design and returns a new one. Each one runs `validateDesign` on the result and throws `InvalidDesign` when it is not valid, leaving the old design untouched.
+
+- [ ] **Step 1: Write the failing tests**
+
+`tests/fixtures/starter.ts`:
+
+```ts
+import type { Starter } from '../../src/site/starters/types';
+
+export const testStarter: Starter = {
+  id: 'test/1',
+  industry: 'test',
+  name: 'Test starting design',
+  design: {
+    v: 1,
+    theme: 'sunlit',
+    colours: { preset: 'teal-sun' },
+    starter: 'test/1',
+    sections: [
+      { id: 'header', type: 'header', layout: 1 },
+      { id: 'hero', type: 'hero', layout: 1 },
+      { id: 'faq', type: 'faq', layout: 2 },
+      { id: 'contact', type: 'contact', layout: 1 },
+      { id: 'footer', type: 'footer', layout: 1 },
+    ],
+  },
+  examples: {
+    site: { businessName: '' },
+    sections: {
+      header: {},
+      hero: { headline: 'Done right, the first time.', primaryButton: { label: 'Get a quote', target: '#contact' } },
+      faq: { heading: 'Questions' },
+      contact: { heading: 'Get in touch', fields: { message: true } },
+      footer: {},
+    },
+  },
+};
+```
+
+`tests/unit/actions.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { InvalidDesign, addSection, applyStarter, moveSection, removeSection, setColours, setLayout, setTheme } from '../../src/builder/state/actions';
+import { blankDesign } from '../../src/builder/blank';
+import { testStarter } from '../fixtures/starter';
+
+const design = blankDesign();
+const ids = (d: typeof design) => d.sections.map((s) => s.id);
+
+describe('the design actions', () => {
+  it('start from a blank design built on the reference layouts', () => {
+    expect(ids(design)).toEqual(['header', 'hero', 'faq', 'contact', 'footer']);
+  });
+
+  it('change one layout and nothing else', () => {
+    const next = setLayout(design, 'faq', 2);
+    expect(next.sections.find((s) => s.id === 'faq')!.layout).toBe(2);
+    expect(next.sections.find((s) => s.id === 'hero')).toEqual(design.sections.find((s) => s.id === 'hero'));
+  });
+
+  it('refuse a layout that does not exist, and leave the design as it was', () => {
+    expect(() => setLayout(design, 'faq', 9)).toThrow(InvalidDesign);
+    expect(design.sections.find((s) => s.id === 'faq')!.layout).toBe(1);
+  });
+
+  it('never remove the header or the footer, and never go below four sections', () => {
+    expect(ids(removeSection(design, 'header'))).toEqual(ids(design));
+    expect(ids(removeSection(design, 'footer'))).toEqual(ids(design));
+    const four = { ...design, sections: design.sections.filter((s) => s.id !== 'faq') };
+    expect(() => removeSection(four, 'hero')).toThrow(InvalidDesign);
+  });
+
+  it('add a section before the footer, and number a second one', () => {
+    const once = addSection(design, 'cta');
+    expect(ids(once)).toEqual(['header', 'hero', 'faq', 'cta', 'contact', 'footer']);
+    expect(ids(addSection(once, 'cta'))).toEqual(['header', 'hero', 'faq', 'cta', 'cta-2', 'contact', 'footer']);
+    expect(() => addSection(design, 'faq')).toThrow(InvalidDesign);
+  });
+
+  it('move a section up and down, but never the header or the footer', () => {
+    expect(ids(moveSection(design, 'contact', 'up'))).toEqual(['header', 'hero', 'contact', 'faq', 'footer']);
+    expect(ids(moveSection(design, 'header', 'down'))).toEqual(ids(design));
+    expect(ids(moveSection(design, 'hero', 'up'))).toEqual(ids(design));
+  });
+
+  it('set the theme and the colours, and refuse an unknown theme', () => {
+    expect(setTheme(design, 'bold').theme).toBe('bold');
+    expect(() => setTheme(design, 'nope')).toThrow(InvalidDesign);
+    expect(setColours(design, { brand: '#2ec4b6' }).colours).toEqual({ brand: '#2ec4b6' });
+  });
+
+  it('apply a starting design with its example wording and no facts', () => {
+    const applied = applyStarter(testStarter);
+    expect(applied.design.starter).toBe('test/1');
+    expect(applied.content.sections['faq']).toEqual(applied.examples.sections['faq']);
+    expect(applied.content.site).toEqual({ businessName: '' });
+  });
+});
+```
+
+`tests/helpers/turnstile.ts`:
+
+```ts
+import type { Page } from '@playwright/test';
+
+/** Replaces Cloudflare's script with a double that always passes, so tests need no network. */
+export async function stubTurnstile(page: Page) {
+  await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js', (route) =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body: `window.turnstile = {
+        render(el, opts) { setTimeout(() => opts.callback('XXXX.DUMMY.TOKEN.XXXX'), 20); return 'stub-1'; },
+        reset() {}, remove() {}, getResponse() { return 'XXXX.DUMMY.TOKEN.XXXX'; },
+      };`,
+    }),
+  );
+}
+```
+
+`tests/helpers/builder.ts`:
+
+```ts
+import { expect, type Page } from '@playwright/test';
+import { installApiMock, type ApiConfig } from './api';
+import { stubTurnstile } from './turnstile';
+
+/** Opens the builder on a blank design, with the server and the bot check replaced by doubles. */
+export async function openBuilder(page: Page, config: Partial<ApiConfig> = {}, path = '/') {
+  await stubTurnstile(page);
+  await installApiMock(page, config);
+  await page.goto(path);
+  await page.getByRole('link', { name: 'Start from scratch' }).click();
+  await expect(page.getByRole('heading', { name: 'Design' })).toBeVisible();
+}
+
+export const preview = (page: Page) => page.frameLocator('iframe[name="preview"]');
+export const previewHtml = (page: Page) =>
+  page.evaluate(() => document.querySelector('iframe[name="preview"]')!.contentDocument!.querySelector('main')!.innerHTML);
+```
+
+`tests/e2e/start.spec.ts`:
+
+```ts
+import { expect, test } from '@playwright/test';
+import { installApiMock } from '../helpers/api';
+import { stubTurnstile } from '../helpers/turnstile';
+
+test('a visitor starts from scratch and reaches the design step', async ({ page }) => {
+  await stubTurnstile(page);
+  await installApiMock(page);
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Start from scratch' }).click();
+  await expect(page.getByRole('heading', { name: 'Design' })).toBeVisible();
+  await expect(page.locator('iframe[name="preview"]')).toHaveAttribute('title', 'Preview of your website');
+});
+```
+
+The heading is looked up by name and not by level. Until Task 3.9 it is the page's `h1`. From Task 3.9 on, the home page has its own `h1`, so the step headings on that page are `h2`. On every other route they stay `h1`.
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npx vitest run tests/unit/actions.test.ts && npm run test:e2e -- tests/e2e/start.spec.ts`
+Expected: FAIL, `Failed to resolve import`.
+
+- [ ] **Step 3: Write the implementation**
+
+- `app.tsx` picks the page from the path: `/` is the builder, `/d/<token>` is the review page of Task 3.7, and `/admin` is the admin dashboard of Part 4.
+- `blankDesign()` is the design of the reference layouts: `header-1`, `hero-1`, `faq-1`, `contact-1`, `footer-1`, theme `sunlit`, colour set `teal-sun`.
+- `ruleExamples(design)` fills every marketing line and interface field with the field's own `example`, and leaves facts empty. "Start from scratch" uses it.
+- `StartPage.tsx` lists the industries and their starting designs when there are any, and always offers "Start from scratch".
+- `draft.ts` keeps the design, the wording and the photos in the browser with `idb`, under one key per draft. On `/`, the newest draft is offered back with the status line "We brought back your last design." and a link "Keep working on it".
+- `tests/helpers/api.ts` is written from Appendix J.3 and J.4.
+
+- [ ] **Step 4: Run and see them pass**
+
+Run: `npx vitest run tests/unit/actions.test.ts && npm run test:e2e -- tests/e2e/start.spec.ts`
+Expected: the actions PASS, 8 tests. The browser test passes on the desktop project and on the phone project.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add -A
+git commit -m "Task 3.1: app shell, routes, state and local draft"
+```
+
+### Task 3.2: The preview frame
+
+**Files:**
+- Create: `src/shared/preview/PreviewFrame.tsx`, `src/shared/preview/context.ts`, `src/shared/preview/updates.ts`
+- Test: `tests/e2e/preview.spec.ts`
+
+**Needs:** Task 3.1.
+**Produces:** `PreviewFrame` with the props `design`, `content`, `examples?`, `mode: 'edit' | 'view'`, `width?: number | 'full'`, `photoUrl?(photoId: string): string`, `onReady?(handle: PreviewHandle)`. `PreviewHandle` has `sectionRects(): Array<{ id: string; top: number; height: number }>`, `scrollTo(id: string)` and `refresh()`.
+
+The frame is an `iframe` with `srcdoc`, which makes it same-origin with the page. Its first document is written by `renderDocument` in preview mode with the preview styles of Appendix F.5. After that the page updates the frame's document in place: a theme or colour change sets `data-theme` and the CSS variables on its `<html>`. A layout or wording change re-renders that one section and swaps its outer HTML. Adding, removing and moving changes the children of `<main>`. The page never reloads the frame after the first time, so the scroll position stays.
+
+- [ ] **Step 1: Write the failing test**
+
+```ts
+import { expect, test } from '@playwright/test';
+import { renderBody } from '../../src/site/generator/render';
+import { blankDesign, ruleExamples } from '../../src/builder/blank';
+import { openBuilder, previewHtml } from '../helpers/builder';
+
+/** Two writings of the same markup differ only in these, which a browser rewrites when it reads markup. */
+const normalise = (html: string): string =>
+  html
+    .replace(/ (src|srcset|sizes|style)="[^"]*"/g, '')
+    .replace(/ (required|hidden|open|inert|disabled)(?=[ >])/g, ' $1=""');
+
+test('the preview writes the page a download would write', async ({ page }) => {
+  await openBuilder(page);
+  const design = blankDesign();
+  const content = ruleExamples(design);
+  const exported = renderBody({
+    design, content, mode: 'export', examples: content,
+    ctx: { mode: 'export', photoSrc: () => 'x', placeholderSrc: (shape, width) => `images/placeholder-${shape}-${width}.webp` },
+  });
+  const inside = exported.replace(/^<main id="main">/, '').replace(/<\/main>$/, '');
+  expect(normalise(await previewHtml(page))).toBe(normalise(inside));
+});
+```
+
+- [ ] **Step 2: Run and see it fail**
+
+Run: `npm run test:e2e -- tests/e2e/preview.spec.ts`
+Expected: FAIL, `Failed to resolve import`.
+
+- [ ] **Step 3: Write the frame, then run again**
+
+Run: `npm run test:e2e -- tests/e2e/preview.spec.ts`
+Expected: PASS on the desktop project and on the phone project.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/shared/preview tests/e2e/preview.spec.ts
+git commit -m "Task 3.2: the preview frame"
+```
+
+### Task 3.3: The design step
+
+**Files:**
+- Create: `src/builder/pages/DesignStep.tsx`, `src/builder/preview/SectionControls.tsx`, `src/builder/preview/Toolbar.tsx`
+- Create: `src/builder/controls/ThemeMenu.tsx`, `src/builder/controls/ColourPanel.tsx`, `src/builder/controls/DeviceToggle.tsx`, `src/builder/controls/AddSection.tsx`
+- Modify: `tests/e2e/preview.spec.ts`, `tests/e2e/start.spec.ts`
+- Test: `tests/e2e/design.spec.ts`
+
+**Needs:** Task 3.2.
+**Produces:** the components above.
+
+- `SectionControls` draws one bar over each section of the preview, from `sectionRects()`. It shows on hover and on focus. On a phone, or when the preview is narrower than 600px, the bars are always visible under their section.
+- `ThemeMenu` is a button with `aria-haspopup="listbox"` and a list of options. Arrow keys move, Enter and Space choose, Escape closes. Each option shows the theme's name, "Aa" in its heading font and three of its colour dots.
+- `ColourPanel` shows the presets as buttons with `aria-pressed`, a colour input labelled "Brand colour", an optional "Highlight colour", and the line "Text contrast 7.2:1. Passes." from `resolveColourSet`.
+- `DeviceToggle` sets the frame's width: full, 768px or 390px.
+- `AddSection` lists the section types not on the page, or the repeatable ones, and adds one before the footer.
+
+- [ ] **Step 1: Write the failing test**
+
+`tests/e2e/design.spec.ts`:
+
+```ts
+import { expect, test, type Page } from '@playwright/test';
+import { openBuilder, previewHtml } from '../helpers/builder';
+
+const htmlOf = (page: Page) => page.frameLocator('iframe[name="preview"]').locator('html');
+
+test('the arrows cycle a section’s layouts and say which is showing', async ({ page }) => {
+  await openBuilder(page);
+  const faq = page.getByRole('group', { name: 'FAQ section' });
+  await expect(faq.getByRole('status')).toHaveText(/Layout 1 of \d+/);
+  await faq.getByRole('button', { name: 'Next layout' }).click();
+  await expect(faq.getByRole('status')).toHaveText(/Layout 2 of \d+/);
+  expect(await previewHtml(page)).toContain('class="s-faq-2 ');
+  await faq.getByRole('button', { name: 'Previous layout' }).click();
+  expect(await previewHtml(page)).toContain('class="s-faq-1 ');
+});
+
+test('the theme menu changes the whole site at once, by mouse and by keyboard', async ({ page }) => {
+  await openBuilder(page);
+  await page.getByRole('button', { name: 'Theme: Sunlit' }).click();
+  await page.getByRole('option', { name: 'Bold' }).click();
+  await expect(page.getByRole('button', { name: 'Theme: Bold' })).toBeVisible();
+  await expect(htmlOf(page)).toHaveAttribute('data-theme', 'bold');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(htmlOf(page)).toHaveAttribute('data-theme', /^((?!bold).)*$/);
+});
+
+test('a preset and a custom colour both reach the page', async ({ page }) => {
+  await openBuilder(page);
+  await page.getByRole('button', { name: 'Colours' }).click();
+  const before = await htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
+  await page.getByRole('button', { name: 'Ocean' }).click();
+  const preset = await htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
+  expect(preset).not.toBe(before);
+  await page.getByLabel('Brand colour').fill('#c02663');
+  const custom = await htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
+  expect(custom).not.toBe(preset);
+  await expect(page.getByText(/Text contrast/)).toContainText('Passes');
+});
+
+test('the preview narrows to a tablet and a phone', async ({ page }) => {
+  await openBuilder(page);
+  await page.getByRole('radio', { name: 'Phone' }).check();
+  await expect(page.locator('iframe[name="preview"]')).toHaveCSS('width', '390px');
+  await page.getByRole('radio', { name: 'Tablet' }).check();
+  await expect(page.locator('iframe[name="preview"]')).toHaveCSS('width', '768px');
+});
+
+test('sections can be added, moved and removed, within the rules', async ({ page }) => {
+  await openBuilder(page);
+  await page.getByRole('button', { name: 'Add a section' }).click();
+  await page.getByRole('option', { name: 'Call to action' }).click();
+  expect(await previewHtml(page)).toContain('id="cta"');
+  const cta = page.getByRole('group', { name: 'Call to action section' });
+  await cta.getByRole('button', { name: 'Move up' }).click();
+  expect(await previewHtml(page)).toMatch(/id="cta"[\s\S]*id="faq"/);
+  await cta.getByRole('button', { name: 'Remove section' }).click();
+  expect(await previewHtml(page)).not.toContain('id="cta"');
+  await expect(page.getByRole('group', { name: 'Header section' }).getByRole('button', { name: 'Remove section' })).toHaveCount(0);
+});
+```
+
+Add a second test to `tests/e2e/preview.spec.ts`:
+
+```ts
+test('a layout change replaces that section and keeps the scroll position', async ({ page }) => {
+  await openBuilder(page);
+  const body = page.frameLocator('iframe[name="preview"]').locator('body');
+  await body.evaluate((el) => { el.style.minHeight = '6000px'; });
+  await body.evaluate(() => window.scrollTo(0, 1500));
+  const before = await body.evaluate(() => window.scrollY);
+  await page.getByRole('group', { name: 'FAQ section' }).getByRole('button', { name: 'Next layout' }).click();
+  expect(await body.evaluate(() => window.scrollY)).toBe(before);
+  expect(await previewHtml(page)).toContain('class="s-faq-2 ');
+  expect(await previewHtml(page)).toContain('class="s-hero-1 ');
+});
+```
+
+Add a second test to `tests/e2e/start.spec.ts`:
+
+```ts
+test('a visitor who comes back is offered their work', async ({ page }) => {
+  await stubTurnstile(page);
+  await installApiMock(page);
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Start from scratch' }).click();
+  await page.getByRole('button', { name: 'Colours' }).click();
+  await page.getByLabel('Brand colour').fill('#c02663');
+  await page.reload();
+  await page.getByRole('link', { name: 'Keep working on it' }).click();
+  await page.getByRole('button', { name: 'Colours' }).click();
+  await expect(page.getByLabel('Brand colour')).toHaveValue('#c02663');
+});
+```
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npm run test:e2e -- tests/e2e/design.spec.ts tests/e2e/preview.spec.ts tests/e2e/start.spec.ts`
+Expected: FAIL, none of the controls can be found.
+
+- [ ] **Step 3: Write the components, then run again**
+
+Run: `npm run test:e2e -- tests/e2e/design.spec.ts tests/e2e/preview.spec.ts tests/e2e/start.spec.ts`
+Expected: PASS on the desktop project and on the phone project.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/builder src/shared tests/e2e
+git commit -m "Task 3.3: the design step"
+```
+
+### Task 3.4: The wording step
+
+**Files:**
+- Create: `src/builder/pages/ContentStep.tsx`, `src/builder/content/SectionForm.tsx`, `src/builder/content/FieldEditor.tsx`, `src/builder/content/ListEditor.tsx`, `src/builder/content/PriceEditor.tsx`, `src/builder/content/ButtonEditor.tsx`, `src/builder/content/IconPicker.tsx`
+- Modify: `tests/helpers/builder.ts`
+- Test: `tests/e2e/content.spec.ts`
+
+**Needs:** Task 3.3.
+**Produces:** `FieldEditor`, which renders one field from its rule. `sectionProgress(content, design)`, which says for each section whether it is finished or what it still needs.
+
+The forms are built from the rules of Appendix B.2, so no form is written by hand:
+
+| Rule type | Control |
+|---|---|
+| `text` | A one-line input with its label, its hint as the placeholder text, a counter and the limit from `max` |
+| `long` | A text area, as above |
+| `photo` | The photo picker of Task 3.5 |
+| `price` | Four radio buttons: a price, a range, "from", and "priced on request", with the inputs each one needs |
+| `button` | A label input, and a target chosen from the sections on the page, the phone number and the email address |
+| `icon` | A grid of the library's icons, each with its name |
+| `boolean` | A checkbox |
+| A list | `ListEditor`: add, remove and move items, and never more than `max` or fewer than `min` |
+
+How the three kinds of field look:
+
+- A **fact** starts empty. Its hint sits in the input as placeholder text, and a small tag reads "Your own answer". The hint is never a value.
+- A **marketing line** starts with the starter's example when there is one, with a tag "Example. Edit it, or keep it and we will go over it with you." A "Clear" action removes it.
+- **Interface text** starts with its default and has no tag.
+
+- [ ] **Step 1: Write the failing test**
+
+Add this to `tests/helpers/builder.ts`:
+
+```ts
+/** Fills the facts a blank design needs before it can be sent: the business name and three questions. */
+export async function fillRequiredFacts(page: Page) {
+  await page.getByLabel('Business name').fill('Northside Café');
+  const faq = page.getByRole('group', { name: 'FAQ', exact: true });
+  const questions: [string, string][] = [['Do you deliver?', 'Yes, within 5 km.'], ['Are you open on Sunday?', 'Yes, from 9.'], ['Can I book ahead?', 'Yes, by phone.']];
+  for (const [question, answer] of questions) {
+    await faq.getByRole('button', { name: 'Add a question' }).click();
+    await faq.getByLabel('Question').last().fill(question);
+    await faq.getByLabel('Answer').last().fill(answer);
+  }
+}
+```
+
+`tests/e2e/content.spec.ts`:
+
+```ts
+import { expect, test } from '@playwright/test';
+import { fillRequiredFacts, openBuilder, previewHtml } from '../helpers/builder';
+
+test('wording typed in the form appears in the preview', async ({ page }) => {
+  await openBuilder(page);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await page.getByLabel('Business name').fill('Northside Café');
+  await page.getByLabel('Headline', { exact: true }).fill('Coffee the way you like it.');
+  expect(await previewHtml(page)).toContain('Northside Café');
+  expect(await previewHtml(page)).toContain('Coffee the way you like it.');
+});
+
+test('a fact starts empty and shows its hint. A marketing line starts with its example.', async ({ page }) => {
+  await openBuilder(page);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  const phone = page.getByLabel('Phone', { exact: true });
+  await expect(phone).toHaveValue('');
+  await expect(phone).toHaveAttribute('placeholder', /.+/);
+  await expect(page.getByLabel('Headline', { exact: true })).not.toHaveValue('');
+  await expect(page.getByLabel('Headline', { exact: true })).toHaveAttribute('maxlength', '90');
+});
+
+test('the step lists what is missing, and will not go on until it is filled', async ({ page }) => {
+  await openBuilder(page);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'needs' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next: review and send' })).toBeDisabled();
+  await fillRequiredFacts(page);
+  await expect(page.getByRole('button', { name: 'Next: review and send' })).toBeEnabled();
+});
+
+test('a list grows within its limits', async ({ page }) => {
+  await openBuilder(page);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  const faq = page.getByRole('group', { name: 'FAQ', exact: true });
+  await expect(faq.getByLabel('Question')).toHaveCount(0);
+  await faq.getByRole('button', { name: 'Add a question' }).click();
+  await faq.getByLabel('Question').last().fill('Do you deliver?');
+  await expect(faq.getByLabel('Question')).toHaveCount(1);
+});
+```
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npm run test:e2e -- tests/e2e/content.spec.ts`
+Expected: FAIL, the form cannot be found.
+
+- [ ] **Step 3: Write the step, then run again**
+
+Run: `npm run test:e2e -- tests/e2e/content.spec.ts`
+Expected: PASS, 4 tests on each project.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/builder tests
+git commit -m "Task 3.4: the wording step"
+```
+
+### Task 3.5: Photos
+
+**Files:**
+- Create: `src/builder/content/PhotoPicker.tsx`, `src/builder/photos/process.ts`, `src/builder/photos/store.ts`
+- Test: `tests/unit/photo-maths.test.ts`, `tests/e2e/photos.spec.ts`
+
+**Needs:** Task 3.4.
+**Produces:** `preparePhoto(file: Blob): Promise<PreparedPhoto>`, `targetSize(width, height, max: number)`, `PhotoError`. `PreparedPhoto` is `{ blob: Blob; thumb: Blob; width: number; height: number; bytes: number }`.
+
+All the work happens in the visitor's browser. The photo is read with `createImageBitmap(file, { imageOrientation: 'from-image' })`, shrunk so that its longest side is at most 1600px, and saved as WebP at quality 0.82. If the result is over 400 KB the quality drops in steps to 0.6. If the browser cannot write WebP, it writes JPEG. A thumbnail with its longest side at 320px is made the same way.
+
+Limits and messages:
+
+| Case | Message |
+|---|---|
+| Not an image | "That file is not a photo. Please choose a JPG, PNG or WebP." |
+| A photo the browser cannot read, such as HEIC | "This photo's format can't be read here. Please export it as JPG and try again." |
+| Larger than 12 MB before shrinking | "Please choose a photo under 12 MB." |
+| Narrower than 320px | A warning, not a block: "This photo is small. It may look blurry on a wide screen." |
+| More than 30 photos in one design | "That is the most photos one website can hold. Remove one to add another." |
+
+The picker shows the photo, lets the visitor drag it to choose what stays in frame, and asks for its description. The description is required.
+
+- [ ] **Step 1: Write the failing tests**
+
+`tests/unit/photo-maths.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { targetSize } from '../../src/builder/photos/process';
+
+describe('targetSize', () => {
+  it('leaves a small photo alone', () => {
+    expect(targetSize(800, 600, 1600)).toEqual({ width: 800, height: 600 });
+  });
+
+  it('shrinks a large photo to its longest side', () => {
+    expect(targetSize(4000, 3000, 1600)).toEqual({ width: 1600, height: 1200 });
+    expect(targetSize(3000, 4000, 1600)).toEqual({ width: 1200, height: 1600 });
+  });
+
+  it('shrinks to a thumbnail', () => {
+    expect(targetSize(1600, 1200, 320)).toEqual({ width: 320, height: 240 });
+  });
+});
+```
+
+`tests/e2e/photos.spec.ts`:
+
+```ts
+import { expect, test, type Page } from '@playwright/test';
+import { openBuilder, previewHtml } from '../helpers/builder';
+
+/** A 640 by 480 PNG, made in the page so no binary file lives in the repository. */
+async function png(page: Page): Promise<Buffer> {
+  const bytes = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 480;
+    const g = canvas.getContext('2d')!;
+    g.fillStyle = '#2ec4b6';
+    g.fillRect(0, 0, 640, 480);
+    return Array.from(Uint8Array.from(atob(canvas.toDataURL('image/png').split(',')[1]!), (c) => c.charCodeAt(0)));
+  });
+  return Buffer.from(bytes);
+}
+
+test('a visitor adds a photo and its description, and sees it in the preview', async ({ page }) => {
+  await openBuilder(page);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await page.getByLabel('Add a photo').setInputFiles({ name: 'kitchen.png', mimeType: 'image/png', buffer: await png(page) });
+  await page.getByLabel('Photo description').fill('A bright kitchen');
+  await expect(page.getByLabel('Photo description')).toHaveValue('A bright kitchen');
+  expect(await previewHtml(page)).toContain('alt="A bright kitchen"');
+  expect(await previewHtml(page)).toMatch(/<img[^>]+src="blob:/);
+});
+
+test('a file that is not a photo is refused with a plain message', async ({ page }) => {
+  await openBuilder(page);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await page.getByLabel('Add a photo').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
+  await expect(page.getByRole('alert')).toContainText('not a photo');
+});
+```
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npx vitest run tests/unit/photo-maths.test.ts && npm run test:e2e -- tests/e2e/photos.spec.ts`
+Expected: FAIL, `Failed to resolve import`.
+
+- [ ] **Step 3: Write the picker and the processing, then run again**
+
+Run: `npx vitest run tests/unit/photo-maths.test.ts && npm run test:e2e -- tests/e2e/photos.spec.ts`
+Expected: PASS, 3 tests and 2 tests.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/builder tests
+git commit -m "Task 3.5: photos"
+```
+
+### Task 3.6: Save, the private link, agreeing to the terms, and sending
+
+**Files:**
+- Create: `src/builder/pages/SendStep.tsx`, `src/builder/pages/SavedPage.tsx`, `src/shared/turnstile.ts`
+- Modify: `src/builder/state/index.ts`, `src/builder/state/draft.ts`, `tests/helpers/api.ts`
+- Test: `tests/e2e/send.spec.ts`
+
+**Needs:** Task 3.5.
+**Produces:** `createDesign`, `uploadPhoto`, `saveDesign`, `submitDesign`, `getDesign` on the API client. `turnstileToken(container: HTMLElement): Promise<string>`.
+
+- **Saving** sends the design and the wording once and gets back an id and a private token. It then uploads each photo. The token is kept in the browser with the draft. Every later save, send or change carries it.
+- **The private link** is `<origin>/d/<token>`. It is shown in the text box "Your private link" with "Copy link".
+- **Agreeing to the terms.** Sending needs a ticked box: "I have read the Privacy policy and the Terms of use." Each of the two names is a link to that page, in a new tab. Until the box is ticked, "Send my design" is switched off and the page says why. Beside it, unticked by default, is "You may email me news and offers". Both answers travel with the contact details.
+- **Sending** adds the contact details. Before it sends, the page lists anything still flagged as an example: "12 lines still show our example wording. Keep them and we will go over them with you, or go back and change them."
+- **The bot check** loads Cloudflare's script, renders the widget and waits for its token. If `turnstileSiteKey` is empty, sending is switched off and the page says so. It never sends without a token.
+
+- [ ] **Step 1: Write the failing test**
+
+```ts
+import { expect, test } from '@playwright/test';
+import { fillRequiredFacts, openBuilder } from '../helpers/builder';
+import { lastApiState } from '../helpers/api';
+
+async function reachSend(page: import('@playwright/test').Page) {
+  await openBuilder(page);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await fillRequiredFacts(page);
+  await page.getByRole('button', { name: 'Next: review and send' }).click();
+}
+
+test('saving gives a private link, and the link brings the work back', async ({ page }) => {
+  await reachSend(page);
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  const link = page.getByLabel('Your private link');
+  await expect(link).toHaveValue(/\/d\/[\w-]+$/);
+  expect(lastApiState().designs).toHaveLength(1);
+  await page.goto(await link.inputValue());
+  await expect(page.getByRole('heading', { name: 'A design for your website' })).toBeVisible();
+});
+
+test('sending needs the tick for the terms, then adds the contact details and carries the bot token', async ({ page }) => {
+  await reachSend(page);
+  await page.getByLabel('Your name').fill('Jo');
+  await page.getByLabel('Your email').fill('jo@example.com');
+  await expect(page.getByRole('button', { name: 'Send my design' })).toBeDisabled();
+  await expect(page.getByText(/read the Privacy policy and the Terms of use/)).toBeVisible();
+  await page.getByLabel('I have read the Privacy policy and the Terms of use.').check();
+  await page.getByLabel('You may email me news and offers').check();
+  await page.getByRole('button', { name: 'Send my design' }).click();
+  await expect(page.getByRole('heading', { name: 'Design sent' })).toBeVisible();
+  const design = lastApiState().designs[0]!;
+  expect(design.submitted).toMatchObject({ name: 'Jo', email: 'jo@example.com', agreed: true, marketingOptIn: true });
+  expect(design.turnstileToken).toBe('XXXX.DUMMY.TOKEN.XXXX');
+});
+
+test('the two legal links lead to their pages in a new tab, and news is not ticked in advance', async ({ page }) => {
+  await reachSend(page);
+  for (const [name, href] of [['Privacy policy', '/privacy/'], ['Terms of use', '/terms/']]) {
+    const link = page.getByRole('link', { name });
+    await expect(link).toHaveAttribute('href', href!);
+    await expect(link).toHaveAttribute('target', '_blank');
+  }
+  await expect(page.getByLabel('You may email me news and offers')).not.toBeChecked();
+});
+
+test('sending is switched off when no bot-check key is configured', async ({ page }) => {
+  await openBuilder(page, { turnstileSiteKey: '' });
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await fillRequiredFacts(page);
+  await page.getByRole('button', { name: 'Next: review and send' }).click();
+  await expect(page.getByRole('button', { name: 'Send my design' })).toBeDisabled();
+  await expect(page.getByText(/switched off/)).toBeVisible();
+  expect(lastApiState().designs.filter((d) => d.submitted)).toHaveLength(0);
+});
+```
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npm run test:e2e -- tests/e2e/send.spec.ts`
+Expected: FAIL, none of the steps can be found.
+
+- [ ] **Step 3: Write the step, then run again**
+
+The first test needs the review page of Task 3.7. Leave it out until that task, then add it.
+
+The double in `tests/helpers/api.ts` keeps `agreed` and `marketingOptIn` in `submitted`, and answers 400 `not-agreed` when `agreed` is not `true`, as the real server will in Task 4.3.
+
+From now on, every test that sends in a browser ticks the box first. Tasks 3.8 and 4.12 have those lines already.
+
+Run: `npm run test:e2e -- tests/e2e/send.spec.ts`
+Expected: PASS, the three sending tests on each project.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/builder src/shared tests
+git commit -m "Task 3.6: save, private link and sending"
+```
+
+### Task 3.7: The client's review page
+
+**Files:**
+- Create: `src/review/ReviewPage.tsx`, `src/review/Thread.tsx`, `src/review/ApproveDialog.tsx`, `src/review/VersionsList.tsx`, `src/review/EditPage.tsx`
+- Modify: `src/builder/app.tsx`, `tests/e2e/send.spec.ts`
+- Test: `tests/e2e/review.spec.ts`
+
+**Needs:** Task 3.6.
+**Produces:** `postMessage`, `approveDesign` on the API client.
+
+`/d/<token>` is the page the client sees. It holds:
+
+- **The demo.** The current design in a `PreviewFrame` in view mode, with the size buttons beside it.
+- **The conversation.** Every message between client and owner, oldest first. A box "Write a message" and a button "Send". A "Mention a section" menu adds a section's name to the message.
+- **The versions.** A list of every version. Choosing one shows it in the demo.
+- **"Change the design"**, which opens the same builder steps on this design. Saving there makes a new version.
+- **"I approve version 3"**, which opens a dialog with two checkboxes and a button "Approve". It is replaced by "You approved version 3 on 24 November" once it is done. When a newer version exists, the page says "Version 4 has changed since you approved version 3" and offers the button again.
+
+- [ ] **Step 1: Write the failing test**
+
+```ts
+import { expect, test } from '@playwright/test';
+import { installApiMock, seedDesign } from '../helpers/api';
+import { stubTurnstile } from '../helpers/turnstile';
+
+test('the client sees the demo, writes in the conversation and approves one version', async ({ page }) => {
+  await stubTurnstile(page);
+  await installApiMock(page);
+  await page.goto(`/d/${seedDesign({ version: 3 })}`);
+  await expect(page.getByRole('heading', { name: 'A design for your website' })).toBeVisible();
+  await expect(page.locator('iframe[name="preview"]')).toBeVisible();
+  await page.getByLabel('Write a message').fill('Could the hero photo be on the left?');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByText('Could the hero photo be on the left?')).toBeVisible();
+  await page.getByRole('button', { name: 'I approve version 3' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Approve' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('both');
+  await dialog.getByLabel('The prices, hours and details are correct.').check();
+  await dialog.getByLabel('I may use these photos.').check();
+  await dialog.getByRole('button', { name: 'Approve' }).click();
+  await expect(page.getByText(/You approved version 3/)).toBeVisible();
+});
+
+test('a link that does not work says so, and shows nothing', async ({ page }) => {
+  await installApiMock(page);
+  await page.goto('/d/nope');
+  await expect(page.getByRole('heading', { name: 'This link does not work' })).toBeVisible();
+  await expect(page.locator('iframe[name="preview"]')).toHaveCount(0);
+});
+```
+
+`seedDesign(fields)` makes the double answer `GET /api/designs/<token>` with one sent design and returns its token.
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npm run test:e2e -- tests/e2e/review.spec.ts`
+Expected: FAIL, the page shows nothing.
+
+- [ ] **Step 3: Write the page, then run again**
+
+Add the first test of `tests/e2e/send.spec.ts`, which needs this page.
+
+Run: `npm run test:e2e -- tests/e2e/review.spec.ts tests/e2e/send.spec.ts`
+Expected: PASS on each project.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/review src/builder tests
+git commit -m "Task 3.7: the client's review page"
+```
+
+### Task 3.8: The phone and the accessibility pass
+
+**Files:**
+- Create: `tests/e2e/journey.spec.ts`
+- Modify: any file under `src/builder/`, `src/review/` and `src/shared/` that a failure points at
+- Test: `tests/e2e/journey.spec.ts`
+
+**Needs:** Task 3.7.
+
+- [ ] **Step 1: Write the failing test**
+
+```ts
+import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { lastApiState } from '../helpers/api';
+import { fillRequiredFacts, openBuilder } from '../helpers/builder';
+
+test('a person can design, add wording and send on a phone', async ({ page }) => {
+  await openBuilder(page);
+  await page.getByRole('group', { name: 'Hero section' }).getByRole('button', { name: 'Next layout' }).click();
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await fillRequiredFacts(page);
+  await page.getByLabel('Headline', { exact: true }).fill('Coffee the way you like it.');
+  await page.getByRole('button', { name: 'Next: review and send' }).click();
+  await page.getByLabel('Your name').fill('Jo');
+  await page.getByLabel('Your email').fill('jo@example.com');
+  await page.getByLabel('I have read the Privacy policy and the Terms of use.').check();
+  await page.getByRole('button', { name: 'Send my design' }).click();
+  await expect(page.getByRole('heading', { name: 'Design sent' })).toBeVisible();
+  expect(lastApiState().designs[0]!.submitted).toMatchObject({ email: 'jo@example.com' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
+test('the builder and the review page have no accessibility violations', async ({ page }) => {
+  await openBuilder(page);
+  const scan = async () => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect((await scan()).violations.map((v) => `${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  expect((await scan()).violations.map((v) => `${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
+});
+```
+
+- [ ] **Step 2: Run everything on the phone project**
+
+Run: `npm run test:e2e -- --project=e2e-phone`
+Expected: every test in `tests/e2e/` passes at the phone size.
+
+- [ ] **Step 3: Fix what it shows**
+
+A control that cannot be reached, read or tapped on a 390px screen is fixed in the component, not in the test.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src tests
+git commit -m "Task 3.8: phone and accessibility pass"
+```
+
+The checks a person does by hand are in Stage 5 (5.4). An agent may do them first and put the evidence in `artifacts/3.8/`, but they are signed off by a person.
+
+### Task 3.9: The owner's public pages and the search check
+
+**Files:**
+- Create: `vite.pages.config.ts`, `src/pages/build.ts`, `read.ts`, `render.ts`, `home.ts`, `seo.ts`, `styles.css`, `templates/_headers`
+- Create: `scripts/home-plugin.ts`, `scripts/make-pictures.mjs`, `src/builder/boot.tsx`, `public/favicon.svg`
+- Create: `content/site.ts`, `content/home.md`, `content/faq.json`, `content/pages/prices.md`, `content/pages/how-it-works.md`
+- Create by hand, once: `content/og.jpg` and `content/designer.webp`, with `scripts/make-pictures.mjs`
+- Modify: `index.html`, `vite.config.ts`, `package.json`, `.gitignore`, `eslint.config.js`, `tsconfig.json` (it takes `content` in, so `site.ts` is type-checked), `vitest.config.ts`, `playwright.config.ts`, `src/builder/main.tsx`
+- Delete: the hand-written `public/_headers` and `public/404.html`. Both are written by `npm run pages` from now on.
+- Create for the tests: `tests/fixtures/bad/seo/`
+- Test: `tests/pages/seo.test.ts`, `tests/e2e/public.spec.ts`, `tests/e2e/public-weight.spec.ts`
+
+**Needs:** Task 3.6 and Task 4.1. **Protected:** `package.json`, `src/pages/seo.ts`, `content/site.ts`, `src/pages/templates/_headers`.
+**Produces:** `SITE`, `markdown()`, `readFolder()`, `readMarkdownFile()`, `need()`, `headOf()`, `headerOf()`, `footerOf()`, `renderPage(input)`, `homePage()`, `checkSeo(folder, site)`, `addressOf(file)`, `homePlugin()`, the scripts `pages`, `test:pages`, `check:seo` and `check:lighthouse`.
+
+Until now the home page has been an empty shell that a script fills. A search engine that runs no code reads nothing from it. This task puts the owner's real content into the HTML, around the designer.
+
+The rules:
+
+- **Every public page holds its content in its HTML.** The designer is the one thing that may need a script to appear.
+- **The designer's code is large, so it loads after the page has loaded**: when the browser is idle, or at once if the visitor presses "Start designing". Until then, the visitor sees a picture of the designer with the note "The designer needs JavaScript."
+- **On the home page the step headings are `h2`**, because the page's `h1` is the home page's own. On `/d/<token>` and `/admin/*` they stay `h1`, and the home page's content is hidden there.
+- **A wrong address answers 404 with a "Page not found" page.** Task 4.1 set the Worker to do that.
+- **While `launchReady` is false in `content/site.ts`**, every public page carries `noindex` and `robots.txt` allows nothing. Part 5 (5.5) flips it.
+- **The pages use the library's tokens and its Sunlit theme**, so they look like what a client will get. The layout lint reads `src/pages/styles.css` too.
+- **Wording is the owner's.** This task writes drafts with `SAMPLE` blanks where only the owner knows the answer. `content/faq.json`, `prices.md` and `how-it-works.md` say nothing about the owner's business that is not true or not marked.
+- **The address of every page ends in `/`**: `/prices/`, `/how-it-works/`, `/privacy/`, and later `/blog/<slug>/`.
+
+Appendix O has the code and the file formats.
+
+- [ ] **Step 1: Write the failing tests**
+
+`tests/e2e/public.spec.ts`:
+
+```ts
+import { expect, test } from '@playwright/test';
+import { installApiMock } from '../helpers/api';
+import { stubTurnstile } from '../helpers/turnstile';
+
+const PAGES = ['/prices/', '/how-it-works/'];
+const ALL = ['/', ...PAGES];
+
+test('the home page can be read with JavaScript switched off', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Start designing' }).first()).toHaveAttribute('href', '#designer');
+  await expect(page.getByText('The designer needs JavaScript.')).toBeVisible();
+  for (const name of ['Prices', 'How it works']) {
+    await expect(page.getByRole('contentinfo').getByRole('link', { name }), name).toBeVisible();
+  }
+  await page.close();
+});
+
+test('the designer appears once the page has loaded, and works', async ({ page }) => {
+  await stubTurnstile(page);
+  await installApiMock(page);
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Start designing' }).first().click();
+  await page.getByRole('link', { name: 'Start from scratch' }).click();
+  await expect(page.getByRole('heading', { name: 'Design', level: 2 })).toBeVisible();
+});
+
+test('a private link page hides the home content, and the step headings are its own h1', async ({ page }) => {
+  await stubTurnstile(page);
+  await installApiMock(page);
+  await page.goto('/d/nope');
+  await expect(page).toHaveAttribute('html', 'data-route', 'app');
+  await expect(page.locator('[data-route="home"]').first()).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'This link does not work', level: 1 })).toBeVisible();
+});
+
+test('every public page but the home page is whole without the designer, and carries no designer code', async ({ page }) => {
+  for (const path of PAGES) {
+    const response = await page.goto(path);
+    expect(response!.status(), path).toBe(200);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(await page.locator('#app').count(), path).toBe(0);
+    await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Prices' }), path).toBeVisible();
+  }
+});
+
+test('a wrong address answers 404 with a page a person can read', async ({ page }) => {
+  const response = await page.goto('/no-such-page/');
+  expect(response!.status()).toBe(404);
+  await expect(page.getByRole('heading', { name: 'Page not found', level: 1 })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Go to the home page' })).toHaveAttribute('href', '/');
+});
+
+test('nothing is offered to a search engine before launch', async ({ page }) => {
+  for (const path of ALL) {
+    await page.goto(path);
+    await expect(page.locator('meta[name="robots"]'), path).toHaveAttribute('content', 'noindex');
+  }
+  const robots = await (await page.request.get('/robots.txt')).text();
+  expect(robots).toContain('Disallow: /');
+});
+
+test('the public pages have no accessibility violations', async ({ page }) => {
+  for (const path of ALL) {
+    await page.goto(path);
+    const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(scan.violations.map((v) => `${path} ${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
+  }
+});
+```
+
+The import is `import AxeBuilder from '@axe-core/playwright';`. The home page is scanned with the designer still to come. Task 3.11 adds the legal pages to `ALL`, and Task 3.10 adds `/blog/` and a post.
+
+The last test is turned around in 5.5, when the owner sets `launchReady` to `true`. Task 3.11 adds the five legal pages to `PAGES`, and a check that the footer links to each of them.
+
+`tests/e2e/public-weight.spec.ts`:
+
+```ts
+import { expect, test } from '@playwright/test';
+
+for (const path of ['/', '/prices/', '/how-it-works/']) {
+  test(`${path}: the first screen is at most 300 KB in 15 requests`, async ({ page }) => {
+    let bytes = 0;
+    let requests = 0;
+    page.on('response', async (response) => {
+      requests += 1;
+      bytes += (await response.body()).byteLength;
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path, { waitUntil: 'load' });
+    expect(requests, path).toBeLessThanOrEqual(15);
+    expect(bytes, path).toBeLessThanOrEqual(300 * 1024);
+  });
+}
+```
+
+This test is also the proof that the designer waits. If its code loaded before the `load` event, the weight would be far over.
+
+`tests/pages/seo.test.ts`:
+
+```ts
+import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { checkSeo } from '../../src/pages/seo';
+import { SITE } from '../../../content/site';
+
+const BAD = 'tests/fixtures/bad/seo';
+const AS_BUILT = { launchReady: false };
+const made: string[] = [];
+afterAll(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+
+/** A copy of the good pages, so one file can be given a fault. */
+function copyOfGood(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'wc-seo-'));
+  cpSync(join(BAD, 'good'), dir, { recursive: true });
+  made.push(dir);
+  return dir;
+}
+
+/** The good pages with their home page replaced by one bad example. */
+function withPage(file: string): string {
+  const dir = copyOfGood();
+  cpSync(join(BAD, file), join(dir, 'index.html'));
+  return dir;
+}
+
+const rules = (dir: string) => checkSeo(dir, AS_BUILT).map((issue) => issue.rule);
+
+describe('the search check', () => {
+  it('passes a good set of pages', () => {
+    expect(checkSeo(join(BAD, 'good'), AS_BUILT)).toEqual([]);
+  });
+
+  it.each([
+    ['two-h1.html', 'one-h1'],
+    ['skipped-heading.html', 'heading-order'],
+    ['long-title.html', 'title-length'],
+    ['no-description.html', 'description'],
+    ['no-canonical.html', 'canonical'],
+    ['no-share-image.html', 'share-tags'],
+    ['bad-json.html', 'structured-data'],
+    ['dead-link.html', 'internal-link'],
+    ['image-without-size.html', 'image'],
+    ['no-words.html', 'words'],
+  ])('reports %s', (file, rule) => {
+    expect(rules(withPage(file))).toContain(rule);
+  });
+
+  it('reports a title another page uses, a page the sitemap leaves out, and a sitemap address with no page', () => {
+    const dir = copyOfGood();
+    cpSync(join(BAD, 'duplicate-title.html'), join(dir, 'prices', 'index.html'));
+    expect(rules(dir)).toContain('title-used');
+    cpSync(join(BAD, 'sitemap-missing-page.xml'), join(dir, 'sitemap.xml'));
+    expect(rules(dir)).toContain('sitemap');
+    cpSync(join(BAD, 'sitemap-extra-page.xml'), join(dir, 'sitemap.xml'));
+    expect(rules(dir)).toContain('sitemap');
+  });
+
+  const built = 'dist/client';
+  it.skipIf(!existsSync(join(built, 'index.html')))('passes the built builder site, or says NOT RUN', () => {
+    // SITE is what the build read, so `launchReady` here is the same as in the pages.
+    const issues = checkSeo(built, SITE);
+    if (issues.length) console.warn(issues.map((i) => `${i.path}: ${i.rule}: ${i.detail}`).join('\n'));
+    expect(issues).toEqual([]);
+  });
+
+  it.runIf(!existsSync(join(built, 'index.html')))('NOT RUN: the builder was not built', () => {
+    console.warn('NOT RUN: the search check on the builder itself, because dist/client is missing. Run `npm run build` first.');
+  });
+});
+```
+
+The bad examples are in `tests/fixtures/bad/seo/`. `good/` is a small set of pages that passes: `index.html`, `prices/index.html`, `privacy/index.html`, `sitemap.xml`, `robots.txt`. Each other file is one good page with one fault. Write them from the rules in Appendix O.5, not by copying a real page.
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npm run test:e2e -- tests/e2e/public.spec.ts && npx vitest run tests/pages/seo.test.ts`
+Expected: FAIL. The home page has no `h1`, `/prices/` answers the app page, and `checkSeo` cannot be found.
+
+- [ ] **Step 3: Write the pages build**
+
+Appendix O.1 to O.4 and O.6: `vite.pages.config.ts`, the four files in `src/pages/`, `content/site.ts`, the drafts in `content/`, `scripts/home-plugin.ts` and `scripts/make-pictures.mjs`.
+
+- `package.json` gains `marked` and these scripts. `dev` and `build` run `pages` first, so the pages are never stale.
+
+```json
+"pages": "vite build --config vite.pages.config.ts && node dist-pages/build.js",
+"dev": "npm run pages && vite dev",
+"build": "npm run pages && vite build",
+"test:pages": "vitest run tests/pages",
+"check:seo": "npm run build && vitest run tests/pages/seo.test.ts",
+"check:lighthouse": "node scripts/lighthouse.mjs",
+"check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run test:pages && npm run test:sweep"
+```
+
+- `.gitignore` gains everything `npm run pages` writes (the list is in O.4). `eslint.config.js` ignores `dist-pages/**`. `vitest.config.ts` includes `tests/pages/**/*.test.ts`.
+- `index.html` loses its `noindex` line. The plugin writes it while `launchReady` is false.
+- `src/builder/main.tsx`: the heading level by route, and the designer picture is removed when the designer appears.
+- `content/site.ts` and the drafts are written with `SAMPLE` where only the owner knows the answer.
+
+- [ ] **Step 4: Write the search check**
+
+Appendix O.7. `src/pages/seo.ts` has no imports but Node's own, so it runs in a unit test and reads the built folder the way a search engine would: as files.
+
+- [ ] **Step 5: Run and see them pass**
+
+Run: `npm run check`
+Expected: all green. The search check on the built builder site reports nothing.
+
+- [ ] **Step 6: Look at the pages**
+
+Run: `npm run dev`
+Expected: open `/`, `/prices/`, `/how-it-works/`, `/privacy/` and a wrong address, at 390px and at 1280px. Put screenshots in `artifacts/3.9/`. Switch JavaScript off in the browser and look at `/` again.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add -A
+git commit -m "Task 3.9: public pages, lazy designer and the search check"
+```
+
+### Task 3.10: The blog
+
+**Files:**
+- Create: `src/pages/blog.ts`, `src/pages/feed.ts`, `scripts/blog-image.mjs`
+- Create: `content/blog/_template.md`, `content/blog/images/`, and two example posts
+- Modify: `src/pages/build.ts`, `src/pages/render.ts`, `src/pages/seo.ts`, `playwright.config.ts`, `package.json`
+- Create for the tests: `tests/fixtures/blog/`
+- Test: `tests/pages/blog.test.ts`, `tests/e2e/blog.spec.ts`
+
+**Needs:** Task 3.9. **Protected:** `content/blog/**`, `src/pages/seo.ts`.
+**Produces:** `readPosts(folder, { drafts })`, `postUrl(post)`, `renderFeed(posts, site)`, `npm run blog:image`.
+
+The blog is how the owner's site answers the questions people type into a search engine. One post answers one question, in the owner's own words.
+
+- **A post is a Markdown file** in `content/blog/`, named `<year>-<month>-<day>-<slug>.md`. Its first lines say the title, the description, the dates, the author and the tags (O.7).
+- **A post is a draft until a person publishes it.** A draft carries `draft: true` and is left out of every build, unless `BLOG_DRAFTS=1` is set. The tests set it. Publishing is changing one word, and `content/blog/**` is a protected area, so that change waits in the owner's inbox.
+- **Nothing is invented.** No statistic, customer, price or promise that the owner did not state. The two example posts say only things that are true for anyone: what to have ready, and how the process goes.
+- **Each post has one `h1`, the author and the dates on the page**, a cover when there is one, and structured data that repeats them.
+- **The list of posts is `/blog/`, newest first.** The feed is `/feed.xml`. Every post is in the sitemap with the day it was last changed.
+- **A picture is prepared once**, with `npm run blog:image -- <file>`. It writes a 1600-wide and an 800-wide WebP and a small file that remembers the sizes, so the page never jumps.
+- **A post links back to the designer** at its end, and to two other posts.
+
+- [ ] **Step 1: Write the failing tests**
+
+`tests/pages/blog.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { postUrl, readPosts } from '../../src/pages/blog';
+import { renderFeed } from '../../src/pages/feed';
+
+const POSTS = 'tests/fixtures/blog';
+
+describe('the blog', () => {
+  it('lists published posts newest first, and leaves drafts out', () => {
+    const posts = readPosts(POSTS, { drafts: false });
+    expect(posts.map((post) => post.slug)).toEqual(['second-post', 'first-post']);
+    expect(readPosts(POSTS, { drafts: true }).map((post) => post.slug)).toEqual(['third-post', 'second-post', 'first-post']);
+  });
+
+  it('gives every post an address that ends in a slash', () => {
+    expect(postUrl(readPosts(POSTS, { drafts: false })[0]!)).toBe('blog/second-post/');
+  });
+
+  it('refuses a post whose description is the wrong length, and one with no author or no date', () => {
+    expect(() => readPosts('tests/fixtures/bad/blog/short-description', { drafts: false })).toThrow(/description/);
+    expect(() => readPosts('tests/fixtures/bad/blog/no-author', { drafts: false })).toThrow(/author/);
+  });
+
+  it('writes a feed with the same posts as the list', () => {
+    const posts = readPosts(POSTS, { drafts: false });
+    const xml = renderFeed(posts, { name: 'Website Creator', url: 'https://example.workers.dev' });
+    expect(xml.match(/<item>/g)).toHaveLength(2);
+    expect(xml).toContain('<link>https://example.workers.dev/blog/second-post/</link>');
+  });
+});
+```
+
+`tests/e2e/blog.spec.ts`:
+
+```ts
+import { expect, test } from '@playwright/test';
+
+test('the blog lists the posts, and a post can be read', async ({ page }) => {
+  await page.goto('/blog/');
+  await expect(page.getByRole('heading', { name: 'From the blog', level: 1 })).toBeVisible();
+  const first = page.getByRole('main').getByRole('link', { name: /What to have ready/ }).first();
+  await first.click();
+  await expect(page).toHaveURL(/\/blog\/[\w-]+\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'Start designing' })).toBeVisible();
+  await page.goto('/feed.xml');
+  expect(await page.textContent('xml')).toContain('<rss');
+});
+```
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npx vitest run tests/pages/blog.test.ts`
+Expected: FAIL, `Failed to resolve import` for `../../src/pages/blog`.
+
+- [ ] **Step 3: Write the blog**
+
+Appendix O.8. `playwright.config.ts` passes `env: { BLOG_DRAFTS: '1' }` to the web server, so the two example posts exist in tests and nowhere else. Create `tests/fixtures/bad/blog/short-description/` and `tests/fixtures/bad/blog/no-author/` with one post each. `package.json` gains `"blog:image": "node scripts/blog-image.mjs"`.
+
+The search check gains one rule for posts: the author and the two dates must be on the page and in the structured data.
+
+- [ ] **Step 4: Run everything**
+
+Run: `npm run check`
+Expected: all green.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add -A
+git commit -m "Task 3.10: the blog"
+```
+
+### Task 3.11: The five legal pages and the accessibility statement
+
+**Files:**
+- Create: `content/legal/privacy.md`, `terms.md`, `service-agreement.md`, `cookies.md`, `accessibility.md`
+- Create: `src/pages/legal.ts`, `src/pages/cookies.ts`, `scripts/check-blanks.mjs`
+- Modify: `src/pages/build.ts`, `src/pages/render.ts`, `content/site.ts`, `package.json`
+- Create for the tests: `tests/fixtures/legal/clean/`, `tests/fixtures/legal/with-blanks/`
+- Test: `tests/pages/legal.test.ts`
+
+**Needs:** Task 3.9 and Task 4.6. **Protected:** `content/legal/**`, `content/site.ts`, `src/site/consent/**`.
+**Produces:** `LEGAL_POINTS`, `cookieTable({ tools })`, `cookieTableHtml(rows)`, `npm run check:blanks`.
+
+The owner's site tells the truth about itself, the same way a client site does (Task 1.15).
+
+- **Five pages**, at `/privacy/`, `/terms/`, `/service-agreement/`, `/cookies/` and `/accessibility/`. Appendix N.4 says what each must cover.
+- **The wording is a draft.** What the pages say about how the builder works comes from this plan and is true: what the form asks for, what is stored, who carries the data, and that nothing is tracked before a yes. What only the owner or a lawyer can decide is a blank.
+- **A blank is written `[SAMPLE: what is missing]`.** The build shows it highlighted, so nobody mistakes it for finished text. `scripts/check-blanks.mjs` lists every one and fails while any remains.
+- **The owner's details live in one place**, `content/site.ts`. A page refers to one as `{{businessName}}`. A token that `content/site.ts` does not have stops the build.
+- **The cookie table is never typed by hand.** `src/pages/cookies.ts` writes it from the list of tools (`CONSENT_TOOLS`) and from `SERVER_COOKIES`, the list the server sets its own cookie from (Task 4.6). So the Cookie policy cannot drift from what the site does. With no tool switched on, the table holds only the administrator's cookie, and the page says a visitor gets none.
+- **A tool switched on in `content/site.ts` puts the banner on every public page**, open on the Cookie policy page. By default there is none.
+- **Each page names the points it covers** in a comment on its first line: `<!-- covers: who-we-are, what-we-collect -->`. The points are `LEGAL_POINTS` in `src/pages/legal.ts`, copied from Appendix N.4. A test fails if a page misses one. The build removes the comment.
+
+- [ ] **Step 1: Write the failing tests**
+
+`tests/pages/legal.test.ts`:
+
+```ts
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { CONSENT_TOOLS } from '../../src/site/consent/tools';
+import { cookieTable, cookieTableHtml } from '../../src/pages/cookies';
+import { LEGAL_POINTS } from '../../src/pages/legal';
+import { type PageInput, renderPage } from '../../src/pages/render';
+import { SERVER_COOKIES } from '../../src/shared/cookies';
+import { SITE } from '../../../content/site';
+
+const PAGES = ['privacy', 'terms', 'service-agreement', 'cookies', 'accessibility'];
+const legal = (name: string) => readFileSync(`content/legal/${name}.md`, 'utf8');
+const cloudflare = { ...CONSENT_TOOLS.cloudflare!, account: 'abc123' };
+const blanks = (folder: string) => spawnSync(process.execPath, ['scripts/check-blanks.mjs', folder], { encoding: 'utf8' });
+
+describe("the owner's legal pages", () => {
+  it('has the five pages, each with a title, a description and the day it was last changed', () => {
+    for (const name of PAGES) {
+      const text = legal(name);
+      expect(text, name).toMatch(/^title: .{10,70}$/m);
+      expect(text, name).toMatch(/^updated: \d{4}-\d{2}-\d{2}$/m);
+      expect(text, name).toMatch(/^description: .{70,160}$/m);
+    }
+  });
+
+  it('names every point of its checklist, and only those', () => {
+    expect(Object.keys(LEGAL_POINTS).sort()).toEqual(PAGES);
+    for (const name of PAGES) {
+      const covered = /<!-- covers: ([\s\S]*?) -->/.exec(legal(name))?.[1].split(',').map((point) => point.trim()) ?? [];
+      expect(covered, name).toEqual(LEGAL_POINTS[name as keyof typeof LEGAL_POINTS]);
+    }
+  });
+
+  it('uses only details that content/site.ts has', () => {
+    for (const name of PAGES) {
+      for (const [, token] of legal(name).matchAll(/\{\{(\w+)\}\}/g)) expect(Object.keys(SITE), `${name}: ${token}`).toContain(token!);
+    }
+  });
+
+  it('the blank check lists every blank, and fails while one remains', () => {
+    expect(blanks('tests/fixtures/legal/clean').status).toBe(0);
+    const dirty = blanks('tests/fixtures/legal/with-blanks');
+    expect(dirty.status).toBe(1);
+    expect(dirty.stdout).toContain('2 blanks');
+  });
+
+  it('writes the cookie table from the two lists, so it cannot drift', () => {
+    const names = (tools: PageInput['tools']) => cookieTableHtml(cookieTable({ tools })).match(/<code>([^<]+)<\/code>/g)!.map((cell) => cell.slice(6, -7));
+    expect(names([])).toEqual(['wc_session']);
+    expect(names([cloudflare])).toEqual(['consent', 'wc_session']);
+    expect(SERVER_COOKIES.map((cookie) => cookie.name)).toEqual(['wc_session']);
+  });
+
+  it('puts the cookie banner on a page only when a tool is on, and keeps it open on the Cookie policy page', () => {
+    const page = (path: string, tools: PageInput['tools']) =>
+      renderPage({ site: SITE, path, title: 'Privacy policy', description: 'How this website handles what you type into it, who carries it, and how to ask for it to be removed.', body: '<p>Text.</p>', tools });
+    expect(page('privacy/', [])).not.toContain('data-consent');
+    expect(page('privacy/', [cloudflare])).toContain(' data-consent role="region"');
+    expect(page('privacy/', [cloudflare])).toMatch(/tabindex="-1" hidden>/);
+    expect(page('cookies/', [cloudflare])).toContain('data-consent-always');
+  });
+});
+```
+
+The two fixture folders each hold a `legal/privacy.md` and a `site.ts`. `clean/` has no blank. `with-blanks/` has two.
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npx vitest run tests/pages/legal.test.ts`
+Expected: FAIL, `Failed to resolve import` for `../../src/pages/legal`.
+
+- [ ] **Step 3: Write the five pages**
+
+Appendix N.4 has the points each page covers. Write each one in plain English, as a person at a small business would want to read it.
+
+Then make the two tests of Task 3.9 cover the legal pages: add `/privacy/`, `/terms/`, `/service-agreement/`, `/cookies/` and `/accessibility/` to `PAGES` in `tests/e2e/public.spec.ts`, check that the footer of every page links to each of them by name, and add them to `tests/e2e/public-weight.spec.ts`.
+
+- Say only what is true of the builder. Where this plan is the source, such as "a design that is never sent is deleted after 30 days", say it plainly.
+- Use `[SAMPLE: …]` for what only the owner or a lawyer can decide: the legal name, the address, the region whose law applies, how long a sent design is kept, what a purchase includes, how many rounds of changes, the deposit and the refund terms, the day the accessibility was last checked.
+- `{{token}}` for what the owner supplies in `content/site.ts`. Add the keys the pages need to that file, each holding a blank for now.
+- In `cookies.md`, put `<!-- cookies:table -->` where the table goes. The build replaces it. The open banner is never typed into the page: when a tool is on, `renderPage` puts it at the end of the Cookie policy page (Appendix O.5).
+- `src/pages/cookies.ts` holds `cookieTable({ tools })`, which gives the rows, and `cookieTableHtml(rows)`, which gives the HTML. The rows are one for `consent` when a tool is on, then one for each tool, then one for each of `SERVER_COOKIES`. The Cookie policy of a client site makes the same table (Appendix N.2).
+- `scripts/check-blanks.mjs` takes a folder, reads `legal/*.md` and `site.ts` in it, and prints each `[SAMPLE: …]` with its file and line. It prints `OK. No blank is left.` and exits 0 when there are none. Otherwise it prints how many there are and exits 1.
+- `package.json` gains `"check:blanks": "node scripts/check-blanks.mjs content"`.
+
+- [ ] **Step 4: Run everything**
+
+Run: `npm run check`
+Expected: all green.
+
+Run: `npm run check:blanks`
+Expected: a list of blanks, and exit code 1. That is right at this point. Part 5 (5.5) is where it must come back empty.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add -A
+git commit -m "Task 3.11: the five legal pages and the accessibility statement"
+```
+
+**Stage 3 is finished when** every test in `tests/e2e/` passes on the desktop project and on the phone project, against the server double; `npm run check:seo` reports nothing on the built site; and `npm run check:blanks` lists only what the owner and the lawyer must fill in.
+
+---
+
+## Part 4: Stage 4, the server and the admin dashboard
+
+Runs at the same time as Parts 2 and 3, once Task 1.16 is merged. Tasks in order, with 4.8 to 4.11 able to run at the same time once 4.7 is merged. Task 3.9 in Part 3 needs Task 4.1, so when one team works on both parts it does Task 4.1 first.
+
+**Most of this part is a protected area.** The sign-in code, the database migrations, the rate limits, the bot check, photo storage, the sending of email and the approve step all go to the owner's inbox under `vision.md`. That is intended. Build them, test them, and let them wait there.
+
+The tests in 4.1 to 4.7 talk to the real local server that `npm run dev` starts, with its local copy of the database and file storage. Nothing needs a Cloudflare account, a deploy or a real email.
+
+| Task | What it adds |
+|---|---|
+| 4.1 | The server skeleton: routes, safe responses, the database and its first migration |
+| 4.2 | Rate limits, the bot check, email and the nightly cleanup |
+| 4.3 | Creating, reading, saving and sending a design |
+| 4.4 | Photos |
+| 4.5 | The conversation and the approve step |
+| 4.6 | Admin sign-in: the first admin, login, sessions, invitations and resets |
+| 4.7 | The admin API: overview, inbox, one design, status, changes, downloads |
+| 4.8 | The admin pages for setup, login, accepting an invitation and resetting a password |
+| 4.9 | The dashboard and the inbox |
+| 4.10 | The page for one design: demo, summary, conversation, status |
+| 4.11 | The download |
+| 4.12 | The team page, and the whole journey against the real server |
+| 4.13 | Deleting a design, and exporting what is stored about it |
+
+The routes, the request bodies, the answers and the database tables are in Appendix I and Appendix J. Build to them exactly: Part 3 is written against the same Appendix J.
+
+Three rules hold for the whole server:
+
+- **The order of checks is always the same:** body size, then same site, then rate limit, then bot check, then validation, then work.
+- **Fail closed.** A missing secret or setting makes the route answer 503 `not-configured`. It never makes the route open.
+- **Nothing heavy.** Each request gets 10 milliseconds. The server stores and fetches. It never resizes a photo, builds a zip or hashes a password slowly.
+
+### Task 4.1: The server skeleton
+
+**Files:**
+- Create: `src/server/router.ts`, `src/server/security.ts`, `src/server/db.ts`, `src/server/routes/config.ts`, `public/404.html`
+- Create: `migrations/0001_init.sql`
+- Modify: `src/server/index.ts`, `wrangler.jsonc` (its `assets` block), `playwright.config.ts` (adds `baseURL` and removes `passWithNoTests`)
+- Test: `tests/e2e/api/server.spec.ts`
+
+**Needs:** Task 1.16. **Protected:** `**/migrations/**`, `src/server/security.ts`, `wrangler.jsonc`.
+**Produces:** `route(method, path, handler)`, `handle(request, env, ctx)`, `json(data, status?, headers?)`, `error(status, code, extra?)`, `readJson(request, maxBytes)`, `sameOrigin(request)`, `clientIp(request)`, `timingSafeEqual(a, b)`, `randomToken()`, `tokenHash(token)`, `appPage(request, env)`.
+
+- `router.ts` matches `:name` segments. A path that exists with another method answers 405. An unknown `/api/` path answers 404 as JSON.
+- `security.ts`: `json` always adds `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. `readJson` counts the bytes as it reads and throws a 413 over the limit. `sameOrigin` refuses a request whose `Sec-Fetch-Site` is set to anything but `same-origin` or `none`, or whose `Origin` is set to another host. A request that carries neither header did not come from a browser page, so it is allowed.
+- `db.ts` wraps `env.DB` with `one(sql, ...params)` and `all(sql, ...params)`. `tokenHash` is SHA-256 in hex, so the database never holds a usable private link.
+- The migration is Appendix I. Apply it locally with `npm run db:migrate:local`.
+- **Three kinds of path.** `/api/*` goes to the router. `/d/*` and `/admin/*` are the app's own pages: `appPage` sends the page of `/index.html` for them, never cached and with `X-Robots-Tag: noindex`. So a private link or an admin page is kept out of search engines even if its address leaks. Everything else is a file or a page in `public/`, and an address that matches nothing answers 404 with `public/404.html`.
+
+The `assets` block of `wrangler.jsonc` becomes:
+
+```jsonc
+"assets": {
+  "binding": "ASSETS",
+  "not_found_handling": "404-page",
+  "run_worker_first": ["/api/*", "/d/*", "/admin/*"]
+}
+```
+
+`public/404.html` is short here: the heading "Page not found", one line, and the link "Go to the home page". Task 3.9 writes it again with the owner's own pages and the owner's look.
+
+- [ ] **Step 1: Write the failing test**
+
+```ts
+import { expect, test } from '@playwright/test';
+
+test('the server answers the public settings', async ({ request }) => {
+  const res = await request.get('/api/config');
+  expect(res.status()).toBe(200);
+  expect(await res.json()).toMatchObject({ ok: true, turnstileSiteKey: '1x00000000000000000000AA', maxPhotos: 30 });
+  expect(res.headers()['cache-control']).toBe('no-store');
+  expect(res.headers()['x-content-type-options']).toBe('nosniff');
+});
+
+test('an unknown API path answers 404 as JSON, and a wrong method 405', async ({ request }) => {
+  expect((await request.get('/api/nope')).status()).toBe(404);
+  expect((await request.get('/api/designs')).status()).toBe(405);
+});
+
+test('a state-changing request from another site is refused', async ({ request }) => {
+  const res = await request.post('/api/designs', { data: {}, headers: { origin: 'http://evil.test' } });
+  expect(res.status()).toBe(403);
+  expect(await res.json()).toEqual({ ok: false, error: 'cross-origin' });
+});
+
+test('a body over the limit is refused', async ({ request }) => {
+  const res = await request.post('/api/designs', { data: { big: 'x'.repeat(600_000) } });
+  expect(res.status()).toBe(413);
+});
+
+test('the app page is served for private links and admin pages, and is never indexed or cached', async ({ request }) => {
+  for (const path of ['/d/anything', '/admin', '/admin/designs/abc']) {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(200);
+    expect(await res.text(), path).toContain('<div id="app"></div>');
+    expect(res.headers()['x-robots-tag'], path).toBe('noindex');
+    expect(res.headers()['cache-control'], path).toBe('no-store');
+  }
+});
+
+test('an address that matches nothing answers 404 with the not-found page', async ({ request }) => {
+  const res = await request.get('/no-such-page');
+  expect(res.status()).toBe(404);
+  expect(await res.text()).toContain('Page not found');
+});
+```
+
+- [ ] **Step 2: Run and see it fail**
+
+Run: `npm run test:e2e -- tests/e2e/api/server.spec.ts`
+Expected: FAIL, `/api/config` lacks the settings and `/api/designs` answers 404.
+
+- [ ] **Step 3: Write the skeleton, then run again**
+
+Add `baseURL: 'http://localhost:5199'` to `use` in `playwright.config.ts`, and remove `passWithNoTests`.
+
+Run: `npm run test:e2e -- tests/e2e/api/server.spec.ts`
+Expected: PASS, 6 tests.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/server migrations tests/e2e/api playwright.config.ts
+git commit -m "Task 4.1: server skeleton and first migration"
+```
+
+### Task 4.2: Rate limits, the bot check, email and the nightly cleanup
+
+**Files:**
+- Create: `src/server/ratelimit.ts`, `src/server/turnstile.ts`, `src/server/mailer.ts`, `src/server/cleanup.ts`
+- Modify: `src/server/index.ts` (the `scheduled` handler), `.dev.vars.example`
+- Test: `tests/unit/ratelimit.test.ts`, `tests/unit/turnstile.test.ts`, `tests/unit/mailer.test.ts`, `tests/unit/cleanup.test.ts`
+
+**Needs:** Task 4.1. **Protected:** rate limits, the bot check, and anything that sends email.
+**Produces:** `checkRate(env, binding: 'SUBMIT_LIMITER' | 'LOGIN_LIMITER', key): Promise<boolean>`; `rateKey(request, env, name: string)`; `verifyTurnstile(env, token, ip)`; `sendMail(env, message)`; `runCleanup(db, storage, now)`; the email builders `leadEmail`, `clientReceiptEmail`, `linkEmail`.
+
+- **Rate limits.** `checkRate` calls the binding. If the binding is missing, because the owner's plan does not have it, it counts in a small database table and says so once in the log. `rateKey` is `<name>:<ip>`. While `ENV` is exactly `development`, a request header `x-test-rate-key` replaces the ip, which is how the tests exercise the real limiter without slowing each other down. The header is ignored everywhere else.
+- **The bot check.** `verifyTurnstile` returns `{ ok: true }` or `{ ok: false, reason }`. With no secret it answers `not-configured`. In development only, and only with Cloudflare's published test secret, the published dummy token is accepted without a call. Everywhere else the token is sent to `https://challenges.cloudflare.com/turnstile/v0/siteverify`, and the hostname is compared when `TURNSTILE_EXPECTED_HOST` is set.
+- **Email.** `sendMail` calls Resend's API with the key in the header, returns `true` or `false`, and never throws. The sender is `MAIL_FROM`. Until the owner has a verified domain, Resend only delivers to the owner's own address, so a failed send to a client is logged and nothing more. Email is a courtesy. The stored design is the record.
+- **Cleanup.** Every night at 03:17 UTC the `scheduled` handler calls `runCleanup`. It deletes drafts not updated for 30 days, their photo files, and expired one-time links.
+
+- [ ] **Step 1: Write the failing tests**
+
+`tests/unit/ratelimit.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { checkRate } from '../../src/server/ratelimit';
+
+function limiter(limit: number) {
+  let count = 0;
+  return {
+    binding: { limit: async () => ({ success: ++count <= limit }) },
+    calls: () => count,
+  };
+}
+
+describe('checkRate', () => {
+  it('lets the first five through and refuses the sixth', async () => {
+    const { binding, calls } = limiter(5);
+    const env = { SUBMIT_LIMITER: binding } as never;
+    const results: boolean[] = [];
+    for (let i = 0; i < 6; i++) results.push(await checkRate(env, 'SUBMIT_LIMITER', 'submit:1.2.3.4'));
+    expect(results).toEqual([true, true, true, true, true, false]);
+    expect(calls()).toBe(6);
+  });
+
+  it('refuses when the limiter itself fails, and never lets a request through unchecked', async () => {
+    const env = { SUBMIT_LIMITER: { limit: async () => { throw new Error('down'); } }, DB: undefined } as never;
+    expect(await checkRate(env, 'SUBMIT_LIMITER', 'x')).toBe(false);
+  });
+});
+```
+
+`tests/unit/turnstile.test.ts`:
+
+```ts
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { verifyTurnstile } from '../../src/server/turnstile';
+
+const DUMMY = 'XXXX.DUMMY.TOKEN.XXXX';
+const TEST_SECRET = '1x0000000000000000000000000000000AA';
+const env = (over: Record<string, string | undefined>) => over as never;
+const reply = (body: unknown) => vi.fn(async () => new Response(JSON.stringify(body), { status: 200 }));
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('verifyTurnstile', () => {
+  it('fails closed when no secret is configured', async () => {
+    expect(await verifyTurnstile(env({ ENV: 'production' }), 'tok', '1.2.3.4')).toEqual({ ok: false, reason: 'not-configured' });
+    expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: TEST_SECRET }), '', '1.2.3.4')).toEqual({ ok: false, reason: 'missing' });
+  });
+
+  it('accepts the dummy token in development only', async () => {
+    vi.stubGlobal('fetch', reply({ success: false }));
+    expect(await verifyTurnstile(env({ ENV: 'development', TURNSTILE_SECRET_KEY: TEST_SECRET }), DUMMY, '1.2.3.4')).toEqual({ ok: true });
+    expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: TEST_SECRET }), DUMMY, '1.2.3.4')).toEqual({ ok: false, reason: 'rejected' });
+    expect(await verifyTurnstile(env({ ENV: 'development', TURNSTILE_SECRET_KEY: 'a-real-secret' }), DUMMY, '1.2.3.4')).toEqual({ ok: false, reason: 'rejected' });
+  });
+
+  it('refuses a wrong hostname when one is expected', async () => {
+    vi.stubGlobal('fetch', reply({ success: true, hostname: 'evil.test' }));
+    expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: 'k', TURNSTILE_EXPECTED_HOST: 'builder.example' }), 'tok', '1.2.3.4')).toEqual({ ok: false, reason: 'wrong-host' });
+  });
+
+  it('treats a network failure as a rejection', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: 'k' }), 'tok', '1.2.3.4')).toEqual({ ok: false, reason: 'unreachable' });
+  });
+
+  it('sends the secret and the token, never logs them', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const fetchMock = reply({ success: true });
+    vi.stubGlobal('fetch', fetchMock);
+    await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: 'k' }), 'tok', '1.2.3.4');
+    const body = JSON.parse(String(fetchMock.mock.calls[0]![1]?.body)) as { secret: string; response: string };
+    expect(body).toMatchObject({ secret: 'k', response: 'tok' });
+    expect(JSON.stringify(log.mock.calls)).not.toContain('k');
+  });
+});
+```
+
+`tests/unit/mailer.test.ts`:
+
+```ts
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { clientReceiptEmail, leadEmail, linkEmail, sendMail } from '../../src/server/mailer';
+
+const env = () => ({ RESEND_API_KEY: 'sk_test', MAIL_FROM: 'onboarding@resend.dev' }) as never;
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('sendMail', () => {
+  it('sends through Resend with the key in the header and the sender from settings', async () => {
+    const fetchMock = vi.fn(async () => new Response('{"id":"ok"}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await sendMail(env(), { to: 'jo@example.com', subject: 'Hi', html: '<p>Hi</p>', text: 'Hi' })).toBe(true);
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toBe('https://api.resend.com/emails');
+    expect((init!.headers as Record<string, string>).Authorization).toBe('Bearer sk_test');
+    expect(JSON.parse(String(init!.body))).toMatchObject({ from: 'onboarding@resend.dev', to: ['jo@example.com'] });
+  });
+
+  it('answers false, and does not throw, when sending fails or no key is set', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"name":"error"}', { status: 500 })));
+    expect(await sendMail(env(), { to: 'a@b.co', subject: 's', html: 'h', text: 't' })).toBe(false);
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    expect(await sendMail(env(), { to: 'a@b.co', subject: 's', html: 'h', text: 't' })).toBe(false);
+    expect(await sendMail({} as never, { to: 'a@b.co', subject: 's', html: 'h', text: 't' })).toBe(false);
+  });
+});
+
+describe('the email builders', () => {
+  it('show typed text as text', () => {
+    const mail = leadEmail({ name: 'Jo<script>', businessName: 'Café & Sons', email: 'jo@example.com', town: 'Northside' }, { id: 'd1', theme: 'Sunlit', sections: 5 }, 'https://builder.example');
+    expect(mail.html).toContain('Jo&lt;script&gt;');
+    expect(mail.html).not.toContain('<script>');
+    expect(mail.html).toContain('https://builder.example/admin/designs/d1');
+    expect(clientReceiptEmail('https://builder.example/d/tok_en', 'Jo').html).toContain('https://builder.example/d/tok_en');
+    expect(linkEmail('https://builder.example/admin/accept?token=abc', 'invite').subject).not.toContain('token');
+  });
+});
+```
+
+`tests/unit/cleanup.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { runCleanup } from '../../src/server/cleanup';
+
+it('deletes drafts older than 30 days, their photos and expired links, and nothing else', async () => {
+  const now = Date.parse('2026-12-24T12:00:00Z');
+  const deleted: string[] = [];
+  const removed: string[] = [];
+  const db = {
+    expiredDrafts: async (cutoff: string) => (expect(cutoff).toBe('2026-11-24T12:00:00.000Z'), [{ id: 'a' }]),
+    photoKeys: async (id: string) => [`designs/${id}/p1/master.webp`, `designs/${id}/p1/thumb.webp`],
+    deleteDesign: async (id: string) => { deleted.push(id); },
+    deleteExpiredLinks: async () => 2,
+  };
+  const result = await runCleanup(db, { removeObjects: async (keys: string[]) => { removed.push(...keys); } }, now);
+  expect(result).toEqual({ designs: 1, objects: 2, links: 2 });
+  expect(deleted).toEqual(['a']);
+  expect(removed).toHaveLength(2);
+});
+```
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npx vitest run tests/unit/ratelimit.test.ts tests/unit/turnstile.test.ts tests/unit/mailer.test.ts tests/unit/cleanup.test.ts`
+Expected: FAIL, `Failed to resolve import`.
+
+- [ ] **Step 3: Write the four modules, then run again**
+
+Add `MAIL_FROM=onboarding@resend.dev` to `.dev.vars.example` and to your `.dev.vars`.
+
+Run: `npx vitest run tests/unit/ratelimit.test.ts tests/unit/turnstile.test.ts tests/unit/mailer.test.ts tests/unit/cleanup.test.ts`
+Expected: PASS, 10 tests.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/server tests/unit .dev.vars.example
+git commit -m "Task 4.2: rate limits, bot check, email and cleanup"
+```
+
+### Task 4.3: Creating, reading, saving and sending a design
+
+**Files:**
+- Create: `src/server/routes/designs.ts`, `tests/helpers/server.ts`
+- Modify: `src/server/router.ts`
+- Test: `tests/e2e/api/designs.spec.ts`
+
+**Needs:** Task 4.2.
+**Produces:** the routes `POST /api/designs`, `GET /api/designs/:token`, `PUT /api/designs/:token`, `POST /api/designs/:token/submit` of Appendix J.1, and the test helpers `createDesign`, `sentDesign`, `postJson`.
+
+`submit` stores the contact details together with the time the visitor agreed to the terms (`agreedAt`) and whether they asked for news (`marketingOptIn`, which is `false` unless the body says `true`). A body without `agreed: true` answers 400 `not-agreed`. The panel shows the second (Task 4.10), so nobody is written news by mistake. All of it lives in the design's `contact_json`, so the migration does not change.
+
+- [ ] **Step 1: Write the helpers and the failing test**
+
+`tests/helpers/server.ts`:
+
+```ts
+import { createHash, pbkdf2Sync, randomBytes } from 'node:crypto';
+import { expect, type APIRequestContext } from '@playwright/test';
+import { seed } from '../fixtures/seed';
+
+export const DUMMY = 'XXXX.DUMMY.TOKEN.XXXX';
+export const ITERATIONS = 310_000;
+export const ADMIN = { email: 'owner@example.com', password: 'correct horse battery staple' };
+
+/** A random key per test, so tests do not rate-limit each other. Ignored outside development. */
+export const testKey = () => ({ 'x-test-rate-key': randomBytes(8).toString('hex') });
+
+export function sentDesign() {
+  const { design, content } = seed('default');
+  return { design, content, starterId: null, industry: 'food', turnstileToken: DUMMY };
+}
+
+export const postJson = (api: APIRequestContext, path: string, data: unknown) =>
+  api.post(path, { data, headers: testKey() });
+
+export async function createDesign(api: APIRequestContext) {
+  const res = await postJson(api, '/api/designs', sentDesign());
+  expect(res.status(), await res.text()).toBe(201);
+  return (await res.json()) as { id: string; token: string };
+}
+
+export async function submitDesign(api: APIRequestContext, token: string) {
+  const res = await postJson(api, `/api/designs/${token}/submit`, {
+    contact: { name: 'Jo Smith', email: 'jo@example.com', businessName: 'Northside Café', town: 'Northside' },
+    agreed: true,
+    turnstileToken: DUMMY,
+  });
+  expect(res.status(), await res.text()).toBe(200);
+}
+
+export function authKey(email: string, password: string, salt: string, iterations: number): string {
+  const key = pbkdf2Sync(password, salt, iterations, 32, 'sha256');
+  const stain = createHash('sha256').update(`${email.toLowerCase()}\n${salt}\n${iterations}`).digest();
+  const mixed = Buffer.from(key.map((byte, i) => byte ^ stain[i % stain.length]!));
+  return createHash('sha256').update(mixed).digest('base64');
+}
+```
+
+The browser computes the same value as `authKey`: PBKDF2 over the password, mixed with a stain derived from the email, the salt and the iteration count, then hashed once more. The server stores a hash of that value and compares with `timingSafeEqual`. The mixing stops one password opening two accounts.
+
+`tests/e2e/api/designs.spec.ts`:
+
+```ts
+import { expect, test } from '@playwright/test';
+import { DUMMY, createDesign, postJson, sentDesign, submitDesign, testKey } from '../../helpers/server';
+
+const CONTACT = { name: 'Jo Smith', email: 'jo@example.com' };
+
+test('a design is created and can be read only with its private link', async ({ request }) => {
+  const { id, token } = await createDesign(request);
+  expect(token).toMatch(/^[\w-]{40,}$/);
+  const res = await request.get(`/api/designs/${token}`);
+  expect(res.status()).toBe(200);
+  expect(await res.json()).toMatchObject({ ok: true, design: { id, status: 'draft', currentVersion: 1 }, versions: [{ number: 1, authorRole: 'client' }] });
+  expect((await request.get('/api/designs/not-a-real-link')).status()).toBe(404);
+});
+
+test('a design that breaks the rules is refused with the reasons', async ({ request }) => {
+  const body = sentDesign();
+  body.design = { ...body.design, sections: body.design.sections.filter((s) => s.type !== 'header') };
+  const res = await postJson(request, '/api/designs', body);
+  expect(res.status()).toBe(400);
+  expect(await res.json()).toMatchObject({ ok: false, error: 'invalid-design', errors: [{ code: 'MISSING_HEADER' }] });
+});
+
+test('the bot check is applied, and a missing token is refused', async ({ request }) => {
+  expect((await postJson(request, '/api/designs', { ...sentDesign(), turnstileToken: '' })).status()).toBe(403);
+});
+
+test('the real rate limit refuses the sixth request in a minute', async ({ request }) => {
+  const key = testKey();
+  const codes: number[] = [];
+  for (let i = 0; i < 6; i++) {
+    codes.push((await request.post('/api/designs', { data: { ...sentDesign(), turnstileToken: '' }, headers: key })).status());
+  }
+  expect(codes).toEqual([403, 403, 403, 403, 403, 429]);
+});
+
+test('sending needs complete wording and stores the contact details', async ({ request }) => {
+  const { token } = await createDesign(request);
+  const bare = await request.put(`/api/designs/${token}`, { data: { design: sentDesign().design, content: { site: { businessName: '' }, sections: {} } }, headers: testKey() });
+  expect(bare.status()).toBe(200);
+  const refused = await postJson(request, `/api/designs/${token}/submit`, { contact: CONTACT, agreed: true, turnstileToken: DUMMY });
+  expect(refused.status()).toBe(400);
+  expect(await refused.json()).toMatchObject({ ok: false, error: 'wording-incomplete' });
+});
+
+test('sending is refused until the visitor has agreed to the terms', async ({ request }) => {
+  const { token } = await createDesign(request);
+  for (const agreed of [undefined, false]) {
+    const res = await postJson(request, `/api/designs/${token}/submit`, { contact: CONTACT, agreed, turnstileToken: DUMMY });
+    expect(res.status(), String(agreed)).toBe(400);
+    expect(await res.json(), String(agreed)).toEqual({ ok: false, error: 'not-agreed' });
+  }
+  const ok = await postJson(request, `/api/designs/${token}/submit`, { contact: { ...CONTACT, marketingOptIn: true }, agreed: true, turnstileToken: DUMMY });
+  expect(ok.status()).toBe(200);
+});
+
+test('saving a draft keeps version 1. Saving a sent design makes a new version', async ({ request }) => {
+  const { token } = await createDesign(request);
+  const first = await request.put(`/api/designs/${token}`, { data: sentDesign(), headers: testKey() });
+  expect(await first.json()).toEqual({ ok: true, version: 1 });
+  await submitDesign(request, token);
+  const second = await request.put(`/api/designs/${token}`, { data: { ...sentDesign(), note: 'Moved the FAQ up' }, headers: testKey() });
+  expect(await second.json()).toEqual({ ok: true, version: 2 });
+  const state = await (await request.get(`/api/designs/${token}`)).json();
+  expect(state.design.status).toBe('new');
+  expect(state.versions.map((v: { number: number }) => v.number)).toEqual([1, 2]);
+  expect(state.messages.at(-1)).toMatchObject({ authorRole: 'client', body: 'Moved the FAQ up' });
+});
+
+test('a sent design does not show its contact details on the private link', async ({ request }) => {
+  const { token } = await createDesign(request);
+  await submitDesign(request, token);
+  const state = await (await request.get(`/api/designs/${token}`)).json();
+  expect(JSON.stringify(state)).not.toContain('jo@example.com');
+});
+```
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npm run test:e2e -- tests/e2e/api/designs.spec.ts`
+Expected: FAIL, `/api/designs` answers 404.
+
+- [ ] **Step 3: Write the routes, then run again**
+
+Run: `npm run test:e2e -- tests/e2e/api/designs.spec.ts`
+Expected: PASS, 8 tests.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/server tests
+git commit -m "Task 4.3: create, read, save and send designs"
+```
+
+### Task 4.4: Photos
+
+**Files:**
+- Create: `src/server/routes/photos.ts`
+- Modify: `src/server/router.ts`, `tests/helpers/server.ts`
+- Test: `tests/e2e/api/photos.spec.ts`
+
+**Needs:** Task 4.3. **Protected:** photo upload, storage and deletion.
+**Produces:** `PUT /api/designs/:token/photos/:photoId?kind=master|thumb`, `GET /api/photos/:photoId/:kind`, `DELETE /api/designs/:token/photos/:photoId`, as in Appendix J.1.
+
+The server stores what it is given and checks it. It never resizes:
+
+- The path must be `master` or `thumb`. The body must be 1 byte to 4 MB.
+- The content type must be `image/webp` or `image/jpeg`, and the first bytes must match: `RIFF` and `WEBP`, or the JPEG marker. A mismatch is refused with 415.
+- `width` and `height` come from the browser and must be between 1 and 8000.
+- A design holds at most 30 photos. The 31st is refused with 409.
+- Files go to R2 under `designs/<design id>/<photo id>/<kind>.<ext>`.
+- Reading a photo is public by its unguessable id, and cached for a year.
+
+- [ ] **Step 1: Write the failing test**
+
+```ts
+import { expect, test } from '@playwright/test';
+import { TEST_WEBP } from '../../fixtures/input';
+import { createDesign, testKey } from '../../helpers/server';
+
+const WEBP = Buffer.from(TEST_WEBP);
+const put = (request: import('@playwright/test').APIRequestContext, token: string, id: string, body: Buffer, headers: Record<string, string> = {}) =>
+  request.put(`/api/designs/${token}/photos/${id}?kind=master&width=1&height=1`, { data: body, headers: { 'content-type': 'image/webp', ...testKey(), ...headers } });
+
+test('a photo is stored with its private link and can be read back', async ({ request }) => {
+  const { token } = await createDesign(request);
+  const saved = await put(request, token, 'hero', WEBP);
+  expect(saved.status(), await saved.text()).toBe(201);
+  expect(await saved.json()).toMatchObject({ ok: true, id: 'hero', bytes: WEBP.length });
+  const read = await request.get('/api/photos/hero/master');
+  expect(read.status()).toBe(200);
+  expect(await read.body()).toEqual(WEBP);
+  expect(read.headers()['cache-control']).toContain('immutable');
+});
+
+test('a file that is not a WebP or a JPEG is refused, even when it says it is', async ({ request }) => {
+  const { token } = await createDesign(request);
+  expect((await put(request, token, 'p1', Buffer.from('<script>alert(1)</script>'))).status()).toBe(415);
+  expect((await put(request, token, 'p2', WEBP, { 'content-type': 'text/html' })).status()).toBe(415);
+  expect((await request.get('/api/photos/p1/master')).status()).toBe(404);
+});
+
+test('a photo over 4 MB, or with a silly size, is refused', async ({ request }) => {
+  const { token } = await createDesign(request);
+  expect((await put(request, token, 'big', Buffer.alloc(4 * 1024 * 1024 + 1))).status()).toBe(413);
+  expect((await request.put(`/api/designs/${token}/photos/odd?kind=master&width=99999&height=1`, { data: WEBP, headers: { 'content-type': 'image/webp', ...testKey() } })).status()).toBe(400);
+});
+
+test('a design holds at most 30 photos, and a removed photo can be added again', async ({ request }) => {
+  const { token } = await createDesign(request);
+  for (let i = 0; i < 30; i++) expect((await put(request, token, `p${i}`, WEBP)).status()).toBe(201);
+  expect((await put(request, token, 'p31', WEBP)).status()).toBe(409);
+  expect((await request.delete(`/api/designs/${token}/photos/p5`, { headers: testKey() })).status()).toBe(200);
+  expect((await request.get('/api/photos/p5/master')).status()).toBe(404);
+  expect((await put(request, token, 'p31', WEBP)).status()).toBe(201);
+});
+
+test('a photo cannot be added through a wrong private link', async ({ request }) => {
+  await createDesign(request);
+  expect((await put(request, 'not-a-real-link', 'p1', WEBP)).status()).toBe(404);
+});
+```
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npm run test:e2e -- tests/e2e/api/photos.spec.ts`
+Expected: FAIL, the photo routes answer 404.
+
+- [ ] **Step 3: Write the routes, then run again**
+
+Run: `npm run test:e2e -- tests/e2e/api/photos.spec.ts`
+Expected: PASS, 5 tests.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/server tests
+git commit -m "Task 4.4: photos"
+```
+
+### Task 4.5: The conversation and the approve step
+
+**Files:**
+- Create: `src/server/routes/review.ts`
+- Modify: `src/server/router.ts`
+- Test: `tests/e2e/api/review.spec.ts`
+
+**Needs:** Task 4.4. **Protected:** the approve-and-lock logic.
+**Produces:** `POST /api/designs/:token/messages` and `POST /api/designs/:token/approve`, as in Appendix J.1.
+
+- A message is 1 to 4,000 characters. It is stored as text. A section id, when given, must be a section of the design.
+- Approving needs three things: the current version number, and both confirmations. Anything else is refused: 409 for a version that is not current, 400 for a missing confirmation.
+- Approval records the version and the time, sets the status to `approved`, and adds the message "The client approved version N."
+- A change after approval makes a new version, sets the status to `changes_requested`, and adds the message "The design changed after version N was approved."
+- An admin can never set the status to `approved`. Only the client's own action does that.
+
+- [ ] **Step 1: Write the failing test**
+
+```ts
+import { expect, test } from '@playwright/test';
+import { createDesign, postJson, sentDesign, submitDesign } from '../../helpers/server';
+
+const approve = (request: import('@playwright/test').APIRequestContext, token: string, data: unknown) =>
+  postJson(request, `/api/designs/${token}/approve`, data);
+
+test('a message is stored and listed, and an empty one is refused', async ({ request }) => {
+  const { token } = await createDesign(request);
+  expect((await postJson(request, `/api/designs/${token}/messages`, { body: 'Could the hero be on the left?', sectionId: 'hero' })).status()).toBe(201);
+  expect((await postJson(request, `/api/designs/${token}/messages`, { body: '   ' })).status()).toBe(400);
+  expect((await postJson(request, `/api/designs/${token}/messages`, { body: 'x', sectionId: 'nope' })).status()).toBe(400);
+  const state = await (await request.get(`/api/designs/${token}`)).json();
+  expect(state.messages[0]).toMatchObject({ authorRole: 'client', sectionId: 'hero', body: 'Could the hero be on the left?' });
+});
+
+test('approving needs the current version and both confirmations', async ({ request }) => {
+  const { token } = await createDesign(request);
+  await submitDesign(request, token);
+  const yes = { version: 1, confirmFacts: true, confirmPhotos: true };
+  expect((await approve(request, token, { ...yes, version: 2 })).status()).toBe(409);
+  expect((await approve(request, token, { ...yes, confirmPhotos: false })).status()).toBe(400);
+  expect((await approve(request, token, yes)).status()).toBe(200);
+  const state = await (await request.get(`/api/designs/${token}`)).json();
+  expect(state.design).toMatchObject({ status: 'approved', approvedVersion: 1 });
+  expect(state.design.approvedAt).toBeTruthy();
+  expect(state.messages.at(-1).body).toBe('The client approved version 1.');
+});
+
+test('a change after approval is a new version that needs a new approval', async ({ request }) => {
+  const { token } = await createDesign(request);
+  await submitDesign(request, token);
+  await approve(request, token, { version: 1, confirmFacts: true, confirmPhotos: true });
+  await request.put(`/api/designs/${token}`, { data: sentDesign(), headers: { 'x-test-rate-key': 'after-approval' } });
+  const state = await (await request.get(`/api/designs/${token}`)).json();
+  expect(state.design).toMatchObject({ status: 'changes_requested', approvedVersion: 1, currentVersion: 2 });
+  expect(state.messages.at(-1).body).toBe('The design changed after version 1 was approved.');
+  expect((await approve(request, token, { version: 2, confirmFacts: true, confirmPhotos: true })).status()).toBe(200);
+});
+
+test('a link that does not work can neither write nor approve', async ({ request }) => {
+  expect((await postJson(request, '/api/designs/nope/messages', { body: 'x' })).status()).toBe(404);
+  expect((await approve(request, 'nope', { version: 1, confirmFacts: true, confirmPhotos: true })).status()).toBe(404);
+});
+```
+
+- [ ] **Step 2: Run and see it fail**
+
+Run: `npm run test:e2e -- tests/e2e/api/review.spec.ts`
+Expected: FAIL, the routes answer 404.
+
+- [ ] **Step 3: Write the routes, then run again**
+
+Run: `npm run test:e2e -- tests/e2e/api/review.spec.ts`
+Expected: PASS, 4 tests.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/server tests
+git commit -m "Task 4.5: conversation and approve step"
+```
+
+### Task 4.6: Admin sign-in
+
+**Files:**
+- Create: `src/server/auth/passwords.ts`, `src/server/auth/sessions.ts`, `src/server/auth/one-time.ts`, `src/server/auth/index.ts`, `src/server/routes/admin-auth.ts`, `src/shared/cookies.ts`
+- Modify: `src/server/router.ts`, `tests/helpers/server.ts`
+- Test: `tests/unit/auth.test.ts`, `tests/e2e/api/admin-auth.spec.ts`
+
+**Needs:** Task 4.5. **Protected:** `**/auth/**`, `src/shared/cookies.ts`.
+**Produces:** `verifyPassword(storedHash, authKey)`, `createSession(adminId, secret, now = Date.now())`, `readSession(cookie, secret)`, `sessionCookie(cookie)`, `SESSION_COOKIE`, `issueLink(db, kind, email, adminId, now)`, `redeemLink(db, token, now)`; the routes of Appendix J.2.
+
+How it works:
+
+- **The slow part runs in the browser.** The visitor's admin page derives a key from the password with PBKDF2 and sends `authKey`, the same value as the helper `authKey` in `tests/helpers/server.ts`. The server stores `SHA-256(authKey)` and compares with `timingSafeEqual`. Its own work is one hash.
+- **The first admin.** `POST /api/admin/setup` works only while no admin exists, and only with `ADMIN_SETUP_KEY`. If that setting is empty, setup stays closed.
+- **One list describes every cookie the builder sets.** It is `SERVER_COOKIES` in `src/shared/cookies.ts`: the name, the purpose, how long it lasts, and the same time in hours. The session code takes its name and its hours from the list. The owner's Cookie policy page (Task 3.11) is written from it, so the page cannot drift from the server.
+
+```ts
+// src/shared/cookies.ts
+/** Every cookie the builder sets. The Cookie policy page is written from this list. */
+export interface ServerCookie {
+  name: string;
+  purpose: string;
+  /** For a person: "12 hours". */
+  lasts: string;
+  /** The same time, for the code that sets the cookie. */
+  hours: number;
+}
+
+export const SERVER_COOKIES: readonly ServerCookie[] = [
+  { name: 'wc_session', purpose: 'Keeps an administrator signed in to the dashboard', lasts: '12 hours', hours: 12 },
+];
+```
+
+- **Sessions.** The cookie `wc_session` holds `<id>.<expiry>` and an HMAC of both with `SESSION_SECRET`. It is `HttpOnly; Secure; SameSite=Strict; Path=/` and lasts 12 hours. With no `SESSION_SECRET`, every admin route answers 503.
+- **Invitations and resets** are one-time links. The database holds only their hash. An invitation lasts 24 hours and a reset 15 minutes. The link is shown to the admin in the panel, so a reset never depends on email.
+- **A wrong email and a wrong password give the same answer**, 401 `wrong-credentials`, in the same time: `GET /api/admin/login-params` returns a salt for any email, a real one or one derived from the secret.
+
+- [ ] **Step 1: Write the failing tests**
+
+`tests/unit/auth.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { createSession, readSession, SESSION_COOKIE, sessionCookie } from '../../src/server/auth/sessions';
+import { tokenHash } from '../../src/server/security';
+
+describe('sessions', () => {
+  it('round-trips an admin id and refuses a changed cookie', () => {
+    const cookie = createSession('a1', 'session-secret-session-secret-session-secret');
+    expect(readSession(cookie, 'session-secret-session-secret-session-secret')).toEqual({ adminId: 'a1' });
+    expect(readSession(cookie, 'another-secret-another-secret-another')).toBeNull();
+    const [id, expiry, sig] = cookie.split('.');
+    expect(readSession(`${id}.${Number(expiry) + 1}.${sig}`, 'session-secret-session-secret-session-secret')).toBeNull();
+  });
+
+  it('refuses an expired session and an empty secret', () => {
+    const secret = 'session-secret-session-secret-session-secret';
+    const old = createSession('a1', secret, Date.now() - 13 * 3600_000);
+    expect(readSession(old, secret)).toBeNull();
+    expect(readSession(createSession('a1', secret), '')).toBeNull();
+  });
+
+  it('names the cookie and sets every protective attribute', () => {
+    const header = sessionCookie(createSession('a1', 'session-secret-session-secret-session-secret'));
+    expect(header.startsWith(`${SESSION_COOKIE}=`)).toBe(true);
+    for (const part of ['HttpOnly', 'Secure', 'SameSite=Strict', 'Path=/']) expect(header).toContain(part);
+  });
+
+  it('stores only a hash of a one-time link', () => {
+    expect(tokenHash('a-link')).toMatch(/^[0-9a-f]{64}$/);
+    expect(tokenHash('a-link')).not.toContain('a-link');
+  });
+});
+```
+
+`tests/e2e/api/admin-auth.spec.ts`:
+
+```ts
+import { expect, test } from '@playwright/test';
+import { randomBytes } from 'node:crypto';
+import { ADMIN, DUMMY, ITERATIONS, authKey, testKey } from '../../helpers/server';
+
+const loginParams = async (request: import('@playwright/test').APIRequestContext, email: string) =>
+  (await (await request.get(`/api/admin/login-params?email=${encodeURIComponent(email)}`)).json()) as { salt: string; iterations: number };
+async function login(request: import('@playwright/test').APIRequestContext, email: string, password: string) {
+  const { salt, iterations } = await loginParams(request, email);
+  return request.post('/api/admin/login', {
+    data: { email, authKey: authKey(email, password, salt, iterations), turnstileToken: DUMMY },
+    headers: testKey(),
+  });
+}
+
+test('the first admin needs the setup key, and setup closes afterwards', async ({ request }) => {
+  const email = `first-${randomBytes(4).toString('hex')}@example.com`;
+  const salt = randomBytes(16).toString('base64');
+  const body = { setupKey: 'wrong-key', email, salt, iterations: ITERATIONS, authKey: authKey(email, ADMIN.password, salt, ITERATIONS) };
+  expect((await request.post('/api/admin/setup', { data: body })).status()).toBe(403);
+  expect((await request.post('/api/admin/setup', { data: { ...body, setupKey: 'local-setup-key' } })).status()).toBe(201);
+  expect((await request.post('/api/admin/setup', { data: { ...body, setupKey: 'local-setup-key' } })).status()).toBe(409);
+});
+```
+
+This test needs a database with no admin. Start a fresh server for it: stop `npm run dev`, delete `.wrangler/state`, run `npm run db:migrate:local`, start `npm run dev` again. Record in your report that you did.
+
+```ts
+test('a wrong email and a wrong password are refused the same way', async ({ request }) => {
+  const { salt, iterations } = await loginParams(request, ADMIN.email);
+  const wrongPassword = await request.post('/api/admin/login', {
+    data: { email: ADMIN.email, authKey: authKey(ADMIN.email, 'not the password', salt, iterations), turnstileToken: DUMMY },
+    headers: testKey(),
+  });
+  const unknown = await login(request, 'nobody@example.com', ADMIN.password);
+  expect(wrongPassword.status()).toBe(unknown.status());
+  expect(await unknown.json()).toEqual({ ok: false, error: 'wrong-credentials' });
+  expect(wrongPassword.headers()['set-cookie']).toBeUndefined();
+});
+
+test('login sets a cookie the page cannot read, and the session is visible once', async ({ request }) => {
+  const res = await login(request, ADMIN.email, ADMIN.password);
+  expect(res.status(), await res.text()).toBe(200);
+  const cookie = String(res.headers()['set-cookie']);
+  expect(cookie).toContain('HttpOnly');
+  expect(cookie).toContain('SameSite=Strict');
+  expect(await (await request.get('/api/admin/session')).json()).toMatchObject({ authenticated: true, admin: { email: ADMIN.email } });
+  expect((await request.post('/api/admin/logout')).status()).toBe(200);
+  expect((await request.get('/api/admin/session')).status()).toBe(401);
+});
+
+test('too many attempts are refused', async ({ request }) => {
+  const key = testKey();
+  const codes: number[] = [];
+  for (let i = 0; i < 6; i++) {
+    codes.push((await request.post('/api/admin/login', { data: { email: ADMIN.email, authKey: 'x', turnstileToken: DUMMY }, headers: key })).status());
+  }
+  expect(codes[5]).toBe(429);
+});
+
+test('an invitation makes a second admin, and a disabled admin cannot log in', async ({ request }) => {
+  await login(request, ADMIN.email, ADMIN.password);
+  const email = `team-${randomBytes(4).toString('hex')}@example.com`;
+  const invite = await request.post('/api/admin/team/invites', { data: { email } });
+  expect(invite.status(), await invite.text()).toBe(201);
+  const url = new URL((await invite.json()).url);
+  const salt = randomBytes(16).toString('base64');
+  const accepted = await request.post('/api/admin/team/accept', { data: { token: url.searchParams.get('token'), email, salt, iterations: ITERATIONS, authKey: authKey(email, ADMIN.password, salt, ITERATIONS) } });
+  expect(accepted.status(), await accepted.text()).toBe(200);
+  const second = await login(request, email, ADMIN.password);
+  expect(second.status()).toBe(200);
+  const id = (await second.json()).admin.id as string;
+  await login(request, ADMIN.email, ADMIN.password);
+  expect((await request.patch(`/api/admin/team/${id}`, { data: { disabled: true } })).status()).toBe(200);
+  expect((await login(request, email, ADMIN.password)).status()).toBe(401);
+});
+```
+
+The admin `ADMIN` is created by the first test of a fresh database. `tests/helpers/server.ts` gets `adminSession(request)`, which logs in as `ADMIN`, and runs setup once if that account does not exist yet.
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npx vitest run tests/unit/auth.test.ts && npm run test:e2e -- tests/e2e/api/admin-auth.spec.ts`
+Expected: FAIL, `Failed to resolve import`.
+
+- [ ] **Step 3: Write the auth code and the routes, then run again**
+
+Run: `npx vitest run tests/unit/auth.test.ts && npm run test:e2e -- tests/e2e/api/admin-auth.spec.ts`
+Expected: PASS, 4 tests and 5 tests.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/server tests
+git commit -m "Task 4.6: admin sign-in"
+```
+
+### Task 4.7: The admin API
+
+**Files:**
+- Create: `src/server/routes/admin-data.ts`
+- Modify: `src/server/router.ts`
+- Test: `tests/e2e/api/admin-data.spec.ts`
+
+**Needs:** Task 4.6.
+**Produces:** the routes of Appendix J.2 from `GET /api/admin/overview` to `POST /api/admin/designs/:id/downloads`.
+
+- Every route here needs a session and a same-site request. Without them it answers 401 or 403.
+- The overview counts `new`, `in_review`, `changes_requested`, `approved`, and approved designs never downloaded.
+- The inbox lists 50 to a page, newest first, with a status filter and a search of name, email and business name. Search terms are bound as parameters, never pasted into SQL.
+- `PATCH` changes `status` and `paidStatus`. Setting `status` to `approved` is refused with 400.
+- `PUT …/content` saves an admin's change as a new version by `admin`. Its note, 1 to 500 characters, becomes a message to the client: "We suggested a change: <note>".
+- `POST …/downloads` records the version and the time, and adds one to the count. The zip itself is built in the browser.
+
+- [ ] **Step 1: Write the failing test**
+
+```ts
+import { expect, test } from '@playwright/test';
+import { createDesign, postJson, sentDesign, submitDesign } from '../../helpers/server';
+
+test('the admin routes are closed without a session', async ({ request }) => {
+  for (const path of ['/api/admin/overview', '/api/admin/designs', '/api/admin/designs/x', '/api/admin/team']) {
+    expect((await request.get(path)).status(), path).toBe(401);
+  }
+  expect((await request.patch('/api/admin/designs/x', { data: { status: 'in_review' } })).status()).toBe(401);
+});
+
+test('the overview counts, and the inbox lists, filters and searches', async ({ request }) => {
+  await adminSession(request);
+  const counts = async () => (await (await request.get('/api/admin/overview')).json()).counts as Record<string, number>;
+  const before = await counts();
+  const a = await createDesign(request);
+  const b = await createDesign(request);
+  await submitDesign(request, a.token);
+  await submitDesign(request, b.token);
+  await request.patch(`/api/admin/designs/${a.id}`, { data: { status: 'in_review' } });
+  const after = await counts();
+  expect(after.new - before.new).toBe(1);
+  expect(after.inReview - before.inReview).toBe(1);
+  const inbox = await (await request.get('/api/admin/designs?status=in_review')).json();
+  const ids = inbox.designs.map((d: { id: string }) => d.id);
+  expect(ids).toContain(a.id);
+  expect(ids).not.toContain(b.id);
+  expect(inbox.designs.find((d: { id: string }) => d.id === a.id)).toMatchObject({ businessName: 'Northside Café', contactName: 'Jo Smith', sectionCount: 5 });
+  const search = await (await request.get(`/api/admin/designs?q=${a.id}`)).json();
+  expect(search.designs).toHaveLength(1);
+  expect((await (await request.get('/api/admin/designs?q=%27%20OR%201%3D1%20--')).json()).ok).toBe(true);
+});
+
+test('the admin page for one design has everything the owner needs, and the private link', async ({ request }) => {
+  await adminSession(request);
+  const { id, token } = await createDesign(request);
+  await submitDesign(request, token);
+  const design = await (await request.get(`/api/admin/designs/${id}`)).json();
+  expect(design).toMatchObject({ ok: true, contact: { email: 'jo@example.com' }, design: { status: 'new' }, token });
+  expect(design.versions).toHaveLength(1);
+});
+
+test('status can be changed, but never to approved by an admin', async ({ request }) => {
+  await adminSession(request);
+  const { id } = await createDesign(request);
+  expect((await request.patch(`/api/admin/designs/${id}`, { data: { status: 'in_review', paidStatus: 'deposit' } })).status()).toBe(200);
+  expect((await request.patch(`/api/admin/designs/${id}`, { data: { status: 'approved' } })).status()).toBe(400);
+  expect((await request.patch(`/api/admin/designs/${id}`, { data: { status: 'nonsense' } })).status()).toBe(400);
+});
+
+test('a change by an admin is a new version with a message to the client', async ({ request }) => {
+  await adminSession(request);
+  const { id, token } = await createDesign(request);
+  await submitDesign(request, token);
+  const design = sentDesign().design;
+  const saved = await request.put(`/api/admin/designs/${id}/content`, { data: { design, content: sentDesign().content, note: 'Moved the photo to the left.' } });
+  expect(await saved.json()).toEqual({ ok: true, version: 2 });
+  const state = await (await request.get(`/api/designs/${token}`)).json();
+  expect(state.versions[1]).toMatchObject({ number: 2, authorRole: 'admin' });
+  expect(state.messages.at(-1).body).toBe('We suggested a change: Moved the photo to the left.');
+});
+
+test('a download is recorded against its version', async ({ request }) => {
+  await adminSession(request);
+  const { id } = await createDesign(request);
+  expect((await request.post(`/api/admin/designs/${id}/downloads`, { data: { version: 1 } })).status()).toBe(200);
+  const design = await (await request.get(`/api/admin/designs/${id}`)).json();
+  expect(design.design).toMatchObject({ downloadCount: 1, downloadedVersion: 1, downloadedAt: expect.any(String) });
+});
+```
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npm run test:e2e -- tests/e2e/api/admin-data.spec.ts`
+Expected: FAIL, the routes answer 401 or 404.
+
+- [ ] **Step 3: Write the routes, then run again**
+
+Run: `npm run test:e2e -- tests/e2e/api/admin-data.spec.ts`
+Expected: PASS, 6 tests.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/server tests
+git commit -m "Task 4.7: admin API"
+```
+
+### Task 4.8: The admin pages for setup, login, invitations and resets
+
+**Files:**
+- Create: `src/admin/auth/client.ts`, `src/admin/pages/SetupPage.tsx`, `src/admin/pages/LoginPage.tsx`, `src/admin/pages/AcceptPage.tsx`, `src/admin/pages/ResetPage.tsx`, `src/admin/AdminShell.tsx`
+- Modify: `src/builder/app.tsx`, `src/server/routes/admin-auth.ts` (adds `GET /api/admin/needs-setup`)
+- Test: `tests/e2e/admin-pages.spec.ts`
+
+**Needs:** Task 4.7. **Protected:** the password code in `src/admin/auth/**`.
+**Produces:** `deriveAuthKey(email, password, salt, iterations): Promise<string>`, `KDF_ITERATIONS = 310_000`, `loggedInAdmin(): Promise<{ id: string; email: string } | null>`; the pages `/admin/setup`, `/admin/login`, `/admin/accept?token=…`, `/admin/reset?token=…`.
+
+`deriveAuthKey` computes in the browser what `authKey` computes in the tests. It shows "Working…" while PBKDF2 runs, which takes a moment.
+
+- [ ] **Step 1: Write the failing test**
+
+```ts
+import { expect, test } from '@playwright/test';
+import { ADMIN, adminSession } from '../helpers/server';
+
+test('a visitor who is not logged in is sent to the login page', async ({ page }) => {
+  await page.goto('/admin');
+  await expect(page).toHaveURL(/\/admin\/login/);
+});
+
+test('login works, shows nothing about which part was wrong, and logs out', async ({ page }) => {
+  await page.goto('/admin/login');
+  await page.getByLabel('Email').fill(ADMIN.email);
+  await page.getByLabel('Password').fill('not the password');
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page.getByRole('alert')).toHaveText('That email and password do not match.');
+  await page.getByLabel('Password').fill(ADMIN.password);
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Log out' }).click();
+  await expect(page).toHaveURL(/\/admin\/login/);
+});
+
+test('the setup page is closed once an account exists', async ({ page }) => {
+  await page.goto('/admin/setup');
+  await expect(page.getByText(/already set up/)).toBeVisible();
+  await expect(page.getByLabel('Setup key')).toHaveCount(0);
+});
+
+test('an invitation link sets a password and signs the new admin in', async ({ page, request }) => {
+  await adminSession(request);
+  const invite = await request.post('/api/admin/team/invites', { data: { email: 'new-admin@example.com' } });
+  await page.goto((await invite.json()).url);
+  await page.getByLabel('Password').fill('a long password for a new admin');
+  await page.getByLabel('Password again').fill('a long password for a new admin');
+  await page.getByRole('button', { name: 'Create my password' }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+});
+```
+
+The first admin for these tests comes from `adminSession`, which uses the setup route once.
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npm run test:e2e -- tests/e2e/admin-pages.spec.ts`
+Expected: FAIL, the pages do not exist.
+
+- [ ] **Step 3: Write the pages, then run again**
+
+Run: `npm run test:e2e -- tests/e2e/admin-pages.spec.ts`
+Expected: PASS, 4 tests.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/admin src/builder src/server tests
+git commit -m "Task 4.8: admin setup and login pages"
+```
+
+### Task 4.9: The dashboard and the inbox
+
+**Files:**
+- Create: `src/admin/pages/DashboardPage.tsx`, `src/admin/InboxTable.tsx`, `src/admin/StatusBadge.tsx`
+- Test: `tests/e2e/admin-dashboard.spec.ts`
+
+**Needs:** Task 4.8.
+**Produces:** `/admin`: five count cards (New, In review, Changes requested, Approved, Not downloaded yet) that filter the inbox when clicked, and the inbox below them: when it arrived, business, contact, town, theme, status, paid status. A search box, a status filter, and pages of 50. Each row opens the design, and each row has a link "View template" that opens the demo as a full page in a new tab.
+
+- [ ] **Step 1: Write the failing test**
+
+```ts
+import { expect, test } from '@playwright/test';
+import { adminSession, createDesign, submitDesign } from '../helpers/server';
+
+test('the dashboard shows the counts and the newest designs', async ({ page, request }) => {
+  const a = await createDesign(request);
+  await submitDesign(request, a.token);
+  await adminSession(request);
+  await page.goto('/admin');
+  await expect(page.getByRole('heading', { name: 'New' })).toBeVisible();
+  const row = page.getByRole('row').filter({ hasText: 'Northside Café' }).first();
+  await expect(row).toBeVisible();
+  await row.getByRole('link', { name: /Northside Café/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/designs/${a.id}`));
+});
+
+test('search narrows the inbox to what was typed', async ({ page, request }) => {
+  await adminSession(request);
+  await page.goto('/admin');
+  await page.getByLabel('Search').fill('no-such-business-xyz');
+  await expect(page.getByText(/No designs match/)).toBeVisible();
+});
+```
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npm run test:e2e -- tests/e2e/admin-dashboard.spec.ts`
+Expected: FAIL, `/admin` is not the dashboard.
+
+- [ ] **Step 3: Write the page, then run again**
+
+Run: `npm run test:e2e -- tests/e2e/admin-dashboard.spec.ts`
+Expected: PASS, 2 tests.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/admin tests
+git commit -m "Task 4.9: dashboard and inbox"
+```
+
+### Task 4.10: The page for one design
+
+**Files:**
+- Create: `src/admin/pages/DesignPage.tsx`, `src/admin/pages/DemoPage.tsx`, `src/admin/pages/EditDesignPage.tsx`, `src/admin/Conversation.tsx`, `src/admin/SummaryPanel.tsx`, `src/admin/PhotosPanel.tsx`, `src/admin/VersionList.tsx`
+- Test: `tests/e2e/admin-design.spec.ts`
+
+**Needs:** Task 4.9.
+**Produces:** `/admin/designs/:id`, `/admin/designs/:id/demo?v=<version>` and `/admin/designs/:id/edit`.
+
+- **Left: the demo.** The chosen version in a `PreviewFrame` in view mode, with the size buttons. A button "View template" opens `/admin/designs/:id/demo?v=N`, the same design as a full page that fills the window.
+- **Right, tab "Summary".** The contact details. Whether the client agreed to the terms, and when. Whether they asked for news and offers. The industry. The status and the paid status as selects. The business name, town and what the client wrote about the business. The design in one line per section: section, layout name, and a link "Change" to `/admin/designs/:id/edit`. "Copy client link". Two links at the bottom: "Export everything stored" (a file, Task 4.13) and "Delete this design" (Task 4.13). The list of versions with a "Download" button on each, and a warning by any version that is not the approved one.
+- **Right, tab "Photos".** Every photo the client added, at a readable size, with its description. The owner looks at each one before a download. The tab says how many have not been opened yet, and so does the download button while any remain.
+- **Right, tab "Conversation".** The thread, with internal notes marked "Team only". A box "Write to the client" and a box "Note for the team only".
+
+`/admin/designs/:id/edit` is the builder's design step (Task 3.3) working on this design, for an admin. It has the arrows, the theme menu, the colours, and add, move and remove. It has no wording step: the client's wording is the client's. Its "Save as a new version" sends the change and a note through `PUT /api/admin/designs/:id/content`, and returns to the design page.
+
+- [ ] **Step 1: Write the failing test**
+
+```ts
+import { expect, test } from '@playwright/test';
+import { TEST_WEBP, adminSession, createDesign, submitDesign, testKey } from '../helpers/server';
+
+test('the owner opens a design, sees the demo, the summary and the conversation, and changes the status', async ({ page, request }) => {
+  const { id, token } = await createDesign(request);
+  await submitDesign(request, token);
+  await adminSession(request);
+  await page.goto(`/admin/designs/${id}`);
+  await expect(page.locator('iframe[name="preview"]')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Northside Café' })).toBeVisible();
+  await expect(page.getByLabel('Status', { exact: true })).toHaveValue('new');
+  await page.getByLabel('Status', { exact: true }).selectOption('in_review');
+  await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Approved' })).toHaveCount(0);
+  await page.getByLabel('Paid status').selectOption('deposit');
+  await page.getByRole('button', { name: 'Copy client link' }).click();
+  await page.getByLabel('Write to the client').fill('What a lovely start. Could we try the photo on the left?');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByText('What a lovely start. Could we try the photo on the left?')).toBeVisible();
+  await page.getByLabel('Note for the team only').fill('Quote the usual price.');
+  await page.getByRole('button', { name: 'Add note' }).click();
+  await expect(page.getByText('Quote the usual price.')).toBeVisible();
+
+  const client = await request.get(`/api/designs/${token}`);
+  const messages = (await client.json()).messages as { body: string }[];
+  expect(messages.map((m) => m.body)).toEqual(['What a lovely start. Could we try the photo on the left?']);
+});
+
+test('a note for the team is never shown on the client’s link', async ({ page, request }) => {
+  const { id } = await createDesign(request);
+  await adminSession(request);
+  await page.goto(`/admin/designs/${id}`);
+  await page.getByLabel('Note for the team only').fill('Internal only.');
+  await page.getByRole('button', { name: 'Add note' }).click();
+  await expect(page.getByText('Internal only.')).toBeVisible();
+});
+
+test('the demo opens as a full page', async ({ page, request }) => {
+  const { id } = await createDesign(request);
+  await adminSession(request);
+  await page.goto(`/admin/designs/${id}/demo?v=1`);
+  await expect(page.locator('iframe[name="preview"]')).toHaveCSS('width', `${page.viewportSize()!.width}px`);
+});
+
+test('the owner changes a layout in the panel, and it becomes a new version with a message', async ({ page, request }) => {
+  const { id, token } = await createDesign(request);
+  await adminSession(request);
+  await page.goto(`/admin/designs/${id}/edit`);
+  await page.getByRole('group', { name: 'FAQ section' }).getByRole('button', { name: 'Next layout' }).click();
+  await page.getByLabel('Note for the client').fill('Try this FAQ layout instead.');
+  await page.getByRole('button', { name: 'Save as a new version' }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/designs/${id}$`));
+  const state = await (await request.get(`/api/designs/${token}`)).json();
+  expect(state.versions).toHaveLength(2);
+  expect(state.messages.at(-1).body).toBe('We suggested a change: Try this FAQ layout instead.');
+});
+
+test('the photos tab shows every photo, and counts the ones not opened yet', async ({ page, request }) => {
+  const { id, token } = await createDesign(request);
+  const saved = await request.put(`/api/designs/${token}/photos/p-photo-0?kind=master&width=1&height=1`, {
+    data: Buffer.from(TEST_WEBP),
+    headers: { 'content-type': 'image/webp', ...testKey() },
+  });
+  expect(saved.status(), await saved.text()).toBe(201);
+  await adminSession(request);
+  await page.goto(`/admin/designs/${id}`);
+  await page.getByRole('tab', { name: /Photos/ }).click();
+  await expect(page.getByRole('button', { name: /Open photo/ })).toHaveCount(1);
+  await expect(page.getByText(/1 photo not opened yet/)).toBeVisible();
+  await page.getByRole('button', { name: /Open photo/ }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByText(/0 photos not opened yet/)).toBeVisible();
+});
+```
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npm run test:e2e -- tests/e2e/admin-design.spec.ts`
+Expected: FAIL, `/admin/designs/:id` is not the page.
+
+- [ ] **Step 3: Write the page, then run again**
+
+Run: `npm run test:e2e -- tests/e2e/admin-design.spec.ts`
+Expected: PASS, 5 tests.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/admin tests
+git commit -m "Task 4.10: the page for one design"
+```
+
+### Task 4.11: The download
+
+**Files:**
+- Create: `src/admin/download/build.ts`, `src/admin/download/renditions.ts`, `src/admin/download/og.ts`, `src/admin/DownloadButton.tsx`, `src/shared/zip.ts`
+- Test: `tests/e2e/admin-download.spec.ts`, `tests/unit/renditions.test.ts`
+
+**Needs:** Task 4.10. **Protected:** what a download contains.
+**Produces:** `buildDownload({ design, content, examples, photos, slug, domain, timeZone, handoff, tools }): Promise<Uint8Array>`, a zip. `crop(bytes, shape, focus, width): Promise<Uint8Array>` in the browser. `cssCrop(sourceWidth, sourceHeight, boxWidth, boxHeight, focus)` as a pure function. `ogImage(businessName, tagline, roles): Promise<Uint8Array>`.
+
+Everything happens in the owner's browser, because the server gets 10 milliseconds per request:
+
+1. The page fetches the chosen version and the masters of its photos.
+2. For every photo slot the design uses, `crop` cuts each master to the shapes and widths of Appendix E.1 and writes WebP.
+3. `ogImage` draws the 1200 by 630 link-preview picture from the business name and the colours.
+4. The owner answers one question: "Statistics". It is "None" by default. The other answers are "Cloudflare Web Analytics" and "Plausible", each with a box "Site ID" for the ID the service gave. A chosen tool is passed to `generateProject` as `tools`, which adds the cookie banner to that site (Task 1.16).
+5. `generateProject` writes the files. The zip has one folder, `<slug>-site/`, made with `fflate`.
+6. The file is saved as `<slug>-website-<date>.zip`, and `POST …/downloads` records it.
+
+`cssCrop` is the same arithmetic the browser uses for `object-fit: cover` and `object-position`. That is what makes the downloaded photo the crop the preview showed.
+
+- [ ] **Step 1: Write the failing test**
+
+`tests/unit/renditions.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { cssCrop } from '../../src/admin/download/renditions';
+
+describe('cssCrop', () => {
+  it('leaves no margin on a photo with the same shape', () => {
+    expect(cssCrop(800, 1000, 640, 800, { x: 50, y: 50 })).toEqual({ x: 0, y: 0, width: 800, height: 1000 });
+  });
+
+  it('crops the long side around the focus point, the way object-fit does', () => {
+    expect(cssCrop(1600, 1000, 800, 1000, { x: 25, y: 50 })).toEqual({ x: 200, y: 0, width: 800, height: 1000 });
+    expect(cssCrop(1600, 1000, 800, 1000, { x: 0, y: 50 })).toEqual({ x: 0, y: 0, width: 800, height: 1000 });
+    expect(cssCrop(1600, 1000, 800, 1000, { x: 100, y: 50 })).toEqual({ x: 800, y: 0, width: 800, height: 1000 });
+    expect(cssCrop(800, 1600, 800, 400, { x: 50, y: 30 })).toEqual({ x: 0, y: 360, width: 800, height: 400 });
+  });
+});
+```
+
+`tests/e2e/admin-download.spec.ts`:
+
+```ts
+import { expect, test } from '@playwright/test';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { unzipSync } from 'fflate';
+import { adminSession, createDesign } from '../helpers/server';
+
+test('the owner downloads a complete project', async ({ page, request }) => {
+  const { id } = await createDesign(request);
+  await adminSession(request);
+  await page.goto(`/admin/designs/${id}`);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download version 1' }).click()]);
+  expect(download.suggestedFilename()).toMatch(/^northside-home-services-website-\d{4}-\d{2}-\d{2}\.zip$/);
+  const dir = mkdtempSync(join(tmpdir(), 'wc-zip-'));
+  const saved = join(dir, 'site.zip');
+  await download.saveAs(saved);
+  const files = unzipSync(new Uint8Array(readFileSync(saved)));
+  const names = Object.keys(files).map((n) => n.replace(/^northside-home-services-site\//, '')).sort();
+  for (const wanted of ['wrangler.jsonc', 'README.md', 'SETUP-GUIDE.md', 'HANDOFF.md', 'check-site.mjs', 'site.config.js', 'public/index.html', 'public/privacy/index.html', 'public/terms/index.html', 'public/cookies/index.html', 'public/accessibility/index.html', 'src/index.js', 'src/inquiry.js', 'src/emails.js']) {
+    expect(names, wanted).toContain(wanted);
+  }
+  expect(new TextDecoder().decode(files['northside-home-services-site/public/index.html'])).toContain('<h1');
+  rmSync(dir, { recursive: true, force: true });
+  expect((await (await request.get(`/api/admin/designs/${id}`)).json()).design.downloadCount).toBe(1);
+});
+
+test('a version that is not the approved one says so', async ({ page, request }) => {
+  const { id } = await createDesign(request);
+  await adminSession(request);
+  await page.goto(`/admin/designs/${id}`);
+  await expect(page.getByText(/not the version the client approved/)).toBeVisible();
+});
+
+test('a statistics tool is off unless the owner chooses one, and then it is in the download with the banner', async ({ page, request }) => {
+  const { id } = await createDesign(request);
+  await adminSession(request);
+  await page.goto(`/admin/designs/${id}`);
+  await expect(page.getByLabel('Statistics')).toHaveValue('none');
+  await page.getByLabel('Statistics').selectOption('cloudflare');
+  await page.getByLabel('Site ID').fill('abc123');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download version 1' }).click()]);
+  const dir = mkdtempSync(join(tmpdir(), 'wc-zip-tool-'));
+  const saved = join(dir, 'site.zip');
+  await download.saveAs(saved);
+  const files = unzipSync(new Uint8Array(readFileSync(saved)));
+  const home = new TextDecoder().decode(files['northside-home-services-site/public/index.html']);
+  expect(home).toContain('data-consent-tool="cloudflare"');
+  expect(home).toContain('data-consent');
+  rmSync(dir, { recursive: true, force: true });
+});
+```
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npx vitest run tests/unit/renditions.test.ts && npm run test:e2e -- tests/e2e/admin-download.spec.ts`
+Expected: FAIL, `Failed to resolve import`.
+
+- [ ] **Step 3: Write the download, then run again**
+
+Run: `npx vitest run tests/unit/renditions.test.ts && npm run test:e2e -- tests/e2e/admin-download.spec.ts`
+Expected: PASS, 2 tests and 2 tests. Take the zip from the first test, unzip it, and run `node check-site.mjs` in it. Put the output in your report.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/admin src/shared tests
+git commit -m "Task 4.11: the download"
+```
+
+### Task 4.12: The team page, and the whole journey against the real server
+
+**Files:**
+- Create: `src/admin/pages/TeamPage.tsx`
+- Modify: `playwright.config.ts` (adds `baseURL` if it is missing)
+- Test: `tests/e2e/admin-team.spec.ts`, `tests/e2e/whole-journey.spec.ts`
+
+**Needs:** Task 4.11.
+
+- [ ] **Step 1: Write the failing tests**
+
+`tests/e2e/admin-team.spec.ts`:
+
+```ts
+import { expect, test } from '@playwright/test';
+import { ADMIN, adminSession } from '../helpers/server';
+
+test('the owner invites an admin, sees the link, and can disable the admin', async ({ page, request }) => {
+  await adminSession(request);
+  await page.goto('/admin/team');
+  await page.getByLabel('Email to invite').fill('cousin@example.com');
+  await page.getByRole('button', { name: 'Create invitation link' }).click();
+  const link = page.getByLabel('Invitation link');
+  await expect(link).toHaveValue(/\/admin\/accept\?token=/);
+  await page.getByLabel('Send the link by email').uncheck();
+  const row = page.getByRole('row').filter({ hasText: ADMIN.email });
+  await expect(row.getByRole('button', { name: 'Disable' })).toHaveCount(0);
+});
+```
+
+An admin cannot disable themselves, so their own row has no button. Emailing a link is a checkbox that is on by default.
+
+`tests/e2e/whole-journey.spec.ts`:
+
+```ts
+import { expect, test } from '@playwright/test';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { unzipSync } from 'fflate';
+import { adminSession } from '../helpers/server';
+import { fillRequiredFacts } from '../helpers/builder';
+import { stubTurnstile } from '../helpers/turnstile';
+
+test('from a blank page to a downloaded project, with the real server', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  await stubTurnstile(page);
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Start from scratch' }).click();
+  await page.getByRole('group', { name: 'Hero section' }).getByRole('button', { name: 'Next layout' }).click();
+  await page.getByRole('button', { name: 'Theme: Sunlit' }).click();
+  await page.getByRole('option', { name: 'Bold' }).click();
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await fillRequiredFacts(page);
+  await page.getByLabel('Headline', { exact: true }).fill('Coffee the way you like it.');
+  await page.getByRole('button', { name: 'Next: review and send' }).click();
+  await page.getByLabel('Your name').fill('Jo');
+  await page.getByLabel('Your email').fill('jo@example.com');
+  await page.getByLabel('I have read the Privacy policy and the Terms of use.').check();
+  await page.getByRole('button', { name: 'Send my design' }).click();
+  await expect(page.getByRole('heading', { name: 'Design sent' })).toBeVisible();
+  const link = await page.getByLabel('Your private link').inputValue();
+
+  // The owner: sign in, find it, look at the demo, write to the client.
+  await adminSession(request);
+  await page.goto('/admin');
+  await page.getByRole('row').filter({ hasText: 'Northside Café' }).first().getByRole('link', { name: /Northside Café/ }).click();
+  await expect(page).toHaveURL(/\/admin\/designs\/[a-z0-9-]+$/);
+  await expect(page.locator('iframe[name="preview"]')).toBeVisible();
+  await page.getByLabel('Write to the client').fill('Please approve version 1 when you are happy.');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+
+  // The client: read the message, approve.
+  const clientPage = await page.context().newPage();
+  await clientPage.goto(link);
+  await expect(clientPage.getByText('Please approve version 1 when you are happy.')).toBeVisible();
+  await clientPage.getByRole('button', { name: 'I approve version 1' }).click();
+  const dialog = clientPage.getByRole('dialog');
+  await dialog.getByLabel('The prices, hours and details are correct.').check();
+  await dialog.getByLabel('I may use these photos.').check();
+  await dialog.getByRole('button', { name: 'Approve' }).click();
+  await expect(clientPage.getByText(/You approved version 1/)).toBeVisible();
+
+  // The owner: download.
+  await page.reload();
+  await expect(page.getByText('Approved')).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download version 1' }).click()]);
+  const dir = mkdtempSync(join(tmpdir(), 'wc-journey-'));
+  const saved = join(dir, 'site.zip');
+  await download.saveAs(saved);
+  const files = unzipSync(new Uint8Array(readFileSync(saved)));
+  const html = Object.entries(files).find(([name]) => name.endsWith('/public/index.html'))![1];
+  expect(new TextDecoder().decode(html)).toContain('Coffee the way you like it.');
+  expect(new TextDecoder().decode(html)).toContain('data-theme="bold"');
+  rmSync(dir, { recursive: true, force: true });
+});
+```
+
+The bot check is replaced by the same double as in Part 3, so this test needs no network. Everything else is real: the page, the server, the local database and the local file store.
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npm run test:e2e -- tests/e2e/admin-team.spec.ts tests/e2e/whole-journey.spec.ts`
+Expected: FAIL, the team page does not exist and the journey stops at its first missing piece.
+
+- [ ] **Step 3: Write the team page and close every gap the journey shows**
+
+Add one test to `tests/e2e/admin-dashboard.spec.ts`: "the admin pages have no accessibility violations". It signs in, runs axe with the five tags (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`) on `/admin` and on the page for one design, and expects nothing. The vision promises WCAG 2.2 level AA on the admin panel too, and the designer and the review page already have their test in Task 3.8.
+
+Then run the whole end-to-end suite, on both projects.
+
+Run: `npm run test:e2e`
+Expected: every test passes on the desktop project and on the phone project.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src tests
+git commit -m "Task 4.12: team page and the whole journey"
+```
+
+### Task 4.13: Deleting a design and exporting what is stored about it
+
+**Files:**
+- Create: `src/server/erase.ts`, `src/server/routes/erase.ts`, `src/shared/DeleteDialog.tsx`
+- Modify: `src/server/routes/admin-data.ts`, `src/server/router.ts`, `src/server/cleanup.ts`, `src/review/ReviewPage.tsx`, `src/admin/SummaryPanel.tsx`, `src/shared/api.ts`, `src/admin/api.ts`, `tests/helpers/api.ts`
+- Test: `tests/e2e/api/erase.spec.ts`, `tests/e2e/erase.spec.ts`
+
+**Needs:** Task 4.12. **Protected:** deleting a design.
+**Produces:** `eraseDesign(db, storage, designId)`, the routes `DELETE /api/designs/:token`, `DELETE /api/admin/designs/:id` and `GET /api/admin/designs/:id/export` of Appendix J. `deleteDesign(token)` and `exportUrl(id)` on the API client.
+
+The owner's privacy page promises three things: a visitor can have their design deleted, the owner can delete one, and the owner can hand over what is stored. This task makes each of them true.
+
+- **Deleting is the holder's own act.** Through the private link, whoever holds it can delete that design. No account is needed, the same as for approving. The request must be same-site and within the rate limit. It does not need the bot check, because a delete makes nothing public.
+- **A delete removes everything.** `eraseDesign` removes the design, every version, every message and every photo of that design from the store. Nothing is left in the database or in the photo store. A photo that is already gone is not an error. The nightly cleanup (Task 4.2) uses the same function for drafts nobody sent.
+- **An admin can delete any design, and export one first.** The export is one JSON file with everything stored: the design, the contact details with the time the client agreed, every version, every message including team notes, and the list of photos with their web addresses.
+- **The owner reads an export before handing it over.** A team note may say something that was not meant for the client. The page says so next to the link.
+- **Both pages ask first.** "Delete this design?" and what will be gone. Closing the question deletes nothing.
+
+- [ ] **Step 1: Write the failing tests**
+
+`tests/e2e/api/erase.spec.ts`:
+
+```ts
+import { expect, test } from '@playwright/test';
+import { adminSession, createDesign, submitDesign, testKey, uploadOnePhoto } from '../../helpers/server';
+
+test('a visitor deletes their own design through the private link, and nothing is left', async ({ request }) => {
+  const { id, token } = await createDesign(request);
+  await submitDesign(request, token);
+  const res = await request.delete(`/api/designs/${token}`, { headers: testKey() });
+  expect(res.status()).toBe(200);
+  expect(await res.json()).toEqual({ ok: true });
+  expect((await request.get(`/api/designs/${token}`)).status()).toBe(404);
+  await adminSession(request);
+  expect((await request.get(`/api/admin/designs/${id}`)).status()).toBe(404);
+  const list = await (await request.get('/api/admin/designs?q=Northside')).json();
+  expect(list.designs).toEqual([]);
+});
+
+test('the photos of a deleted design are gone from the store too', async ({ request }) => {
+  const { token } = await createDesign(request);
+  const photoId = await uploadOnePhoto(request, token);
+  expect((await request.get(`/api/photos/${photoId}/thumb`)).status()).toBe(200);
+  expect((await request.delete(`/api/designs/${token}`, { headers: testKey() })).status()).toBe(200);
+  expect((await request.get(`/api/photos/${photoId}/thumb`)).status()).toBe(404);
+});
+
+test('a delete asked from another site is refused', async ({ request }) => {
+  const { token } = await createDesign(request);
+  const res = await request.delete(`/api/designs/${token}`, { headers: { origin: 'http://evil.test' } });
+  expect(res.status()).toBe(403);
+});
+
+test('an admin exports everything stored about a design, then deletes it', async ({ request }) => {
+  const { id } = await createDesign(request);
+  await adminSession(request);
+  const file = await request.get(`/api/admin/designs/${id}/export`);
+  expect(file.status()).toBe(200);
+  expect(file.headers()['content-disposition']).toContain(`design-${id}.json`);
+  const dump = await file.json();
+  expect(dump.design.id).toBe(id);
+  expect(dump.versions).toHaveLength(1);
+  expect((await request.delete(`/api/admin/designs/${id}`)).status()).toBe(200);
+  expect((await request.get(`/api/admin/designs/${id}`)).status()).toBe(404);
+});
+
+test('someone who is not signed in can neither export nor delete as an admin', async ({ request }) => {
+  const { id } = await createDesign(request);
+  expect((await request.delete(`/api/admin/designs/${id}`)).status()).toBe(401);
+  expect((await request.get(`/api/admin/designs/${id}/export`)).status()).toBe(401);
+});
+```
+
+`uploadOnePhoto(api, token)` is added to `tests/helpers/server.ts`. It uploads one small WebP as a thumb, the way the photo test of Task 4.4 does, and returns its id.
+
+`tests/e2e/erase.spec.ts`:
+
+```ts
+import { expect, test } from '@playwright/test';
+import { installApiMock, lastApiState, seedDesign } from '../helpers/api';
+
+test('the client can delete their design from the review page, after a clear question', async ({ page }) => {
+  await installApiMock(page);
+  await page.goto(`/d/${seedDesign({ version: 2 })}`);
+  await page.getByRole('button', { name: 'Delete this design' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('cannot be undone');
+  await dialog.getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByRole('heading', { name: 'Your design is deleted' })).toBeVisible();
+  expect(lastApiState().designs).toHaveLength(0);
+});
+
+test('closing the question deletes nothing', async ({ page }) => {
+  await installApiMock(page);
+  await page.goto(`/d/${seedDesign({ version: 2 })}`);
+  await page.getByRole('button', { name: 'Delete this design' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Keep it' }).click();
+  await expect(page.getByRole('heading', { name: 'A design for your website' })).toBeVisible();
+  expect(lastApiState().designs).toHaveLength(1);
+});
+```
+
+The double in `tests/helpers/api.ts` answers `DELETE /api/designs/:token` by removing that design.
+
+- [ ] **Step 2: Run and see them fail**
+
+Run: `npm run test:e2e -- tests/e2e/api/erase.spec.ts tests/e2e/erase.spec.ts`
+Expected: FAIL. The route answers 405, and the review page has no such button.
+
+- [ ] **Step 3: Write the routes and the two pages, then run again**
+
+- On the review page, "Delete this design" sits under the list of versions. It is a quiet button, not a main one.
+- On the design page (Task 4.10), the Summary tab gets "Export everything stored" and "Delete this design".
+- `DELETE /api/designs/:token` checks, in this order: same site (403), rate limit (429), then erases. A wrong token answers 404 `not-found`, like every other route that takes one.
+- `GET /api/admin/designs/:id/export` answers with `Content-Disposition: attachment; filename="design-<id>.json"` and `Cache-Control: no-store`.
+
+Run: `npm run test:e2e -- tests/e2e/api/erase.spec.ts tests/e2e/erase.spec.ts`
+Expected: PASS.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src tests
+git commit -m "Task 4.13: delete and export a design"
+```
+
+**Stage 4 is finished when** the whole journey passes against the real local server; the zip it downloads unzips into a project whose `check-site.mjs` lists only what the owner must still fill in; and a deleted design leaves nothing in the database or in the photo store.
+
+---
+
+## Part 5: Stage 5, the owner's launch checks
+
+Nothing here is done by an agent. This part is a checklist for the owner, in the owner's own words. An agent may prepare the files and the links, and no more.
+
+**Stage 3 and Stage 4 must be finished, and Stage 2 signed off, before any of this starts.**
+
+### 5.1 Put the builder on its free address
+
+- [ ] Make an empty repository on GitHub and push the project.
+- [ ] Create the database: `npx wrangler d1 create website-creator`. Put its id into `wrangler.jsonc`.
+- [ ] Create the photo store: `npx wrangler r2 bucket create website-creator-photos`.
+- [ ] In Cloudflare, import the repository as a Worker. The deploy command is `npm run deploy`. There is no separate build command.
+- [ ] In the Worker's settings, add the secrets: `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, `SESSION_SECRET` (at least 32 random characters) and `ADMIN_SETUP_KEY` (a long random phrase).
+- [ ] Add the settings: `ADMIN_NOTIFY_EMAIL`, `MAIL_FROM` (`onboarding@resend.dev` until a domain is verified), and `TURNSTILE_SITE_KEY` from a Turnstile widget made for the free address.
+- [ ] Check that the Worker deployed with its two rate limits. If Cloudflare refused them, the database fallback is already in the code: say so in your report and stop to tell the owner.
+- [ ] Open `/admin/setup` and create the first account with `ADMIN_SETUP_KEY`. Then remove that secret from the settings.
+- [ ] Open the home page with JavaScript switched off in the browser. The words, the prices and the five legal links must all be there.
+- [ ] Open a private link and an admin page, and look at the headers in the browser's tools. Each must carry `X-Robots-Tag: noindex`. A wrong address must answer 404.
+
+### 5.2 Try it as a visitor would
+
+- [ ] On a phone, design a site, add wording and a photo, save the link, and send the design.
+- [ ] On the send step, try to send without ticking the box for the terms. "Send my design" must stay switched off.
+- [ ] Confirm the lead email reached the owner's own inbox.
+- [ ] In the admin panel, open the design, write to the client, and approve it from the client's link.
+- [ ] From the private link, delete a design you no longer need. It must be gone from the inbox.
+- [ ] In the panel, use "Export everything stored" on one design and read the file.
+- [ ] Download the project, unzip it, and read `README.md`, `SETUP-GUIDE.md` and `HANDOFF.md`. They must read as clearly as the kit's own documents.
+- [ ] Send six designs in a minute from the same connection. The sixth must be refused.
+- [ ] Run `npm run check:lighthouse -- <the address>` on a phone size. It runs the home page, a blog post and a legal page. Performance must be 95 or higher. Accessibility, best practices and SEO must be 100. Run it twice more before you believe a number.
+
+### 5.3 Put a downloaded site online, once, for real
+
+- [ ] Follow the downloaded project's `README.md` exactly: a new GitHub repository, import into Cloudflare as a Worker, `RESEND_API_KEY` as a secret.
+- [ ] Connect a domain you control, and verify that domain in Resend.
+- [ ] Send one real request from a phone, labelled as a test. Both emails must arrive: the business's and the visitor's copy.
+- [ ] Open the site's four legal pages from its footer. They must look like the site, and every link on them must work.
+- [ ] Run `node check-site.mjs` in the downloaded folder again. It lists the few details of the legal pages that only the client can give. The client fills those in before the site is announced.
+- [ ] Download once more with a statistics tool chosen. On that site the banner must show, "Reject" must load nothing, and the tool's request must not be blocked. Then keep the choice you want.
+- [ ] Run the kit's `check_site.py` and the layout sweep on the live address, not only on a local preview.
+- [ ] Run Lighthouse on the live site at a phone size. Performance must be 95 or higher.
+
+### 5.4 Legal, consent and accessibility
+
+This is the owner's work, with a lawyer. No agent signs any of it off.
+
+- [ ] Give the five legal pages of the builder, and the four of one downloaded site, to a lawyer who works where the business operates. Ask about the law that applies: the country, the province or state, and the countries the clients' customers live in. Ask them to look at the cookie rules in particular, because those differ the most from place to place.
+- [ ] Put the lawyer's changes into `content/legal/` for the builder and into `src/site/generator/legal/` for client sites. Both are protected areas, so the changes wait in your inbox for you to accept.
+- [ ] Fill in your own details in `content/site.ts`: the legal name, the address, the region, the contact address and the builder's address.
+- [ ] Run `npm run check:blanks`. It must print `OK. No blank is left.`
+- [ ] With the keyboard only, go through the home page, the designer, the send step, one blog post and the Cookie policy page. Everything must be reachable, and the focus must always be easy to see.
+- [ ] Zoom to 200% in a phone-sized window and on a laptop. Nothing may be cut off or overlap.
+- [ ] With a screen reader (VoiceOver on a Mac or a phone, NVDA on Windows), open the home page and the send step. Each heading, button and tick box must say what it is.
+- [ ] Switch on "reduce motion" in the computer's settings and look at the designer and at a client site. Nothing may slide or fade.
+- [ ] If a statistics tool is switched on for the builder, open a private window. The banner must show before anything is loaded. "Reject" must be as large as "Accept". The Cookie policy must name the tool and the `consent` cookie.
+- [ ] Put the day of these checks into the accessibility statement.
+
+### 5.5 Before telling anyone
+
+- [ ] Read every blog post yourself before it is published. To publish one, change `draft: true` to `draft: false` in its file. `content/blog/` is a protected area, so the change waits in your inbox.
+- [ ] Write the builder's own wording in `content/`: the home page in `home.md`, the questions people ask in `faq.json`, the prices in `pages/prices.md`, and how it works. The drafts are marked with `[SAMPLE: …]`.
+- [ ] Replace `content/og.jpg`, the picture shown beside a link to the site, with one you like. It must be 1200 by 630.
+- [ ] Run `npm run check:seo` and `npm run check:blanks`. Both must come back clean.
+- [ ] Set `launchReady` to `true` in `content/site.ts`. That takes `noindex` off every public page and lets `robots.txt` allow the site. Then run the test named "nothing is offered to a search engine before launch" the other way round: no public page may carry `noindex`, and `robots.txt` must allow everything.
+- [ ] Confirm every item of the sign-off sheet `docs/sign-off/library.md`.
+- [ ] Write the sign-off record from `Website Redesign Kit/04-qa-checklist.md`, section L, for the builder itself. "Not run" is an allowed entry. A blank is not.
+
+### 5.6 Show it to the search engines
+
+- [ ] In Google Search Console, add the builder's address and submit `sitemap.xml`. Do the same in Bing Webmaster Tools.
+- [ ] Search on a phone for your kind of work in your town, and note where the site appears. Note it again a month later. A ranking moves slowly, and nobody can promise one.
+- [ ] Ask each happy client for a review on your Google Business Profile, if you have one, and ask whether their new site may be listed as an example.
+- [ ] Keep writing. One post a month that answers one question is worth more than any setting.
+- [ ] For a client's site, submit the client's `sitemap.xml` in the client's own Search Console account, if the client wants that.
+
+---
+
+## Appendix A: The design format
+
+`src/site/spec/design.ts`, in full.
+
+```ts
+// The design format. This file is public API: a saved design must keep working after any change.
+
+export const SECTION_TYPES = [
+  'header', 'hero', 'trust', 'offers', 'about', 'process', 'features',
+  'gallery', 'pricing', 'reviews', 'location', 'faq', 'cta', 'contact', 'footer',
+] as const;
+export type SectionType = (typeof SECTION_TYPES)[number];
+
+/** The only section types that may appear more than once in a design. */
+export const REPEATABLE_TYPES: readonly SectionType[] = ['offers', 'features', 'gallery', 'cta'];
+
+export const DESIGN_LIMITS = { minSections: 4, maxSections: 20, layoutsPerType: 10 } as const;
+
+export interface SectionInstance {
+  /** Unique in a design: 1 to 24 characters, a to z, 0 to 9 and dashes. */
+  id: string;
+  type: SectionType;
+  layout: number;
+  /** Overrides the section's name in the navigation. Left out for the default. */
+  navLabel?: string;
+}
+
+export type ColourChoice = { preset: string } | { brand: string; highlight?: string };
+
+export interface Design {
+  v: 1;
+  sections: SectionInstance[];
+  theme: string;
+  colours: ColourChoice;
+  /** The starting design this was made from, when it was. */
+  starter?: string;
+}
+
+export interface LayoutIndex {
+  layoutsOf(type: SectionType): readonly number[];
+}
+
+export interface Catalog {
+  layouts: LayoutIndex;
+  themeIds: readonly string[];
+  presetIds: readonly string[];
+}
+
+export type DesignErrorCode =
+  | 'NOT_AN_OBJECT' | 'BAD_VERSION' | 'TOO_FEW_SECTIONS' | 'TOO_MANY_SECTIONS' | 'BAD_ID' | 'DUPLICATE_ID'
+  | 'UNKNOWN_TYPE' | 'BAD_LAYOUT' | 'MISSING_HEADER' | 'MISSING_FOOTER' | 'HEADER_NOT_FIRST' | 'FOOTER_NOT_LAST'
+  | 'NOT_REPEATABLE' | 'UNKNOWN_THEME' | 'BAD_COLOURS';
+
+export interface DesignError {
+  code: DesignErrorCode;
+  path: string;
+  message: string;
+}
+
+export type DesignResult = { ok: true; design: Design } | { ok: false; errors: DesignError[] };
+
+const ID_RE = /^[a-z0-9-]{1,24}$/;
+const HEX_RE = /^#[0-9a-f]{6}$/;
+const fail = (code: DesignErrorCode, path: string, message: string): DesignError => ({ code, path, message });
+
+export function validateDesign(input: unknown, catalog: Catalog): DesignResult {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+    return { ok: false, errors: [fail('NOT_AN_OBJECT', '', 'A design must be an object.')] };
+  }
+  const raw = input as Record<string, unknown>;
+  const errors: DesignError[] = [];
+  if (raw.v !== 1) errors.push(fail('BAD_VERSION', 'v', 'This design was saved in an older or newer format.'));
+
+  const types = new Set<string>(SECTION_TYPES);
+  const ids = new Set<string>();
+  const sections: SectionInstance[] = [];
+  const listed = Array.isArray(raw.sections) ? raw.sections : [];
+
+  listed.forEach((entry: unknown, index: number) => {
+    const path = `sections.${index}`;
+    if (typeof entry !== 'object' || entry === null) {
+      errors.push(fail('BAD_ID', path, 'A section must be an object.'));
+      return;
+    }
+    const { id, type, layout, navLabel } = entry as Record<string, unknown>;
+
+    if (typeof id !== 'string' || !ID_RE.test(id)) {
+      errors.push(fail('BAD_ID', `${path}.id`, 'A section id is 1 to 24 letters, digits and dashes.'));
+    } else if (ids.has(id)) {
+      errors.push(fail('DUPLICATE_ID', `${path}.id`, `Two sections share the id "${id}".`));
+    } else {
+      ids.add(id);
+    }
+
+    if (typeof type !== 'string' || !types.has(type)) {
+      errors.push(fail('UNKNOWN_TYPE', `${path}.type`, `"${String(type)}" is not a section type.`));
+      return;
+    }
+    if (typeof layout !== 'number' || !Number.isInteger(layout) || !catalog.layouts.layoutsOf(type as SectionType).includes(layout)) {
+      errors.push(fail('BAD_LAYOUT', `${path}.layout`, `"${type}" has no layout ${String(layout)}.`));
+      return;
+    }
+    if (navLabel !== undefined && (typeof navLabel !== 'string' || navLabel.length > 24)) {
+      errors.push(fail('BAD_ID', `${path}.navLabel`, 'A navigation label is text of at most 24 characters.'));
+      return;
+    }
+    const clean: SectionInstance = { id: id as string, type: type as SectionType, layout: layout as number };
+    if (navLabel !== undefined) clean.navLabel = navLabel;
+    sections.push(clean);
+  });
+
+  if (listed.length < DESIGN_LIMITS.minSections) {
+    errors.push(fail('TOO_FEW_SECTIONS', 'sections', `A website needs at least ${DESIGN_LIMITS.minSections} sections.`));
+  }
+  if (listed.length > DESIGN_LIMITS.maxSections) {
+    errors.push(fail('TOO_MANY_SECTIONS', 'sections', `A website has at most ${DESIGN_LIMITS.maxSections} sections.`));
+  }
+
+  const header = sections.findIndex((s) => s.type === 'header');
+  const footer = sections.findIndex((s) => s.type === 'footer');
+  if (header === -1) errors.push(fail('MISSING_HEADER', 'sections', 'A website needs a header.'));
+  else if (header !== 0) errors.push(fail('HEADER_NOT_FIRST', 'sections', 'The header comes first.'));
+  if (footer === -1) errors.push(fail('MISSING_FOOTER', 'sections', 'A website needs a footer.'));
+  else if (footer !== sections.length - 1) errors.push(fail('FOOTER_NOT_LAST', 'sections', 'The footer comes last.'));
+
+  const seen = new Map<SectionType, number>();
+  for (const section of sections) {
+    const count = (seen.get(section.type) ?? 0) + 1;
+    seen.set(section.type, count);
+    if (count > 1 && !REPEATABLE_TYPES.includes(section.type)) {
+      errors.push(fail('NOT_REPEATABLE', 'sections', `"${section.type}" may appear only once.`));
+    }
+  }
+
+  if (typeof raw.theme !== 'string' || !catalog.themeIds.includes(raw.theme)) {
+    errors.push(fail('UNKNOWN_THEME', 'theme', `"${String(raw.theme)}" is not a theme.`));
+  }
+
+  let colours: ColourChoice | undefined;
+  const rawColours = raw.colours as Record<string, unknown> | null | undefined;
+  const keys = rawColours && typeof rawColours === 'object' ? Object.keys(rawColours) : [];
+  if (!rawColours || typeof rawColours !== 'object') {
+    errors.push(fail('BAD_COLOURS', 'colours', 'Choose a colour set.'));
+  } else if (keys.length === 1 && keys[0] === 'preset') {
+    if (typeof rawColours.preset === 'string' && catalog.presetIds.includes(rawColours.preset)) colours = { preset: rawColours.preset };
+    else errors.push(fail('BAD_COLOURS', 'colours.preset', `"${String(rawColours.preset)}" is not a colour set.`));
+  } else if (
+    typeof rawColours.brand === 'string' && HEX_RE.test(rawColours.brand) &&
+    (rawColours.highlight === undefined || (typeof rawColours.highlight === 'string' && HEX_RE.test(rawColours.highlight))) &&
+    keys.every((key) => key === 'brand' || key === 'highlight')
+  ) {
+    colours = rawColours.highlight === undefined ? { brand: rawColours.brand } : { brand: rawColours.brand, highlight: rawColours.highlight as string };
+  } else {
+    errors.push(fail('BAD_COLOURS', 'colours', 'Colours are a preset, or a brand colour and an optional highlight colour, written as #rrggbb.'));
+  }
+
+  if (errors.length) return { ok: false, errors };
+  const design: Design = { v: 1, sections, theme: raw.theme as string, colours: colours! };
+  if (typeof raw.starter === 'string') design.starter = raw.starter;
+  return { ok: true, design };
+}
+
+/** The id for a new section of a type: the type itself, then the type and a number. */
+export function nextSectionId(sections: SectionInstance[], type: SectionType): string {
+  const taken = new Set(sections.map((s) => s.id));
+  if (!taken.has(type)) return type;
+  for (let n = 2; ; n++) if (!taken.has(`${type}-${n}`)) return `${type}-${n}`;
+}
+```
+
+## Appendix B: The content format and its rules
+
+### B.1 The types
+
+`src/site/spec/content.ts`. This file is public API.
+
+```ts
+// The content format: what the client types. This file is public API.
+
+export type FieldKind = 'fact' | 'marketing' | 'interface';
+
+export type Price =
+  | { kind: 'fixed'; amount: string }
+  | { kind: 'range'; low: string; high: string }
+  | { kind: 'from'; amount: string }
+  | { kind: 'quote' };
+
+export interface PhotoRef {
+  photoId: string;
+  /** Says what the photo shows, for people who cannot see it. */
+  alt: string;
+  /** The point that stays in frame, as percentages from the left and from the top. 50 and 50 when left out. */
+  focus?: { x: number; y: number };
+}
+
+export interface Button {
+  label: string;
+  /** A section ("#contact"), a phone number, an email address or a web address. */
+  target: string;
+}
+
+export interface Figure {
+  value: string;
+  label: string;
+}
+
+export interface SiteContent {
+  businessName: string;
+  tagline?: string;
+  logo?: PhotoRef;
+  phone?: string;
+  email?: string;
+  address?: { line1: string; line2?: string; city: string; region?: string; postalCode?: string };
+  areas?: string[];
+  hours?: { days: string; time: string }[];
+  social?: { label: string; url: string }[];
+}
+
+export interface HeaderContent {
+  announcement?: string;
+  button?: Button;
+  showPhone?: boolean;
+}
+
+export interface HeroContent {
+  eyebrow?: string;
+  headline: string;
+  subheadline?: string;
+  primaryButton: Button;
+  secondaryButton?: Button;
+  photo?: PhotoRef;
+  facts?: Figure[];
+}
+
+export interface TrustContent {
+  heading?: string;
+  figures?: Figure[];
+  badges?: { icon: string; text: string }[];
+  logos?: PhotoRef[];
+}
+
+export interface OfferItem {
+  name: string;
+  description?: string;
+  price?: Price;
+  photo?: PhotoRef;
+  tags?: string[];
+  group?: string;
+  highlighted?: boolean;
+}
+
+export interface OffersContent {
+  heading: string;
+  intro?: string;
+  items: OfferItem[];
+  footnote?: string;
+  cta?: Button;
+}
+
+export interface AboutContent {
+  heading: string;
+  paragraphs: string[];
+  photo?: PhotoRef;
+  pullQuote?: { text: string; attribution?: string };
+  figures?: Figure[];
+  values?: { title: string; text: string }[];
+  team?: { name: string; role: string; photo?: PhotoRef; bio?: string }[];
+  badges?: string[];
+}
+
+export interface ProcessContent {
+  heading: string;
+  intro?: string;
+  steps: { title: string; text: string; icon?: string }[];
+  cta?: Button;
+}
+
+export interface FeaturesContent {
+  heading: string;
+  intro?: string;
+  items: { icon: string; title: string; text?: string }[];
+  cta?: Button;
+}
+
+export interface GalleryContent {
+  heading?: string;
+  photos: PhotoRef[];
+}
+
+export interface PricingContent {
+  heading: string;
+  intro?: string;
+  note?: string;
+  plans: { name: string; price: Price; period?: string; text?: string; features: string[]; highlighted?: boolean; cta?: Button }[];
+}
+
+export interface ReviewsContent {
+  heading?: string;
+  source?: { platform: string; url?: string; rating?: string };
+  reviews: { quote: string; name: string; context?: string; date?: string }[];
+}
+
+export interface LocationContent {
+  heading?: string;
+  showAddress?: boolean;
+  showHours?: boolean;
+  areas?: string[];
+  note?: string;
+  directionsUrl?: string;
+}
+
+export interface FaqContent {
+  heading: string;
+  items: { question: string; answer: string }[];
+}
+
+export interface CtaContent {
+  heading: string;
+  text?: string;
+  button: Button;
+  secondaryButton?: Button;
+  photo?: PhotoRef;
+}
+
+export interface ContactContent {
+  heading: string;
+  intro?: string;
+  /** Which questions the form asks. The service list comes from the first offers section on the page. */
+  fields: { phone?: boolean; service?: boolean; date?: boolean; time?: boolean; partySize?: boolean; message: boolean };
+  steps?: { title: string; text: string }[];
+  successText?: string;
+}
+
+export interface FooterContent {
+  tagline?: string;
+  /** Left empty for links built from the page. */
+  links?: { label: string; target: string }[];
+  copyrightName?: string;
+  legalLinks?: { label: string; url: string }[];
+}
+
+export interface ContentShapes {
+  header: HeaderContent;
+  hero: HeroContent;
+  trust: TrustContent;
+  offers: OffersContent;
+  about: AboutContent;
+  process: ProcessContent;
+  features: FeaturesContent;
+  gallery: GalleryContent;
+  pricing: PricingContent;
+  reviews: ReviewsContent;
+  location: LocationContent;
+  faq: FaqContent;
+  cta: CtaContent;
+  contact: ContactContent;
+  footer: FooterContent;
+}
+
+export type SectionContent = ContentShapes[keyof ContentShapes];
+export type ContentOf<T extends keyof ContentShapes> = ContentShapes[T];
+
+export interface Content {
+  site: SiteContent;
+  /** Keyed by section id. */
+  sections: Record<string, SectionContent>;
+}
+```
+
+### B.2 The rules
+
+`src/site/spec/schema.ts`. The rules drive three things: the wording step's forms, the validation, and the marking of examples. `"*"` in a path stands for every item of a list.
+
+A **fact** has a `hint` and no `example`. A **marketing line** has an `example`. **Interface text** has an `example` when there is a sensible default.
+
+```ts
+import type { SectionType } from './design';
+
+export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean';
+
+export interface FieldRule {
+  /** From the section's content, or from the site. "*" stands for every item of a list, as in "items.*.name". */
+  path: string;
+  kind: 'fact' | 'marketing' | 'interface';
+  type: FieldType;
+  /** What the form calls the field. */
+  label: string;
+  /** Placeholder text in the form. For a fact, the only place an example appears. */
+  hint?: string;
+  /** For a marketing line or interface text: what a blank design starts with. */
+  example?: string;
+  /** A field that must be filled before the design can be sent. */
+  required?: boolean;
+  /** The most characters. */
+  max?: number;
+}
+
+export interface ListRule {
+  min: number;
+  max: number;
+  /** What one item is called in the form, for example "Question". */
+  itemLabel?: string;
+}
+
+export interface SectionRules {
+  fields: FieldRule[];
+  lists: Record<string, ListRule>;
+}
+
+const f = (
+  path: string,
+  kind: FieldRule['kind'],
+  type: FieldType,
+  label: string,
+  extra: Partial<FieldRule> = {},
+): FieldRule => ({ path, kind, type, label, ...extra });
+
+const heading = (example: string, required = true) =>
+  f('heading', 'marketing', 'text', 'Heading', { example, required, max: 70 });
+const intro = (example: string) => f('intro', 'marketing', 'long', 'Sentence under the heading', { example, max: 160 });
+const button = (label: string, required = false) => f('button', 'interface', 'button', 'Button', { example: label, required });
+const second = () => f('secondaryButton', 'interface', 'button', 'Second button');
+
+export const SITE_LISTS: Record<string, ListRule> = {
+  areas: { min: 0, max: 16, itemLabel: 'Area' },
+  hours: { min: 0, max: 7, itemLabel: 'Row' },
+  social: { min: 0, max: 8, itemLabel: 'Link' },
+};
+
+export const SITE_RULES: FieldRule[] = [
+  f('businessName', 'fact', 'text', 'Business name', { hint: 'Your business or trading name', required: true, max: 60 }),
+  f('tagline', 'marketing', 'text', 'Tagline', { example: 'Done well, every time.', max: 80 }),
+  f('logo', 'fact', 'photo', 'Logo'),
+  f('phone', 'fact', 'text', 'Phone', { hint: '555-0100', max: 30 }),
+  f('email', 'fact', 'text', 'Email', { hint: 'you@yourbusiness.com', max: 120 }),
+  f('address.line1', 'fact', 'text', 'Street address', { max: 80 }),
+  f('address.line2', 'fact', 'text', 'Second line of the address', { max: 80 }),
+  f('address.city', 'fact', 'text', 'Town or city', { required: true, max: 60 }),
+  f('address.region', 'fact', 'text', 'Province or state', { max: 60 }),
+  f('address.postalCode', 'fact', 'text', 'Postal code', { max: 20 }),
+  f('areas.*', 'fact', 'text', 'Area', { hint: 'One town or region', required: true, max: 40 }),
+  f('hours.*.days', 'fact', 'text', 'Days', { hint: 'Monday to Friday', required: true, max: 40 }),
+  f('hours.*.time', 'fact', 'text', 'Hours', { hint: '9am to 5pm', required: true, max: 40 }),
+  f('social.*.label', 'interface', 'text', 'Name of the network', { example: 'Instagram', required: true, max: 30 }),
+  f('social.*.url', 'fact', 'text', 'Link', { hint: 'https://', required: true, max: 300 }),
+];
+
+export const SECTION_RULES: Record<SectionType, SectionRules> = {
+  header: {
+    lists: {},
+    fields: [
+      f('announcement', 'marketing', 'text', 'Announcement', { example: 'Open this Sunday', max: 80 }),
+      f('button', 'interface', 'button', 'Button', { example: 'Get a quote' }),
+      f('showPhone', 'interface', 'boolean', 'Show the phone number', { example: 'true' }),
+    ],
+  },
+  hero: {
+    lists: { facts: { min: 0, max: 3, itemLabel: 'Fact' } },
+    fields: [
+      f('eyebrow', 'marketing', 'text', 'Small label above the headline', { example: 'Family run since 2012', max: 40 }),
+      f('headline', 'marketing', 'text', 'Headline', { example: 'Done right, the first time.', required: true, max: 90 }),
+      f('subheadline', 'marketing', 'long', 'Sentence under the headline', {
+        example: 'Tell us what you need. We will tell you what it costs, before we start.', max: 180,
+      }),
+      f('primaryButton', 'interface', 'button', 'Main button', { example: 'Get a quote', required: true }),
+      second(),
+      f('photo', 'fact', 'photo', 'Photo'),
+      f('facts.*.value', 'fact', 'text', 'Figure', { hint: 'From $75', required: true, max: 12 }),
+      f('facts.*.label', 'marketing', 'text', 'Figure label', { example: 'Starting price', required: true, max: 40 }),
+    ],
+  },
+  trust: {
+    lists: { figures: { min: 0, max: 4, itemLabel: 'Figure' }, badges: { min: 0, max: 6, itemLabel: 'Badge' }, logos: { min: 0, max: 8, itemLabel: 'Logo' } },
+    fields: [
+      heading('Why people choose us', false),
+      f('figures.*.value', 'fact', 'text', 'Figure', { hint: '12', required: true, max: 12 }),
+      f('figures.*.label', 'marketing', 'text', 'Figure label', { example: 'Years in business', required: true, max: 40 }),
+      f('badges.*.icon', 'interface', 'icon', 'Icon', { example: 'badge-check' }),
+      f('badges.*.text', 'fact', 'text', 'Badge', { hint: 'Fully insured', required: true, max: 60 }),
+      f('logos.*', 'fact', 'photo', 'Logo', { required: true }),
+    ],
+  },
+  offers: {
+    lists: { items: { min: 1, max: 40, itemLabel: 'Item' }, 'items.*.tags': { min: 0, max: 3, itemLabel: 'Tag' } },
+    fields: [
+      heading('What we offer'),
+      intro('Everything we do, with prices.'),
+      f('items.*.name', 'fact', 'text', 'Name', { hint: 'Name of the service or dish', required: true, max: 60 }),
+      f('items.*.description', 'marketing', 'long', 'Short line about it', { example: 'A short line about it.', max: 140 }),
+      f('items.*.price', 'fact', 'price', 'Price'),
+      f('items.*.photo', 'fact', 'photo', 'Photo'),
+      f('items.*.tags.*', 'fact', 'text', 'Tag', { hint: 'Popular', required: true, max: 24 }),
+      f('items.*.group', 'fact', 'text', 'Group', { hint: 'Category, such as Starters', max: 40 }),
+      f('items.*.highlighted', 'interface', 'boolean', 'Highlight this item', { example: 'false' }),
+      f('footnote', 'marketing', 'text', 'Footnote', { example: 'Prices include tax.', max: 140 }),
+      f('cta', 'interface', 'button', 'Button', { example: 'Ask us' }),
+    ],
+  },
+  about: {
+    lists: {
+      paragraphs: { min: 1, max: 3, itemLabel: 'Paragraph' },
+      figures: { min: 0, max: 4, itemLabel: 'Figure' },
+      values: { min: 0, max: 4, itemLabel: 'Value' },
+      team: { min: 0, max: 8, itemLabel: 'Person' },
+      badges: { min: 0, max: 6, itemLabel: 'Badge' },
+    },
+    fields: [
+      heading('Who we are'),
+      f('paragraphs.*', 'marketing', 'long', 'Paragraph', { example: 'We started with one van and a promise.', required: true, max: 400 }),
+      f('photo', 'fact', 'photo', 'Photo'),
+      f('pullQuote.text', 'marketing', 'long', 'Quotation', { example: 'We treat every home as if it were our own.', max: 200 }),
+      f('pullQuote.attribution', 'fact', 'text', 'Who said it', { hint: 'Name', max: 60 }),
+      f('figures.*.value', 'fact', 'text', 'Figure', { hint: '12', required: true, max: 12 }),
+      f('figures.*.label', 'marketing', 'text', 'Figure label', { example: 'Years in business', required: true, max: 40 }),
+      f('values.*.title', 'marketing', 'text', 'Value', { example: 'On time, every time', required: true, max: 40 }),
+      f('values.*.text', 'marketing', 'long', 'About the value', { example: 'We say when we will arrive, and we arrive then.', max: 140 }),
+      f('team.*.name', 'fact', 'text', 'Name', { hint: 'Full name', required: true, max: 60 }),
+      f('team.*.role', 'fact', 'text', 'Role', { hint: 'Job title', required: true, max: 40 }),
+      f('team.*.photo', 'fact', 'photo', 'Photo'),
+      f('team.*.bio', 'marketing', 'long', 'A line about the person', { example: 'A line about the person.', max: 200 }),
+      f('badges.*', 'fact', 'text', 'Badge', { hint: 'Fully insured', required: true, max: 40 }),
+    ],
+  },
+  process: {
+    lists: { steps: { min: 2, max: 6, itemLabel: 'Step' } },
+    fields: [
+      heading('How it works'),
+      intro('Three steps, and it is done.'),
+      f('steps.*.title', 'marketing', 'text', 'Step title', { example: 'Tell us what you need', required: true, max: 50 }),
+      f('steps.*.text', 'marketing', 'long', 'About the step', { example: 'Send a message or call. We answer the same day.', required: true, max: 200 }),
+      f('steps.*.icon', 'interface', 'icon', 'Icon', { example: 'phone' }),
+      f('cta', 'interface', 'button', 'Button', { example: 'Get a quote' }),
+    ],
+  },
+  features: {
+    lists: { items: { min: 3, max: 12, itemLabel: 'Item' } },
+    fields: [
+      heading('What you get'),
+      intro('Every job includes all of this.'),
+      f('items.*.icon', 'interface', 'icon', 'Icon', { example: 'check' }),
+      f('items.*.title', 'fact', 'text', 'Title', { hint: 'One thing that is included', required: true, max: 60 }),
+      f('items.*.text', 'fact', 'long', 'About it', { hint: 'A line about it', max: 180 }),
+      f('cta', 'interface', 'button', 'Button', { example: 'Ask us' }),
+    ],
+  },
+  gallery: {
+    lists: { photos: { min: 2, max: 24, itemLabel: 'Photo' } },
+    fields: [heading('Our work', false), f('photos.*', 'fact', 'photo', 'Photo', { required: true })],
+  },
+  pricing: {
+    lists: { plans: { min: 2, max: 4, itemLabel: 'Plan' }, 'plans.*.features': { min: 0, max: 10, itemLabel: 'Included' } },
+    fields: [
+      heading('Simple prices'),
+      intro('Pick what suits you. Every price is confirmed before we start.'),
+      f('note', 'marketing', 'long', 'Note under the prices', { example: 'Every price is confirmed before we start.', max: 200 }),
+      f('plans.*.name', 'fact', 'text', 'Plan name', { hint: 'Name of the plan', required: true, max: 40 }),
+      f('plans.*.price', 'fact', 'price', 'Price', { required: true }),
+      f('plans.*.period', 'fact', 'text', 'Per', { hint: '/ visit', max: 20 }),
+      f('plans.*.text', 'marketing', 'long', 'About the plan', { example: 'A line about the plan.', max: 140 }),
+      f('plans.*.features.*', 'fact', 'text', 'Included', { hint: 'One thing the plan includes', required: true, max: 80 }),
+      f('plans.*.highlighted', 'interface', 'boolean', 'Highlight this plan', { example: 'false' }),
+      f('plans.*.cta', 'interface', 'button', 'Button', { example: 'Choose' }),
+    ],
+  },
+  reviews: {
+    lists: { reviews: { min: 2, max: 24, itemLabel: 'Review' } },
+    fields: [
+      heading('What customers say', false),
+      f('source.platform', 'fact', 'text', 'Where the reviews are from', { hint: 'Google', max: 30 }),
+      f('source.url', 'fact', 'text', 'Link to them', { hint: 'https://', max: 300 }),
+      f('source.rating', 'fact', 'text', 'Rating', { hint: '4.9', max: 8 }),
+      f('reviews.*.quote', 'fact', 'long', 'Review', { hint: 'What the customer wrote', required: true, max: 600 }),
+      f('reviews.*.name', 'fact', 'text', 'Name', { hint: 'First name', required: true, max: 60 }),
+      f('reviews.*.context', 'fact', 'text', 'A few words about the customer', { hint: 'New homeowner', max: 60 }),
+      f('reviews.*.date', 'fact', 'text', 'When', { hint: 'March 2026', max: 16 }),
+    ],
+  },
+  location: {
+    lists: { areas: { min: 0, max: 16, itemLabel: 'Area' } },
+    fields: [
+      heading('Find us', false),
+      f('showAddress', 'interface', 'boolean', 'Show the address', { example: 'true' }),
+      f('showHours', 'interface', 'boolean', 'Show the hours', { example: 'true' }),
+      f('areas.*', 'fact', 'text', 'Area', { hint: 'One town or region', required: true, max: 40 }),
+      f('note', 'marketing', 'long', 'Note', { example: 'Free parking behind the building.', max: 160 }),
+      f('directionsUrl', 'fact', 'text', 'Link for directions', { hint: 'https://', max: 300 }),
+    ],
+  },
+  faq: {
+    lists: { items: { min: 3, max: 12, itemLabel: 'Question' } },
+    fields: [
+      heading('Questions people ask us'),
+      f('items.*.question', 'fact', 'text', 'Question', { hint: 'A question customers often ask', required: true, max: 120 }),
+      f('items.*.answer', 'fact', 'long', 'Answer', { hint: 'Your answer', required: true, max: 600 }),
+    ],
+  },
+  cta: {
+    lists: {},
+    fields: [
+      f('heading', 'marketing', 'text', 'Heading', { example: 'Ready when you are.', required: true, max: 90 }),
+      f('text', 'marketing', 'long', 'Sentence under the heading', { example: 'Tell us what you need today.', max: 160 }),
+      f('button', 'interface', 'button', 'Button', { example: 'Get a quote', required: true }),
+      second(),
+      f('photo', 'fact', 'photo', 'Photo'),
+    ],
+  },
+  contact: {
+    lists: { steps: { min: 0, max: 3, itemLabel: 'Step' } },
+    fields: [
+      heading('Get in touch'),
+      intro('Tell us what you need. We reply within one business day.'),
+      f('fields.phone', 'interface', 'boolean', 'Ask for a phone number', { example: 'true' }),
+      f('fields.service', 'interface', 'boolean', 'Ask which service they want', { example: 'true' }),
+      f('fields.date', 'interface', 'boolean', 'Ask for a date', { example: 'false' }),
+      f('fields.time', 'interface', 'boolean', 'Ask for a time', { example: 'false' }),
+      f('fields.partySize', 'interface', 'boolean', 'Ask how many people', { example: 'false' }),
+      f('fields.message', 'interface', 'boolean', 'Ask for a message', { example: 'true', required: true }),
+      f('steps.*.title', 'marketing', 'text', 'Step title', { example: 'Write to us', max: 50 }),
+      f('steps.*.text', 'marketing', 'long', 'About the step', { example: 'Tell us what you need.', max: 200 }),
+      f('successText', 'interface', 'long', 'Message after sending', {
+        example: 'Thanks. We have your request and will reply within one business day.', max: 200,
+      }),
+    ],
+  },
+  footer: {
+    lists: { links: { min: 0, max: 12, itemLabel: 'Link' }, legalLinks: { min: 0, max: 3, itemLabel: 'Link' } },
+    fields: [
+      f('tagline', 'marketing', 'text', 'Tagline', { example: 'Done well, every time.', max: 80 }),
+      f('links.*.label', 'interface', 'text', 'Link text', { example: 'Services', required: true, max: 30 }),
+      f('links.*.target', 'interface', 'text', 'Where the link goes', { example: '#offers', required: true, max: 120 }),
+      f('copyrightName', 'fact', 'text', 'Name in the copyright line', { hint: 'Trading name, if different', max: 60 }),
+      f('legalLinks.*.label', 'interface', 'text', 'Link text', { example: 'Privacy', required: true, max: 30 }),
+      f('legalLinks.*.url', 'fact', 'text', 'Where the link goes', { hint: 'https://', required: true, max: 300 }),
+    ],
+  },
+};
+```
+
+### B.3 Validation
+
+`src/site/spec/validate.ts`.
+
+```ts
+import type { Content, Price } from './content';
+import type { Design } from './design';
+import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type ListRule } from './schema';
+
+export type IssueCode = 'REQUIRED' | 'TOO_LONG' | 'TOO_MANY' | 'TOO_FEW' | 'BAD_FORMAT' | 'EXAMPLE_FACT';
+
+export interface ContentIssue {
+  /** The section's id, or "site". */
+  sectionId: string;
+  /** Where the problem is, as the form knows it: "items.0.question". */
+  path: string;
+  code: IssueCode;
+  message: string;
+}
+
+const empty = (value: unknown): boolean => value === undefined || value === null || value === '';
+const issue = (sectionId: string, path: string, code: IssueCode, message: string): ContentIssue => ({ sectionId, path, code, message });
+
+/** Every place a rule reaches inside a value: one for a plain field, one per item for "items.*.name". */
+export function expand(root: unknown, path: string, where = ''): { where: string; value: unknown }[] {
+  if (path === '') return [{ where, value: root }];
+  const [head, ...rest] = path.split('.');
+  const restPath = rest.join('.');
+  if (head === '*') return Array.isArray(root) ? root.flatMap((item, i) => expand(item, restPath, `${where}.${i}`)) : [];
+  if (typeof root !== 'object' || root === null) return [];
+  return expand((root as Record<string, unknown>)[head], restPath, where ? `${where}.${head}` : head);
+}
+
+const TARGET_RE = /^(#[a-z0-9-]{1,24}|tel:\+?[0-9 ().-]{5,25}|mailto:[^\s@]+@[^\s@]+\.[^\s@]+|https?:\/\/[^\s]{4,})$/;
+const MONEY_RE = /^\d{1,6}(\.\d{2})?$/;
+
+function checkField(sectionId: string, root: unknown, rule: FieldRule, out: ContentIssue[]): void {
+  const label = rule.label;
+  for (const { where, value } of expand(root, rule.path)) {
+    switch (rule.type) {
+      case 'boolean':
+        break;
+
+      case 'photo': {
+        if (empty(value)) {
+          if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
+          break;
+        }
+        const photo = value as Record<string, unknown>;
+        if (typeof photo.photoId !== 'string' || !photo.photoId) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
+        else if (typeof photo.alt !== 'string' || !photo.alt.trim()) {
+          out.push(issue(sectionId, where, 'REQUIRED', `${label} needs a description for people who cannot see it.`));
+        }
+        break;
+      }
+
+      case 'button': {
+        if (empty(value)) {
+          if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
+          break;
+        }
+        const button = value as Record<string, unknown>;
+        const text = typeof button.label === 'string' ? button.label.trim() : '';
+        if (!text) out.push(issue(sectionId, where, 'REQUIRED', `${label} needs words on it.`));
+        else if (text.length > 24) out.push(issue(sectionId, where, 'TOO_LONG', `${label} is at most 24 characters.`));
+        if (typeof button.target !== 'string' || !TARGET_RE.test(button.target)) {
+          out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} can point to a section, a phone number, an email address or a web address.`));
+        }
+        break;
+      }
+
+      case 'price': {
+        if (empty(value)) {
+          if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
+          break;
+        }
+        const price = value as Price;
+        const money = (n: unknown): n is string => typeof n === 'string' && MONEY_RE.test(n);
+        const good =
+          (price.kind === 'fixed' && money(price.amount)) ||
+          (price.kind === 'from' && money(price.amount)) ||
+          (price.kind === 'range' && money(price.low) && money(price.high)) ||
+          price.kind === 'quote';
+        if (!good) out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is a number, or "priced on request".`));
+        break;
+      }
+
+      case 'icon':
+        if (!empty(value) && typeof value !== 'string') out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is an icon.`));
+        break;
+
+      default: {
+        // text and long
+        if (empty(value)) {
+          if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
+          break;
+        }
+        if (typeof value !== 'string') {
+          out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is text.`));
+          break;
+        }
+        const text = value.trim();
+        if (rule.max && text.length > rule.max) out.push(issue(sectionId, where, 'TOO_LONG', `${label} is at most ${rule.max} characters.`));
+        if (rule.kind === 'fact' && rule.hint && text === rule.hint) {
+          out.push(issue(sectionId, where, 'EXAMPLE_FACT', `${label} still shows the hint. Type the real one, or leave it empty.`));
+        }
+      }
+    }
+  }
+}
+
+function checkLists(sectionId: string, root: unknown, lists: Record<string, ListRule>, out: ContentIssue[]): void {
+  for (const [key, rule] of Object.entries(lists)) {
+    for (const { where, value } of expand(root, key)) {
+      const count = Array.isArray(value) ? value.length : 0;
+      const name = rule.itemLabel ?? 'Item';
+      if (count < rule.min) out.push(issue(sectionId, where, 'TOO_FEW', `Add at least ${rule.min} ${count === 0 ? name.toLowerCase() : `more ${name.toLowerCase()}s`}.`));
+      if (count > rule.max) out.push(issue(sectionId, where, 'TOO_MANY', `${name}s are at most ${rule.max}.`));
+    }
+  }
+}
+
+/** Everything that stops a design from being sent. An empty list means the wording is complete. */
+export function validateContent(content: Content, design: Design): ContentIssue[] {
+  const out: ContentIssue[] = [];
+  for (const field of SITE_RULES) checkField('site', content.site, field, out);
+  checkLists('site', content.site, SITE_LISTS, out);
+  for (const section of design.sections) {
+    const rules = SECTION_RULES[section.type];
+    const value = content.sections[section.id] ?? {};
+    for (const field of rules.fields) checkField(section.id, value, field, out);
+    checkLists(section.id, value, rules.lists, out);
+  }
+  return out;
+}
+
+/** A design can be sent only when nothing is wrong with its wording. */
+export const isBlocking = (issues: ContentIssue[]): boolean => issues.length > 0;
+```
+
+### B.4 Marking examples
+
+`src/site/spec/samples.ts`.
+
+```ts
+import type { Content } from './content';
+import type { Design } from './design';
+import { SECTION_RULES, SITE_RULES } from './schema';
+import { expand } from './validate';
+
+export interface SampleMark {
+  sectionId: string;
+  path: string;
+  /** The example wording that is still showing. */
+  text: string;
+}
+
+/** The marketing lines that still show their example. Facts and interface text are never listed. */
+export function sampleMarks(content: Content, examples: Content, design: Design): SampleMark[] {
+  const marks: SampleMark[] = [];
+  const compare = (sectionId: string, mine: unknown, theirs: unknown, rules: typeof SITE_RULES): void => {
+    for (const rule of rules) {
+      if (rule.kind !== 'marketing') continue;
+      const old = new Map(expand(theirs, rule.path).map((p) => [p.where, p.value]));
+      for (const { where, value } of expand(mine, rule.path)) {
+        if (typeof value === 'string' && value && value === old.get(where)) marks.push({ sectionId, path: where, text: value });
+      }
+    }
+  };
+  compare('site', content.site, examples.site, SITE_RULES);
+  for (const section of design.sections) {
+    compare(section.id, content.sections[section.id] ?? {}, examples.sections[section.id] ?? {}, SECTION_RULES[section.type].fields);
+  }
+  return marks;
+}
+```
+
+### B.5 Wording for a test or a blank design
+
+`src/site/spec/fixtures.ts`. It fills every field from the rules, so tests, the gallery and the sweep never write content by hand.
+
+```ts
+import type { Content, ContentOf, SiteContent } from './content';
+import type { Design, SectionType } from './design';
+import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type ListRule } from './schema';
+
+export type FixtureSize = 'default' | 'long' | 'min' | 'many';
+
+const words = (chars: number): string => Array.from({ length: Math.ceil(chars / 6) }, (_, i) => `word${i}`).join(' ').slice(0, chars);
+
+const PRICE_FIXTURES: unknown[] = [
+  { kind: 'fixed', amount: '45' }, { kind: 'range', low: '125', high: '175' }, { kind: 'from', amount: '75' }, { kind: 'quote' },
+];
+const ICON_FIXTURES = ['check', 'star', 'clock', 'phone', 'mail', 'leaf'];
+
+function valueFor(rule: FieldRule, size: FixtureSize, index: number): unknown {
+  const optional = rule.required !== true;
+  const skip = size === 'min' && optional;
+  const long = (max = 120): string => words(max);
+  switch (rule.type) {
+    case 'photo':
+      return skip ? undefined : { photoId: `p-${rule.path.replace(/[^a-z0-9]+/g, '-')}-${index}`, alt: `A test photo for ${rule.label.toLowerCase()}` };
+    case 'boolean':
+      return rule.example !== 'false';
+    case 'button':
+      return skip ? undefined : { label: rule.example ?? 'Go', target: '#contact' };
+    case 'price':
+      return skip ? undefined : PRICE_FIXTURES[index % PRICE_FIXTURES.length];
+    case 'icon':
+      return skip ? undefined : ICON_FIXTURES[index % ICON_FIXTURES.length];
+    default:
+      if (skip) return undefined;
+      if (size === 'long') return long(rule.max);
+      return rule.kind === 'fact' ? `Test ${rule.label.toLowerCase()} ${index}` : (rule.example ?? `Example ${rule.label.toLowerCase()}`);
+  }
+}
+
+function setPath(target: Record<string, unknown>, path: string, value: unknown): void {
+  if (value === undefined) return;
+  const [head, ...rest] = path.split('.');
+  if (rest.length === 0) {
+    target[head!] = value;
+    return;
+  }
+  const next = (target[head!] ??= {}) as Record<string, unknown>;
+  setPath(next, rest.join('.'), value);
+}
+
+const howMany = (rule: ListRule, size: FixtureSize): number =>
+  size === 'min' ? rule.min : size === 'default' ? Math.min(Math.max(rule.min, 3), rule.max) : Math.min(rule.max, 40);
+
+function build(rules: FieldRule[], lists: Record<string, ListRule>, size: FixtureSize): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  // Lists on the section itself, such as "items". "items.*." is the prefix. What follows names the field.
+  for (const [key, rule] of Object.entries(lists)) {
+    if (key.includes('.*.')) continue;
+    const off = key.length + 3;
+    const itemRule = rules.find((r) => r.path === `${key}.*`);
+    const itemFields = rules.filter((r) => r.path.startsWith(`${key}.*.`) && !r.path.slice(off).includes('.'));
+    out[key] = Array.from({ length: howMany(rule, size) }, (_, i) => {
+      if (itemRule) return valueFor(itemRule, size, i);
+      const item: Record<string, unknown> = {};
+      for (const field of itemFields) item[field.path.slice(off)] = valueFor(field, size, i);
+      return item;
+    });
+  }
+  // Lists inside items, such as "items.*.tags".
+  for (const [key, rule] of Object.entries(lists)) {
+    if (!key.includes('.*.')) continue;
+    const [outer, inner] = key.split('.*.') as [string, string];
+    const itemRule = rules.find((r) => r.path === `${key}.*`);
+    for (const item of (out[outer] as Record<string, unknown>[] | undefined) ?? []) {
+      if (itemRule) item[inner] = Array.from({ length: howMany(rule, size) }, (_, i) => valueFor(itemRule, size, i));
+    }
+  }
+  for (const rule of rules) {
+    if (rule.path.includes('*')) continue;
+    setPath(out, rule.path, valueFor(rule, size, 0));
+  }
+  return out;
+}
+
+/** Content for a design in one of four sizes: finished-looking, as long as the rules allow, only what is required, or as many items as a list holds. */
+export function buildFixtureContent(design: Design, size: FixtureSize = 'default'): Content {
+  const site = build(SITE_RULES, SITE_LISTS, size) as SiteContent;
+  site.businessName = 'Northside Home Services';
+  const sections: Content['sections'] = {};
+  for (const section of design.sections) {
+    const { fields, lists } = SECTION_RULES[section.type];
+    sections[section.id] = build(fields, lists, size) as ContentOf<SectionType>;
+  }
+  return { site, sections };
+}
+```
+
+The hero's photo has the id `p-photo-0`. `tests/fixtures/input.ts` names its renditions with that id.
+
+## Appendix C: Colour
+
+### C.1 The maths
+
+`src/site/tokens/colour.ts`.
+
+```ts
+// Colour maths: sRGB, OKLCH and WCAG contrast. Pure functions.
+
+export interface RGB {
+  r: number;
+  g: number;
+  b: number; // 0 to 255
+}
+
+export interface OKLCH {
+  L: number; // 0 to 1
+  C: number; // 0 to about 0.4
+  H: number; // degrees, 0 to 360
+}
+
+export function hexToRgb(hex: string): RGB {
+  const h = hex.replace('#', '');
+  return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) };
+}
+
+export function rgbToHex({ r, g, b }: RGB): string {
+  const part = (v: number): string => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0');
+  return `#${part(r)}${part(g)}${part(b)}`;
+}
+
+const toLinear = (c: number): number => {
+  c /= 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+
+const toSrgb = (c: number): number => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055) * 255;
+
+export function rgbToOklab({ r, g, b }: RGB): { L: number; a: number; b: number } {
+  const R = toLinear(r);
+  const G = toLinear(g);
+  const B = toLinear(b);
+  const l = 0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B;
+  const m = 0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B;
+  const s = 0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B;
+  const l_ = Math.cbrt(l);
+  const m_ = Math.cbrt(m);
+  const s_ = Math.cbrt(s);
+  return {
+    L: 0.2104542553 * l_ + 0.793617785 * m_ - 0.0040720468 * s_,
+    a: 1.9779984951 * l_ - 2.428592205 * m_ + 0.4505937099 * s_,
+    b: 0.0259040371 * l_ + 0.7827717662 * m_ - 0.808675766 * s_,
+  };
+}
+
+export function oklabToRgb({ L, a, b }: { L: number; a: number; b: number }): RGB {
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = L - 0.0894841775 * a - 1.291485548 * b;
+  const l = l_ ** 3;
+  const m = m_ ** 3;
+  const s = s_ ** 3;
+  return {
+    r: toSrgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+    g: toSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+    b: toSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
+  };
+}
+
+export function toLch(hex: string): OKLCH {
+  const { L, a, b } = rgbToOklab(hexToRgb(hex));
+  return { L, C: Math.hypot(a, b), H: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360 };
+}
+
+/** Writes an OKLCH colour as hex. A colour outside the sRGB range keeps its lightness and hue, and loses chroma until it fits. */
+export function fromLch({ L, C, H }: OKLCH): string {
+  const rad = (H * Math.PI) / 180;
+  const make = (chroma: number): RGB => oklabToRgb({ L, a: Math.cos(rad) * chroma, b: Math.sin(rad) * chroma });
+  const fits = ({ r, g, b }: RGB): boolean => [r, g, b].every((v) => v >= -0.5 && v <= 255.5);
+  let chroma = C;
+  if (!fits(make(C))) {
+    let low = 0;
+    let high = C;
+    for (let i = 0; i < 24; i++) {
+      const mid = (low + high) / 2;
+      if (fits(make(mid))) low = mid;
+      else high = mid;
+    }
+    chroma = low;
+  }
+  return rgbToHex(make(chroma));
+}
+
+export function relativeLuminance(hex: string): number {
+  const { r, g, b } = hexToRgb(hex);
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+/** The WCAG contrast ratio, from 1 to 21. */
+export function contrast(a: string, b: string): number {
+  const la = relativeLuminance(a);
+  const lb = relativeLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/** Mixes two colours. 0 is all of `from`, 1 is all of `to`. */
+export function mix(from: string, to: string, amount: number): string {
+  const a = hexToRgb(from);
+  const b = hexToRgb(to);
+  return rgbToHex({ r: a.r + (b.r - a.r) * amount, g: a.g + (b.g - a.g) * amount, b: a.b + (b.b - a.b) * amount });
+}
+```
+
+### C.2 The roles
+
+`src/site/tokens/roles.ts`. A layout uses these names and nothing else.
+
+| Role | Used for |
+|---|---|
+| `--bg`, `--surface`, `--tint` | The page, the cards, the pale band |
+| `--ink`, `--body`, `--muted` | Headings, body text, labels and captions |
+| `--action`, `--action-hover`, `--on-action` | A filled button, its hover, and the text on it |
+| `--action-text` | Accent text and links on the three light bands |
+| `--action-light` | Accent text, links and icons on the dark bands |
+| `--highlight`, `--on-highlight` | The one thing to notice, and the text on it |
+| `--dark`, `--deeper`, `--on-dark`, `--on-dark-soft` | The dark band, the footer, their text and secondary text |
+| `--line`, `--line-strong` | Hairlines, dividers. Decorative only |
+| `--field`, `--input-border` | A form field's fill and border |
+| `--error` | Error text and borders |
+| `--scrim` | The dark overlay on a photo |
+
+A filled button is identified by the text on it, so `--action` itself has no contrast pair against the bands. An outlined button uses `--input-border` on light bands and `--on-dark-soft` on dark bands, which both have pairs.
+
+```ts
+import { contrast } from './colour';
+
+export const COLOUR_ROLES = [
+  'bg', 'surface', 'tint', 'ink', 'body', 'muted', 'action', 'action-hover', 'on-action', 'action-text', 'action-light',
+  'highlight', 'on-highlight', 'dark', 'deeper', 'on-dark', 'on-dark-soft', 'line', 'line-strong', 'field', 'input-border',
+  'error', 'scrim',
+] as const;
+export type Role = (typeof COLOUR_ROLES)[number];
+export type Roles = Record<Role, string>;
+
+/** For every role, see-through steps such as --ink-15. */
+export const ALPHA_STEPS = [5, 8, 15, 18, 24, 28, 30, 50, 70, 85, 90] as const;
+
+export interface PairRule {
+  fg: Role;
+  bg: Role;
+  min: number;
+}
+
+export interface PairResult extends PairRule {
+  ratio: number;
+  pass: boolean;
+}
+
+const LIGHT: Role[] = ['bg', 'surface', 'tint'];
+const DARK: Role[] = ['dark', 'deeper'];
+const on = (fg: Role, bgs: Role[], min: number): PairRule[] => bgs.map((bg) => ({ fg, bg, min }));
+
+/** Every pair that must pass. The results come back in this order. */
+export const REQUIRED_PAIRS: PairRule[] = [
+  ...on('ink', LIGHT, 4.5),
+  ...on('body', LIGHT, 4.5),
+  ...on('muted', LIGHT, 4.5),
+  ...on('action-text', LIGHT, 4.5),
+  { fg: 'on-action', bg: 'action', min: 4.5 },
+  { fg: 'on-action', bg: 'action-hover', min: 4.5 },
+  { fg: 'on-highlight', bg: 'highlight', min: 4.5 },
+  ...on('on-dark', DARK, 4.5),
+  ...on('on-dark-soft', DARK, 4.5),
+  ...on('action-light', DARK, 4.5),
+  ...on('input-border', [...LIGHT, 'field'], 3),
+  ...on('error', ['bg', 'surface', 'field'], 4.5),
+  ...on('error', ['tint'], 3),
+];
+
+export function verifyColourSet(roles: Partial<Record<string, string>>): PairResult[] {
+  return REQUIRED_PAIRS.map((rule) => {
+    const fg = roles[rule.fg];
+    const bg = roles[rule.bg];
+    const ratio = fg && bg ? contrast(fg, bg) : 0;
+    return { ...rule, ratio, pass: ratio >= rule.min };
+  });
+}
+
+/** The CSS variables for the see-through steps: { "--ink-15": "color-mix(in srgb, var(--ink) 15%, transparent)" }. */
+export function alphaSteps(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const role of COLOUR_ROLES) {
+    for (const step of ALPHA_STEPS) out[`--${role}-${step}`] = `color-mix(in srgb, var(--${role}) ${step}%, transparent)`;
+  }
+  return out;
+}
+```
+
+### C.3 Working out a colour set
+
+`src/site/tokens/derive.ts`. This is the only place a colour is worked out.
+
+The rules it follows:
+
+- Lightness moves in steps of 0.02, and only lightness moves. The visitor's hue never changes.
+- The tint band gives way before text does.
+- A role that cannot pass by moving falls back to a neutral, and says so in `fallbacks`. No failing pair is ever returned.
+
+```ts
+import { contrast, fromLch, mix, toLch } from './colour';
+import { verifyColourSet, type PairResult, type Role, type Roles } from './roles';
+
+export interface ColourSetResult {
+  roles: Roles;
+  pairs: PairResult[];
+  /** The roles that could not keep the visitor's hue and fell back to a neutral. */
+  fallbacks: Role[];
+}
+
+export function deriveColourSet(input: { brand: string; highlight?: string; base: 'light' | 'dark' }): ColourSetResult {
+  const brand = toLch(input.brand);
+  const light = input.base === 'light';
+  const chroma = Math.min(brand.C, 0.14);
+  const hue = brand.C < 0.04 ? 250 : brand.H; // greys have no hue worth keeping
+  const at = (L: number, C = chroma): string => fromLch({ L, C, H: hue });
+  const fallbacks: Role[] = [];
+
+  const roles: Roles = {
+    bg: at(light ? 0.985 : 0.19, light ? Math.min(chroma, 0.012) : Math.min(chroma, 0.04)),
+    surface: at(light ? 1 : 0.24, light ? 0 : Math.min(chroma, 0.04)),
+    tint: at(light ? 0.945 : 0.29, Math.min(chroma, 0.07)),
+    ink: at(light ? 0.27 : 0.97, light ? chroma : 0.01),
+    body: at(light ? 0.42 : 0.88, light ? Math.min(chroma, 0.1) : 0.01),
+    muted: at(light ? 0.52 : 0.76, light ? Math.min(chroma, 0.06) : 0.01),
+    action: at(brand.L),
+    'action-hover': input.brand,
+    'on-action': '',
+    'action-text': '',
+    'action-light': '',
+    highlight: input.highlight ?? fromLch({ L: 0.88, C: 0.17, H: 95 }),
+    'on-highlight': '',
+    dark: at(light ? 0.32 : 0.13, Math.min(chroma, 0.09)),
+    deeper: at(light ? 0.24 : 0.09, Math.min(chroma, 0.08)),
+    'on-dark': at(light ? 0.98 : 0.96, 0.01),
+    'on-dark-soft': at(light ? 0.86 : 0.82, 0.01),
+    line: '',
+    'line-strong': '',
+    field: light ? at(1, 0) : at(0.26, Math.min(chroma, 0.04)),
+    'input-border': '',
+    error: fromLch({ L: light ? 0.5 : 0.72, C: 0.19, H: 25 }),
+    scrim: at(0.2, 0.04),
+  };
+
+  const lightBands = (): string[] => [roles.bg, roles.surface, roles.tint];
+  const darkBands = (): string[] => [roles.dark, roles.deeper];
+  const passes = (hex: string, grounds: string[], min: number): boolean => grounds.every((g) => contrast(hex, g) >= min);
+  const move = (hex: string, direction: 1 | -1): string => {
+    const c = toLch(hex);
+    const L = c.L + direction * 0.02;
+    return L < 0.03 || L > 0.99 ? hex : fromLch({ L, C: c.C, H: c.H });
+  };
+  /** Steps a colour in one direction until it passes. Returns '' when nothing passes. */
+  const until = (start: string, direction: 1 | -1, ok: (hex: string) => boolean): string => {
+    let hex = start;
+    for (let i = 0; i < 60; i++) {
+      if (ok(hex)) return hex;
+      const next = move(hex, direction);
+      if (next === hex) break;
+      hex = next;
+    }
+    return ok(hex) ? hex : '';
+  };
+  /** Changes one role in small steps until it passes. Falls back when nothing passes. */
+  const settle = (role: Role, direction: 1 | -1, ok: (hex: string) => boolean, fallback: string): void => {
+    const fixed = until(roles[role], direction, ok);
+    if (!fixed) fallbacks.push(role);
+    roles[role] = fixed || fallback;
+  };
+  const towardText = light ? -1 : 1; // the direction that makes text easier to read on the three bands
+
+  // 1. Text on the three bands. If the tint band is too strong for text, it gives way first.
+  for (let i = 0; i < 60 && ![roles.ink, roles.body, roles.muted].every((t) => passes(t, [roles.tint], 4.5)); i++) {
+    const next = move(roles.tint, light ? 1 : -1);
+    if (next === roles.tint) break;
+    roles.tint = next;
+  }
+  const plainText = at(light ? 0.27 : 0.97, 0.01);
+  const readable = (hex: string): boolean => passes(hex, lightBands(), 4.5);
+  settle('ink', towardText, readable, plainText);
+  settle('body', towardText, readable, plainText);
+  settle('muted', towardText, readable, plainText);
+
+  // 2. Accent text on the three bands, and accent text on the dark bands.
+  settle('action-text', towardText, readable, roles.ink);
+  settle('action-light', 1, (hex) => passes(hex, darkBands(), 4.5), roles['on-dark']);
+
+  // 3. The action fill: text must be able to sit on it. Hover moves away from that text.
+  const textFor = (fill: string): string => (contrast(roles['on-dark'], fill) >= contrast(roles.ink, fill) ? roles['on-dark'] : roles.ink);
+  const fillOk = (fill: string): boolean => contrast(textFor(fill), fill) >= 4.5;
+  let fill = roles.action;
+  if (!fillOk(fill)) {
+    // Dark text wants a lighter fill. Light text wants a darker one. Then the other way.
+    const first = textFor(fill) === roles.ink ? 1 : -1;
+    fill = until(fill, first, fillOk) || until(roles.action, first === 1 ? -1 : 1, fillOk) || at(0.5, 0.03);
+    if (!fillOk(fill)) fallbacks.push('action');
+  }
+  roles.action = fill;
+  roles['on-action'] = textFor(fill);
+  const hover = move(fill, roles['on-action'] === roles.ink ? 1 : -1);
+  roles['action-hover'] = contrast(roles['on-action'], hover) >= 4.5 ? hover : fill;
+
+  // 4. The highlight: a light one with dark text. A dark highlight lightens until that works.
+  const darkText = at(0.27, light ? chroma : 0.08);
+  roles['on-highlight'] = contrast(roles['on-dark'], roles.highlight) > contrast(roles.ink, roles.highlight) ? roles['on-dark'] : roles.ink;
+  if (contrast(roles['on-highlight'], roles.highlight) < 4.5) {
+    const lighter = until(roles.highlight, 1, (hex) => contrast(darkText, hex) >= 4.5);
+    roles.highlight = lighter || fromLch({ L: 0.88, C: 0.17, H: 95 });
+    roles['on-highlight'] = darkText;
+    if (!lighter) fallbacks.push('highlight');
+  }
+
+  // 5. Lines, the field border, the error colour and soft text on dark bands.
+  roles.line = mix(roles.bg, roles.ink, 0.12);
+  roles['line-strong'] = mix(roles.bg, roles.ink, 0.24);
+  roles['input-border'] = roles.muted;
+  settle('input-border', towardText, (hex) => passes(hex, [...lightBands(), roles.field], 3), roles.muted);
+  settle('error', towardText, (hex) => passes(hex, [...lightBands(), roles.field], 4.5), roles.ink);
+  settle('on-dark-soft', 1, (hex) => passes(hex, darkBands(), 4.5), roles['on-dark']);
+
+  return { roles, pairs: verifyColourSet(roles), fallbacks };
+}
+```
+
+### C.4 The presets
+
+`src/site/tokens/presets/types.ts` and `src/site/tokens/presets/index.ts`. One file per preset.
+
+```ts
+// types.ts
+import type { Role } from '../roles';
+
+export interface ColourPreset {
+  id: string; // kebab-case, never renamed
+  name: string;
+  brand: string;
+  highlight?: string;
+  /** Hand-tuned roles, for when a worked-out one cannot pass. */
+  roles?: Partial<Record<Role, string>>;
+}
+```
+
+```ts
+// index.ts
+import { deriveColourSet, type ColourSetResult } from '../derive';
+import { verifyColourSet } from '../roles';
+import type { ColourChoice } from '../../spec/design';
+import type { ColourPreset } from './types';
+
+const files = import.meta.glob('./*.ts', { eager: true }) as Record<string, { default: ColourPreset }>;
+
+export const COLOUR_PRESETS: ColourPreset[] = Object.entries(files)
+  .filter(([path]) => !path.endsWith('/index.ts') && !path.endsWith('/types.ts'))
+  .map(([, mod]) => mod.default)
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+export const getPreset = (id: string): ColourPreset | undefined => COLOUR_PRESETS.find((p) => p.id === id);
+
+/** The full colour set for a design's choice. Nothing else works out colours. */
+export function resolveColourSet(choice: ColourChoice, base: 'light' | 'dark'): ColourSetResult {
+  const preset = 'preset' in choice ? getPreset(choice.preset) : undefined;
+  const brand = preset?.brand ?? ('brand' in choice ? choice.brand : '#808080');
+  const highlight = preset?.highlight ?? ('highlight' in choice ? choice.highlight : undefined);
+  const derived = deriveColourSet({ brand, highlight, base });
+  if (!preset?.roles) return derived;
+  const roles = { ...derived.roles, ...preset.roles };
+  return { roles, pairs: verifyColourSet(roles), fallbacks: derived.fallbacks };
+}
+```
+
+## Appendix D: Themes, fonts, icons, base styles and shared parts
+
+### D.1 The base stylesheet
+
+`src/site/themes/styles/base.css`. The reset, the bands, the type, focus, reveal and motion. It holds no colour except through tokens.
+
+```css
+/* Base: reset, bands, type, focus, reveal and motion. Every colour is a token set by the colour set. */
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+:root { --tap-min: 44px; }
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
+}
+img, svg, video { display: block; max-width: 100%; }
+img { height: auto; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { padding: 0; background: none; border: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+ul, ol { padding: 0; list-style: none; }
+dl, dd { margin: 0; }
+
+body {
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: var(--weight-body);
+  line-height: var(--leading-normal);
+  color: var(--body);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-wrap: break-word;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-heading);
+  text-transform: var(--heading-transform);
+  color: var(--ink);
+  font-optical-sizing: auto;
+  overflow-wrap: break-word;
+}
+h1 { font-size: var(--text-3xl); text-wrap: balance; }
+h2 { font-size: var(--text-2xl); text-wrap: balance; }
+h3 { font-size: var(--text-xl); }
+
+::selection { background: var(--highlight); color: var(--on-highlight); }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.ui-band-dark :focus-visible { outline-color: var(--action-light); }
+
+.ui-container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
+main > section { padding-block: var(--space-section); }
+
+.ui-band-page { background: var(--bg); }
+.ui-band-surface { background: var(--surface); }
+.ui-band-tint { background: var(--tint); }
+.ui-band-dark { background: var(--dark); color: var(--on-dark-soft); }
+.ui-band-dark h1, .ui-band-dark h2, .ui-band-dark h3 { color: var(--on-dark); }
+footer.ui-band-dark { background: var(--deeper); }
+
+/* A skip link that appears when it is focused. */
+.ui-skip-link {
+  position: absolute;
+  left: var(--gutter);
+  top: -100px;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--action);
+  color: var(--on-action);
+  font-weight: var(--weight-bold);
+}
+.ui-skip-link:focus { top: 0.75rem; }
+
+/* Reveal. Nothing is hidden unless JavaScript added the class "js". */
+.js [data-reveal] {
+  opacity: 0;
+  translate: 0 var(--reveal-distance);
+  transition: opacity var(--reveal-time) var(--ease-out), translate var(--reveal-time) var(--ease-out);
+}
+.js [data-reveal].is-in { opacity: 1; translate: 0 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .js [data-reveal] { opacity: 1; translate: none; transition: none; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+@media print {
+  .ui-skip-link, [data-nav-toggle], [data-action-bar] { display: none !important; }
+}
+```
+
+### D.2 Style tokens, fonts and the Sunlit theme
+
+A theme is one TypeScript file and one stylesheet. The stylesheet holds one block, `[data-theme="<id>"] { … }`, which sets every style token, and may then add rules that style the shared parts (`.ui-…`). It never sets a colour role and never touches a layout.
+
+`src/site/themes/tokens.ts` names the tokens. A theme that leaves one out does not validate.
+
+```ts
+/** Everything a theme must set. Colours are not here: they come from the colour set. */
+export const STYLE_TOKENS = [
+  'font-display', 'font-body', 'weight-display', 'weight-body', 'weight-medium', 'weight-bold',
+  'tracking-heading', 'tracking-wide', 'heading-transform', 'eyebrow-transform',
+  'text-xs', 'text-sm', 'text-base', 'text-lg', 'text-xl', 'text-2xl', 'text-3xl',
+  'leading-tight', 'leading-snug', 'leading-normal',
+  'container', 'gutter', 'space-section', 'space-content', 'space-gap', 'pad-card', 'pad-item', 'pad-btn-y', 'pad-btn-x',
+  'radius-sm', 'radius-md', 'radius-lg', 'radius-pill', 'btn-radius', 'btn-border-w', 'btn-weight', 'btn-transform',
+  'border-w', 'border-style', 'shadow-sm', 'shadow-md', 'shadow-lg', 'shadow-card', 'shadow-hover',
+  'card-hover-lift', 'card-hover-border', 'card-radius', 'card-bg', 'card-border',
+  'eyebrow-color', 'chip-radius', 'chip-border', 'field-radius', 'field-pad', 'header-bg', 'header-ink',
+  'reveal-distance', 'reveal-time', 'ease-out',
+] as const;
+```
+
+`src/site/themes/types.ts`:
+
+```ts
+export interface Theme {
+  id: string; // kebab-case, never renamed
+  name: string;
+  base: 'light' | 'dark';
+  fonts: { display: string; body: string }; // ids in FONTS
+  colours: { preset: string };
+  /** What makes the theme visibly different. It must match the stylesheet. */
+  traits: {
+    corners: 'sharp' | 'round' | 'pill';
+    depth: 'flat' | 'soft' | 'hard';
+    motion: 'none' | 'calm' | 'lively';
+    headings: 'sentence' | 'upper';
+  };
+  /** The stylesheet's text. */
+  css: string;
+}
+```
+
+`src/site/themes/index.ts`:
+
+```ts
+import { FONTS } from '../fonts';
+import { getPreset } from '../tokens/presets';
+import { COLOUR_ROLES } from '../tokens/roles';
+import { STYLE_TOKENS } from './tokens';
+import type { Theme } from './types';
+
+const ORDER = ['sunlit', 'warm', 'clean-modern', 'luxury', 'bold', 'playful', 'nature', 'retro', 'corporate', 'creative'];
+
+const files = import.meta.glob(['./*.ts', '!./index.ts', '!./types.ts', '!./tokens.ts'], { eager: true }) as Record<
+  string,
+  { default: Theme }
+>;
+
+export const THEMES: Theme[] = Object.values(files)
+  .map((mod) => mod.default)
+  .sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id) || a.id.localeCompare(b.id));
+
+export const getTheme = (id: string): Theme | undefined => THEMES.find((t) => t.id === id);
+
+/** What is wrong with a theme, as sentences. Empty when it is fine. */
+export function validateTheme(theme: Theme): string[] {
+  const problems: string[] = [];
+  if (!/^[a-z]+(-[a-z0-9]+)*$/.test(theme.id)) problems.push(`The id "${theme.id}" is not kebab-case.`);
+  if (!theme.name.trim()) problems.push('The theme has no name.');
+  if (!['light', 'dark'].includes(theme.base)) problems.push(`"${theme.base}" is not a base.`);
+  for (const id of [theme.fonts.display, theme.fonts.body]) {
+    if (!FONTS[id]) problems.push(`The font "${id}" is not registered.`);
+  }
+  if (!getPreset(theme.colours.preset)) problems.push(`"${theme.colours.preset}" is not a colour set.`);
+  if (!theme.css.includes(`[data-theme="${theme.id}"]`)) problems.push('The stylesheet has no block for the theme.');
+  const declared = new Set([...theme.css.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]!));
+  for (const token of STYLE_TOKENS) {
+    if (!declared.has(`--${token}`)) problems.push(`The stylesheet does not set --${token}.`);
+  }
+  for (const role of COLOUR_ROLES) {
+    if (new RegExp(`--${role}\\s*:`).test(theme.css)) problems.push(`The stylesheet sets --${role}. Colours come from the colour set.`);
+  }
+  return problems;
+}
+
+/** The @font-face rules for a theme's two fonts, pointing into the given folder. */
+export function fontFaces(theme: Theme, folder: string): string {
+  const at = folder.replace(/\/$/, '');
+  return [...new Set([theme.fonts.display, theme.fonts.body])]
+    .map((id) => {
+      const font = FONTS[id]!;
+      return [
+        '@font-face {',
+        `  font-family: "${font.family}";`,
+        '  font-style: normal;',
+        `  font-weight: ${font.weight};`,
+        '  font-display: swap;',
+        `  src: url("${at}/${font.file}") format("woff2");`,
+        '}',
+      ].join('\n');
+    })
+    .join('\n');
+}
+```
+
+`src/site/fonts/index.ts` reads the folder `src/site/fonts/sources/`, where each JSON file is one font:
+
+```ts
+export interface Font {
+  id: string;
+  family: string;
+  package: string;
+  file: string;
+  /** The weights the file holds, as CSS writes it: "400 700". */
+  weight: string;
+}
+
+const sources = import.meta.glob('./sources/*.json', { eager: true }) as Record<string, Font>;
+
+export const FONTS: Record<string, Font> = Object.fromEntries(Object.values(sources).map((font) => [font.id, font]));
+```
+
+The Sunlit theme, `src/site/themes/sunlit.ts`:
+
+```ts
+import css from './styles/sunlit.css?raw';
+import type { Theme } from './types';
+
+export default {
+  id: 'sunlit',
+  name: 'Sunlit',
+  base: 'light',
+  fonts: { display: 'fraunces', body: 'inter' },
+  colours: { preset: 'teal-sun' },
+  traits: { corners: 'pill', depth: 'soft', motion: 'calm', headings: 'sentence' },
+  css,
+} satisfies Theme;
+```
+
+`src/site/themes/styles/sunlit.css`:
+
+```css
+[data-theme="sunlit"] {
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --weight-display: 580;
+  --weight-body: 400;
+  --weight-medium: 500;
+  --weight-bold: 600;
+  --tracking-heading: -0.02em;
+  --tracking-wide: 0.14em;
+  --heading-transform: none;
+  --eyebrow-transform: uppercase;
+  --text-xs: 0.8rem;
+  --text-sm: 0.92rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.125rem;
+  --text-xl: clamp(1.4rem, 1rem + 1vw, 1.8rem);
+  --text-2xl: clamp(2rem, 1.25rem + 2.6vw, 3.5rem);
+  --text-3xl: clamp(2.6rem, 0.4rem + 9vw, 5.4rem);
+  --leading-tight: 1.06;
+  --leading-snug: 1.25;
+  --leading-normal: 1.6;
+  --container: 1180px;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --space-section: clamp(3.25rem, 8vw, 6.5rem);
+  --space-content: clamp(2rem, 4.5vw, 3rem);
+  --space-gap: clamp(0.7rem, 1.5vw, 1.25rem);
+  --pad-card: clamp(1.25rem, 3vw, 2rem);
+  --pad-item: 1rem;
+  --pad-btn-y: 0.95rem;
+  --pad-btn-x: 1.7rem;
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-pill: 999px;
+  --btn-radius: var(--radius-pill);
+  --btn-border-w: 0px;
+  --btn-weight: var(--weight-bold);
+  --btn-transform: none;
+  --border-w: 1px;
+  --border-style: solid;
+  --shadow-sm: 0 1px 2px var(--ink-05), 0 8px 24px -12px var(--ink-18);
+  --shadow-md: 0 24px 48px -24px var(--ink-28);
+  --shadow-lg: 0 12px 32px -8px var(--ink-24);
+  --shadow-card: var(--shadow-sm);
+  --shadow-hover: var(--shadow-md);
+  --card-hover-lift: 4px;
+  --card-hover-border: transparent;
+  --card-radius: var(--radius-lg);
+  --card-bg: var(--surface);
+  --card-border: var(--line);
+  --eyebrow-color: var(--action-text);
+  --chip-radius: var(--radius-pill);
+  --chip-border: var(--line-strong);
+  --field-radius: var(--radius-md);
+  --field-pad: 0.85rem 1rem;
+  --header-bg: var(--bg-90);
+  --header-ink: var(--ink);
+  --reveal-distance: 16px;
+  --reveal-time: 0.55s;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Links: a quiet underline that appears on hover. */
+[data-theme="sunlit"] a.ui-link:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+```
+
+### D.3 The shared parts
+
+`src/site/parts/index.tsx` and `src/site/parts/parts.css`. A layout puts these together and rarely styles them.
+
+```tsx
+import { createContext, h, useContext, type ComponentChildren } from 'preact';
+import { DEFAULT_NAV_LABELS, PHOTO_SHAPES, type LayoutMeta, type RenderContext, type SlotSpec } from '../contract/section';
+import type { Content, PhotoRef } from '../spec/content';
+import type { SectionInstance } from '../spec/design';
+
+/** The band a section ended up with, after the rhythm rule. */
+export const BandContext = createContext<string | undefined>(undefined);
+
+function lookup(source: unknown, path: string): unknown {
+  let value: source;
+  for (const key of path.split('.')) {
+    if (typeof value !== 'object' || value === null) return undefined;
+    value = (value as Record<string, unknown>][key];
+  }
+  return value;
+}
+
+/** The example for a field: the starter's wording at the same place. */
+function exampleAt(examples: Content, sectionId: string, path: string): unknown {
+  const root = sectionId === 'site' ? examples.site : examples.sections[sectionId];
+  return lookup(root, path);
+}
+
+/** Marks a marketing line that still shows its example. Facts and interface text never match. */
+export function isSample(ctx: RenderContext, sectionId: string, path: string, value: unknown): Record<string, string> {
+  const shown = ctx.examples ? exampleAt(ctx.examples, sectionId, path) : undefined;
+  return typeof value === 'string' && value !== '' && value === shown ? { 'data-sample': '' } : {};
+}
+
+export function Section({ section, meta, children }: { section: SectionInstance; meta: LayoutMeta; children?: ComponentChildren }) {
+  const band = useContext(BandContext) ?? meta.band;
+  const tag = section.type === 'header' ? 'header' : section.type === 'footer' ? 'footer' : 'section';
+  const labelled = tag === 'section' ? { 'aria-labelledby': `${section.id}-heading` } : {};
+  const props = {
+    id: section.id,
+    class: `s-${section.type}-${section.layout} ui-band-${band}`,
+    'data-band': band,
+    'data-section': section.type,
+    ...labelled,
+  };
+  return h(tag as 'section', props, children);
+}
+
+export function Container({ children, class: extra }: { children?: ComponentChildren; class?: string }) {
+  return <div class={extra ? `ui-container ${extra}` : 'ui-container'}>{children}</div>;
+}
+
+export function SectionHeading({ id, section, ctx, eyebrow, heading, intro }: {
+  id: string;
+  section: SectionInstance;
+  ctx: RenderContext;
+  eyebrow?: string;
+  heading: string;
+  intro?: string;
+}) {
+  return (
+    <div class="ui-section-heading">
+      {eyebrow ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrow)}>{eyebrow}</p> : null}
+      <h2 id={`${id}-heading`} class="ui-heading" {...isSample(ctx, section.id, 'heading', heading)}>{heading}</h2>
+      {intro ? <p class="ui-intro" {...isSample(ctx, section.id, 'intro', intro)}>{intro}</p> : null}
+    </div>
+  );
+}
+
+export function Button({ variant = 'primary', href, type = 'button', class: extra, children }: {
+  variant?: 'primary' | 'secondary' | 'ghost';
+  href?: string;
+  type?: 'button' | 'submit';
+  class?: string;
+  children?: ComponentChildren;
+}) {
+  const class_ = `ui-btn ui-btn-${variant}${extra ? ` ${extra}` : ''}`;
+  return href ? (
+    <a class={class_} href={href}>{children}</a>
+  ) : (
+    <button class={class_} type={type}>{children}</button>
+  );
+}
+
+export function Card({ children, class: extra, hover = false }: { children?: ComponentChildren; class?: string; hover?: boolean }) {
+  return <div class={`ui-card${hover ? ' ui-card-hover' : ''}${extra ? ` ${extra}` : ''}`}>{children}</div>;
+}
+
+export function Eyebrow({ children }: { children?: ComponentChildren }) {
+  return <p class="ui-eyebrow">{children}</p>;
+}
+
+export function Chip({ children }: { children?: ComponentChildren }) {
+  return <span class="ui-chip">{children}</span>;
+}
+
+export function Figure({ value, label }: { value: string; label: string }) {
+  return (
+    <div class="ui-figure">
+      <span class="ui-figure-value">{value}</span>
+      <span class="ui-figure-label">{label}</span>
+    </div>
+  );
+}
+
+export function Icon({ name, class: extra }: { name: string; class?: string }) {
+  return (
+    <svg class={`ui-icon${extra ? ` ${extra}` : ''}`} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <use href={`#i-${name}`} />
+    </svg>
+  );
+}
+
+function imageProps(ctx: RenderContext, photo: PhotoRef | undefined, shapeId: string, sizes: string | undefined) {
+  const shape = PHOTO_SHAPES[shapeId]!;
+  const widest = shape.srcset.at(-1)!;
+  const src = (width: number): string =>
+    photo ? ctx.photoSrc(photo.photoId, shapeId, width) : ctx.placeholderSrc(shapeId, width);
+  return {
+    src: src(widest),
+    srcset: photo ? shape.srcset.map((w) => `${src(w)} ${w}w`).join(', ') : undefined,
+    sizes,
+    width: shape.width,
+    height: shape.height,
+    alt: photo ? photo.alt : '',
+    loading: 'lazy' as const,
+    decoding: 'async' as const,
+    style: photo?.focus ? { objectPosition: `${photo.focus.x}% ${photo.focus.y}%` } : undefined,
+  };
+}
+
+/** A photo at one shape, or at two shapes when `slot` gives a phone shape and a wider one. */
+export function Photo({ ctx, photo, shape, slot, sizes, class: extra }: {
+  ctx: RenderContext;
+  photo?: PhotoRef;
+  shape?: string;
+  slot?: SlotSpec;
+  sizes?: string;
+  class?: string;
+}) {
+  const class_ = `ui-photo${extra ? ` ${extra}` : ''}`;
+  if (slot && slot.shapes.length > 1) {
+    const [narrow, wide] = slot.shapes as [{ shape: string; media?: string; sizes: string }, { shape: string; sizes: string }];
+    return (
+      <picture class={class_}>
+        <source media={narrow.media} {...imageProps(ctx, photo, narrow.shape, narrow.sizes)} />
+        <img {...imageProps(ctx, photo, wide.shape, wide.sizes)} />
+      </picture>
+    );
+  }
+  return <img class={class_} {...imageProps(ctx, photo, shape ?? slot?.shapes[0]!.shape ?? 'card', sizes ?? slot?.shapes[0]?.sizes)} />;
+}
+
+export function Field({ id, label, type = 'text', name, hint, required, error, maxlength, value }: {
+  id: string;
+  label: string;
+  type?: 'text' | 'email' | 'tel' | 'date' | 'time' | 'number';
+  name: string;
+  hint?: string;
+  required?: boolean;
+  error?: string;
+  maxlength?: number;
+  value?: string;
+}) {
+  return (
+    <div class={`ui-field${error ? ' ui-field-error' : ''}`}>
+      <label for={id}>{label}</label>
+      <input id={id} name={name} type={type} placeholder={hint} required={required} maxlength={maxlength} value={value}
+        aria-invalid={error ? 'true' : undefined} aria-describedby={error ? `${id}-error` : undefined} />
+      {error ? <p class="ui-field-message" id={`${id}-error`}>{error}</p> : null}
+    </div>
+  );
+}
+
+/** Links for every section that has a name in the navigation. */
+export function NavLinks({ design, class: extra }: { design: SectionInstance[]; class?: string }) {
+  const links = design.filter((s) => s.navLabel || DEFAULT_NAV_LABELS[s.type]);
+  return (
+    <ul class={`ui-nav${extra ? ` ${extra}` : ''}`}>
+      {links.map((section) => (
+        <li key={section.id}>
+          <a href={`#${section.id}`}>{section.navLabel ?? DEFAULT_NAV_LABELS[section.type]}</a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+`src/site/parts/parts.css`:
+
+```css
+.ui-section-heading { display: grid; gap: var(--space-gap); }
+.ui-heading { color: var(--ink); }
+.ui-intro { color: var(--body); }
+.ui-eyebrow {
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: var(--eyebrow-transform);
+  color: var(--eyebrow-color);
+}
+
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: var(--tap-min);
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  border: var(--btn-border-w) solid transparent;
+  border-radius: var(--btn-radius);
+  font-weight: var(--btn-weight);
+  text-transform: var(--btn-transform);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.3s var(--ease-out), color 0.3s var(--ease-out), border-color 0.3s var(--ease-out);
+}
+.ui-btn-primary { background: var(--action); color: var(--on-action); }
+.ui-btn-primary:hover { background: var(--action-hover); }
+.ui-btn-secondary { background: transparent; color: var(--ink); border-color: var(--input-border); }
+.ui-btn-secondary:hover { background: var(--ink-08); }
+.ui-btn-ghost { background: transparent; color: var(--action-text); padding-inline: 0.5rem; }
+.ui-band-dark .ui-btn-secondary { color: var(--on-dark); border-color: var(--on-dark-soft); }
+.ui-band-dark .ui-btn-secondary:hover { background: var(--on-dark-15); }
+.ui-band-dark .ui-btn-ghost { color: var(--action-light); }
+
+.ui-card {
+  background: var(--card-bg);
+  border: var(--border-w) var(--border-style) solid var(--card-border);
+  border-radius: var(--card-radius);
+  padding: var(--pad-card);
+  box-shadow: var(--shadow-card);
+}
+.ui-card-hover { transition: translate 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out), border-color 0.3s var(--ease-out); }
+.ui-card-hover:hover { translate: 0 calc(0px - var(--card-hover-lift)); box-shadow: var(--shadow-hover); border-color: var(--card-hover-border); }
+
+.ui-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: var(--tap-min);
+  padding: 0.35rem 0.85rem;
+  border: var(--border-w) var(--border-style) solid var(--chip-border);
+  border-radius: var(--chip-radius);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--ink);
+}
+.ui-band-dark .ui-chip { color: var(--on-dark); border-color: var(--on-dark-30); }
+
+.ui-figure { display: grid; gap: 0.25rem; }
+.ui-figure-value { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: var(--weight-display); color: var(--ink); line-height: 1; }
+.ui-band-dark .ui-figure-value { color: var(--on-dark); }
+.ui-figure-label { font-size: var(--text-sm); color: var(--muted); }
+
+.ui-icon { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ui-photo { width: 100%; height: auto; object-fit: cover; background: var(--tint); }
+.ui-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap); }
+.ui-nav a { display: inline-flex; align-items: center; min-height: var(--tap-min); font-weight: var(--weight-medium); color: var(--header-ink); }
+
+.ui-field { display: grid; gap: 0.4rem; }
+.ui-field label { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--ink); }
+.ui-field input {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: var(--field-pad);
+  border: var(--border-w) var(--border-style) solid var(--input-border);
+  border-radius: var(--field-radius);
+  background: var(--field);
+  color: var(--ink);
+}
+.ui-band-dark .ui-field label { color: var(--ink); }
+.ui-field input:focus-visible { outline: 3px solid var(--action-text); outline-offset: 2px; }
+.ui-field-error input { border-color: var(--error); }
+.ui-field-error input:focus-visible { outline-color: var(--error); }
+.ui-field-message { font-size: var(--text-sm); color: var(--error); }
+```
+
+A form card on a dark band is a light card. It sets its own text colours, as the kit learned the hard way: `.ui-form-card { background: var(--surface); color: var(--body); }` in the layout that uses it.
+
+### D.4 The Bold theme
+
+Added in Task 1.14 to show that the roles work on a dark base. Its font source file, `src/site/fonts/sources/archivo.json`:
+
+```json
+{
+  "id": "archivo",
+  "family": "Archivo",
+  "package": "@fontsource-variable/archivo",
+  "file": "archivo-latin-wght-normal.woff2",
+  "weight": "400 900"
+}
+```
+
+`src/site/themes/bold.ts`:
+
+```ts
+import css from './styles/bold.css?raw';
+import type { Theme } from './types';
+
+export default {
+  id: 'bold',
+  name: 'Bold',
+  base: 'dark',
+  fonts: { display: 'archivo', body: 'archivo' },
+  colours: { preset: 'ember' },
+  traits: { corners: 'sharp', depth: 'flat', motion: 'lively', headings: 'upper' },
+  css,
+} satisfies Theme;
+```
+
+`src/site/tokens/presets/ember.ts`:
+
+```ts
+import type { ColourPreset } from './types';
+
+export default {
+  id: 'ember',
+  name: 'Ember',
+  brand: '#ff6a3d',
+  highlight: '#ffd166',
+} satisfies ColourPreset;
+```
+
+`src/site/themes/styles/bold.css`:
+
+```css
+[data-theme="bold"] {
+  --font-display: "Archivo", "Arial Black", sans-serif;
+  --font-body: "Archivo", system-ui, sans-serif;
+  --weight-display: 800;
+  --weight-body: 400;
+  --weight-medium: 500;
+  --weight-bold: 700;
+  --tracking-heading: 0.01em;
+  --tracking-wide: 0.2em;
+  --heading-transform: uppercase;
+  --eyebrow-transform: uppercase;
+  --text-xs: 0.8rem;
+  --text-sm: 0.92rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: clamp(1.4rem, 1.2rem + 0.8vw, 1.75rem);
+  --text-2xl: clamp(2rem, 1rem + 3vw, 3.6rem);
+  --text-3xl: clamp(2.8rem, 0.6rem + 8.4vw, 5.6rem);
+  --leading-tight: 1;
+  --leading-snug: 1.2;
+  --leading-normal: 1.55;
+  --container: 1240px;
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --space-section: clamp(3.5rem, 9vw, 7rem);
+  --space-content: clamp(2rem, 5vw, 3.25rem);
+  --space-gap: clamp(1rem, 2vw, 1.5rem);
+  --pad-card: clamp(1.25rem, 3vw, 2rem);
+  --pad-item: 1rem;
+  --pad-btn-y: 0.9rem;
+  --pad-btn-x: 1.5rem;
+  --radius-sm: 0px;
+  --radius-md: 2px;
+  --radius-lg: 4px;
+  --radius-pill: 4px;
+  --btn-radius: var(--radius-sm);
+  --btn-border-w: 2px;
+  --btn-weight: var(--weight-bold);
+  --btn-transform: uppercase;
+  --border-w: 2px;
+  --border-style: solid;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-card: none;
+  --shadow-hover: none;
+  --card-hover-lift: 0px;
+  --card-hover-border: var(--action-light);
+  --card-radius: var(--radius-sm);
+  --card-bg: var(--surface);
+  --card-border: var(--line-strong);
+  --eyebrow-color: var(--action-light);
+  --chip-radius: var(--radius-sm);
+  --chip-border: var(--line-strong);
+  --field-radius: var(--radius-sm);
+  --field-pad: 0.85rem 1rem;
+  --header-bg: var(--bg-85);
+  --header-ink: var(--ink);
+  --reveal-distance: 24px;
+  --reveal-time: 0.4s;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* A grid on the page, and links that are always underlined. */
+[data-theme="bold"] .ui-band-page {
+  background-image: linear-gradient(var(--line-15) 1px, transparent 1px), linear-gradient(90deg, var(--line-15) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+[data-theme="bold"] a.ui-link { text-decoration: underline; text-decoration-color: var(--action-light); text-underline-offset: 0.25em; }
+```
+
+### D.5 The briefs for the other eight themes
+
+Each theme follows Sunlit's and Bold's shape exactly: one TypeScript file, one stylesheet, one or two font source files, and its own preset file where it does not exist yet. The font pairings are suggestions under the SIL Open Font Licence, all in Fontsource. If a package will not install, pick another open-licensed pairing and say so in your report.
+
+| id | Name | Base | Heading font and body font | Corners, depth, motion, headings | The look, in one line | Default colour set |
+|---|---|---|---|---|---|---|
+| `warm` | Warm & Inviting | light | Quicksand and Nunito | round, soft, calm, sentence | Cream and soft shapes, generous room, gentle motion | `berry` |
+| `clean-modern` | Clean & Modern | light | Manrope and Inter | round, flat, calm, sentence | White, a strict grid, hairline borders, no shadows | `ocean` |
+| `luxury` | Luxury & Elegant | light | Cormorant Garamond and Jost | sharp, soft, none, sentence | A fine serif, thin rules, wide margins, nothing moves | `ink` |
+| `playful` | Playful & Fun | light | Baloo 2 and Nunito | pill, soft, lively, sentence | Round type, bouncy reveals, tilted cards | `copper` |
+| `nature` | Nature & Organic | light | Lora and Work Sans | round, soft, calm, sentence | Earth tones, a leaf line as a divider, calm | `forest` |
+| `retro` | Retro & Nostalgic | light | DM Serif Display and Libre Franklin | sharp, hard, none, sentence | Bordered sections and a hard offset shadow | `copper` |
+| `corporate` | Corporate & Professional | light | IBM Plex Sans and IBM Plex Sans | round, flat, none, sentence | Structured columns, many cards, nothing decorative | `slate-clay` |
+| `creative` | Creative & Artistic | dark | Syne and Inter | pill, hard, lively, upper | Mixed weights, a hard offset shadow, strong motion | `plum` |
+
+"Depth" means what `--shadow-card` is: `flat` is `none`, `soft` is a blurred shadow, and `hard` is an offset shadow with no blur, such as `4px 4px 0 var(--line-strong)`.
+
+Fontsource package names: `@fontsource-variable/quicksand`, `@fontsource-variable/nunito`, `@fontsource-variable/manrope`, `@fontsource-variable/cormorant-garamond`, `@fontsource-variable/jost`, `@fontsource-variable/baloo-2`, `@fontsource-variable/lora`, `@fontsource-variable/work-sans`, `@fontsource/dm-serif-display` (weight `400`), `@fontsource-variable/libre-franklin`, `@fontsource-variable/ibm-plex-sans`, `@fontsource-variable/syne`. A variable font's file is `<family>-latin-wght-normal.woff2`. A static one's is `<family>-latin-400-normal.woff2`.
+
+## Appendix E: The section contract
+
+### E.1 The types
+
+`src/site/contract/section.ts`. This file is public API.
+
+```ts
+import type { VNode } from 'preact';
+import type { Content, ContentOf, SiteContent } from '../spec/content';
+import type { SectionInstance, SectionType } from '../spec/design';
+
+export const BANDS = ['page', 'surface', 'tint', 'dark'] as const;
+export type Band = (typeof BANDS)[number];
+
+export const BEHAVIOURS = ['nav', 'reveal', 'carousel', 'form', 'action-bar', 'consent'] as const;
+export type Behaviour = (typeof BEHAVIOURS)[number];
+
+export interface PhotoShape {
+  id: string;
+  width: number;
+  height: number;
+  /** The widths a download writes for this shape, smallest first. */
+  srcset: number[];
+}
+
+/** Every photo shape a layout may use. A layout names a shape and never a size of its own. */
+export const PHOTO_SHAPES: Record<string, PhotoShape> = {
+  'hero-tall': { id: 'hero-tall', width: 1280, height: 1600, srcset: [640, 960, 1280] },
+  'hero-phone': { id: 'hero-phone', width: 960, height: 720, srcset: [640, 750, 960] },
+  card: { id: 'card', width: 720, height: 540, srcset: [480, 720] },
+  portrait: { id: 'portrait', width: 800, height: 1000, srcset: [480, 800] },
+  avatar: { id: 'avatar', width: 160, height: 160, srcset: [160] },
+  square: { id: 'square', width: 720, height: 720, srcset: [480, 720] },
+  wide: { id: 'wide', width: 1920, height: 823, srcset: [960, 1440, 1920] },
+};
+
+export interface SlotShape {
+  shape: string;
+  /** When this shape applies, as a media query. Left out for the wide shape. */
+  media?: string;
+  /** The `sizes` value for this shape. */
+  sizes: string;
+}
+
+export interface SlotSpec {
+  /** What the layout calls the slot, for example "photo". */
+  name: string;
+  /** One shape, or a phone shape and a wide one. */
+  shapes: SlotShape[];
+}
+
+export interface LayoutMeta {
+  type: SectionType;
+  layout: number;
+  /** At most 40 characters, shown in the builder: "Text beside a photo". */
+  name: string;
+  /** One sentence, at most 90 characters. */
+  description: string;
+  band: Band;
+  behaviours: Behaviour[];
+  slots: SlotSpec[];
+  /** A "few" layout shows at most 6 items and puts the rest behind "Show more". A "many" layout shows every item. */
+  density: 'few' | 'many';
+}
+
+export interface RenderContext {
+  mode: 'export' | 'preview';
+  /**
+   * The address of a link, the kit's way: relative, so the site works at a domain root and in a sub-folder.
+   * A link to a section starts with "#". From the home page of a download it stays "#offers". From a legal page it becomes "../#contact".
+   * In the preview every link is an in-page one that goes nowhere, because there is nowhere to go. (Task 1.15)
+   */
+  href: (target: string) => string;
+  /** The file for a photo at a width. In a download: images/<id>-<shape>-<width>.webp. In the preview: the master copy. */
+  photoSrc: (photoId: string, shapeId: string, width: number) => string;
+  /** The grey placeholder for a shape. */
+  placeholderSrc: (shapeId: string, width: number) => string;
+  /** The starter's example wording, to mark marketing lines that still show it. */
+  examples?: Content;
+}
+
+export interface LayoutProps {
+  section: SectionInstance;
+  content: ContentOf<SectionType>;
+  site: SiteContent;
+  ctx: RenderContext;
+}
+
+export type LayoutComponent = (props: LayoutProps) => VNode | null;
+
+export interface LayoutModule {
+  default: LayoutComponent;
+  meta: LayoutMeta;
+  css: string;
+}
+
+export const SECTION_NAMES: Record<SectionType, string> = {
+  header: 'Header',
+  hero: 'Hero',
+  trust: 'Trust',
+  offers: 'Offers',
+  about: 'About',
+  process: 'How it works',
+  features: 'Features',
+  gallery: 'Gallery',
+  pricing: 'Pricing',
+  reviews: 'Reviews',
+  location: 'Location',
+  faq: 'FAQ',
+  cta: 'Call to action',
+  contact: 'Contact and booking',
+  footer: 'Footer',
+};
+
+/** What a section is called in the navigation. A type left out has no link. */
+export const DEFAULT_NAV_LABELS: Partial<Record<SectionType, string>> = {
+  offers: 'Services',
+  about: 'About',
+  process: 'How it works',
+  features: 'Why us',
+  gallery: 'Gallery',
+  pricing: 'Pricing',
+  reviews: 'Reviews',
+  location: 'Find us',
+  faq: 'FAQ',
+  contact: 'Contact',
+};
+```
+
+**Links.** A layout never writes `href="#section"` of its own. It calls `ctx.href('#section')`, which gives `#section` on the home page of a download, `../#section` on a legal page, and an inert link in the preview (Task 1.15). The same helper gives the address of a legal page: `ctx.href('/privacy/')`. A layout that links to a section by hand passes every test on the home page and breaks on a legal page.
+
+### E.2 The lint and the band rhythm
+
+`src/site/contract/lint.ts`:
+
+```ts
+import postcss, { type AtRule } from 'postcss';
+import type { SectionType } from '../spec/design';
+import { COLOUR_ROLES } from '../tokens/roles';
+import { STYLE_TOKENS } from '../themes';
+
+export interface LintError {
+  line: number | undefined;
+  message: string;
+}
+
+const RAW_COLOUR =
+  /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|oklch\(|oklab\(|\b(white|black|red|blue|green|gray|grey|yellow|orange|purple|pink|silver|teal|navy|gold|beige|ivory|tan|cream|brown|cyan|magenta|lime|olive|maroon)\b/i;
+
+/** Reads a layout's stylesheet and refuses anything that is not a token under the layout's own root class. */
+export function lintLayoutCss(css: string, type: SectionType, layout: number): LintError[] {
+  const errors: LintError[] = [];
+  const root = `s-${type}-${layout}`;
+  let sheet: postcss.Root;
+  try {
+    sheet = postcss.parse(css);
+  } catch (error) {
+    return [{ line: undefined, message: `The stylesheet cannot be read: ${(error as Error).message}` }];
+  }
+
+  const own = new Set<string>();
+  sheet.walkDecls(/^--/, (decl) => {
+    if (decl.prop.startsWith(`--${root}-`)) own.add(decl.prop);
+  });
+  const known = new Set<string>([...COLOUR_ROLES, ...STYLE_TOKENS, ...own]);
+  const lineOf = (node: { source?: { start?: { line: number } } }): number | undefined => node.source?.start?.line;
+
+  sheet.walkAtRules('font-face', (rule) => {
+    errors.push({ line: lineOf(rule), message: 'A layout does not load fonts with @font-face. Fonts belong to themes.' });
+  });
+
+  sheet.walkDecls((decl) => {
+    if (decl.prop.startsWith('--')) return;
+    const colour = RAW_COLOUR.exec(decl.value.replace(/var\(--[a-z0-9-]+\)/g, 'TOKEN'));
+    if (colour) {
+      errors.push({ line: lineOf(decl), message: `A raw colour ("${colour[0]}") is not allowed in "${decl.prop}". Use a token.` });
+    }
+    for (const [, name] of decl.value.matchAll(/var\(--([a-z0-9-]+)\)/g)) {
+      const plain = known.has(name!) || COLOUR_ROLES.some((role) => name!.startsWith(`${role}-`));
+      if (!plain) errors.push({ line: lineOf(decl), message: `An unknown token (--${name}) in "${decl.prop}".` });
+    }
+  });
+
+  sheet.walkRules((rule) => {
+    const parent = rule.parent as AtRule | undefined;
+    if (parent?.type === 'atrule' && parent.name.toLowerCase().endsWith('keyframes')) return;
+    const underRoot = new RegExp(`\\.${root}(?![a-z0-9-])`);
+    for (const selector of rule.selectors) {
+      if (!underRoot.test(selector)) {
+        errors.push({ line: lineOf(rule), message: `The selector "${selector}" is outside its own root class .${root}.` });
+      }
+    }
+  });
+
+  return errors;
+}
+```
+
+`src/site/contract/bands.ts`:
+
+```ts
+import type { Band } from './section';
+
+/** Two neighbours never share a band, unless both use the page background. The second one gives way. */
+export function resolveBands(bands: Band[]): Band[] {
+  return bands.map((band, i) => (i > 0 && band !== 'page' && band === bands[i - 1] ? 'page' : band));
+}
+```
+
+### E.3 The catalog
+
+`src/site/contract/catalog.ts`. It finds every layout folder. A new layout adds a folder and edits nothing.
+
+```ts
+import { SECTION_TYPES, type Catalog, type SectionType } from '../spec/design';
+import { THEMES } from '../themes';
+import { COLOUR_PRESETS } from '../tokens/presets';
+import type { LayoutComponent, LayoutMeta, LayoutModule } from './section';
+
+type Module = { default: LayoutComponent; meta: LayoutMeta };
+
+const modules = import.meta.glob('/src/site/sections/*/*/index.tsx', { eager: true }) as Record<string, Module>;
+const styles = import.meta.glob('/src/site/sections/*/*/style.css', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
+/** Every layout there is, keyed "<type>-<n>", in section order and then by number. */
+export const LAYOUTS = new Map<string, LayoutModule>();
+for (const type of SECTION_TYPES) {
+  const found = Object.entries(modules)
+    .map(([path, mod]) => ({ path, mod, match: new RegExp(`/sections/${type}/(\\d+)/index\\.tsx$`).exec(path) }))
+    .filter((entry) => entry.match !== null)
+    .sort((a, b) => Number(a.match![1]) - Number(b.match![1]));
+  for (const { path, mod, match } of found) {
+    const key = `${type}-${match![1]}`;
+    const css = styles[path.replace(/index\.tsx$/, 'style.css')];
+    if (typeof css !== 'string') throw new Error(`The layout ${key} has no style.css.`);
+    if (mod.meta.layout !== Number(match![1])) throw new Error(`The layout ${key} says its number is ${mod.meta.layout}.`);
+    LAYOUTS.set(key, { default: mod.default, meta: mod.meta, css });
+  }
+}
+
+export const getLayout = (type: SectionType, layout: number): LayoutModule | undefined => LAYOUTS.get(`${type}-${layout}`);
+
+export const layoutCss = (type: SectionType, layout: number): string => getLayout(type, layout)?.css ?? '';
+
+export const layoutsOf = (type: SectionType): number[] =>
+  [...LAYOUTS.keys()].filter((key) => key.startsWith(`${type}-`)).map((key) => Number(key.slice(type.length + 1)));
+
+export const catalog: Catalog = {
+  layouts: { layoutsOf },
+  themeIds: THEMES.map((theme) => theme.id),
+  presetIds: COLOUR_PRESETS.map((preset) => preset.id),
+};
+```
+
+### E.4 The worked example: `faq/1`
+
+Every one of the 150 layouts has these three files and this shape.
+
+`src/site/sections/faq/1/meta.ts`:
+
+```ts
+import type { LayoutMeta } from '../../../contract/section';
+
+export const meta: LayoutMeta = {
+  type: 'faq',
+  layout: 1,
+  name: 'Single column list',
+  description: 'Questions stack in one column. Each opens and closes on its own.',
+  band: 'page',
+  behaviours: ['reveal'],
+  slots: [],
+  density: 'many',
+};
+```
+
+`src/site/sections/faq/1/index.tsx`:
+
+```tsx
+import { Container, Icon, Section, SectionHeading } from '../../../parts';
+import type { LayoutProps } from '../../../contract/section';
+import type { ContentOf } from '../../../spec/content';
+import { meta } from './meta';
+
+export default function Faq1({ section, content, ctx }: LayoutProps) {
+  const faq = content as ContentOf<'faq'>;
+  return (
+    <Section section={section} meta={meta}>
+      <Container class="s-faq-1-inner">
+        <SectionHeading id={section.id} section={section} ctx={ctx} heading={faq.heading} />
+        <div class="s-faq-1-list">
+          {faq.items.map((item, index) => (
+            <details class="s-faq-1-item" key={index} data-reveal={index < 6 ? '' : undefined}>
+              <summary class="s-faq-1-question">
+                <span>{item.question}</span>
+                <Icon name="plus" class="s-faq-1-icon" />
+              </summary>
+              <div class="s-faq-1-answer">
+                <p>{item.answer}</p>
+              </div>
+            </details>
+          ))}
+        </div>
+      </Container>
+    </Section>
+  );
+}
+```
+
+`src/site/sections/faq/1/style.css`:
+
+```css
+.s-faq-1-inner { display: grid; gap: var(--space-content); }
+.s-faq-1-list { border-top: var(--border-w) var(--border-style) solid var(--line); }
+.s-faq-1-item { border-bottom: var(--border-w) var(--border-style) solid var(--line); }
+.s-faq-1-question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-gap);
+  min-height: var(--tap-min);
+  padding-block: var(--pad-item);
+  color: var(--ink);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+  list-style: none;
+}
+.s-faq-1-question::-webkit-details-marker { display: none; }
+.s-faq-1-question:focus-visible { outline-offset: -3px; }
+.s-faq-1-icon { flex: none; color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+.s-faq-1-item[open] .s-faq-1-icon { rotate: 45deg; }
+.s-faq-1-answer { padding-block-end: var(--pad-item); max-width: 65ch; }
+```
+
+What this example shows, and what every layout does:
+
+- The root comes from `Section`. The layout writes no `<section>` tag, no `id`, and no band.
+- Every colour is a token. The heading colour, the line colour and the icon colour each have a role.
+- Every piece of wording comes from `content`. There is no business copy in the file.
+- The heading passes through `SectionHeading`, which marks it when it is still an example.
+- A question is a native expand/collapse element, so it works without JavaScript.
+- The class of every rule starts with the layout's root class. The selector `.s-faq-1-item[open] .s-faq-1-icon` does too.
+
+A layout that writes a marketing line anywhere else spreads `isSample(ctx, section.id, path, value)` onto the element that holds the text, with the path the rules use (`"eyebrow"`, `"items.0.description"`):
+
+```tsx
+<p class="s-offers-1-text" {...isSample(ctx, section.id, `items.${index}.description`, item.description)}>{item.description}</p>
+```
+
+The element that carries `data-sample` holds the text directly, with nothing between the tag and the words.
+
+### E.5 The reference layouts
+
+Built in Task 1.8 and Task 1.9, exactly like E.4.
+
+| Layout | Band | Behaviours | Slots | What it must contain |
+|---|---|---|---|---|
+| `header-1` "Sticky bar with a pill menu" | `page` | `nav` | none | A sticky bar with the logo, or the business name in the heading font. The navigation links from `NavLinks`. A button to the first `contact` section, or to the phone number when there is none. The toggle and the panel of F.2. The announcement line above, when there is one |
+| `hero-1` "Text beside a photo" | `page` | `action-bar` | `photo`: `hero-phone` up to 880px at `100vw`, then `hero-tall` at `(min-width: 880px) 45vw` | Two columns from 880px. The small label, the `h1`, the sentence under it, two buttons, up to three figures with their labels |
+| `faq-1` "Single column list" | `page` | `reveal` | none | E.4 |
+| `faq-2` "Two columns, heading stays in view" | `surface` | `reveal` | none | From 900px the heading and its sentence stay in view on the left while the list scrolls on the right |
+| `contact-1` "Dark band with a form card" | `dark` | `form`, `action-bar` | none | The heading and its sentence, the numbered steps when there are any, and the phone, email and hours from the site. A white card with the form of E.6 |
+| `footer-1` "Three columns" | `dark` | none | none | The business name and tagline. The links, or the automatic ones. The phone, the email and the hours. The social links when the site has them. The copyright line with the year |
+
+### E.6 The form markup
+
+The form a `contact` layout writes. The interactions and the Worker both depend on these names.
+
+```html
+<form class="ui-form ui-form-card" data-inquiry novalidate action="/api/inquiry" method="post"
+      data-email="you@yourbusiness.com" data-success-text="Thanks. We have your request.">
+  <!-- The spam field. It stays hidden from sight and from assistive technology. -->
+  <input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" hidden />
+
+  <div class="ui-field">
+    <label for="contact-name">Name</label>
+    <input id="contact-name" name="name" type="text" required autocomplete="name" maxlength="80" />
+  </div>
+  <div class="ui-field">
+    <label for="contact-email">Email</label>
+    <input id="contact-email" name="email" type="email" required autocomplete="email" maxlength="120" />
+  </div>
+
+  <!-- Each of these appears only when the content asks for it. -->
+  <div class="ui-field">
+    <label for="contact-phone">Phone</label>
+    <input id="contact-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" />
+  </div>
+  <div class="ui-field">
+    <label for="contact-service">What do you need?</label>
+    <select id="contact-service" name="service">
+      <option value="">Choose</option>
+    </select>
+  </div>
+  <div class="ui-field">
+    <label for="contact-date">Date</label>
+    <input id="contact-date" name="date" type="date" />
+  </div>
+  <div class="ui-field">
+    <label for="contact-time">Time</label>
+    <input id="contact-time" name="time" type="time" />
+  </div>
+  <div class="ui-field">
+    <label for="contact-party">How many people?</label>
+    <input id="contact-party" name="party" type="number" min="1" max="99" />
+  </div>
+  <div class="ui-field">
+    <label for="contact-message">Message</label>
+    <textarea id="contact-message" name="message" rows="3" maxlength="2000"></textarea>
+  </div>
+
+  <button type="submit" class="ui-btn ui-btn-primary">Send request</button>
+  <p class="ui-form-note" data-form-note role="alert"></p>
+</form>
+```
+
+- Every `id` starts with the section's id, so two contact sections never share one.
+- `data-email` is the business's email address from the site. `data-success-text` is the content's `successText`.
+- The service list is filled from the first `offers` section on the page: one option per item that has a name, with the item's name as both the value and the text.
+- The field names are exactly `name`, `email`, `phone`, `service`, `date`, `time`, `party`, `message` and the spam field `website`. The Worker reads the same names.
+- The button is always inside the form, of type `submit`.
+- A form card on a dark band is a light card and sets its own text colours: `.ui-form-card { background: var(--surface); color: var(--body); }`.
+
+## Appendix F: The renderer and the interactions
+
+### F.1 The renderer
+
+`src/site/generator/render.tsx`:
+
+```tsx
+import { h } from 'preact';
+import { render as toHtml } from 'preact-render-to-string';
+import { resolveBands } from '../contract/bands';
+import { getLayout } from '../contract/catalog';
+import type { Band, LayoutProps, RenderContext } from '../contract/section';
+import type { Content } from '../spec/content';
+import type { Design, SectionInstance } from '../spec/design';
+import { BandContext } from '../parts';
+
+export interface RenderInput {
+  design: Design;
+  content: Content;
+  mode: 'export' | 'preview';
+  ctx: RenderContext;
+  /** The starter's example wording, to mark marketing lines that still show it. */
+  examples?: Content;
+}
+
+const moduleFor = (section: SectionInstance) => {
+  const mod = getLayout(section.type, section.layout);
+  if (!mod) throw new Error(`There is no layout ${section.type}-${section.layout}.`);
+  return mod;
+};
+
+/** One section as HTML. `band` overrides the layout's own band, after the rhythm rule. */
+export function renderSection(input: RenderInput, section: SectionInstance, band?: Band): string {
+  const mod = moduleFor(section);
+  const ctx: RenderContext = { ...input.ctx, mode: input.mode, examples: input.examples };
+  const props = { section, content: input.content.sections[section.id], site: input.content.site, ctx } as LayoutProps;
+  return toHtml(<BandContext.Provider value={band ?? mod.meta.band}>{h(mod.default, props)}</BandContext.Provider>);
+}
+
+/** The header, then the other sections in order inside <main>, then the footer. */
+export function renderBody(input: RenderInput): string {
+  const bands = resolveBands(input.design.sections.map((section) => moduleFor(section).meta.band));
+  let html = '';
+  let main = false;
+  input.design.sections.forEach((section, i) => {
+    const inside = section.type !== 'header' && section.type !== 'footer';
+    if (inside && !main) {
+      html += '<main id="main">';
+      main = true;
+    }
+    if (!inside && main) {
+      html += '</main>';
+      main = false;
+    }
+    html += renderSection(input, section, bands[i]);
+  });
+  if (main) html += '</main>';
+  return html;
+}
+```
+
+`renderDocument` in the same file writes the whole page from Appendix F.4.
+
+Task 1.15 adds three things to this file:
+
+- `renderBody` first calls `appendLegalLinks(input.design, input.content, input.ctx.href)`, from `./legal/pages`, and renders the footer from what it returns.
+- `renderSubPage(input, article)` writes a legal page: the design's header, then `<main id="main" class="ui-prose">` with an `h1`, the `intro` as `<p class="ui-lede">` when there is one, and the `html`; then the design's footer. It is called with a context whose `href` and photo paths start from the page's own folder (Appendix N.2).
+- `renderDocument` writes the head in the order of Appendix F.4, and takes the new fields of `PageSpec`.
+
+### F.2 The interactions
+
+Six plain JavaScript files in `src/site/behaviours/`, with no imports and no dependencies. Each is one block that finds what it needs by a `data-` attribute and does nothing when it finds none. The first five come from Task 1.10. The sixth, `consent.js`, comes from Task 1.16 and is written out in Appendix M.
+
+**What a layout writes, and what happens:**
+
+| Interaction | The layout writes | What the script does |
+|---|---|---|
+| `nav` | `<header data-nav>` holding `.ui-nav a[href^="#"]` links, a `[data-nav-toggle]` button and a `[data-nav-panel]` | The panel starts hidden. The toggle shows and hides it, and keeps `aria-expanded` true to the toggle's state. Escape closes it and returns focus to the toggle. A click outside closes it. The page cannot scroll behind an open menu. After 8px of scrolling the header gets `data-scrolled="true"`. The link whose section is in view gets `aria-current="true"` |
+| `reveal` | `data-reveal` on what should rise into place | The element gets `is-in` when it enters the viewport. With reduced motion, or without an observer, everything gets `is-in` at once |
+| `carousel` | `[data-carousel]` holding `[data-carousel-track]` with `[data-carousel-item]` children, and `[data-carousel-prev]`, `[data-carousel-next]` | The root's `data-index` says which item is first in view. Off-screen items get `inert` and `aria-hidden="true"`. An arrow is disabled when there is nothing that way |
+| `form` | The form of E.6 | F.2.1 |
+| `action-bar` | `[data-action-bar]` with the attribute `data-watch`, and elements marked `data-action-watch="button"` and `data-action-watch="form"` | The bar is shown once the button has left the screen, and hidden again when the form comes into view |
+
+`nav.js`:
+
+```js
+// The header: a menu that opens and closes, a line after scrolling, and the current link.
+{
+  const header = document.querySelector('[data-nav]');
+  if (header) {
+    const setScrolled = () => header.setAttribute('data-scrolled', window.scrollY > 8 ? 'true' : 'false');
+    setScrolled();
+    window.addEventListener('scroll', setScrolled, { passive: true });
+
+    const toggle = header.querySelector('[data-nav-toggle]');
+    const panel = header.querySelector('[data-nav-panel]');
+    if (toggle && panel) {
+      const close = () => {
+        header.classList.remove('ui-nav-open');
+        panel.hidden = true;
+        toggle.setAttribute('aria-expanded', 'false');
+        document.documentElement.style.overflow = '';
+      };
+      panel.hidden = true;
+      toggle.addEventListener('click', () => {
+        const open = panel.hidden;
+        header.classList.toggle('ui-nav-open', open);
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        document.documentElement.style.overflow = open ? 'hidden' : '';
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !panel.hidden) {
+          close();
+          toggle.focus();
+        }
+      });
+      document.addEventListener('click', (event) => {
+        if (!panel.hidden && !header.contains(event.target)) close();
+      });
+    }
+
+    const links = [...header.querySelectorAll('.ui-nav a[href^="#"]')];
+    const targets = links.map((link) => document.getElementById(link.getAttribute('href').slice(1))).filter(Boolean);
+    if (targets.length && 'IntersectionObserver' in window) {
+      const mark = () => {
+        let current = targets[0];
+        for (const target of targets) {
+          if (target.getBoundingClientRect().top <= window.innerHeight * 0.4) current = target;
+        }
+        for (const link of links) {
+          if (link.getAttribute('href') === '#' + current.id) link.setAttribute('aria-current', 'true');
+          else link.removeAttribute('aria-current');
+        }
+      };
+      const observer = new IntersectionObserver(mark, { rootMargin: '-20% 0px -60% 0px' });
+      for (const target of targets) observer.observe(target);
+      window.addEventListener('scroll', mark, { passive: true });
+      mark();
+    }
+  }
+}
+```
+
+`reveal.js`:
+
+```js
+// Reveal: what should rise into place does so as it enters the viewport.
+{
+  const items = document.querySelectorAll('[data-reveal]');
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (items.length && 'IntersectionObserver' in window && !still) {
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-in');
+          observer.unobserve(entry.target);
+        }
+      }
+    }, { rootMargin: '0px 0px -8% 0px' });
+    for (const item of items) observer.observe(item);
+  } else {
+    for (const item of items) item.classList.add('is-in');
+  }
+}
+```
+
+`carousel.js`:
+
+```js
+// A carousel: one step at a time, and nothing off screen can be tabbed into.
+{
+  for (const root of document.querySelectorAll('[data-carousel]')) {
+    const track = root.querySelector('[data-carousel-track]');
+    const items = [...root.querySelectorAll('[data-carousel-item]')];
+    const previous = root.querySelector('[data-carousel-prev]');
+    const next = root.querySelector('[data-carousel-next]');
+    if (!track || items.length < 2) continue;
+
+    let index = 0;
+    const step = () => items[0].getBoundingClientRect().width + (parseFloat(getComputedStyle(track).columnGap) || 0);
+    const visible = () => Math.max(1, Math.round(root.getBoundingClientRect().width / step()));
+    const show = () => {
+      root.setAttribute('data-index', String(index));
+      track.scrollTo({ left: step() * index });
+      const count = visible();
+      items.forEach((item, i) => {
+        const off = i < index || i >= index + count;
+        item.toggleAttribute('inert', off);
+        if (off) item.setAttribute('aria-hidden', 'true');
+        else item.removeAttribute('aria-hidden');
+      });
+      if (previous) previous.disabled = index === 0;
+      if (next) next.disabled = index + count >= items.length;
+    };
+    if (previous) previous.addEventListener('click', () => { index = Math.max(0, index - 1); show(); });
+    if (next) next.addEventListener('click', () => { index = Math.min(items.length - visible(), index + 1); show(); });
+    show();
+  }
+}
+```
+
+`form.js`:
+
+```js
+// The inquiry form: check the fields, send once, and tell the truth about what happened.
+{
+  const form = document.querySelector('form[data-inquiry]');
+  if (form) {
+    const note = form.querySelector('[data-form-note]');
+    const button = form.querySelector('button[type="submit"]');
+    const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    const say = (text) => { if (note) note.textContent = text; };
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+      if (local) {
+        say('The form does not send from a local preview. It works on the live site.');
+        return;
+      }
+
+      const data = {};
+      for (const field of form.elements) {
+        if (!field.name || field.disabled || ['submit', 'button', 'reset', 'file', 'hidden'].includes(field.type)) continue;
+        if (field.type === 'checkbox' || field.type === 'radio') {
+          if (field.checked) data[field.name] = field.value;
+        } else {
+          data[field.name] = field.value;
+        }
+      }
+      const lines = Object.entries(data).map(([key, value]) => key + ': ' + value).join('\n');
+      const mailto = 'mailto:' + encodeURIComponent(form.dataset.email || '') +
+        '?subject=' + encodeURIComponent('Message from ' + (data.name || 'the website')) +
+        '&body=' + encodeURIComponent(lines);
+
+      const fallback = () => {
+        say('Sending failed just now, so we opened your email program with the message filled in. You can also call us.');
+        if (button) button.disabled = false;
+        location.href = mailto;
+      };
+
+      if (button) {
+        button.disabled = true;
+      }
+      try {
+        const response = await fetch(form.getAttribute('action') || '/api/inquiry', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        const result = await response.json().catch(() => null);
+        if (!response.ok || !result || result.ok !== true) {
+          fallback();
+          return;
+        }
+        const done = document.createElement('div');
+        done.setAttribute('data-form-success', '');
+        done.setAttribute('role', 'status');
+        done.setAttribute('tabindex', '-1');
+        const title = document.createElement('p');
+        title.className = 'ui-form-success-title';
+        title.textContent = 'Request received';
+        const line = document.createElement('p');
+        line.textContent = form.dataset.successText || 'Thanks. We have your request.';
+        done.append(title, line);
+        if (result.copySent) {
+          const copy = document.createElement('p');
+          copy.textContent = 'We emailed a copy of your request to ' + (data.email || '') + '.';
+          done.append(copy);
+        }
+        form.replaceWith(done);
+        done.focus();
+      } catch (error) {
+        fallback();
+      }
+    });
+  }
+}
+```
+
+`action-bar.js`:
+
+```js
+// The bar for phones: shown once the main button has left the screen, until the form arrives.
+{
+  const bar = document.querySelector('[data-action-bar]');
+  if (bar && 'IntersectionObserver' in window) {
+    let button = true;
+    let form = false;
+    const update = () => { bar.hidden = button || form; };
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target.hasAttribute('data-action-watch')) {
+          if (entry.target.getAttribute('data-action-watch') === 'form') form = entry.isIntersecting;
+          else button = entry.isIntersecting;
+        }
+      }
+      update();
+    });
+    for (const watched of document.querySelectorAll('[data-action-watch]')) observer.observe(watched);
+    update();
+  }
+}
+```
+
+`src/site/generator/scripts.ts` puts them together. `boot.js` holds three lines: two comments and `'use strict';`.
+
+```ts
+import { BEHAVIOURS, type Behaviour } from '../contract/section';
+import boot from '../behaviours/boot.js?raw';
+import nav from '../behaviours/nav.js?raw';
+import reveal from '../behaviours/reveal.js?raw';
+import carousel from '../behaviours/carousel.js?raw';
+import form from '../behaviours/form.js?raw';
+import actionBar from '../behaviours/action-bar.js?raw';
+import consent from '../behaviours/consent.js?raw';
+
+/** The one inline line of every page: it says JavaScript is running, so hidden things may be hidden. */
+export const INLINE_CLASS_SCRIPT = "document.documentElement.classList.add('js')";
+
+const SOURCES: Record<Behaviour, string> = { nav, reveal, carousel, form, 'action-bar': actionBar, consent };
+
+/** The whole script of a client site: only the interactions the design uses, each once. */
+export function buildClientScript(behaviours: Behaviour[]): string {
+  const wanted = BEHAVIOURS.filter((name) => behaviours.includes(name));
+  return ['// Generated by Website Creator. No dependencies.', `(${boot}\n${wanted.map((name) => SOURCES[name]).join('\n')}\n})();`].join('\n');
+}
+```
+
+### F.3 The fixture pages
+
+`tests/fixtures/pages/`. Each ends with `<script>/*__SCRIPT__*/</script>`, which `openFixture` replaces.
+
+`nav.html`:
+
+```html
+<!doctype html>
+<html lang="en" class="js">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>nav</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; }
+    [hidden] { display: none !important; }
+    .ui-nav-panel { padding: 16px; background: #eee; }
+  </style>
+</head>
+<body>
+  <header data-nav>
+    <a href="#top" class="ui-brand">Brand</a>
+    <nav aria-label="Main"><ul class="ui-nav"><li><a href="#a">A</a></li><li><a href="#b">B</a></li></ul></nav>
+    <button type="button" data-nav-toggle aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu" class="ui-nav-panel" data-nav-panel><ul><li><a href="#a">A</a></li><li><a href="#b">B</a></li></ul></div>
+  </header>
+  <main id="top"><section id="a" style="height:900px">A</section><section id="b" style="height:900px">B</section></main>
+  <script>/*__SCRIPT__*/</script>
+</body>
+</html>
+```
+
+`reveal.html`:
+
+```html
+<!doctype html>
+<html lang="en" class="js">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>reveal</title></head>
+<body style="margin:0">
+  <main>
+    <p data-reveal style="min-height:60px">First</p>
+    <div style="height:2500px"></div>
+    <p data-reveal style="min-height:60px">Last</p>
+  </main>
+  <script>/*__SCRIPT__*/</script>
+</body>
+</html>
+```
+
+`carousel.html`:
+
+```html
+<!doctype html>
+<html lang="en" class="js">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>carousel</title></head>
+<body style="margin:0">
+  <div data-carousel style="width:320px;overflow:hidden">
+    <div data-carousel-track style="display:flex;overflow-x:auto">
+      <div data-carousel-item style="flex:0 0 100%;height:120px">1</div>
+      <div data-carousel-item style="flex:0 0 100%;height:120px">2</div>
+      <div data-carousel-item style="flex:0 0 100%;height:120px">3</div>
+    </div>
+    <button type="button" data-carousel-prev>Previous</button>
+    <button type="button" data-carousel-next>Next</button>
+  </div>
+  <script>/*__SCRIPT__*/</script>
+</body>
+</html>
+```
+
+`form.html`:
+
+```html
+<!doctype html>
+<html lang="en" class="js">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>form</title></head>
+<body style="margin:0">
+  <form data-inquiry novalidate action="/api/inquiry" method="post" data-email="hello@example.com" data-success-text="Thanks. We have your request.">
+    <input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" hidden />
+    <label for="name">Name</label>
+    <input id="name" name="name" required />
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" required />
+    <button type="submit">Send</button>
+    <p data-form-note role="alert"></p>
+  </form>
+  <script>/*__SCRIPT__*/</script>
+</body>
+</html>
+```
+
+`action-bar.html`:
+
+```html
+<!doctype html>
+<html lang="en" class="js">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>action bar</title>
+<style>[hidden] { display: none !important; }</style></head>
+<body style="margin:0">
+  <a id="hero-button" href="#form" data-action-watch="button" style="display:block;height:60px">Get a quote</a>
+  <div id="middle" style="height:1500px">Middle</div>
+  <form id="form" data-action-watch="form" style="height:600px">Form</form>
+  <div data-action-bar hidden style="position:fixed;bottom:0;left:0;right:0;height:50px">Call | Get a quote</div>
+  <script>/*__SCRIPT__*/</script>
+</body>
+</html>
+```
+
+### F.4 What a page holds, and in what order
+
+`renderDocument(input, page)` writes a complete page. The order of the head is the kit's own, from its `02-build-process.md`, Step 5.3. It uses `iconSymbols` from `../icons` for the icons it is given.
+
+```ts
+export interface PageSpec {
+  title: string;
+  /** Left out of the page when it is empty. */
+  description: string;
+  url: string;
+  /** The colour of the browser's bar: the page background. (Task 1.15) */
+  themeColor: string;
+  /** Stylesheets, relative to the page. A legal page uses "../styles.css". */
+  styles: string[];
+  /** The favicon, relative to the page. "favicon.svg" unless a page sits in a folder. (Task 1.15) */
+  icon?: string;
+  structuredData?: object;
+  iconNotice: string;
+  icons: string[];
+  /** The one inline script. There is never more than one. */
+  inlineScript: string;
+  siteConfig?: object;
+  script?: string;
+  /** The link-preview picture. Left out when there is no picture. */
+  og?: { url: string; width: number; height: number; alt: string };
+  /** A preload for the hero's photo, as `prioritiseHero` writes it. (Task 1.15) */
+  preloadImage?: string;
+  /** HTML placed before the header: the cookie banner. (Task 1.16) */
+  bodyStart?: string;
+  /** HTML placed after the page's script: each tool, held. (Task 1.16) */
+  heldScripts?: string;
+}
+```
+
+```html
+<!doctype html>
+<html lang="en" data-theme="<theme id>" style="--bg:#…; --surface:#…; …every role…">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>…</title>
+  <meta name="description" content="…" />                                 (only when there is one)
+  <meta name="theme-color" content="<the page background>" />
+  <link rel="icon" href="<the favicon, relative to the page>" type="image/svg+xml" />
+  <link rel="canonical" href="<url>" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="<business name>" />
+  <meta property="og:title" content="…" />
+  <meta property="og:description" content="…" />                          (only when there is one)
+  <meta property="og:url" content="<url>" />
+  <meta property="og:image" content="<absolute address of the picture>" />  (only when there is a picture)
+  <meta property="og:image:width" content="<width>" />
+  <meta property="og:image:height" content="<height>" />
+  <meta property="og:image:alt" content="…" />
+  <meta name="twitter:card" content="summary_large_image" />              (only when there is a picture)
+  <link rel="preload" href="<display font file>" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="<body font file>" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" as="image" imagesrcset="…" imagesizes="…" fetchpriority="high" />   (only when the hero has a photo)
+  <link rel="stylesheet" href="<first stylesheet>" /> …one a page
+  <script>…the one line that adds the class "js"…</script>
+  <script type="application/ld+json">…structured data…</script>          (only when there is any)
+</head>
+<body>
+  <!-- Lucide icons, ISC licence: <the notice> -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">…<symbol> for every icon the page uses…</svg>
+  <a class="ui-skip-link" href="#main">Skip to content</a>
+  <script type="application/json" id="site-config">{…}</script>          (the home page of a download only)
+  …bodyStart…                                                             (the cookie banner, when a tool is on)
+  <header>…</header>
+  <main id="main">…</main>
+  <footer>…</footer>
+  <div class="ui-action-bar" data-action-bar data-watch="[data-action-watch]" hidden>…</div>       (when the design uses the action bar)
+  <script type="module" src="script.js"></script>                        (a download only)
+  …heldScripts…                                                           (each tool, held, when any is on)
+</body>
+</html>
+```
+
+- The roles go on `<html>` as inline custom properties, in the order of `COLOUR_ROLES`. The preview and a download write them the same way.
+- The title and the description follow the rules in Appendix G.2.
+- The structured data of the home page says only what the client typed. It is a `@graph` of three linked descriptions: `LocalBusiness`, `WebSite` and `WebPage` (the shape is in G.2). A legal page has none.
+- Text in the JSON block is escaped so that `</script>` typed by a visitor cannot end it.
+- The icon notice is the licence text that ships with the icons.
+- Every address in the body is relative, as the kit's Step 7 asks. Only what other sites read is absolute: the canonical address, the link-preview picture and the structured data.
+- On a legal page, the favicon, the stylesheet, the script and every image start with `../`, and a link to a section of the home page is `../#contact`.
+
+### F.5 The stylesheets
+
+`src/site/generator/styles.ts`:
+
+```ts
+import base from '../themes/styles/base.css?raw';
+import partsCss from '../parts/parts.css?raw';
+import { ALL_LAYOUT_CSS, LAYOUTS, layoutCss } from '../contract/catalog';
+import { alphaSteps } from '../tokens/roles';
+import { THEMES, fontFaces } from '../themes';
+import type { Design, SectionType } from '../spec/design';
+
+/** The see-through steps. They name the roles, so they are the same for every colour set. */
+const ALPHA_CSS = `:root {\n${Object.entries(alphaSteps()).map(([name, value]) => `  ${name}: ${value};`).join('\n')}\n}`;
+
+/** Everything the builder's preview may need: every theme, every layout. Written once, never rewritten. */
+export function buildPreviewStyles(): string[] {
+  return [
+    THEMES.map((theme) => fontFaces(theme, '/fonts')).join('\n'),
+    ...THEMES.map((theme) => theme.css),
+    ALPHA_CSS,
+    base,
+    partsCss,
+    ...ALL_LAYOUT_CSS,
+  ];
+}
+
+/** The styles of a downloaded site: its theme, and only the layouts it uses. */
+export function buildExportStyles(design: Design, themeId: string): string[] {
+  const theme = THEMES.find((t) => t.id === themeId)!;
+  const used = [...new Set(design.sections.map((s) => `${s.type}-${s.layout}`))].filter((key) => LAYOUTS.has(key));
+  const layouts = used.map((key) => {
+    const cut = key.lastIndexOf('-');
+    return layoutCss(key.slice(0, cut) as SectionType, Number(key.slice(cut + 1)));
+  });
+  return [fontFaces(theme, 'fonts'), theme.css, ALPHA_CSS, base, partsCss, ...layouts];
+}
+
+/** The colour roles as inline custom properties, for the <html> element. */
+export const rolesAsStyle = (roles: Record<string, string>): string =>
+  Object.entries(roles).map(([role, hex]) => `--${role}:${hex}`).join(';');
+```
+
+`ALL_LAYOUT_CSS` is in `catalog.ts`:
+
+```ts
+/** Every layout's stylesheet, in order. */
+export const ALL_LAYOUT_CSS: string[] = [...LAYOUTS.values()].map((mod) => mod.css);
+```
+
+The colours are never in a stylesheet. They are on `<html>`, in the preview and in a download alike.
+
+## Appendix G: The generated project
+
+### G.1 The files
+
+A download is one folder, `<slug>-site/`, with exactly these files. The four legal pages are left out only when `GenerateInput.legal` is `false`.
+
+```
+.gitignore
+HANDOFF.md                              the brief for the agent
+README.md                               the launch checklist
+SETUP-GUIDE.md                          the same steps for a client who does it themselves
+check-site.mjs                          lists what must be fixed before launch
+site.config.js                          the business details, and where enquiries go
+wrangler.jsonc
+public/
+  _headers
+  accessibility/index.html              the Accessibility statement
+  cookies/index.html                    the Cookie policy
+  favicon.svg
+  fonts/<font id>/LICENSE
+  fonts/<font id>/<font file>           the theme's fonts
+  images/<photo id>-<shape>-<width>.webp  a photo the client added
+  images/placeholder-<shape>-<width>.webp a slot the client left empty
+  index.html
+  og.jpg                                only when the owner's browser drew it
+  privacy/index.html                    the Privacy policy
+  robots.txt
+  script.js
+  styles.css
+  sitemap.xml
+  terms/index.html                      the Terms of use
+src/
+  emails.js
+  index.js
+  inquiry.js
+```
+
+The home page is the only page until Task 1.15, and the only one the kit's own check reads.
+
+### G.2 The generator
+
+`src/site/generator/project.ts`. It is one async function. It reads binary files (fonts, placeholders) through `assets.read`, so it runs the same in Node and in the owner's browser.
+
+```ts
+import notice from '../icons/LICENSE?raw';
+import { FONTS } from '../fonts';
+import { LAYOUTS } from '../contract/catalog';
+import { PHOTO_SHAPES, type Behaviour, type RenderContext } from '../contract/section';
+import { sampleMarks } from '../spec/samples';
+import type { Content, OffersContent } from '../spec/content';
+import type { Design } from '../spec/design';
+import { resolveColourSet } from '../tokens/presets';
+import { getTheme } from '../themes';
+import { consentBanner, heldScripts, type ActiveTool } from '../consent/banner';
+import { CONSENT_TOOLS } from '../consent/tools';
+import { legalPages } from './legal';
+import { prioritiseHero, relativeTo } from './head';
+import { renderBody, renderDocument } from './render';
+import { buildClientScript, INLINE_CLASS_SCRIPT } from './scripts';
+import { buildExportStyles, rolesAsStyle } from './styles';
+// The templates, each as text.
+import checkSite from './check-site.mjs?raw';
+import siteConfig from './config/site.config.js?raw';
+import readme from './guides/README.md?raw';
+import setupGuide from './guides/SETUP-GUIDE.md?raw';
+import handoffGuide from './guides/HANDOFF.md?raw';
+import workerIndex from './worker/index.js?raw';
+import workerInquiry from './worker/inquiry.js?raw';
+import headers from './worker/_headers?raw';
+import robots from './worker/robots.txt?raw';
+import sitemap from './worker/sitemap.xml?raw';
+import wrangler from './worker/wrangler.jsonc?raw';
+import gitignore from './worker/gitignore?raw';
+import { emails } from '../emails';
+
+export interface ProjectFile {
+  path: string;
+  data: string | Uint8Array;
+}
+
+export interface PhotoRendition {
+  photoId: string;
+  shapeId: string;
+  width: number;
+  data: Uint8Array;
+}
+
+export interface HandoffData {
+  libraryVersion: string;
+  createdAt: string;
+  version: number;
+  approvedAt: string | null;
+  contact: { name: string; email: string; phone?: string; businessName?: string; town?: string; about?: string };
+  conversation: { author: 'client' | 'admin'; body: string; createdAt: string }[];
+}
+
+export interface GenerateInput {
+  design: Design;
+  content: Content;
+  /** The starter's example wording. Without it, nothing is marked as an example. */
+  examples?: Content;
+  /** Letters, digits and dashes. It names the Worker and the folder. */
+  slug: string;
+  /** The site's final address, with https:// */
+  domain: string;
+  /** An IANA zone, such as "America/Toronto". Left out to mark it as not set. */
+  timeZone?: string;
+  renditions: PhotoRendition[];
+  handoff: HandoffData;
+  ogImage?: Uint8Array;
+  /** The four legal pages. On, unless this is `false`. (Task 1.15) */
+  legal?: boolean;
+  /** The statistics tools the owner chose for this site. Each one waits for the visitor's yes. (Task 1.16) */
+  tools?: { id: string; account: string }[];
+  /** Reads a binary file of the builder, by its path from the repository root. */
+  assets: { read(path: string): Promise<Uint8Array> };
+}
+
+const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const escapeXml = (text: string): string => text.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]!);
+const escapeJsonForHtml = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\u003c');
+
+/** A stable number from the slug, so each site has its own rate-limit counter. */
+function namespaceOf(slug: string): string {
+  let hash = 0x811c9dc5;
+  for (const char of slug) hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193) >>> 0;
+  return String(1_000_000_000 + (hash % 9_000_000_000));
+}
+
+const replaceAll = (text: string, values: Record<string, string>): string =>
+  text.replace(/\{\{([a-zA-Z]+)\}\}/g, (whole, key: string) => (key in values ? values[key]! : whole));
+
+/** SHA-256 as base64, the form a security header names a script by. */
+async function sha256Base64(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return btoa(String.fromCharCode(...new Uint8Array(digest)));
+}
+
+export async function generateProject(input: GenerateInput): Promise<ProjectFile[]> {
+  const { design, content, examples, renditions, handoff } = input;
+  if (!SLUG_RE.test(input.slug)) throw new Error(`"${input.slug}" is not a valid Worker name.`);
+  const theme = getTheme(design.theme);
+  if (!theme) throw new Error(`"${design.theme}" is not a theme.`);
+  const { roles } = resolveColourSet(design.colours, theme.base);
+
+  const modules = design.sections.map((section) => {
+    const mod = LAYOUTS.get(`${section.type}-${section.layout}`);
+    if (!mod) throw new Error(`There is no layout ${section.type}-${section.layout}.`);
+    return mod;
+  });
+  // The tools the owner chose. One that is not on the list stops the build. (Task 1.16)
+  const tools: ActiveTool[] = (input.tools ?? []).map((setting) => ({ ...CONSENT_TOOLS[setting.id], account: setting.account }));
+  if (tools.some((tool) => !tool.id)) throw new Error('A tool was chosen that is not a tool on the list.');
+  const behaviours = [...new Set([...modules.flatMap((mod) => mod.meta.behaviours), ...(tools.length ? (['consent'] as Behaviour[]) : [])])];
+
+  // Photos. Before rendering, read every placeholder the shapes can need.
+  const placeholders = new Map<string, Uint8Array>();
+  for (const shape of Object.values(PHOTO_SHAPES)) {
+    for (const width of shape.srcset) {
+      const name = `placeholder-${shape.id}-${width}.webp`;
+      placeholders.set(name, await input.assets.read(`public/placeholders/${name}`));
+    }
+  }
+
+  // The page asks for image paths while it is written down. The bytes are attached afterwards.
+  const imagePaths = new Set<string>();
+  const remember = (path: string): string => {
+    imagePaths.add(path);
+    return path;
+  };
+  const hasRendition = (photoId: string, shapeId: string, width: number): boolean =>
+    renditions.some((r) => r.photoId === photoId && r.shapeId === shapeId && r.width === width);
+  // Addresses are relative, so each page has its own context: from the home page, and from a legal page. (Task 1.15)
+  const contextFrom = (from: string): RenderContext => ({
+    mode: 'export',
+    href: (target) => relativeTo(from, target),
+    photoSrc: (photoId, shapeId, width) =>
+      from + (hasRendition(photoId, shapeId, width)
+        ? remember(`images/${photoId}-${shapeId}-${width}.webp`)
+        : remember(`images/placeholder-${shapeId}-${width}.webp`)),
+    placeholderSrc: (shapeId, width) => from + remember(`images/placeholder-${shapeId}-${width}.webp`),
+  });
+  const ctx = contextFrom('');
+
+  const site = content.site;
+  const samples = examples ? sampleMarks(content, examples, design) : [];
+  const marked = (sectionId: string, path: string): boolean => samples.some((sample) => sample.sectionId === sectionId && sample.path === path);
+
+  // The title, in the kit's form when the client gave the parts for it. Never over 60 characters. (Task 1.15)
+  const area = site.areas?.[0] ?? site.address?.city ?? '';
+  const offersSection = design.sections.find((section) => section.type === 'offers');
+  const sold = offersSection ? (content.sections[offersSection.id] as OffersContent | undefined)?.items[0]?.name : undefined;
+  const title =
+    [sold && area ? `${site.businessName} — ${sold} in ${area}` : '', site.tagline && !marked('site', 'tagline') ? `${site.businessName} — ${site.tagline}` : '']
+      .find((candidate) => candidate.length > 0 && candidate.length <= 60) ?? site.businessName;
+
+  // The description: the first line of the right length that is the client's own. None, if there is not one. (Task 1.15)
+  const hero = design.sections.find((section) => section.type === 'hero');
+  const heroText = hero ? (content.sections[hero.id] as { subheadline?: string } | undefined) : undefined;
+  const heroLine = heroText?.subheadline && !(hero && marked(hero.id, 'subheadline')) ? heroText.subheadline : '';
+  const description =
+    [heroLine, site.tagline && !marked('site', 'tagline') ? site.tagline : ''].find((line) => line.length >= 70 && line.length <= 160) ?? '';
+
+  const render = { design, content, mode: 'export' as const, ctx, examples };
+  // The hero's photo is fetched first. (Task 1.15)
+  const { body, preloadImage } = prioritiseHero(renderBody(render));
+  const icons = [...new Set([...body.matchAll(/<use href="#i-([a-z0-9-]+)"/g)].map((m) => m[1]!))];
+  // Three linked descriptions, each saying only what the client typed. (Task 1.15)
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'LocalBusiness',
+        '@id': `${input.domain}/#business`,
+        name: site.businessName,
+        ...(description ? { description } : {}),
+        url: `${input.domain}/`,
+        ...(site.phone ? { telephone: site.phone } : {}),
+        ...(site.email ? { email: site.email } : {}),
+        ...(site.address
+          ? { address: { '@type': 'PostalAddress', streetAddress: [site.address.line1, site.address.line2].filter(Boolean).join(', '), addressLocality: site.address.city, ...(site.address.region ? { addressRegion: site.address.region } : {}), ...(site.address.postalCode ? { postalCode: site.address.postalCode } : {}) } }
+          : {}),
+      },
+      { '@type': 'WebSite', '@id': `${input.domain}/#website`, url: `${input.domain}/`, name: site.businessName, publisher: { '@id': `${input.domain}/#business` } },
+      { '@type': 'WebPage', '@id': `${input.domain}/#webpage`, url: `${input.domain}/`, name: title, ...(description ? { description } : {}) },
+    ],
+  };
+  const og = input.ogImage ? { url: `${input.domain}/og.jpg`, width: 1200, height: 630, alt: site.businessName } : undefined;
+  const page = renderDocument(render, {
+    title,
+    description,
+    url: `${input.domain}/`,
+    themeColor: roles.bg,
+    styles: ['styles.css'],
+    structuredData,
+    iconNotice: notice,
+    icons,
+    inlineScript: INLINE_CLASS_SCRIPT,
+    siteConfig: { phone: site.phone ?? '', email: site.email ?? '', inquiryPath: '/api/inquiry', turnstileSiteKey: '' },
+    script: 'script.js',
+    preloadImage,
+    bodyStart: tools.length ? consentBanner(tools, { policyUrl: 'cookies/' }) : undefined,
+    heldScripts: heldScripts(tools) || undefined,
+  });
+  const inlineHash = await sha256Base64(INLINE_CLASS_SCRIPT);
+  const lastmod = handoff.createdAt.slice(0, 10);
+  const files: ProjectFile[] = [];
+  files.push({ path: 'public/index.html', data: page });
+  files.push({ path: 'public/styles.css', data: buildExportStyles(design, theme.id) });
+  files.push({ path: 'public/script.js', data: buildClientScript(behaviours) });
+  // The legal pages, each with the site's own header and footer. (Task 1.15)
+  const legal = input.legal === false ? [] : legalPages(input, { body, tools, today: lastmod }, remember);
+  files.push(...legal);
+  for (const path of [...imagePaths].sort()) {
+    const cut = renditions.find((r) => path === `images/${r.photoId}-${r.shapeId}-${r.width}.webp`);
+    const data = cut?.data ?? placeholders.get(path.replace(/^images\//, ''));
+    if (!data) throw new Error(`No file was given for ${path}.`);
+    files.push({ path: `public/${path}`, data });
+  }
+  for (const id of new Set([theme.fonts.display, theme.fonts.body])) {
+    const font = FONTS[id]!;
+    files.push({ path: `public/fonts/${id}/${font.file}`, data: await input.assets.read(`public/fonts/${id}/${font.file}`) });
+    files.push({ path: `public/fonts/${id}/LICENSE`, data: new TextDecoder().decode(await input.assets.read(`public/fonts/${id}/LICENSE`)) });
+  }
+  const initial = escapeXml((site.businessName.trim()[0] ?? 'W').toUpperCase());
+  files.push({ path: 'public/favicon.svg', data: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${roles.action}"/><text x="32" y="44" font-family="${FONTS[theme.fonts.display]!.family}, Georgia, serif" font-size="36" font-weight="700" text-anchor="middle" fill="${roles.onAction}">${initial}</text></svg>` });
+  // The security policy allows the servers of the tools that are on, and no others. (Task 1.16)
+  files.push({ path: 'public/_headers', data: replaceAll(headers, { inlineScriptHash: inlineHash, toolScriptOrigins: originsOf(tools, 'scriptOrigin'), toolConnectOrigins: originsOf(tools, 'connectOrigin') }) });
+  files.push({ path: 'public/robots.txt', data: replaceAll(robots, { domain: input.domain }) });
+  // Every page is in the sitemap: the home page, then the legal pages. (Task 1.15)
+  const urls = ['', ...legal.map((file) => file.path.replace(/^public\//, '').replace(/index\.html$/, ''))];
+  files.push({ path: 'public/sitemap.xml', data: replaceAll(sitemap, { domain: input.domain, lastmod, urls: urls.map((path) => `  <url>\n    <loc>${input.domain}/${path}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>\n`).join('') }) });
+  files.push({ path: '.gitignore', data: gitignore });
+  files.push({ path: 'wrangler.jsonc', data: replaceAll(wrangler, { workerName: input.slug, rateLimitNamespace: namespaceOf(input.slug) }) });
+  files.push({ path: 'check-site.mjs', data: checkSite });
+  files.push({ path: 'src/index.js', data: workerIndex });
+  files.push({ path: 'src/inquiry.js', data: workerInquiry });
+  files.push({ path: 'src/emails.js', data: emails({ roles, content, samples }) });
+  files.push({ path: 'site.config.js', data: fillSiteConfig(siteConfig, site, input) });
+  files.push({ path: 'README.md', data: replaceAll(readme, { businessName: site.businessName, workerName: input.slug, domain: input.domain }) });
+  files.push({ path: 'SETUP-GUIDE.md', data: replaceAll(setupGuide, { businessName: site.businessName, workerName: input.slug, domain: input.domain }) });
+  files.push({ path: 'HANDOFF.md', data: fillHandoff(handoffGuide, input, samples, imagePaths.filter((p) => p.includes('placeholder-')), modules, theme) });
+  if (input.ogImage) files.push({ path: 'public/og.jpg', data: input.ogImage });
+  return files;
+}
+```
+
+Three things in it come from the tasks that add them:
+
+```ts
+// head.ts (Task 1.15)
+/** The first image of the first hero is usually the largest thing on the first screen. The browser is told to fetch it first. */
+export function prioritiseHero(body: string): { body: string; preloadImage?: string } {
+  const hero = /<section[^>]*\ss-hero-\d+[^>]*>/.exec(body);
+  if (!hero) return { body };
+  const start = hero.index;
+  const image = /<img\b[^>]*>/.exec(body.slice(start))?.[0];
+  if (!image || !image.includes(' loading="lazy"')) return { body };
+  const eager = image.replace(' loading="lazy"', ' loading="eager" fetchpriority="high"');
+  const attr = (name: string): string | undefined => new RegExp(`\\s${name}="([^"]*)"`).exec(image)?.[1];
+  const srcset = attr('srcset');
+  const sizes = attr('sizes');
+  const src = attr('src');
+  const preloadImage = srcset
+    ? `<link rel="preload" as="image" imagesrcset="${srcset}"${sizes ? ` imagesizes="${sizes}"` : ''} fetchpriority="high" />`
+    : src
+      ? `<link rel="preload" as="image" href="${src}" fetchpriority="high" />`
+      : undefined;
+  return { body: body.slice(0, start) + body.slice(start).replace(image, eager), preloadImage };
+}
+
+/** An address the kit's way: relative, so the site works at a domain root and in a sub-folder. `from` is "" for the home page and "privacy/" for a page in a folder. */
+export function relativeTo(from: string, target: string): string {
+  if (target.startsWith('#')) return (from ? '../' : '') + target;
+  return from ? `../${target.replace(/^\//, '')}` : target.replace(/^\//, '');
+}
+```
+
+```ts
+// project.ts (Task 1.16)
+/** The servers the tools load from, or send to, as text for the security policy: " https://…" for each, or "". */
+const originsOf = (tools: ActiveTool[], field: 'scriptOrigin' | 'connectOrigin'): string =>
+  [...new Set(tools.map((tool) => tool[field]).filter(Boolean))].map((origin) => ` ${origin}`).join('');
+```
+
+- `sha256Base64` is WebCrypto's `digest` in Node and in the browser alike.
+- `emails({ roles, content, samples })` in `src/site/emails/emails.ts` writes `src/emails.js` with the colour set and the email wording inside it.
+- `fillSiteConfig` and `fillHandoff` fill their templates from Appendix G.3 and G.5.
+- `imagePaths` is the set the callbacks filled, in the order the page first asked for them.
+- A path sorted once, at the end, is what makes the same design give the same files.
+
+### G.3 `site.config.js`
+
+The template, `src/site/generator/config/site.config.js`. `fillSiteConfig` fills the eight values. A value the client did not give is left empty, and the line above it carries the `SAMPLE` marker.
+
+```js
+// Generated by Website Creator. The page's script and the Worker both read this file.
+// Change anything marked SAMPLE before the website goes live.
+
+export default {
+  business: {
+    name: "{{businessName}}",
+    tagline: "{{tagline}}",
+    phone: "{{phone}}",
+    // Enquiries are sent to this address.
+    {{emailMarker}}
+    email: "{{email}}",
+    // The site's final address. It also decides the address the two emails are sent from.
+    {{websiteMarker}}
+    website: "{{website}}",
+    // The business's time zone, for the time shown in the emails.
+    {{timeZoneMarker}}
+    timeZone: "{{timeZone}}",
+    currency: "$",
+  },
+  form: {
+    // The public key of a Cloudflare Turnstile widget, or "" to keep the bot check off.
+    // To switch it on, put a key here and add TURNSTILE_SECRET_KEY to the Worker in the Cloudflare dashboard.
+    turnstileSiteKey: "",
+  },
+};
+```
+
+A marker is an empty string when the value is set, and otherwise a comment such as `// SAMPLE: not set. Type the email address enquiries should go to.`
+
+### G.4 The other templates
+
+`src/site/generator/worker/wrangler.jsonc`:
+
+```jsonc
+// Settings for deploying this website as a Cloudflare Worker. Generated by Website Creator.
+// Cloudflare serves the files in /public. Requests that match no file are handled by src/index.js.
+// Cloudflare builds it from the repository with `npx wrangler deploy`.
+// The site's address and the RESEND_API_KEY secret are set in the Cloudflare dashboard, so a deploy never changes them.
+{
+  // Must match the Worker's name in the Cloudflare dashboard exactly.
+  "name": "{{workerName}}",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  // true until the site has a domain of its own. The Worker is then reachable at an address ending in workers.dev.
+  "workers_dev": true,
+  // Keeps anything set in the dashboard, such as the sending key.
+  "keep_vars": true,
+  "assets": { "directory": "./public" },
+  // At most 5 form requests a minute from one visitor. The number is this site's own.
+  "ratelimits": [{ "name": "INQUIRY_LIMITER", "namespace_id": "{{rateLimitNamespace}}", "simple": { "limit": 5, "period": 60 } }]
+}
+```
+
+`src/site/generator/worker/_headers`:
+
+```
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-{{inlineScriptHash}}' https://challenges.cloudflare.com{{toolScriptOrigins}}; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com{{toolConnectOrigins}}; frame-src https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+/images/*
+  Cache-Control: public, max-age=604800
+```
+
+The policy allows exactly one inline script: the line that adds the class `js`, by its hash. It allows Cloudflare's bot check only so that the owner can switch it on without touching the file. It allows the servers of the statistics tools the owner chose, and no others (Task 1.16). Both tokens are empty when no tool is on.
+
+`src/site/generator/worker/robots.txt`:
+
+```
+User-agent: *
+Allow: /
+
+Sitemap: {{domain}}/sitemap.xml
+```
+
+`src/site/generator/worker/sitemap.xml`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{{urls}}</urlset>
+```
+
+`urls` is one `<url>` block for every page: the home page, then each legal page. Each has its `lastmod`. The kit's document describes a sitemap with one page. The owner asked for legal pages, so this is the one place where the plan adds to the kit's list.
+
+`src/site/generator/worker/gitignore` (the file itself is named `.gitignore` in the download):
+
+```
+.wrangler/
+node_modules/
+.dev.vars
+```
+
+### G.5 The three guides
+
+They are written in the kit's voice: plain words, one action per line, a thing to run and what it should print.
+
+**`README.md`**, the launch checklist. Sections, in order:
+
+1. **What this folder holds.** The file list of G.1, one line each.
+2. **What you need first.** A GitHub account, a Cloudflare account, the email address enquiries go to, and a Resend account with this site's domain added.
+3. **Fix what the check lists.** Run `node check-site.mjs` in this folder. It lists example wording, grey placeholder photos and unset details. It must print `OK` before anything else is done.
+4. **Put the site in a repository.** `git init -b main`, add, commit, then `gh repo create <name>-site --private --source=. --remote=origin --push`. A private repository works as long as the host's GitHub connection may read it.
+5. **Add it to Cloudflare as a Worker.** Log in to the account that will own the site. Import the repository. Check three settings before saving: the Worker's name is `{{workerName}}` and must match `wrangler.jsonc` exactly, the deploy command is `npx wrangler deploy`, and the production branch is `main`.
+6. **Add the sending key.** In the Worker's settings, under variables and secrets, add `RESEND_API_KEY`. Until it is there the form answers "Server not configured", which is right.
+7. **Let the sending service use the domain.** In Resend, add `{{domain}}` and complete its checks. The two emails are sent from `hello@` followed by the domain.
+8. **Connect the domain.** Add it as a custom domain of the Worker. It must already be in the same Cloudflare account. Then set `"workers_dev": false` in `wrangler.jsonc`.
+9. **Send one real request** from a phone. Both emails must arrive: the business's and the visitor's copy.
+10. **If a push is not live after ten minutes.** Look at the Worker's build history. Check that the name matches. A hand deploy is `npx wrangler whoami`, which must name the right account, and then `npx wrangler deploy`. Its closing line "No targets deployed" is expected and does not mean nothing went live.
+
+11. **The legal pages.** `public/privacy/`, `public/terms/`, `public/cookies/` and `public/accessibility/` hold the four pages most websites are expected to have. They were written from this website's own form and settings. `check-site.mjs` lists the few details only the business can give. Each is marked `[SAMPLE: …]` in its page. Fill those in. Then someone who knows the law where the business operates reads all four, before the website is announced. If the form changes later, or a statistics tool is switched on, these pages change with it.
+
+**`SETUP-GUIDE.md`** has the same eleven sections for someone who has never used Git: no commands, and "Upload the files" instead of Step 4 (on GitHub: create a repository, then *Add file, Upload files*, and drag the folder's contents in).
+
+**`HANDOFF.md`**, the brief for the agent. It says, in this order:
+
+1. **What this is.** "{{businessName}}'s website, made with Website Creator. Version {{version}}. The client approved it on {{approvedAt}}," or "The client has not approved it yet."
+2. **Read first.** `README.md`, then the kit's `01-design-system.md`, `03-client-content.md` and `04-qa-checklist.md`, if the kit is at hand.
+3. **The rules.** Publish only what the client supplied. Never invent a review, a price, an hour, a guarantee or a credential. Never weaken a check to make it pass. Report what was not run.
+4. **The design.** A table of section, layout name, and description, then the theme and its colour set.
+5. **The client.** The contact block from the handover.
+6. **The conversation.** Every message between client and owner, oldest first, with who wrote it.
+7. **Still to fix.** Every line that is still example wording, with where it is. Every placeholder photo, with its file name. Every business detail that is not set.
+8. **The checks.** `node check-site.mjs`, the kit's `check_site.py`, the layout sweep at the 13 widths, and one real labelled email.
+9. **Where things live.** The file list of G.1, and the three places a colour comes from: the colour set on `<html>`, the theme block in `styles.css`, and the colours inside `src/emails.js`.
+10. **The legal pages.** The four pages and what each one says. Every `[SAMPLE: …]` in them, with its file and line, as wording to obtain from the client: how long enquiries are kept, how quickly they are answered, the address, the region whose law applies, and the day someone checked the accessibility by hand. Then, in plain words: this wording is a draft. Have a lawyer read it. When the download was made with a statistics tool, it names the tool and says that the visitor is asked first.
+
+### G.6 The two emails
+
+`src/site/emails/emails.ts` writes `src/emails.js`. It starts from the kit's `Website Redesign Kit/starter/src/emails.js` and keeps what the kit does well: tables and inline styles, a text version of each email, every typed value escaped, and nothing loaded from outside. It changes three things:
+
+- There is no estimated price. Where the kit showed the price panel, the email shows what the visitor chose: the service, the date, the time and the number of people, each only when given.
+- The colours are the site's own. `emails({ roles })` writes the colour set into the file as constants.
+- The wording is the content's. The closing line of the visitor's email is the content's `successText`.
+
+Both emails are escaped in the text version too, where a typed `<` could be mistaken for markup by an email program that shows text as HTML. That is what the Worker test checks.
+
+## Appendix H: The form endpoint of a client site
+
+`src/site/generator/worker/index.js` and `src/site/generator/worker/inquiry.js` start as copies of the kit's `starter/src/index.js` and `starter/src/inquiry.js`. The kit's order of checks, its trimming and its two-phase send are kept exactly. These are the changes:
+
+| # | Change | Why |
+|---|---|---|
+| 1 | The settings come from `site.config.js` at the folder's root, not from a price file | There is no price file. The recipient email lives where the owner asked for it |
+| 2 | After "is the key set" and "is the body readable", two more checks: the request comes from the site's own pages (403), and it is under the rate limit (429) | The kit had neither |
+| 3 | When `TURNSTILE_SECRET_KEY` is set on the Worker, the token in the body's `turnstileToken` is verified (403 when it fails). When no secret is set, this step is skipped | The bot check is off until the owner switches it on |
+| 4 | Fields: `name`, `email` and `message` as in the kit. `phone` up to 30. `service`, `date`, `time` and `party` are optional and unknown values become empty | The form can ask for more than a message |
+| 5 | A body that is a form post, not JSON, is accepted too | A visitor without JavaScript gets a real answer instead of the address bar |
+| 6 | The sender's name is quoted, with `"` and `\` removed | The kit's unquoted name can make the sending service refuse a business name with a comma |
+| 7 | The sending key goes in the `Authorization` header, as the kit does. A refusal is logged with its status and error code, never the visitor's text | The kit swallowed the reason |
+| 8 | The 404 page and the emails take their colours from the colour set | They follow the theme |
+| 9 | `console.log` one line per request: the method, the path and the status | The owner can see that the form is being used |
+
+Every answer:
+
+| Request | Answer |
+|---|---|
+| Anything but POST to `/api/inquiry` | 405, `{ ok: false, error: "method" }` |
+| No sending key on the Worker | 500, `{ ok: false, error: "not-configured" }`, and the page says so |
+| A body that cannot be read | 400, `{ ok: false, error: "bad-request" }` |
+| From another site | 403, `{ ok: false, error: "cross-origin" }` |
+| Over the limit | 429, `{ ok: false, error: "too-many" }` |
+| Bot check on, and the token missing or refused | 403, `{ ok: false, error: "bot" }` |
+| The spam field filled | 200, `{ ok: true }`, and nothing is sent |
+| Name under 2 characters, email missing or malformed | 400, `{ ok: false, error: "invalid", fields: ["name"] }` |
+| The email to the business refused | 502, `{ ok: false, error: "send-failed" }`, and nothing else is sent |
+| The email to the business sent | 200, `{ ok: true, copySent: true }` or `{ ok: true, copySent: false }` |
+
+A form post answers with a page: `Request received` on success, and otherwise a short page with a `mailto:` link and the business's phone number.
+
+When the binding `INQUIRY_LIMITER` is absent, which happens only outside Cloudflare, the request goes ahead. The kit's form had no limit.
+
+## Appendix I: The database
+
+`migrations/0001_init.sql`. The private links and the one-time links are stored as hashes, so a copy of the database holds nothing that opens a door.
+
+```sql
+CREATE TABLE admins (
+  id              TEXT PRIMARY KEY,
+  email           TEXT NOT NULL UNIQUE,
+  auth_hash       TEXT NOT NULL,
+  kdf_salt        TEXT NOT NULL,
+  kdf_iterations  INTEGER NOT NULL,
+  created_at      TEXT NOT NULL,
+  disabled_at     TEXT
+);
+
+CREATE TABLE one_time_links (
+  id          TEXT PRIMARY KEY,
+  kind        TEXT NOT NULL,             -- 'invite' or 'reset'
+  token_hash  TEXT NOT NULL UNIQUE,
+  email       TEXT NOT NULL,
+  admin_id    TEXT,                      -- the admin a reset is for
+  expires_at  TEXT NOT NULL,
+  used_at     TEXT
+);
+
+CREATE TABLE designs (
+  id                 TEXT PRIMARY KEY,
+  token_hash         TEXT NOT NULL UNIQUE,
+  status             TEXT NOT NULL,       -- 'draft', 'new', 'in_review', 'changes_requested', 'approved'
+  paid_status        TEXT NOT NULL DEFAULT 'unpaid',
+  library_version    TEXT NOT NULL,
+  industry           TEXT,
+  created_at         TEXT NOT NULL,
+  updated_at         TEXT NOT NULL,
+  submitted_at       TEXT,
+  contact_json       TEXT,
+  current_version    INTEGER NOT NULL DEFAULT 1,
+  approved_version   INTEGER,
+  approved_at        TEXT,
+  download_count     INTEGER NOT NULL DEFAULT 0,
+  downloaded_at      TEXT,
+  downloaded_version INTEGER
+);
+CREATE INDEX designs_status ON designs(status, created_at DESC);
+CREATE INDEX designs_created ON designs(created_at DESC);
+
+CREATE TABLE versions (
+  design_id       TEXT NOT NULL,
+  number          INTEGER NOT NULL,
+  design_json     TEXT NOT NULL,
+  content_json    TEXT NOT NULL,
+  author_role     TEXT NOT NULL,          -- 'client' or 'admin'
+  author_admin_id TEXT,
+  note            TEXT,
+  created_at      TEXT NOT NULL,
+  PRIMARY KEY (design_id, number)
+);
+
+CREATE TABLE messages (
+  id              TEXT PRIMARY KEY,
+  design_id       TEXT NOT NULL,
+  author_role     TEXT NOT NULL,          -- 'client' or 'admin'
+  author_admin_id TEXT,
+  visibility      TEXT NOT NULL,          -- 'client' or 'internal'
+  section_id      TEXT,
+  version_number  INTEGER,
+  body            TEXT NOT NULL,
+  created_at      TEXT NOT NULL
+);
+CREATE INDEX messages_design ON messages(design_id, created_at);
+
+CREATE TABLE photos (
+  id         TEXT PRIMARY KEY,
+  design_id  TEXT NOT NULL,
+  kind       TEXT NOT NULL,               -- 'master' or 'thumb'
+  mime       TEXT NOT NULL,
+  width      INTEGER NOT NULL,
+  height     INTEGER NOT NULL,
+  bytes      INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (id, kind)
+);
+CREATE INDEX photos_design ON photos(design_id);
+```
+
+Times are ISO strings in UTC. The database holds no IP address and no tracking data.
+
+## Appendix J: The routes
+
+Every answer is JSON with `ok`. A failure is `{ ok: false, error: "<code>" }` with the status that says which kind.
+
+### J.1 The public routes
+
+`POST /api/designs`, `PUT /api/designs/:token` and `POST /api/designs/:token/submit` check, in this order: the body is under 512 KB (413 `too-large`), the request is from the builder's own pages (403 `cross-origin`), the rate limit (429 `too-many`), the bot token (403 `bot`), then the content.
+
+| Method and path | Body | Answer | Notes |
+|---|---|---|---|
+| `GET /api/config` | none | `{ ok, libraryVersion, turnstileSiteKey, maxPhotos: 30 }` | |
+| `POST /api/designs` | `{ design, content, starterId, industry, turnstileToken }` | 201 `{ ok, id, token }` | The design must validate (400 `invalid-design` with `errors`). Creates a draft and its version 1 |
+| `GET /api/designs/:token` | none | `{ ok, design, versions, current, messages, photos }` | `messages` holds only what the client may see. `design` is `{ id, status, currentVersion, approvedVersion, approvedAt, createdAt, updatedAt, submittedAt, industry }`. The contact details are never in this answer |
+| `PUT /api/designs/:token` | `{ design, content, note? }` | `{ ok, version }` | On a draft it changes version 1 in place. On a sent design it makes the next version, by `client`. After an approval it sets the status to `changes_requested`. A note becomes a message |
+| `POST /api/designs/:token/submit` | `{ contact: { name, email, phone?, businessName?, town?, about?, marketingOptIn? }, agreed: true, turnstileToken }` | `{ ok }` | The wording must be complete (400 `wording-incomplete` with `issues`). Without `agreed: true` it answers 400 `not-agreed`. Sets `new` and the time. Stores the contact details, the time of the agreement (`agreedAt`) and `marketingOptIn` |
+| `PUT /api/designs/:token/photos/:photoId?kind=master\|thumb&width=…&height=…` | the file's bytes | 201 `{ ok, id, kind, width, height, bytes }` | 415 `wrong-type` when the bytes are not a WebP or a JPEG. 413 over 4 MB. 409 `too-many` at the 31st photo |
+| `GET /api/photos/:photoId/:kind` | none | the file | Public by its unguessable id. Cached for a year |
+| `DELETE /api/designs/:token/photos/:photoId` | none | `{ ok }` | Removes both sizes |
+| `POST /api/designs/:token/messages` | `{ body, sectionId? }` | 201 `{ ok, id, createdAt }` | By `client`, for the client to see. 1 to 4,000 characters |
+| `POST /api/designs/:token/approve` | `{ version, confirmFacts, confirmPhotos }` | `{ ok, version }` | 409 `not-current` for a version that is not the current one. 400 `not-confirmed` when a confirmation is missing |
+| `DELETE /api/designs/:token` | none | `{ ok }` | (Task 4.13) Removes the design, every version, every message and every photo. Same site (403) and the rate limit (429). No bot check, because a delete makes nothing public |
+
+A wrong or unknown token answers 404 `not-found`, the same as a missing route, so it cannot be told from a real one. That holds for `DELETE` too: deleting twice is not an error the visitor can learn from.
+
+### J.2 The admin routes
+
+| Method and path | Body | Answer | Notes |
+|---|---|---|---|
+| `GET /api/admin/needs-setup` | none | `{ ok, setup: boolean }` | True while no admin exists |
+| `GET /api/admin/login-params?email=` | none | `{ ok, salt, iterations }` | A real salt, or one derived from the secret for an unknown email |
+| `POST /api/admin/login` | `{ email, authKey, turnstileToken }` | `{ ok, admin: { id, email } }` and the cookie | 401 `wrong-credentials`. 429 after 5 attempts a minute |
+| `POST /api/admin/logout` | none | `{ ok }` | Clears the cookie |
+| `GET /api/admin/session` | none | `{ ok, authenticated: true, admin }` | 401 when not signed in |
+| `POST /api/admin/setup` | `{ setupKey, email, salt, iterations, authKey }` | 201 `{ ok, admin }` and the cookie | Only while no admin exists (409 `already-set-up`), and only with the right key (403) |
+| `POST /api/admin/team/accept` | `{ token, email, salt, iterations, authKey }` and the cookie | `{ ok, admin }` | Redeems an invitation |
+| `POST /api/admin/team/reset` | `{ token, salt, iterations, authKey }` | `{ ok }` | Redeems a reset link. Signs nobody in |
+| `GET /api/admin/team` | none | `{ ok, admins: [{ id, email, createdAt, disabledAt }] }` | |
+| `POST /api/admin/team/invites` | `{ email }` | 201 `{ ok, url }` | A link that lasts 24 hours |
+| `POST /api/admin/team/:adminId/reset-links` | none | 201 `{ ok, url }` | A link that lasts 15 minutes |
+| `PATCH /api/admin/team/:adminId` | `{ disabled: boolean }` | `{ ok }` | An admin cannot disable themselves (400) |
+| `GET /api/admin/overview` | none | `{ ok, counts: { new, inReview, changesRequested, approved, notDownloaded }, recent: […] }` | The ten newest |
+| `GET /api/admin/designs?status=&q=&page=` | none | `{ ok, designs: […], page, pages }` | 50 a page. A row is `{ id, businessName, contactName, email, town, industry, theme, status, paidStatus, currentVersion, approvedVersion, createdAt, submittedAt, downloadCount, sectionCount }` |
+| `GET /api/admin/designs/:id` | none | `{ ok, design, contact, versions, current, messages, photos, token }` | `messages` holds the internal notes too. `token` is the client's link |
+| `GET /api/admin/designs/:id?version=N` | none | the same, with that version as `current` | |
+| `PATCH /api/admin/designs/:id` | `{ status?, paidStatus? }` | `{ ok }` | `status` to `approved` is refused (400 `not-by-admin`) |
+| `PUT /api/admin/designs/:id/content` | `{ design, content, note }` | `{ ok, version }` | By `admin`. The note, 1 to 500 characters, becomes "We suggested a change: <note>" |
+| `POST /api/admin/designs/:id/messages` | `{ body, sectionId?, visibility: 'client' \| 'internal' }` | 201 `{ ok, id, createdAt }` | |
+| `POST /api/admin/designs/:id/downloads` | `{ version }` | `{ ok }` | Adds one to the count, and records the version and the time |
+| `GET /api/admin/designs/:id/photos/:photoId/master` | none | the file | |
+| `GET /api/admin/designs/:id/export` | none | a JSON file, `design-<id>.json` | (Task 4.13) Everything stored about the design: the design, the contact details with the agreement, every version, every message including team notes, and the list of photos with their addresses. `Cache-Control: no-store` |
+| `DELETE /api/admin/designs/:id` | none | `{ ok }` | (Task 4.13) Removes the design, every version, every message and every photo |
+
+Every route from `GET /api/admin/team` to the end needs a session and a same-site request. Without a session it answers 401. With no `SESSION_SECRET` set, every admin route answers 503 `not-configured`.
+
+### J.3 The API client
+
+`src/shared/api.ts`. Every function throws an `ApiError` with the status and the code, and never shows a server message to a person.
+
+```ts
+export class ApiError extends Error {
+  constructor(public status: number, public code: string, public extra: Record<string, unknown> = {}) {
+    super(code);
+  }
+}
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const response = await fetch(path, {
+    method,
+    headers: body === undefined ? {} : { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = (await response.json().catch(() => ({}))) as T & { ok?: boolean; error?: string };
+  if (!response.ok || data.ok === false) throw new ApiError(response.status, data.error ?? 'unknown', data);
+  return data;
+}
+
+export const getConfig = () => call<ApiConfig>('GET', '/api/config');
+export const createDesign = (body: NewDesign) => call<{ id: string; token: string }>('POST', '/api/designs', body);
+export const getDesign = (token: string) => call<DesignState>('GET', `/api/designs/${token}`);
+export const saveDesign = (token: string, body: SavedDesign) => call<{ version: number }>('PUT', `/api/designs/${token}`, body);
+export const submitDesign = (token: string, body: Submission) => call<{ ok: true }>('POST', `/api/designs/${token}/submit`, body);
+export const postMessage = (token: string, body: NewMessage) => call<{ id: string; createdAt: string }>('POST', `/api/designs/${token}/messages`, body);
+export const approveDesign = (token: string, body: Approval) => call<{ version: number }>('POST', `/api/designs/${token}/approve`, body);
+export const photoUrl = (photoId: string, kind: 'master' | 'thumb') => `/api/photos/${photoId}/${kind}`;
+
+export async function uploadPhoto(token: string, photoId: string, kind: 'master' | 'thumb', blob: Blob, width: number, height: number) {
+  const query = new URLSearchParams({ kind, width: String(width), height: String(height) });
+  const response = await fetch(`/api/designs/${token}/photos/${photoId}?${query}`, { method: 'PUT', body: blob, headers: { 'content-type': blob.type } });
+  const data = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+  if (!response.ok || data.ok === false) throw new ApiError(response.status, data.error ?? 'unknown');
+}
+
+export const deletePhoto = (token: string, photoId: string) => call<{ ok: true }>('DELETE', `/api/designs/${token}/photos/${photoId}`);
+export const deleteDesign = (token: string) => call<{ ok: true }>('DELETE', `/api/designs/${token}`);
+/** The address of the export. The page opens it as a link with `download`, so the file is saved, not shown. (Task 4.13) */
+export const exportUrl = (id: string) => `/api/admin/designs/${id}/export`;
+```
+
+The admin calls live in `src/admin/api.ts` on the same `call` function: `needsSetup`, `loginParams`, `login`, `logout`, `session`, `setup`, `acceptInvite`, `resetPassword`, `team`, `invite`, `resetLink`, `setDisabled`, `overview`, `listDesigns`, `getAdminDesign`, `patchDesign`, `saveAdminContent`, `postAdminMessage`, `recordDownload`, `deleteDesign(id)`.
+
+### J.4 The test double
+
+`tests/helpers/api.ts` answers the routes of J.1 and J.2 in memory, so the builder can be tested before the server exists and without a network. `installApiMock(page, config)` answers `GET /api/config` with `{ ok: true, libraryVersion: 'test', turnstileSiteKey: 'test-site-key', maxPhotos: 30, ...config }`. For every other route it does what Appendix J says, on an in-memory state.
+
+```ts
+export interface ApiConfig {
+  libraryVersion: string;
+  turnstileSiteKey: string;
+  maxPhotos: number;
+}
+
+export interface MockDesign {
+  id: string;
+  token: string;
+  status: string;
+  currentVersion: number;
+  approvedVersion: number | null;
+  saves: { design: unknown; content: unknown; note?: string }[];
+  submitted: { name: string; email: string; [key: string]: unknown } | null;
+  turnstileToken: string | null;
+  messages: { authorRole: 'client' | 'admin'; body: string }[];
+}
+
+export interface MockState {
+  designs: MockDesign[];
+}
+
+export async function installApiMock(page: Page, config: Partial<ApiConfig> = {}): Promise<void>;
+/** Makes the double hold one sent design, and returns its private token. */
+export function seedDesign(fields: { version: number; approved?: boolean }): string;
+/** What the double has been asked so far. */
+export function lastApiState(): MockState;
+```
+
+The double keeps the bot token it was given in `turnstileToken`, which is how a test proves the token was sent. It keeps `agreed` and `marketingOptIn` in `submitted`, and answers 400 `not-agreed` when `agreed` is not `true` (Task 3.6). It answers `DELETE /api/designs/:token` by removing that design (Task 4.13).
+
+## Appendix K: The checks
+
+### K.1 The structure check
+
+`src/site/check/structure.ts` reads a generated project from memory and returns `{ errors, mustFix }`. An `error` means the generator wrote something wrong. A `mustFix` is something the owner still has to do.
+
+The check works page by page (Task 1.15). A page is `public/index.html` or `public/<name>/index.html`. Every rule that reads a page runs on each page, and resolves relative addresses from the page's own folder.
+
+| Code | Kind | What it looks for | The kit's check sees it too |
+|---|---|---|---|
+| `MISSING_FILE` | error | A file, stylesheet, script or page that a page refers to does not exist. A folder link such as `privacy/` is a reference to `privacy/index.html` | yes, on the home page |
+| `UNUSED_FILE` | error | A file under `public/` that nothing refers to, other than `_headers`, `robots.txt`, `sitemap.xml`, `favicon.svg` and the pages themselves, which the next two rows cover | yes |
+| `HTML_TAG_NOT_CLOSED` | error | A tag that opens and never closes, or closes without opening | yes |
+| `DUPLICATE_ID` | error | Two elements with the same `id` | yes |
+| `MORE_THAN_ONE_H1` | error | Not exactly one `h1` | yes |
+| `DANGLING_LINK` | error | An in-page link whose target does not exist | yes |
+| `IMG_WITHOUT_ALT` | error | An `<img>` with no `alt` attribute | yes |
+| `FIELD_WITHOUT_LABEL` | error | An `<input>`, `<select>` or `<textarea>` with no `<label for>` | yes |
+| `SCRIPT_MODULE_NOT_MODULE` | error | A script that uses `import` or `export` and is not loaded as a module | yes |
+| `FONT_NOT_HOSTED` | error | A font or stylesheet loaded from `fonts.googleapis.com`, `fonts.gstatic.com` or another host | yes |
+| `LEFTOVER_NOTE` | error | Visible text that is a note to the client: "replace this", "placeholder", "lorem ipsum", "todo" | yes |
+| `LEFTOVER_BLANK` | error | A `{{blank}}` left in any text file | yes |
+| `BAD_JSON` | error | A JSON block in the page that does not parse | no |
+| `MISSING_IMPORT` | error | A file that `src/*.js` imports does not exist | yes |
+| `FUNCTIONS_FOLDER` | error | An old Pages `functions/` folder | yes |
+| `BAD_WORKER_NAME` | error | A Worker name that is empty, over 63 characters, or not letters, digits and dashes | no |
+| `REQUIRED_FILE` | error | One of the files of G.1 is missing | no |
+| `CSP_HASH` | error | The hash in `_headers` is not the hash of the page's one inline script | no |
+| `LEGAL_PAGE_MISSING` | error | A legal page is expected and is missing, or the home page does not link to it | no |
+| `PAGE_NOT_LISTED` | error | A page the sitemap leaves out, or a sitemap address with no page | no |
+| `TITLE_MISSING` | error | A page with no title | no |
+| `TITLE_TOO_LONG` | error | A title over 60 characters | no |
+| `DESCRIPTION_TOO_LONG` | error | A description over 160 characters | no |
+| `CANONICAL_MISSING` | error | A page with no canonical address | no |
+| `HERO_IMAGE_LAZY` | error | The first image of the first hero is loaded late, has no `fetchpriority="high"`, or has no preload in the head | no |
+| `TOOL_NOT_HELD` | error | (Task 1.16) A script from another server that the browser would run. The bot check is the one exception | no |
+| `sample` | mustFix | An element with `data-sample` and no `data-blank`, and a `SAMPLE` marker in `src/emails.js` | no |
+| `placeholder` | mustFix | A file named `placeholder-*` under `public/images/` | yes, by the photo's hash, for the shapes the kit has |
+| `config` | mustFix | A `SAMPLE` marker in `site.config.js` | no |
+| `legal` | mustFix | An element with `data-blank` in a legal page: a detail only the client can supply | no |
+| `description` | mustFix | No line of 70 to 160 characters was found for the page's description. The client writes one, or the owner shortens one | no |
+
+The kit's check reads `public/index.html` only. It does not read the legal pages, and it does not notice when one is missing. That was checked on 2026-11-24, by running it on a stand-in site. So the last column holds only for faults on the home page, and the structure check is the one that reads every page.
+
+### K.2 `check-site.mjs`
+
+`src/site/generator/check-site.mjs`, copied into every download as it is.
+
+```js
+#!/usr/bin/env node
+// Lists everything that must be fixed before this website goes live.
+// Run it from the project folder:  node check-site.mjs
+// It reads the files and changes nothing.
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const read = (path) => {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch {
+    return '';
+  }
+};
+const filesUnder = (dir) => {
+  try {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? filesUnder(join(dir, entry.name)) : [join(dir, entry.name)]));
+  } catch {
+    return [];
+  }
+};
+const asText = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+
+const rows = [];
+// Every page: the home page, then each page in its own folder.
+const pages = ['public/index.html', ...filesUnder('public').filter((file) => /[\\/]index\.html$/.test(file) && join('public', 'index.html') !== file)];
+for (const page of pages) {
+  for (const match of read(page).matchAll(/<([a-z0-9]+)([^>]*\sdata-sample(?:=""|="[^"]*")?)([^>]*)>([\s\S]*?)<\/\1>/g)) {
+    const blank = /\sdata-blank=/.test(match[2]);
+    rows.push([blank ? 'a detail in a legal page that is not set' : 'still example wording', page, asText(match[4]).slice(0, 70)]);
+  }
+}
+for (const [path, what] of [['site.config.js', 'a business detail that is not set'], ['src/emails.js', 'email wording that is still an example']]) {
+  read(path).split('\n').forEach((line, index) => {
+    if (/SAMPLE/.test(line)) rows.push([what, `${path}:${index + 1}`, line.trim()]);
+  });
+}
+for (const file of filesUnder('public/images')) {
+  if (file.includes('placeholder-')) rows.push(['a placeholder photo', file, 'Replace it with a real photo of the same size, keeping the file name']);
+}
+
+if (rows.length === 0) {
+  console.log('OK. Nothing is left to fix before launch.');
+} else {
+  console.log(`Fix these ${rows.length} things before this website goes live:\n`);
+  for (const [what, where, detail] of rows) console.log(`- ${what}\n    ${where}\n    ${detail}`);
+}
+process.exit(rows.length === 0 ? 0 : 1);
+```
+
+The regex `/<([a-z0-9]+)([^>]*\sdata-sample…)([^>]*)>([\s\S]*?)<\/\1>/g` on `<h2 id="a" class="b" data-sample>Text</h2>` matches: group 1 `h2`, group 2 ` id="a" class="b" data-sample`, group 3 ``, group 4 `Text` ✓. On an element containing a child with the same tag name (`<div data-sample><div>x</div>text</div>`) it stops at the first closing tag ✓.
+
+### K.3 The sweep harness, the gallery and the sheets
+
+`tests/helpers/serve.ts`:
+
+```ts
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Page } from '@playwright/test';
+import { layoutDocument, sheetDocument, type ProjectFile } from '../sweep/sweep';
+
+const MIME: Record<string, string> = {
+  html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8',
+  mjs: 'text/javascript; charset=utf-8', json: 'application/json', svg: 'image/svg+xml', woff2: 'font/woff2',
+  webp: 'image/webp', jpg: 'image/jpeg', txt: 'text/plain; charset=utf-8', xml: 'application/xml',
+};
+const typeOf = (path: string): string => MIME[path.split('.').pop() ?? ''] ?? 'application/octet-stream';
+const fromDisk = (path: string): Buffer | null => {
+  try {
+    return readFileSync(path);
+  } catch {
+    return null;
+  }
+};
+
+/** Serves a generated project from memory at http://site.test. `transform` may change each HTML page, to plant a fault. */
+export async function serveProject(page: Page, files: ProjectFile[], transform: (html: string) => string = (html) => html): Promise<void> {
+  const table = new Map(files.map((file) => [file.path.replace(/^public\//, ''), file.data]));
+  await page.route('http://site.test/**', (route) => {
+    const path = new URL(route.request().url()).pathname.replace(/^\//, '') || 'index.html';
+    const data = table.get(path) ?? fromDisk(join('public', path));
+    if (data === undefined || data === null) return route.fulfill({ status: 404, body: 'Not found' });
+    const body = typeof data === 'string' ? (path.endsWith('.html') ? transform(data) : data) : Buffer.from(data);
+    return route.fulfill({ status: 200, contentType: typeOf(path), body });
+  });
+}
+
+/** Serves one layout at http://site.test/<layout>/<theme>/<size>.html, and a sheet at /__sheet/<theme>/<type>. */
+export async function serveGallery(page: Page, transform: (html: string) => string = (html) => html): Promise<void> {
+  await page.route('http://site.test/**', (route) => {
+    const parts = new URL(route.request().url()).pathname.split('/').filter(Boolean);
+    if (parts[0] === '__sheet' && parts[1] && parts[2]) {
+      return route.fulfill({ contentType: MIME.html!, body: transform(sheetDocument(parts[1], parts[2])) });
+    }
+    if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
+      const size = parts[2].replace(/\.html$/, '');
+      return route.fulfill({ contentType: MIME.html!, body: transform(layoutDocument(parts[0], parts[1], size as never)) });
+    }
+    const disk = fromDisk(join('public', ...parts));
+    return disk ? route.fulfill({ status: 200, contentType: typeOf(parts.at(-1) ?? ''), body: disk }) : route.fulfill({ status: 404, body: 'Not found' });
+  });
+}
+```
+
+`tests/sweep/sweep.ts`:
+
+```ts
+import { iconSymbols } from '../../src/site/icons';
+import { LAYOUTS } from '../../src/site/contract/catalog';
+import { buildFixtureContent, type FixtureSize } from '../../src/site/spec/fixtures';
+import { buildPreviewStyles, rolesAsStyle } from '../../src/site/generator/styles';
+import { renderBody } from '../../src/site/generator/render';
+import { resolveColourSet } from '../../src/site/tokens/presets';
+import { SECTION_NAMES } from '../../src/site/contract/section';
+import { getTheme, THEMES } from '../../src/site/themes';
+
+export { type ProjectFile } from '../../src/site/generator/project';
+
+export const WIDTHS = [320, 340, 360, 375, 390, 414, 480, 600, 768, 1024, 1280, 1440, 1920];
+export { LAYOUTS, THEMES, SECTION_NAMES, type FixtureSize };
+
+/** A stand-in photo the browser can draw, so a sweep needs no photo file. */
+const STAND_IN = (width: number): string =>
+  'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${width}"><rect width="100%" height="100%" fill="#7a8a99"/></svg>`);
+
+export function layoutDocument(layout: string, themeId: string, size: FixtureSize): string {
+  const mod = LAYOUTS.get(layout)!;
+  const theme = getTheme(themeId)!;
+  const design = {
+    v: 1 as const,
+    theme: themeId,
+    colours: { preset: theme.colours.preset } as const,
+    sections: [{ id: mod.meta.type, type: mod.meta.type, layout: mod.meta.layout }],
+  };
+  const body = renderBody({
+    design,
+    content: buildFixtureContent(design, size),
+    mode: 'preview',
+    ctx: { mode: 'preview', photoSrc: (_id, shape, width) => STAND_IN(width), placeholderSrc: (shape, width) => STAND_IN(width) },
+  });
+  const icons = [...new Set([...body.matchAll(/<use href="#i-([a-z0-9-]+)"/g)].map((m) => m[1]!))];
+  const roles = rolesAsStyle(resolveColourSet(design.colours, theme.base).roles);
+  return [
+    '<!doctype html>',
+    `<html lang="en" data-theme="${themeId}" style="${roles}">`,
+    '<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />',
+    `<title>${layout} on ${themeId}</title><style>${buildPreviewStyles()}</style></head>`,
+    `<body class="js"><svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">${iconSymbols(icons)}</svg>`,
+    body,
+    '</body></html>',
+  ].join('\n');
+}
+
+/** One page that stacks every layout of a section type, with its name above it. */
+export function sheetDocument(themeId: string, type: string): string {
+  const layouts = [...LAYOUTS.keys()].filter((key) => key.startsWith(`${type}-`));
+  const blocks = layouts.map((key) => {
+    const page = layoutDocument(key, themeId, 'default').replace(/"/g, '&quot;');
+    return `<section style="padding:24px 0"><h2 style="font:600 18px system-ui;padding:0 16px 8px">${key}: ${LAYOUTS.get(key)!.meta.name}</h2><iframe title="${key}" srcdoc="${page}" style="width:100%;height:1400px;border:1px solid #ccc"></iframe></section>`;
+  });
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>${themeId} ${type}</title></head><body style="margin:0;background:#fff">${blocks.join('\n')}</body></html>`;
+}
+
+/** How far the page scrolls sideways, and what sticks out. Runs in the page. */
+export function measure(): { overflow: number; offenders: string[] } {
+  const width = document.documentElement.clientWidth;
+  const clipped = (el: Element): boolean => {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (/(hidden|clip|auto|scroll)/.test(getComputedStyle(p).overflowX)) return true;
+    }
+    return false;
+  };
+  const offenders: string[] = [];
+  for (const el of document.querySelectorAll('body *')) {
+    const box = el.getBoundingClientRect();
+    if (box.width > 0 && box.right > width + 0.5 && !clipped(el)) offenders.push(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`);
+  }
+  return { overflow: document.documentElement.scrollWidth - width, offenders: [...new Set(offenders)].slice(0, 5) };
+}
+```
+
+`ProjectFile` is re-exported from `sweep.ts` so the helpers import one file for everything a sweep needs.
+
+`tests/tools/gallery.spec.ts` writes every layout page and every sheet page to `gallery-out/`, and an `index.html` that links to them. `tests/tools/sheets.spec.ts` screenshots the sheets:
+
+```ts
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+import { SECTION_TYPES } from '../../src/site/spec/design';
+import { THEMES } from '../../src/site/themes';
+import { serveGallery } from '../helpers/serve';
+
+for (const theme of THEMES) {
+  for (const type of SECTION_TYPES) {
+    test(`sheet: ${theme.id} ${type}`, async ({ page }) => {
+      test.skip(process.env.THEME !== undefined && process.env.THEME !== theme.id);
+      test.skip(process.env.LAYOUT !== undefined && !process.env.LAYOUT.startsWith(`${type}-`));
+      await serveGallery(page);
+      for (const width of [390, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`http://site.test/__sheet/${theme.id}/${type}`);
+        await expect(page.locator('iframe').first()).toBeVisible();
+        mkdirSync(`artifacts/sheets/${theme.id}`, { recursive: true });
+        await page.screenshot({ path: `artifacts/sheets/${theme.id}/${type}-${width}.png`, fullPage: true });
+      }
+    });
+  }
+}
+```
+
+The project `tools` in `playwright.config.ts` is `{ name: 'tools', testMatch: /tests\/tools\/.*\.spec\.ts/, workers: 4 }`. It is not part of `npm run check`.
+
+## Appendix L: The briefs for the 150 layouts
+
+One row per layout. The number is the layout's number for good. The name is its `name` in its meta. "Few" is a layout that shows at most 6 items and puts the rest behind "Show more". "Many" shows every item. Where there is no list, there is no density.
+
+Six are built in Stage 1, and their rows say so. The other 144 are built in Task 2.2.
+
+Every row is one arrangement. A layout never shares its skeleton with another layout of its type.
+
+### `header`
+
+| # | Name | Band | What it is |
+|---|---|---|---|
+| 1 | Sticky bar with a pill menu | page | A sticky bar with the logo or name, the links and a pill button. On phones the links drop down from a menu button. Built in Stage 1 |
+| 2 | Split bar | page | The name on the left, the links in the middle, the button on the right, with a hairline under it |
+| 3 | Info strip and slim bar | surface | A slim strip with the phone and the hours above a narrow bar |
+| 4 | Transparent over the hero | page | Transparent until the page scrolls, then solid. It suits a hero with a photo or the dark band |
+| 5 | Centre logo | page | The logo in the middle, with the links split to the left and the right |
+| 6 | Side drawer | page | The name and a "Menu" button. The links slide in from the side |
+| 7 | Bottom tabs | page | A row with the name, and a fixed tab bar at the bottom of a phone with four icons and labels |
+| 8 | Two-tier bar | surface | A first row with the name, the phone and the social links. A second row with the links and the button |
+| 9 | Big wordmark | page | A large wordmark on the left and the links with wide spacing. No button |
+| 10 | Announcement bar and minimal bar | page | An announcement line in the highlight colour above a minimal bar with the name and a menu button |
+
+### `hero`
+
+| # | Name | Band | What it is |
+|---|---|---|---|
+| 1 | Text beside a photo | page | Two columns. The small label, the headline, the sentence, two buttons and three figures on the left. The photo on the right. Built in Stage 1 |
+| 2 | Full-bleed image | dark | A photo across the whole width with a scrim, and the headline in the middle |
+| 3 | Giant headline | page | A very large headline over a row of figures. No photo |
+| 4 | Split colour block | page | One half in the tint colour holding the text. The other half a photo from edge to edge |
+| 5 | Centred stack | page | The small label, the headline, the sentence and two buttons in the middle, then a wide photo |
+| 6 | Card on photo | dark | A photo background with a solid card holding the headline and the buttons to one side |
+| 7 | Slideshow | dark | Two or three photos that cross-fade, with the text still |
+| 8 | Phone-first stack | page | The photo on top, then the headline, buttons the full width of the screen, and the figures |
+| 9 | Editorial | page | A narrow column of text, a small portrait, and a line in the owner's name. A lot of space |
+| 10 | Offer-led | page | A block in the highlight colour with the offer at the top, the headline under it, and two buttons |
+
+### `trust`
+
+| # | Name | Band | What it is |
+|---|---|---|---|
+| 1 | Figure row | page | Three or four large figures with their labels in a row |
+| 2 | Logo strip | surface | Partner or press logos in one row |
+| 3 | Badge row | page | Round icon badges with a short line under each |
+| 4 | Tinted band | tint | Figures and badges together |
+| 5 | Dark strip | dark | Figures on the dark band, with large numbers in the accent colour |
+| 6 | Divider line | page | A hairline above and below, small figures, compact |
+| 7 | Two columns | page | Logos on the left and figures on the right |
+| 8 | Stacked list | surface | Each figure as a row: the number, the label, and one line |
+| 9 | Card grid | page | Each figure in a small card of its own |
+| 10 | Quote strip | tint | One short line from a newspaper or a partner, beside its logo |
+
+### `offers`
+
+| # | Name | Band | Density | What it is |
+|---|---|---|---|---|
+| 1 | Photo cards | page | few | Three or four cards with a photo, the name, a line and the price |
+| 2 | Numbered rows | surface | many | Full-width rows with a number, the name, a line and the price |
+| 3 | Menu list | page | many | Two columns of rows with dotted leaders, grouped under their category headings |
+| 4 | Icon tiles | tint | few | A grid of tiles with an icon, the name and a line |
+| 5 | Grouped lists | page | many | Each category is a list that opens and closes |
+| 6 | Featured and list | page | few | One item in a large card, and the rest as a compact list beside it |
+| 7 | Image-led grid | surface | few | A grid of square photos with the name and the price |
+| 8 | Alternating rows | page | few | Photo and text, alternating left and right, for up to five items |
+| 9 | Price table | surface | many | A table of name, description and price. It scrolls inside itself on a phone |
+| 10 | Carousel | page | few | Cards in a row that moves with arrows |
+
+### `about`
+
+| # | Name | Band | What it is |
+|---|---|---|---|
+| 1 | Portrait over tint block | page | A portrait with an offset block in the tint colour, the heading, the story and the figures |
+| 2 | Story columns | surface | The story in two columns, with a quotation pulled out |
+| 3 | Compact band | page | A small portrait, a short story and the badges in one row |
+| 4 | Split with values | page | The story on one side and the values with icons on the other |
+| 5 | Timeline | page | The story as three to five dated moments on a vertical line |
+| 6 | Big photo band | surface | A photo the full width, with a text card over one corner |
+| 7 | Team grid | page | The heading, then a grid of people with a photo, a name and a role |
+| 8 | A note from the owner | page | A narrow column of text, a small portrait, and the owner's name |
+| 9 | Dark band | dark | The story on the dark band, with a portrait in a frame |
+| 10 | Figures and story | page | Figures in a row above a story in two columns. No photo |
+
+### `process`
+
+| # | Name | Band | What it is |
+|---|---|---|---|
+| 1 | Three numbered cards | page | A card per step, each with a large number |
+| 2 | Vertical timeline | surface | The steps down a line, with a marker at each |
+| 3 | Horizontal step bar | page | Numbered circles joined by a line, with the text under each |
+| 4 | Alternating rows | tint | Each step a row, alternating between left and right |
+| 5 | Steps on a dark band | dark | The heading and the numbered steps on the dark band |
+| 6 | Chevron path | page | The steps as chevron shapes made of borders |
+| 7 | Simple list | page | A numbered list with bold titles |
+| 8 | Icon tiles | surface | Each step an icon tile with a title and a line |
+| 9 | Sticky heading | page | The heading stays in view on the left while the steps scroll on the right |
+| 10 | Photo steps | surface | Each step with a small photo above it, in a grid |
+
+### `features`
+
+| # | Name | Band | Density | What it is |
+|---|---|---|---|---|
+| 1 | Icon grid | page | many | Columns of an icon, a title and a line |
+| 2 | Checklist card | tint | many | The heading on the left, and a white card of ticked lists on the right |
+| 3 | Text and list | page | many | A paragraph on one side and a ticked list on the other |
+| 4 | Tinted tiles | surface | many | Tiles with an icon and a title |
+| 5 | Icon rows | page | many | An icon on the left and the text on the right, with hairlines between |
+| 6 | Two groups | page | many | Two groups, each with a small heading and a bullet list |
+| 7 | Chips | tint | many | The items as chips in rows that wrap |
+| 8 | Numbered grid | surface | many | The items numbered in a grid, with large numbers |
+| 9 | Cards on a dark band | dark | many | A card per item on the dark band |
+| 10 | Expand and close | page | many | Each item opens to show its line |
+
+### `gallery`
+
+| # | Name | Band | Density | What it is |
+|---|---|---|---|---|
+| 1 | Grid | page | many | Three or four columns of square or landscape photos |
+| 2 | Mixed heights | surface | many | Photos of two heights in columns |
+| 3 | Carousel | page | few | Photos in a row that moves with arrows |
+| 4 | Before and after | surface | few | Pairs of photos side by side, each pair labelled |
+| 5 | Full-width strip | dark | few | A row of wide photos from edge to edge |
+| 6 | One large, two small | page | few | One large photo and two smaller ones |
+| 7 | Slideshow | dark | few | One wide photo at a time, cross-fading |
+| 8 | Tilted cards | tint | few | Photos in slightly tilted cards with captions |
+| 9 | By group | page | many | Photos grouped under small headings |
+| 10 | Thumbnails | surface | many | Small thumbnails in a dense grid |
+
+### `pricing`
+
+| # | Name | Band | Density | What it is |
+|---|---|---|---|---|
+| 1 | Three plan cards | page | many | A card per plan, with the middle one highlighted |
+| 2 | Comparison table | surface | many | A row per feature and a column per plan. It scrolls inside itself on a phone |
+| 3 | Two cards | page | many | Two plans side by side |
+| 4 | Price list rows | surface | many | A row per item with its name, its description and its price |
+| 5 | Offer band | page | many | A block in the highlight colour with a large numeral, one line and a button |
+| 6 | Monthly and one-time | page | many | Two buttons switch the prices between two periods |
+| 7 | Simple rows | page | many | Each plan as a row with a price and a button |
+| 8 | Cards on a dark band | dark | many | A card per plan on the dark band |
+| 9 | Range cards | page | many | Each card shows a range or a "from" price |
+| 10 | One plan in the spotlight | page | many | One plan as a large card, with a list of what it includes |
+
+### `reviews`
+
+| # | Name | Band | Density | What it is |
+|---|---|---|---|---|
+| 1 | Card grid | page | many | Columns of quote cards with a name and a few words about the customer |
+| 2 | Carousel | surface | few | Reviews in a row that moves with arrows |
+| 3 | One large quote | page | few | One big quotation, with arrows to move between reviews |
+| 4 | Mixed heights | tint | many | Reviews of two heights in columns |
+| 5 | Source on top | page | many | The rating and a link to the platform, then a list of short reviews |
+| 6 | Split | surface | many | The heading and the source on the left, and reviews stacked on the right |
+| 7 | Dark band | dark | many | Reviews on the dark band, with large quotation marks |
+| 8 | Short rows | page | many | Short reviews as rows with hairlines between |
+| 9 | Two columns | surface | many | Reviews in two columns |
+| 10 | First one large | page | many | One featured review, then smaller ones |
+
+A reviews section shows nothing until the client adds at least two reviews. It never shows an example one.
+
+### `location`
+
+| # | Name | Band | What it is |
+|---|---|---|---|
+| 1 | Address card | page | The address, a button that opens the maps app, and the hours. No embedded map |
+| 2 | Hours table | surface | A row per set of days with its hours |
+| 3 | Area pills | tint | A line naming the region, and the towns as pills |
+| 4 | Address and hours | page | The address in one column and the hours in another |
+| 5 | Details on a dark band | dark | The address, the phone and the hours |
+| 6 | One line | surface | The address, the phone and the hours on one line |
+| 7 | Directions callout | page | A large "Find us", the address, and two buttons |
+| 8 | Three cards | page | A card to visit, a card to call, and a card with the hours |
+| 9 | Several locations | surface | A list of locations, each with its name, address and hours |
+| 10 | Photo backdrop | dark | A photo of the shop with an address card over it |
+
+No layout embeds a map. An embedded map is a third-party script, which the owner switches on or a layout goes without.
+
+### `faq`
+
+| # | Name | Band | Density | What it is |
+|---|---|---|---|---|
+| 1 | Single column list | page | many | Questions in one column, each opening on its own. Built in Stage 1 |
+| 2 | Two columns, heading in view | surface | many | The heading and its sentence on the left, in view from 900px. The list on the right. Built in Stage 1 |
+| 3 | Grid of open cards | page | many | Every question and answer on a card, all open |
+| 4 | By group | surface | many | Questions grouped under small headings, each one expanding |
+| 5 | Index and answers | page | many | An "On this page" list of links, then every answer |
+| 6 | Divided list | page | many | All open, with a hairline between questions |
+| 7 | On a dark band | dark | many | Questions in one column on the dark band, each expanding |
+| 8 | In a tinted card | tint | many | Questions in a card on the tint band, each expanding |
+| 9 | Numbered | surface | many | Questions numbered |
+| 10 | Short and long | page | many | The common questions as a short list on the left, and full answers on the right |
+
+### `cta`
+
+| # | Name | Band | What it is |
+|---|---|---|---|
+| 1 | Highlight band | page | A block in the highlight colour with the headline, one line and a button |
+| 2 | Dark band | dark | The headline, one line and a button on the dark band |
+| 3 | Text and button | surface | The text on the left and the button on the right |
+| 4 | Photo with scrim | dark | A photo background with a scrim, and the headline and button over it |
+| 5 | Card | page | A raised card in the middle of the page |
+| 6 | Big button | page | A very large headline and one large button |
+| 7 | Two buttons | page | The headline with two buttons under it |
+| 8 | Bordered box | surface | A box with a border and generous padding |
+| 9 | With an icon | tint | An icon tile above the headline |
+| 10 | Rounded band | page | A band with large rounded corners, inset from the edges |
+
+### `contact`
+
+| # | Name | Band | What it is |
+|---|---|---|---|
+| 1 | Dark band with a form card | dark | The heading, the steps and the contact details on the dark band, and the form in a white card. Built in Stage 1 |
+| 2 | Form left, details right | page | The form on the left and the details on the right |
+| 3 | Short form in the middle | page | The heading and a short form, both in the middle |
+| 4 | Form on a surface | surface | The form, with the contact details under it |
+| 5 | Booking card | page | A card that asks for a date, a time and the number of people first |
+| 6 | Cards above the form | surface | A card to call, a card to write and a card to visit, then the form |
+| 7 | Photo backdrop | dark | A photo with the form card over it |
+| 8 | One line | page | Name, email and message in one row on a wide screen |
+| 9 | Narrow form | surface | A narrow form on one side, with a long heading beside it |
+| 10 | Numbered parts | page | The contact details, the request and the message, each with a numbered heading |
+
+### `footer`
+
+| # | Name | Band | What it is |
+|---|---|---|---|
+| 1 | Three columns | dark | The name and tagline, the links, and the contact details, with the copyright line. Built in Stage 1 |
+| 2 | One row | surface | The mark, the links and the copyright line on one row |
+| 3 | Large wordmark | dark | A very large wordmark above the links |
+| 4 | Centred stack | surface | The mark in the middle, the links under it, then the copyright line |
+| 5 | Contact block | dark | Large contact details on the left and the links on the right |
+| 6 | Four columns | surface | Four columns of links and details |
+| 7 | With a button | dark | One line of text, a button, and the copyright line |
+| 8 | Light footer | page | On the page background, with a hairline above |
+| 9 | Photo strip | dark | A thin photo band above a simple footer |
+| 10 | Call to action above | surface | A line with a call to action, then a simple footer |
+
+A footer that asks for the `dark` band gets the deeper colour.
+
+
+---
+
+## Appendix M: Consent
+
+Three files decide what may load before a visitor says yes. They are a protected area in `vision.md`.
+
+### M.1 The tools
+
+`src/site/consent/tools.ts`:
+
+```ts
+export interface ConsentTool {
+  id: string;
+  /** The name shown in the banner and in the Cookie policy. */
+  name: string;
+  /** What the tool keeps on the visitor's device, in one sentence, for the Cookie policy. */
+  stores: string;
+  /** The server the tool's script comes from. The security policy allows it. */
+  scriptOrigin: string;
+  /** The server the tool sends what it learned to. The security policy allows it. */
+  connectOrigin?: string;
+  /** The script, once the visitor has said yes. "{{id}}" becomes the owner's account or site ID. */
+  script: { src: string; attrs?: Record<string, string> };
+}
+
+/**
+ * Every tool a site can switch on. Each one needs the visitor's yes, including these two,
+ * which set no cookie: each one still learns something about what a visitor does.
+ * A tool is one script from another server. A page's security policy allows exactly one inline script,
+ * so a tool that needs more code than that cannot be added without changing that policy.
+ */
+export const CONSENT_TOOLS: Record<string, ConsentTool> = {
+  cloudflare: {
+    id: 'cloudflare',
+    name: 'Cloudflare Web Analytics',
+    stores: 'No cookie. It counts visits, and it sends each page view to Cloudflare.',
+    scriptOrigin: 'https://static.cloudflareinsights.com',
+    connectOrigin: 'https://cloudflareinsights.com',
+    script: { src: 'https://static.cloudflareinsights.com/beacon.min.js', attrs: { defer: '', 'data-cf-beacon': '{"token": "{{id}}"}' } },
+  },
+  plausible: {
+    id: 'plausible',
+    name: 'Plausible',
+    stores: 'No cookie. It counts visits, and it sends each page view to Plausible.',
+    scriptOrigin: 'https://plausible.io',
+    connectOrigin: 'https://plausible.io',
+    script: { src: 'https://plausible.io/js/script.js', attrs: { defer: '', 'data-domain': '{{id}}' } },
+  },
+};
+```
+
+The two addresses in each tool come from the service's own instructions of November 2026. Before the first real use, the owner checks in the browser's network panel that the tool is not blocked (5.4).
+
+### M.2 The banner
+
+`src/site/consent/banner.ts`:
+
+```ts
+import { CONSENT_TOOLS, type ConsentTool } from './tools';
+
+/** A tool that is switched on, with the owner's account or site ID. */
+export interface ActiveTool extends ConsentTool {
+  account: string;
+}
+
+export interface BannerOptions {
+  /** The address of the Cookie policy page, relative to this page. Left out on that page itself. */
+  policyUrl?: string;
+  /** True on the Cookie policy page, where the banner stays open so the choice can be changed. */
+  open?: boolean;
+}
+
+/** What the banner says. It is interface text. */
+export const BANNER_TEXT = {
+  title: 'Cookies on this website',
+  sentence: (names: string[]): string => `This website would like to use ${list(names)} to count visits. Nothing is loaded until you say yes.`,
+  accept: 'Accept',
+  reject: 'Reject',
+  policy: 'Cookie policy',
+  accepted: 'You have accepted cookies.',
+  rejected: 'You have rejected cookies. Nothing that counts visits is loaded.',
+};
+
+const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+function list(names: string[]): string {
+  return names.length === 1 ? names[0]! : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+
+/**
+ * The cookie banner. It is hidden until the consent script opens it, unless `open` is set.
+ * It has no heading, so it never disturbs the page's order of headings.
+ * "Accept" and "Reject" differ in name only. The unit test of Task 1.16 fails if anything else differs.
+ */
+export function consentBanner(tools: ActiveTool[], { policyUrl, open = false }: BannerOptions = {}): string {
+  const link = policyUrl ? ` <a href="${esc(policyUrl)}">${BANNER_TEXT.policy}</a>` : '';
+  return [
+    `<div class="ui-consent" data-consent${open ? ' data-consent-always' : ''} role="region" aria-label="${BANNER_TEXT.title}" tabindex="-1"${open ? '' : ' hidden'} data-accepted="${BANNER_TEXT.accepted}" data-rejected="${BANNER_TEXT.rejected}">`,
+    `  <p class="ui-consent-text">${BANNER_TEXT.sentence(tools.map((tool) => tool.name))}.${link}</p>`,
+    '  <p class="ui-consent-state" data-consent-state hidden></p>',
+    '  <div class="ui-consent-actions">',
+    `    <button type="button" class="ui-consent-accept" data-consent-accept>${BANNER_TEXT.accept}</button>`,
+    `    <button type="button" class="ui-consent-reject" data-consent-reject>${BANNER_TEXT.reject}</button>`,
+    '  </div>',
+    '</div>',
+  ].join('\n');
+}
+
+/** Each tool as a script the browser will not run. The consent script turns it into a real one after "Accept". */
+export function heldScripts(tools: ActiveTool[]): string {
+  return tools
+    .map((tool) => {
+      const known = CONSENT_TOOLS[tool.id];
+      if (!known) throw new Error(`"${tool.id}" is not a tool this site can switch on.`);
+      const attrs = Object.entries(known.script.attrs ?? {}).map(([name, value]) => ` ${name}="${esc(value.replace('{{id}}', tool.account))}"`).join('');
+      return `<script type="text/plain" data-consent-tool="${tool.id}" src="${known.script.src}"${attrs}></script>`;
+    })
+    .join('\n');
+}
+```
+
+### M.3 The script
+
+`src/site/behaviours/consent.js`. It goes into `script.ts` like the other five (Appendix F.2).
+
+```js
+// Consent: nothing a tool needs runs before the visitor says yes.
+// Each tool sits in the page as a script the browser will not run (type="text/plain").
+// After "Accept" it becomes a real script. The choice lives in one cookie, and only a click sets it.
+(function () {
+  var banner = document.querySelector('[data-consent]');
+  if (!banner) return;
+  var read = function () {
+    var match = document.cookie.match(/(?:^|;\s*)consent=(accept|reject)/);
+    return match ? match[1] : '';
+  };
+  var load = function () {
+    Array.prototype.forEach.call(document.querySelectorAll('script[type="text/plain"][data-consent-tool]'), function (held) {
+      var script = document.createElement('script');
+      Array.prototype.forEach.call(held.attributes, function (attr) { script.setAttribute(attr.name, attr.value); });
+      script.removeAttribute('type');
+      script.removeAttribute('data-consent-tool');
+      held.replaceWith(script);
+    });
+  };
+  var choice = read();
+  if (choice === 'accept') load();
+  // The Cookie policy page keeps the banner open, and says which choice is stored.
+  var always = banner.hasAttribute('data-consent-always');
+  var state = banner.querySelector('[data-consent-state]');
+  if (state && choice) {
+    state.hidden = false;
+    state.textContent = banner.getAttribute(choice === 'accept' ? 'data-accepted' : 'data-rejected');
+  }
+  if (!always && !choice) banner.hidden = false;
+  banner.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-consent-accept], [data-consent-reject]');
+    if (!button) return;
+    var accepted = button.hasAttribute('data-consent-accept');
+    document.cookie = 'consent=' + (accepted ? 'accept' : 'reject') + '; Max-Age=31536000; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+    // The page was written for the old choice. Loading it again makes the page match the new one.
+    location.reload();
+  });
+})();
+```
+
+What holds, and why:
+
+- **Without JavaScript nothing is tracked.** The held script never runs, and the banner stays hidden. There is nothing to consent to.
+- **The cookie is set only by a click.** Its name is `consent`, its value `accept` or `reject`, and it lasts a year.
+- **The page loads again after a choice.** A script that has run cannot be taken back. A fresh page can only match the choice.
+- **There is no way to close the banner without choosing.** Closing it must not count as a yes.
+- **The banner is in the page right after the skip link**, so a keyboard user meets it before the rest of the page. It is drawn at the bottom of the window.
+
+### M.4 The styles
+
+Added to `src/site/parts/parts.css`. Tokens only, as everywhere.
+
+```css
+/* The cookie banner. It sits over the bottom of the window until the visitor chooses. */
+.ui-consent {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 60;
+  display: grid;
+  gap: var(--space-content);
+  padding: var(--pad-item) var(--gutter);
+  background: var(--surface);
+  color: var(--body);
+  border-block-start: var(--border-w) var(--border-style) var(--line-strong);
+  box-shadow: var(--shadow-lg);
+}
+.ui-consent[hidden] { display: none; }
+.ui-consent-text { margin: 0; max-inline-size: 68ch; }
+.ui-consent-text a { color: var(--action-text); }
+.ui-consent-state { margin: 0; font-weight: 600; color: var(--ink); }
+.ui-consent-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+/* The two choices have the same size. Only the fill differs. */
+.ui-consent button {
+  flex: 1 1 9rem;
+  min-block-size: 44px;
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  font: inherit;
+  font-weight: var(--btn-weight);
+  border-radius: var(--btn-radius);
+  border: var(--btn-border-w) var(--border-style) transparent;
+  cursor: pointer;
+}
+.ui-consent-accept { background: var(--action); color: var(--on-action); }
+.ui-consent-accept:hover { background: var(--action-hover); }
+.ui-consent-reject { background: transparent; color: var(--ink); border-color: var(--input-border); }
+.ui-consent-reject:hover { background: var(--ink-08); }
+/* On the Cookie policy page the banner is part of the text, not over the window. */
+.ui-consent[data-consent-always] {
+  position: static;
+  margin-block: var(--space-content);
+  border: var(--border-w) var(--border-style) var(--line);
+  box-shadow: var(--shadow-sm);
+}
+@media (min-width: 60rem) {
+  .ui-consent:not([data-consent-always]) { grid-template-columns: 1fr auto; align-items: center; }
+}
+```
+
+The pair `--ink` on `--surface` is 4.5:1 or better by the colour rules, and `--input-border` on `--surface` is 3:1 or better, because that is the rule for a field's border.
+
+### M.5 Where it is switched on
+
+- **A client site:** by the owner's choice at download (Task 4.11). `GenerateInput.tools` carries it to the generator (Appendix G.2). The preview never shows the banner and never loads a tool.
+- **The owner's own site:** by `tools` in `content/site.ts` (Appendix O.2). The pages build then writes `public/consent.js`, made with `buildClientScript(['consent'])`, and puts the banner on every public page.
+- **The security policy** of each site allows the `scriptOrigin` of each tool that is on in `script-src`, and its `connectOrigin` in `connect-src`. No other server is added.
+- **The Cookie policy** of each site lists the `consent` cookie and each tool that is on, with what it stores. It is written from the same list (Appendix N.2 for a client site, Task 3.11 for the owner's site).
+
+### M.6 What is not done, and why
+
+- **No banner when nothing needs consent.** A site with no tool sets no cookie for a visitor and loads nothing from another server. A banner there would only teach people to click "Accept".
+- **No per-tool switches in the banner.** There are two tools, and both count visits. "Accept" and "Reject" cover every case. A third kind of tool would bring a third choice.
+- **No Google Analytics.** It needs a second piece of inline code. The owner can ask for it later: that means a nonce in the security policy, which is a protected area.
+---
+
+## Appendix N: The legal pages
+
+Two sites carry legal pages, and both are built the same way: from what the site really does, with a marked blank where only a person can know the answer.
+
+| | A client site | The owner's site |
+|---|---|---|
+| Pages | Privacy policy, Terms of use, Cookie policy, Accessibility statement | The same four, and the Service agreement |
+| Where the text comes from | The generator, from templates and the site itself (N.1 to N.3) | Markdown in `content/legal/`, from `content/site.ts` (N.4, Task 3.11) |
+| Who fills the blanks | The client, with the owner | The owner, with a lawyer |
+| Who says it is finished | The lawyer the owner chooses | The owner's lawyer |
+
+The wording is a draft everywhere. Whether a page is legally enough is a lawyer's decision. No agent says otherwise.
+
+### N.1 The four pages of a client site
+
+`src/site/generator/legal/index.ts`:
+
+```ts
+import { legalPages } from './pages';
+
+export interface LegalPage {
+  /** The folder and the address: "privacy" is at /privacy/. */
+  slug: string;
+  title: string;
+  /** What the footer link says. */
+  navLabel: string;
+  /** The page's description for a search engine: 70 to 160 characters. */
+  description: string;
+}
+
+/** The four legal pages a client site ships with. The footer and the sitemap use this order. */
+export const LEGAL_PAGES: readonly LegalPage[] = [
+  { slug: 'privacy', title: 'Privacy policy', navLabel: 'Privacy', description: 'What this website asks you for, why it asks, where it goes, and how to have it deleted.' },
+  { slug: 'terms', title: 'Terms of use', navLabel: 'Terms', description: 'The rules for using this website, and what its owner is and is not responsible for.' },
+  { slug: 'cookies', title: 'Cookie policy', navLabel: 'Cookies', description: 'Every cookie this website sets, what each one is for, and how to say no to the ones that are not needed.' },
+  { slug: 'accessibility', title: 'Accessibility statement', navLabel: 'Accessibility', description: 'What this website does to be easy for everyone to use, and how to ask for help if it is not.' },
+];
+
+export { legalPages };
+```
+
+`src/site/generator/legal/fields.ts`:
+
+```ts
+/** How the privacy page names each field of the form. The names are those of Appendix E.6. */
+const HOW_ASKED: Record<string, string> = {
+  name: 'your name',
+  email: 'your email address',
+  phone: 'your phone number',
+  service: 'what you would like',
+  date: 'the date you would like',
+  time: 'the time you would like',
+  party: 'how many people',
+  message: 'your message',
+};
+
+export interface FormField {
+  name: string;
+  /** For a sentence: "your name". */
+  asked: string;
+}
+
+/**
+ * What the page's form really asks for, read from the page itself, in the order the form asks.
+ * The hidden spam field is left out: no visitor ever types in it.
+ */
+export function formFieldsOf(body: string): FormField[] {
+  const fields = new Map<string, string>();
+  for (const match of body.matchAll(/<(?:input|select|textarea)\b([^>]*)>/g)) {
+    const attrs = match[1]!;
+    const name = /\sname="([^"]+)"/.exec(attrs)?.[1];
+    if (!name || name === 'website' || /\stype="hidden"/.test(attrs) || fields.has(name)) continue;
+    fields.set(name, HOW_ASKED[name] ?? name);
+  }
+  return [...fields].map(([name, asked]) => ({ name, asked }));
+}
+```
+
+### N.2 How a page is written
+
+`src/site/generator/legal/pages.ts`:
+
+```ts
+import notice from '../../icons/LICENSE?raw';
+import { consentBanner, type ActiveTool } from '../../consent/banner';
+import type { Content, FooterContent } from '../../spec/content';
+import type { Design } from '../../spec/design';
+import { resolveColourSet } from '../../tokens/presets';
+import { getTheme } from '../../themes';
+import { relativeTo } from '../head';
+import type { GenerateInput, ProjectFile } from '../project';
+import { renderDocument, renderSubPage } from '../render';
+import { INLINE_CLASS_SCRIPT } from '../scripts';
+import type { RenderContext } from '../../contract/section';
+import { formFieldsOf } from './fields';
+import { LEGAL_PAGES } from './index';
+import accessibility from './accessibility.html?raw';
+import cookies from './cookies.html?raw';
+import privacy from './privacy.html?raw';
+import terms from './terms.html?raw';
+
+const TEMPLATES: Record<string, string> = { privacy, terms, cookies, accessibility };
+
+const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const list = (parts: string[]): string => (parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`);
+
+/** Fills every {{token}}. A token with no value is an error, never an empty string. */
+function fill(template: string, values: Record<string, string>): string {
+  return template.replace(/\{\{([a-zA-Z]+)\}\}/g, (whole, key: string) => {
+    if (key in values) return values[key]!;
+    throw new Error(`A legal page asks for "{{${key}}}", which was not given.`);
+  });
+}
+
+/** The footer's legal links: what the client typed, then the four pages this site ships with. */
+export function appendLegalLinks(design: Design, content: Content, href: (target: string) => string): Content {
+  const footer = design.sections.find((section) => section.type === 'footer');
+  if (!footer) return content;
+  const typed = (content.sections[footer.id] as FooterContent | undefined)?.legalLinks ?? [];
+  const made = LEGAL_PAGES.map((page) => ({ label: page.navLabel, url: href(`/${page.slug}/`) }));
+  return { ...content, sections: { ...content.sections, [footer.id]: { ...content.sections[footer.id], legalLinks: [...typed, ...made] } } };
+}
+
+/** "24 November 2026" from "2026-11-24". */
+const dayWords = (day: string): string => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** The sentence that says how to contact the business, or a blank when the client gave no address. */
+const writeTo = (email: string): string => (email ? `Write to ${esc(email)}.` : blank('email', 'the address that enquiries and requests are sent to'));
+
+/**
+ * The four legal pages, each with the site's own header and footer.
+ * `home.body` is the rendered home page: what the form asks for is read from it.
+ */
+export function legalPages(input: GenerateInput, home: { body: string; tools: ActiveTool[]; today: string }, remember: (path: string) => void): ProjectFile[] {
+  const { design, content, examples } = input;
+  const site = content.site;
+  const theme = getTheme(design.theme);
+  if (!theme) throw new Error(`"${design.theme}" is not a theme.`);
+  const { roles } = resolveColourSet(design.colours, theme.base);
+  const fields = formFieldsOf(home.body);
+  const tools = home.tools;
+  const names = tools.map((tool) => tool.name);
+  const has = (photoId: string, shapeId: string, width: number): boolean =>
+    input.renditions.some((r) => r.photoId === photoId && r.shapeId === shapeId && r.width === width);
+  const today = dayWords(home.today);
+
+  return LEGAL_PAGES.map((page) => {
+    const from = `${page.slug}/`;
+    const at = (target: string): string => relativeTo(from, target);
+    const file = (path: string): string => {
+      remember(path);
+      return at(path);
+    };
+    const ctx: RenderContext = {
+      mode: 'export',
+      href: at,
+      photoSrc: (photoId, shapeId, width) => file(has(photoId, shapeId, width) ? `images/${photoId}-${shapeId}-${width}.webp` : `images/placeholder-${shapeId}-${width}.webp`),
+      placeholderSrc: (shapeId, width) => file(`images/placeholder-${shapeId}-${width}.webp`),
+    };
+    const policy = `<a href="${at('cookies/')}">Cookie policy</a>`;
+    const html = fill(TEMPLATES[page.slug]!, {
+      businessName: esc(site.businessName),
+      contactEmail: writeTo(site.email ?? ''),
+      today,
+      formFields: fields.length
+        ? `<p>The contact form on this website asks for, and only for:</p>\n<ul class="ui-form-fields">${fields.map((field) => `<li data-field="${esc(field.name)}">${esc(field.asked)}</li>`).join('')}</ul>`
+        : '<p>This website has no form. It asks you for nothing.</p>',
+      cookieSection: tools.length ? `<p>This website would like to use ${esc(list(names))} to count visits. Until you choose, nothing from it is loaded, and you can say no. See the ${policy}.</p>` : '<p>This website sets no cookies, and it uses no statistics or advertising service.</p>',
+      cookieTable: tools.length ? cookieTable(tools) : '<p>This website sets no cookies.</p>',
+      cookieChoice: tools.length ? consentBanner(tools, { open: true }) : '<p>Because nothing needs your permission, you are not asked.</p>',
+      dnt: tools.length ? 'The statistics on this website do not read that setting. Use the Reject button instead.' : 'There is nothing to track, so the setting makes no difference.',
+      otherSites: tools.length ? `<p>This website loads ${esc(list(names))} to count visits. It is loaded only after you say yes. See the ${policy}.</p>` : '<p>This website loads nothing from another website that follows you.</p>',
+    });
+    const render = { design, content, examples, mode: 'export' as const, ctx };
+    const body = renderSubPage(render, { title: page.title, html });
+    const icons = [...new Set([...body.matchAll(/<use href="#i-([a-z0-9-]+)"/g)].map((m) => m[1]!))];
+    const isPolicy = page.slug === 'cookies';
+    const document = renderDocument(render, {
+      title: `${page.title} | ${site.businessName}`,
+      description: page.description,
+      url: `${input.domain}/${page.slug}/`,
+      themeColor: roles.bg,
+      icon: '../favicon.svg',
+      styles: ['../styles.css'],
+      iconNotice: notice,
+      icons,
+      inlineScript: INLINE_CLASS_SCRIPT,
+      script: '../script.js',
+      // The banner waits on the other three pages. On the Cookie policy page it is part of the text, open.
+      bodyStart: tools.length && !isPolicy ? consentBanner(tools, { policyUrl: '../cookies/' }) : undefined,
+    });
+    return { path: `public/${page.slug}/index.html`, data: document };
+  });
+}
+
+/** The table of every cookie, for the Cookie policy. It is never typed by hand. */
+function cookieTable(tools: ActiveTool[]): string {
+  const rows = [
+    ['<code>consent</code>', 'Remembers that you said yes.', 'Needed, to remember your choice', 'One year'],
+    ...tools.map((tool) => [`none (${esc(tool.name)})`, esc(tool.stores), 'Statistics', 'Nothing is stored on your device']),
+  ];
+  return [
+    '<table class="ui-prose-table">',
+    '  <caption>Cookies this website sets</caption>',
+    '  <thead><tr><th scope="col">Cookie</th><th scope="col">What it is for</th><th scope="col">Kind</th><th scope="col">How long it lasts</th></tr></thead>',
+    `  <tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody>`,
+    '</table>',
+  ].join('\n');
+}
+```
+
+`blank(name, text)` is the same as in N.3: `<span data-sample data-blank="${name}">[SAMPLE: ${text}]</span>`.
+
+### N.3 The text of the four pages
+
+Four HTML fragments in `src/site/generator/legal/`. Each has no `h1`: `renderSubPage` writes it. They are the draft a lawyer reads. Change them only through the owner (they are a protected area).
+
+**`privacy.html`**
+
+```html
+<p class="ui-prose-date">Last updated: {{today}}</p>
+<p>{{businessName}} runs this website. This page says what the website asks you for, why, where it goes, and how to ask for it to be deleted.</p>
+
+<h2>What this website asks you for</h2>
+{{formFields}}
+<p>Nothing else is collected about you. This website has no account, and it does not follow you to other websites.</p>
+
+<h2>Why it is asked for</h2>
+<p>To answer your enquiry. What you type is put into an email and sent to {{businessName}}. A copy is also sent to the email address you gave, so that you have a record of what you wrote.</p>
+
+<h2>Where it goes, and how long it is kept</h2>
+<p>The email is carried by two companies, Resend and Cloudflare, and delivered to the business. They handle it only to deliver it. {{contactEmail}} {{businessName}} keeps each enquiry <span data-sample data-blank="retention">[SAMPLE: how long enquiries are kept, for example "for two years, and then they are deleted"]</span>.</p>
+
+<h2>Cookies</h2>
+{{cookieSection}}
+
+<h2>What is never done with it</h2>
+<p>Your details are not sold, rented or given to anyone else. They are not used for advertising. You are not sent news or offers unless you ask for that.</p>
+
+<h2>Your choices</h2>
+<p>You may ask what is held about you, ask for it to be corrected, or ask for it to be deleted. <span data-sample data-blank="response">[SAMPLE: how quickly you answer, for example "You will have an answer within 30 days"]</span></p>
+
+<h2>Who is responsible, and which law applies</h2>
+<p>{{businessName}} is responsible for this website. <span data-sample data-blank="address">[SAMPLE: the postal address, or the region, where the business operates]</span> This page is read under the law of <span data-sample data-blank="region">[SAMPLE: the province, state or country whose law applies]</span>.</p>
+
+<h2>Changes to this page</h2>
+<p>If this page changes, the date at the top changes with it.</p>
+```
+
+**`terms.html`**
+
+```html
+<p class="ui-prose-date">Last updated: {{today}}</p>
+<p>These are the rules for using this website. By using it, you accept them.</p>
+
+<h2>What this website is</h2>
+<p>It gives information about {{businessName}} and lets you send an enquiry. It does not sell anything, and it takes no bookings and no payments.</p>
+
+<h2>Using the form</h2>
+<p>Send only what you are happy for the business to read. Do not send anything unlawful or abusive, or anything you have no right to send. Do not use the form to send advertising.</p>
+
+<h2>The information on this website</h2>
+<p>The prices, hours, services and other details are kept up to date, but they can change. Nothing on this website promises that a service is available at a particular time. If a price or an hour matters to you, confirm it with the business before you rely on it.</p>
+
+<h2>Other websites</h2>
+{{otherSites}}
+<p>If you follow a link to another website, that website's own rules apply.</p>
+
+<h2>Who is responsible for what</h2>
+<p>{{businessName}} is responsible for this website. It is provided in good faith. As far as the law allows, {{businessName}} is not responsible for any loss that comes from using this website, or from not being able to use it. Nothing here excludes anything that the law does not allow to be excluded.</p>
+
+<h2>What belongs to whom</h2>
+<p>The words, photographs and other material on this website belong to {{businessName}}, or to the people who gave permission for their use. You may share a link to this website. Please ask before republishing a photograph or a long passage. {{contactEmail}}</p>
+
+<h2>Changes, and which law applies</h2>
+<p>These rules can change. The date at the top shows the last change. <span data-sample data-blank="address">[SAMPLE: the postal address, or the region, where the business operates]</span> They are read under the law of <span data-sample data-blank="region">[SAMPLE: the province, state or country whose law applies]</span>.</p>
+```
+
+**`cookies.html`**
+
+```html
+<p class="ui-prose-date">Last updated: {{today}}</p>
+<p>A cookie is a small file that a website stores in your browser. This page lists every cookie this website sets. The list is written from the website's own settings, so it is complete.</p>
+
+<h2>Cookies this website sets</h2>
+{{cookieTable}}
+
+<h2>Your choice</h2>
+{{cookieChoice}}
+
+<h2>Removing cookies</h2>
+<p>You can remove cookies at any time in your browser's settings. Its help menu says how.</p>
+
+<h2>The "Do Not Track" setting</h2>
+<p>{{dnt}}</p>
+
+<h2>Contact</h2>
+<p>Questions about this page: {{contactEmail}}</p>
+```
+
+**`accessibility.html`**
+
+```html
+<p class="ui-prose-date">Last updated: {{today}}</p>
+<p>{{businessName}} wants this website to be easy to use for everyone, including people who use a keyboard, a screen reader or larger text.</p>
+
+<h2>What this website does</h2>
+<ul>
+  <li>Every part can be reached with a keyboard, and the part you are on is easy to see.</li>
+  <li>The text can be made larger, up to twice its size, without anything being cut off.</li>
+  <li>Every picture has a description, and every form field has a label.</li>
+  <li>The colours are chosen so that the text can be read on every background.</li>
+  <li>Movement stops when your device is set to reduce motion.</li>
+  <li>The words can be read with JavaScript switched off.</li>
+</ul>
+
+<h2>The standard</h2>
+<p>This website aims to meet WCAG 2.2 level AA, the standard for accessibility on the web.</p>
+
+<h2>If something is difficult</h2>
+<p>If any part of this website is hard for you to use, please say so. <span data-sample data-blank="response">[SAMPLE: how quickly you answer, for example "You will have an answer within 30 days"]</span></p>
+
+<h2>What was checked, and when</h2>
+<p>The website is checked by tools on every change. A person last checked it by hand on <span data-sample data-blank="checked">[SAMPLE: the day someone checked the website by hand, for example "12 March 2027"]</span>. The words and photographs come from {{businessName}}, which is responsible for them.</p>
+```
+
+The six blanks:
+
+| Blank | On which pages | Who can answer |
+|---|---|---|
+| `retention` | Privacy | The client |
+| `response` | Privacy, Accessibility | The client |
+| `address` | Privacy, Terms | The client |
+| `region` | Privacy, Terms | The client, with a lawyer |
+| `checked` | Accessibility | The owner or the client, on the day of the check |
+| `email` | Anywhere the contact address is given, when the client gave none | The client |
+
+The styles for long text are added to `src/site/parts/parts.css`:
+
+```css
+/* A page of mostly words: the legal pages. */
+.ui-prose { padding-block: var(--space-section); }
+.ui-prose > * { max-inline-size: 68ch; margin-inline: auto; }
+.ui-prose h2 { margin-block-start: var(--space-section); }
+.ui-prose li + li { margin-block-start: var(--space-gap); }
+.ui-prose-date { color: var(--muted); }
+.ui-form-fields li::marker { color: var(--action-text); }
+.ui-prose-table { width: 100%; border-collapse: collapse; font-size: inherit; }
+.ui-prose-table caption { text-align: start; font-weight: 600; color: var(--ink); padding-block-end: var(--space-gap); }
+.ui-prose-table th,
+.ui-prose-table td { text-align: start; vertical-align: top; padding: var(--space-gap) var(--pad-item); border-block-end: var(--border-w) var(--border-style) var(--line); }
+```
+
+### N.4 What each page of the owner's site must cover
+
+The points are `LEGAL_POINTS` in `src/pages/legal.ts`. Each page's first line names its points: `<!-- covers: who-we-are, what-we-collect -->`. A test fails if a page misses one or adds one that is not on its list.
+
+The list is the owner's and the lawyer's to change. When they do, this list changes with it, and both are protected areas.
+
+```ts
+export const LEGAL_POINTS: Record<'privacy' | 'terms' | 'service-agreement' | 'cookies' | 'accessibility', string[]> = {
+  privacy: ['who-we-are', 'what-we-collect', 'how-it-is-collected', 'why-it-is-used', 'cookies', 'who-carries-it', 'how-long-it-is-kept', 'what-is-never-done', 'your-rights', 'security', 'changes', 'contact'],
+  terms: ['what-the-service-is', 'who-may-use-it', 'your-private-link', 'your-content', 'acceptable-use', 'no-guarantee', 'who-is-responsible', 'what-belongs-to-whom', 'other-websites', 'changes', 'which-law', 'contact'],
+  'service-agreement': ['what-you-buy', 'what-is-included', 'what-is-not-included', 'the-clients-part', 'price-and-payment', 'changes-and-revisions', 'approval', 'the-timeline', 'cancelling-and-refunds', 'who-owns-the-finished-site', 'the-library-and-its-licences', 'promises-and-limits', 'privacy', 'ending-the-agreement', 'which-law', 'contact'],
+  cookies: ['what-a-cookie-is', 'every-cookie', 'your-choice', 'changing-your-choice', 'removing-cookies', 'do-not-track', 'contact'],
+  accessibility: ['our-aim', 'what-we-do', 'the-standard', 'if-something-is-difficult', 'how-we-respond', 'known-limits', 'when-it-was-checked', 'contact'],
+};
+```
+
+What each point has to say. Where the builder's behaviour is the source, it is written here as a fact, because it comes from this plan.
+
+**Privacy policy** (`/privacy/`)
+
+| Point | It must say |
+|---|---|
+| `who-we-are` | The business, by its legal name `{{businessName}}`, and how to contact it |
+| `what-we-collect` | What a visitor types in the designer: the business name, the wording, the photographs, and on the send step the name, email address, phone number, business name, town and the "about" text. What a client writes in the conversation. Nothing else: no IP address, no tracking |
+| `how-it-is-collected` | Only by being typed. Nothing is read from the device |
+| `why-it-is-used` | To answer the enquiry, to prepare a proposal, and to build the website. News and offers only if the visitor ticked the box for them, which is unticked by default |
+| `cookies` | The builder sets no cookie for a visitor. It sets one for an administrator who signs in, and one to remember a cookie choice if a statistics tool is on. A link to the Cookie policy |
+| `who-carries-it` | The companies that store and carry it: Cloudflare for hosting, storage and the bot check, Resend for email `[SAMPLE: confirm the list with the owner]` |
+| `how-long-it-is-kept` | A design that is never sent is deleted after 30 days, with its photographs. A sent design is kept `[SAMPLE: for how long, and until what event]` |
+| `what-is-never-done` | Not sold, not rented, not given to anyone else, not used for advertising |
+| `your-rights` | To see, to correct, to delete, to withdraw a yes. A visitor can delete their own design from their private link, with no account. A request by email is answered in `[SAMPLE: how many days]` |
+| `security` | Private links are unguessable and stored only as a hash. Administrators sign in with a password and a session that lasts 12 hours. Photographs are public only by an unguessable address |
+| `changes` | The date at the top is the date of the last change |
+| `contact` | `{{contactEmail}}`, and `[SAMPLE: a postal address if the lawyer asks for one]` |
+
+**Terms of use** (`/terms/`)
+
+| Point | It must say |
+|---|---|
+| `what-the-service-is` | A tool to design a one-page website and send it as an enquiry. It is not hosting, a finished website, or legal advice |
+| `who-may-use-it` | Someone old enough to make a contract, for a business they run or are allowed to act for |
+| `your-private-link` | The link is the key. Whoever holds it can see, change and approve the design, and delete it. Keep it private. The owner cannot send it again |
+| `your-content` | The visitor owns what they upload, and promises they have the right to it. They allow the owner to use it to answer and to build the site. Photographs of people need those people's permission |
+| `acceptable-use` | Nothing unlawful, abusive, hateful or infringing. No malware. No attempt to overload the service |
+| `no-guarantee` | The service is provided as it is. It can be unavailable. A design that was never sent is deleted after 30 days |
+| `who-is-responsible` | The owner's responsibility is limited to `[SAMPLE: the amount a lawyer advises]`, as far as the law allows |
+| `what-belongs-to-whom` | The visitor's content is theirs. The themes, layouts and wording of the library are the owner's `[SAMPLE: the owner decides how to describe this]` |
+| `other-websites` | Cloudflare's bot check is the only thing loaded from another server when no statistics tool is on. Other websites have their own rules |
+| `changes` | The date at the top. Continued use after a change accepts the new terms |
+| `which-law` | `[SAMPLE: the province, state or country]` |
+| `contact` | `{{contactEmail}}` |
+
+**Service agreement** (`/service-agreement/`)
+
+This is the owner's contract with a client who buys. It takes effect when the client pays, which happens outside the builder.
+
+| Point | It must say |
+|---|---|
+| `what-you-buy` | A one-page website made from the design the client approved, put online by the owner |
+| `what-is-included` | The design as approved, the finished website, its four legal pages as drafts, the contact form wired to send email, and help going live |
+| `what-is-not-included` | Domain and hosting fees, the email service's fees, writing the client's content, photography, a logo, a shop, a booking system, and legal advice |
+| `the-clients-part` | To supply true wording and photographs, to confirm every fact, to own the rights to what they supply, to answer within `[SAMPLE: how many days]`, and to set up and pay for the accounts in their own name |
+| `price-and-payment` | `[SAMPLE: the price, the deposit, when the rest is due, and what happens if a payment is late]`. Prices are on `/prices/` |
+| `changes-and-revisions` | `[SAMPLE: how many rounds of changes are included, and what counts as a change rather than a revision]` |
+| `approval` | The client approves by pressing "I approve this design" on their private link. That approval is the sign-off. Work starts from it |
+| `the-timeline` | `[SAMPLE: how long each step takes, and what the client's delays do to the date]` |
+| `cancelling-and-refunds` | `[SAMPLE: what a client can cancel, when, and what is returned]` |
+| `who-owns-the-finished-site` | `[SAMPLE: the owner decides. Usually the client owns the finished site and its content once it is paid for]` |
+| `the-library-and-its-licences` | The fonts and icons keep their open licences. The library's layouts and themes stay the owner's, and the client may keep using them in their site |
+| `promises-and-limits` | The site is built to work on phones and to load fast. No promise of a position on a search engine. The legal pages are drafts and are not legal advice |
+| `privacy` | A link to the Privacy policy |
+| `ending-the-agreement` | `[SAMPLE: when either side may end it, and what is delivered then]` |
+| `which-law` | `[SAMPLE: the province, state or country]` |
+| `contact` | `{{contactEmail}}` |
+
+**Cookie policy** (`/cookies/`)
+
+| Point | It must say |
+|---|---|
+| `what-a-cookie-is` | A small file a website stores in the browser |
+| `every-cookie` | The table, written by `cookieTable` from `SERVER_COOKIES` and the tools switched on. Never typed by hand |
+| `your-choice` | The banner, when a tool is on. Accept and Reject are equal. Nothing loads before a choice |
+| `changing-your-choice` | From this page, any time. The choice lasts a year |
+| `removing-cookies` | In the browser's settings |
+| `do-not-track` | The builder does not read that setting, because nothing is tracked unless a tool is on. The banner is the way to say no |
+| `contact` | `{{contactEmail}}` |
+
+**Accessibility statement** (`/accessibility/`)
+
+| Point | It must say |
+|---|---|
+| `our-aim` | The site should be easy for everyone, on any device |
+| `what-we-do` | Keyboard only, a visible focus, labels on every field, a description on every picture, colours that pass 4.5:1 and 3:1, reduced motion respected, touch targets of 44px, and content that can be read without JavaScript |
+| `the-standard` | WCAG 2.2 level AA |
+| `if-something-is-difficult` | To write to `{{contactEmail}}` and say which page and what went wrong |
+| `how-we-respond` | `[SAMPLE: within how many days]` |
+| `known-limits` | A client's own photographs carry the descriptions the client wrote. Video and audio, if a client ever adds them, are the client's responsibility. Anything else found in the checks: `[SAMPLE: add any limit the checks found]` |
+| `when-it-was-checked` | By tools on every change. By hand on `[SAMPLE: the day of the last check by hand]` |
+| `contact` | `{{contactEmail}}` |
+---
+
+## Appendix O: The owner's public site
+
+The pages that sell the service are plain HTML, written when the project is built. A search engine reads them without running any code. The designer is the one part that needs a script, and it loads after the page has loaded.
+
+### O.1 The files
+
+```
+content/
+  site.ts              the owner's details and choices (O.2)
+  home.md              the home page: its title, its sentence, and its sections (O.3)
+  faq.json             the questions and answers shown on the home page
+  og.jpg               the picture shown beside a link to the site, 1200 by 630
+  pages/               prices.md  how-it-works.md
+  legal/               privacy.md  terms.md  service-agreement.md  cookies.md  accessibility.md   (Task 3.11)
+  blog/                <year>-<month>-<day>-<slug>.md  _template.md  images/                        (Task 3.10)
+src/pages/
+  build.ts             the entry of `npm run pages`
+  read.ts              reads content/, and parses the first lines of a Markdown file
+  render.ts            the head, the header, the footer and a whole page
+  home.ts              the home page, around the designer
+  legal.ts             LEGAL_POINTS (Task 3.11)
+  cookies.ts           the cookie table of the Cookie policy page (Task 3.11)
+  blog.ts  feed.ts     the blog (Task 3.10)
+  seo.ts               the search check
+  styles.css           .pg-… styles, tokens only
+  templates/_headers   the security policy of the builder
+scripts/
+  home-plugin.ts       the Vite plugin that puts the home page around the designer
+  make-pictures.mjs    draws og.jpg and the designer's picture once
+  blog-image.mjs       prepares a picture for a blog post (Task 3.10)
+  check-blanks.mjs     lists every blank left in the legal pages (Task 3.11)
+  lighthouse.mjs       runs Lighthouse on three public pages
+vite.pages.config.ts   the build of the pages: a server-side build, so `?raw` imports work
+src/builder/boot.tsx   what index.html loads: it brings in the designer when it is needed
+```
+
+### O.2 `content/site.ts`
+
+```ts
+/** The owner's own details and choices. Change a value here and run `npm run pages`. A blank is written [SAMPLE: …]. */
+export const SITE = {
+  /** The name on the builder. */
+  name: 'Website Creator',
+  /** The business, as a person should read it. */
+  businessName: '[SAMPLE: the name of the business]',
+  /** Where enquiries and requests are sent. */
+  contactEmail: '[SAMPLE: the email address]',
+  /** Where the business operates, for the legal pages. */
+  address: '[SAMPLE: the postal address, or the region]',
+  region: '[SAMPLE: the province, state or country]',
+  /** The builder's public address, with https:// and no trailing slash. It must be a well-formed address even while it is a stand-in, because the pages are built from it. */
+  // [SAMPLE: the address Cloudflare gave the Worker, once it is deployed]
+  url: 'https://website-creator.example.workers.dev',
+  /** False until the owner signs off Stage 5. While it is false, every page carries noindex and robots.txt allows nothing. */
+  launchReady: false,
+  /** The theme and the colour set of the owner's own pages, from the library. */
+  theme: 'sunlit',
+  colours: { preset: 'teal-sun' },
+  /** Statistics tools switched on for the builder. Each one waits for a visitor's yes. None, by default. */
+  tools: [] as { id: string; account: string }[],
+};
+```
+
+The pages read the details through `{{name}}`. A legal page may use any key of `SITE`.
+
+### O.3 The owner's Markdown
+
+Every file starts with its details between two lines of three dashes. Each line is `name: value`. The text after that is Markdown, and its headings start at `##`. Each page has one `h1`, and it is the page's title.
+
+**A page** (`content/pages/*.md`, `content/legal/*.md`): `title`, `description` (70 to 160 characters), `nav` (optional: shown in the header), `footer` (`company` or `legal`), `updated` (a date, `YYYY-MM-DD`).
+
+**The home page** (`content/home.md`): `title` (30 to 60 characters, and the page's `h1`), `description`. The first paragraph is the sentence under the title. What follows is shown after the designer. Two lines are replaced by the build: `{{faq}}` by the questions from `faq.json`, and `{{posts}}` by the three newest blog posts.
+
+**A blog post**: see O.8.
+
+**A blank** is written `[SAMPLE: what is missing]`. The build shows it as a highlighted mark, so nobody mistakes it for finished text.
+
+`src/pages/read.ts`:
+
+```ts
+import { readdirSync, readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+
+export interface NavLink {
+  label: string;
+  /** Relative to the home page: "prices/". */
+  target: string;
+}
+
+export interface MarkdownFile {
+  /** The file name without ".md". It is the address: "prices" is at /prices/. */
+  name: string;
+  meta: Record<string, string>;
+  /** The Markdown after the first lines. */
+  body: string;
+}
+
+export function readMarkdownFile(path: string): MarkdownFile {
+  const text = readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
+  const block = /^---\n([\s\S]*?)\n---\n?/.exec(text);
+  if (!block) throw new Error(`${path} does not start with its details, between two lines of three dashes.`);
+  const meta: Record<string, string> = {};
+  for (const line of block[1]!.split('\n')) {
+    const colon = line.indexOf(':');
+    if (colon < 1) throw new Error(`${path}: a details line has no colon: "${line}".`);
+    meta[line.slice(0, colon)!.trim()] = line.slice(colon + 1)!.trim().replace(/^"(.*)"$/, '$1');
+  }
+  return { name: basename(path, '.md'), meta, body: text.slice(block[0].length).trim() };
+}
+
+/** Every Markdown file in a folder that does not start with an underscore, by file name. A folder that does not exist is empty. */
+export function readFolder(folder: string): MarkdownFile[] {
+  let names: string[] = [];
+  try {
+    names = readdirSync(folder).filter((name) => name.endsWith('.md') && !name.startsWith('_')).sort();
+  } catch {
+    return [];
+  }
+  return names.map((name) => readMarkdownFile(join(folder, name)));
+}
+
+/** What `meta.name` holds. It stops the build when it is missing or empty. */
+export function need(file: MarkdownFile, key: string): string {
+  const value = file.meta[key];
+  if (!value) throw new Error(`${file.name}.md has no "${key}".`);
+  return value;
+}
+```
+
+### O.4 What `npm run pages` writes
+
+`vite build --config vite.pages.config.ts` bundles `src/pages/build.ts` to `dist-pages/build.js`. Then Node runs it.
+
+```ts
+// vite.pages.config.ts
+import preact from '@preact/preset-vite';
+import { defineConfig } from 'vite';
+
+// A server-side build of the pages. It is separate from the main build, which is the Worker and the designer.
+export default defineConfig({
+  plugins: [preact()],
+  build: { ssr: 'src/pages/build.ts', outDir: 'dist-pages', emptyOutDir: true, minify: false, target: 'node22', ssr: { noExternal: ['preact', 'preact-render-to-string'] } },
+});
+```
+
+`src/pages/build.ts` then writes:
+
+| File | What it is |
+|---|---|
+| `dist-pages/home.json` | The home page's title, its head, and the two halves that go around the designer. `scripts/home-plugin.ts` reads it |
+| `dist-pages/site.json` | `{ "launchReady": … }`, for the search check |
+| `public/<name>/index.html` | One page for each Markdown file in `content/pages/` and `content/legal/` |
+| `public/blog/index.html`, `public/blog/<slug>/index.html` | The blog (Task 3.10) |
+| `public/blog/images/*` | The blog's pictures, copied (Task 3.10) |
+| `public/404.html` | The "Page not found" page. It always carries `noindex` |
+| `public/pages.css` | The styles of the owner's pages |
+| `public/og.jpg` | Copied from `content/og.jpg` |
+| `public/robots.txt`, `public/sitemap.xml`, `public/feed.xml` | For search engines |
+| `public/_headers` | The security policy, from `src/pages/templates/_headers` |
+| `public/consent.js` | Only when a tool is on. Made with `buildClientScript(['consent'])` |
+
+All of those under `public/` are in `.gitignore`, along with `dist-pages/`. They are made anew on every `npm run dev` and every `npm run build`.
+
+In order, the build:
+
+1. Reads `SITE`. It stops if `url` is not a well-formed address that starts with `https://`.
+2. Reads the tools. A tool that is not on `CONSENT_TOOLS` stops the build.
+3. Reads `content/pages/`, `content/legal/`, `content/home.md`, `content/faq.json`, and the blog.
+4. Finds the links for the header (every page with a `nav`, then the blog) and for the footer (`footer: legal` and `footer: company`).
+5. Writes each page, the blog, the home page, the 404 page, the three files for search engines, `pages.css`, `_headers` and `consent.js`.
+
+`pages.css` is the library's own base with the owner's page styles on top:
+
+```ts
+const theme = THEMES.find((candidate) => candidate.id === SITE.theme)!;
+const { roles } = resolveColourSet(SITE.colours, theme.base);
+const alpha = `:root {\n${Object.entries(alphaSteps()).map(([name, value]) => `  ${name}: ${value};`).join('\n')}\n}`;
+const pagesCss = [fontFaces(theme, 'fonts'), theme.css, alpha, base, partsCss, ownStyles].join('\n');
+```
+
+`robots.txt`:
+
+```
+User-agent: *
+{{allow}}
+
+Sitemap: {{url}}/sitemap.xml
+```
+
+`allow` is `Disallow: /` while `launchReady` is false, and `Allow: /` followed by `Disallow: /d/` and `Disallow: /admin/` once it is true.
+
+`sitemap.xml` holds every public page and nothing else, each with its `lastmod`: the page's `updated` date, and the day of the build for the home page and the blog's list.
+
+`src/pages/templates/_headers` is the builder's security policy, with three tokens: `{{inlineScriptHash}}` for the one line in `index.html`, and `{{toolScriptOrigins}}` and `{{toolConnectOrigins}}` for the tools that are on.
+
+### O.5 The page itself
+
+`src/pages/render.ts` uses template strings, so the pages need no components. It uses the library's tokens, fonts and colour maths, so the lint for raw colours applies to `src/pages/styles.css` as well.
+
+```ts
+import { marked } from 'marked';
+import { consentBanner, type ActiveTool } from '../site/consent/banner';
+import { FONTS } from '../site/fonts';
+import { relativeTo } from '../site/generator/head';
+import { rolesAsStyle } from '../site/generator/styles';
+import { THEMES, fontFaces } from '../site/themes';
+import { resolveColourSet } from '../site/tokens/presets';
+import type { Site } from '../../content/site';
+import type { NavLink } from './read';
+
+marked.use({ gfm: true, breaks: false });
+
+/** Markdown to HTML. Headings in the source start at the second level: each page has one h1, and it is the page's title. */
+export const markdown = (text: string): string => marked.parse(text, { async: false }) as string;
+export const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+export interface PageInput {
+  site: Site;
+  /** "" for the home page, "privacy/" for a page in a folder. */
+  path: string;
+  /** The page's own title. The home page's <title> is this alone. Every other page adds the site's name. */
+  title: string;
+  description: string;
+  /** What goes between the header and the footer. */
+  body: string;
+  structuredData?: object;
+  /** The link-preview picture. The site's own, unless a post has a cover. */
+  ogImage?: { path: string; alt: string };
+  /** The links of the header and of the footer. */
+  nav?: NavLink[];
+  legal?: NavLink[];
+  /** The tools switched on for the site. */
+  tools?: ActiveTool[];
+}
+
+function lookOf(site: Site) {
+  const theme = THEMES.find((candidate) => candidate.id === site.theme);
+  if (!theme) throw new Error(`"${site.theme}" is not a theme.`);
+  return { theme, roles: resolveColourSet(site.colours, theme.base).roles };
+}
+
+const links = (items: NavLink[], at: (target: string) => string): string => items.map((item) => `<a href="${at(item.target)}">${esc(item.label)}</a>`).join('');
+
+/** Everything that goes into <head> after the title, in the kit's order. */
+export function headOf(input: PageInput): string {
+  const { site, path } = input;
+  const { theme, roles } = lookOf(site);
+  const at = (target: string): string => relativeTo(path, target);
+  const picture = input.ogImage ?? { path: 'og.jpg', alt: site.name };
+  const fonts = [...new Set([theme.fonts.display, theme.fonts.body])].map((id) => at(`fonts/${id}/${FONTS[id]!.file}`));
+  const json = input.structuredData ? JSON.stringify(input.structuredData).replace(/</g, '\\u003c') : '';
+  return [
+    `<meta name="description" content="${esc(input.description)}" />`,
+    site.launchReady ? '' : '<meta name="robots" content="noindex" />',
+    `<meta name="theme-color" content="${roles.bg}" />`,
+    `<link rel="icon" href="${at('favicon.svg')}" type="image/svg+xml" />`,
+    `<link rel="canonical" href="${site.url}/${path}" />`,
+    '<meta property="og:type" content="website" />',
+    `<meta property="og:site_name" content="${esc(site.name)}" />`,
+    `<meta property="og:title" content="${esc(input.title)}" />`,
+    `<meta property="og:description" content="${esc(input.description)}" />`,
+    `<meta property="og:url" content="${site.url}/${path}" />`,
+    `<meta property="og:image" content="${site.url}/${picture.path}" />`,
+    '<meta property="og:image:width" content="1200" />',
+    '<meta property="og:image:height" content="630" />',
+    `<meta property="og:image:alt" content="${esc(picture.alt)}" />`,
+    '<meta name="twitter:card" content="summary_large_image" />',
+    ...fonts.map((href) => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin />`),
+    `<link rel="stylesheet" href="${at('pages.css')}" />`,
+    json ? `<script type="application/ld+json">${json}</script>` : '',
+  ].filter(Boolean).join('\n');
+}
+
+export function headerOf(site: Site, path: string, nav: NavLink[]): string {
+  const at = (target: string): string => relativeTo(path, target);
+  return [
+    '<header class="pg-header">',
+    `  <a class="pg-wordmark" href="${at('')}">${esc(site.name)}</a>`,
+    `  <nav class="pg-nav" aria-label="Main">${links(nav, at)}</nav>`,
+    `  <a class="ui-btn ui-btn-primary pg-start" href="${at('#designer')}">Start designing</a>`,
+    '</header>',
+  ].join('\n');
+}
+
+export function footerOf(site: Site, path: string, nav: NavLink[], legal: NavLink[]): string {
+  const at = (target: string): string => relativeTo(path, target);
+  return [
+    '<footer class="pg-footer">',
+    `  <p class="pg-footer-name">${esc(site.name)}</p>`,
+    `  <nav class="pg-footer-nav" aria-label="Site">${links(nav, at)}</nav>`,
+    `  <nav class="pg-footer-legal" aria-label="Legal">${links(legal, at)}</nav>`,
+    '</footer>',
+  ].join('\n');
+}
+
+/** A whole public page. */
+export function renderPage(input: PageInput): string {
+  const { site, path, tools = [], nav = [], legal = [] } = input;
+  const { theme, roles } = lookOf(site);
+  const at = (target: string): string => relativeTo(path, target);
+  const title = path === '' ? input.title : `${input.title} | ${site.name}`;
+  const isPolicy = path === 'cookies/';
+  // The banner waits on every page but the Cookie policy page. There it is part of the text, and open.
+  const waiting = tools.length && !isPolicy ? consentBanner(tools, { policyUrl: at('cookies/') }) : '';
+  const open = tools.length && isPolicy ? consentBanner(tools, { open: true }) : '';
+  const script = tools.length ? `<script defer src="${at('consent.js')}"></script>` : '';
+  return [
+    '<!doctype html>',
+    `<html lang="en" data-theme="${theme.id}" style="${rolesAsStyle(roles)}">`,
+    '<head>',
+    '<meta charset="utf-8" />',
+    '<meta name="viewport" content="width=device-width, initial-scale=1" />',
+    `<title>${esc(title)}</title>`,
+    headOf(input),
+    '</head>',
+    `<body class="pg">${waiting}<a class="ui-skip-link" href="#main">Skip to content</a>${headerOf(site, path, nav)}<main id="main">${input.body}${open}</main>${footerOf(site, path, nav, legal)}${script}</body>`,
+    '</html>',
+  ].join('\n');
+}
+```
+
+The order inside `<body>`: the waiting banner, the skip link, the header, the main text, the footer, then `consent.js`.
+
+`src/pages/home.ts` makes three strings for `index.html`:
+
+- `head`: `headOf` for the home page, with the structured data: `Organization` (the name, the address, the email), `WebSite`, and `FAQPage` with every question and answer from `faq.json`. All three in one `@graph`.
+- `before`: the header, then the opening from `home.md`. The title is the page's `h1`, the first paragraph the sentence under it, and the button "Start designing" leads to `#designer`.
+- `after`: the rest of `home.md`, with `{{faq}}` and `{{posts}}` filled in, then the footer.
+
+The questions are a list. Each question is an `h3` inside the section's `h2`, so no heading level is skipped. The three newest posts are a list of links with their dates.
+
+### O.6 The home page around the designer
+
+`index.html` after Task 3.9:
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Website Creator</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/builder/boot.tsx"></script>
+  </body>
+</html>
+```
+
+`scripts/home-plugin.ts` is added to `vite.config.ts`:
+
+```ts
+import { readFileSync } from 'node:fs';
+import type { Plugin } from 'vite';
+
+interface Home {
+  title: string;
+  noindex: boolean;
+  head: string;
+  before: string;
+  after: string;
+}
+
+/** Puts the owner's home page around the designer. Its content comes from `npm run pages`. */
+export function homePlugin(): Plugin {
+  return {
+    name: 'website-creator:home',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        let home: Home;
+        try {
+          home = JSON.parse(readFileSync('dist-pages/home.json', 'utf8')) as Home;
+        } catch {
+          throw new Error('The home page content is missing. Run `npm run pages` first.');
+        }
+        return html
+          .replace(
+            '<title>Website Creator</title>',
+            `<title>${home.title}</title>\n${home.noindex ? '<meta name="robots" content="noindex" />\n' : ''}<script>document.documentElement.dataset.route=location.pathname==='/'?'home':'app'</script>\n${home.head}`,
+          )
+          .replace(
+            '<div id="app"></div>',
+            [
+              `<div data-route="home">${home.before}</div>`,
+              // The designer's place. Until its code arrives, the visitor sees a picture of it.
+              '<section class="pg-designer" id="designer" aria-label="The designer">',
+              '  <div class="pg-designer-fallback" id="designer-fallback" data-route="home">',
+              '    <img src="designer.webp" alt="A website being designed: a page with arrows beside each section to change its look" width="1280" height="800" decoding="async" />',
+              '    <noscript><p class="pg-noscript">The designer needs JavaScript. Everything else on this page can be read without it.</p></noscript>',
+              '  </div>',
+              '  <div id="app"></div>',
+              '</section>',
+              `<div data-route="home">${home.after}</div>`,
+            ].join('\n'),
+          );
+      },
+    },
+  };
+}
+```
+
+One rule in `src/pages/styles.css` decides what is seen:
+
+```css
+/* On the app's own pages (a private link, an admin page) the home page's content is hidden. With no script at all, it is not. */
+html[data-route="app"] [data-route="home"] { display: none; }
+```
+
+`src/builder/boot.tsx`:
+
+```tsx
+// The designer's code is large. On the home page it loads after the page has loaded:
+// when the browser is idle, or at once if the visitor asks for it.
+const load = () => void import('./main');
+
+const whenIdle: (run: () => void) => number = window.requestIdleCallback
+  ? (run) => window.requestIdleCallback(run, { timeout: 2000 })
+  : (run) => window.setTimeout(run, 300);
+
+if (location.pathname === '/') {
+  const ask = () => void load();
+  if (document.readyState === 'complete') whenIdle(ask);
+  else window.addEventListener('load', () => whenIdle(ask), { once: true });
+  for (const link of document.querySelectorAll('a[href="#designer"]')) link.addEventListener('click', ask, { once: true });
+} else {
+  load();
+}
+```
+
+Two changes in `src/builder/main.tsx`:
+
+- When the designer appears on the home page, it removes `#designer-fallback`. From then on the picture is gone and the designer is in its place.
+- The level of the step headings depends on the route: `h2` when `document.documentElement.dataset.route === 'home'`, and `h1` otherwise. The tests look the headings up by name, so they pass either way.
+
+The hash in `public/_headers` is the hash of the one line the plugin writes, `document.documentElement.dataset.route=location.pathname==='/'?'home':'app'`. The pages build writes both, so they cannot disagree.
+
+`scripts/make-pictures.mjs` is run by hand, once: it opens the running designer with Playwright, saves `content/designer.webp` (at most 80 KB) and draws `content/og.jpg` (1200 by 630) from the name and the colours, the way `ogImage` does for a client site.
+
+### O.7 The search check
+
+`src/pages/seo.ts`. It has no imports but Node's own, so it runs in a unit test. It reads a built folder as files, the way a search engine does.
+
+```ts
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+export interface SeoIssue {
+  path: string;
+  rule: string;
+  detail: string;
+}
+
+/** The address a page lives at: "" for index.html and "privacy/" for privacy/index.html. */
+export const addressOf = (file: string): string => file.replace(/index\.html$/, '');
+
+const decode = (text: string): string =>
+  text.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+const attr = (element: string, name: string): string | undefined => new RegExp(`\\s${name}="([^"]*)"`).exec(element)?.[1];
+
+function filesUnder(folder: string): string[] {
+  return readdirSync(folder).flatMap((name) => {
+    const full = join(folder, name);
+    return statSync(full).isDirectory() ? filesUnder(full) : [full.slice(folder.length + 1).replace(/\\/g, '/')];
+  });
+}
+
+export function checkSeo(folder: string, site: { launchReady: boolean }): SeoIssue[] {
+  const issues: SeoIssue[] = [];
+  const add = (path: string, rule: string, detail: string) => issues.push({ path, rule, detail });
+  const files = filesUnder(folder);
+  const pages = files.filter((file) => file.endsWith('.html') && file !== '404.html');
+  const addresses = new Set(pages.map(addressOf));
+  const text = (file: string): string => readFileSync(join(folder, file), 'utf8');
+
+  // The site's own address comes from the sitemap.
+  const listed = new Set([...text('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!));
+  const origin = listed.size ? new URL([...listed][0]!).origin : 'http://unknown.test';
+  const expected = (address: string): string => `${origin}/${address}`;
+
+  const titled = new Map<string, string>();
+  const described = new Map<string, string>();
+
+  for (const file of pages) {
+    const path = addressOf(file);
+    const html = text(file);
+
+    const title = decode(/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? '');
+    if (!title) add(file, 'title', 'The page has no title.');
+    else if (title.length < 30 || title.length > 60) add(file, 'title-length', `"${title}" is ${title.length} characters. A title is 30 to 60.`);
+    const otherTitle = titled.get(title);
+    if (title && otherTitle) add(file, 'title-used', `"${title}" is also the title of ${otherTitle}.`);
+    titled.set(title, file);
+
+    const description = decode(/<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? '');
+    if (!description) add(file, 'description', 'The page has no description.');
+    else if (description.length < 70 || description.length > 160) add(file, 'description', `The description is ${description.length} characters. It is 70 to 160.`);
+    const otherDescription = described.get(description);
+    if (description && otherDescription) add(file, 'description', `The description is also the one of ${otherDescription}.`);
+    described.set(description, file);
+
+    const h1s = html.match(/<h1\b/g) ?? [];
+    if (h1s.length !== 1) add(file, 'one-h1', `The page has ${h1s.length} headings at the first level. It has exactly one.`);
+    let level = 1;
+    for (const [, heading] of html.matchAll(/<(h[1-6])\b[^>]*>/g)) {
+      const next = Number(heading!.charAt(1));
+      if (next > level + 1) add(file, 'heading-order', `An h${next} follows an h${level}. A heading goes down one level at a time.`);
+      level = next;
+    }
+
+    const canonical = /<link rel="canonical" href="([^"]*)"/.exec(html)?.[1];
+    if (!canonical) add(file, 'canonical', 'The page has no canonical address.');
+    else if (canonical !== expected(path)) add(file, 'canonical', `"${canonical}" is not the page's own address, "${expected(path)}".`);
+
+    for (const name of ['og:title', 'og:description', 'og:url', 'og:image', 'og:image:width', 'og:image:height', 'og:image:alt']) {
+      if (!html.includes(`<meta property="${name}"`)) add(file, 'share-tags', `The tag ${name} for link previews is missing.`);
+    }
+    if (!html.includes('<meta name="twitter:card"')) add(file, 'share-tags', 'The tag twitter:card for link previews is missing.');
+
+    for (const [, block] of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+      try {
+        JSON.parse(block!);
+      } catch {
+        add(file, 'structured-data', 'A block of structured data is not valid JSON.');
+      }
+    }
+
+    if (!/<html\s[^>]*lang="[a-z]{2}(-[A-Za-z]{2})?"/.test(html)) add(file, 'language', 'The page does not say which language it is written in.');
+
+    const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!));
+    for (const [, href] of html.matchAll(/<a\b[^>]*\shref="([^"]*)"/g)) {
+      const target = decode(href!);
+      if (target === '#') { add(file, 'internal-link', 'A link goes nowhere: href="#".'); continue; }
+      if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('//')) continue;
+      const url = new URL(target, expected(path));
+      if (url.origin !== origin) continue;
+      const to = url.pathname === '/' ? '' : url.pathname.slice(1);
+      if (!addresses.has(to)) { add(file, 'internal-link', `The link "${target}" leads to no page.`); continue; }
+      if (url.hash && to !== '' && !text(`${to}index.html`).includes(`id="${url.hash.slice(1)}"`)) add(file, 'internal-link', `The link "${target}" has no target on the page it leads to.`);
+      if (url.hash && to === '' && !ids.has(url.hash.slice(1))) add(file, 'internal-link', `The link "${target}" has no target on this page.`);
+    }
+
+    for (const [image] of html.matchAll(/<img\b[^>]*>/g)) {
+      if (attr(image!, 'alt') === undefined) add(file, 'image', 'A picture has no description.');
+      if (!attr(image!, 'width') || !attr(image!, 'height')) add(file, 'image', 'A picture has no width and height, so the page moves while it loads.');
+    }
+
+    const main = /<main\b[^>]*>([\s\S]*?)<\/main>/.exec(html)?.[1] ?? '';
+    const words = main.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').split(/\s+/).filter((word) => /[a-z0-9]/i.test(word)).length;
+    if (path !== 'blog/' && words < 300) add(file, 'words', `The page has ${words} words. It needs 300, so a search engine has something to read.`);
+  }
+
+  for (const address of addresses) if (!listed.has(expected(address))) add(address || 'index.html', 'sitemap', 'The page is missing from the sitemap.');
+  for (const address of listed) {
+    if (!addresses.has(address.slice(origin.length + 1))) add('sitemap.xml', 'sitemap', `The sitemap lists ${address}, and there is no such page.`);
+  }
+
+  if (site.launchReady) {
+    for (const file of pages) if (text(file).includes('name="robots" content="noindex"')) add(file, 'noindex', 'The site is ready to be listed, but this page asks not to be.');
+    if (text('robots.txt').includes('Disallow: /')) add('robots.txt', 'robots', 'The site is ready to be listed, but robots.txt allows nothing.');
+  }
+  return issues;
+}
+```
+
+The rules, in one list, so the vision and the code say the same thing:
+
+| Rule | What it refuses |
+|---|---|
+| `title`, `title-length`, `title-used` | No title. A title outside 30 to 60 characters. A title another page uses |
+| `description` | No description. One outside 70 to 160 characters. One another page uses |
+| `one-h1`, `heading-order` | Not exactly one `h1`. A heading more than one level below the one before it |
+| `canonical` | No canonical address, or one that is not the page's own |
+| `share-tags` | A missing tag for link previews |
+| `structured-data` | Structured data that does not parse |
+| `language` | A page that does not say its language |
+| `internal-link` | A link that leads nowhere, or to an anchor that is not there |
+| `image` | A picture without a description, or without its width and height |
+| `words` | Fewer than 300 words in the main text, except on the blog's list |
+| `sitemap` | A public page the sitemap leaves out, or a sitemap address with no page |
+| `noindex`, `robots` | After launch: a page still asking not to be listed, or a `robots.txt` that allows nothing |
+
+A client site has its own versions of these in the structure check (Appendix K.1). They are looser there, because a client's wording cannot be forced into a length: a title may not be over 60 characters, and a description that does not fit is left out and listed.
+
+### O.8 The blog
+
+`src/pages/blog.ts`:
+
+```ts
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { readFolder, need } from './read';
+
+export interface Post {
+  /** From the file name: "what-to-have-ready". */
+  slug: string;
+  title: string;
+  description: string;
+  /** "2026-11-12". */
+  published: string;
+  updated: string;
+  author: string;
+  tags: string[];
+  draft: boolean;
+  /** A picture under content/blog/images/, without a size in its name. */
+  cover?: string;
+  coverAlt?: string;
+  /** The Markdown after the first lines. */
+  body: string;
+  /** The folder the posts were read from. */
+  folder: string;
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const NAME = /^(\d{4}-\d{2}-\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)\.md$/;
+
+/** Every published post in a folder, newest first. A draft is left out unless `drafts` is true. */
+export function readPosts(folder: string, { drafts }: { drafts: boolean }): Post[] {
+  const posts = readFolder(folder)
+    .map((file) => {
+      const match = NAME.exec(`${file.name}.md`);
+      if (!match) throw new Error(`${file.name}.md is not named <year>-<month>-<day>-<slug>.md.`);
+      const description = need(file, 'description');
+      if (description.length < 70 || description.length > 160) throw new Error(`${file.name}.md: its description is ${description.length} characters. It is 70 to 160.`);
+      const author = need(file, 'author');
+      const published = need(file, 'published');
+      if (!DAY.test(published)) throw new Error(`${file.name}.md: "published" must be a date, YYYY-MM-DD.`);
+      return {
+        slug: match[2]!,
+        title: need(file, 'title'),
+        description,
+        published,
+        updated: file.meta.updated ?? published,
+        author,
+        tags: (file.meta.tags ?? '').split(',').map((tag) => tag.trim()).filter(Boolean),
+        draft: file.meta.draft === 'true',
+        cover: file.meta.cover,
+        coverAlt: file.meta.coverAlt,
+        body: file.body,
+        folder,
+      } satisfies Post;
+    })
+    .filter((post) => drafts || !post.draft)
+    .sort((a, b) => b.published.localeCompare(a.published));
+  for (const post of posts) {
+    if (post.cover && !existsSync(join(folder, 'images', post.cover))) throw new Error(`${post.slug}: there is no picture "${post.cover}" in images/.`);
+  }
+  return posts;
+}
+
+/** Where a post lives, relative to the home page. */
+export const postUrl = (post: Post): string => `blog/${post.slug}/`;
+```
+
+The first lines of a post. `content/blog/_template.md` holds them with empty values.
+
+```md
+---
+title: What to have ready before someone builds your website
+description: The words, the photographs and the details a website needs. Having them ready is what keeps a website on time.
+published: 2026-11-12
+updated: 2026-11-12
+author: [SAMPLE: the name, as it should appear under the title]
+tags: planning, content
+draft: true
+---
+```
+
+`draft: true` leaves a post out of every build, unless `BLOG_DRAFTS=1` is set. `playwright.config.ts` passes `env: { BLOG_DRAFTS: '1' }` to the web server, so the two example posts exist in the tests and nowhere else. To publish is to change the word to `false`.
+
+`src/pages/feed.ts`:
+
+```ts
+import type { Post } from './blog';
+import type { Site } from '../../content/site';
+
+const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/** The feed, in RSS 2.0: the same posts as the list, in the same order. */
+export function renderFeed(posts: Post[], site: Pick<Site, 'name' | 'url'>): string {
+  const items = posts.map((post) =>
+    [
+      '    <item>',
+      `      <title>${esc(post.title)}</title>`,
+      `      <link>${site.url}/blog/${post.slug}/</link>`,
+      `      <guid>${site.url}/blog/${post.slug}/</guid>`,
+      `      <pubDate>${new Date(`${post.published}T12:00:00Z`).toUTCString()}</pubDate>`,
+      `      <description>${esc(post.description)}</description>`,
+      '    </item>',
+    ].join('\n'),
+  );
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0">',
+    '  <channel>',
+    `    <title>${esc(site.name)}</title>`,
+    `    <link>${site.url}/</link>`,
+    `    <description>News and guides from ${esc(site.name)}.</description>`,
+    ...items,
+    '  </channel>',
+    '</rss>',
+    '',
+  ].join('\n');
+}
+```
+
+**A picture in a post** is prepared once, with `npm run blog:image -- <file>`. `scripts/blog-image.mjs` uses Playwright to read the picture and writes three files to `content/blog/images/`: `<name>-1600.webp`, `<name>-800.webp`, and `<name>.json` with its width and height. In the Markdown it is `![What the picture shows](images/name.webp)`. The build turns that into an `<img>` with a `srcset` of the two widths, its `width` and `height` from the small file, `loading="lazy"` and `decoding="async"`. A picture without its small file stops the build.
+
+**A post's page** is `renderPage` with `<article class="pg-post">` as its body:
+
+- the title as the page's `h1`;
+- one line with the author and the two dates. It carries them as `data-author`, `data-published` and `data-updated`, and shows them as `<time datetime="…">`;
+- the cover, when there is one, as the page's link-preview picture too;
+- the Markdown;
+- the tags as plain words;
+- two other posts, and the button "Start designing".
+
+Its structured data is a `@graph` of two: `BlogPosting` with `headline`, `description`, `datePublished`, `dateModified`, `author` as a `Person`, `image` when there is a cover, and `mainEntityOfPage`; and a `BreadcrumbList` of the home page, the blog and the post. The author and the dates are the same three values as the `data-` attributes. The search check fails a post where they differ, or where any is missing.
+
+**The list of posts** is `/blog/`. Its `h1` is "From the blog". Each entry is the title as a link, the date, the author and the description.
+
+
+### O.9 Lighthouse
+
+`scripts/lighthouse.mjs`:
+
+```js
+// Runs Lighthouse, on a phone and a slow connection, on three public pages. It fails under the scores the vision sets.
+// Start `npm run preview` first, then run:   npm run check:lighthouse
+// Or give a live address:                     npm run check:lighthouse -- https://example.workers.dev
+import { chromeLaunch } from 'chrome-launcher';
+import lighthouse from 'lighthouse';
+
+const base = (process.argv[2] ?? 'http://localhost:8788').replace(/\/$/, '');
+const pages = ['/', '/blog/', '/privacy/'];
+const floors = { performance: 95, accessibility: 100, 'best-practices': 100, seo: 100 };
+
+const chrome = await chromeLaunch({ chromeFlags: ['--headless=new'] });
+let failed = false;
+try {
+  for (const path of pages) {
+    const result = await lighthouse(base + path, { output: 'json', onlyCategories: Object.keys(floors), port: chrome.port });
+    const scores = Object.fromEntries(Object.keys(floors).map((key) => [key, Math.round(result.lhr.categories[key].score * 100)]));
+    const line = Object.entries(scores).map(([key, score]) => `${key} ${score}`).join(', ');
+    console.log(`${path}: ${line}`);
+    for (const [key, score] of Object.entries(scores)) if (score < floors[key]) failed = true;
+  }
+} finally {
+  await chrome.kill();
+}
+process.exit(failed ? 1 : 0);
+```
+
+If the installed `chrome-launcher` names its function differently, use the name its own README gives and list it in the report. Scores move by a point or two from one run to the next, so run it three times before writing a number down (the kit says the same).
+
+### O.10 The two pictures and the blank check
+
+- `scripts/make-pictures.mjs` makes `content/og.jpg` and `content/designer.webp` once, by hand.
+- `scripts/blog-image.mjs` prepares a blog picture.
+- `scripts/check-blanks.mjs` is the launcher's list of blanks:
+
+```js
+#!/usr/bin/env node
+// Lists every blank left in the owner's own pages: a "[SAMPLE: …]" in <folder>/legal/*.md or in <folder>/site.ts.
+// usage: node scripts/check-blanks.mjs content
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const root = process.argv[2];
+if (!root) {
+  console.error('Give the folder that holds legal/ and site.ts.');
+  process.exit(2);
+}
+const files = [
+  join(root, 'site.ts'),
+  ...readdirSync(join(root, 'legal')).filter((name) => name.endsWith('.md')).map((name) => join(root, 'legal', name)),
+];
+const rows = [];
+for (const file of files) {
+  readFileSync(file, 'utf8').split('\n').forEach((line, index) => {
+    for (const [, blank] of line.matchAll(/\[SAMPLE:[^\]]*\]/g)) rows.push([file, index + 1, blank.trim()]);
+  });
+}
+if (rows.length === 0) {
+  console.log('OK. No blank is left.');
+} else {
+  console.log(`${rows.length} blank${rows.length === 1 ? '' : 's'} left to fill in:\n`);
+  for (const [file, line, blank] of rows) console.log(`- ${blank}\n    ${file}:${line}`);
+}
+process.exit(rows.length === 0 ? 0 : 1);
+```

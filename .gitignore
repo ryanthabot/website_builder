@@ -1,0 +1,14 @@
+/Templates/
+node_modules/
+.next/
+dist/
+.wrangler/
+coverage/
+playwright-report/
+test-results/
+.dev.vars*
+.env*
+!.env.example
+.DS_Store
+Thumbs.db
+Desktop.ini
