@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { SECTION_TYPES } from '../../src/site/spec/design';
 
 const ROOT = process.cwd();
 // The scratch copies go inside the repository, in a folder git ignores, so that they find the installed packages.
@@ -59,7 +60,9 @@ const IN_THE_REPOSITORY = [
 
 const SIZES = ['default', 'long', 'min', 'many'] as const;
 
-// The test that runs in a scratch folder. It has no template literal of its own, so it can sit inside one.
+// The test that runs in a scratch folder. It has no template literal of its own, so it can sit inside one. It prints
+// what it finds, as "ISSUES <site> <size> <count>" and "ISSUE <site> <size> <issue>", so that a report can name it.
+// A site is "every-type", or one section type on its own.
 
 const FIXTURES_TEST = 'tests/unit/fixtures-valid.test.ts';
 const FIXTURES_TEST_SOURCE = `
@@ -91,28 +94,32 @@ const issuesOf = (design: Design, size: FixtureSize): string[] => {
 };
 
 describe('the wording B.5 builds', () => {
-  const every = designOf(SECTION_TYPES);
   for (const size of SIZES) {
     it('has nothing wrong with it on a site with every section type: ' + size, () => {
-      const issues = issuesOf(every, size);
-      console.log('ISSUES ' + size + ' ' + issues.length);
+      const issues = issuesOf(designOf(SECTION_TYPES), size);
+      console.log('ISSUES every-type ' + size + ' ' + issues.length);
+      for (const issue of issues) console.log('ISSUE every-type ' + size + ' ' + issue);
       expect(issues).toEqual([]);
     });
   }
   for (const type of SECTION_TYPES) {
     for (const size of SIZES) {
       it('has nothing wrong with it on a ' + type + ' section: ' + size, () => {
-        const design = designOf([type]);
-        expect(issuesOf(design, size)).toEqual([]);
+        const issues = issuesOf(designOf([type]), size);
+        console.log('ISSUES ' + type + ' ' + size + ' ' + issues.length);
+        for (const issue of issues) console.log('ISSUE ' + type + ' ' + size + ' ' + issue);
+        expect(issues).toEqual([]);
       });
     }
   }
 });
 `;
 
-/** The names of the tests above, as the run reports them. */
-const onEverySite = (size: string): string => `the wording B.5 builds has nothing wrong with it on a site with every section type: ${size}`;
-const onOneType = (type: string, size: string): string => `the wording B.5 builds has nothing wrong with it on a ${type} section: ${size}`;
+/** The names of the tests above, as a run reports them. */
+const onEverySite = (size: string): string =>
+  `the wording B.5 builds has nothing wrong with it on a site with every section type: ${size}`;
+const onOneType = (type: string, size: string): string =>
+  `the wording B.5 builds has nothing wrong with it on a ${type} section: ${size}`;
 
 /** The tests and settings a scratch folder holds besides the plan's files. */
 const BESIDES: Map<string, FromPlan> = new Map([
@@ -120,16 +127,16 @@ const BESIDES: Map<string, FromPlan> = new Map([
   ['vitest.config.ts', { body: readFileSync(join(ROOT, 'vitest.config.ts'), 'utf8'), line: 0 }],
 ]);
 
-// What the runs said. It is filled in once, before the tests.
+// What a run said.
 
 type Failure = { test: string; reason: string };
 type TestFile = { file: string; total: number; passed: number; failures: Failure[] };
+/** One issue a test printed: on which site, in which size, and what it is. */
+type Issue = { site: string; size: string; issue: string };
+/** A run in a scratch folder: what it reported, how many issues each check found, and what those issues were. */
+type Said = { files: TestFile[]; counts: Record<string, Record<string, number>>; issues: Issue[] };
 
-const SAID: { fromPlan: Map<string, FromPlan>; files: TestFile[]; issues: Record<string, number> } = {
-  fromPlan: new Map(),
-  files: [],
-  issues: {},
-};
+const SAID: { fromPlan: Map<string, FromPlan>; plan?: Said } = { fromPlan: new Map() };
 
 // The scratch folders, each removed after the test. The first holds the plan's files exactly as the plan gives them.
 const FOLDERS: string[] = [];
@@ -184,12 +191,12 @@ type JsonReport = {
 };
 
 /** Runs test files of a scratch folder, and reads what the run reported and what the tests printed. */
-function test(files: string[], cwd: string): { files: TestFile[]; printed: string } {
+function runIn(folder: string): Said {
   const report = 'vitest-report.json';
-  const ran = run([VITEST, 'run', ...files, '--reporter=verbose', '--reporter=json', `--outputFile.json=${report}`], cwd);
-  if (!existsSync(join(cwd, report))) throw new Error(`Vitest did not run:\n${ran.stdout}\n${ran.stderr}`);
-  const json = JSON.parse(readFileSync(join(cwd, report), 'utf8')) as JsonReport;
-  const reported: TestFile[] = json.testResults.map((file) => {
+  const ran = run([VITEST, 'run', FIXTURES_TEST, '--reporter=verbose', '--reporter=json', `--outputFile.json=${report}`], folder);
+  if (!existsSync(join(folder, report))) throw new Error(`Vitest did not run:\n${ran.stdout}\n${ran.stderr}`);
+  const json = JSON.parse(readFileSync(join(folder, report), 'utf8')) as JsonReport;
+  const files: TestFile[] = json.testResults.map((file) => {
     const tests = file.assertionResults;
     const failures: Failure[] = tests
       .filter((one) => one.status !== 'passed')
@@ -198,41 +205,59 @@ function test(files: string[], cwd: string): { files: TestFile[]; printed: strin
     if (tests.length === 0 && file.status !== 'passed') {
       failures.push({ test: '(the file could not be run)', reason: firstLine(file.message) });
     }
-    return { file: inside(cwd, file.name), total: tests.length, passed: tests.filter((one) => one.status === 'passed').length, failures };
+    return {
+      file: inside(folder, file.name),
+      total: tests.length,
+      passed: tests.filter((one) => one.status === 'passed').length,
+      failures,
+    };
   });
-  for (const file of files) {
-    if (!reported.some((entry) => entry.file === file)) throw new Error(`Vitest found no tests in ${file}.`);
+  if (!files.some((entry) => entry.file === FIXTURES_TEST)) throw new Error(`Vitest found no tests in ${FIXTURES_TEST}.`);
+
+  // What the tests printed: "ISSUES every-type default 11" and "ISSUE every-type default TOO_LONG hero:facts.0.value ...".
+  const counts: Said['counts'] = {};
+  for (const [, site, size, count] of ran.stdout.matchAll(/^ISSUES (\S+) (\w+) (\d+)$/gm)) {
+    (counts[site!] ??= {})[size!] = Number(count);
   }
-  return { files: reported, printed: ran.stdout };
+  const issues: Issue[] = [...ran.stdout.matchAll(/^ISSUE (\S+) (\w+) (.+)$/gm)].map(([, site, size, issue]) => ({
+    site: site!,
+    size: size!,
+    issue: issue!,
+  }));
+  return { files, counts, issues };
 }
 
-/** What the tests printed for the site with every section type: "ISSUES default 11". */
-function issuesPerSize(printed: string): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const [, size, count] of printed.matchAll(/^ISSUES (\w+) (\d+)$/gm)) out[size!] = Number(count);
-  return out;
+/** The issues of one site in the four sizes, as "11/0/0/13". "Not measured" when the run printed no number. */
+const perSize = (said: Said, site: string): string => SIZES.map((size) => said.counts[site]?.[size] ?? 'not measured').join('/');
+
+/** The numbers of a run. They go with every failure. */
+function summary(said: Said): string {
+  const typesWithIssues = SECTION_TYPES.filter((type) => Object.values(said.counts[type] ?? { none: 0 }).some((count) => count > 0));
+  const file = said.files.find((entry) => entry.file === FIXTURES_TEST);
+  return [
+    `Issues from the validation of B.3 on a site with every section type (default/long/min/many): ${perSize(said, 'every-type')}.`,
+    ...typesWithIssues.map((type) => `On a ${type} section alone: ${perSize(said, type)}.`),
+    `Tests in ${FIXTURES_TEST}, on the plan's files: ${file?.passed ?? 0} of ${file?.total ?? 0} pass.`,
+  ].join('\n');
 }
 
-/** The numbers of a run, for a site with every section type. They go with every failure. */
-const said = (issues: Record<string, number>): string =>
-  `Issues from the validation of B.3 on a site with every section type: ${
-    SIZES.map((size) => `${size} ${issues[size] ?? 'not measured'}`).join(', ')}.`;
+const failuresOf = (files: TestFile[]): string[] => files.flatMap((file) => file.failures.map((f) => `${file.file} > ${f.test}: ${f.reason}`));
 
-const failuresOf = (files: TestFile[]): string[] =>
-  files.flatMap((file) => file.failures.map((f) => `${file.file} > ${f.test}: ${f.reason}`));
+/** What the plan's files give, written into a new scratch folder and run. */
+function runThePlan(files: Map<string, FromPlan>): Said {
+  const folder = newScratch();
+  writeInto(folder, files);
+  writeInto(folder, BESIDES);
+  return runIn(folder);
+}
 
 beforeAll(() => {
   for (const [file, heading] of FROM_PLAN) {
     const { body, line } = codeBlock(heading);
     SAID.fromPlan.set(file, { body, line });
   }
-  const folder = newScratch();
-  writeInto(folder, SAID.fromPlan);
-  writeInto(folder, BESIDES);
-  const ran = test([FIXTURES_TEST], folder);
-  SAID.files = ran.files;
-  SAID.issues = issuesPerSize(ran.printed);
-  console.log(said(SAID.issues));
+  SAID.plan = runThePlan(SAID.fromPlan);
+  console.log(summary(SAID.plan));
 });
 
 afterAll(() => {
@@ -256,14 +281,18 @@ describe('Appendix B of plan.md gives the files the repository has', () => {
 
 describe('the wording B.5 builds, on the plan’s own code', () => {
   it('has nothing wrong with it in any size, for a site with every section type and for each type alone', () => {
-    expect(failuresOf(SAID.files), said(SAID.issues)).toEqual([]);
+    if (!SAID.plan) throw new Error('The test in the scratch folder did not run.');
+    expect(failuresOf(SAID.plan.files), summary(SAID.plan)).toEqual([]);
+    expect(SAID.plan.issues, summary(SAID.plan)).toEqual([]);
     // 4 sizes for the site with every section type, and 4 for each of the 15 types on its own.
-    expect(SAID.files.map((file) => [file.total, file.passed])).toEqual([[64, 64]]);
+    expect(SAID.plan.files.map((file) => [file.total, file.passed])).toEqual([[64, 64]]);
   });
 
-  it('reports no issue in any size on a site with every section type', () => {
-    // A run that printed no number must not pass as a run that found nothing.
-    expect(SAID.issues, said(SAID.issues)).toEqual({ default: 0, long: 0, min: 0, many: 0 });
+  it('reports no issue in any size, on a site with every section type and on each type alone', () => {
+    // A check that printed no number must not pass as a check that found nothing.
+    const nothing = Object.fromEntries(SIZES.map((size) => [size, 0]));
+    const expected = Object.fromEntries(['every-type', ...SECTION_TYPES].map((site) => [site, nothing]));
+    expect(SAID.plan?.counts, SAID.plan ? summary(SAID.plan) : 'The test in the scratch folder did not run.').toEqual(expected);
   });
 });
 
@@ -271,13 +300,14 @@ describe('the wording B.5 builds, on the plan’s own code', () => {
 // back in a second copy, so the plan's own files are never touched.
 
 describe('the same checks on a copy with the fault of issue #27 put back', () => {
-  it('is refused by the validation of B.3, in the sizes and the numbers the issue reports', () => {
+  it('is refused by the validation of B.3, with the five values and the numbers the issue reports', () => {
     const fixtures = SAID.fromPlan.get('src/site/spec/fixtures.ts');
     if (!fixtures) throw new Error('The plan gives no fixtures.ts to plant the fault in.');
 
-    // The fault: a fact is "Test figure 0", whatever the limit of its rule is. 13 characters, where a figure may have 12.
-    const good = 'factValue(rule, index)';
-    const fault = '`Test ${rule.label.toLowerCase()} ${index}`';
+    // The fault: a fact is "Test figure 0", whatever the limit of its rule is. 13 characters, where a figure may have
+    // 12. It is the line valueFor had before the fix: the helper that shortens a value is not called.
+    const good = '? factValue(rule, index) :';
+    const fault = '? `Test ${rule.label.toLowerCase()} ${index}` :';
     if (!fixtures.body.includes(good) || fixtures.body.includes(fault)) {
       throw new Error(
         `B.5 of plan.md does not have "${good}", or already has the fault "${fault}". `
@@ -285,29 +315,34 @@ describe('the same checks on a copy with the fault of issue #27 put back', () =>
       );
     }
 
-    const folder = newScratch();
     const broken = new Map(SAID.fromPlan);
     broken.set('src/site/spec/fixtures.ts', { body: fixtures.body.replace(good, fault), line: fixtures.line });
-    writeInto(folder, broken);
-    writeInto(folder, BESIDES);
+    const said = runThePlan(broken);
     // The fault is in the copy, and nowhere else.
-    expect(readFileSync(join(folder, 'src/site/spec/fixtures.ts'), 'utf8')).toContain(fault);
+    expect(said.issues.length).toBeGreaterThan(0);
     expect(fixtures.body).toContain(good);
     expect(fixtures.body).not.toContain(fault);
 
-    const ran = test([FIXTURES_TEST], folder);
-    const file = ran.files[0];
-    if (!file) throw new Error(`Vitest reported no ${FIXTURES_TEST}.`);
     // The hero, the trust section and the about section have figures. The reviews have a platform and a rating. All of
     // them are too long in the two sizes that fill every field, and in no other.
     const tooLong = ['hero', 'trust', 'about', 'reviews'].flatMap((type) => (['default', 'many'] as const).map((size) => onOneType(type, size)));
-    expect([...file.failures.map((f) => f.test)].sort(), said(issuesPerSize(ran.printed))).toEqual(
-      [...['default', 'many'].map(onEverySite), ...tooLong].sort(),
-    );
-    expect([file.total, file.passed]).toEqual([64, 54]);
-    // Each failure is a value that is too long, and nothing else.
-    expect(file.failures.map((f) => f.reason)).toEqual(file.failures.map(() => expect.stringMatching(/^AssertionError: expected \[ 'TOO_LONG /)));
+    const file = said.files.find((entry) => entry.file === FIXTURES_TEST);
+    expect(file?.failures.map((f) => f.test).sort(), summary(said)).toEqual([...['default', 'many'].map(onEverySite), ...tooLong].sort());
+    expect([file?.total, file?.passed]).toEqual([64, 54]);
+    expect(said.counts['every-type'], summary(said)).toEqual({ default: 11, long: 0, min: 0, many: 13 });
 
-    expect(issuesPerSize(ran.printed)).toEqual({ default: 11, long: 0, min: 0, many: 13 });
+    // 48 values are too long, and nothing else is reported. They are the five values the issue names. The number of
+    // an item, in the path and at the end of the value, is left out of the comparison.
+    expect(said.issues.filter((one) => !one.issue.startsWith('TOO_LONG '))).toEqual([]);
+    expect(said.issues.length).toBe(48);
+    expect(new Set(said.issues.map((one) => one.issue.replace(/\.\d+\./g, '.N.').replace(/"(.*)\d+"/, '"$1"')))).toEqual(
+      new Set([
+        'TOO_LONG hero:facts.N.value "Test figure " Figure is at most 12 characters.',
+        'TOO_LONG trust:figures.N.value "Test figure " Figure is at most 12 characters.',
+        'TOO_LONG about:figures.N.value "Test figure " Figure is at most 12 characters.',
+        'TOO_LONG reviews:source.platform "Test where the reviews are from " Where the reviews are from is at most 30 characters.',
+        'TOO_LONG reviews:source.rating "Test rating " Rating is at most 8 characters.',
+      ]),
+    );
   });
 });
