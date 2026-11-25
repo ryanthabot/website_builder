@@ -1,0 +1,105 @@
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/cbd1d7d4/artifacts/15/main
+
+ ❯ tests/unit/content-web-addresses.test.ts (43 tests | 1 failed) 46ms
+   ❯ everything else is as it was (7)
+     × a value that is not text is still reported as not text 12ms
+ ❯ tests/unit/content-known-bad.test.ts (12 tests | 1 failed) 27ms
+   ❯ validateContent on known-bad content (12)
+     × reports text that is not text: BAD_FORMAT at faq:items.1.answer 10ms
+ ❯ tests/unit/content-only-spaces.test.ts (8 tests | 1 failed) 19ms
+   ❯ everything else is as it was (4)
+     × a field that is not text is still reported as not text 8ms
+
+ Test Files  3 failed | 5 passed (8)
+      Tests  3 failed | 97 passed (100)
+   Start at  17:29:29
+   Duration  8.45s (tests 97%, import 1%, transform 1%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/content-known-bad.test.ts > validateContent on known-bad content > reports text that is not text: BAD_FORMAT at faq:items.1.answer
+AssertionError: expected [ 'EXAMPLE_FACT faq:items.1.answer' ] to deeply equal [ 'BAD_FORMAT faq:items.1.answer' ]
+
+- Expected
++ Received
+
+  [
+-   "BAD_FORMAT faq:items.1.answer",
++   "EXAMPLE_FACT faq:items.1.answer",
+  ]
+
+ ❯ tests/unit/content-known-bad.test.ts:173:31
+    171|       { question: 'Is your work guaranteed?', answer: ourAnswer },
+    172|     ]);
+    173|     expect(reported(content)).toEqual(['BAD_FORMAT faq:items.1.answer'…
+       |                               ^
+    174|     expect(isBlocking(validateContent(content, design))).toBe(true);
+    175|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/unit/content-only-spaces.test.ts > everything else is as it was > a field that is not text is still reported as not text
+AssertionError: expected [ 'EXAMPLE_FACT site:businessName' ] to deeply equal [ 'BAD_FORMAT site:businessName' ]
+
+- Expected
++ Received
+
+  [
+-   "BAD_FORMAT site:businessName",
++   "EXAMPLE_FACT site:businessName",
+  ]
+
+ ❯ tests/unit/content-only-spaces.test.ts:98:31
+     96|     const content = full();
+     97|     content.site.businessName = 42 as unknown as string;
+     98|     expect(reported(content)).toEqual(['BAD_FORMAT site:businessName']…
+       |                               ^
+     99|   });
+    100|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/unit/content-web-addresses.test.ts > everything else is as it was > a value that is not text is still reported as not text
+AssertionError: a social link: expected [ { sectionId: 'site', …(3) } ] to deeply equal [ { sectionId: 'site', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+-     "code": "BAD_FORMAT",
++     "code": "EXAMPLE_FACT",
+      "message": "Link is text.",
+      "path": "social.0.url",
+      "sectionId": "site",
+    },
+  ]
+
+ ❯ tests/unit/content-web-addresses.test.ts:202:60
+    200|     for (const field of FIELDS) {
+    201|       const content = withAddress(field, 42 as unknown as string);
+    202|       expect(validateContent(content, design), field.name).toEqual([
+       |                                                            ^
+    203|         { sectionId: field.sectionId, path: field.path, code: 'BAD_FOR…
+    204|       ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+

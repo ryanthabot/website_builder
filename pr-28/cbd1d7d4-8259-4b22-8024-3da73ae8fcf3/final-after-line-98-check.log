@@ -1,0 +1,52 @@
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/cbd1d7d4/artifacts/15/main
+
+ ❯ tests/unit/content-known-bad.test.ts (12 tests | 1 failed) 50ms
+   ❯ validateContent on known-bad content (12)
+     × reports an icon that is not a name: BAD_FORMAT at trust:badges.0.icon 12ms
+
+ Test Files  1 failed | 7 passed (8)
+      Tests  1 failed | 99 passed (100)
+   Start at  17:28:54
+   Duration  8.19s (tests 97%, import 2%, worker 1%, transform 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/content-known-bad.test.ts > validateContent on known-bad content > reports an icon that is not a name: BAD_FORMAT at trust:badges.0.icon
+AssertionError: expected [ 'EXAMPLE_FACT trust:badges.0.icon' ] to deeply equal [ 'BAD_FORMAT trust:badges.0.icon' ]
+
+- Expected
++ Received
+
+  [
+-   "BAD_FORMAT trust:badges.0.icon",
++   "EXAMPLE_FACT trust:badges.0.icon",
+  ]
+
+ ❯ tests/unit/content-known-bad.test.ts:162:31
+    160|     const content = full();
+    161|     content.sections['trust'] = trust(wrong(7), [logo]);
+    162|     expect(reported(content)).toEqual(['BAD_FORMAT trust:badges.0.icon…
+       |                               ^
+    163|     expect(isBlocking(validateContent(content, design))).toBe(true);
+    164|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

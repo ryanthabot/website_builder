@@ -1,0 +1,52 @@
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/cbd1d7d4/artifacts/15/main
+
+ ❯ tests/unit/content-known-bad.test.ts (12 tests | 1 failed) 26ms
+   ❯ validateContent on known-bad content (12)
+     × reports a price that is not a number: BAD_FORMAT at offers:items.0.price 8ms
+
+ Test Files  1 failed | 7 passed (8)
+      Tests  1 failed | 99 passed (100)
+   Start at  17:28:37
+   Duration  7.71s (tests 97%, import 1%, worker 1%, transform 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/content-known-bad.test.ts > validateContent on known-bad content > reports a price that is not a number: BAD_FORMAT at offers:items.0.price
+AssertionError: expected [ 'EXAMPLE_FACT offers:items.0.price' ] to deeply equal [ 'BAD_FORMAT offers:items.0.price' ]
+
+- Expected
++ Received
+
+  [
+-   "BAD_FORMAT offers:items.0.price",
++   "EXAMPLE_FACT offers:items.0.price",
+  ]
+
+ ❯ tests/unit/content-known-bad.test.ts:155:31
+    153|     const content = full();
+    154|     content.sections['offers'] = offers({ name: 'Pie', price: { kind: …
+    155|     expect(reported(content)).toEqual(['BAD_FORMAT offers:items.0.pric…
+       |                               ^
+    156|     expect(isBlocking(validateContent(content, design))).toBe(true);
+    157|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

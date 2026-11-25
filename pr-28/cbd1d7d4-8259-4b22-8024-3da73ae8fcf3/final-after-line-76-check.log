@@ -1,0 +1,52 @@
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/cbd1d7d4/artifacts/15/main
+
+ ❯ tests/unit/content-known-bad.test.ts (12 tests | 1 failed) 28ms
+   ❯ validateContent on known-bad content (12)
+     × reports a button that points nowhere: BAD_FORMAT at cta:button 10ms
+
+ Test Files  1 failed | 7 passed (8)
+      Tests  1 failed | 99 passed (100)
+   Start at  17:28:03
+   Duration  8.06s (tests 97%, import 1%, transform 1%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/content-known-bad.test.ts > validateContent on known-bad content > reports a button that points nowhere: BAD_FORMAT at cta:button
+AssertionError: expected [ 'EXAMPLE_FACT cta:button' ] to deeply equal [ 'BAD_FORMAT cta:button' ]
+
+- Expected
++ Received
+
+  [
+-   "BAD_FORMAT cta:button",
++   "EXAMPLE_FACT cta:button",
+  ]
+
+ ❯ tests/unit/content-known-bad.test.ts:141:31
+    139|     // Without the "#" this is not a section, a phone number, an email…
+    140|     content.sections['cta'] = cta({ label: 'Get a quote', target: 'pri…
+    141|     expect(reported(content)).toEqual(['BAD_FORMAT cta:button']);
+       |                               ^
+    142|     expect(isBlocking(validateContent(content, design))).toBe(true);
+    143|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
