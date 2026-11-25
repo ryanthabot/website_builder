@@ -68,7 +68,7 @@ describe('validateContent', () => {
 
   it('never treats an example of a fact as content', () => {
     const content = full();
-    content.site.phone = '555-0100'; // the hint shown for the phone field
+    content.site.phone = 'Your phone number'; // the hint shown for the phone field
     const issues = validateContent(content, design);
     expect(issues.filter((i) => i.code === 'EXAMPLE_FACT').map((i) => `${i.sectionId}:${i.path}`)).toEqual(['site:phone']);
     expect(isBlocking(issues)).toBe(true);
