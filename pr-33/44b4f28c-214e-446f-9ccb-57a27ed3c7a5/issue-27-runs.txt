@@ -1,0 +1,743 @@
+Issue #27. Raw output of the runs, on Windows, Node v24.21.0.
+main (origin/main) at the time: e3fa0d9. Branch head: 367ad6f.
+0 behind, 5 ahead of origin/main.
+
+===== 1. PROBE: the code plan.md gives for Appendix A and B on main (e3fa0d9), copied into a scratch folder and run =====
+PROBE default TOO_LONG hero:facts.0.value "Test figure 0" length=13 Figure is at most 12 characters.
+PROBE default TOO_LONG hero:facts.1.value "Test figure 1" length=13 Figure is at most 12 characters.
+PROBE default TOO_LONG hero:facts.2.value "Test figure 2" length=13 Figure is at most 12 characters.
+PROBE default TOO_LONG trust:figures.0.value "Test figure 0" length=13 Figure is at most 12 characters.
+PROBE default TOO_LONG trust:figures.1.value "Test figure 1" length=13 Figure is at most 12 characters.
+PROBE default TOO_LONG trust:figures.2.value "Test figure 2" length=13 Figure is at most 12 characters.
+PROBE default TOO_LONG about:figures.0.value "Test figure 0" length=13 Figure is at most 12 characters.
+PROBE default TOO_LONG about:figures.1.value "Test figure 1" length=13 Figure is at most 12 characters.
+PROBE default TOO_LONG about:figures.2.value "Test figure 2" length=13 Figure is at most 12 characters.
+PROBE default TOO_LONG reviews:source.platform "Test where the reviews are from 0" length=33 Where the reviews are from is at most 30 characters.
+PROBE default TOO_LONG reviews:source.rating "Test rating 0" length=13 Rating is at most 8 characters.
+PROBE many TOO_LONG hero:facts.0.value "Test figure 0" length=13 Figure is at most 12 characters.
+PROBE many TOO_LONG hero:facts.1.value "Test figure 1" length=13 Figure is at most 12 characters.
+PROBE many TOO_LONG hero:facts.2.value "Test figure 2" length=13 Figure is at most 12 characters.
+PROBE many TOO_LONG trust:figures.0.value "Test figure 0" length=13 Figure is at most 12 characters.
+PROBE many TOO_LONG trust:figures.1.value "Test figure 1" length=13 Figure is at most 12 characters.
+PROBE many TOO_LONG trust:figures.2.value "Test figure 2" length=13 Figure is at most 12 characters.
+PROBE many TOO_LONG trust:figures.3.value "Test figure 3" length=13 Figure is at most 12 characters.
+PROBE many TOO_LONG about:figures.0.value "Test figure 0" length=13 Figure is at most 12 characters.
+PROBE many TOO_LONG about:figures.1.value "Test figure 1" length=13 Figure is at most 12 characters.
+PROBE many TOO_LONG about:figures.2.value "Test figure 2" length=13 Figure is at most 12 characters.
+PROBE many TOO_LONG about:figures.3.value "Test figure 3" length=13 Figure is at most 12 characters.
+PROBE many TOO_LONG reviews:source.platform "Test where the reviews are from 0" length=33 Where the reviews are from is at most 30 characters.
+PROBE many TOO_LONG reviews:source.rating "Test rating 0" length=13 Rating is at most 8 characters.
+PROBE-COUNTS {"default":11,"long":0,"min":0,"many":13}
+PROBE-PER-TYPE (default/long/min/many) {"header":"0/0/0/0","hero":"3/0/0/3","trust":"3/0/0/4","offers":"0/0/0/0","about":"3/0/0/4","process":"0/0/0/0","features":"0/0/0/0","gallery":"0/0/0/0","pricing":"0/0/0/0","reviews":"2/0/0/2","location":"0/0/0/0","faq":"0/0/0/0","cta":"0/0/0/0","contact":"0/0/0/0","footer":"0/0/0/0"}
+PROBE-TOO-FEW faq with 0 questions: ["Add at least 3 question."]
+PROBE-TOO-FEW faq with 1 questions: ["Add at least 3 more questions."]
+PROBE-TOO-FEW faq with 2 questions: ["Add at least 3 more questions."]
+PROBE-TOO-FEW process with 0 steps: ["Add at least 2 step."]
+PROBE-TOO-FEW process with 1 steps: ["Add at least 2 more steps."]
+
+===== 2. BEFORE: the three new test files, run on the plan.md and the src/site/spec of main (e3fa0d9) =====
+npx vitest run tests/unit/plan-appendix-b.test.ts tests/unit/content-too-few.test.ts tests/unit/schema-interface-text.test.ts --reporter=verbose
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/44b4f28c
+
+ ✓ tests/unit/schema-interface-text.test.ts > interface text > has examples, and contact.successText is one of them 2ms
+ × tests/unit/schema-interface-text.test.ts > interface text > promises no time, because it is exported as it is 7ms
+   → expected [ Array(1) ] to deeply equal []
+ ✓ tests/unit/schema-interface-text.test.ts > interface text > is still what contact.successText is: interface text, a long text with its limit 1ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in offers.items gives "Add at least 1 item." 4ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is not reported once offers.items has its minimum 1ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in about.paragraphs gives "Add at least 1 paragraph." 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is not reported once about.paragraphs has its minimum 0ms
+ × tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in process.steps gives "Add at least 2 steps." 8ms
+   → expected [ { sectionId: 'process', …(3) } ] to deeply equal [ { sectionId: 'process', …(3) } ]
+ × tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 1 in process.steps gives "Add at least 1 more step." 2ms
+   → expected [ { sectionId: 'process', …(3) } ] to deeply equal [ { sectionId: 'process', …(3) } ]
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is not reported once process.steps has its minimum 0ms
+ × tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in features.items gives "Add at least 3 items." 2ms
+   → expected [ { sectionId: 'features', …(3) } ] to deeply equal [ { sectionId: 'features', …(3) } ]
+ × tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 1 in features.items gives "Add at least 2 more items." 1ms
+   → expected [ { sectionId: 'features', …(3) } ] to deeply equal [ { sectionId: 'features', …(3) } ]
+ × tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 2 in features.items gives "Add at least 1 more item." 1ms
+   → expected [ { sectionId: 'features', …(3) } ] to deeply equal [ { sectionId: 'features', …(3) } ]
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is not reported once features.items has its minimum 1ms
+ × tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in gallery.photos gives "Add at least 2 photos." 1ms
+   → expected [ { sectionId: 'gallery', …(3) } ] to deeply equal [ { sectionId: 'gallery', …(3) } ]
+ × tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 1 in gallery.photos gives "Add at least 1 more photo." 1ms
+   → expected [ { sectionId: 'gallery', …(3) } ] to deeply equal [ { sectionId: 'gallery', …(3) } ]
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is not reported once gallery.photos has its minimum 0ms
+ × tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in pricing.plans gives "Add at least 2 plans." 1ms
+   → expected [ { sectionId: 'pricing', …(3) } ] to deeply equal [ { sectionId: 'pricing', …(3) } ]
+ × tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 1 in pricing.plans gives "Add at least 1 more plan." 1ms
+   → expected [ { sectionId: 'pricing', …(3) } ] to deeply equal [ { sectionId: 'pricing', …(3) } ]
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is not reported once pricing.plans has its minimum 0ms
+ × tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in reviews.reviews gives "Add at least 2 reviews." 1ms
+   → expected [ { sectionId: 'reviews', …(3) } ] to deeply equal [ { sectionId: 'reviews', …(3) } ]
+ × tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 1 in reviews.reviews gives "Add at least 1 more review." 1ms
+   → expected [ { sectionId: 'reviews', …(3) } ] to deeply equal [ { sectionId: 'reviews', …(3) } ]
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is not reported once reviews.reviews has its minimum 0ms
+ × tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in faq.items gives "Add at least 3 questions." 0ms
+   → expected [ { sectionId: 'faq', …(3) } ] to deeply equal [ { sectionId: 'faq', …(3) } ]
+ × tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 1 in faq.items gives "Add at least 2 more questions." 1ms
+   → expected [ { sectionId: 'faq', …(3) } ] to deeply equal [ { sectionId: 'faq', …(3) } ]
+ × tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 2 in faq.items gives "Add at least 1 more question." 1ms
+   → expected [ { sectionId: 'faq', …(3) } ] to deeply equal [ { sectionId: 'faq', …(3) } ]
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is not reported once faq.items has its minimum 0ms
+stdout | tests/unit/plan-appendix-b.test.ts
+Issues from the validation of B.3 on a site with every section type (default/long/min/many): 11/0/0/13.
+On a hero section alone: 3/0/0/3.
+On a trust section alone: 3/0/0/4.
+On a about section alone: 3/0/0/4.
+On a reviews section alone: 2/0/0/2.
+Tests in tests/unit/fixtures-valid.test.ts, on the plan's files: 54 of 64 pass.
+
+ ✓ tests/unit/plan-appendix-b.test.ts > Appendix B of plan.md gives the files the repository has > and B.2 has no helper that nothing calls 6ms
+ × tests/unit/plan-appendix-b.test.ts > the wording B.5 builds, on the plan’s own code > has nothing wrong with it in any size, for a site with every section type and for each type alone 6ms
+   → Issues from the validation of B.3 on a site with every section type (default/long/min/many): 11/0/0/13.
+On a hero section alone: 3/0/0/3.
+On a trust section alone: 3/0/0/4.
+On a about section alone: 3/0/0/4.
+On a reviews section alone: 2/0/0/2.
+Tests in tests/unit/fixtures-valid.test.ts, on the plan's files: 54 of 64 pass.: expected [ …(10) ] to deeply equal []
+ × tests/unit/plan-appendix-b.test.ts > the wording B.5 builds, on the plan’s own code > reports no issue in any size, on a site with every section type and on each type alone 5ms
+   → Issues from the validation of B.3 on a site with every section type (default/long/min/many): 11/0/0/13.
+On a hero section alone: 3/0/0/3.
+On a trust section alone: 3/0/0/4.
+On a about section alone: 3/0/0/4.
+On a reviews section alone: 2/0/0/2.
+Tests in tests/unit/fixtures-valid.test.ts, on the plan's files: 54 of 64 pass.: expected { 'every-type': { …(4) }, …(15) } to deeply equal { 'every-type': { …(4) }, …(15) }
+ ✓ tests/unit/plan-appendix-b.test.ts > the same checks on copies with the faults of issue #27 put back > report the button helper when it is put back into B.2 5ms
+ × tests/unit/plan-appendix-b.test.ts > the same checks on copies with the faults of issue #27 put back > are refused by the validation of B.3 when a fact is too long again, with the five values and the numbers the issue reports 2ms
+   → B.5 of plan.md does not have "? factValue(rule, index) :", or already has the fault "? `Test ${rule.label.toLowerCase()} ${index}` :". So this known-bad example cannot be planted in a copy of it.
+
+ Test Files  3 failed (3)
+      Tests  18 failed | 14 passed (32)
+   Start at  18:04:50
+   Duration  1.41s (tests 87%, transform 6%, import 5%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 18 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in process.steps gives "Add at least 2 steps."
+AssertionError: expected [ { sectionId: 'process', …(3) } ] to deeply equal [ { sectionId: 'process', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "code": "TOO_FEW",
+-     "message": "Add at least 2 steps.",
++     "message": "Add at least 2 step.",
+      "path": "steps",
+      "sectionId": "process",
+    },
+  ]
+
+ ❯ tests/unit/content-too-few.test.ts:70:24
+     68|       it(`is told how many it still needs: ${count} in ${type}.${list}…
+     69|         const issues = validateContent(contentWith(type, section, coun…
+     70|         expect(issues).toEqual([{ sectionId: type, path: list, code: '…
+       |                        ^
+     71|         expect(isBlocking(issues)).toBe(true);
+     72|       });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/18]⎯
+
+ FAIL  tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 1 in process.steps gives "Add at least 1 more step."
+AssertionError: expected [ { sectionId: 'process', …(3) } ] to deeply equal [ { sectionId: 'process', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "code": "TOO_FEW",
+-     "message": "Add at least 1 more step.",
++     "message": "Add at least 2 more steps.",
+      "path": "steps",
+      "sectionId": "process",
+    },
+  ]
+
+ ❯ tests/unit/content-too-few.test.ts:70:24
+     68|       it(`is told how many it still needs: ${count} in ${type}.${list}…
+     69|         const issues = validateContent(contentWith(type, section, coun…
+     70|         expect(issues).toEqual([{ sectionId: type, path: list, code: '…
+       |                        ^
+     71|         expect(isBlocking(issues)).toBe(true);
+     72|       });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/18]⎯
+
+ FAIL  tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in features.items gives "Add at least 3 items."
+AssertionError: expected [ { sectionId: 'features', …(3) } ] to deeply equal [ { sectionId: 'features', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "code": "TOO_FEW",
+-     "message": "Add at least 3 items.",
++     "message": "Add at least 3 item.",
+      "path": "items",
+      "sectionId": "features",
+    },
+  ]
+
+ ❯ tests/unit/content-too-few.test.ts:70:24
+     68|       it(`is told how many it still needs: ${count} in ${type}.${list}…
+     69|         const issues = validateContent(contentWith(type, section, coun…
+     70|         expect(issues).toEqual([{ sectionId: type, path: list, code: '…
+       |                        ^
+     71|         expect(isBlocking(issues)).toBe(true);
+     72|       });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/18]⎯
+
+ FAIL  tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 1 in features.items gives "Add at least 2 more items."
+AssertionError: expected [ { sectionId: 'features', …(3) } ] to deeply equal [ { sectionId: 'features', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "code": "TOO_FEW",
+-     "message": "Add at least 2 more items.",
++     "message": "Add at least 3 more items.",
+      "path": "items",
+      "sectionId": "features",
+    },
+  ]
+
+ ❯ tests/unit/content-too-few.test.ts:70:24
+     68|       it(`is told how many it still needs: ${count} in ${type}.${list}…
+     69|         const issues = validateContent(contentWith(type, section, coun…
+     70|         expect(issues).toEqual([{ sectionId: type, path: list, code: '…
+       |                        ^
+     71|         expect(isBlocking(issues)).toBe(true);
+     72|       });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/18]⎯
+
+ FAIL  tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 2 in features.items gives "Add at least 1 more item."
+AssertionError: expected [ { sectionId: 'features', …(3) } ] to deeply equal [ { sectionId: 'features', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "code": "TOO_FEW",
+-     "message": "Add at least 1 more item.",
++     "message": "Add at least 3 more items.",
+      "path": "items",
+      "sectionId": "features",
+    },
+  ]
+
+ ❯ tests/unit/content-too-few.test.ts:70:24
+     68|       it(`is told how many it still needs: ${count} in ${type}.${list}…
+     69|         const issues = validateContent(contentWith(type, section, coun…
+     70|         expect(issues).toEqual([{ sectionId: type, path: list, code: '…
+       |                        ^
+     71|         expect(isBlocking(issues)).toBe(true);
+     72|       });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/18]⎯
+
+ FAIL  tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in gallery.photos gives "Add at least 2 photos."
+AssertionError: expected [ { sectionId: 'gallery', …(3) } ] to deeply equal [ { sectionId: 'gallery', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "code": "TOO_FEW",
+-     "message": "Add at least 2 photos.",
++     "message": "Add at least 2 photo.",
+      "path": "photos",
+      "sectionId": "gallery",
+    },
+  ]
+
+ ❯ tests/unit/content-too-few.test.ts:70:24
+     68|       it(`is told how many it still needs: ${count} in ${type}.${list}…
+     69|         const issues = validateContent(contentWith(type, section, coun…
+     70|         expect(issues).toEqual([{ sectionId: type, path: list, code: '…
+       |                        ^
+     71|         expect(isBlocking(issues)).toBe(true);
+     72|       });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/18]⎯
+
+ FAIL  tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 1 in gallery.photos gives "Add at least 1 more photo."
+AssertionError: expected [ { sectionId: 'gallery', …(3) } ] to deeply equal [ { sectionId: 'gallery', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "code": "TOO_FEW",
+-     "message": "Add at least 1 more photo.",
++     "message": "Add at least 2 more photos.",
+      "path": "photos",
+      "sectionId": "gallery",
+    },
+  ]
+
+ ❯ tests/unit/content-too-few.test.ts:70:24
+     68|       it(`is told how many it still needs: ${count} in ${type}.${list}…
+     69|         const issues = validateContent(contentWith(type, section, coun…
+     70|         expect(issues).toEqual([{ sectionId: type, path: list, code: '…
+       |                        ^
+     71|         expect(isBlocking(issues)).toBe(true);
+     72|       });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/18]⎯
+
+ FAIL  tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in pricing.plans gives "Add at least 2 plans."
+AssertionError: expected [ { sectionId: 'pricing', …(3) } ] to deeply equal [ { sectionId: 'pricing', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "code": "TOO_FEW",
+-     "message": "Add at least 2 plans.",
++     "message": "Add at least 2 plan.",
+      "path": "plans",
+      "sectionId": "pricing",
+    },
+  ]
+
+ ❯ tests/unit/content-too-few.test.ts:70:24
+     68|       it(`is told how many it still needs: ${count} in ${type}.${list}…
+     69|         const issues = validateContent(contentWith(type, section, coun…
+     70|         expect(issues).toEqual([{ sectionId: type, path: list, code: '…
+       |                        ^
+     71|         expect(isBlocking(issues)).toBe(true);
+     72|       });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/18]⎯
+
+ FAIL  tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 1 in pricing.plans gives "Add at least 1 more plan."
+AssertionError: expected [ { sectionId: 'pricing', …(3) } ] to deeply equal [ { sectionId: 'pricing', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "code": "TOO_FEW",
+-     "message": "Add at least 1 more plan.",
++     "message": "Add at least 2 more plans.",
+      "path": "plans",
+      "sectionId": "pricing",
+    },
+  ]
+
+ ❯ tests/unit/content-too-few.test.ts:70:24
+     68|       it(`is told how many it still needs: ${count} in ${type}.${list}…
+     69|         const issues = validateContent(contentWith(type, section, coun…
+     70|         expect(issues).toEqual([{ sectionId: type, path: list, code: '…
+       |                        ^
+     71|         expect(isBlocking(issues)).toBe(true);
+     72|       });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/18]⎯
+
+ FAIL  tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in reviews.reviews gives "Add at least 2 reviews."
+AssertionError: expected [ { sectionId: 'reviews', …(3) } ] to deeply equal [ { sectionId: 'reviews', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "code": "TOO_FEW",
+-     "message": "Add at least 2 reviews.",
++     "message": "Add at least 2 review.",
+      "path": "reviews",
+      "sectionId": "reviews",
+    },
+  ]
+
+ ❯ tests/unit/content-too-few.test.ts:70:24
+     68|       it(`is told how many it still needs: ${count} in ${type}.${list}…
+     69|         const issues = validateContent(contentWith(type, section, coun…
+     70|         expect(issues).toEqual([{ sectionId: type, path: list, code: '…
+       |                        ^
+     71|         expect(isBlocking(issues)).toBe(true);
+     72|       });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/18]⎯
+
+ FAIL  tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 1 in reviews.reviews gives "Add at least 1 more review."
+AssertionError: expected [ { sectionId: 'reviews', …(3) } ] to deeply equal [ { sectionId: 'reviews', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "code": "TOO_FEW",
+-     "message": "Add at least 1 more review.",
++     "message": "Add at least 2 more reviews.",
+      "path": "reviews",
+      "sectionId": "reviews",
+    },
+  ]
+
+ ❯ tests/unit/content-too-few.test.ts:70:24
+     68|       it(`is told how many it still needs: ${count} in ${type}.${list}…
+     69|         const issues = validateContent(contentWith(type, section, coun…
+     70|         expect(issues).toEqual([{ sectionId: type, path: list, code: '…
+       |                        ^
+     71|         expect(isBlocking(issues)).toBe(true);
+     72|       });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/18]⎯
+
+ FAIL  tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in faq.items gives "Add at least 3 questions."
+AssertionError: expected [ { sectionId: 'faq', …(3) } ] to deeply equal [ { sectionId: 'faq', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "code": "TOO_FEW",
+-     "message": "Add at least 3 questions.",
++     "message": "Add at least 3 question.",
+      "path": "items",
+      "sectionId": "faq",
+    },
+  ]
+
+ ❯ tests/unit/content-too-few.test.ts:70:24
+     68|       it(`is told how many it still needs: ${count} in ${type}.${list}…
+     69|         const issues = validateContent(contentWith(type, section, coun…
+     70|         expect(issues).toEqual([{ sectionId: type, path: list, code: '…
+       |                        ^
+     71|         expect(isBlocking(issues)).toBe(true);
+     72|       });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/18]⎯
+
+ FAIL  tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 1 in faq.items gives "Add at least 2 more questions."
+AssertionError: expected [ { sectionId: 'faq', …(3) } ] to deeply equal [ { sectionId: 'faq', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "code": "TOO_FEW",
+-     "message": "Add at least 2 more questions.",
++     "message": "Add at least 3 more questions.",
+      "path": "items",
+      "sectionId": "faq",
+    },
+  ]
+
+ ❯ tests/unit/content-too-few.test.ts:70:24
+     68|       it(`is told how many it still needs: ${count} in ${type}.${list}…
+     69|         const issues = validateContent(contentWith(type, section, coun…
+     70|         expect(issues).toEqual([{ sectionId: type, path: list, code: '…
+       |                        ^
+     71|         expect(isBlocking(issues)).toBe(true);
+     72|       });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/18]⎯
+
+ FAIL  tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 2 in faq.items gives "Add at least 1 more question."
+AssertionError: expected [ { sectionId: 'faq', …(3) } ] to deeply equal [ { sectionId: 'faq', …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "code": "TOO_FEW",
+-     "message": "Add at least 1 more question.",
++     "message": "Add at least 3 more questions.",
+      "path": "items",
+      "sectionId": "faq",
+    },
+  ]
+
+ ❯ tests/unit/content-too-few.test.ts:70:24
+     68|       it(`is told how many it still needs: ${count} in ${type}.${list}…
+     69|         const issues = validateContent(contentWith(type, section, coun…
+     70|         expect(issues).toEqual([{ sectionId: type, path: list, code: '…
+       |                        ^
+     71|         expect(isBlocking(issues)).toBe(true);
+     72|       });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/18]⎯
+
+ FAIL  tests/unit/plan-appendix-b.test.ts > the wording B.5 builds, on the plan’s own code > has nothing wrong with it in any size, for a site with every section type and for each type alone
+AssertionError: Issues from the validation of B.3 on a site with every section type (default/long/min/many): 11/0/0/13.
+On a hero section alone: 3/0/0/3.
+On a trust section alone: 3/0/0/4.
+On a about section alone: 3/0/0/4.
+On a reviews section alone: 2/0/0/2.
+Tests in tests/unit/fixtures-valid.test.ts, on the plan's files: 54 of 64 pass.: expected [ …(10) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "tests/unit/fixtures-valid.test.ts > the wording B.5 builds has nothing wrong with it on a site with every section type: default: AssertionError: expected [ …(11) ] to deeply equal []",
++   "tests/unit/fixtures-valid.test.ts > the wording B.5 builds has nothing wrong with it on a site with every section type: many: AssertionError: expected [ …(13) ] to deeply equal []",
++   "tests/unit/fixtures-valid.test.ts > the wording B.5 builds has nothing wrong with it on a hero section: default: AssertionError: expected [ …(3) ] to deeply equal []",
++   "tests/unit/fixtures-valid.test.ts > the wording B.5 builds has nothing wrong with it on a hero section: many: AssertionError: expected [ …(3) ] to deeply equal []",
++   "tests/unit/fixtures-valid.test.ts > the wording B.5 builds has nothing wrong with it on a trust section: default: AssertionError: expected [ …(3) ] to deeply equal []",
++   "tests/unit/fixtures-valid.test.ts > the wording B.5 builds has nothing wrong with it on a trust section: many: AssertionError: expected [ …(4) ] to deeply equal []",
++   "tests/unit/fixtures-valid.test.ts > the wording B.5 builds has nothing wrong with it on a about section: default: AssertionError: expected [ …(3) ] to deeply equal []",
++   "tests/unit/fixtures-valid.test.ts > the wording B.5 builds has nothing wrong with it on a about section: many: AssertionError: expected [ …(4) ] to deeply equal []",
++   "tests/unit/fixtures-valid.test.ts > the wording B.5 builds has nothing wrong with it on a reviews section: default: AssertionError: expected [ …(2) ] to deeply equal []",
++   "tests/unit/fixtures-valid.test.ts > the wording B.5 builds has nothing wrong with it on a reviews section: many: AssertionError: expected [ …(2) ] to deeply equal []",
++ ]
+
+ ❯ tests/unit/plan-appendix-b.test.ts:291:61
+    289|   it('has nothing wrong with it in any size, for a site with every sec…
+    290|     if (!SAID.plan) throw new Error('The test in the scratch folder di…
+    291|     expect(failuresOf(SAID.plan.files), summary(SAID.plan)).toEqual([]…
+       |                                                             ^
+    292|     expect(SAID.plan.issues, summary(SAID.plan)).toEqual([]);
+    293|     // 4 sizes for the site with every section type, and 4 for each of…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/18]⎯
+
+ FAIL  tests/unit/plan-appendix-b.test.ts > the wording B.5 builds, on the plan’s own code > reports no issue in any size, on a site with every section type and on each type alone
+AssertionError: Issues from the validation of B.3 on a site with every section type (default/long/min/many): 11/0/0/13.
+On a hero section alone: 3/0/0/3.
+On a trust section alone: 3/0/0/4.
+On a about section alone: 3/0/0/4.
+On a reviews section alone: 2/0/0/2.
+Tests in tests/unit/fixtures-valid.test.ts, on the plan's files: 54 of 64 pass.: expected { 'every-type': { …(4) }, …(15) } to deeply equal { 'every-type': { …(4) }, …(15) }
+
+- Expected
++ Received
+
+@@ -1,10 +1,10 @@
+  {
+    "about": {
+-     "default": 0,
++     "default": 3,
+      "long": 0,
+-     "many": 0,
++     "many": 4,
+      "min": 0,
+    },
+    "contact": {
+      "default": 0,
+      "long": 0,
+@@ -16,13 +16,13 @@
+      "long": 0,
+      "many": 0,
+      "min": 0,
+    },
+    "every-type": {
+-     "default": 0,
++     "default": 11,
+      "long": 0,
+-     "many": 0,
++     "many": 13,
+      "min": 0,
+    },
+    "faq": {
+      "default": 0,
+      "long": 0,
+@@ -52,13 +52,13 @@
+      "long": 0,
+      "many": 0,
+      "min": 0,
+    },
+    "hero": {
+-     "default": 0,
++     "default": 3,
+      "long": 0,
+-     "many": 0,
++     "many": 3,
+      "min": 0,
+    },
+    "location": {
+      "default": 0,
+      "long": 0,
+@@ -82,17 +82,17 @@
+      "long": 0,
+      "many": 0,
+      "min": 0,
+    },
+    "reviews": {
+-     "default": 0,
++     "default": 2,
+      "long": 0,
+-     "many": 0,
++     "many": 2,
+      "min": 0,
+    },
+    "trust": {
+-     "default": 0,
++     "default": 3,
+      "long": 0,
+-     "many": 0,
++     "many": 4,
+      "min": 0,
+    },
+  }
+
+ ❯ tests/unit/plan-appendix-b.test.ts:301:111
+    299|     const nothing = Object.fromEntries(SIZES.map((size) => [size, 0]));
+    300|     const expected = Object.fromEntries(['every-type', ...SECTION_TYPE…
+    301|     expect(SAID.plan?.counts, SAID.plan ? summary(SAID.plan) : 'The te…
+       |                                                                                                               ^
+    302|   });
+    303| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/18]⎯
+
+ FAIL  tests/unit/plan-appendix-b.test.ts > the same checks on copies with the faults of issue #27 put back > are refused by the validation of B.3 when a fact is too long again, with the five values and the numbers the issue reports
+Error: B.5 of plan.md does not have "? factValue(rule, index) :", or already has the fault "? `Test ${rule.label.toLowerCase()} ${index}` :". So this known-bad example cannot be planted in a copy of it.
+ ❯ tests/unit/plan-appendix-b.test.ts:337:13
+    335|     const fault = '? `Test ${rule.label.toLowerCase()} ${index}` :';
+    336|     if (!fixtures?.body.includes(good) || fixtures.body.includes(fault…
+    337|       throw new Error(
+       |             ^
+    338|         `B.5 of plan.md does not have "${good}", or already has the fa…
+    339|           + 'So this known-bad example cannot be planted in a copy of …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/18]⎯
+
+ FAIL  tests/unit/schema-interface-text.test.ts > interface text > promises no time, because it is exported as it is
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "successText: Thanks. We have your request and will reply within one business day.",
++ ]
+
+ ❯ tests/unit/schema-interface-text.test.ts:31:23
+     29|   it('promises no time, because it is exported as it is', () => {
+     30|     const promising = EXAMPLES.filter(([, example]) => A_TIME.test(exa…
+     31|     expect(promising).toEqual([]);
+       |                       ^
+     32|   });
+     33|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/18]⎯
+
+===== 3. AFTER: the same three files on the branch =====
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/44b4f28c
+
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in offers.items gives "Add at least 1 item." 4ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is not reported once offers.items has its minimum 1ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in about.paragraphs gives "Add at least 1 paragraph." 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is not reported once about.paragraphs has its minimum 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in process.steps gives "Add at least 2 steps." 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 1 in process.steps gives "Add at least 1 more step." 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is not reported once process.steps has its minimum 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in features.items gives "Add at least 3 items." 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 1 in features.items gives "Add at least 2 more items." 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 2 in features.items gives "Add at least 1 more item." 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is not reported once features.items has its minimum 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in gallery.photos gives "Add at least 2 photos." 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 1 in gallery.photos gives "Add at least 1 more photo." 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is not reported once gallery.photos has its minimum 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in pricing.plans gives "Add at least 2 plans." 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 1 in pricing.plans gives "Add at least 1 more plan." 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is not reported once pricing.plans has its minimum 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in reviews.reviews gives "Add at least 2 reviews." 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 1 in reviews.reviews gives "Add at least 1 more review." 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is not reported once reviews.reviews has its minimum 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 0 in faq.items gives "Add at least 3 questions." 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 1 in faq.items gives "Add at least 2 more questions." 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is told how many it still needs: 2 in faq.items gives "Add at least 1 more question." 0ms
+ ✓ tests/unit/content-too-few.test.ts > a list that is shorter than its minimum > is not reported once faq.items has its minimum 0ms
+ ✓ tests/unit/schema-interface-text.test.ts > interface text > has examples, and contact.successText is one of them 3ms
+ ✓ tests/unit/schema-interface-text.test.ts > interface text > promises no time, because it is exported as it is 1ms
+ ✓ tests/unit/schema-interface-text.test.ts > interface text > is still what contact.successText is: interface text, a long text with its limit 1ms
+stdout | tests/unit/plan-appendix-b.test.ts
+Issues from the validation of B.3 on a site with every section type (default/long/min/many): 0/0/0/0.
+Tests in tests/unit/fixtures-valid.test.ts, on the plan's files: 64 of 64 pass.
+
+ ✓ tests/unit/plan-appendix-b.test.ts > Appendix B of plan.md gives the files the repository has > and B.2 has no helper that nothing calls 7ms
+ ✓ tests/unit/plan-appendix-b.test.ts > the wording B.5 builds, on the plan’s own code > has nothing wrong with it in any size, for a site with every section type and for each type alone 0ms
+ ✓ tests/unit/plan-appendix-b.test.ts > the wording B.5 builds, on the plan’s own code > reports no issue in any size, on a site with every section type and on each type alone 0ms
+ ✓ tests/unit/plan-appendix-b.test.ts > the same checks on copies with the faults of issue #27 put back > report the button helper when it is put back into B.2 6ms
+ ✓ tests/unit/plan-appendix-b.test.ts > the same checks on copies with the faults of issue #27 put back > are refused by the validation of B.3 when a fact is too long again, with the five values and the numbers the issue reports 1093ms
+
+ Test Files  3 passed (3)
+      Tests  32 passed (32)
+   Start at  18:04:52
+   Duration  2.32s (tests 95%, import 3%, transform 1%, worker 1%)
+
+===== 3b. The test of #17 on the branch: plan-tasks-1-2-to-1-5.test.ts =====
+stdout | tests/unit/plan-tasks-1-2-to-1-5.test.ts
+Task 1.2: 12 of 12 tests pass. The plan promises 12.
+Task 1.3: 9 of 9 tests pass. The plan promises 9.
+Task 1.4: 7 of 7 tests pass. The plan promises 7.
+Task 1.5: 11 of 11 tests pass. The plan promises 11.
+Type check: 0 errors.
+#2ec4b6 on a light base: 0 roles fell back (none). --action-text #007a71, --action-light #2ec4b6.
+#2ec4b6 on a dark base: 0 roles fell back (none). --action-text #2ec4b6, --action-light #2ec4b6.
+Random colours: 0 fallbacks across 20000 colour sets.
+Colour sets: 10 in the table of Task 2.1, 10 preset files in Appendix C.4.
+ Γ£ô tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > pass the plan's own tests, as many as the plan promises 4ms
+ Γ£ô tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > pass the type check 1ms
+ Γ£ô tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > give the accent text the visitor's colour for #2ec4b6 2ms
+ Γ£ô tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > do not fall back on both accent roles for every random colour 1ms
+ Γ£ô tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > give every colour set of the plan's table its own preset file, with the same brand and highlight 1ms
+ Γ£ô tests/unit/plan-tasks-1-2-to-1-5.test.ts > the same checks on a copy with faults planted in it > report a test that disagrees with the code, and a type error 2244ms
+ Test Files  4 passed (4)
+      Tests  38 passed (38)
+
+===== 4. npm run check on the branch =====
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/44b4f28c
+
+
+ Test Files  12 passed (12)
+      Tests  139 passed (139)
+   Start at  18:05:28
+   Duration  10.47s (tests 97%, import 2%, transform 1%, worker 1%)
+
+
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+
+
+Running 2 tests using 2 workers
+
+  ok 1 [sweep] ΓÇ║ tests\sweep\smoke.spec.ts:13:1 ΓÇ║ the sweep measures a page that fits (262ms)
+  ok 2 [sweep] ΓÇ║ tests\sweep\smoke.spec.ts:7:1 ΓÇ║ the sweep measures a page that is known to overflow (273ms)
+
+  2 passed (9.5s)
