@@ -4003,6 +4003,7 @@ The forms are built from the rules of Appendix B.2, so no form is written by han
 | `photo` | The photo picker of Task 3.5 |
 | `price` | Four radio buttons: a price, a range, "from", and "priced on request", with the inputs each one needs |
 | `button` | A label input, and a target chosen from the sections on the page, the phone number and the email address |
+| `target` | Where a link goes: chosen as the target of a `button` is, from the sections on the page, the phone number and the email address |
 | `icon` | A grid of the library's icons, each with its name |
 | `boolean` | A checkbox |
 | A list | `ListEditor`: add, remove and move items, and never more than `max` or fewer than `min` |
@@ -6887,8 +6888,12 @@ A **fact** has a `hint` and no `example`. A **marketing line** has an `example`.
 ```ts
 import type { SectionType } from './design';
 
-/** A "url" is a web address. It is written into a link as it is, so it may be nothing but http or https. */
-export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean' | 'url';
+/**
+ * A "url" is a web address. It is written into a link as it is, so it may be nothing but http or https.
+ * A "target" is where a link goes, as for a button: a section of the page, a phone number, an email address or a web
+ * address. It too is written into a link as it is, so only these may pass.
+ */
+export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean' | 'url' | 'target';
 
 export interface FieldRule {
   /** From the section's content, or from the site. "*" stands for every item of a list, as in "items.*.name". */
@@ -7138,7 +7143,7 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
     fields: [
       f('tagline', 'marketing', 'text', 'Tagline', { example: 'Done well, every time.', max: 80 }),
       f('links.*.label', 'interface', 'text', 'Link text', { example: 'Services', required: true, max: 30 }),
-      f('links.*.target', 'interface', 'text', 'Where the link goes', { example: '#offers', required: true, max: 120 }),
+      f('links.*.target', 'interface', 'target', 'Where the link goes', { example: '#offers', required: true, max: 120 }),
       f('copyrightName', 'fact', 'text', 'Name in the copyright line', { hint: 'Trading name, if different', max: 60 }),
       f('legalLinks.*.label', 'interface', 'text', 'Link text', { example: 'Privacy', required: true, max: 30 }),
       f('legalLinks.*.url', 'fact', 'url', 'Where the link goes', { hint: 'https://', required: true, max: 300 }),
@@ -7180,6 +7185,11 @@ export function expand(root: unknown, path: string, where = ''): { where: string
   return expand((root as Record<string, unknown>)[head!], restPath, where ? `${where}.${head}` : head);
 }
 
+/**
+ * Where a link may go: a section of the page, a phone number, an email address or a web address.
+ * A link is written with its target as it is, so only these may pass. A browser drops tabs and line breaks before it
+ * reads a scheme, so each one must *start* with what it is: "#", "tel:", "mailto:", "http://" or "https://".
+ */
 const TARGET_RE = /^(#[a-z0-9-]{1,24}|tel:\+?[0-9 ().-]{5,25}|mailto:[^\s@]+@[^\s@]+\.[^\s@]+|https?:\/\/[^\s]{4,})$/;
 const MONEY_RE = /^\d{1,6}(\.\d{2})?$/;
 
@@ -7253,7 +7263,7 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
         break;
 
       default: {
-        // text, long and url. Trimmed first, so that a value of only spaces counts as nothing.
+        // text, long, url and target. Trimmed first, so that a value of only spaces counts as nothing.
         const text = typeof value === 'string' ? value.trim() : value;
         if (empty(text)) {
           if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
@@ -7268,6 +7278,8 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
           out.push(issue(sectionId, where, 'EXAMPLE_FACT', `${label} still shows the hint. Type the real one, or leave it empty.`));
         } else if (rule.type === 'url' && !isWebAddress(text)) {
           out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is a full web address, starting with http:// or https://.`));
+        } else if (rule.type === 'target' && !TARGET_RE.test(text)) {
+          out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} can point to a section, a phone number, an email address or a web address.`));
         }
       }
     }
@@ -7377,6 +7389,10 @@ function valueFor(rule: FieldRule, size: FixtureSize, index: number): unknown {
       if (skip) return undefined;
       // An address that passes the rule of B.3. "https://example.com/" is 20 characters, so the long size uses what is left.
       return size === 'long' ? `https://example.com/${long((rule.max ?? 140) - 20).replaceAll(' ', '-')}` : `https://example.com/${index}`;
+    case 'target':
+      if (skip) return undefined;
+      // A target that passes the rule of B.3. "https://example.com/" is 20 characters, so the long size uses what is left.
+      return size === 'long' ? `https://example.com/${long((rule.max ?? 140) - 20).replaceAll(' ', '-')}` : (rule.example ?? '#contact');
     default:
       if (skip) return undefined;
       if (size === 'long') return long(rule.max);
