@@ -1,0 +1,581 @@
+/**
+ * The five layouts of Task 1.9, written the way plan.md tells a builder to write them: from the table of Task 1.9
+ * and the table of Appendix E.5, each with the three files and the shape of Appendix E.4.
+ *
+ * The plan gives no code for them, because writing them is that task's own work. A test of the plan needs them all
+ * the same. Without them the contract test of Task 1.9 has one layout to look at, and cannot reach the 49 tests the
+ * plan promises.
+ *
+ * They are kept as text and not as files, because they import parts that exist only in a copy of the plan. A test
+ * copies each one into that copy unchanged. No template literal is written inside them, so nothing here needs an
+ * escape. Where a layout needs the whole design, it takes `design` from `LayoutProps`, as the table asks.
+ */
+export const REFERENCE_LAYOUTS: Record<string, string> = {
+  'src/site/sections/header/1/meta.ts': String.raw`import type { LayoutMeta } from '../../../contract/section';
+
+export const meta: LayoutMeta = {
+  type: 'header',
+  layout: 1,
+  name: 'Sticky bar with a pill menu',
+  description: 'A sticky bar with the business name, the links and a menu button on a phone.',
+  band: 'page',
+  behaviours: ['nav'],
+  slots: [],
+  density: 'many',
+};
+`,
+
+  'src/site/sections/header/1/index.tsx': String.raw`import { Button, Container, NavLinks, Photo, Section, isSample } from '../../../parts';
+import type { LayoutProps } from '../../../contract/section';
+import type { ContentOf } from '../../../spec/content';
+import { meta } from './meta';
+
+/** Where the button goes: to the first contact section, or to the phone when the design has none. */
+function target({ design, site, ctx }: LayoutProps): string | undefined {
+  const contact = design.find((section) => section.type === 'contact');
+  if (contact) return ctx.href('#' + contact.id);
+  const digits = (site.phone ?? '').replace(/[^\d+]/g, '');
+  return digits ? 'tel:' + digits : undefined;
+}
+
+export default function Header1(props: LayoutProps) {
+  const { design, section, content, site, ctx } = props;
+  const header = content as ContentOf<'header'>;
+  const href = header.button ? target(props) : undefined;
+  const menuId = section.id + '-menu';
+  return (
+    <Section section={section} meta={meta} data-nav="">
+      {header.announcement ? (
+        <p class="s-header-1-announcement" {...isSample(ctx, section.id, 'announcement', header.announcement)}>
+          {header.announcement}
+        </p>
+      ) : null}
+      <Container class="s-header-1-bar">
+        <p class="s-header-1-brand">
+          {site.logo ? <Photo ctx={ctx} photo={site.logo} shape="avatar" class="s-header-1-logo" /> : site.businessName}
+        </p>
+        <nav class="s-header-1-nav" aria-label="Primary">
+          <NavLinks design={design} />
+        </nav>
+        {href && header.button ? <Button href={href}>{header.button.label}</Button> : null}
+        <button type="button" class="s-header-1-toggle" data-nav-toggle="" aria-expanded="false" aria-controls={menuId}>
+          Menu
+        </button>
+        <div class="s-header-1-panel" id={menuId} data-nav-panel="">
+          <NavLinks design={design} />
+        </div>
+      </Container>
+    </Section>
+  );
+}
+`,
+
+  'src/site/sections/header/1/style.css': String.raw`.s-header-1 { position: sticky; top: 0; z-index: 50; background: var(--header-bg); color: var(--header-ink); }
+.s-header-1-announcement { padding-block: 0.5rem; background: var(--action); color: var(--on-action); font-size: var(--text-sm); font-weight: var(--weight-medium); text-align: center; }
+.s-header-1-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap); min-height: 4.5rem; padding-block: 0.5rem; }
+.s-header-1-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  margin-inline-end: auto;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+  color: var(--header-ink);
+}
+.s-header-1-logo { width: 2.25rem; height: 2.25rem; border-radius: var(--radius-pill); }
+
+/* The menu button is for a phone, and only does something when the script runs. The panel is shut by the script. */
+.s-header-1-toggle {
+  display: none;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding-inline: var(--pad-btn-x);
+  border: var(--btn-border-w) solid var(--input-border);
+  border-radius: var(--btn-radius);
+  font-weight: var(--btn-weight);
+}
+.js .s-header-1-toggle { display: inline-flex; }
+.s-header-1-panel[hidden] { display: none; }
+
+@media (min-width: 880px) {
+  .s-header-1-panel { display: none; }
+}
+
+@media (max-width: 879px) {
+  .s-header-1-nav, .s-header-1 .ui-btn { display: none; }
+  .s-header-1.ui-nav-open .s-header-1-panel {
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    padding: var(--pad-item) var(--gutter) var(--space-content);
+    background: var(--surface);
+    border-bottom: var(--border-w) var(--border-style) solid var(--line);
+    box-shadow: var(--shadow-lg);
+  }
+  .s-header-1.ui-nav-open .s-header-1-panel .ui-nav { flex-direction: column; align-items: flex-start; }
+}
+`,
+
+  'src/site/sections/hero/1/meta.ts': String.raw`import type { LayoutMeta } from '../../../contract/section';
+
+export const meta: LayoutMeta = {
+  type: 'hero',
+  layout: 1,
+  name: 'Text beside a photo',
+  description: 'The headline, two buttons and up to three figures on the left, and one photo on the right.',
+  band: 'page',
+  behaviours: ['action-bar'],
+  slots: [
+    {
+      name: 'photo',
+      shapes: [
+        { shape: 'hero-phone', media: '(max-width: 879px)', sizes: '100vw' },
+        { shape: 'hero-tall', sizes: '(min-width: 880px) 45vw' },
+      ],
+    },
+  ],
+  density: 'many',
+};
+`,
+
+  'src/site/sections/hero/1/index.tsx': String.raw`import { Button, Container, Photo, Section, isSample } from '../../../parts';
+import type { LayoutProps } from '../../../contract/section';
+import type { ContentOf } from '../../../spec/content';
+import { meta } from './meta';
+
+/** The address of a button. A section goes through the context, so the link is also right from a legal page. */
+function address(ctx: LayoutProps['ctx'], target: string): string {
+  return target.startsWith('#') ? ctx.href(target) : target;
+}
+
+export default function Hero1({ section, content, ctx }: LayoutProps) {
+  const hero = content as ContentOf<'hero'>;
+  const facts = (hero.facts ?? []).slice(0, 3);
+  return (
+    <Section section={section} meta={meta}>
+      <Container class="s-hero-1-grid">
+        <div class="s-hero-1-text">
+          {hero.eyebrow ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', hero.eyebrow)}>{hero.eyebrow}</p> : null}
+          <h1 id={section.id + '-heading'} class="s-hero-1-title" {...isSample(ctx, section.id, 'headline', hero.headline)}>
+            {hero.headline}
+          </h1>
+          {hero.subheadline ? (
+            <p class="s-hero-1-lede" {...isSample(ctx, section.id, 'subheadline', hero.subheadline)}>{hero.subheadline}</p>
+          ) : null}
+          {hero.primaryButton ? (
+            <div class="s-hero-1-actions" data-action-watch="button">
+              <Button href={address(ctx, hero.primaryButton.target)}>{hero.primaryButton.label}</Button>
+              {hero.secondaryButton ? (
+                <Button variant="secondary" href={address(ctx, hero.secondaryButton.target)}>{hero.secondaryButton.label}</Button>
+              ) : null}
+            </div>
+          ) : null}
+          {facts.length > 0 ? (
+            <ul class="s-hero-1-facts">
+              {facts.map((fact, index) => (
+                <li class="ui-figure" key={index}>
+                  <span class="ui-figure-value">{fact.value}</span>
+                  <span class="ui-figure-label" {...isSample(ctx, section.id, 'facts.' + index + '.label', fact.label)}>
+                    {fact.label}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+        <div class="s-hero-1-media">
+          <Photo ctx={ctx} photo={hero.photo} slot={meta.slots[0]} />
+        </div>
+      </Container>
+    </Section>
+  );
+}
+`,
+
+  'src/site/sections/hero/1/style.css': String.raw`.s-hero-1-grid { display: grid; gap: var(--space-content); align-items: center; }
+.s-hero-1-text { display: grid; gap: var(--space-gap); justify-items: start; }
+.s-hero-1-title { max-width: 18ch; }
+.s-hero-1-lede { max-width: 55ch; font-size: var(--text-lg); color: var(--body); }
+.s-hero-1-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+.s-hero-1-facts { display: flex; flex-wrap: wrap; gap: var(--pad-item) var(--space-content); padding-block-start: var(--space-gap); }
+.s-hero-1-media { display: grid; }
+.s-hero-1-media .ui-photo { border-radius: var(--radius-lg); aspect-ratio: 4 / 5; }
+
+@media (min-width: 880px) {
+  .s-hero-1-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 45%); }
+}
+`,
+
+  'src/site/sections/faq/2/meta.ts': String.raw`import type { LayoutMeta } from '../../../contract/section';
+
+export const meta: LayoutMeta = {
+  type: 'faq',
+  layout: 2,
+  name: 'Two columns, heading stays in view',
+  description: 'The heading stays on the left from 900px while the list of questions is on the right.',
+  band: 'surface',
+  behaviours: ['reveal'],
+  slots: [],
+  density: 'many',
+};
+`,
+
+  'src/site/sections/faq/2/index.tsx': String.raw`import { Container, Icon, Section, SectionHeading } from '../../../parts';
+import type { LayoutProps } from '../../../contract/section';
+import type { ContentOf } from '../../../spec/content';
+import { meta } from './meta';
+
+export default function Faq2({ section, content, ctx }: LayoutProps) {
+  const faq = content as ContentOf<'faq'>;
+  return (
+    <Section section={section} meta={meta}>
+      <Container class="s-faq-2-grid">
+        <div class="s-faq-2-side">
+          <SectionHeading id={section.id} section={section} ctx={ctx} heading={faq.heading} />
+        </div>
+        <div class="s-faq-2-list">
+          {faq.items.map((item, index) => (
+            <details class="s-faq-2-item" key={index} data-reveal={index < 6 ? '' : undefined}>
+              <summary class="s-faq-2-question">
+                <span>{item.question}</span>
+                <Icon name="plus" class="s-faq-2-icon" />
+              </summary>
+              <div class="s-faq-2-answer">
+                <p>{item.answer}</p>
+              </div>
+            </details>
+          ))}
+        </div>
+      </Container>
+    </Section>
+  );
+}
+`,
+
+  'src/site/sections/faq/2/style.css': String.raw`.s-faq-2-grid { display: grid; gap: var(--space-content); }
+.s-faq-2-list { border-top: var(--border-w) var(--border-style) solid var(--line); }
+.s-faq-2-item { border-bottom: var(--border-w) var(--border-style) solid var(--line); }
+.s-faq-2-question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-gap);
+  min-height: var(--tap-min);
+  padding-block: var(--pad-item);
+  color: var(--ink);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+  list-style: none;
+}
+.s-faq-2-question::-webkit-details-marker { display: none; }
+.s-faq-2-question:focus-visible { outline-offset: -3px; }
+.s-faq-2-icon { flex: none; color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+.s-faq-2-item[open] .s-faq-2-icon { rotate: 45deg; }
+.s-faq-2-answer { padding-block-end: var(--pad-item); max-width: 65ch; }
+
+@media (min-width: 900px) {
+  .s-faq-2-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+  .s-faq-2-side { position: sticky; top: 6rem; }
+}
+`,
+
+  'src/site/sections/contact/1/meta.ts': String.raw`import type { LayoutMeta } from '../../../contract/section';
+
+export const meta: LayoutMeta = {
+  type: 'contact',
+  layout: 1,
+  name: 'Dark band with a form card',
+  description: 'The heading, the steps and the contact details on a dark band, beside a light form card.',
+  band: 'dark',
+  behaviours: ['form', 'action-bar'],
+  slots: [],
+  density: 'many',
+};
+`,
+
+  'src/site/sections/contact/1/index.tsx': String.raw`import { Container, Icon, Section, SectionHeading, isSample } from '../../../parts';
+import type { LayoutProps } from '../../../contract/section';
+import type { ContentOf } from '../../../spec/content';
+import { meta } from './meta';
+
+/** A phone number as a link: only the digits and a leading plus are kept. */
+const tel = (phone: string): string => 'tel:' + phone.replace(/[^\d+]/g, '');
+
+export default function Contact1({ section, content, site, ctx }: LayoutProps) {
+  const contact = content as ContentOf<'contact'>;
+  const id = (name: string): string => section.id + '-' + name;
+  const steps = contact.steps ?? [];
+  const fields = contact.fields ?? { message: true };
+  const hours = site.hours ?? [];
+  return (
+    <Section section={section} meta={meta}>
+      <Container class="s-contact-1-grid">
+        <div class="s-contact-1-side">
+          <SectionHeading id={section.id} section={section} ctx={ctx} heading={contact.heading} intro={contact.intro} />
+          {steps.length > 0 ? (
+            <ol class="s-contact-1-steps">
+              {steps.map((step, index) => (
+                <li class="s-contact-1-step" key={index}>
+                  <span class="s-contact-1-number" aria-hidden="true">{index + 1}</span>
+                  <div>
+                    <p class="s-contact-1-step-title" {...isSample(ctx, section.id, 'steps.' + index + '.title', step.title)}>
+                      {step.title}
+                    </p>
+                    <p class="s-contact-1-step-text" {...isSample(ctx, section.id, 'steps.' + index + '.text', step.text)}>
+                      {step.text}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+          <ul class="s-contact-1-details">
+            {site.phone ? (
+              <li>
+                <Icon name="phone" />
+                <a href={tel(site.phone)}>{site.phone}</a>
+              </li>
+            ) : null}
+            {site.email ? (
+              <li>
+                <Icon name="mail" />
+                <a href={'mailto:' + site.email}>{site.email}</a>
+              </li>
+            ) : null}
+            {hours.map((row, index) => (
+              <li key={index}>
+                <Icon name="clock" />
+                <span>{row.days}: {row.time}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div class="s-contact-1-card" data-action-watch="form">
+          <form
+            class="ui-form ui-form-card"
+            data-inquiry=""
+            novalidate
+            action="/api/inquiry"
+            method="post"
+            data-email={site.email ?? ''}
+            data-success-text={contact.successText ?? ''}
+          >
+            <input type="text" name="website" value="" tabindex={-1} autocomplete="off" aria-hidden="true" hidden />
+            <div class="ui-field">
+              <label for={id('name')}>Name</label>
+              <input id={id('name')} name="name" type="text" required autocomplete="name" maxlength={80} />
+            </div>
+            <div class="ui-field">
+              <label for={id('email')}>Email</label>
+              <input id={id('email')} name="email" type="email" required autocomplete="email" maxlength={120} />
+            </div>
+            {fields.phone ? (
+              <div class="ui-field">
+                <label for={id('phone')}>Phone</label>
+                <input id={id('phone')} name="phone" type="tel" autocomplete="tel" maxlength={30} />
+              </div>
+            ) : null}
+            {fields.service ? (
+              <div class="ui-field">
+                <label for={id('service')}>What do you need?</label>
+                <select id={id('service')} name="service">
+                  <option value="">Choose</option>
+                </select>
+              </div>
+            ) : null}
+            {fields.date ? (
+              <div class="ui-field">
+                <label for={id('date')}>Date</label>
+                <input id={id('date')} name="date" type="date" />
+              </div>
+            ) : null}
+            {fields.time ? (
+              <div class="ui-field">
+                <label for={id('time')}>Time</label>
+                <input id={id('time')} name="time" type="time" />
+              </div>
+            ) : null}
+            {fields.partySize ? (
+              <div class="ui-field">
+                <label for={id('party')}>How many people?</label>
+                <input id={id('party')} name="party" type="number" min={1} max={99} />
+              </div>
+            ) : null}
+            {fields.message ? (
+              <div class="ui-field">
+                <label for={id('message')}>Message</label>
+                <textarea id={id('message')} name="message" rows={3} maxlength={2000}></textarea>
+              </div>
+            ) : null}
+            <button type="submit" class="ui-btn ui-btn-primary">Send request</button>
+            <p class="ui-form-note" data-form-note="" role="alert"></p>
+          </form>
+        </div>
+      </Container>
+    </Section>
+  );
+}
+`,
+
+  'src/site/sections/contact/1/style.css': String.raw`.s-contact-1-grid { display: grid; gap: var(--space-content); align-items: start; }
+.s-contact-1-side { display: grid; gap: var(--space-content); }
+
+.s-contact-1-steps { display: grid; gap: var(--pad-item); }
+.s-contact-1-step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--pad-item); align-items: start; }
+.s-contact-1-number {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding-inline: 0.35rem;
+  border-radius: var(--radius-pill);
+  background: var(--action-light);
+  color: var(--dark);
+  font-weight: var(--weight-bold);
+}
+.s-contact-1-step > div { display: grid; gap: 0.25rem; }
+.s-contact-1-step-title { color: var(--on-dark); font-weight: var(--weight-bold); }
+.s-contact-1-step-text { color: var(--on-dark-soft); }
+
+.s-contact-1-details { display: grid; gap: var(--space-gap); }
+.s-contact-1-details li { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--tap-min); color: var(--on-dark-soft); }
+.s-contact-1-details a:hover { color: var(--action-light); }
+
+/* A form card on a dark band is a light card, and sets its own text colours. */
+.s-contact-1-card { padding: var(--pad-card); }
+.s-contact-1 .ui-form-card { display: grid; gap: var(--pad-item); background: var(--surface); color: var(--body); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+.s-contact-1 select, .s-contact-1 textarea {
+  width: 100%;
+  padding: var(--field-pad);
+  border: var(--border-w) var(--border-style) solid var(--input-border);
+  border-radius: var(--field-radius);
+  background: var(--field);
+  color: var(--ink);
+}
+.s-contact-1 select { min-height: var(--tap-min); }
+.s-contact-1 textarea { resize: vertical; }
+.s-contact-1 .ui-form-note { min-height: 1.5em; font-size: var(--text-sm); color: var(--body); }
+
+@media (min-width: 880px) {
+  .s-contact-1-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+`,
+
+  'src/site/sections/footer/1/meta.ts': String.raw`import type { LayoutMeta } from '../../../contract/section';
+
+export const meta: LayoutMeta = {
+  type: 'footer',
+  layout: 1,
+  name: 'Three columns',
+  description: 'The business name and tagline, the links and the contact details in three columns.',
+  band: 'dark',
+  behaviours: [],
+  slots: [],
+  density: 'many',
+};
+`,
+
+  'src/site/sections/footer/1/index.tsx': String.raw`import { Container, Icon, NavLinks, Section, isSample } from '../../../parts';
+import type { LayoutProps } from '../../../contract/section';
+import type { ContentOf } from '../../../spec/content';
+import { meta } from './meta';
+
+/** A phone number as a link: only the digits and a leading plus are kept. */
+const tel = (phone: string): string => 'tel:' + phone.replace(/[^\d+]/g, '');
+
+export default function Footer1({ design, section, content, site, ctx }: LayoutProps) {
+  const footer = content as ContentOf<'footer'>;
+  const links = footer.links ?? [];
+  const hours = site.hours ?? [];
+  const social = site.social ?? [];
+  return (
+    <Section section={section} meta={meta}>
+      <Container class="s-footer-1-grid">
+        <div class="s-footer-1-about">
+          <p class="s-footer-1-name">{site.businessName}</p>
+          {footer.tagline ? (
+            <p class="s-footer-1-tagline" {...isSample(ctx, section.id, 'tagline', footer.tagline)}>{footer.tagline}</p>
+          ) : null}
+        </div>
+        <nav class="s-footer-1-links" aria-label="Footer">
+          {links.length > 0 ? (
+            <ul class="ui-nav s-footer-1-list">
+              {links.map((link, index) => (
+                <li key={index}>
+                  <a href={link.target.startsWith('#') ? ctx.href(link.target) : link.target}>{link.label}</a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <NavLinks design={design} class="s-footer-1-list" />
+          )}
+        </nav>
+        <div class="s-footer-1-contact">
+          <ul class="s-footer-1-details">
+            {site.phone ? (
+              <li>
+                <Icon name="phone" />
+                <a href={tel(site.phone)}>{site.phone}</a>
+              </li>
+            ) : null}
+            {site.email ? (
+              <li>
+                <Icon name="mail" />
+                <a href={'mailto:' + site.email}>{site.email}</a>
+              </li>
+            ) : null}
+            {hours.map((row, index) => (
+              <li key={index}>
+                <Icon name="clock" />
+                <span>{row.days}: {row.time}</span>
+              </li>
+            ))}
+          </ul>
+          {social.length > 0 ? (
+            <ul class="s-footer-1-social">
+              {social.map((link, index) => (
+                <li key={index}>
+                  <a href={link.url}>{link.label}</a>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      </Container>
+      <Container>
+        <p class="s-footer-1-copy">© {new Date().getFullYear()} {footer.copyrightName ?? site.businessName}</p>
+      </Container>
+    </Section>
+  );
+}
+`,
+
+  'src/site/sections/footer/1/style.css': String.raw`.s-footer-1-grid { display: grid; gap: var(--space-content); padding-block: var(--space-section) var(--space-content); }
+.s-footer-1-about { display: grid; gap: var(--space-gap); align-content: start; }
+.s-footer-1-name { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-xl); color: var(--on-dark); }
+.s-footer-1-tagline { color: var(--on-dark-soft); }
+
+/* A link in the footer is the soft colour of the dark band. The shared part uses the colour of the header. */
+.s-footer-1 .ui-nav { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
+.s-footer-1 .ui-nav a { color: var(--on-dark-soft); }
+.s-footer-1 .ui-nav a:hover { color: var(--action-light); }
+
+.s-footer-1-contact { display: grid; gap: var(--space-gap); align-content: start; }
+.s-footer-1-details li, .s-footer-1-social a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--tap-min); color: var(--on-dark-soft); }
+.s-footer-1-details a:hover, .s-footer-1-social a:hover { color: var(--action-light); }
+.s-footer-1-copy {
+  margin-top: var(--space-gap);
+  padding-block: var(--space-gap) var(--space-section);
+  border-top: var(--border-w) var(--border-style) solid var(--on-dark-15);
+  font-size: var(--text-sm);
+  color: var(--on-dark-soft);
+}
+
+@media (min-width: 880px) {
+  .s-footer-1-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
+}
+`,
+};
