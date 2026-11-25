@@ -1,0 +1,133 @@
+import type { Content, Price } from './content';
+import type { Design } from './design';
+import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type ListRule } from './schema';
+
+export type IssueCode = 'REQUIRED' | 'TOO_LONG' | 'TOO_MANY' | 'TOO_FEW' | 'BAD_FORMAT' | 'EXAMPLE_FACT';
+
+export interface ContentIssue {
+  /** The section's id, or "site". */
+  sectionId: string;
+  /** Where the problem is, as the form knows it: "items.0.question". */
+  path: string;
+  code: IssueCode;
+  message: string;
+}
+
+const empty = (value: unknown): boolean => value === undefined || value === null || value === '';
+const issue = (sectionId: string, path: string, code: IssueCode, message: string): ContentIssue => ({ sectionId, path, code, message });
+
+/** Every place a rule reaches inside a value: one for a plain field, one per item for "items.*.name". */
+export function expand(root: unknown, path: string, where = ''): { where: string; value: unknown }[] {
+  if (path === '') return [{ where, value: root }];
+  const [head, ...rest] = path.split('.');
+  const restPath = rest.join('.');
+  if (head === '*') return Array.isArray(root) ? root.flatMap((item, i) => expand(item, restPath, `${where}.${i}`)) : [];
+  if (typeof root !== 'object' || root === null) return [];
+  return expand((root as Record<string, unknown>)[head!], restPath, where ? `${where}.${head}` : head);
+}
+
+const TARGET_RE = /^(#[a-z0-9-]{1,24}|tel:\+?[0-9 ().-]{5,25}|mailto:[^\s@]+@[^\s@]+\.[^\s@]+|https?:\/\/[^\s]{4,})$/;
+const MONEY_RE = /^\d{1,6}(\.\d{2})?$/;
+
+function checkField(sectionId: string, root: unknown, rule: FieldRule, out: ContentIssue[]): void {
+  const label = rule.label;
+  for (const { where, value } of expand(root, rule.path)) {
+    switch (rule.type) {
+      case 'boolean':
+        break;
+
+      case 'photo': {
+        if (empty(value)) {
+          if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
+          break;
+        }
+        const photo = value as Record<string, unknown>;
+        if (typeof photo.photoId !== 'string' || !photo.photoId) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
+        else if (typeof photo.alt !== 'string' || !photo.alt.trim()) {
+          out.push(issue(sectionId, where, 'REQUIRED', `${label} needs a description for people who cannot see it.`));
+        }
+        break;
+      }
+
+      case 'button': {
+        if (empty(value)) {
+          if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
+          break;
+        }
+        const button = value as Record<string, unknown>;
+        const text = typeof button.label === 'string' ? button.label.trim() : '';
+        if (!text) out.push(issue(sectionId, where, 'REQUIRED', `${label} needs words on it.`));
+        else if (text.length > 24) out.push(issue(sectionId, where, 'TOO_LONG', `${label} is at most 24 characters.`));
+        if (typeof button.target !== 'string' || !TARGET_RE.test(button.target)) {
+          out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} can point to a section, a phone number, an email address or a web address.`));
+        }
+        break;
+      }
+
+      case 'price': {
+        if (empty(value)) {
+          if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
+          break;
+        }
+        const price = value as Price;
+        const money = (n: unknown): n is string => typeof n === 'string' && MONEY_RE.test(n);
+        const good =
+          (price.kind === 'fixed' && money(price.amount)) ||
+          (price.kind === 'from' && money(price.amount)) ||
+          (price.kind === 'range' && money(price.low) && money(price.high)) ||
+          price.kind === 'quote';
+        if (!good) out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is a number, or "priced on request".`));
+        break;
+      }
+
+      case 'icon':
+        if (!empty(value) && typeof value !== 'string') out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is an icon.`));
+        break;
+
+      default: {
+        // text and long
+        if (empty(value)) {
+          if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
+          break;
+        }
+        if (typeof value !== 'string') {
+          out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is text.`));
+          break;
+        }
+        const text = value.trim();
+        if (rule.max && text.length > rule.max) out.push(issue(sectionId, where, 'TOO_LONG', `${label} is at most ${rule.max} characters.`));
+        if (rule.kind === 'fact' && rule.hint && text === rule.hint) {
+          out.push(issue(sectionId, where, 'EXAMPLE_FACT', `${label} still shows the hint. Type the real one, or leave it empty.`));
+        }
+      }
+    }
+  }
+}
+
+function checkLists(sectionId: string, root: unknown, lists: Record<string, ListRule>, out: ContentIssue[]): void {
+  for (const [key, rule] of Object.entries(lists)) {
+    for (const { where, value } of expand(root, key)) {
+      const count = Array.isArray(value) ? value.length : 0;
+      const name = rule.itemLabel ?? 'Item';
+      if (count < rule.min) out.push(issue(sectionId, where, 'TOO_FEW', `Add at least ${rule.min} ${count === 0 ? name.toLowerCase() : `more ${name.toLowerCase()}s`}.`));
+      if (count > rule.max) out.push(issue(sectionId, where, 'TOO_MANY', `${name}s are at most ${rule.max}.`));
+    }
+  }
+}
+
+/** Everything that stops a design from being sent. An empty list means the wording is complete. */
+export function validateContent(content: Content, design: Design): ContentIssue[] {
+  const out: ContentIssue[] = [];
+  for (const field of SITE_RULES) checkField('site', content.site, field, out);
+  checkLists('site', content.site, SITE_LISTS, out);
+  for (const section of design.sections) {
+    const rules = SECTION_RULES[section.type];
+    const value = content.sections[section.id] ?? {};
+    for (const field of rules.fields) checkField(section.id, value, field, out);
+    checkLists(section.id, value, rules.lists, out);
+  }
+  return out;
+}
+
+/** A design can be sent only when nothing is wrong with its wording. */
+export const isBlocking = (issues: ContentIssue[]): boolean => issues.length > 0;
