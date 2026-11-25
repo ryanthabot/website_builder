@@ -32,7 +32,7 @@ import { meta } from './meta';
 
 /** Where the button goes: to the first contact section, or to the phone when the design has none. */
 function target({ design, site, ctx }: LayoutProps): string | undefined {
-  const contact = design.find((section) => section.type === 'contact');
+  const contact = design.sections.find((section) => section.type === 'contact');
   if (contact) return ctx.href('#' + contact.id);
   const digits = (site.phone ?? '').replace(/[^\d+]/g, '');
   return digits ? 'tel:' + digits : undefined;
@@ -55,19 +55,21 @@ export default function Header1(props: LayoutProps) {
           {site.logo ? <Photo ctx={ctx} photo={site.logo} shape="avatar" class="s-header-1-logo" /> : site.businessName}
         </p>
         <nav class="s-header-1-nav" aria-label="Primary">
-          <NavLinks design={design} />
+          <NavLinks design={design.sections} />
         </nav>
         {href && header.button ? <Button href={href}>{header.button.label}</Button> : null}
         <button type="button" class="s-header-1-toggle" data-nav-toggle="" aria-expanded="false" aria-controls={menuId}>
           Menu
         </button>
         <div class="s-header-1-panel" id={menuId} data-nav-panel="">
-          <NavLinks design={design} />
+          <NavLinks design={design.sections} />
         </div>
       </Container>
     </Section>
   );
 }
+
+export { meta };
 `,
 
   'src/site/sections/header/1/style.css': String.raw`.s-header-1 { position: sticky; top: 0; z-index: 50; background: var(--header-bg); color: var(--header-ink); }
@@ -193,6 +195,8 @@ export default function Hero1({ section, content, ctx }: LayoutProps) {
     </Section>
   );
 }
+
+export { meta };
 `,
 
   'src/site/sections/hero/1/style.css': String.raw`.s-hero-1-grid { display: grid; gap: var(--space-content); align-items: center; }
@@ -253,6 +257,8 @@ export default function Faq2({ section, content, ctx }: LayoutProps) {
     </Section>
   );
 }
+
+export { meta };
 `,
 
   'src/site/sections/faq/2/style.css': String.raw`.s-faq-2-grid { display: grid; gap: var(--space-content); }
@@ -418,6 +424,8 @@ export default function Contact1({ section, content, site, ctx }: LayoutProps) {
     </Section>
   );
 }
+
+export { meta };
 `,
 
   'src/site/sections/contact/1/style.css': String.raw`.s-contact-1-grid { display: grid; gap: var(--space-content); align-items: start; }
@@ -510,7 +518,7 @@ export default function Footer1({ design, section, content, site, ctx }: LayoutP
               ))}
             </ul>
           ) : (
-            <NavLinks design={design} class="s-footer-1-list" />
+            <NavLinks design={design.sections} class="s-footer-1-list" />
           )}
         </nav>
         <div class="s-footer-1-contact">
@@ -551,6 +559,8 @@ export default function Footer1({ design, section, content, site, ctx }: LayoutP
     </Section>
   );
 }
+
+export { meta };
 `,
 
   'src/site/sections/footer/1/style.css': String.raw`.s-footer-1-grid { display: grid; gap: var(--space-content); padding-block: var(--space-section) var(--space-content); }

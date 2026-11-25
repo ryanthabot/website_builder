@@ -5,8 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { REFERENCE_LAYOUTS } from './plan-reference-layouts';
 
 const ROOT = process.cwd();
-// The scratch copy goes inside the repository, in a folder git ignores, so that it finds the installed packages.
-// It is a new folder each time, and it is removed after the test.
+// Each scratch copy goes inside the repository, in a folder git ignores, so that it finds the installed packages.
+// Each is a new folder, and each is removed after the test.
 const ARTIFACTS = join(ROOT, 'artifacts');
 // What "npx vitest", "npx tsc" and "npm run lint" run when the packages are installed.
 const VITEST = join(ROOT, 'node_modules', 'vitest', 'vitest.mjs');
@@ -26,6 +26,9 @@ const DIRS = ['src', 'tests', 'scripts', 'public'];
 // - the catalog gives a layout the stylesheet that is on disk;
 // - the stylesheet check accepts the class names the plan tells layouts to use, and still refuses what it must;
 // - a layout is given the whole design, so a header can list the sections that have a navigation label.
+//
+// Last, the same is run once more on a copy with faults planted in it. Each fault is one the issue found in the plan,
+// and the check that owns it must report it. So no check can pass by looking at nothing.
 //
 // The blocks are found by their headings and by the line that names them, not by line number, so that editing the
 // plan does not break this.
@@ -70,9 +73,12 @@ function blocks(part: Part): Block[] {
   return out;
 }
 
-/** A file the plan names on a line, in backticks. The first one on the line: "`src/site/parts/parts.css`: …". */
+/**
+ * A file the plan names on a line, in backticks. The first one on the line: "`src/site/parts/parts.css`: …".
+ * A file at the root of the project counts too, such as the test runner's settings.
+ */
 const fileNamed = (line: string): string | undefined =>
-  /`((?:src|tests|scripts|public)\/[\w./-]+?\.[a-z]+)`/.exec(line)?.[1];
+  /`((?:src|tests|scripts|public)\/[\w./-]+?\.[a-z]+|[\w.-]+\.(?:ts|tsx|js|mjs|json|jsonc|css))`/.exec(line)?.[1];
 const isFence = (line: string): boolean => /^(`{3,}|~{3,})/.test(line);
 const isCode = (lang: string): boolean => ['ts', 'tsx', 'js', 'mjs', 'css', 'json'].includes(lang);
 
@@ -177,7 +183,7 @@ function filesUnder(heading: RegExp): File[] {
   });
 }
 
-/** What the last step of a task says. Task 1.6: "Expected: PASS, 12 tests." Task 1.9: "… and one for the set: 49." */
+/** What the last step of a task says. Task 1.6: "Expected: PASS, 14 tests." Task 1.9: "Expected: PASS, 50 tests: …". */
 function promised(task: Task): number {
   const said = partOf(task).lines.filter((line) => line.includes('Expected: PASS')).at(-1);
   const count = said ? /\D(\d+)\D*$/.exec(said.trim()) : null;
@@ -216,13 +222,7 @@ const PACKAGES: Record<string, string> = Object.fromEntries(
 /** What Step 3 of Task 1.6 says its two scripts print: "Expected: two font lines, then `Copied 44 icons. …`." */
 const ICONS_SAID = /then `([^`]+)`/.exec(partOf('1.6').lines.find((line) => line.startsWith('Expected: two font lines')) ?? '')?.[1];
 
-// What the runs said. It is filled in once, before the tests.
-
-/** Where a file of the scratch copy came from. */
-type Origin = 'plan' | 'stand-in' | 'probe';
-const ORIGIN = new Map<string, Origin>();
-/** For a file from the plan, the line of the plan its first line is on. */
-const LINE = new Map<string, number>();
+// What the runs said. Every scratch copy has its own.
 
 type Failure = { test: string; reason: string };
 type TestFile = { file: string; total: number; passed: number; failures: Failure[] };
@@ -232,7 +232,8 @@ type Ran = { status: number | null; stdout: string; stderr: string };
 type Created = { added: string[]; missing: string[]; unlisted: string[] };
 /** Lines a tool reported, split by whether they are in a file of Tasks 1.6 to 1.9 or in a file of an earlier task. */
 type Reported = { ofTheseTasks: string[]; ofEarlierTasks: string[] };
-
+/** What Step 3 of Task 1.6 left on disk. */
+type OnDisk = { fonts: boolean; symbols: number; licence: boolean };
 /** One stylesheet the probe gave the plan's check, and what the check said. */
 type LintSaid = { group: string; what: string; css: string; expect: 'accept' | 'refuse'; errors?: string[] | string; notRun?: string };
 /** What the probe asked the plan's catalog and renderer, and what they answered. */
@@ -244,6 +245,7 @@ type Said = {
   notBroughtIn?: string;
   fonts?: Ran;
   icons?: Ran;
+  onDisk?: OnDisk;
   created: Partial<Record<Task, Created>>;
   notDefined: Partial<Record<Task, string[]>>;
   typeErrors: Reported;
@@ -254,43 +256,107 @@ type Said = {
   stopped: string[];
 };
 
-const SAID: Said = { atEndOf: {}, created: {}, notDefined: {}, typeErrors: { ofTheseTasks: [], ofEarlierTasks: [] }, lint: { ofTheseTasks: [], ofEarlierTasks: [] }, stopped: [] };
+/** The checks this test makes, by name. */
+type Check =
+  | 'tests'
+  | 'fonts and icons'
+  | 'files'
+  | 'names'
+  | 'type check'
+  | 'lint'
+  | 'later tests'
+  | 'stylesheet accepts'
+  | 'stylesheet refuses other layouts'
+  | 'stylesheet refuses colours and fonts'
+  | 'stylesheet on disk'
+  | 'header links';
 
-// The scratch folder is removed after the test. It holds the plan's files exactly as the plan gives them, and then
-// the stand-ins and the probes of this test.
+/** Where a file of a copy came from. */
+type Origin = 'plan' | 'stand-in' | 'probe';
+/**
+ * A fault planted in a copy of the plan. In `file`, the text `good` gives way to `fault`, or a second file, `also`,
+ * is made beside it that the plan does not list.
+ * `check` is the one that must report it, with a line that `shows` matches.
+ * The faults are chosen so that each one hides none of the others. A fault that stops a file from loading, such as
+ * leaving a file out, would make every check after it fail for the wrong reason.
+ */
+type Fault = { file: string; good?: string; fault?: string; also?: { file: string; body: string }; check: Check; shows: RegExp };
+
+/** One copy of the plan, in a scratch folder, and what the runs on it said. */
+type Copy = {
+  folder: string;
+  /** Where each file came from, and for a file of the plan the line of the plan its first line is on. */
+  origin: Map<string, Origin>;
+  line: Map<string, number>;
+  /** The faults that are not in the copy yet. */
+  toPlant: Fault[];
+  /** The faults the copy holds. */
+  planted: Fault[];
+  said: Said;
+};
+
+// The scratch folders, each removed after the test. The first holds the plan's files exactly as the plan gives them,
+// and then the stand-ins and the probes of this test. The second holds the same with faults planted in it.
 const FOLDERS: string[] = [];
-let scratch = '';
+/** The copy that is being built and run. Nothing reads it after its runs are over. */
+let copy: Copy;
+/** The copy without a fault, and the copy with faults planted in it. */
+let clean: Copy;
+let faulty: Copy;
 
-/** A new, empty scratch folder. */
-function newScratch(): string {
+const emptySaid = (): Said => ({
+  atEndOf: {},
+  created: {},
+  notDefined: {},
+  typeErrors: { ofTheseTasks: [], ofEarlierTasks: [] },
+  lint: { ofTheseTasks: [], ofEarlierTasks: [] },
+  stopped: [],
+});
+
+/** A new, empty copy in a new scratch folder. */
+function newCopy(faults: Fault[]): Copy {
   mkdirSync(ARTIFACTS, { recursive: true });
   const folder = mkdtempSync(join(ARTIFACTS, 'plan-tasks-1-6-to-1-9-'));
   FOLDERS.push(folder);
-  return folder;
+  copy = { folder, origin: new Map(), line: new Map(), toPlant: [...faults], planted: [], said: emptySaid() };
+  return copy;
 }
 
-/** Writes one file into a folder, making the folders it needs, and remembers where it came from. */
-function write(folder: string, file: string, body: string, origin: Origin, line: number): void {
-  mkdirSync(dirname(join(folder, file)), { recursive: true });
-  writeFileSync(join(folder, file), body);
-  ORIGIN.set(file, origin);
-  LINE.set(file, line);
+/**
+ * Writes one file into the copy, making the folders it needs, and remembers where it came from.
+ * A fault planted for this file goes in where the plan still has the good line.
+ */
+function write(file: string, body: string, origin: Origin, line: number): void {
+  let also: { file: string; body: string } | undefined;
+  for (const fault of copy.toPlant.filter((one) => one.file === file)) {
+    if (fault.also || (fault.good !== undefined && body.includes(fault.good))) {
+      copy.toPlant.splice(copy.toPlant.indexOf(fault), 1);
+      copy.planted.push(fault);
+      body = body.replace(fault.good ?? '', fault.fault ?? '');
+      also = fault.also;
+    }
+  }
+  mkdirSync(dirname(join(copy.folder, file)), { recursive: true });
+  writeFileSync(join(copy.folder, file), body);
+  copy.origin.set(file, origin);
+  copy.line.set(file, line);
+  if (also) write(also.file, also.body, 'probe', 1);
 }
 
 /** The text of a block of the plan, as a file: one line after the other, ended by a newline. */
 const text = ({ body }: { body: string[] }): string => `${body.join('\n')}\n`;
 
-/** Every file under the four folders of a project, from that project on, with `/` between folders on every system. */
-function filesIn(folder: string): string[] {
+/** Every file under the four folders of the copy, from its folder on, with `/` between folders on every system. */
+function filesIn(): string[] {
   const out: string[] = [];
   const walk = (dir: string): void => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) walk(path);
-      else out.push(relative(folder, path).split(sep).join('/'));
+      else out.push(relative(copy.folder, path).split(sep).join('/'));
     }
   };
-  for (const dir of DIRS) if (existsSync(join(folder, dir))) walk(join(folder, dir));
+  for (const dir of DIRS) if (existsSync(join(copy.folder, dir))) walk(join(copy.folder, dir));
   return out.sort();
 }
 
@@ -313,6 +379,7 @@ function run(args: string[], cwd: string): Ran {
 
 const firstLine = (value: string): string => value.split('\n')[0] ?? '';
 const lastLine = (value: string): string => value.trimEnd().split('\n').at(-1) ?? '';
+
 /** A message without the colour codes a runner adds, even when it was asked for none. Each one is ESC, then "[", digits and "m". */
 function plain(value: string): string {
   const esc = String.fromCharCode(27);
@@ -334,8 +401,8 @@ function why(output: string): string {
 
 /** Where a line of a scratch file is: in the plan for a file of the plan, and in its own file for the others. */
 function where(file: string, line: number): string {
-  const start = LINE.get(file);
-  const origin = ORIGIN.get(file);
+  const start = copy.line.get(file);
+  const origin = copy.origin.get(file);
   if (start !== undefined && origin === 'plan') return `${file}, plan.md line ${start + line - 1}`;
   const from = origin === 'stand-in' ? ', a stand-in written from the tables of the plan' : origin === 'probe' ? ', a probe of this test' : '';
   return `${file}${from}, line ${line}`;
@@ -355,16 +422,16 @@ type JsonReport = {
 };
 
 /**
- * Runs test files of a scratch folder, as "Run and see it pass" does, and reads what the run reported.
+ * Runs test files of the copy, as "Run and see it pass" does, and reads what the run reported.
  * No files means every test file the settings of Task 1.1 include, which is what `npm run test` runs.
  */
-function runTests(files: string[], cwd: string): Run {
+function runTests(files: string[]): Run {
   const report = 'vitest-report.json';
-  const ran = run([VITEST, 'run', ...files, '--reporter=verbose', '--reporter=json', `--outputFile.json=${report}`], cwd);
-  if (!existsSync(join(cwd, report))) throw new Error(`Vitest did not run:\n${ran.stdout}\n${ran.stderr}`);
-  const json = JSON.parse(readFileSync(join(cwd, report), 'utf8')) as JsonReport;
+  const ran = run([VITEST, 'run', ...files, '--reporter=verbose', '--reporter=json', `--outputFile.json=${report}`], copy.folder);
+  if (!existsSync(join(copy.folder, report))) throw new Error(`Vitest did not run:\n${ran.stdout}\n${ran.stderr}`);
+  const json = JSON.parse(readFileSync(join(copy.folder, report), 'utf8')) as JsonReport;
   const reported: TestFile[] = json.testResults.map((file) => {
-    const name = inside(cwd, file.name);
+    const name = inside(copy.folder, file.name);
     const tests = file.assertionResults;
     const failures: Failure[] = tests
       .filter((one) => one.status !== 'passed')
@@ -372,7 +439,10 @@ function runTests(files: string[], cwd: string): Run {
         const message = plain(one.failureMessages[0] ?? '');
         // The first line of the message, and the line of the test that failed.
         const place = /(tests\/unit\/[\w.-]+\.test\.tsx?):(\d+):\d+/.exec(message);
-        return { test: one.fullName, reason: `${firstLine(message) || one.status}${place ? ` (${where(place[1] ?? name, Number(place[2]))})` : ''}` };
+        return {
+          test: one.fullName,
+          reason: `${firstLine(message) || one.status}${place ? ` (${where(place[1] ?? name, Number(place[2]))})` : ''}`,
+        };
       });
     // A file that could not be loaded reports no tests. Its own message says why.
     if (tests.length === 0 && file.status !== 'passed') {
@@ -386,24 +456,26 @@ function runTests(files: string[], cwd: string): Run {
       reported.push({ file, total: 0, passed: 0, failures: [{ test: '(not run)', reason: 'Vitest found no tests in this file.' }] });
     }
   }
-  return { files: reported, status: ran.status, errors: json.unhandledErrors ?? [], printed: ran.stdout };
+  return { files: reported, status: ran.status, errors: (json.unhandledErrors ?? []).map(plain), printed: ran.stdout };
 }
 
 /**
- * "npx tsc --noEmit" in a scratch folder: each line TypeScript reports, and where it is.
+ * "npx tsc --noEmit" in the copy: each line TypeScript reports, and where it is.
  * A file of an earlier task is kept apart: this test holds Tasks 1.6 to 1.9 to the type check, and only reports the rest.
  */
-function typeErrors(cwd: string): Reported {
+function typeErrors(): Reported {
   const out: Reported = { ofTheseTasks: [], ofEarlierTasks: [] };
-  const ran = run([TSC, '--noEmit'], cwd);
+  const ran = run([TSC, '--noEmit'], copy.folder);
   if (ran.status === 0) return out;
-  const found = ran.stdout
-    .split('\n')
-    .map((line) => /^(.+?)\((\d+),\d+\): (error TS\d+:.*)$/.exec(line))
-    .filter((match) => match !== null);
-  for (const match of found) {
-    const file = match[1] ?? '';
-    (ofTheseTasks(file) ? out.ofTheseTasks : out.ofEarlierTasks).push(`${where(file, Number(match[2]))}: ${match[3]}`);
+  const found: [string, number, string][] = [];
+  // An error that TypeScript explains over several lines is kept together, so that the line that names the cause is not lost.
+  for (const line of plain(ran.stdout).split('\n')) {
+    const head = /^(.+?)\((\d+),\d+\): (error TS\d+:.*)$/.exec(line);
+    if (head) found.push([head[1] ?? '', Number(head[2]), head[3] ?? '']);
+    else if (/^\s+\S/.test(line) && found.length > 0 && found.at(-1)![2].length < 400) found.at(-1)![2] += ` ${line.trim()}`;
+  }
+  for (const [file, line, message] of found) {
+    (ofTheseTasks(file) ? out.ofTheseTasks : out.ofEarlierTasks).push(`${where(file, line)}: ${message}`);
   }
   if (found.length === 0) out.ofTheseTasks.push(`tsc exited with code ${ran.status}:\n${ran.stdout}${ran.stderr}`);
   return out;
@@ -411,15 +483,15 @@ function typeErrors(cwd: string): Reported {
 
 type LintFinding = { filePath: string; messages: { line: number; ruleId: string | null; message: string }[] };
 
-/** "npm run lint" in a scratch folder: each problem ESLint reports, and where it is. Kept apart the same way. */
-function lintProblems(cwd: string): Reported {
+/** "npm run lint" in the copy: each problem ESLint reports, and where it is. Kept apart the same way. */
+function lintProblems(): Reported {
   const out: Reported = { ofTheseTasks: [], ofEarlierTasks: [] };
   const report = 'eslint-report.json';
-  const ran = run([ESLINT, '.', '--format', 'json', '--output-file', report], cwd);
-  if (!existsSync(join(cwd, report))) throw new Error(`ESLint did not run:\n${ran.stdout}\n${ran.stderr}`);
-  const findings = JSON.parse(readFileSync(join(cwd, report), 'utf8')) as LintFinding[];
+  const ran = run([ESLINT, '.', '--format', 'json', '--output-file', report], copy.folder);
+  if (!existsSync(join(copy.folder, report))) throw new Error(`ESLint did not run:\n${ran.stdout}\n${ran.stderr}`);
+  const findings = JSON.parse(readFileSync(join(copy.folder, report), 'utf8')) as LintFinding[];
   for (const file of findings) {
-    const name = inside(cwd, file.filePath);
+    const name = inside(copy.folder, file.filePath);
     const lines = file.messages.map((problem) => `${where(name, problem.line)}: ${problem.message}`);
     (ofTheseTasks(name) ? out.ofTheseTasks : out.ofEarlierTasks).push(...lines);
   }
@@ -446,40 +518,46 @@ function againstTheList(task: Task, before: string[], after: string[]): Created 
   };
 }
 
-/** Whether a file of the scratch copy is one of Tasks 1.6 to 1.9: made by one of them, or a stand-in or a probe of this test. */
+/** Whether a file of the copy is one of Tasks 1.6 to 1.9: made by one of them, or a stand-in or a probe of this test. */
 function ofTheseTasks(file: string): boolean {
-  const origin = ORIGIN.get(file);
-  return TASKS.some((task) => SAID.created[task]?.added.includes(file)) || origin === 'stand-in' || origin === 'probe';
+  const origin = copy.origin.get(file);
+  return TASKS.some((task) => copy.said.created[task]?.added.includes(file)) || origin === 'stand-in' || origin === 'probe';
 }
 
-/** The names a task says it produces that nothing in the scratch folder exports at the end of the task. */
-function notDefined(task: Task, folder: string): string[] {
-  const sources = filesIn(folder)
+/** The names a task says it produces that nothing in the copy exports at the end of the task. */
+function notDefined(task: Task): string[] {
+  const sources = filesIn()
     .filter((file) => file.startsWith('src/') && /\.tsx?$/.test(file))
-    .map((file) => readFileSync(join(folder, file), 'utf8'));
+    .map((file) => readFileSync(join(copy.folder, file), 'utf8'));
   return produced(task).filter(
     (name) => !sources.some((source) => new RegExp(`^export (?:const|let|function|interface|type|class) ${name}\\b`, 'm').test(source)),
   );
 }
 
 /** Step 3 of Task 1.6: bring in the fonts and the icons, with the three packages the plan installs. */
-function bringIn(folder: string): void {
+function bringIn(): void {
   const project = JSON.parse(PROJECT.body.join('\n')) as Record<string, unknown>;
   writeFileSync(
-    join(folder, 'package.json'),
+    join(copy.folder, 'package.json'),
     `${JSON.stringify({ name: project['name'], private: true, type: project['type'], devDependencies: PACKAGES }, null, 2)}\n`,
   );
   if (!existsSync(NPM)) {
-    SAID.notBroughtIn = 'npm was not found next to node, so the packages of Task 1.6 were not installed. Not run.';
+    copy.said.notBroughtIn = 'npm was not found next to node, so the packages of Task 1.6 were not installed. Not run.';
     return;
   }
-  const installed = run([NPM, 'install', '--no-audit', '--no-fund', '--ignore-scripts', '--no-progress'], folder);
+  const installed = run([NPM, 'install', '--no-audit', '--no-fund', '--ignore-scripts', '--no-progress'], copy.folder);
   if (installed.status !== 0) {
-    SAID.notBroughtIn = `npm install did not finish, so the two scripts were not run. Not run:\n${installed.stderr.trim()}`;
+    copy.said.notBroughtIn = `npm install did not finish, so the two scripts were not run. Not run:\n${installed.stderr.trim()}`;
     return;
   }
-  SAID.fonts = run(['scripts/copy-fonts.mjs'], folder);
-  SAID.icons = run(['scripts/build-icons.mjs'], folder);
+  copy.said.fonts = run(['scripts/copy-fonts.mjs'], copy.folder);
+  copy.said.icons = run(['scripts/build-icons.mjs'], copy.folder);
+  const symbols = join(copy.folder, 'src/site/icons/symbols');
+  copy.said.onDisk = {
+    fonts: ['fraunces', 'inter'].every((id) => existsSync(join(copy.folder, 'public/fonts', id, 'LICENSE'))),
+    symbols: existsSync(symbols) ? readdirSync(symbols).length : 0,
+    licence: existsSync(join(copy.folder, 'src/site/icons/LICENSE')),
+  };
 }
 
 /** What a probe printed: one object for each line that starts with its mark. */
@@ -491,54 +569,52 @@ function printed(output: string, mark: string): Record<string, unknown>[] {
 }
 
 /**
- * Runs a probe that this test writes into the scratch copy, and returns what the probe printed.
+ * Runs a probe that this test writes into the copy, and returns what the probe printed.
  * The probe is removed afterwards. When the file could not be run, the one thing it says is why.
  */
 function probe<T>(file: string, source: string, mark: string): T[] {
-  write(scratch, file, source, 'probe', 1);
+  write(file, source, 'probe', 1);
   try {
-    const ran = runTests([file], scratch);
+    const ran = runTests([file]);
     const said = printed(ran.printed, mark) as T[];
     if (said.length > 0) return said;
     const reason = ran.files[0]?.failures.map((f) => f.reason).join('; ');
     return [{ notRun: reason || 'the probe printed nothing.' } as T];
   } finally {
-    rmSync(join(scratch, file));
+    rmSync(join(copy.folder, file));
   }
 }
 
-// The steps, in the order a builder takes them. Each one adds to the scratch copy and runs what its task says to run.
+// The steps, in the order a builder takes them. Each one adds to the copy and runs what its task says to run.
 
 function start(): void {
-  scratch = newScratch();
-  write(scratch, 'tsconfig.json', text(TSCONFIG), 'plan', TSCONFIG.line);
-  write(scratch, 'vitest.config.ts', text(VITEST_CONFIG), 'plan', VITEST_CONFIG.line);
+  write('tsconfig.json', text(TSCONFIG), 'plan', TSCONFIG.line);
+  write('vitest.config.ts', text(VITEST_CONFIG), 'plan', VITEST_CONFIG.line);
   // The lint settings are the repository's own file. Task 1.1 merged it with one block the plan does not have,
   // which names the two globals a script uses (#2), so this is what `npm run lint` runs.
-  writeFileSync(join(scratch, 'eslint.config.js'), readFileSync(join(ROOT, 'eslint.config.js'), 'utf8'));
-  for (const file of filesOfTasks1_2To1_5()) write(scratch, file.file, text(file), 'plan', file.line);
+  writeFileSync(join(copy.folder, 'eslint.config.js'), readFileSync(join(ROOT, 'eslint.config.js'), 'utf8'));
+  for (const file of filesOfTasks1_2To1_5()) write(file.file, text(file), 'plan', file.line);
 }
 
-/** Puts the files of a task into the scratch copy, then runs its tests where the task says to. */
+/** Puts the files of a task into the copy, then runs its tests where the task says to. */
 function build(task: Task, code: File[], standIns: boolean): void {
-  const before = filesIn(scratch);
-  for (const file of code) write(scratch, file.file, text(file), 'plan', file.line);
+  const before = filesIn();
+  for (const file of code) write(file.file, text(file), 'plan', file.line);
   if (standIns) {
-    for (const [file, body] of Object.entries(REFERENCE_LAYOUTS)) write(scratch, file, body, 'stand-in', 1);
+    for (const [file, body] of Object.entries(REFERENCE_LAYOUTS)) write(file, body, 'stand-in', 1);
   }
-  if (task === '1.6') bringIn(scratch);
-  SAID.created[task] = againstTheList(task, before, filesIn(scratch));
-  SAID.notDefined[task] = notDefined(task, scratch);
-  if (task !== '1.9') SAID.atEndOf[task] = runTests(listed(task).test, scratch);
+  if (task === '1.6') bringIn();
+  copy.said.created[task] = againstTheList(task, before, filesIn());
+  copy.said.notDefined[task] = notDefined(task);
+  if (task !== '1.9') copy.said.atEndOf[task] = runTests(listed(task).test);
 }
 
 /** Once Task 1.9 is in: everything `npm run check` runs over the files of the plan, except the sweep, which needs a browser. */
 function checkAll(): void {
   // A probe for the type check. It says nothing until a layout is given the whole design.
-  const probe = 'tests/unit/plan-design-probe.ts';
+  const probeFile = 'tests/unit/plan-design-probe.ts';
   write(
-    scratch,
-    probe,
+    probeFile,
     [
       "import type { LayoutProps } from '../../src/site/contract/section';",
       "import type { Design } from '../../src/site/spec/design';",
@@ -551,11 +627,11 @@ function checkAll(): void {
     1,
   );
   try {
-    SAID.all = runTests([], scratch);
-    SAID.typeErrors = typeErrors(scratch);
-    SAID.lint = lintProblems(scratch);
+    copy.said.all = runTests([]);
+    copy.said.typeErrors = typeErrors();
+    copy.said.lint = lintProblems();
   } finally {
-    rmSync(join(scratch, probe));
+    rmSync(join(copy.folder, probeFile));
   }
 }
 
@@ -629,10 +705,8 @@ const LINT_PROBE = [
   '',
 ].join('\n');
 
-const LINT_MARK = 'PLAN-LINT ';
-
 function checkStylesheets(): void {
-  SAID.stylesheet = probe<LintSaid>('tests/unit/plan-lint-probe.test.ts', LINT_PROBE, LINT_MARK);
+  copy.said.stylesheet = probe<LintSaid>('tests/unit/plan-lint-probe.test.ts', LINT_PROBE, 'PLAN-LINT ');
 }
 
 // Every reference layout of Task 1.9, as "type/number": the plan's own faq/1 and the five stand-ins.
@@ -695,22 +769,23 @@ const RENDER_PROBE = [
   '',
 ].join('\n');
 
-const RENDER_MARK = 'PLAN-RENDER ';
-
 function checkCatalogAndRenderer(): void {
-  SAID.rendered = probe<RenderSaid>('tests/unit/plan-render-probe.test.ts', RENDER_PROBE, RENDER_MARK);
+  copy.said.rendered = probe<RenderSaid>('tests/unit/plan-render-probe.test.ts', RENDER_PROBE, 'PLAN-RENDER ');
 }
 
 const STEPS: [string, () => void][] = [
   ['Tasks 1.2 to 1.5', start],
+  // Task 1.6 makes the section contract, because the shared parts import it. Task 1.7 adds the lint, the bands and the catalog.
   [
     'Task 1.6',
-    () => build('1.6', [...filesOf('1.6'), ...filesUnder(/^### D\.1 /), ...filesUnder(/^### D\.2 /), ...filesUnder(/^### D\.3 /)], false),
+    () =>
+      build(
+        '1.6',
+        [...filesOf('1.6'), ...filesUnder(/^### D\.1 /), ...filesUnder(/^### D\.2 /), ...filesUnder(/^### D\.3 /), ...filesUnder(/^### E\.1 /)],
+        false,
+      ),
   ],
-  [
-    'Task 1.7',
-    () => build('1.7', [...filesOf('1.7'), ...filesUnder(/^### E\.1 /), ...filesUnder(/^### E\.2 /), ...filesUnder(/^### E\.3 /)], false),
-  ],
+  ['Task 1.7', () => build('1.7', [...filesOf('1.7'), ...filesUnder(/^### E\.2 /), ...filesUnder(/^### E\.3 /)], false)],
   ['Task 1.8', () => build('1.8', [...filesOf('1.8'), ...filesUnder(/^### E\.4 /), ...filesUnder(/^### F\.1 /)], false)],
   ['Task 1.9', () => build('1.9', filesOf('1.9'), true)],
   ['the type check, the lint and every test file', checkAll],
@@ -718,133 +793,32 @@ const STEPS: [string, () => void][] = [
   ['the catalog and the renderer', checkCatalogAndRenderer],
 ];
 
-const runOf = (task: Task): Run | undefined => (task === '1.9' ? SAID.all : SAID.atEndOf[task]);
-const filesOfTask = (task: Task): TestFile[] => (runOf(task)?.files ?? []).filter((file) => listed(task).test.includes(file.file));
+/** Copies the plan into a new scratch folder, with the faults planted in it, and runs every step on it. */
+function runThePlan(faults: Fault[]): Copy {
+  const made = newCopy(faults);
+  for (const [what, step] of STEPS) {
+    try {
+      step();
+    } catch (error) {
+      copy.said.stopped.push(`${what}: ${(error as Error).message}`);
+      break;
+    }
+  }
+  return made;
+}
+
+// Judging what the runs said. It reads a copy's `said` and nothing else, so that it judges a copy with faults the same way.
+
+const runOf = (said: Said, task: Task): Run | undefined => (task === '1.9' ? said.all : said.atEndOf[task]);
+const filesOfTask = (said: Said, task: Task): TestFile[] =>
+  (runOf(said, task)?.files ?? []).filter((file) => listed(task).test.includes(file.file));
 const totalIn = (files: TestFile[]): number => files.reduce((sum, file) => sum + file.total, 0);
 const passedIn = (files: TestFile[]): number => files.reduce((sum, file) => sum + file.passed, 0);
 const failingIn = (files: TestFile[]): string[] =>
   files.flatMap((file) => file.failures.map((f) => `${file.file} > ${f.test}: ${f.reason}`));
 
-/** The numbers of the runs. They are the report, and they go with every failure. */
-function summary(): string {
-  const count = (what: string, files: TestFile[], run?: Run): string =>
-    `${what}: ${passedIn(files)} of ${totalIn(files)} tests pass.` + (run && run.errors.length > 0 ? ` ${run.errors.length} errors outside a test.` : '');
-  return [
-    ...(['1.6', '1.7', '1.8'] as const).map(
-      (task) => `${count(`Task ${task}, at the end of the task`, filesOfTask(task), SAID.atEndOf[task])} The plan promises ${promised(task)}.`,
-    ),
-    SAID.all
-      ? `${count("Task 1.9, its own test file once its layouts are there", filesOfTask('1.9'), SAID.all)} The plan promises ${promised('1.9')}.`
-      : 'Task 1.9: not run.',
-    SAID.all ? `${count('Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in', SAID.all.files, SAID.all)}` : 'Every test file: not run.',
-    `Fonts and icons: ${
-      SAID.notBroughtIn ??
-      (SAID.icons && SAID.fonts
-        ? `${SAID.fonts.stdout.trim().split('\n').length} font lines, then "${lastLine(SAID.icons.stdout)}", exit ${SAID.icons.status}. The plan says "${ICONS_SAID}".`
-        : 'not run.')
-    }`,
-    `Files: ${TASKS.map((task) => `Task ${task} lists ${SAID.created[task]?.missing.length ?? '?'} files it does not create, and creates ${SAID.created[task]?.unlisted.length ?? '?'} files it does not list`).join('; ')}.`,
-    `Names: ${TASKS.map((task) => `Task ${task} does not define ${SAID.notDefined[task]?.length ?? '?'} of the names it says it produces`).join('; ')}.`,
-    `Type check: ${SAID.typeErrors.ofTheseTasks.length} errors in the files of Tasks 1.6 to 1.9.${elsewhere(SAID.typeErrors)}`,
-    `Lint: ${SAID.lint.ofTheseTasks.length} problems in the files of Tasks 1.6 to 1.9.${elsewhere(SAID.lint)}`,
-    ...SAID.stopped.map((whySaid) => `NOT RUN, ${whySaid}`),
-  ].join('\n');
-}
-
-/** What a tool said about the files of earlier tasks. This test reports those and does not fail on them. */
-const elsewhere = (reported: Reported): string =>
-  reported.ofEarlierTasks.length > 0
-    ? ` In the files of earlier tasks, which this test only reports: ${reported.ofEarlierTasks.length}: ${reported.ofEarlierTasks.join(' | ')}`
-    : '';
-
-beforeAll(() => {
-  for (const [what, step] of STEPS) {
-    try {
-      step();
-    } catch (error) {
-      SAID.stopped.push(`${what}: ${(error as Error).message}`);
-      break;
-    }
-  }
-  console.log(summary());
-}, 300_000);
-
-afterAll(() => {
-  for (const folder of FOLDERS.splice(0)) {
-    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-    expect(statSync(folder, { throwIfNoEntry: false }), `${folder} was left behind`).toBeUndefined();
-  }
-});
-
-describe('plan.md Tasks 1.6 to 1.9, copied as the tasks say', () => {
-  it('end each task as the plan states, with no workaround', () => {
-    expect(SAID.stopped, summary()).toEqual([]);
-    const counts = TASKS.map((task) => ({
-      task,
-      ran: totalIn(filesOfTask(task)),
-      passed: passedIn(filesOfTask(task)),
-      promised: promised(task),
-    }));
-    expect(TASKS.flatMap((task) => failingIn(filesOfTask(task))), summary()).toEqual([]);
-    expect(counts.filter((c) => c.passed !== c.promised || c.ran !== c.promised), summary()).toEqual([]);
-  });
-
-  it('bring in the fonts and the icons as Step 3 of Task 1.6 says', () => {
-    expect(SAID.notBroughtIn ?? '', summary()).toBe('');
-    const fonts = SAID.fonts!.stdout.trim().split('\n');
-    const icons = SAID.icons!;
-    const said = lastLine(icons.stdout);
-    const wrong = [
-      ...(SAID.fonts!.status !== 0 ? [`copy-fonts.mjs exited with code ${SAID.fonts!.status}: ${why(SAID.fonts!.stderr)}`] : []),
-      ...(fonts.length !== 2 || fonts.some((line) => !/^[a-z-]+: [\w.-]+\.woff2$/.test(line))
-        ? [`copy-fonts.mjs printed ${JSON.stringify(fonts)}, and not two font lines.`]
-        : []),
-      ...(icons.status !== 0 ? [`build-icons.mjs exited with code ${icons.status}.`] : []),
-      ...(said !== ICONS_SAID ? [`build-icons.mjs printed "${said}". The plan says "${ICONS_SAID}".`] : []),
-    ];
-    expect(wrong, summary()).toEqual([]);
-    // Each font is there with its licence, and every icon the plan names is there, with its licence.
-    expect(
-      {
-        fonts: ['fraunces', 'inter'].map((id) => existsSync(join(scratch, 'public/fonts', id, 'LICENSE'))),
-        symbols: existsSync(join(scratch, 'src/site/icons/symbols')) ? readdirSync(join(scratch, 'src/site/icons/symbols')).length : 0,
-        licence: existsSync(join(scratch, 'src/site/icons/LICENSE')),
-      },
-      summary(),
-    ).toEqual({ fonts: [true, true], symbols: Number(/(\d+) icons/.exec(ICONS_SAID ?? '')?.[1]), licence: true });
-  });
-
-  it('list every file a task creates, and create every file it lists', () => {
-    const wrong = TASKS.flatMap((task) => [
-      ...(SAID.created[task]?.missing ?? []).map((path) => `Task ${task} lists ${path}, and nothing creates it.`),
-      ...(SAID.created[task]?.unlisted ?? []).map((file) => `Task ${task} creates ${file}, which its list does not name.`),
-    ]);
-    expect(wrong, summary()).toEqual([]);
-  });
-
-  it('define every name a task says it produces', () => {
-    const wrong = TASKS.flatMap((task) =>
-      (SAID.notDefined[task] ?? []).map((name) => `Task ${task} says it produces ${name}, and nothing defines it by the end of the task.`),
-    );
-    expect(wrong, summary()).toEqual([]);
-  });
-
-  it('pass the type check', () => {
-    expect(SAID.stopped, summary()).toEqual([]);
-    expect(SAID.typeErrors.ofTheseTasks, summary()).toEqual([]);
-  });
-
-  it('pass the lint', () => {
-    expect(SAID.stopped, summary()).toEqual([]);
-    expect(SAID.lint.ofTheseTasks, summary()).toEqual([]);
-  });
-
-  it("keep every earlier test passing once the layouts of Task 1.9 are in", () => {
-    expect(SAID.stopped, summary()).toEqual([]);
-    expect(failingIn(SAID.all?.files ?? []), summary()).toEqual([]);
-    expect(SAID.all?.errors ?? ['the run was not made'], summary()).toEqual([]);
-  });
-});
+/** How many stylesheets the probe held up to the check for a group. The plan's own faq/1 stylesheet is one more. */
+const heldUp = (group: LintCase['group']): number => LINT_CASES.filter((c) => c.group === group).length + (group === 'accept' ? 1 : 0);
 
 /** Whether the check judged one stylesheet as it should, and a line that says what it judged and how. */
 function judged(said: LintSaid): { ok: boolean; line: string } {
@@ -858,49 +832,14 @@ function judged(said: LintSaid): { ok: boolean; line: string } {
     : JSON.stringify(errors);
   return { ok, line: `${said.expect}: ${said.what}, "${shown}": ${said.notRun ?? heard}` };
 }
-const stylesheetSaid = (group: string): LintSaid[] => (SAID.stylesheet ?? []).filter((said) => said.group === group);
 
-/** How many stylesheets the probe held up to the check for a group. The plan's own faq/1 stylesheet is one more. */
-const heldUp = (group: LintCase['group']): number => LINT_CASES.filter((c) => c.group === group).length + (group === 'accept' ? 1 : 0);
-
-/** For each group, how many stylesheets were held up to the check, and the ones the check did not judge as it should. */
-function judgedWrongly(...groups: string[]): { held: number[]; wrong: string[] } {
-  return {
-    held: groups.map((group) => stylesheetSaid(group).length),
-    wrong: groups.flatMap((group) => stylesheetSaid(group).map(judged).filter((v) => !v.ok).map((v) => v.line)),
-  };
-}
-
-describe('the stylesheet check of the plan', () => {
-  it('accepts the class names the plan tells layouts to use, and its own faq/1 stylesheet without an error', () => {
-    expect(SAID.stopped, summary()).toEqual([]);
-    const { held, wrong } = judgedWrongly('accept');
-    expect({ held, wrong }, summary()).toEqual({ held: [heldUp('accept')], wrong: [] });
-  });
-
-  it('still refuses the class of another layout and of another layout number', () => {
-    expect(SAID.stopped, summary()).toEqual([]);
-    const { held, wrong } = judgedWrongly('another layout');
-    expect({ held, wrong }, summary()).toEqual({ held: [heldUp('another layout')], wrong: [] });
-  });
-
-  it('refuses a hard-coded font, a colour keyword and every colour function', () => {
-    expect(SAID.stopped, summary()).toEqual([]);
-    const { held, wrong } = judgedWrongly('font', 'colour');
-    expect({ held, wrong }, summary()).toEqual({ held: [heldUp('font'), heldUp('colour')], wrong: [] });
-  });
-});
-
-/**
- * What one thing the probe asked came to. When the plan threw, that is what came of it. When the whole file could not
- * be run, every question gets the reason, so that none of them looks like an empty answer.
- */
-function answered(name: string): Record<string, unknown> {
-  const all = SAID.rendered ?? [];
-  const said = all.find((one) => one.name === name);
-  if (said?.notRun || said?.threw) return { said: said.notRun ?? said.threw };
-  if (said) return said;
-  const notRun = all.find((one) => one.notRun)?.notRun;
+/** What one thing the probe asked came to. When the plan threw, that is what came of it. When the whole file could not be run, every question gets the reason. */
+function answered(said: Said, name: string): Record<string, unknown> {
+  const all = said.rendered ?? [];
+  const one = all.find((entry) => entry.name === name);
+  if (one?.notRun || one?.threw) return { said: one.notRun ?? one.threw };
+  if (one) return one;
+  const notRun = all.find((entry) => entry.notRun)?.notRun;
   return notRun ? { said: `the probe could not be run: ${notRun}` } : { nothing: `the probe said nothing about ${name}` };
 }
 
@@ -915,18 +854,310 @@ function linkedTo(answer: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
+/** What the two headers of the probe must come out as. */
+const HEADERS = {
+  links: { menu: ['offers', 'faq'], button: [], marked: true },
+  button: { menu: ['ask', 'write'], button: ['ask'], marked: true },
+};
+
+/** What is wrong with the fonts and the icons Step 3 of Task 1.6 brought in. */
+function fontsWrong(said: Said): string[] {
+  if (said.notBroughtIn) return [said.notBroughtIn];
+  if (!said.fonts || !said.icons || !said.onDisk) return ['The two scripts were not run.'];
+  const fonts = said.fonts.stdout.trim().split('\n');
+  const printed = lastLine(said.icons.stdout);
+  const wanted = Number(/(\d+) icons/.exec(ICONS_SAID ?? '')?.[1]);
+  return [
+    ...(said.fonts.status !== 0 ? [`copy-fonts.mjs exited with code ${said.fonts.status}: ${why(said.fonts.stderr)}`] : []),
+    ...(fonts.length !== 2 || fonts.some((line) => !/^[a-z-]+: [\w.-]+\.woff2$/.test(line))
+      ? [`copy-fonts.mjs printed ${JSON.stringify(fonts)}, and not two font lines.`]
+      : []),
+    ...(said.icons.status !== 0 ? [`build-icons.mjs exited with code ${said.icons.status}: ${why(said.icons.stderr)}`] : []),
+    ...(printed !== ICONS_SAID ? [`build-icons.mjs printed "${printed}". The plan says "${ICONS_SAID}".`] : []),
+    ...(said.onDisk.fonts ? [] : ['A font is on disk without its licence.']),
+    ...(said.onDisk.symbols === wanted ? [] : [`${said.onDisk.symbols} icons are on disk. The plan says ${wanted}.`]),
+    ...(said.onDisk.licence ? [] : ['The icons are on disk without their licence.']),
+  ];
+}
+
+/** What each check found wrong in a copy. An empty list is a check that passed. */
+function findings(said: Said): Record<Check, string[]> {
+  const stopped = said.stopped.map((whyStopped) => `Not run: ${whyStopped}`);
+  const counts = TASKS.map((task) => ({
+    task,
+    ran: totalIn(filesOfTask(said, task)),
+    passed: passedIn(filesOfTask(said, task)),
+    promised: promised(task),
+  }));
+  const stylesheets = (group: LintCase['group']): string[] => {
+    const given = (said.stylesheet ?? []).filter((one) => one.group === group);
+    return [
+      ...(given.length !== heldUp(group) ? [`The check judged ${given.length} of the ${heldUp(group)} stylesheets of its group.`] : []),
+      ...given.map(judged)
+        .filter((one) => !one.ok)
+        .map((one) => one.line),
+    ];
+  };
+  const disk = answered(said, 'stylesheets');
+  const headers = { links: linkedTo(answered(said, 'links')), button: linkedTo(answered(said, 'button')) };
+  return {
+    tests: [
+      ...stopped,
+      ...TASKS.flatMap((task) => failingIn(filesOfTask(said, task))),
+      ...counts
+        .filter((c) => c.passed !== c.promised || c.ran !== c.promised)
+        .map((c) => `Task ${c.task}: ${c.passed} of ${c.ran} tests pass. The plan promises ${c.promised}.`),
+    ],
+    'fonts and icons': [...stopped, ...fontsWrong(said)],
+    files: [
+      ...stopped,
+      ...TASKS.flatMap((task) => [
+        ...(said.created[task]?.missing ?? []).map((path) => `Task ${task} lists ${path}, and nothing creates it.`),
+        ...(said.created[task]?.unlisted ?? []).map((file) => `Task ${task} creates ${file}, which its list does not name.`),
+      ]),
+    ],
+    names: [
+      ...stopped,
+      ...TASKS.flatMap((task) =>
+        (said.notDefined[task] ?? []).map((name) => `Task ${task} says it produces ${name}, and nothing defines it by the end of the task.`),
+      ),
+    ],
+    'type check': [...stopped, ...said.typeErrors.ofTheseTasks],
+    lint: [...stopped, ...said.lint.ofTheseTasks],
+    'later tests': [
+      ...stopped,
+      ...(said.all ? [...said.all.errors, ...failingIn(said.all.files)] : ['The run of every test file was not made.']),
+    ],
+    'stylesheet accepts': [...stopped, ...stylesheets('accept')],
+    'stylesheet refuses other layouts': [...stopped, ...stylesheets('another layout')],
+    'stylesheet refuses colours and fonts': [...stopped, ...stylesheets('font'), ...stylesheets('colour')],
+    'stylesheet on disk': [
+      ...stopped,
+      ...(Array.isArray(disk['differ'])
+        ? (disk['differ'] as string[]).map((key) => `${key}: the catalog does not give the stylesheet that is on disk.`)
+        : [JSON.stringify(disk)]),
+    ],
+    'header links': [...stopped, ...(JSON.stringify(headers) === JSON.stringify(HEADERS) ? [] : [`The headers came out as ${JSON.stringify(headers)}.`])],
+  };
+}
+
+/** The numbers of the runs on a copy. They are the report, and they go with every failure. */
+function summary(said: Said): string {
+  const count = (what: string, files: TestFile[], run?: Run): string =>
+    `${what}: ${passedIn(files)} of ${totalIn(files)} tests pass.` + (run && run.errors.length > 0 ? ` ${run.errors.length} errors outside a test.` : '');
+  return [
+    ...(['1.6', '1.7', '1.8'] as const).map(
+      (task) => `${count(`Task ${task}, at the end of the task`, filesOfTask(said, task), said.atEndOf[task])} The plan promises ${promised(task)}.`,
+    ),
+    said.all
+      ? `${count("Task 1.9, its own test file once its layouts are there", filesOfTask(said, '1.9'), said.all)} The plan promises ${promised('1.9')}.`
+      : 'Task 1.9: not run.',
+    said.all ? `${count('Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in', said.all.files, said.all)}` : 'Every test file: not run.',
+    `Fonts and icons: ${
+      said.notBroughtIn ??
+      (said.icons && said.fonts
+        ? `${said.fonts.stdout.trim().split('\n').length} font lines, then "${lastLine(said.icons.stdout)}", exit ${said.icons.status}. The plan says "${ICONS_SAID}".`
+        : 'not run.')
+    }`,
+    `Files: ${TASKS.map((task) => `Task ${task} lists ${said.created[task]?.missing.length ?? '?'} files it does not create, and creates ${said.created[task]?.unlisted.length ?? '?'} files it does not list`).join('; ')}.`,
+    `Names: ${TASKS.map((task) => `Task ${task} does not define ${said.notDefined[task]?.length ?? '?'} of the names it says it produces`).join('; ')}.`,
+    `Type check: ${said.typeErrors.ofTheseTasks.length} errors in the files of Tasks 1.6 to 1.9.${elsewhere(said.typeErrors)}`,
+    `Lint: ${said.lint.ofTheseTasks.length} problems in the files of Tasks 1.6 to 1.9.${elsewhere(said.lint)}`,
+    ...said.stopped.map((whyStopped) => `NOT RUN, ${whyStopped}`),
+  ].join('\n');
+}
+
+/** What a tool said about the files of earlier tasks. This test reports those and does not fail on them. */
+const elsewhere = (reported: Reported): string =>
+  reported.ofEarlierTasks.length > 0
+    ? ` In the files of earlier tasks, which this test only reports: ${reported.ofEarlierTasks.length}: ${reported.ofEarlierTasks.join(' | ')}`
+    : '';
+
+beforeAll(() => {
+  clean = runThePlan([]);
+  console.log(`The plan as it is:\n${summary(clean.said)}`);
+  faulty = runThePlan(FAULTS);
+  console.log(`The same with ${FAULTS.length} faults planted in it:\n${summary(faulty.said)}`);
+}, 300_000);
+
+afterAll(() => {
+  for (const folder of FOLDERS.splice(0)) {
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    expect(statSync(folder, { throwIfNoEntry: false }), `${folder} was left behind`).toBeUndefined();
+  }
+});
+
+/** What a check found in the plan as it is. Nothing, when the plan is right. */
+const found = (check: Check): string[] => findings(clean.said)[check];
+
+describe('plan.md Tasks 1.6 to 1.9, copied as the tasks say', () => {
+  it('end each task as the plan states, with no workaround', () => {
+    expect(found('tests'), summary(clean.said)).toEqual([]);
+  });
+
+  it('bring in the fonts and the icons as Step 3 of Task 1.6 says', () => {
+    expect(found('fonts and icons'), summary(clean.said)).toEqual([]);
+  });
+
+  it('list every file a task creates, and create every file it lists', () => {
+    expect(found('files'), summary(clean.said)).toEqual([]);
+  });
+
+  it('define every name a task says it produces', () => {
+    expect(found('names'), summary(clean.said)).toEqual([]);
+  });
+
+  it('pass the type check', () => {
+    expect(found('type check'), summary(clean.said)).toEqual([]);
+  });
+
+  it('pass the lint', () => {
+    expect(found('lint'), summary(clean.said)).toEqual([]);
+  });
+
+  it("keep every earlier test passing once the layouts of Task 1.9 are in", () => {
+    expect(found('later tests'), summary(clean.said)).toEqual([]);
+  });
+});
+
+describe('the stylesheet check of the plan', () => {
+  it('accepts the class names the plan tells layouts to use, and its own faq/1 stylesheet without an error', () => {
+    expect(found('stylesheet accepts'), summary(clean.said)).toEqual([]);
+  });
+
+  it('still refuses the class of another layout and of another layout number', () => {
+    expect(found('stylesheet refuses other layouts'), summary(clean.said)).toEqual([]);
+  });
+
+  it('refuses a hard-coded font, a colour keyword and every colour function', () => {
+    expect(found('stylesheet refuses colours and fonts'), summary(clean.said)).toEqual([]);
+  });
+});
+
 describe('the catalog and the renderer of the plan', () => {
   it('give each layout the stylesheet that is on disk, so that no check looks at an empty one', () => {
-    expect(SAID.stopped, summary()).toEqual([]);
-    expect({ layouts: REFERENCE.length, answered: answered('stylesheets') }, summary()).toEqual({ layouts: 6, answered: { differ: [] } });
+    expect(found('stylesheet on disk'), summary(clean.said)).toEqual([]);
   });
+
   it('let a header list the sections that have a navigation label, and link its button to the first contact section', () => {
-    expect(SAID.stopped, summary()).toEqual([]);
-    const observed = { links: linkedTo(answered('links')), button: linkedTo(answered('button')) };
-    const report = (): string => `${summary()}\nThe headers came out as: ${JSON.stringify(observed)}`;
-    expect(observed, report()).toEqual({
-      links: { menu: ['offers', 'faq'], button: [], marked: true },
-      button: { menu: ['ask', 'write'], button: ['ask'], marked: true },
-    });
+    expect(found('header links'), summary(clean.said)).toEqual([]);
+  });
+});
+
+// What follows proves that the checks above can fail, as vision.md asks of every check. The faults are planted in a
+// second copy, so the plan's own files are never touched. Each fault is one the issue found in plan.md, or the kind
+// of fault that a correction could bring back. Each one must be reported by the check that owns it.
+const FAULTS: Fault[] = [
+  // A test that disagrees with its code, in a file of the plan's own tests.
+  {
+    file: 'tests/unit/themes.test.ts',
+    good: 'expect(THEMES.length).toBeGreaterThanOrEqual(1);',
+    fault: 'expect(THEMES.length).toBeGreaterThanOrEqual(2);',
+    check: 'tests',
+    shows: /themes\.test\.ts > themes every theme is valid: AssertionError/,
+  },
+  // An icon the list no longer names, so the script prints another number than the plan says.
+  {
+    file: 'scripts/build-icons.mjs',
+    good: "'sparkles', 'star', 'stethoscope', 'truck', 'users', 'utensils', 'wrench', 'x',",
+    fault: "'sparkles', 'star', 'stethoscope', 'truck', 'users', 'utensils', 'wrench',",
+    check: 'fonts and icons',
+    shows: /build-icons\.mjs printed "Copied 43 icons\./,
+  },
+  // A file a task creates and does not list (issue #5, item 10: themes/tokens.ts in Task 1.6).
+  {
+    file: 'src/site/contract/bands.ts',
+    also: { file: 'src/site/contract/stray.ts', body: 'export const stray = 1;\n' },
+    check: 'files',
+    shows: /Task 1\.7 creates src\/site\/contract\/stray\.ts, which its list does not name\./,
+  },
+  // A name a task says it produces and nothing exports (issue #5, item 13).
+  {
+    file: 'src/site/contract/section.ts',
+    good: 'export const SECTION_NAMES: Record<SectionType, string> = {',
+    fault: 'export const SECTION_NAMES_OF: Record<SectionType, string> = {',
+    check: 'names',
+    shows: /Task 1\.6 says it produces SECTION_NAMES, and nothing defines it/,
+  },
+  // A type error, of the kind issue #5 found in the files of Tasks 1.6 to 1.9.
+  {
+    file: 'src/site/themes/types.ts',
+    good: 'export interface Theme {',
+    fault: "export const fault: number = 'not a number';\nexport interface Theme {",
+    check: 'type check',
+    shows: /src\/site\/themes\/types\.ts, plan\.md line \d+: error TS2322/,
+  },
+  // An import a test never uses, which the plan's lint settings refuse (issue #5, item 9).
+  {
+    file: 'tests/unit/bands.test.ts',
+    good: "import { describe, expect, it } from 'vitest';",
+    fault: "import { readFileSync } from 'node:fs';\nimport { describe, expect, it } from 'vitest';",
+    check: 'lint',
+    shows: /'readFileSync' is defined but never used/,
+  },
+  // A test of Task 1.8 that counts the layouts, which Task 1.9 makes six of (issue #5, item 15).
+  {
+    file: 'tests/unit/render.test.ts',
+    good: "    expect(LAYOUTS.has('faq-1')).toBe(true);",
+    fault: '    expect(LAYOUTS.size).toBe(1);',
+    check: 'later tests',
+    shows: /expected 6 to be 1/,
+  },
+  // The touch target left out of the tokens a layout may use (issue #5, item 12).
+  { file: 'src/site/contract/lint.ts', good: "const LAYOUT_TOKENS = ['tap-min'];", fault: 'const LAYOUT_TOKENS = [];', check: 'stylesheet accepts', shows: /accept: the smallest touch target/ },
+  // A check that takes the class of every layout number for the layout's own (issue #5, item 12).
+  {
+    file: 'src/site/contract/lint.ts',
+    good: 'const ownClass = new RegExp(`^${root}(?:-[a-z][a-z0-9-]*)?$`);',
+    fault: 'const ownClass = /^s-[a-z]+-\\d+(?:-[a-z][a-z0-9-]*)?$/;',
+    check: 'stylesheet refuses other layouts',
+    shows: /refuse: the class of another layout number/,
+  },
+  // A font named in a rule, and nothing said (issue #5, item 19).
+  {
+    file: 'src/site/contract/lint.ts',
+    good: "    if (decl.prop === 'font' || decl.prop === 'font-family') readFont(decl, decl.value, 0);",
+    fault: '',
+    check: 'stylesheet refuses colours and fonts',
+    shows: /refuse: a hard-coded font, "\.s-faq-1 \{ font-family: Georgia, serif; \}"/,
+  },
+  // The colours CSS can name with a word, forgotten (issue #5, item 19).
+  {
+    file: 'src/site/contract/lint.ts',
+    good: 'const NAMED = new Set<string>(NAMED_COLOURS);',
+    fault: 'const NAMED = new Set<string>([]);',
+    check: 'stylesheet refuses colours and fonts',
+    shows: /refuse: the colour keyword aqua/,
+  },
+  // Two colour functions the check does not look for (issue #5, item 19).
+  {
+    file: 'src/site/contract/lint.ts',
+    good: "  'rgb', 'rgba', 'hsl', 'hsla', 'hwb', 'lab', 'lch', 'oklab', 'oklch', 'color', 'light-dark', 'device-cmyk',",
+    fault: "  'rgba', 'hsla',",
+    check: 'stylesheet refuses colours and fonts',
+    shows: /refuse: the colour function hsl\(\)/,
+  },
+  // Stylesheets that come to a test empty, which hides every rule (issue #5, item 2).
+  { file: 'vitest.config.ts', good: '    css: true,', fault: '', check: 'stylesheet on disk', shows: /the catalog does not give the stylesheet that is on disk/ },
+  // A layout that is not given the whole design (issue #5, item 17).
+  {
+    file: 'src/site/generator/render.tsx',
+    good: 'const props = { design: input.design, section,',
+    fault: 'const props = { section,',
+    check: 'header links',
+    shows: /Cannot read properties of undefined/,
+  },
+];
+
+/** A fault by its file and what it changes. The order faults are planted in is the order of the plan, not of the list. */
+const named = (fault: Fault): string => `${fault.file}: ${fault.fault ?? 'a file beside it that the plan does not list'}`;
+
+describe('the same checks on a copy with faults planted in it', () => {
+  it('report every fault, and each by the check that owns it', () => {
+    // Every fault found its place in the copy, and none was left out.
+    expect(faulty.planted.map(named).sort(), 'the faults in the copy').toEqual(FAULTS.map(named).sort());
+    expect(faulty.toPlant, 'the faults that found no place').toEqual([]);
+    const missed = FAULTS.filter((fault) => !findings(faulty.said)[fault.check].some((line) => fault.shows.test(line)));
+    expect(missed.map((fault) => `${named(fault)} was not reported by "${fault.check}".`), summary(faulty.said)).toEqual([]);
   });
 });
