@@ -218,33 +218,15 @@ Everything below must exist before the builder is announced or shared with clien
 
 ## Protected areas
 
-Paths (globs in backticks) and topics that always need a human. The factory never merges
-changes that touch them; they go to your inbox.
+Paths (globs in backticks) and topics that always need a human. The factory never merges changes that touch them; they go to your inbox.
 
-- `**/auth/**`
-- `**/migrations/**`
-- `.github/workflows/**`
-- `LICENSE`
-- payments
-- licensing
-- `wrangler.jsonc`, `wrangler.toml` and `wrangler.json`: the Worker's name, bindings and settings
-- `package.json`: scripts that deploy or migrate, and dependencies
-- `.dev.vars*` and `.env*`: local secrets, which are never committed
-- `src/site/tokens/**`, `src/site/contract/**` and `src/site/spec/**`: colour roles, the section contract and the design file format
-- `src/site/generator/worker/**`, `src/site/generator/config/**` and `src/site/emails/**`: code that ships to every client site, decides where enquiries go, or sends email
-- `src/site/check/**`, `tests/fixtures/bad/**` and the lists of planted faults inside test files: the release checks and the examples that prove they can fail
-- `src/site/fonts/**`, `public/fonts/**`, `src/site/placeholders/**` and `public/placeholders/**`: fonts, licences and placeholder images that ship to clients
-- `src/site/generator/guides/**`: the README, the client setup guide and the agent brief
-- `src/site/generator/legal/**` and `content/legal/**`: the legal pages a client site ships with, and the owner's own legal pages. Their wording needs a person
-- `content/site.ts` and `content/blog/**`: the owner's own details and the owner's published words
-- `src/site/behaviours/consent.js` and `src/site/consent/**`: the cookie banner and the list of tools, which decide what may load before a visitor says yes
-- `src/pages/seo.ts` and `scripts/lighthouse.mjs`: the search check and the speed check
-- deleting a design, and exporting what is stored about one
-- the approve-and-lock logic: which version is approved, and what a download contains
-- photo upload, storage and deletion
-- rate limits, the bot check and security headers
-- anything that writes or removes sample wording, placeholders, reviews, prices, hours or credentials
-- `vision.md` and `plan.md`
 - `Website Redesign Kit/**`, which is never modified
-- real deploys, real emails, DNS, domain verification, Cloudflare secrets and GitHub pushes
+- `vision.md`
+- `.dev.vars*` and `.env*`: local secrets, which are never committed
+- `content/site.ts` and `content/blog/**`: the owner's own details and the owner's published words
+- payments and licensing
+- deleting or overwriting the owner's files, submissions or photos
+- real deploys, real emails, DNS, domain verification, Cloudflare secrets, and pushing a client's site to GitHub
 - publishing or announcing the builder
+
+Everything else is merged by the factory on its own review, CI and tests. The owner decided this on 2026-11-25: the project runs fully autonomously until it is ready for launch. Three things still belong to the owner at the end, in Stage 5: a lawyer's reading of the legal pages, a person's look at every layout under every theme, and the sign-off before anything is announced.
