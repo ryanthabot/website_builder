@@ -1,0 +1,52 @@
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/cbd1d7d4/artifacts/15/main
+
+ ❯ tests/unit/content-known-bad.test.ts (12 tests | 1 failed) 28ms
+   ❯ validateContent on known-bad content (12)
+     × reports a photo that is required and missing: REQUIRED at trust:logos.0 9ms
+
+ Test Files  1 failed | 6 passed (7)
+      Tests  1 failed | 56 passed (57)
+   Start at  16:58:35
+   Duration  8.04s (tests 98%, import 1%, transform 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/content-known-bad.test.ts > validateContent on known-bad content > reports a photo that is required and missing: REQUIRED at trust:logos.0
+AssertionError: expected [ 'TOO_LONG trust:logos.0' ] to deeply equal [ 'REQUIRED trust:logos.0' ]
+
+- Expected
++ Received
+
+  [
+-   "REQUIRED trust:logos.0",
++   "TOO_LONG trust:logos.0",
+  ]
+
+ ❯ tests/unit/content-known-bad.test.ts:99:31
+     97|     // The first place in the list of logos is empty.
+     98|     content.sections['trust'] = trust('badge-check', [wrong(null), log…
+     99|     expect(reported(content)).toEqual(['REQUIRED trust:logos.0']);
+       |                               ^
+    100|     expect(isBlocking(validateContent(content, design))).toBe(true);
+    101|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
