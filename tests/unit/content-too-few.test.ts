@@ -65,7 +65,7 @@ const LISTS: [SectionType, (count: number) => SectionContent, string, string[]][
 describe('a list that is shorter than its minimum', () => {
   for (const [type, section, list, messages] of LISTS) {
     messages.forEach((message, count) => {
-      it(`is told how many more it needs: ${count} in ${type}.${list} gives "${message}"`, () => {
+      it(`is told how many it still needs: ${count} in ${type}.${list} gives "${message}"`, () => {
         const issues = validateContent(contentWith(type, section, count), designOf(type));
         expect(issues).toEqual([{ sectionId: type, path: list, code: 'TOO_FEW', message }]);
         expect(isBlocking(issues)).toBe(true);

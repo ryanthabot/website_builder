@@ -7279,7 +7279,12 @@ function checkLists(sectionId: string, root: unknown, lists: Record<string, List
     for (const { where, value } of expand(root, key)) {
       const count = Array.isArray(value) ? value.length : 0;
       const name = rule.itemLabel ?? 'Item';
-      if (count < rule.min) out.push(issue(sectionId, where, 'TOO_FEW', `Add at least ${rule.min} ${count === 0 ? name.toLowerCase() : `more ${name.toLowerCase()}s`}.`));
+      if (count < rule.min) {
+        // How many are still needed, and the word for that number: "2 more questions", "1 more question", "3 questions".
+        const missing = rule.min - count;
+        const item = name.toLowerCase();
+        out.push(issue(sectionId, where, 'TOO_FEW', `Add at least ${missing} ${count === 0 ? '' : 'more '}${missing === 1 ? item : `${item}s`}.`));
+      }
       if (count > rule.max) out.push(issue(sectionId, where, 'TOO_MANY', `${name}s are at most ${rule.max}.`));
     }
   }
