@@ -3999,6 +3999,7 @@ The forms are built from the rules of Appendix B.2, so no form is written by han
 |---|---|
 | `text` | A one-line input with its label, its hint as the placeholder text, a counter and the limit from `max` |
 | `long` | A text area, as above |
+| `url` | A one-line input for a web address, as for `text` |
 | `photo` | The photo picker of Task 3.5 |
 | `price` | Four radio buttons: a price, a range, "from", and "priced on request", with the inputs each one needs |
 | `button` | A label input, and a target chosen from the sections on the page, the phone number and the email address |
@@ -6886,7 +6887,8 @@ A **fact** has a `hint` and no `example`. A **marketing line** has an `example`.
 ```ts
 import type { SectionType } from './design';
 
-export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean';
+/** A "url" is a web address. It is written into a link as it is, so it may be nothing but http or https. */
+export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean' | 'url';
 
 export interface FieldRule {
   /** From the section's content, or from the site. "*" stands for every item of a list, as in "items.*.name". */
@@ -6928,7 +6930,6 @@ const f = (
 const heading = (example: string, required = true) =>
   f('heading', 'marketing', 'text', 'Heading', { example, required, max: 70 });
 const intro = (example: string) => f('intro', 'marketing', 'long', 'Sentence under the heading', { example, max: 160 });
-const button = (label: string, required = false) => f('button', 'interface', 'button', 'Button', { example: label, required });
 const second = () => f('secondaryButton', 'interface', 'button', 'Second button');
 
 export const SITE_LISTS: Record<string, ListRule> = {
@@ -6952,7 +6953,7 @@ export const SITE_RULES: FieldRule[] = [
   f('hours.*.days', 'fact', 'text', 'Days', { hint: 'Monday to Friday', required: true, max: 40 }),
   f('hours.*.time', 'fact', 'text', 'Hours', { hint: '9am to 5pm', required: true, max: 40 }),
   f('social.*.label', 'interface', 'text', 'Name of the network', { example: 'Instagram', required: true, max: 30 }),
-  f('social.*.url', 'fact', 'text', 'Link', { hint: 'https://', required: true, max: 300 }),
+  f('social.*.url', 'fact', 'url', 'Link', { hint: 'https://', required: true, max: 300 }),
 ];
 
 export const SECTION_RULES: Record<SectionType, SectionRules> = {
@@ -7077,7 +7078,7 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
     fields: [
       heading('What customers say', false),
       f('source.platform', 'fact', 'text', 'Where the reviews are from', { hint: 'Google', max: 30 }),
-      f('source.url', 'fact', 'text', 'Link to them', { hint: 'https://', max: 300 }),
+      f('source.url', 'fact', 'url', 'Link to them', { hint: 'https://', max: 300 }),
       f('source.rating', 'fact', 'text', 'Rating', { hint: '4.9', max: 8 }),
       f('reviews.*.quote', 'fact', 'long', 'Review', { hint: 'What the customer wrote', required: true, max: 600 }),
       f('reviews.*.name', 'fact', 'text', 'Name', { hint: 'First name', required: true, max: 60 }),
@@ -7093,7 +7094,7 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
       f('showHours', 'interface', 'boolean', 'Show the hours', { example: 'true' }),
       f('areas.*', 'fact', 'text', 'Area', { hint: 'One town or region', required: true, max: 40 }),
       f('note', 'marketing', 'long', 'Note', { example: 'Free parking behind the building.', max: 160 }),
-      f('directionsUrl', 'fact', 'text', 'Link for directions', { hint: 'https://', max: 300 }),
+      f('directionsUrl', 'fact', 'url', 'Link for directions', { hint: 'https://', max: 300 }),
     ],
   },
   faq: {
@@ -7140,7 +7141,7 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
       f('links.*.target', 'interface', 'text', 'Where the link goes', { example: '#offers', required: true, max: 120 }),
       f('copyrightName', 'fact', 'text', 'Name in the copyright line', { hint: 'Trading name, if different', max: 60 }),
       f('legalLinks.*.label', 'interface', 'text', 'Link text', { example: 'Privacy', required: true, max: 30 }),
-      f('legalLinks.*.url', 'fact', 'text', 'Where the link goes', { hint: 'https://', required: true, max: 300 }),
+      f('legalLinks.*.url', 'fact', 'url', 'Where the link goes', { hint: 'https://', required: true, max: 300 }),
     ],
   },
 };
@@ -7181,6 +7182,20 @@ export function expand(root: unknown, path: string, where = ''): { where: string
 
 const TARGET_RE = /^(#[a-z0-9-]{1,24}|tel:\+?[0-9 ().-]{5,25}|mailto:[^\s@]+@[^\s@]+\.[^\s@]+|https?:\/\/[^\s]{4,})$/;
 const MONEY_RE = /^\d{1,6}(\.\d{2})?$/;
+
+/**
+ * A web address: it starts with http:// or https:// and names a host, and has no spaces in it.
+ * A link is written with the address as it is, so only this may pass. A browser drops tabs and line breaks before it
+ * reads a scheme, so `java\tscript:` is script: that is why the address must *start* with a scheme that is safe.
+ */
+function isWebAddress(text: string): boolean {
+  if (!/^https?:\/\/\S+$/i.test(text)) return false;
+  try {
+    return new URL(text).host !== '';
+  } catch {
+    return false;
+  }
+}
 
 function checkField(sectionId: string, root: unknown, rule: FieldRule, out: ContentIssue[]): void {
   const label = rule.label;
@@ -7238,19 +7253,21 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
         break;
 
       default: {
-        // text and long
-        if (empty(value)) {
+        // text, long and url. Trimmed first, so that a value of only spaces counts as nothing.
+        const text = typeof value === 'string' ? value.trim() : value;
+        if (empty(text)) {
           if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
           break;
         }
-        if (typeof value !== 'string') {
+        if (typeof text !== 'string') {
           out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is text.`));
           break;
         }
-        const text = value.trim();
         if (rule.max && text.length > rule.max) out.push(issue(sectionId, where, 'TOO_LONG', `${label} is at most ${rule.max} characters.`));
         if (rule.kind === 'fact' && rule.hint && text === rule.hint) {
           out.push(issue(sectionId, where, 'EXAMPLE_FACT', `${label} still shows the hint. Type the real one, or leave it empty.`));
+        } else if (rule.type === 'url' && !isWebAddress(text)) {
+          out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is a full web address, starting with http:// or https://.`));
         }
       }
     }
@@ -7356,6 +7373,10 @@ function valueFor(rule: FieldRule, size: FixtureSize, index: number): unknown {
       return skip ? undefined : PRICE_FIXTURES[index % PRICE_FIXTURES.length];
     case 'icon':
       return skip ? undefined : ICON_FIXTURES[index % ICON_FIXTURES.length];
+    case 'url':
+      if (skip) return undefined;
+      // An address that passes the rule of B.3. "https://example.com/" is 20 characters, so the long size uses what is left.
+      return size === 'long' ? `https://example.com/${long((rule.max ?? 140) - 20).replaceAll(' ', '-')}` : `https://example.com/${index}`;
     default:
       if (skip) return undefined;
       if (size === 'long') return long(rule.max);

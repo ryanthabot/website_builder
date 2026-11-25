@@ -29,6 +29,20 @@ export function expand(root: unknown, path: string, where = ''): { where: string
 const TARGET_RE = /^(#[a-z0-9-]{1,24}|tel:\+?[0-9 ().-]{5,25}|mailto:[^\s@]+@[^\s@]+\.[^\s@]+|https?:\/\/[^\s]{4,})$/;
 const MONEY_RE = /^\d{1,6}(\.\d{2})?$/;
 
+/**
+ * A web address: it starts with http:// or https:// and names a host, and has no spaces in it.
+ * A link is written with the address as it is, so only this may pass. A browser drops tabs and line breaks before it
+ * reads a scheme, so `java\tscript:` is script: that is why the address must *start* with a scheme that is safe.
+ */
+function isWebAddress(text: string): boolean {
+  if (!/^https?:\/\/\S+$/i.test(text)) return false;
+  try {
+    return new URL(text).host !== '';
+  } catch {
+    return false;
+  }
+}
+
 function checkField(sectionId: string, root: unknown, rule: FieldRule, out: ContentIssue[]): void {
   const label = rule.label;
   for (const { where, value } of expand(root, rule.path)) {
@@ -85,7 +99,7 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
         break;
 
       default: {
-        // text and long. Trimmed first, so that a value of only spaces counts as nothing.
+        // text, long and url. Trimmed first, so that a value of only spaces counts as nothing.
         const text = typeof value === 'string' ? value.trim() : value;
         if (empty(text)) {
           if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
@@ -98,6 +112,8 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
         if (rule.max && text.length > rule.max) out.push(issue(sectionId, where, 'TOO_LONG', `${label} is at most ${rule.max} characters.`));
         if (rule.kind === 'fact' && rule.hint && text === rule.hint) {
           out.push(issue(sectionId, where, 'EXAMPLE_FACT', `${label} still shows the hint. Type the real one, or leave it empty.`));
+        } else if (rule.type === 'url' && !isWebAddress(text)) {
+          out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is a full web address, starting with http:// or https://.`));
         }
       }
     }

@@ -1,6 +1,7 @@
 import type { SectionType } from './design';
 
-export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean';
+/** A "url" is a web address. It is written into a link as it is, so it may be nothing but http or https. */
+export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean' | 'url';
 
 export interface FieldRule {
   /** From the section's content, or from the site. "*" stands for every item of a list, as in "items.*.name". */
@@ -65,7 +66,7 @@ export const SITE_RULES: FieldRule[] = [
   f('hours.*.days', 'fact', 'text', 'Days', { hint: 'Monday to Friday', required: true, max: 40 }),
   f('hours.*.time', 'fact', 'text', 'Hours', { hint: '9am to 5pm', required: true, max: 40 }),
   f('social.*.label', 'interface', 'text', 'Name of the network', { example: 'Instagram', required: true, max: 30 }),
-  f('social.*.url', 'fact', 'text', 'Link', { hint: 'https://', required: true, max: 300 }),
+  f('social.*.url', 'fact', 'url', 'Link', { hint: 'https://', required: true, max: 300 }),
 ];
 
 export const SECTION_RULES: Record<SectionType, SectionRules> = {
@@ -190,7 +191,7 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
     fields: [
       heading('What customers say', false),
       f('source.platform', 'fact', 'text', 'Where the reviews are from', { hint: 'Google', max: 30 }),
-      f('source.url', 'fact', 'text', 'Link to them', { hint: 'https://', max: 300 }),
+      f('source.url', 'fact', 'url', 'Link to them', { hint: 'https://', max: 300 }),
       f('source.rating', 'fact', 'text', 'Rating', { hint: '4.9', max: 8 }),
       f('reviews.*.quote', 'fact', 'long', 'Review', { hint: 'What the customer wrote', required: true, max: 600 }),
       f('reviews.*.name', 'fact', 'text', 'Name', { hint: 'First name', required: true, max: 60 }),
@@ -206,7 +207,7 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
       f('showHours', 'interface', 'boolean', 'Show the hours', { example: 'true' }),
       f('areas.*', 'fact', 'text', 'Area', { hint: 'One town or region', required: true, max: 40 }),
       f('note', 'marketing', 'long', 'Note', { example: 'Free parking behind the building.', max: 160 }),
-      f('directionsUrl', 'fact', 'text', 'Link for directions', { hint: 'https://', max: 300 }),
+      f('directionsUrl', 'fact', 'url', 'Link for directions', { hint: 'https://', max: 300 }),
     ],
   },
   faq: {
@@ -253,7 +254,7 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
       f('links.*.target', 'interface', 'text', 'Where the link goes', { example: '#offers', required: true, max: 120 }),
       f('copyrightName', 'fact', 'text', 'Name in the copyright line', { hint: 'Trading name, if different', max: 60 }),
       f('legalLinks.*.label', 'interface', 'text', 'Link text', { example: 'Privacy', required: true, max: 30 }),
-      f('legalLinks.*.url', 'fact', 'text', 'Where the link goes', { hint: 'https://', required: true, max: 300 }),
+      f('legalLinks.*.url', 'fact', 'url', 'Where the link goes', { hint: 'https://', required: true, max: 300 }),
     ],
   },
 };
