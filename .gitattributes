@@ -1,3 +1,12 @@
-# The kit is written to disk exactly as it is stored, on every machine.
-# kit-manifest.json hashes its bytes, so no line-ending conversion is allowed.
-"Website Redesign Kit/**" -text
+# Text files are LF in the repository and in every working tree, whatever core.autocrlf says.
+# Checks compare the kit and generated files byte for byte, so a checkout must not change a byte.
+* text=auto eol=lf
+
+# Pictures and fonts are compared and shipped byte by byte.
+*.webp binary
+*.woff2 binary
+*.woff binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.ico binary
