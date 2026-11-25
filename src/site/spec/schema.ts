@@ -242,7 +242,7 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
       f('steps.*.title', 'marketing', 'text', 'Step title', { example: 'Write to us', max: 50 }),
       f('steps.*.text', 'marketing', 'long', 'About the step', { example: 'Tell us what you need.', max: 200 }),
       f('successText', 'interface', 'long', 'Message after sending', {
-        example: 'Thanks. We have your request and will reply within one business day.', max: 200,
+        example: "Thanks. We'll be in touch soon.", max: 200,
       }),
     ],
   },

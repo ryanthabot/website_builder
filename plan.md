@@ -7129,7 +7129,7 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
       f('steps.*.title', 'marketing', 'text', 'Step title', { example: 'Write to us', max: 50 }),
       f('steps.*.text', 'marketing', 'long', 'About the step', { example: 'Tell us what you need.', max: 200 }),
       f('successText', 'interface', 'long', 'Message after sending', {
-        example: 'Thanks. We have your request and will reply within one business day.', max: 200,
+        example: "Thanks. We'll be in touch soon.", max: 200,
       }),
     ],
   },
@@ -7279,7 +7279,12 @@ function checkLists(sectionId: string, root: unknown, lists: Record<string, List
     for (const { where, value } of expand(root, key)) {
       const count = Array.isArray(value) ? value.length : 0;
       const name = rule.itemLabel ?? 'Item';
-      if (count < rule.min) out.push(issue(sectionId, where, 'TOO_FEW', `Add at least ${rule.min} ${count === 0 ? name.toLowerCase() : `more ${name.toLowerCase()}s`}.`));
+      if (count < rule.min) {
+        // How many are still needed, and the word for that number: "2 more questions", "1 more question", "3 questions".
+        const missing = rule.min - count;
+        const item = name.toLowerCase();
+        out.push(issue(sectionId, where, 'TOO_FEW', `Add at least ${missing} ${count === 0 ? '' : 'more '}${missing === 1 ? item : `${item}s`}.`));
+      }
       if (count > rule.max) out.push(issue(sectionId, where, 'TOO_MANY', `${name}s are at most ${rule.max}.`));
     }
   }
@@ -7342,7 +7347,7 @@ export function sampleMarks(content: Content, examples: Content, design: Design)
 
 ### B.5 Wording for a test or a blank design
 
-`src/site/spec/fixtures.ts`. It fills every field from the rules, so tests, the gallery and the sweep never write content by hand.
+`src/site/spec/fixtures.ts`. It fills every field from the rules, so tests, the gallery and the sweep never write content by hand. What it builds has nothing wrong with it in the validation of B.3, in every size: a size fills a rule up to its limit and never past it.
 
 ```ts
 import type { Content, ContentOf, SiteContent } from './content';
@@ -7352,6 +7357,12 @@ import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type ListRule } 
 export type FixtureSize = 'default' | 'long' | 'min' | 'many';
 
 const words = (chars: number): string => Array.from({ length: Math.ceil(chars / 6) }, (_, i) => `word${i}`).join(' ').slice(0, chars);
+
+/** A fact's value: "Test figure 0", or "Test 0" where the rule's limit has no room for the label. Never too long. */
+const factValue = (rule: FieldRule, index: number): string => {
+  const withLabel = `Test ${rule.label.toLowerCase()} ${index}`;
+  return withLabel.length <= (rule.max ?? Infinity) ? withLabel : `Test ${index}`.slice(0, rule.max);
+};
 
 const PRICE_FIXTURES: unknown[] = [
   { kind: 'fixed', amount: '45' }, { kind: 'range', low: '125', high: '175' }, { kind: 'from', amount: '75' }, { kind: 'quote' },
@@ -7380,7 +7391,7 @@ function valueFor(rule: FieldRule, size: FixtureSize, index: number): unknown {
     default:
       if (skip) return undefined;
       if (size === 'long') return long(rule.max);
-      return rule.kind === 'fact' ? `Test ${rule.label.toLowerCase()} ${index}` : (rule.example ?? `Example ${rule.label.toLowerCase()}`);
+      return rule.kind === 'fact' ? factValue(rule, index) : (rule.example ?? `Example ${rule.label.toLowerCase()}`);
   }
 }
 
