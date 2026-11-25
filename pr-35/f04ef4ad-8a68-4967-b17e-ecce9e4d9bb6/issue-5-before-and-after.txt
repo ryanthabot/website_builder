@@ -1,0 +1,178 @@
+===== BEFORE THE FIX: the reproduction test on main's plan.md (first commit of the branch, 5028329) =====
+Reproduction of issue #5. Test: tests/unit/plan-tasks-1-6-to-1-9.test.ts
+plan.md on main at a03341f. Node 24.21.0, vitest 5.1.1, TypeScript 6.0.3, ESLint 10.15.0, Windows.
+
+$ node node_modules/vitest/vitest.mjs run tests/unit/plan-tasks-1-6-to-1-9.test.ts      exit 1, 25 s
+
+Task 1.6, at the end of the task: 3 of 4 tests pass. The plan promises 12.
+Task 1.7, at the end of the task: 2 of 10 tests pass. The plan promises 10.
+Task 1.8, at the end of the task: 0 of 0 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 0 of 0 tests pass. The plan promises 49.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 44 of 53 tests pass.
+Fonts and icons: 2 font lines, then "Copied 42 icons. Missing: facebook, instagram", exit 1. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 1 file it does not create, and creates 1 file it does not list; Task 1.8 lists 1 file it does not create.
+Names: Task 1.6 does not define 2 of the names it says it produces; Task 1.7 does not define 2.
+Type check: 72 errors in the files of Tasks 1.6 to 1.9.
+Lint: 3 problems in the files of Tasks 1.6 to 1.9.
+
+ Tests  12 failed (12)
+
+What each check found, as the plan is (no workaround). Line numbers are those of plan.md on main today.
+
+tests/unit/parts.test.ts > (the file could not be run): Transform failed with 1 error: [PARSE_ERROR] Expected `>` but found `Identifier`    item 1, JSX in a .ts file
+tests/unit/themes.test.ts > themes every theme is valid: AssertionError: sunlit: expected [ …(60) ] to deeply equal [] (plan.md line 1206)      item 2, the stylesheet is empty
+tests/unit/lint.test.ts > all 8 tests: TypeError: __vite_ssr_import_2__.STYLE_TOKENS is not iterable (plan.md line 1416)                        item 10
+tests/unit/render.test.ts > (the file could not be run): Transform failed with 1 error: [PARSE_ERROR] Expected `,` or `)` but found `]`       item 3, through the parts file
+tests/unit/contract.test.ts > (the file could not be run): the same
+Task 1.6 lists src/site/icons/index.ts, and nothing creates it.                                    item 8
+Task 1.6 creates src/site/themes/tokens.ts, which its list does not name.                         item 10
+Task 1.8 lists src/site/generator/sample.ts, and nothing creates it.                              item 16
+Task 1.6 says it produces ICON_NAMES, and nothing defines it by the end of the task.              item 8
+Task 1.6 says it produces iconSymbols, and nothing defines it by the end of the task.             item 8
+Task 1.7 says it produces DEFAULT_NAV_HIDDEN, and nothing defines it by the end of the task.      item 13
+Task 1.7 says it produces ALL_LAYOUT_CSS, and nothing defines it by the end of the task.          item 13
+build-icons.mjs printed "Copied 42 icons. Missing: facebook, instagram". The plan says "Copied 44 icons. Missing: none".   item 7
+src/site/parts/index.tsx, plan.md line 8288: error TS1005: ')' expected.                          item 3
+src/site/parts/index.tsx, plan.md line 8288: Parsing error: ')' expected.                         item 3
+tests/unit/parts.test.ts, plan.md line 1243: Parsing error: '>' expected.                         item 1 (71 of the 72 type errors are this file)
+tests/unit/contract.test.ts, plan.md line 1616: 'readFileSync' is defined but never used.         item 9
+Stylesheet probe, all 50 stylesheets it held up to the check: "the check threw: STYLE_TOKENS is not iterable"   item 10
+Catalog and renderer probe: "the probe could not be run: Transform failed with 1 error: [PARSE_ERROR] …"
+
+
+Measurements. Each repaired a little in the working copy, ran the same test, and was reverted with
+`git checkout -- plan.md`. `git status` shows plan.md unchanged. PR #23 did not touch these blocks.
+
+A. Only line 8828 repaired (STYLE_TOKENS from '../themes/tokens').
+   Task 1.7, at the end of the task: 9 of 10 tests pass.                                       the issue says 9 of 10
+   lint.test.ts > lintLayoutCss accepts tokens under the layout's own root class: AssertionError: expected [ Array(1) ] to deeply equal [] (plan.md line 1432)   item 11
+   accept: the root class followed by a hyphen, ".s-faq-1-inner { display: grid; … }":
+     ["The selector \".s-faq-1-inner\" is outside its own root class .s-faq-1."]                item 12
+   accept: the layout's own variable, ".s-faq-1 { --s-faq-1-gap: 4px; gap: var(--s-faq-1-gap); … }":
+     ["An unknown token (--s-faq-1-gap) in \"gap\"."]                                           item 11
+   accept: the smallest touch target, ".s-faq-1-question { min-height: var(--tap-min); }":
+     ["An unknown token (--tap-min) in \"min-height\".", "The selector \".s-faq-1-question\" is outside its own root class .s-faq-1."]   item 12
+   accept: a rule that starts with the class the script of the page adds, ".js .s-faq-1-item { opacity: 1; }":
+     ["The selector \".js .s-faq-1-item\" is outside its own root class .s-faq-1."]             item 12
+   accept: the stylesheet of the plan's own faq/1:
+     ["An unknown token (--tap-min) in \"min-height\".", "The selector \".s-faq-1-inner\" is outside …", "The selector \".s-faq-1-list\" is outside …"] … and 7 more     10 errors, item 12
+   refuse: a hard-coded font, ".s-faq-1 { font-family: Georgia, serif; }": []                   item 19
+   refuse: a hard-coded font, the short way, ".s-faq-1 { font: bold 1rem Arial; }": []           item 19
+   refuse: a system font, ".s-faq-1 { font-family: system-ui, sans-serif; }": []                 item 19
+   refuse: the colour keyword aqua, fuchsia, snow, lightblue, coral, rebeccapurple: [] each      item 19
+   refuse: the colour function color(), hwb(), lab(), lch(): [] each                             item 19
+   refuse: the class of another layout inside a rule of its own, ".s-faq-1 .s-faq-2-x { … }": []   not in the issue
+
+B. The two lines 8285 and 8288 repaired, the parts test renamed to .tsx.
+   tests/unit/parts.test.tsx > (not run): Vitest found no tests in this file.                   item 1, the pattern on line 309
+   tests/unit/render.test.ts > (the file could not be run): Cannot read properties of undefined (reading 'layout')   item 14
+   tests/unit/contract.test.ts > (the file could not be run): Cannot read properties of undefined (reading 'layout')
+   src/site/parts/index.tsx, plan.md line 8276: error TS2724: '"preact"' has no exported member named 'useContext'.   item 5
+   src/site/parts/index.tsx, plan.md line 8438: error TS2322: Type '{ id: string; name: string; type: "number" | "text" | …   item 9
+   tests/unit/contract.test.ts, plan.md line 1623: error TS2307: Cannot find module '../../src/site/icons'.   item 8
+   error TS2741: Property 'href' is missing in type '{ mode: "export"; photoSrc: …; placeholderSrc: … }' but required in type 'RenderContext'.
+     contract.test.ts 1627, parts.test.tsx 1235, render.test.ts 1513, 1521, 1526, 1534, 1543: 7 in all.   item 9
+   The stand-ins header-1 and footer-1, and the probe: error TS2339: Property 'design' does not exist on type 'LayoutProps'.   item 17
+   The 8 errors of the issue in the files of the plan are the 7 of TS2741 and the 1 of TS2322.
+
+C. B, and the pattern on line 309 widened to tests/unit/**/*.test.{ts,tsx}.
+   At the end of Task 1.6: tests/unit/parts.test.tsx > (the file could not be run): Cannot find module '../contract/section' imported from …/src/site/parts/index.tsx   item 4
+   With Task 1.7 in: parts Section writes the root every layout must have: TypeError: (0 , __vite_ssr_import_0__.useContext) is not a function (plan.md line 1243)   item 5
+   parts a missing photo shows the placeholder for the shape: AssertionError: expected '<img class="ui-photo" src="/placehold…' to contain 'alt=""' (plan.md line 1276)   item 6
+
+
+Not run: item 15 (render.test.ts line 1541 expects one layout once Task 1.9 makes six) and item 18 (Section takes no
+attribute for the root, so a header cannot carry data-nav). Both are read in the plan and certain, and both are behind
+items 10 and 14. No Playwright, no sweep, no Wrangler, no CI.
+
+
+$ node node_modules/vitest/vitest.mjs run        the whole unit suite, as `npm run test` runs it
+ Test Files  1 failed | 7 passed (8)
+      Tests  12 failed | 88 passed (100)
+The 12 are this test. The 88 that pass are every other test on main.
+npm run typecheck: 0 errors. npm run lint: 0 problems.
+
+
+===== AFTER THE FIX: the same test on this branch (840710d, on main 9c64636), verbose reporter =====
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/f04ef4ad
+
+stdout | tests/unit/plan-tasks-1-6-to-1-9.test.ts
+The plan as it is:
+Task 1.6, at the end of the task: 14 of 14 tests pass. The plan promises 14.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 50 of 50 tests pass. The plan promises 50.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 123 of 123 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.
+The same with 14 faults planted in it:
+Task 1.6, at the end of the task: 13 of 14 tests pass. The plan promises 14.
+Task 1.7, at the end of the task: 7 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 41 of 50 tests pass. The plan promises 50.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 104 of 123 tests pass.
+Fonts and icons: 2 font lines, then "Copied 43 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 1 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 1 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 3 errors in the files of Tasks 1.6 to 1.9.
+Lint: 2 problems in the files of Tasks 1.6 to 1.9.
+
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > end each task as the plan states, with no workaround 8ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > bring in the fonts and the icons as Step 3 of Task 1.6 says 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > list every file a task creates, and create every file it lists 4ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > define every name a task says it produces 4ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > pass the type check 4ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > pass the lint 4ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > keep every earlier test passing once the layouts of Task 1.9 are in 4ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > accepts the class names the plan tells layouts to use, and its own faq/1 stylesheet without an error 4ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > still refuses the class of another layout and of another layout number 4ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a hard-coded font, a colour keyword and every colour function 5ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the catalog and the renderer of the plan > give each layout the stylesheet that is on disk, so that no check looks at an empty one 4ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the catalog and the renderer of the plan > let a header list the sections that have a navigation label, and link its button to the first contact section 4ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the same checks on a copy with faults planted in it > report every fault, and each by the check that owns it 40ms
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  18:19:22
+   Duration  49.16s (tests 100%)
+
+
+
+===== npm run test (every unit test file) =====
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/f04ef4ad
+
+
+ Test Files  11 passed (11)
+      Tests  167 passed (167)
+   Start at  18:16:46
+   Duration  54.18s (tests 99%)
+
+
+
+===== npm run test:sweep =====
+
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+
+[WebServer] (node:11532) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 2 workers
+
+(node:16820) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31404) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [sweep] ΓÇ║ tests\sweep\smoke.spec.ts:7:1 ΓÇ║ the sweep measures a page that is known to overflow (198ms)
+  ok 2 [sweep] ΓÇ║ tests\sweep\smoke.spec.ts:13:1 ΓÇ║ the sweep measures a page that fits (200ms)
+
+  2 passed (5.0s)
