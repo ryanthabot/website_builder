@@ -12,9 +12,22 @@ const ARTIFACTS = join(ROOT, 'artifacts');
 const VITEST = join(ROOT, 'node_modules', 'vitest', 'vitest.mjs');
 const TSC = join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc');
 const ESLINT = join(ROOT, 'node_modules', 'eslint', 'bin', 'eslint.js');
-const NPM = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
 /** The folders of a project that hold the plan's files. */
 const DIRS = ['src', 'tests', 'scripts', 'public'];
+
+/**
+ * Where npm's own program is. An install of Node keeps it in one place on Windows and in another on Linux, where CI
+ * runs. `npm run` also says where it is, in `npm_execpath`.
+ */
+function findNpm(): string | undefined {
+  const nodeDir = dirname(process.execPath);
+  const candidates = [
+    process.env.npm_execpath,
+    join(nodeDir, 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+    join(nodeDir, '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+  ];
+  return candidates.find((path) => path?.endsWith('npm-cli.js') && existsSync(path));
+}
 
 // plan.md gives its code and its tests as blocks in its text. This copies them into a scratch folder, task by task,
 // as a builder does who follows Tasks 1.2 to 1.9 word for word, and runs what each task says to run at the point
@@ -360,17 +373,17 @@ function filesIn(): string[] {
 }
 
 /**
- * Runs node in a folder, with LF line endings on every system.
+ * Runs a program in a folder, with LF line endings on every system. It is Node, unless another program is named.
  *
  * The variables that mark this process as a test worker, such as VITEST_WORKER_ID, are left out, so that the run
  * inside is a run of its own. No colour is printed, because the output is read.
  */
-function run(args: string[], cwd: string): Ran {
+function run(args: string[], cwd: string, command = process.execPath, shell = false): Ran {
   const env: NodeJS.ProcessEnv = Object.fromEntries(
     Object.entries(process.env).filter(([name]) => !/^VITE(ST)?_|^FORCE_COLOR$/.test(name)),
   );
   env.NO_COLOR = '1';
-  const child = spawnSync(process.execPath, args, { cwd, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const child = spawnSync(command, args, { cwd, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, shell });
   if (child.error) throw child.error;
   const lf = (value: string): string => value.replaceAll('\r\n', '\n');
   return { status: child.status, stdout: lf(child.stdout), stderr: lf(child.stderr) };
@@ -540,11 +553,10 @@ function bringIn(): void {
     join(copy.folder, 'package.json'),
     `${JSON.stringify({ name: project['name'], private: true, type: project['type'], devDependencies: PACKAGES }, null, 2)}\n`,
   );
-  if (!existsSync(NPM)) {
-    copy.said.notBroughtIn = 'npm was not found next to node, so the packages of Task 1.6 were not installed. Not run.';
-    return;
-  }
-  const installed = run([NPM, 'install', '--no-audit', '--no-fund', '--ignore-scripts', '--no-progress'], copy.folder);
+  // When npm's program is not where the three places say, "npm" is asked for through the shell, as a person types it.
+  const install = ['install', '--no-audit', '--no-fund', '--ignore-scripts', '--no-progress'];
+  const npm = findNpm();
+  const installed = npm ? run([npm, ...install], copy.folder) : run(install, copy.folder, 'npm', true);
   if (installed.status !== 0) {
     copy.said.notBroughtIn = `npm install did not finish, so the two scripts were not run. Not run:\n${installed.stderr.trim()}`;
     return;
