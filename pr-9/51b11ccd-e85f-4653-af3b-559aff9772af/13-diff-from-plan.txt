@@ -1,0 +1,35 @@
+### src/site/spec/design.ts against plan.md lines 6503 to 6665 (file line N is plan line 6502 + N)
+diff --git "a/C:\\Users\\ourde\\AppData\\Local\\Temp\\opencode\\task-1-2-probe\\verbatim\\src\\site\\spec\\design.ts" "b/C:\\Users\\ourde\\.codeden\\wt\\website-builder\\51b11ccd\\src\\site\\spec\\design.ts"
+index 524c2c1..15a87e5 100644
+--- "a/C:\\Users\\ourde\\AppData\\Local\\Temp\\opencode\\task-1-2-probe\\verbatim\\src\\site\\spec\\design.ts"
++++ "b/C:\\Users\\ourde\\.codeden\\wt\\website-builder\\51b11ccd\\src\\site\\spec\\design.ts"
+@@ -58 +58 @@ const ID_RE = /^[a-z0-9-]{1,24}$/;
+-const HEX_RE = /^#[0-9a-f]{6}$/;
++const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+@@ -147 +147,5 @@ export function validateDesign(input: unknown, catalog: Catalog): DesignResult {
+-    colours = rawColours.highlight === undefined ? { brand: rawColours.brand } : { brand: rawColours.brand, highlight: rawColours.highlight as string };
++    // A colour is stored in lower case, so one colour is always written one way.
++    const brand = rawColours.brand.toLowerCase();
++    colours = rawColours.highlight === undefined
++      ? { brand }
++      : { brand, highlight: (rawColours.highlight as string).toLowerCase() };
+
+### tests/unit/design.test.ts against plan.md lines 654 to 753 (file line N is plan line 653 + N)
+diff --git "a/C:\\Users\\ourde\\AppData\\Local\\Temp\\opencode\\task-1-2-probe\\verbatim\\tests\\unit\\design.test.ts" "b/C:\\Users\\ourde\\.codeden\\wt\\website-builder\\51b11ccd\\tests\\unit\\design.test.ts"
+index 52c4820..89accfa 100644
+--- "a/C:\\Users\\ourde\\AppData\\Local\\Temp\\opencode\\task-1-2-probe\\verbatim\\tests\\unit\\design.test.ts"
++++ "b/C:\\Users\\ourde\\.codeden\\wt\\website-builder\\51b11ccd\\tests\\unit\\design.test.ts"
+@@ -10 +10 @@ const base = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' } };
+-const s = (type: string, layout = 1, id = type) => ({ id, type, layout });
++const s = <T extends string>(type: T, layout = 1, id: string = type) => ({ id, type, layout });
+@@ -29 +29 @@ describe('validateDesign', () => {
+-    const many = [s('header'), ...Array.from({ length: 18 }, (_, i) => s('cta', 1, `cta-${i + 1}`)), s('footer')];
++    const many = [s('header'), ...Array.from({ length: 19 }, (_, i) => s('cta', 1, `cta-${i + 1}`)), s('footer')];
+@@ -68,0 +69,6 @@ describe('validateDesign', () => {
++    // Both cases are taken, and the colour is stored in lower case.
++    const upper = { ...base, colours: { brand: '#2EC4B6', highlight: '#F9D45C' }, sections };
++    expect(validateDesign(upper, catalog)).toEqual({
++      ok: true,
++      design: { v: 1, theme: 'sunlit', colours: { brand: '#2ec4b6', highlight: '#f9d45c' }, sections },
++    });
+

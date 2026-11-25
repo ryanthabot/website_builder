@@ -1,0 +1,40 @@
+### npm run check on the branch
+exit code: 0
+
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/51b11ccd
+
+
+ Test Files  2 passed (2)
+      Tests  13 passed (13)
+   Start at  13:55:01
+   Duration  242ms (tests 44%, import 31%, transform 13%, worker 12%)
+
+
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+
+
+Running 2 tests using 2 workers
+
+  ok 1 [sweep] › tests\sweep\smoke.spec.ts:7:1 › the sweep measures a page that is known to overflow (187ms)
+  ok 2 [sweep] › tests\sweep\smoke.spec.ts:13:1 › the sweep measures a page that fits (186ms)
+
+  2 passed (5.1s)
+

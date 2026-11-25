@@ -1,0 +1,28 @@
+### Mutation run: each place in validateDesign that reports an error, changed in turn, against the committed test
+
+Places in validateDesign that report an error: 19
+
+| Place | Code | Line in design.ts | Result | The test that failed | The line |
+|---|---|---|---|---|---|
+| 1 | NOT_AN_OBJECT | 63 | Caught | validateDesign > refuses anything that is not an object with version 1 | <code>return { ok: false, errors: [fail('NOT_AN_OBJECT', '', 'A design must be an object.')] };</code> |
+| 2 | BAD_VERSION | 67 | Caught | validateDesign > refuses anything that is not an object with version 1 | <code>if (raw.v !== 1) errors.push(fail('BAD_VERSION', 'v', 'This design was saved in an older or newer format.'));</code> |
+| 3 | BAD_ID | 77 | Missed |  | <code>errors.push(fail('BAD_ID', path, 'A section must be an object.'));</code> |
+| 4 | BAD_ID | 83 | Caught | validateDesign > refuses a duplicate id and a malformed id | <code>errors.push(fail('BAD_ID', `${path}.id`, 'A section id is 1 to 24 letters, digits and dashes.'));</code> |
+| 5 | DUPLICATE_ID | 85 | Caught | validateDesign > refuses a duplicate id and a malformed id | <code>errors.push(fail('DUPLICATE_ID', `${path}.id`, `Two sections share the id "${id}".`));</code> |
+| 6 | UNKNOWN_TYPE | 91 | Caught | validateDesign > refuses an unknown type, layout, theme and preset | <code>errors.push(fail('UNKNOWN_TYPE', `${path}.type`, `"${String(type)}" is not a section type.`));</code> |
+| 7 | BAD_LAYOUT | 95 | Caught | validateDesign > refuses an unknown type, layout, theme and preset | <code>errors.push(fail('BAD_LAYOUT', `${path}.layout`, `"${type}" has no layout ${String(layout)}.`));</code> |
+| 8 | BAD_ID | 99 | Missed |  | <code>errors.push(fail('BAD_ID', `${path}.navLabel`, 'A navigation label is text of at most 24 characters.'));</code> |
+| 9 | TOO_FEW_SECTIONS | 108 | Caught | validateDesign > requires at least 4 sections and at most 20 | <code>errors.push(fail('TOO_FEW_SECTIONS', 'sections', `A website needs at least ${DESIGN_LIMITS.minSections} sections.`));</code> |
+| 10 | TOO_MANY_SECTIONS | 111 | Caught | validateDesign > requires at least 4 sections and at most 20 | <code>errors.push(fail('TOO_MANY_SECTIONS', 'sections', `A website has at most ${DESIGN_LIMITS.maxSections} sections.`));</code> |
+| 11 | MISSING_HEADER | 116 | Caught | validateDesign > requires the header first and the footer last | <code>if (header === -1) errors.push(fail('MISSING_HEADER', 'sections', 'A website needs a header.'));</code> |
+| 12 | HEADER_NOT_FIRST | 117 | Caught | validateDesign > requires the header first and the footer last | <code>else if (header !== 0) errors.push(fail('HEADER_NOT_FIRST', 'sections', 'The header comes first.'));</code> |
+| 13 | MISSING_FOOTER | 118 | Caught | validateDesign > requires the header first and the footer last | <code>if (footer === -1) errors.push(fail('MISSING_FOOTER', 'sections', 'A website needs a footer.'));</code> |
+| 14 | FOOTER_NOT_LAST | 119 | Caught | validateDesign > requires the header first and the footer last | <code>else if (footer !== sections.length - 1) errors.push(fail('FOOTER_NOT_LAST', 'sections', 'The footer comes last.'));</code> |
+| 15 | NOT_REPEATABLE | 126 | Caught | validateDesign > allows one header and one footer only; validateDesign > refuses a non-repeatable type twice and allows a repeatable one | <code>errors.push(fail('NOT_REPEATABLE', 'sections', `"${section.type}" may appear only once.`));</code> |
+| 16 | UNKNOWN_THEME | 131 | Caught | validateDesign > refuses an unknown type, layout, theme and preset | <code>errors.push(fail('UNKNOWN_THEME', 'theme', `"${String(raw.theme)}" is not a theme.`));</code> |
+| 17 | BAD_COLOURS | 138 | Missed |  | <code>errors.push(fail('BAD_COLOURS', 'colours', 'Choose a colour set.'));</code> |
+| 18 | BAD_COLOURS | 141 | Caught | validateDesign > refuses an unknown type, layout, theme and preset | <code>else errors.push(fail('BAD_COLOURS', 'colours.preset', `"${String(rawColours.preset)}" is not a colour set.`));</code> |
+| 19 | BAD_COLOURS | 153 | Caught | validateDesign > accepts custom colours only as #rrggbb | <code>errors.push(fail('BAD_COLOURS', 'colours', 'Colours are a preset, or a brand colour and an optional highlight colour, written as #rrggbb.'));</code> |
+
+Places: 19. Caught by the committed test: 16. Missed: 3.
+

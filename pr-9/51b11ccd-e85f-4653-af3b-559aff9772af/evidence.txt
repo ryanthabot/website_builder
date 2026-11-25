@@ -1,0 +1,423 @@
+==================================================================
+FILE: 01-red-f4ebe6a.txt
+==================================================================
+### Step 2 of the plan: the test alone, as committed in f4ebe6a, with no implementation
+exit code: 1
+
+
+ RUN  v5.1.1 C:/Users/ourde/AppData/Local/Temp/opencode/task-1-2-probe/red
+
+ ❯ tests/unit/design.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/design.test.ts [ tests/unit/design.test.ts ]
+Error: Cannot find module '../../src/site/spec/design' imported from C:/Users/ourde/AppData/Local/Temp/opencode/task-1-2-probe/red/tests/unit/design.test.ts
+ ❯ tests/unit/design.test.ts:2:1
+      1| import { describe, expect, it } from 'vitest';
+      2| import { nextSectionId, validateDesign, type Catalog } from '../../src…
+       | ^
+      3|
+      4| const catalog: Catalog = {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  13:54:53
+   Duration  240ms (worker 97%, environment 3%)
+
+
+
+==================================================================
+FILE: 02-green.txt
+==================================================================
+### Step 4 of the plan: the same command with the implementation (commit 8d58df2)
+exit code: 0
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/51b11ccd
+
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  13:54:54
+   Duration  222ms (import 38%, transform 26%, tests 21%, worker 15%, environment 1%)
+
+
+
+==================================================================
+FILE: 03-check.txt
+==================================================================
+### npm run check on the branch
+exit code: 0
+
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/51b11ccd
+
+
+ Test Files  2 passed (2)
+      Tests  13 passed (13)
+   Start at  13:55:01
+   Duration  242ms (tests 44%, import 31%, transform 13%, worker 12%)
+
+
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+
+
+Running 2 tests using 2 workers
+
+  ok 1 [sweep] › tests\sweep\smoke.spec.ts:7:1 › the sweep measures a page that is known to overflow (187ms)
+  ok 2 [sweep] › tests\sweep\smoke.spec.ts:13:1 › the sweep measures a page that fits (186ms)
+
+  2 passed (5.1s)
+
+
+==================================================================
+FILE: 04-typecheck.txt
+==================================================================
+### npm run typecheck
+exit code: 0
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+
+==================================================================
+FILE: 05-lint.txt
+==================================================================
+### npm run lint
+exit code: 0
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+
+==================================================================
+FILE: 06-probe-codes.txt
+==================================================================
+### Probe: one known-bad design per error code, the limits, and the colour choice (not committed)
+exit code: 0
+
+### One known-bad design for each error code
+
+| Code | Known-bad design | Expected | Returned by the run | Result |
+|---|---|---|---|---|
+| NOT_AN_OBJECT | `null` | NOT_AN_OBJECT | NOT_AN_OBJECT | as expected |
+| BAD_VERSION | `v: 2` | BAD_VERSION | BAD_VERSION | as expected |
+| TOO_FEW_SECTIONS | header and footer only (2) | TOO_FEW_SECTIONS | TOO_FEW_SECTIONS | as expected |
+| TOO_MANY_SECTIONS | header, 19 cta, footer (21) | TOO_MANY_SECTIONS | TOO_MANY_SECTIONS | as expected |
+| BAD_ID | id `Faq 1!` | BAD_ID | BAD_ID | as expected |
+| DUPLICATE_ID | two sections with id `same` | DUPLICATE_ID | DUPLICATE_ID | as expected |
+| UNKNOWN_TYPE | type `blog` | UNKNOWN_TYPE | UNKNOWN_TYPE | as expected |
+| BAD_LAYOUT | faq with layout 7 | BAD_LAYOUT | BAD_LAYOUT | as expected |
+| MISSING_HEADER | no header, no footer | MISSING_HEADER, MISSING_FOOTER | MISSING_HEADER, MISSING_FOOTER | as expected |
+| MISSING_FOOTER | no footer | MISSING_FOOTER | MISSING_FOOTER | as expected |
+| HEADER_NOT_FIRST | hero before the header | HEADER_NOT_FIRST | HEADER_NOT_FIRST | as expected |
+| FOOTER_NOT_LAST | footer before the faq (4 sections) | FOOTER_NOT_LAST | FOOTER_NOT_LAST | as expected |
+| FOOTER_NOT_LAST | the plan's own design for it: 3 sections, so too few as well | TOO_FEW_SECTIONS, FOOTER_NOT_LAST | TOO_FEW_SECTIONS, FOOTER_NOT_LAST | as expected |
+| NOT_REPEATABLE | two headers | NOT_REPEATABLE | NOT_REPEATABLE | as expected |
+| NOT_REPEATABLE | two faqs | NOT_REPEATABLE | NOT_REPEATABLE | as expected |
+| UNKNOWN_THEME | theme `nope` | UNKNOWN_THEME | UNKNOWN_THEME | as expected |
+| BAD_COLOURS | preset `nope` | BAD_COLOURS | BAD_COLOURS | as expected |
+| BAD_COLOURS | brand `teal` | BAD_COLOURS | BAD_COLOURS | as expected |
+| BAD_COLOURS | highlight `yellow` | BAD_COLOURS | BAD_COLOURS | as expected |
+
+### The size limits
+
+| Design | Sections | Returned by the run |
+|---|---|---|
+| the smallest design | 4 | accepted |
+| one under the smallest | 3 | TOO_FEW_SECTIONS |
+| the largest design | 20 | accepted |
+| one over the largest | 21 | TOO_MANY_SECTIONS |
+
+### Refusals the plan's test does not name
+
+| Design | Expected | Returned by the run | Result |
+|---|---|---|---|
+| a section that is a string | BAD_ID | BAD_ID | as expected |
+| a section that is null | BAD_ID | BAD_ID | as expected |
+| an id of 25 characters | BAD_ID | BAD_ID | as expected |
+| an id of 24 characters | accepted | accepted | as expected |
+| a navigation label of 25 characters | BAD_ID | BAD_ID | as expected |
+| a navigation label of 24 characters | accepted | accepted | as expected |
+| no colours at all | BAD_COLOURS | BAD_COLOURS | as expected |
+| a preset and another key | BAD_COLOURS | BAD_COLOURS | as expected |
+| a brand colour and another key | BAD_COLOURS | BAD_COLOURS | as expected |
+| a brand colour and a null highlight | BAD_COLOURS | BAD_COLOURS | as expected |
+| a colour written with three digits | BAD_COLOURS | BAD_COLOURS | as expected |
+| a colour of seven digits | BAD_COLOURS | BAD_COLOURS | as expected |
+| a layout that is not a whole number | BAD_LAYOUT | BAD_LAYOUT | as expected |
+
+### The colour choice
+
+| Given | Stored | Result |
+|---|---|---|
+| { brand: '#2ec4b6' } | {"brand":"#2ec4b6"} | as expected |
+| { brand: '#2EC4B6' } | {"brand":"#2ec4b6"} | as expected |
+| { brand: '#2Ec4B6', highlight: '#F9d45C' } | {"brand":"#2ec4b6","highlight":"#f9d45c"} | as expected |
+| { preset: 'teal-sun' } | {"preset":"teal-sun"} | as expected |
+
+### The module
+
+- values exported at run time: DESIGN_LIMITS, REPEATABLE_TYPES, SECTION_TYPES, nextSectionId, validateDesign
+- DESIGN_LIMITS: {"minSections":4,"maxSections":20,"layoutsPerType":10}
+- SECTION_TYPES: 15 (header, hero, trust, offers, about, process, features, gallery, pricing, reviews, location, faq, cta, contact, footer)
+- REPEATABLE_TYPES: 4 (offers, features, gallery, cta)
+- nextSectionId([], 'cta'): cta
+- nextSectionId([cta], 'cta'): cta-2
+- nextSectionId([cta, cta-2], 'cta'): cta-3
+
+19 known-bad designs checked, 19 as expected; 15 error codes named.
+13 other designs checked, 13 as expected.
+PROBE PASSED: every expectation held.
+
+
+==================================================================
+FILE: 07-plan-verbatim-vitest.txt
+==================================================================
+### The plan's own code and test, copied by line number, on the repository's packages
+exit code: 1
+
+
+ RUN  v5.1.1 C:/Users/ourde/AppData/Local/Temp/opencode/task-1-2-probe/verbatim
+
+ ❯ tests/unit/design.test.ts (12 tests | 2 failed) 14ms
+   ❯ validateDesign (10)
+     × requires at least 4 sections and at most 20 3ms
+     × accepts custom colours only as #rrggbb 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/design.test.ts > validateDesign > requires at least 4 sections and at most 20
+AssertionError: expected [] to include 'TOO_MANY_SECTIONS'
+ ❯ tests/unit/design.test.ts:30:48
+     28|     expect(codes({ ...base, sections: [s('header'), s('footer')] })).t…
+     29|     const many = [s('header'), ...Array.from({ length: 18 }, (_, i) =>…
+     30|     expect(codes({ ...base, sections: many })).toContain('TOO_MANY_SEC…
+       |                                                ^
+     31|   });
+     32|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/unit/design.test.ts > validateDesign > accepts custom colours only as #rrggbb
+AssertionError: expected [ 'BAD_COLOURS' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "BAD_COLOURS",
++ ]
+
+ ❯ tests/unit/design.test.ts:68:95
+     66|     const sections = [s('header'), s('faq'), s('cta'), s('footer')];
+     67|     expect(codes({ ...base, colours: { brand: '#2ec4b6' }, sections })…
+     68|     expect(codes({ ...base, colours: { brand: '#2EC4B6', highlight: '#…
+       |                                                                                               ^
+     69|     expect(codes({ ...base, colours: { brand: 'teal' }, sections })).t…
+     70|     expect(codes({ ...base, colours: { brand: '#2ec4b6', highlight: 'y…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 10 passed (12)
+   Start at  13:55:14
+   Duration  243ms (import 39%, tests 28%, transform 20%, worker 12%)
+
+
+
+==================================================================
+FILE: 08-plan-verbatim-tsc.txt
+==================================================================
+### The plan's own code and test: tsc --noEmit
+exit code: 2
+
+tests/unit/design.test.ts(90,27): error TS2322: Type '{ id: string; type: string; layout: number; }' is not assignable to type 'SectionInstance'.
+  Types of property 'type' are incompatible.
+    Type 'string' is not assignable to type '"header" | "hero" | "trust" | "offers" | "about" | "process" | "features" | "gallery" | "pricing" | "reviews" | "location" | "faq" | "cta" | "contact" | "footer"'.
+tests/unit/design.test.ts(91,27): error TS2322: Type '{ id: string; type: string; layout: number; }' is not assignable to type 'SectionInstance'.
+  Types of property 'type' are incompatible.
+    Type 'string' is not assignable to type '"header" | "hero" | "trust" | "offers" | "about" | "process" | "features" | "gallery" | "pricing" | "reviews" | "location" | "faq" | "cta" | "contact" | "footer"'.
+tests/unit/design.test.ts(91,37): error TS2322: Type '{ id: string; type: string; layout: number; }' is not assignable to type 'SectionInstance'.
+  Types of property 'type' are incompatible.
+    Type 'string' is not assignable to type '"header" | "hero" | "trust" | "offers" | "about" | "process" | "features" | "gallery" | "pricing" | "reviews" | "location" | "faq" | "cta" | "contact" | "footer"'.
+
+
+==================================================================
+FILE: 09-negative-type.txt
+==================================================================
+### Negative probe: s('blog') where a SectionInstance is expected (plan line 743). It must fail the type check
+exit code: 2
+
+tests/unit/design.test.ts(96,27): error TS2322: Type '{ id: string; type: "blog"; layout: number; }' is not assignable to type 'SectionInstance'.
+  Types of property 'type' are incompatible.
+    Type '"blog"' is not assignable to type '"header" | "hero" | "trust" | "offers" | "about" | "process" | "features" | "gallery" | "pricing" | "reviews" | "location" | "faq" | "cta" | "contact" | "footer"'.
+
+
+==================================================================
+FILE: 10-negative-lowercase.txt
+==================================================================
+### Negative probe: the highlight colour stored as written, without toLowerCase. The test must fail
+exit code: 1
+
+
+ RUN  v5.1.1 C:/Users/ourde/AppData/Local/Temp/opencode/task-1-2-probe/wt-negative-lowercase
+
+ ❯ tests/unit/design.test.ts (12 tests | 1 failed) 17ms
+   ❯ validateDesign (10)
+     × accepts custom colours only as #rrggbb 8ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/design.test.ts > validateDesign > accepts custom colours only as #rrggbb
+AssertionError: expected { ok: true, design: { v: 1, …(3) } } to deeply equal { ok: true, design: { v: 1, …(3) } }
+
+- Expected
++ Received
+
+@@ -1,10 +1,10 @@
+  {
+    "design": {
+      "colours": {
+        "brand": "#2ec4b6",
+-       "highlight": "#f9d45c",
++       "highlight": "#F9D45C",
+      },
+      "sections": [
+        {
+          "id": "header",
+          "layout": 1,
+
+ ❯ tests/unit/design.test.ts:71:44
+     69|     // Both cases are taken, and the colour is stored in lower case.
+     70|     const upper = { ...base, colours: { brand: '#2EC4B6', highlight: '…
+     71|     expect(validateDesign(upper, catalog)).toEqual({
+       |                                            ^
+     72|       ok: true,
+     73|       design: { v: 1, theme: 'sunlit', colours: { brand: '#2ec4b6', hi…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 11 passed (12)
+   Start at  13:55:17
+   Duration  239ms (import 38%, tests 33%, transform 17%, worker 12%)
+
+
+
+==================================================================
+FILE: 11-exports.txt
+==================================================================
+### Probe: every name of the Produces line, and DesignErrorCode, under the project tsconfig
+exit code: 0
+
+
+
+==================================================================
+FILE: 12-exports-negative.txt
+==================================================================
+### Negative probe: the same import with one name that does not exist. It must fail
+exit code: 2
+
+negative/exports-probe-negative.ts(2,10): error TS2724: '"../../../../../../../.codeden/wt/website-builder/51b11ccd/src/site/spec/design"' has no exported member named 'validateDesignx'. Did you mean 'validateDesign'?
+
+
+==================================================================
+FILE: 13-diff-from-plan.txt
+==================================================================
+### src/site/spec/design.ts against plan.md lines 6503 to 6665 (file line N is plan line 6502 + N)
+diff --git "a/C:\\Users\\ourde\\AppData\\Local\\Temp\\opencode\\task-1-2-probe\\verbatim\\src\\site\\spec\\design.ts" "b/C:\\Users\\ourde\\.codeden\\wt\\website-builder\\51b11ccd\\src\\site\\spec\\design.ts"
+index 524c2c1..15a87e5 100644
+--- "a/C:\\Users\\ourde\\AppData\\Local\\Temp\\opencode\\task-1-2-probe\\verbatim\\src\\site\\spec\\design.ts"
++++ "b/C:\\Users\\ourde\\.codeden\\wt\\website-builder\\51b11ccd\\src\\site\\spec\\design.ts"
+@@ -58 +58 @@ const ID_RE = /^[a-z0-9-]{1,24}$/;
+-const HEX_RE = /^#[0-9a-f]{6}$/;
++const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+@@ -147 +147,5 @@ export function validateDesign(input: unknown, catalog: Catalog): DesignResult {
+-    colours = rawColours.highlight === undefined ? { brand: rawColours.brand } : { brand: rawColours.brand, highlight: rawColours.highlight as string };
++    // A colour is stored in lower case, so one colour is always written one way.
++    const brand = rawColours.brand.toLowerCase();
++    colours = rawColours.highlight === undefined
++      ? { brand }
++      : { brand, highlight: (rawColours.highlight as string).toLowerCase() };
+
+### tests/unit/design.test.ts against plan.md lines 654 to 753 (file line N is plan line 653 + N)
+diff --git "a/C:\\Users\\ourde\\AppData\\Local\\Temp\\opencode\\task-1-2-probe\\verbatim\\tests\\unit\\design.test.ts" "b/C:\\Users\\ourde\\.codeden\\wt\\website-builder\\51b11ccd\\tests\\unit\\design.test.ts"
+index 52c4820..89accfa 100644
+--- "a/C:\\Users\\ourde\\AppData\\Local\\Temp\\opencode\\task-1-2-probe\\verbatim\\tests\\unit\\design.test.ts"
++++ "b/C:\\Users\\ourde\\.codeden\\wt\\website-builder\\51b11ccd\\tests\\unit\\design.test.ts"
+@@ -10 +10 @@ const base = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' } };
+-const s = (type: string, layout = 1, id = type) => ({ id, type, layout });
++const s = <T extends string>(type: T, layout = 1, id: string = type) => ({ id, type, layout });
+@@ -29 +29 @@ describe('validateDesign', () => {
+-    const many = [s('header'), ...Array.from({ length: 18 }, (_, i) => s('cta', 1, `cta-${i + 1}`)), s('footer')];
++    const many = [s('header'), ...Array.from({ length: 19 }, (_, i) => s('cta', 1, `cta-${i + 1}`)), s('footer')];
+@@ -68,0 +69,6 @@ describe('validateDesign', () => {
++    // Both cases are taken, and the colour is stored in lower case.
++    const upper = { ...base, colours: { brand: '#2EC4B6', highlight: '#F9D45C' }, sections };
++    expect(validateDesign(upper, catalog)).toEqual({
++      ok: true,
++      design: { v: 1, theme: 'sunlit', colours: { brand: '#2ec4b6', highlight: '#f9d45c' }, sections },
++    });
+
+
+==================================================================
+FILE: 14-probe-mutation.txt
+==================================================================
+### Mutation run: each place in validateDesign that reports an error, changed in turn, against the committed test
+
+Places in validateDesign that report an error: 19
+
+| Place | Code | Line in design.ts | Result | The test that failed | The line |
+|---|---|---|---|---|---|
+| 1 | NOT_AN_OBJECT | 63 | Caught | validateDesign > refuses anything that is not an object with version 1 | <code>return { ok: false, errors: [fail('NOT_AN_OBJECT', '', 'A design must be an object.')] };</code> |
+| 2 | BAD_VERSION | 67 | Caught | validateDesign > refuses anything that is not an object with version 1 | <code>if (raw.v !== 1) errors.push(fail('BAD_VERSION', 'v', 'This design was saved in an older or newer format.'));</code> |
+| 3 | BAD_ID | 77 | Missed |  | <code>errors.push(fail('BAD_ID', path, 'A section must be an object.'));</code> |
+| 4 | BAD_ID | 83 | Caught | validateDesign > refuses a duplicate id and a malformed id | <code>errors.push(fail('BAD_ID', `${path}.id`, 'A section id is 1 to 24 letters, digits and dashes.'));</code> |
+| 5 | DUPLICATE_ID | 85 | Caught | validateDesign > refuses a duplicate id and a malformed id | <code>errors.push(fail('DUPLICATE_ID', `${path}.id`, `Two sections share the id "${id}".`));</code> |
+| 6 | UNKNOWN_TYPE | 91 | Caught | validateDesign > refuses an unknown type, layout, theme and preset | <code>errors.push(fail('UNKNOWN_TYPE', `${path}.type`, `"${String(type)}" is not a section type.`));</code> |
+| 7 | BAD_LAYOUT | 95 | Caught | validateDesign > refuses an unknown type, layout, theme and preset | <code>errors.push(fail('BAD_LAYOUT', `${path}.layout`, `"${type}" has no layout ${String(layout)}.`));</code> |
+| 8 | BAD_ID | 99 | Missed |  | <code>errors.push(fail('BAD_ID', `${path}.navLabel`, 'A navigation label is text of at most 24 characters.'));</code> |
+| 9 | TOO_FEW_SECTIONS | 108 | Caught | validateDesign > requires at least 4 sections and at most 20 | <code>errors.push(fail('TOO_FEW_SECTIONS', 'sections', `A website needs at least ${DESIGN_LIMITS.minSections} sections.`));</code> |
+| 10 | TOO_MANY_SECTIONS | 111 | Caught | validateDesign > requires at least 4 sections and at most 20 | <code>errors.push(fail('TOO_MANY_SECTIONS', 'sections', `A website has at most ${DESIGN_LIMITS.maxSections} sections.`));</code> |
+| 11 | MISSING_HEADER | 116 | Caught | validateDesign > requires the header first and the footer last | <code>if (header === -1) errors.push(fail('MISSING_HEADER', 'sections', 'A website needs a header.'));</code> |
+| 12 | HEADER_NOT_FIRST | 117 | Caught | validateDesign > requires the header first and the footer last | <code>else if (header !== 0) errors.push(fail('HEADER_NOT_FIRST', 'sections', 'The header comes first.'));</code> |
+| 13 | MISSING_FOOTER | 118 | Caught | validateDesign > requires the header first and the footer last | <code>if (footer === -1) errors.push(fail('MISSING_FOOTER', 'sections', 'A website needs a footer.'));</code> |
+| 14 | FOOTER_NOT_LAST | 119 | Caught | validateDesign > requires the header first and the footer last | <code>else if (footer !== sections.length - 1) errors.push(fail('FOOTER_NOT_LAST', 'sections', 'The footer comes last.'));</code> |
+| 15 | NOT_REPEATABLE | 126 | Caught | validateDesign > allows one header and one footer only; validateDesign > refuses a non-repeatable type twice and allows a repeatable one | <code>errors.push(fail('NOT_REPEATABLE', 'sections', `"${section.type}" may appear only once.`));</code> |
+| 16 | UNKNOWN_THEME | 131 | Caught | validateDesign > refuses an unknown type, layout, theme and preset | <code>errors.push(fail('UNKNOWN_THEME', 'theme', `"${String(raw.theme)}" is not a theme.`));</code> |
+| 17 | BAD_COLOURS | 138 | Missed |  | <code>errors.push(fail('BAD_COLOURS', 'colours', 'Choose a colour set.'));</code> |
+| 18 | BAD_COLOURS | 141 | Caught | validateDesign > refuses an unknown type, layout, theme and preset | <code>else errors.push(fail('BAD_COLOURS', 'colours.preset', `"${String(rawColours.preset)}" is not a colour set.`));</code> |
+| 19 | BAD_COLOURS | 153 | Caught | validateDesign > accepts custom colours only as #rrggbb | <code>errors.push(fail('BAD_COLOURS', 'colours', 'Colours are a preset, or a brand colour and an optional highlight colour, written as #rrggbb.'));</code> |
+
+Places: 19. Caught by the committed test: 16. Missed: 3.
+
+

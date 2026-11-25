@@ -1,0 +1,77 @@
+### Probe: one known-bad design per error code, the limits, and the colour choice (not committed)
+exit code: 0
+
+### One known-bad design for each error code
+
+| Code | Known-bad design | Expected | Returned by the run | Result |
+|---|---|---|---|---|
+| NOT_AN_OBJECT | `null` | NOT_AN_OBJECT | NOT_AN_OBJECT | as expected |
+| BAD_VERSION | `v: 2` | BAD_VERSION | BAD_VERSION | as expected |
+| TOO_FEW_SECTIONS | header and footer only (2) | TOO_FEW_SECTIONS | TOO_FEW_SECTIONS | as expected |
+| TOO_MANY_SECTIONS | header, 19 cta, footer (21) | TOO_MANY_SECTIONS | TOO_MANY_SECTIONS | as expected |
+| BAD_ID | id `Faq 1!` | BAD_ID | BAD_ID | as expected |
+| DUPLICATE_ID | two sections with id `same` | DUPLICATE_ID | DUPLICATE_ID | as expected |
+| UNKNOWN_TYPE | type `blog` | UNKNOWN_TYPE | UNKNOWN_TYPE | as expected |
+| BAD_LAYOUT | faq with layout 7 | BAD_LAYOUT | BAD_LAYOUT | as expected |
+| MISSING_HEADER | no header, no footer | MISSING_HEADER, MISSING_FOOTER | MISSING_HEADER, MISSING_FOOTER | as expected |
+| MISSING_FOOTER | no footer | MISSING_FOOTER | MISSING_FOOTER | as expected |
+| HEADER_NOT_FIRST | hero before the header | HEADER_NOT_FIRST | HEADER_NOT_FIRST | as expected |
+| FOOTER_NOT_LAST | footer before the faq (4 sections) | FOOTER_NOT_LAST | FOOTER_NOT_LAST | as expected |
+| FOOTER_NOT_LAST | the plan's own design for it: 3 sections, so too few as well | TOO_FEW_SECTIONS, FOOTER_NOT_LAST | TOO_FEW_SECTIONS, FOOTER_NOT_LAST | as expected |
+| NOT_REPEATABLE | two headers | NOT_REPEATABLE | NOT_REPEATABLE | as expected |
+| NOT_REPEATABLE | two faqs | NOT_REPEATABLE | NOT_REPEATABLE | as expected |
+| UNKNOWN_THEME | theme `nope` | UNKNOWN_THEME | UNKNOWN_THEME | as expected |
+| BAD_COLOURS | preset `nope` | BAD_COLOURS | BAD_COLOURS | as expected |
+| BAD_COLOURS | brand `teal` | BAD_COLOURS | BAD_COLOURS | as expected |
+| BAD_COLOURS | highlight `yellow` | BAD_COLOURS | BAD_COLOURS | as expected |
+
+### The size limits
+
+| Design | Sections | Returned by the run |
+|---|---|---|
+| the smallest design | 4 | accepted |
+| one under the smallest | 3 | TOO_FEW_SECTIONS |
+| the largest design | 20 | accepted |
+| one over the largest | 21 | TOO_MANY_SECTIONS |
+
+### Refusals the plan's test does not name
+
+| Design | Expected | Returned by the run | Result |
+|---|---|---|---|
+| a section that is a string | BAD_ID | BAD_ID | as expected |
+| a section that is null | BAD_ID | BAD_ID | as expected |
+| an id of 25 characters | BAD_ID | BAD_ID | as expected |
+| an id of 24 characters | accepted | accepted | as expected |
+| a navigation label of 25 characters | BAD_ID | BAD_ID | as expected |
+| a navigation label of 24 characters | accepted | accepted | as expected |
+| no colours at all | BAD_COLOURS | BAD_COLOURS | as expected |
+| a preset and another key | BAD_COLOURS | BAD_COLOURS | as expected |
+| a brand colour and another key | BAD_COLOURS | BAD_COLOURS | as expected |
+| a brand colour and a null highlight | BAD_COLOURS | BAD_COLOURS | as expected |
+| a colour written with three digits | BAD_COLOURS | BAD_COLOURS | as expected |
+| a colour of seven digits | BAD_COLOURS | BAD_COLOURS | as expected |
+| a layout that is not a whole number | BAD_LAYOUT | BAD_LAYOUT | as expected |
+
+### The colour choice
+
+| Given | Stored | Result |
+|---|---|---|
+| { brand: '#2ec4b6' } | {"brand":"#2ec4b6"} | as expected |
+| { brand: '#2EC4B6' } | {"brand":"#2ec4b6"} | as expected |
+| { brand: '#2Ec4B6', highlight: '#F9d45C' } | {"brand":"#2ec4b6","highlight":"#f9d45c"} | as expected |
+| { preset: 'teal-sun' } | {"preset":"teal-sun"} | as expected |
+
+### The module
+
+- values exported at run time: DESIGN_LIMITS, REPEATABLE_TYPES, SECTION_TYPES, nextSectionId, validateDesign
+- DESIGN_LIMITS: {"minSections":4,"maxSections":20,"layoutsPerType":10}
+- SECTION_TYPES: 15 (header, hero, trust, offers, about, process, features, gallery, pricing, reviews, location, faq, cta, contact, footer)
+- REPEATABLE_TYPES: 4 (offers, features, gallery, cta)
+- nextSectionId([], 'cta'): cta
+- nextSectionId([cta], 'cta'): cta-2
+- nextSectionId([cta, cta-2], 'cta'): cta-3
+
+19 known-bad designs checked, 19 as expected; 15 error codes named.
+13 other designs checked, 13 as expected.
+PROBE PASSED: every expectation held.
+
