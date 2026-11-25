@@ -1,0 +1,3 @@
+# The kit is written to disk exactly as it is stored, on every machine.
+# kit-manifest.json hashes its bytes, so no line-ending conversion is allowed.
+"Website Redesign Kit/**" -text
