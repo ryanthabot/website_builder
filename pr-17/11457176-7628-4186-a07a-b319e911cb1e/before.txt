@@ -1,0 +1,246 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/11457176
+
+stdout | tests/unit/plan-tasks-1-2-to-1-5.test.ts
+Task 1.2: 10 of 12 tests pass. The plan promises 12.
+Task 1.3: 7 of 9 tests pass. The plan promises 9.
+Task 1.4: 6 of 7 tests pass. The plan promises 7.
+Task 1.5: 10 of 11 tests pass. The plan promises 11.
+Type check: 9 errors.
+#2ec4b6 on a light base: 2 roles fell back (action-text, action-light). --action-text #002e2a, --action-light #f1fbf9.
+#2ec4b6 on a dark base: 2 roles fell back (action-text, action-light). --action-text #eef7f6, --action-light #ebf4f3.
+Random colours: 40000 fallbacks across 20000 colour sets.
+Colour sets: 10 in the table of Task 2.1, 0 preset files in Appendix C.4.
+
+ × tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > pass the plan's own tests, as many as the plan promises 14ms
+   → Task 1.2: 10 of 12 tests pass. The plan promises 12.
+Task 1.3: 7 of 9 tests pass. The plan promises 9.
+Task 1.4: 6 of 7 tests pass. The plan promises 7.
+Task 1.5: 10 of 11 tests pass. The plan promises 11.
+Type check: 9 errors.
+#2ec4b6 on a light base: 2 roles fell back (action-text, action-light). --action-text #002e2a, --action-light #f1fbf9.
+#2ec4b6 on a dark base: 2 roles fell back (action-text, action-light). --action-text #eef7f6, --action-light #ebf4f3.
+Random colours: 40000 fallbacks across 20000 colour sets.
+Colour sets: 10 in the table of Task 2.1, 0 preset files in Appendix C.4.: expected [ …(6) ] to deeply equal []
+ × tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > pass the type check 3ms
+   → Task 1.2: 10 of 12 tests pass. The plan promises 12.
+Task 1.3: 7 of 9 tests pass. The plan promises 9.
+Task 1.4: 6 of 7 tests pass. The plan promises 7.
+Task 1.5: 10 of 11 tests pass. The plan promises 11.
+Type check: 9 errors.
+#2ec4b6 on a light base: 2 roles fell back (action-text, action-light). --action-text #002e2a, --action-light #f1fbf9.
+#2ec4b6 on a dark base: 2 roles fell back (action-text, action-light). --action-text #eef7f6, --action-light #ebf4f3.
+Random colours: 40000 fallbacks across 20000 colour sets.
+Colour sets: 10 in the table of Task 2.1, 0 preset files in Appendix C.4.: expected [ …(9) ] to deeply equal []
+ × tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > give the accent text the visitor's colour for #2ec4b6 2ms
+   → Task 1.2: 10 of 12 tests pass. The plan promises 12.
+Task 1.3: 7 of 9 tests pass. The plan promises 9.
+Task 1.4: 6 of 7 tests pass. The plan promises 7.
+Task 1.5: 10 of 11 tests pass. The plan promises 11.
+Type check: 9 errors.
+#2ec4b6 on a light base: 2 roles fell back (action-text, action-light). --action-text #002e2a, --action-light #f1fbf9.
+#2ec4b6 on a dark base: 2 roles fell back (action-text, action-light). --action-text #eef7f6, --action-light #ebf4f3.
+Random colours: 40000 fallbacks across 20000 colour sets.
+Colour sets: 10 in the table of Task 2.1, 0 preset files in Appendix C.4.: expected [ …(2) ] to deeply equal []
+ × tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > do not fall back on both accent roles for every random colour 1ms
+   → Task 1.2: 10 of 12 tests pass. The plan promises 12.
+Task 1.3: 7 of 9 tests pass. The plan promises 9.
+Task 1.4: 6 of 7 tests pass. The plan promises 7.
+Task 1.5: 10 of 11 tests pass. The plan promises 11.
+Type check: 9 errors.
+#2ec4b6 on a light base: 2 roles fell back (action-text, action-light). --action-text #002e2a, --action-light #f1fbf9.
+#2ec4b6 on a dark base: 2 roles fell back (action-text, action-light). --action-text #eef7f6, --action-light #ebf4f3.
+Random colours: 40000 fallbacks across 20000 colour sets.
+Colour sets: 10 in the table of Task 2.1, 0 preset files in Appendix C.4.: expected 40000 to be less than 40000
+ × tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > give every colour set of the plan's table its own preset file, with the same brand and highlight 2ms
+   → Task 1.2: 10 of 12 tests pass. The plan promises 12.
+Task 1.3: 7 of 9 tests pass. The plan promises 9.
+Task 1.4: 6 of 7 tests pass. The plan promises 7.
+Task 1.5: 10 of 11 tests pass. The plan promises 11.
+Type check: 9 errors.
+#2ec4b6 on a light base: 2 roles fell back (action-text, action-light). --action-text #002e2a, --action-light #f1fbf9.
+#2ec4b6 on a dark base: 2 roles fell back (action-text, action-light). --action-text #eef7f6, --action-light #ebf4f3.
+Random colours: 40000 fallbacks across 20000 colour sets.
+Colour sets: 10 in the table of Task 2.1, 0 preset files in Appendix C.4.: expected [] to deeply equal [ 'berry: #c02663 #fde68a', …(9) ]
+ × tests/unit/plan-tasks-1-2-to-1-5.test.ts > the same checks on a copy with faults planted in it > report a test that disagrees with the code, and a type error 1ms
+   → The design test of plan.md does not have "Array.from({ length: 19 }", or already has the fault "Array.from({ length: 18 }". So this known-bad example cannot be planted in a copy of it.
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > pass the plan's own tests, as many as the plan promises
+AssertionError: Task 1.2: 10 of 12 tests pass. The plan promises 12.
+Task 1.3: 7 of 9 tests pass. The plan promises 9.
+Task 1.4: 6 of 7 tests pass. The plan promises 7.
+Task 1.5: 10 of 11 tests pass. The plan promises 11.
+Type check: 9 errors.
+#2ec4b6 on a light base: 2 roles fell back (action-text, action-light). --action-text #002e2a, --action-light #f1fbf9.
+#2ec4b6 on a dark base: 2 roles fell back (action-text, action-light). --action-text #eef7f6, --action-light #ebf4f3.
+Random colours: 40000 fallbacks across 20000 colour sets.
+Colour sets: 10 in the table of Task 2.1, 0 preset files in Appendix C.4.: expected [ …(6) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "tests/unit/colour.test.ts > colour roles accepts a set with room to spare: AssertionError: expected [ { fg: 'input-border', …(4) } ] to deeply equal [] (tests/unit/colour.test.ts, plan.md line 1000)",
++   "tests/unit/content.test.ts > sampleMarks lists marketing lines that still hold their example, and nothing else: TypeError: (0 , __vite_ssr_import_2__.sampleMarks) is not a function (tests/unit/content.test.ts, plan.md line 891)",
++   "tests/unit/content.test.ts > sampleMarks lists nothing for facts and interface text: TypeError: (0 , __vite_ssr_import_2__.sampleMarks) is not a function (tests/unit/content.test.ts, plan.md line 903)",
++   "tests/unit/design.test.ts > validateDesign requires at least 4 sections and at most 20: AssertionError: expected [] to include 'TOO_MANY_SECTIONS' (tests/unit/design.test.ts, plan.md line 683)",
++   "tests/unit/design.test.ts > validateDesign accepts custom colours only as #rrggbb: AssertionError: expected [ 'BAD_COLOURS' ] to deeply equal [] (tests/unit/design.test.ts, plan.md line 721)",
++   "tests/unit/presets.test.ts > colour presets has at least 8 presets with unique ids: AssertionError: expected 0 to be greater than or equal to 8 (tests/unit/presets.test.ts, plan.md line 1117)",
++ ]
+
+ ❯ tests/unit/plan-tasks-1-2-to-1-5.test.ts:370:32
+    368|   it("pass the plan's own tests, as many as the plan promises", () => {
+    369|     const failing = SAID.tests.flatMap((file) => file.failures.map((f)…
+    370|     expect(failing, summary()).toEqual([]);
+       |                                ^
+    371|     const counts = TASKS.map((task) => ({
+    372|       task: task.id,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > pass the type check
+AssertionError: Task 1.2: 10 of 12 tests pass. The plan promises 12.
+Task 1.3: 7 of 9 tests pass. The plan promises 9.
+Task 1.4: 6 of 7 tests pass. The plan promises 7.
+Task 1.5: 10 of 11 tests pass. The plan promises 11.
+Type check: 9 errors.
+#2ec4b6 on a light base: 2 roles fell back (action-text, action-light). --action-text #002e2a, --action-light #f1fbf9.
+#2ec4b6 on a dark base: 2 roles fell back (action-text, action-light). --action-text #eef7f6, --action-light #ebf4f3.
+Random colours: 40000 fallbacks across 20000 colour sets.
+Colour sets: 10 in the table of Task 2.1, 0 preset files in Appendix C.4.: expected [ …(9) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "src/site/spec/fixtures.ts, plan.md line 7400: error TS2352: Conversion of type 'Record<string, unknown>' to type 'SiteContent' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.",
++   "src/site/spec/validate.ts, plan.md line 7166: error TS2538: Type 'undefined' cannot be used as an index type.",
++   "tests/unit/content.test.ts, plan.md line 792: error TS2305: Module '\"../../src/site/spec/validate\"' has no exported member 'sampleMarks'.",
++   "tests/unit/content.test.ts, plan.md line 808: error TS2322: Type '{ name: OfferItem; price: { kind: \"fixed\"; amount: string; } | { kind: \"quote\"; amount?: undefined; }; }[]' is not assignable to type 'OfferItem[]'.",
++   "tests/unit/content.test.ts, plan.md line 818: error TS2322: Type 'string' is not assignable to type 'OfferItem'.",
++   "tests/unit/content.test.ts, plan.md line 818: error TS2322: Type 'string' is not assignable to type 'OfferItem'.",
++   "tests/unit/design.test.ts, plan.md line 743: error TS2322: Type '{ id: string; type: string; layout: number; }' is not assignable to type 'SectionInstance'.",
++   "tests/unit/design.test.ts, plan.md line 744: error TS2322: Type '{ id: string; type: string; layout: number; }' is not assignable to type 'SectionInstance'.",
++   "tests/unit/design.test.ts, plan.md line 744: error TS2322: Type '{ id: string; type: string; layout: number; }' is not assignable to type 'SectionInstance'.",
++ ]
+
+ ❯ tests/unit/plan-tasks-1-2-to-1-5.test.ts:381:40
+    379|
+    380|   it('pass the type check', () => {
+    381|     expect(SAID.typeErrors, summary()).toEqual([]);
+       |                                        ^
+    382|   });
+    383|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > give the accent text the visitor's colour for #2ec4b6
+AssertionError: Task 1.2: 10 of 12 tests pass. The plan promises 12.
+Task 1.3: 7 of 9 tests pass. The plan promises 9.
+Task 1.4: 6 of 7 tests pass. The plan promises 7.
+Task 1.5: 10 of 11 tests pass. The plan promises 11.
+Type check: 9 errors.
+#2ec4b6 on a light base: 2 roles fell back (action-text, action-light). --action-text #002e2a, --action-light #f1fbf9.
+#2ec4b6 on a dark base: 2 roles fell back (action-text, action-light). --action-text #eef7f6, --action-light #ebf4f3.
+Random colours: 40000 fallbacks across 20000 colour sets.
+Colour sets: 10 in the table of Task 2.1, 0 preset files in Appendix C.4.: expected [ …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "the accent text keeps the visitor's colour for #2ec4b6 on a light base: AssertionError: expected [ 'action-text', 'action-light' ] to deeply equal [] (tests/unit/accent-probe.test.ts, line 11)",
++   "the accent text keeps the visitor's colour for #2ec4b6 on a dark base: AssertionError: expected [ 'action-text', 'action-light' ] to deeply equal [] (tests/unit/accent-probe.test.ts, line 11)",
++ ]
+
+ ❯ tests/unit/plan-tasks-1-2-to-1-5.test.ts:386:32
+    384|   it("give the accent text the visitor's colour for #2ec4b6", () => {
+    385|     const failing = SAID.probe.flatMap((file) => file.failures.map((f)…
+    386|     expect(failing, summary()).toEqual([]);
+       |                                ^
+    387|     expect(SAID.accents.map((accent) => accent.base), summary()).toEqu…
+    388|     expect(SAID.accents.map((accent) => accent.fallbacks), summary()).…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > do not fall back on both accent roles for every random colour
+AssertionError: Task 1.2: 10 of 12 tests pass. The plan promises 12.
+Task 1.3: 7 of 9 tests pass. The plan promises 9.
+Task 1.4: 6 of 7 tests pass. The plan promises 7.
+Task 1.5: 10 of 11 tests pass. The plan promises 11.
+Type check: 9 errors.
+#2ec4b6 on a light base: 2 roles fell back (action-text, action-light). --action-text #002e2a, --action-light #f1fbf9.
+#2ec4b6 on a dark base: 2 roles fell back (action-text, action-light). --action-text #eef7f6, --action-light #ebf4f3.
+Random colours: 40000 fallbacks across 20000 colour sets.
+Colour sets: 10 in the table of Task 2.1, 0 preset files in Appendix C.4.: expected 40000 to be less than 40000
+ ❯ tests/unit/plan-tasks-1-2-to-1-5.test.ts:393:45
+    391|   it('do not fall back on both accent roles for every random colour', …
+    392|     if (!SAID.random) throw new Error("The plan's random test did not …
+    393|     expect(SAID.random.fellBack, summary()).toBeLessThan(2 * SAID.rand…
+       |                                             ^
+    394|   });
+    395|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > give every colour set of the plan's table its own preset file, with the same brand and highlight
+AssertionError: Task 1.2: 10 of 12 tests pass. The plan promises 12.
+Task 1.3: 7 of 9 tests pass. The plan promises 9.
+Task 1.4: 6 of 7 tests pass. The plan promises 7.
+Task 1.5: 10 of 11 tests pass. The plan promises 11.
+Type check: 9 errors.
+#2ec4b6 on a light base: 2 roles fell back (action-text, action-light). --action-text #002e2a, --action-light #f1fbf9.
+#2ec4b6 on a dark base: 2 roles fell back (action-text, action-light). --action-text #eef7f6, --action-light #ebf4f3.
+Random colours: 40000 fallbacks across 20000 colour sets.
+Colour sets: 10 in the table of Task 2.1, 0 preset files in Appendix C.4.: expected [] to deeply equal [ 'berry: #c02663 #fde68a', …(9) ]
+
+- Expected
++ Received
+
+- [
+-   "berry: #c02663 #fde68a",
+-   "copper: #b45309 #fde68a",
+-   "ember: #ff6a3d #ffd166",
+-   "forest: #5bc48f #f9d45c",
+-   "ink: #1f2937 #f59e0b",
+-   "ocean: #2f6fed #fbbf24",
+-   "olive: #6b9a2f #fcd34d",
+-   "plum: #7c3aed #fde047",
+-   "slate-clay: #f49a7a #f9d45c",
+-   "teal-sun: #2ec4b6 #f9d45c",
+- ]
++ []
+
+ ❯ tests/unit/plan-tasks-1-2-to-1-5.test.ts:399:35
+    397|     // A table that could not be read would make this pass with nothin…
+    398|     expect(setsInTheTable().length, 'the colour sets in the table of T…
+    399|     expect(setsInC4(), summary()).toEqual(setsInTheTable().sort());
+       |                                   ^
+    400|   });
+    401| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  tests/unit/plan-tasks-1-2-to-1-5.test.ts > the same checks on a copy with faults planted in it > report a test that disagrees with the code, and a type error
+Error: The design test of plan.md does not have "Array.from({ length: 19 }", or already has the fault "Array.from({ length: 18 }". So this known-bad example cannot be planted in a copy of it.
+ ❯ tests/unit/plan-tasks-1-2-to-1-5.test.ts:416:13
+    414|     const fault = 'Array.from({ length: 18 }';
+    415|     if (!design.body.includes(good) || design.body.includes(fault)) {
+    416|       throw new Error(
+       |             ^
+    417|         `The design test of plan.md does not have "${good}", or alread…
+    418|           + 'So this known-bad example cannot be planted in a copy of …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  6 failed (6)
+   Start at  15:37:39
+   Duration  5.38s (tests 99%)
+

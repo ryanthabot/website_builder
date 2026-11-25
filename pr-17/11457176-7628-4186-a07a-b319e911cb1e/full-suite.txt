@@ -1,0 +1,9 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/11457176
+
+
+ Test Files  4 passed (4)
+      Tests  28 passed (28)
+   Start at  15:37:29
+   Duration  7.93s (tests 99%, import 1%)
+
