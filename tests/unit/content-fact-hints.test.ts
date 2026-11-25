@@ -254,7 +254,7 @@ describe('the hint of every fact', () => {
       'reviews source.rating: A rating',
       'reviews reviews.*.quote: What the customer wrote',
       'reviews reviews.*.name: First name',
-      'reviews reviews.*.context: A few words about the customer',
+      'reviews reviews.*.context: Their situation or the job, in a few words',
       'reviews reviews.*.date: Month and year',
       'location areas.*: One town or region',
       'location directionsUrl: https://',
