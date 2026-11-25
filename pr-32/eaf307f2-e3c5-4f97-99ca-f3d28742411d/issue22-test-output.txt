@@ -1,0 +1,277 @@
+##### 1. Before the fix.
+##### a408a7e Test: nine values a visitor types are refused as EXAMPLE_FACT (#22)
+##### The code as on main: schema.ts and content.test.ts as they are in that commit.
+##### node node_modules/vitest/vitest.mjs run tests/unit/content-fact-hints.test.ts
+ Test Files  1 failed (1)
+      Tests  10 failed | 37 passed (47)
+   Duration  366ms (tests 44%, import 27%, transform 21%, worker 8%)
+ FAIL  tests/unit/content-fact-hints.test.ts > wording a visitor would type > accepts opening hours, "Monday to Friday" and "9am to 5pm": nothing is reported, so sending is not blocked
+AssertionError: expected [ { sectionId: 'site', …(3) }, …(1) ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   {
++     "code": "EXAMPLE_FACT",
++     "message": "Days still shows the hint. Type the real one, or leave it empty.",
++     "path": "hours.0.days",
++     "sectionId": "site",
++   },
++   {
++     "code": "EXAMPLE_FACT",
++     "message": "Hours still shows the hint. Type the real one, or leave it empty.",
++     "path": "hours.0.time",
++     "sectionId": "site",
++   },
++ ]
+ ❯ tests/unit/content-fact-hints.test.ts:157:48
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/10]⎯
+ FAIL  tests/unit/content-fact-hints.test.ts > wording a visitor would type > accepts a review from Google, "Google": nothing is reported, so sending is not blocked
+AssertionError: expected [ { sectionId: 'reviews', …(3) } ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   {
++     "code": "EXAMPLE_FACT",
++     "message": "Where the reviews are from still shows the hint. Type the real one, or leave it empty.",
++     "path": "source.platform",
++     "sectionId": "reviews",
++   },
++ ]
+ ❯ tests/unit/content-fact-hints.test.ts:157:48
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/10]⎯
+ FAIL  tests/unit/content-fact-hints.test.ts > wording a visitor would type > accepts a rating, "4.9": nothing is reported, so sending is not blocked
+AssertionError: expected [ { sectionId: 'reviews', …(3) } ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   {
++     "code": "EXAMPLE_FACT",
++     "message": "Rating still shows the hint. Type the real one, or leave it empty.",
++     "path": "source.rating",
++     "sectionId": "reviews",
++   },
++ ]
+ ❯ tests/unit/content-fact-hints.test.ts:157:48
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/10]⎯
+ FAIL  tests/unit/content-fact-hints.test.ts > wording a visitor would type > accepts a date on a review, "March 2026": nothing is reported, so sending is not blocked
+AssertionError: expected [ { sectionId: 'reviews', …(3) } ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   {
++     "code": "EXAMPLE_FACT",
++     "message": "When still shows the hint. Type the real one, or leave it empty.",
++     "path": "reviews.0.date",
++     "sectionId": "reviews",
++   },
++ ]
+ ❯ tests/unit/content-fact-hints.test.ts:157:48
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/10]⎯
+ FAIL  tests/unit/content-fact-hints.test.ts > wording a visitor would type > accepts a tag on an item, "Popular": nothing is reported, so sending is not blocked
+AssertionError: expected [ { sectionId: 'offers', …(3) } ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   {
++     "code": "EXAMPLE_FACT",
++     "message": "Tag still shows the hint. Type the real one, or leave it empty.",
++     "path": "items.0.tags.0",
++     "sectionId": "offers",
++   },
++ ]
+ ❯ tests/unit/content-fact-hints.test.ts:157:48
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/10]⎯
+ FAIL  tests/unit/content-fact-hints.test.ts > wording a visitor would type > accepts a figure, "12": nothing is reported, so sending is not blocked
+AssertionError: expected [ { sectionId: 'trust', …(3) } ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   {
++     "code": "EXAMPLE_FACT",
++     "message": "Figure still shows the hint. Type the real one, or leave it empty.",
++     "path": "figures.0.value",
++     "sectionId": "trust",
++   },
++ ]
+ ❯ tests/unit/content-fact-hints.test.ts:157:48
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/10]⎯
+ FAIL  tests/unit/content-fact-hints.test.ts > wording a visitor would type > accepts a badge, "Fully insured": nothing is reported, so sending is not blocked
+AssertionError: expected [ { sectionId: 'trust', …(3) } ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   {
++     "code": "EXAMPLE_FACT",
++     "message": "Badge still shows the hint. Type the real one, or leave it empty.",
++     "path": "badges.0.text",
++     "sectionId": "trust",
++   },
++ ]
+ ❯ tests/unit/content-fact-hints.test.ts:157:48
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/10]⎯
+ FAIL  tests/unit/content-fact-hints.test.ts > wording a visitor would type > accepts what a price is per, "/ visit": nothing is reported, so sending is not blocked
+AssertionError: expected [ { sectionId: 'pricing', …(3) } ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   {
++     "code": "EXAMPLE_FACT",
++     "message": "Per still shows the hint. Type the real one, or leave it empty.",
++     "path": "plans.0.period",
++     "sectionId": "pricing",
++   },
++ ]
+ ❯ tests/unit/content-fact-hints.test.ts:157:48
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/10]⎯
+ FAIL  tests/unit/content-fact-hints.test.ts > wording a visitor would type > accepts a figure in the hero, "From $75": nothing is reported, so sending is not blocked
+AssertionError: expected [ { sectionId: 'hero', …(3) } ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   {
++     "code": "EXAMPLE_FACT",
++     "message": "Figure still shows the hint. Type the real one, or leave it empty.",
++     "path": "facts.0.value",
++     "sectionId": "hero",
++   },
++ ]
+ ❯ tests/unit/content-fact-hints.test.ts:157:48
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/10]⎯
+ FAIL  tests/unit/content-fact-hints.test.ts > the hint of every fact > is a description of what the field wants, and one of these
+AssertionError: expected [ …(36) ] to deeply equal [ …(36) ]
+- Expected
++ Received
+@@ -1,36 +1,36 @@
+  [
+    "site businessName: Your business or trading name",
+-   "site phone: Your phone number",
+-   "site email: Your email address",
++   "site phone: 555-0100",
++   "site email: you@yourbusiness.com",
+    "site areas.*: One town or region",
+-   "site hours.*.days: Your opening days",
+-   "site hours.*.time: Your opening hours",
++   "site hours.*.days: Monday to Friday",
++   "site hours.*.time: 9am to 5pm",
+    "site social.*.url: https://",
+-   "hero facts.*.value: Your figure",
+-   "trust figures.*.value: Your figure",
+-   "trust badges.*.text: One thing people can trust you for",
++   "hero facts.*.value: From $75",
++   "trust figures.*.value: 12",
++   "trust badges.*.text: Fully insured",
+    "offers items.*.name: Name of the service or dish",
+-   "offers items.*.tags.*: A label for this item",
++   "offers items.*.tags.*: Popular",
+    "offers items.*.group: Category, such as Starters",
+    "about pullQuote.attribution: Name",
+-   "about figures.*.value: Your figure",
++   "about figures.*.value: 12",
+    "about team.*.name: Full name",
+    "about team.*.role: Job title",
+-   "about badges.*: One thing people can trust you for",
++   "about badges.*: Fully insured",
+    "features items.*.title: One thing that is included",
+    "features items.*.text: A line about it",
+    "pricing plans.*.name: Name of the plan",
+-   "pricing plans.*.period: What a price is for",
++   "pricing plans.*.period: / visit",
+    "pricing plans.*.features.*: One thing the plan includes",
+-   "reviews source.platform: The site your reviews are on",
++   "reviews source.platform: Google",
+    "reviews source.url: https://",
+-   "reviews source.rating: A rating",
++   "reviews source.rating: 4.9",
+    "reviews reviews.*.quote: What the customer wrote",
+    "reviews reviews.*.name: First name",
+-   "reviews reviews.*.context: Their situation or the job, in a few words",
+-   "reviews reviews.*.date: Month and year",
++   "reviews reviews.*.context: New homeowner",
++   "reviews reviews.*.date: March 2026",
+    "location areas.*: One town or region",
+    "location directionsUrl: https://",
+    "faq items.*.question: A question customers often ask",
+    "faq items.*.answer: Your answer",
+    "footer copyrightName: Trading name, if different",
+ ❯ tests/unit/content-fact-hints.test.ts:228:91
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/10]⎯
+
+##### 2. After the fix.
+##### bd1ce15 Fix: a fact's hint is a description, so a typed value is never refused as an example (#22)
+##### node node_modules/vitest/vitest.mjs run tests/unit/content-fact-hints.test.ts tests/unit/content.test.ts --reporter=verbose
+ ✓ tests/unit/content-fact-hints.test.ts > wording a visitor would type > has nothing else wrong with it, before any of it is typed 4ms
+ ✓ tests/unit/content-fact-hints.test.ts > wording a visitor would type > accepts opening hours, "Monday to Friday" and "9am to 5pm": nothing is reported, so sending is not blocked 1ms
+ ✓ tests/unit/content-fact-hints.test.ts > wording a visitor would type > accepts a review from Google, "Google": nothing is reported, so sending is not blocked 1ms
+ ✓ tests/unit/content-fact-hints.test.ts > wording a visitor would type > accepts a rating, "4.9": nothing is reported, so sending is not blocked 1ms
+ ✓ tests/unit/content-fact-hints.test.ts > wording a visitor would type > accepts a date on a review, "March 2026": nothing is reported, so sending is not blocked 1ms
+ ✓ tests/unit/content-fact-hints.test.ts > wording a visitor would type > accepts a tag on an item, "Popular": nothing is reported, so sending is not blocked 0ms
+ ✓ tests/unit/content-fact-hints.test.ts > wording a visitor would type > accepts a figure, "12": nothing is reported, so sending is not blocked 1ms
+ ✓ tests/unit/content-fact-hints.test.ts > wording a visitor would type > accepts a badge, "Fully insured": nothing is reported, so sending is not blocked 2ms
+ ✓ tests/unit/content-fact-hints.test.ts > wording a visitor would type > accepts what a price is per, "/ visit": nothing is reported, so sending is not blocked 1ms
+ ✓ tests/unit/content-fact-hints.test.ts > wording a visitor would type > accepts a figure in the hero, "From $75": nothing is reported, so sending is not blocked 0ms
+ ✓ tests/unit/content-fact-hints.test.ts > a field that still shows its hint: site phone > is reported as EXAMPLE_FACT, at its own path and as nothing else, and that blocks sending 0ms
+ ✓ tests/unit/content-fact-hints.test.ts > a field that still shows its hint: site hours.*.days > is reported as EXAMPLE_FACT, at its own path and as nothing else, and that blocks sending 0ms
+ ✓ tests/unit/content-fact-hints.test.ts > a field that still shows its hint: site hours.*.time > is reported as EXAMPLE_FACT, at its own path and as nothing else, and that blocks sending 0ms
+ ✓ tests/unit/content-fact-hints.test.ts > the hint of every fact > is a description of what the field wants, and one of these 0ms
+(All 36 tests of the kind "a field that still shows its hint" are in the run: 36 passed and 0 did not.)
+ ✓ tests/unit/content.test.ts > validateContent > finds nothing wrong with complete content 3ms
+ ✓ tests/unit/content.test.ts > validateContent > flags a required field that is empty, and that blocks sending 1ms
+ ✓ tests/unit/content.test.ts > validateContent > flags a list that is shorter than its minimum 0ms
+ ✓ tests/unit/content.test.ts > validateContent > flags text that is too long 0ms
+ ✓ tests/unit/content.test.ts > validateContent > never treats an example of a fact as content 0ms
+ ✓ tests/unit/content.test.ts > validateContent > needs a description on every photo 0ms
+ ✓ tests/unit/content.test.ts > validateContent > checks a section it has no rules for as empty 0ms
+ ✓ tests/unit/content.test.ts > sampleMarks > lists marketing lines that still hold their example, and nothing else 1ms
+ ✓ tests/unit/content.test.ts > sampleMarks > lists nothing for facts and interface text 0ms
+ Test Files  2 passed (2)
+      Tests  56 passed (56)
+   Duration  301ms (import 38%, tests 29%, transform 21%, worker 11%)
+
+##### 3. The plan test of pull request #17, after the fix.
+##### node node_modules/vitest/vitest.mjs run tests/unit/plan-tasks-1-2-to-1-5.test.ts --reporter=verbose
+Task 1.2: 12 of 12 tests pass. The plan promises 12.
+Task 1.3: 9 of 9 tests pass. The plan promises 9.
+Task 1.4: 7 of 7 tests pass. The plan promises 7.
+Task 1.5: 11 of 11 tests pass. The plan promises 11.
+Type check: 0 errors.
+Random colours: 0 fallbacks across 20000 colour sets.
+Colour sets: 10 in the table of Task 2.1, 10 preset files in Appendix C.4.
+ ✓ tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > pass the plan's own tests, as many as the plan promises 4ms
+ ✓ tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > pass the type check 0ms
+ ✓ tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > give the accent text the visitor's colour for #2ec4b6 1ms
+ ✓ tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > do not fall back on both accent roles for every random colour 1ms
+ ✓ tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > give every colour set of the plan's table its own preset file, with the same brand and highlight 1ms
+ ✓ tests/unit/plan-tasks-1-2-to-1-5.test.ts > the same checks on a copy with faults planted in it > report a test that disagrees with the code, and a type error 2133ms
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Duration  7.27s (tests 100%)
+
+##### 4. npm run check on the branch, rebased on main. Exit code 0.
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+> website-creator@0.0.0 lint
+> eslint .
+> website-creator@0.0.0 test
+> vitest run
+ Test Files  10 passed (10)
+      Tests  154 passed (154)
+   Duration  7.62s (tests 97%, import 2%, worker 1%, transform 1%)
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+Running 2 tests using 2 workers
+  2 passed (5.0s)
+
+##### 5. npm run test:e2e. Exit code 0.
+> website-creator@0.0.0 test:e2e
+> playwright test --project=e2e --project=e2e-phone --pass-with-no-tests
