@@ -85,16 +85,16 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
         break;
 
       default: {
-        // text and long
-        if (empty(value)) {
+        // text and long. Trimmed first, so that a value of only spaces counts as nothing.
+        const text = typeof value === 'string' ? value.trim() : value;
+        if (empty(text)) {
           if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
           break;
         }
-        if (typeof value !== 'string') {
+        if (typeof text !== 'string') {
           out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is text.`));
           break;
         }
-        const text = value.trim();
         if (rule.max && text.length > rule.max) out.push(issue(sectionId, where, 'TOO_LONG', `${label} is at most ${rule.max} characters.`));
         if (rule.kind === 'fact' && rule.hint && text === rule.hint) {
           out.push(issue(sectionId, where, 'EXAMPLE_FACT', `${label} still shows the hint. Type the real one, or leave it empty.`));
