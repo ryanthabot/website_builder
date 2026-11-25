@@ -1,0 +1,52 @@
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/cbd1d7d4/artifacts/15/main
+
+ ❯ tests/unit/content-known-bad.test.ts (12 tests | 1 failed) 25ms
+   ❯ validateContent on known-bad content (12)
+     × reports a photo with no picture behind it: REQUIRED at offers:items.0.photo 8ms
+
+ Test Files  1 failed | 6 passed (7)
+      Tests  1 failed | 56 passed (57)
+   Start at  16:58:52
+   Duration  8.05s (tests 98%, import 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/content-known-bad.test.ts > validateContent on known-bad content > reports a photo with no picture behind it: REQUIRED at offers:items.0.photo
+AssertionError: expected [ 'TOO_LONG offers:items.0.photo' ] to deeply equal [ 'REQUIRED offers:items.0.photo' ]
+
+- Expected
++ Received
+
+  [
+-   "REQUIRED offers:items.0.photo",
++   "TOO_LONG offers:items.0.photo",
+  ]
+
+ ❯ tests/unit/content-known-bad.test.ts:110:31
+    108|       photo: wrong({ alt: 'A slice of pie' }),
+    109|     });
+    110|     expect(reported(content)).toEqual(['REQUIRED offers:items.0.photo'…
+       |                               ^
+    111|     expect(isBlocking(validateContent(content, design))).toBe(true);
+    112|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

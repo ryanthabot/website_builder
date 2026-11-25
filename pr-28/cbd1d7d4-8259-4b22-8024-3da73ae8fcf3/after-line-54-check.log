@@ -1,0 +1,52 @@
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/cbd1d7d4/artifacts/15/main
+
+ ❯ tests/unit/content-known-bad.test.ts (12 tests | 1 failed) 26ms
+   ❯ validateContent on known-bad content (12)
+     × reports a button that is required and missing: REQUIRED at hero:primaryButton 9ms
+
+ Test Files  1 failed | 6 passed (7)
+      Tests  1 failed | 56 passed (57)
+   Start at  16:59:25
+   Duration  7.93s (tests 98%, import 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/content-known-bad.test.ts > validateContent on known-bad content > reports a button that is required and missing: REQUIRED at hero:primaryButton
+AssertionError: expected [ 'TOO_LONG hero:primaryButton' ] to deeply equal [ 'REQUIRED hero:primaryButton' ]
+
+- Expected
++ Received
+
+  [
+-   "REQUIRED hero:primaryButton",
++   "TOO_LONG hero:primaryButton",
+  ]
+
+ ❯ tests/unit/content-known-bad.test.ts:117:31
+    115|     const content = full();
+    116|     content.sections['hero'] = wrong({ headline: 'Work done properly.'…
+    117|     expect(reported(content)).toEqual(['REQUIRED hero:primaryButton']);
+       |                               ^
+    118|     expect(isBlocking(validateContent(content, design))).toBe(true);
+    119|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

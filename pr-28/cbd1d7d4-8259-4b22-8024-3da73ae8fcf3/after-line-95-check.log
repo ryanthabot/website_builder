@@ -1,0 +1,76 @@
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/cbd1d7d4/artifacts/15/main
+
+ ❯ tests/unit/content-known-bad.test.ts (12 tests | 1 failed) 28ms
+   ❯ validateContent on known-bad content (12)
+     × reports text that is not text: BAD_FORMAT at faq:items.1.answer 9ms
+ ❯ tests/unit/content-only-spaces.test.ts (8 tests | 1 failed) 21ms
+   ❯ everything else is as it was (4)
+     × a field that is not text is still reported as not text 10ms
+
+ Test Files  2 failed | 5 passed (7)
+      Tests  2 failed | 55 passed (57)
+   Start at  17:01:44
+   Duration  7.98s (tests 97%, import 2%, transform 1%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/content-known-bad.test.ts > validateContent on known-bad content > reports text that is not text: BAD_FORMAT at faq:items.1.answer
+AssertionError: expected [ 'EXAMPLE_FACT faq:items.1.answer' ] to deeply equal [ 'BAD_FORMAT faq:items.1.answer' ]
+
+- Expected
++ Received
+
+  [
+-   "BAD_FORMAT faq:items.1.answer",
++   "EXAMPLE_FACT faq:items.1.answer",
+  ]
+
+ ❯ tests/unit/content-known-bad.test.ts:173:31
+    171|       { question: 'Is your work guaranteed?', answer: ourAnswer },
+    172|     ]);
+    173|     expect(reported(content)).toEqual(['BAD_FORMAT faq:items.1.answer'…
+       |                               ^
+    174|     expect(isBlocking(validateContent(content, design))).toBe(true);
+    175|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/unit/content-only-spaces.test.ts > everything else is as it was > a field that is not text is still reported as not text
+AssertionError: expected [ 'EXAMPLE_FACT site:businessName' ] to deeply equal [ 'BAD_FORMAT site:businessName' ]
+
+- Expected
++ Received
+
+  [
+-   "BAD_FORMAT site:businessName",
++   "EXAMPLE_FACT site:businessName",
+  ]
+
+ ❯ tests/unit/content-only-spaces.test.ts:98:31
+     96|     const content = full();
+     97|     content.site.businessName = 42 as unknown as string;
+     98|     expect(reported(content)).toEqual(['BAD_FORMAT site:businessName']…
+       |                               ^
+     99|   });
+    100|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+

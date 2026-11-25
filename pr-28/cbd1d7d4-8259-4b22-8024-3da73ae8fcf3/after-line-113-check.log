@@ -1,0 +1,52 @@
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/cbd1d7d4/artifacts/15/main
+
+ ❯ tests/unit/content-known-bad.test.ts (12 tests | 1 failed) 24ms
+   ❯ validateContent on known-bad content (12)
+     × reports too many items: TOO_MANY at faq:items 9ms
+
+ Test Files  1 failed | 6 passed (7)
+      Tests  1 failed | 56 passed (57)
+   Start at  17:02:52
+   Duration  7.96s (tests 98%, import 1%, transform 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/content-known-bad.test.ts > validateContent on known-bad content > reports too many items: TOO_MANY at faq:items
+AssertionError: expected [ 'TOO_FEW faq:items' ] to deeply equal [ 'TOO_MANY faq:items' ]
+
+- Expected
++ Received
+
+  [
+-   "TOO_MANY faq:items",
++   "TOO_FEW faq:items",
+  ]
+
+ ❯ tests/unit/content-known-bad.test.ts:181:31
+    179|     // 12 questions are allowed.
+    180|     content.sections['faq'] = faq(Array.from({ length: 13 }, (_, i) =>…
+    181|     expect(reported(content)).toEqual(['TOO_MANY faq:items']);
+       |                               ^
+    182|     expect(isBlocking(validateContent(content, design))).toBe(true);
+    183|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
