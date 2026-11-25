@@ -660,7 +660,7 @@ const catalog: Catalog = {
   presetIds: ['teal-sun'],
 };
 const base = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' } };
-const s = (type: string, layout = 1, id = type) => ({ id, type, layout });
+const s = <T extends string>(type: T, layout = 1, id: string = type) => ({ id, type, layout });
 const codes = (input: unknown) => {
   const result = validateDesign(input, catalog);
   return result.ok ? [] : result.errors.map((e) => e.code);
@@ -679,7 +679,7 @@ describe('validateDesign', () => {
 
   it('requires at least 4 sections and at most 20', () => {
     expect(codes({ ...base, sections: [s('header'), s('footer')] })).toContain('TOO_FEW_SECTIONS');
-    const many = [s('header'), ...Array.from({ length: 18 }, (_, i) => s('cta', 1, `cta-${i + 1}`)), s('footer')];
+    const many = [s('header'), ...Array.from({ length: 19 }, (_, i) => s('cta', 1, `cta-${i + 1}`)), s('footer')];
     expect(codes({ ...base, sections: many })).toContain('TOO_MANY_SECTIONS');
   });
 
@@ -719,6 +719,12 @@ describe('validateDesign', () => {
     const sections = [s('header'), s('faq'), s('cta'), s('footer')];
     expect(codes({ ...base, colours: { brand: '#2ec4b6' }, sections })).toEqual([]);
     expect(codes({ ...base, colours: { brand: '#2EC4B6', highlight: '#f9d45c' }, sections })).toEqual([]);
+    // Both cases are taken, and the colour is stored in lower case.
+    const upper = { ...base, colours: { brand: '#2EC4B6', highlight: '#F9D45C' }, sections };
+    expect(validateDesign(upper, catalog)).toEqual({
+      ok: true,
+      design: { v: 1, theme: 'sunlit', colours: { brand: '#2ec4b6', highlight: '#f9d45c' }, sections },
+    });
     expect(codes({ ...base, colours: { brand: 'teal' }, sections })).toContain('BAD_COLOURS');
     expect(codes({ ...base, colours: { brand: '#2ec4b6', highlight: 'yellow' }, sections })).toContain('BAD_COLOURS');
   });
@@ -778,7 +784,7 @@ git commit -m "Task 1.2: the design format"
 
 **Files:**
 - Create: `src/site/spec/content.ts`, `src/site/spec/schema.ts`, `src/site/spec/validate.ts`, `src/site/spec/samples.ts`
-- Test: `tests/unit/content.test.ts`, `tests/unit/samples.test.ts`
+- Test: `tests/unit/content.test.ts`
 
 **Needs:** Task 1.2.
 **Produces:** the content types of Appendix B; `FieldKind`; `FieldRule`; `SECTION_RULES`; `SITE_RULES`; `ContentIssue`; `validateContent(content: Content, design: Design): ContentIssue[]`; `isBlocking(issues: ContentIssue[]): boolean`; `sampleMarks(content: Content, examples: Content, design: Design): SampleMark[]` with `SampleMark { sectionId: string; path: string; text: string }`.
@@ -789,7 +795,8 @@ git commit -m "Task 1.2: the design format"
 import { describe, expect, it } from 'vitest';
 import type { Design } from '../../src/site/spec/design';
 import { type Content, type FaqContent, type OffersContent } from '../../src/site/spec/content';
-import { isBlocking, sampleMarks, validateContent } from '../../src/site/spec/validate';
+import { isBlocking, validateContent } from '../../src/site/spec/validate';
+import { sampleMarks } from '../../src/site/spec/samples';
 
 const design: Design = {
   v: 1,
@@ -803,7 +810,7 @@ const design: Design = {
   ],
 };
 const faq = (items: FaqContent['items'], heading = 'Questions'): FaqContent => ({ heading, items });
-const offers = (items: OffersContent['items']): OffersContent => ({
+const offers = (items: string[]): OffersContent => ({
   heading: 'What we do',
   items: items.map((name, i) => ({ name, price: i % 2 ? { kind: 'fixed', amount: '45' } : { kind: 'quote' } })),
 });
@@ -995,7 +1002,7 @@ describe('colour roles', () => {
       action: '#2ec4b6', 'action-hover': '#45d3c6', 'on-action': '#0a3a3e', 'action-text': '#0b7a6e',
       'action-light': '#6ee7db', highlight: '#f9d45c', 'on-highlight': '#0a3a3e', dark: '#0a3a3e',
       deeper: '#062a2d', 'on-dark': '#ffffff', 'on-dark-soft': '#c9dadb', line: '#e1e8e5',
-      'line-strong': '#cbd8d4', field: '#ffffff', 'input-border': '#7c9690', error: '#b3261e', scrim: '#062a2d',
+      'line-strong': '#cbd8d4', field: '#ffffff', 'input-border': '#76908a', error: '#b3261e', scrim: '#062a2d',
     };
     expect(verifyColourSet(good).filter((r) => !r.pass)).toEqual([]);
   });
@@ -1067,6 +1074,10 @@ describe('deriveColourSet', () => {
     const set = deriveColourSet({ brand: '#2ec4b6', base: 'light' });
     expect(Array.isArray(set.fallbacks)).toBe(true);
     for (const role of set.fallbacks) expect(set.roles[role]).toBeTruthy();
+    // The accent text keeps the visitor's colour, so no role falls back for this brand colour.
+    for (const base of ['light', 'dark'] as const) {
+      expect(deriveColourSet({ brand: '#2ec4b6', base }).fallbacks, base).toEqual([]);
+    }
   });
 
   it('is deterministic', () => {
@@ -2582,7 +2593,7 @@ git commit -m "Task 1.13: gallery, sheets, layout sweep and accessibility audit"
 
 **Files:**
 - Create: `src/site/themes/bold.ts`, `src/site/themes/styles/bold.css`
-- Create: `src/site/fonts/sources/archivo.json`, `public/fonts/archivo/*`, `src/site/tokens/presets/ember.ts`
+- Create: `src/site/fonts/sources/archivo.json`, `public/fonts/archivo/*`
 - Test: `tests/generated/engine.test.ts`, `tests/sweep/page.spec.ts`
 
 **Needs:** Task 1.13.
@@ -2659,7 +2670,7 @@ Expected: FAIL on "has a light theme and a dark one", because only Sunlit exists
 
 - [ ] **Step 3: Add the theme**
 
-Add `src/site/fonts/sources/archivo.json` with `@fontsource-variable/archivo` and the file `archivo-latin-wght-normal.woff2`, install that package, and run `node scripts/copy-fonts.mjs`. The theme is Appendix D.4. Its default colour preset is added as its own file in `src/site/tokens/presets/` and must pass on both bases.
+Add `src/site/fonts/sources/archivo.json` with `@fontsource-variable/archivo` and the file `archivo-latin-wght-normal.woff2`, install that package, and run `node scripts/copy-fonts.mjs`. The theme is Appendix D.4. Its default colour set is `ember`, which Task 1.5 made in Appendix C.4, and it must pass on both bases.
 
 - [ ] **Step 4: Run everything**
 
@@ -3205,7 +3216,6 @@ Runs at the same time as Parts 3 and 4, once Task 1.16 is merged. This is where 
 **Files:**
 - Create: `src/site/themes/<id>.ts` and `src/site/themes/styles/<id>.css` for each theme of Appendix D.5 except Sunlit and Bold
 - Create: `src/site/fonts/sources/<font>.json` and `public/fonts/<font>/*` for each new font
-- Create: `src/site/tokens/presets/<id>.ts` for each colour set of the table below
 - Test: `tests/unit/themes-differ.test.ts`
 
 **Needs:** Task 1.16. **Protected:** `public/fonts/**`, `src/site/tokens/**`.
@@ -3258,11 +3268,10 @@ For each theme:
 1. Read Appendix D.2 for the tokens, and Appendix D.5 for the brief. Then read `Website Redesign Kit/01-design-system.md`.
 2. Add the font source file and run `node scripts/copy-fonts.mjs`. Every font must be under the SIL Open Font Licence and come from a Fontsource package.
 3. Write `src/site/themes/<id>.ts` and `src/site/themes/styles/<id>.css`.
-4. Write the theme's default colour set as its own `src/site/tokens/presets/<id>.ts`.
-5. Run `npx vitest run tests/unit/themes.test.ts tests/unit/themes-differ.test.ts tests/unit/presets.test.ts`.
-6. Run `THEME=<id> npm run sheets` and look at the sheets under the reference layouts.
+4. Run `npx vitest run tests/unit/themes.test.ts tests/unit/themes-differ.test.ts tests/unit/presets.test.ts`.
+5. Run `THEME=<id> npm run sheets` and look at the sheets under the reference layouts.
 
-The colour sets. Two of the first three are the kit's own verified schemes. A hand-tuned role is allowed in a preset file when a pair cannot pass otherwise.
+The colour sets. Task 1.5 made all ten, one file each, in Appendix C.4. Two of the first three are the kit's own verified schemes. A hand-tuned role is allowed in a preset file when a pair cannot pass otherwise.
 
 | id | Name | Brand | Highlight | Default for |
 |---|---|---|---|---|
@@ -6557,7 +6566,7 @@ export interface DesignError {
 export type DesignResult = { ok: true; design: Design } | { ok: false; errors: DesignError[] };
 
 const ID_RE = /^[a-z0-9-]{1,24}$/;
-const HEX_RE = /^#[0-9a-f]{6}$/;
+const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const fail = (code: DesignErrorCode, path: string, message: string): DesignError => ({ code, path, message });
 
 export function validateDesign(input: unknown, catalog: Catalog): DesignResult {
@@ -6646,7 +6655,11 @@ export function validateDesign(input: unknown, catalog: Catalog): DesignResult {
     (rawColours.highlight === undefined || (typeof rawColours.highlight === 'string' && HEX_RE.test(rawColours.highlight))) &&
     keys.every((key) => key === 'brand' || key === 'highlight')
   ) {
-    colours = rawColours.highlight === undefined ? { brand: rawColours.brand } : { brand: rawColours.brand, highlight: rawColours.highlight as string };
+    // A colour is stored in lower case, so one colour is always written one way.
+    const brand = rawColours.brand.toLowerCase();
+    colours = rawColours.highlight === undefined
+      ? { brand }
+      : { brand, highlight: (rawColours.highlight as string).toLowerCase() };
   } else {
     errors.push(fail('BAD_COLOURS', 'colours', 'Colours are a preset, or a brand colour and an optional highlight colour, written as #rrggbb.'));
   }
@@ -7163,7 +7176,7 @@ export function expand(root: unknown, path: string, where = ''): { where: string
   const restPath = rest.join('.');
   if (head === '*') return Array.isArray(root) ? root.flatMap((item, i) => expand(item, restPath, `${where}.${i}`)) : [];
   if (typeof root !== 'object' || root === null) return [];
-  return expand((root as Record<string, unknown>)[head], restPath, where ? `${where}.${head}` : head);
+  return expand((root as Record<string, unknown>)[head!], restPath, where ? `${where}.${head}` : head);
 }
 
 const TARGET_RE = /^(#[a-z0-9-]{1,24}|tel:\+?[0-9 ().-]{5,25}|mailto:[^\s@]+@[^\s@]+\.[^\s@]+|https?:\/\/[^\s]{4,})$/;
@@ -7397,7 +7410,7 @@ function build(rules: FieldRule[], lists: Record<string, ListRule>, size: Fixtur
 
 /** Content for a design in one of four sizes: finished-looking, as long as the rules allow, only what is required, or as many items as a list holds. */
 export function buildFixtureContent(design: Design, size: FixtureSize = 'default'): Content {
-  const site = build(SITE_RULES, SITE_LISTS, size) as SiteContent;
+  const site = build(SITE_RULES, SITE_LISTS, size) as unknown as SiteContent;
   site.businessName = 'Northside Home Services';
   const sections: Content['sections'] = {};
   for (const section of design.sections) {
@@ -7647,8 +7660,8 @@ export function deriveColourSet(input: { brand: string; highlight?: string; base
     action: at(brand.L),
     'action-hover': input.brand,
     'on-action': '',
-    'action-text': '',
-    'action-light': '',
+    'action-text': at(brand.L),
+    'action-light': at(brand.L),
     highlight: input.highlight ?? fromLch({ L: 0.88, C: 0.17, H: 95 }),
     'on-highlight': '',
     dark: at(light ? 0.32 : 0.13, Math.min(chroma, 0.09)),
@@ -7671,14 +7684,20 @@ export function deriveColourSet(input: { brand: string; highlight?: string; base
     const L = c.L + direction * 0.02;
     return L < 0.03 || L > 0.99 ? hex : fromLch({ L, C: c.C, H: c.H });
   };
-  /** Steps a colour in one direction until it passes. Returns '' when nothing passes. */
+  /**
+   * Steps a colour in one direction until it passes. Returns '' when nothing passes.
+   * The hue and the chroma stay those of `start`. Every step is written as hex, which is rounded, so reading
+   * them back from each step would let the hue bend a little more at every step.
+   */
   const until = (start: string, direction: 1 | -1, ok: (hex: string) => boolean): string => {
+    const from = toLch(start);
+    let L = from.L;
     let hex = start;
     for (let i = 0; i < 60; i++) {
       if (ok(hex)) return hex;
-      const next = move(hex, direction);
-      if (next === hex) break;
-      hex = next;
+      L += direction * 0.02;
+      if (L < 0.03 || L > 0.99) break;
+      hex = fromLch({ L, C: from.C, H: from.H });
     }
     return ok(hex) ? hex : '';
   };
@@ -7787,6 +7806,138 @@ export function resolveColourSet(choice: ColourChoice, base: 'light' | 'dark'): 
   const roles = { ...derived.roles, ...preset.roles };
   return { roles, pairs: verifyColourSet(roles), fallbacks: derived.fallbacks };
 }
+```
+
+One file for each colour set. Task 1.5 makes all ten, so that its presets test passes from then on. The first line of each block names the file. The table in Task 2.1 says which theme each set is the default for.
+
+`teal-sun` lists all 23 roles. Sunlit is the kit's own look, as `vision.md` says, and a set worked out from the brand and the highlight is not the kit's. One role differs from the kit. The field border is `#76908a`, a little darker than the kit's `#7c9690`. The kit tries its border against the white form card only. This plan also asks for 3:1 on the tint band, where the kit's border gives 2.80:1. The darker border gives 3.28, 3.43, 3.03 and 3.43 on page, surface, tint and field.
+
+```ts
+// teal-sun.ts
+import type { ColourPreset } from './types';
+
+export default {
+  id: 'teal-sun',
+  name: 'Teal and sun',
+  brand: '#2ec4b6',
+  highlight: '#f9d45c',
+  // The kit's own scheme, with a field border that is darker than the kit's.
+  roles: {
+    bg: '#fbfaf7', surface: '#ffffff', tint: '#e6f4f0', ink: '#0a3a3e', body: '#2c5b5a', muted: '#556c6b',
+    action: '#2ec4b6', 'action-hover': '#45d3c6', 'on-action': '#0a3a3e', 'action-text': '#0b7a6e',
+    'action-light': '#6ee7db', highlight: '#f9d45c', 'on-highlight': '#0a3a3e', dark: '#0a3a3e',
+    deeper: '#062a2d', 'on-dark': '#ffffff', 'on-dark-soft': '#c9dadb', line: '#e1e8e5',
+    'line-strong': '#cbd8d4', field: '#ffffff', 'input-border': '#76908a', error: '#b3261e', scrim: '#062a2d',
+  },
+} satisfies ColourPreset;
+```
+
+```ts
+// forest.ts
+import type { ColourPreset } from './types';
+
+export default {
+  id: 'forest',
+  name: 'Forest',
+  brand: '#5bc48f',
+  highlight: '#f9d45c',
+} satisfies ColourPreset;
+```
+
+```ts
+// slate-clay.ts
+import type { ColourPreset } from './types';
+
+export default {
+  id: 'slate-clay',
+  name: 'Slate and clay',
+  brand: '#f49a7a',
+  highlight: '#f9d45c',
+} satisfies ColourPreset;
+```
+
+```ts
+// ember.ts
+import type { ColourPreset } from './types';
+
+export default {
+  id: 'ember',
+  name: 'Ember',
+  brand: '#ff6a3d',
+  highlight: '#ffd166',
+} satisfies ColourPreset;
+```
+
+```ts
+// ocean.ts
+import type { ColourPreset } from './types';
+
+export default {
+  id: 'ocean',
+  name: 'Ocean',
+  brand: '#2f6fed',
+  highlight: '#fbbf24',
+} satisfies ColourPreset;
+```
+
+```ts
+// berry.ts
+import type { ColourPreset } from './types';
+
+export default {
+  id: 'berry',
+  name: 'Berry',
+  brand: '#c02663',
+  highlight: '#fde68a',
+} satisfies ColourPreset;
+```
+
+```ts
+// ink.ts
+import type { ColourPreset } from './types';
+
+export default {
+  id: 'ink',
+  name: 'Ink',
+  brand: '#1f2937',
+  highlight: '#f59e0b',
+} satisfies ColourPreset;
+```
+
+```ts
+// copper.ts
+import type { ColourPreset } from './types';
+
+export default {
+  id: 'copper',
+  name: 'Copper',
+  brand: '#b45309',
+  highlight: '#fde68a',
+} satisfies ColourPreset;
+```
+
+```ts
+// plum.ts
+import type { ColourPreset } from './types';
+
+export default {
+  id: 'plum',
+  name: 'Plum',
+  brand: '#7c3aed',
+  highlight: '#fde047',
+} satisfies ColourPreset;
+```
+
+```ts
+// olive.ts
+import type { ColourPreset } from './types';
+
+export default {
+  id: 'olive',
+  name: 'Olive',
+  brand: '#6b9a2f',
+  highlight: '#fcd34d',
+} satisfies ColourPreset;
 ```
 
 ## Appendix D: Themes, fonts, icons, base styles and shared parts
