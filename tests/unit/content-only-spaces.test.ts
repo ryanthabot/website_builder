@@ -9,9 +9,9 @@ import { isBlocking, validateContent } from '../../src/site/spec/validate';
 //
 // The first four tests are the known-bad examples of that refusal. They are the four cases the report of pull request
 // #13 measured: the business name, a section heading, a required answer and the hero headline. Each must be reported
-// as REQUIRED at its own path, and must stop the design from being sent. The last three make sure that the refusal
-// stops there: wording that says something is still accepted, the length rules are as they were, and an optional
-// field left empty is still left out.
+// as REQUIRED at its own path, and must stop the design from being sent. The last four make sure that the refusal
+// stops there: wording that says something is still accepted and measured without the spaces, the length rule is as
+// it was, something that is not text is still refused as before, and an optional field left empty is still left out.
 
 const design: Design = {
   v: 1,
@@ -77,8 +77,8 @@ describe('a required text field that holds only spaces', () => {
   });
 });
 
-describe('text that says something, or that may be left out', () => {
-  it('is accepted with spaces around it, and its length is measured without them', () => {
+describe('everything else is as it was', () => {
+  it('a required field with words and spaces around them is accepted, and measured without the spaces', () => {
     const content = full();
     // The most characters a business name allows, with spaces around them.
     content.site.businessName = `  ${'x'.repeat(60)}  `;
@@ -86,13 +86,19 @@ describe('text that says something, or that may be left out', () => {
     expect(isBlocking(validateContent(content, design))).toBe(false);
   });
 
-  it('is still refused when it is one character too long', () => {
+  it('one character too many is still too long', () => {
     const content = full();
     content.site.businessName = 'x'.repeat(61);
     expect(reported(content)).toEqual(['TOO_LONG site:businessName']);
   });
 
-  it('an optional field of only spaces is left out, and does not block sending', () => {
+  it('a field that is not text is still reported as not text', () => {
+    const content = full();
+    content.site.businessName = 42 as unknown as string;
+    expect(reported(content)).toEqual(['BAD_FORMAT site:businessName']);
+  });
+
+  it('an optional field of only spaces is still not reported, and does not block sending', () => {
     const content = full();
     content.site.tagline = SPACES;
     expect(reported(content)).toEqual([]);
