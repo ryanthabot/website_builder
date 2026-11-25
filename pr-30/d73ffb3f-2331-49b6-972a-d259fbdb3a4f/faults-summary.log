@@ -1,0 +1,114 @@
+SHA-256 of the files that are read, before:
+  39fcbba6148a1d90a6b52c0a24b2c804a8634350014fd79614c54ef9c1de959e  src/site/tokens/colour.ts
+  65a5804575b737ea651328387abcf2145c893291b256a0f81f183aa14470f586  src/site/tokens/roles.ts
+  9b660981314edee5ed1e1ed12ffd4784855aa015b7984f50346e8780bc1b6e7a  tests/unit/colour.test.ts
+  bd31b6fc8e78ca63e095a13a14b036c02c30bd865841236cd184a9dd2e3f0ea1  vitest.config.ts
+  20c5eb55786783d9d32ed82abdff1150651ca4e2d126578f1cd0e8238cbef714  tsconfig.json
+  487793c5426d3cfe6669f8b6ce6e22c7b9974238bb820c8fcf8f656456a8e708  artifacts/1.4/tests/unit/colour-probe.test.ts
+
+real: The branch's own two files, with no fault. Everything passes.
+  Nothing is planted.
+  The plan's test: 7 of 7 pass
+  The probe:       11 of 11 pass
+  The type check:  0 errors.
+  All three are as expected.
+
+pass-always: The verdict is forced to pass, whatever the ratio. The check no longer refuses anything.
+  Planted in the copy, at src/site/tokens/roles.ts, line 51.
+  The plan's test: 6 of 7 pass. Failed:
+      colour roles > checks every required pair and reports the ratio
+  The probe:       4 of 11 pass. Failed:
+      verifyColourSet refuses a colour set that has a failing pair > text under 4.5:1: muted #777777, the 4.48:1 example of the WCAG working group
+      verifyColourSet refuses a colour set that has a failing pair > a field border under 3:1: the kit's own #7c9690 on the tint band, 2.80:1
+      verifyColourSet refuses a colour set that has a failing pair > does not swap the two minima: text between 3:1 and 4.5:1 fails, a border above 3:1 passes
+      verifyColourSet refuses a colour set that has a failing pair > one pair only: white text on the highlight. It is refused, and it is the only pair refused
+      verifyColourSet refuses a colour set that has a failing pair > the plan's own bad set, where every role is #808080: every pair, at 1.00:1
+      verifyColourSet refuses a colour set that has a failing pair > fails closed: a role that is missing, empty or unreadable is refused, never passed
+      verifyColourSet refuses a colour set that has a failing pair > refuses error text on the tint band only under 3:1. That is the plan's rule, and it is looser than 4.5:1 for text
+  The type check:  0 errors.
+  All three are as expected.
+
+border-min-2.5: The field border's minimum is lowered from 3:1 to 2.5:1. The kit's border, at 2.80:1 on the tint band, passes.
+  Planted in the copy, at src/site/tokens/roles.ts, line 41.
+  The plan's test: 7 of 7 pass
+  The probe:       9 of 11 pass. Failed:
+      what the two files hold > hold 29 pairs: 24 at 4.5:1 and 5 at 3:1, each between two roles, none twice
+      verifyColourSet refuses a colour set that has a failing pair > a field border under 3:1: the kit's own #7c9690 on the tint band, 2.80:1
+  The type check:  0 errors.
+  All three are as expected.
+
+border-drops-tint: The field border is no longer tried on the tint band. The kit's border, at 2.80:1 there, passes.
+  Planted in the copy, at src/site/tokens/roles.ts, line 41.
+  The plan's test: 7 of 7 pass
+  The probe:       7 of 11 pass. Failed:
+      what the two files hold > hold 29 pairs: 24 at 4.5:1 and 5 at 3:1, each between two roles, none twice
+      verifyColourSet refuses a colour set that has a failing pair > a field border under 3:1: the kit's own #7c9690 on the tint band, 2.80:1
+      verifyColourSet refuses a colour set that has a failing pair > gives the plan's own four numbers for its darker border #76908a: 3.28, 3.43, 3.03 and 3.43
+      verifyColourSet refuses a colour set that has a failing pair > does not swap the two minima: text between 3:1 and 4.5:1 fails, a border above 3:1 passes
+  The type check:  0 errors.
+  All three are as expected.
+
+text-min-3: Muted text is held to 3:1 instead of 4.5:1. #777777, at 4.48:1 on white, passes.
+  Planted in the copy, at src/site/tokens/roles.ts, line 33.
+  The plan's test: 7 of 7 pass
+  The probe:       8 of 11 pass. Failed:
+      what the two files hold > hold 29 pairs: 24 at 4.5:1 and 5 at 3:1, each between two roles, none twice
+      verifyColourSet refuses a colour set that has a failing pair > text under 4.5:1: muted #777777, the 4.48:1 example of the WCAG working group
+      verifyColourSet refuses a colour set that has a failing pair > does not swap the two minima: text between 3:1 and 4.5:1 fails, a border above 3:1 passes
+  The type check:  0 errors.
+  All three are as expected.
+
+contrast-raw-numbers: Luminance is worked out on the raw 0 to 255 numbers, without the curve. That is a wrong formula.
+  Planted in the copy, at src/site/tokens/colour.ts, line 89.
+  The plan's test: 5 of 7 pass. Failed:
+      colour maths > computes WCAG contrast to two decimal places
+      colour roles > accepts a set with room to spare
+  The probe:       3 of 11 pass. Failed:
+      what the two files hold > export every name of the Produces line of Task 1.4: 13 to call or read, and 4 types
+      verifyColourSet refuses a colour set that has a failing pair > text under 4.5:1: muted #777777, the 4.48:1 example of the WCAG working group
+      verifyColourSet refuses a colour set that has a failing pair > a field border under 3:1: the kit's own #7c9690 on the tint band, 2.80:1
+      verifyColourSet refuses a colour set that has a failing pair > gives the plan's own four numbers for its darker border #76908a: 3.28, 3.43, 3.03 and 3.43
+      verifyColourSet refuses a colour set that has a failing pair > does not swap the two minima: text between 3:1 and 4.5:1 fails, a border above 3:1 passes
+      verifyColourSet refuses a colour set that has a failing pair > one pair only: white text on the highlight. It is refused, and it is the only pair refused
+      verifyColourSet refuses a colour set that has a failing pair > fails closed: a role that is missing, empty or unreadable is refused, never passed
+      verifyColourSet refuses a colour set that has a failing pair > refuses error text on the tint band only under 3:1. That is the plan's rule, and it is looser than 4.5:1 for text
+  The type check:  0 errors.
+  All three are as expected.
+
+type-oklch-not-exported: The type OKLCH is no longer exported. Nothing changes when the files run, so only the type check can see it.
+  Planted in the copy, at src/site/tokens/colour.ts, line 9.
+  The plan's test: 7 of 7 pass
+  The probe:       11 of 11 pass
+  The type check:  1 error.
+      tests/unit/colour-probe.test.ts (24): error TS2724: '"../../src/site/tokens/colour"' has no exported member named 'OKLCH'. Did you mean 'toLch'?
+  All three are as expected.
+
+SHA-256 of the files on the branch, after: the same, all 6
+Every copy did what was expected of it.
+
+What the probe printed against the branch's own files:
+
+EXPORTS 17 names on the Produces line of Task 1.4: 13 are in the two files, 4 are types.
+EXPORTS fromLch(toLch('#2ec4b6')) is #2ec4b6. alphaSteps() makes 253 variables: 23 roles x 11 steps.
+ROLES 23 roles, the same 23 and in the same order as vision.md line 112.
+PAIRS 29 pairs: 24 at 4.5:1, 5 at 3:1.
+GOOD the plan's good set: 29 of 29 pairs pass. The six lowest ratios:
+  input-border on tint: 3.03:1, needs 3:1, passes
+  input-border on bg: 3.28:1, needs 3:1, passes
+  input-border on surface: 3.43:1, needs 3:1, passes
+  input-border on field: 3.43:1, needs 3:1, passes
+  action-text on tint: 4.61:1, needs 4.5:1, passes
+  muted on tint: 4.96:1, needs 4.5:1, passes
+REFUSED text under 4.5:1. Set: the good set with muted #777777. 3 of 29 pairs refused.
+  muted on bg: 4.29:1, needs 4.5:1, REFUSED
+  muted on surface: 4.48:1, needs 4.5:1, REFUSED
+  muted on tint: 3.96:1, needs 4.5:1, REFUSED
+REFUSED a field border under 3:1. Set: the good set with input-border #7c9690 (the kit's border). 1 of 29 pairs refused.
+  input-border on tint: 2.80:1, needs 3:1, REFUSED
+  the same border elsewhere: input-border on bg: 3.04:1, needs 3:1, passes; input-border on surface: 3.17:1, needs 3:1, passes; input-border on field: 3.17:1, needs 3:1, passes
+MINIMA the two minima are not swapped: input-border on tint: 3.03:1, needs 3:1, passes; muted on surface: 4.48:1, needs 4.5:1, REFUSED.
+REFUSED one pair only. Set: the good set with on-highlight #ffffff. 1 of 29 pairs refused.
+  on-highlight on highlight: 1.44:1, needs 4.5:1, REFUSED
+REFUSED the plan's own bad set (every role #808080): 29 of 29 pairs refused, each at 1.00:1.
+CLOSED a missing muted: 3 pairs refused, at ratio 0. "red" as muted: 3 pairs refused, the ratio being not a number. An empty set: 29 of 29 pairs refused.
+OBSERVATION --error on the tint band is held to 3:1. The lightest grey that passes every pair as --error is #737373: 0 of 29 pairs refused, with error on tint: 4.19:1, needs 3:1, passes. vision.md line 114 asks 4.5:1 for text.

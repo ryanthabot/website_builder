@@ -1,0 +1,24 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/d73ffb3f
+
+ ❯ tests/unit/colour.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/colour.test.ts [ tests/unit/colour.test.ts ]
+Error: Cannot find module '../../src/site/tokens/colour' imported from C:/Users/ourde/.codeden/wt/website-builder/d73ffb3f/tests/unit/colour.test.ts
+ ❯ tests/unit/colour.test.ts:2:1
+      1| import { describe, expect, it } from 'vitest';
+      2| import { contrast, fromLch, hexToRgb, mix, rgbToHex, toLch } from '../…
+       | ^
+      3| import { COLOUR_ROLES, REQUIRED_PAIRS, verifyColourSet } from '../../s…
+      4|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  17:09:56
+   Duration  230ms (worker 97%, environment 3%)
+

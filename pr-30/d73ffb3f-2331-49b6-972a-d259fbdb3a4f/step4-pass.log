@@ -1,0 +1,16 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/d73ffb3f
+
+ ✓ tests/unit/colour.test.ts > colour maths > reads and writes hex 3ms
+ ✓ tests/unit/colour.test.ts > colour maths > computes WCAG contrast to two decimal places 0ms
+ ✓ tests/unit/colour.test.ts > colour maths > round-trips a colour through OKLCH within one step 1ms
+ ✓ tests/unit/colour.test.ts > colour maths > never leaves the sRGB colour range 0ms
+ ✓ tests/unit/colour.test.ts > colour maths > mixes two colours 0ms
+ ✓ tests/unit/colour.test.ts > colour roles > checks every required pair and reports the ratio 2ms
+ ✓ tests/unit/colour.test.ts > colour roles > accepts a set with room to spare 0ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  17:10:07
+   Duration  254ms (transform 56%, import 24%, tests 12%, worker 8%)
+

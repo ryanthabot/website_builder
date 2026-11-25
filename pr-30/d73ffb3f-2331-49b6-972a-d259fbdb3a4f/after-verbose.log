@@ -1,0 +1,33 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/d73ffb3f
+
+ ✓ tests/unit/colour.test.ts > colour maths > reads and writes hex 2ms
+ ✓ tests/unit/colour.test.ts > colour maths > computes WCAG contrast to two decimal places 1ms
+ ✓ tests/unit/colour.test.ts > colour maths > round-trips a colour through OKLCH within one step 1ms
+ ✓ tests/unit/colour.test.ts > colour maths > never leaves the sRGB colour range 0ms
+ ✓ tests/unit/colour.test.ts > colour maths > mixes two colours 0ms
+ ✓ tests/unit/colour.test.ts > colour roles > checks every required pair and reports the ratio 2ms
+ ✓ tests/unit/colour.test.ts > colour roles > accepts a set with room to spare 0ms
+stdout | tests/unit/plan-tasks-1-2-to-1-5.test.ts
+Task 1.2: 12 of 12 tests pass. The plan promises 12.
+Task 1.3: 9 of 9 tests pass. The plan promises 9.
+Task 1.4: 7 of 7 tests pass. The plan promises 7.
+Task 1.5: 11 of 11 tests pass. The plan promises 11.
+Type check: 0 errors.
+#2ec4b6 on a light base: 0 roles fell back (none). --action-text #007a71, --action-light #2ec4b6.
+#2ec4b6 on a dark base: 0 roles fell back (none). --action-text #2ec4b6, --action-light #2ec4b6.
+Random colours: 0 fallbacks across 20000 colour sets.
+Colour sets: 10 in the table of Task 2.1, 10 preset files in Appendix C.4.
+
+ ✓ tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > pass the plan's own tests, as many as the plan promises 4ms
+ ✓ tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > pass the type check 1ms
+ ✓ tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > give the accent text the visitor's colour for #2ec4b6 2ms
+ ✓ tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > do not fall back on both accent roles for every random colour 1ms
+ ✓ tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > give every colour set of the plan's table its own preset file, with the same brand and highlight 1ms
+ ✓ tests/unit/plan-tasks-1-2-to-1-5.test.ts > the same checks on a copy with faults planted in it > report a test that disagrees with the code, and a type error 2990ms
+
+ Test Files  2 passed (2)
+      Tests  13 passed (13)
+   Start at  17:22:29
+   Duration  8.85s (tests 99%)
+

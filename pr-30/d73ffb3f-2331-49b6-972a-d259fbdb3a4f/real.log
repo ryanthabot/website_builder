@@ -1,0 +1,73 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/d73ffb3f/artifacts/1.4/faults/real
+
+stdout | tests/unit/colour-probe.test.ts > what the two files hold > export every name of the Produces line of Task 1.4: 13 to call or read, and 4 types
+EXPORTS 17 names on the Produces line of Task 1.4: 13 are in the two files, 4 are types.
+EXPORTS fromLch(toLch('#2ec4b6')) is #2ec4b6. alphaSteps() makes 253 variables: 23 roles x 11 steps.
+
+stdout | tests/unit/colour-probe.test.ts > what the two files hold > name the 23 roles of vision.md line 112, in the same order
+ROLES 23 roles, the same 23 and in the same order as vision.md line 112.
+
+stdout | tests/unit/colour-probe.test.ts > what the two files hold > hold 29 pairs: 24 at 4.5:1 and 5 at 3:1, each between two roles, none twice
+PAIRS 29 pairs: 24 at 4.5:1, 5 at 3:1.
+GOOD the plan's good set: 29 of 29 pairs pass. The six lowest ratios:
+  input-border on tint: 3.03:1, needs 3:1, passes
+  input-border on bg: 3.28:1, needs 3:1, passes
+  input-border on surface: 3.43:1, needs 3:1, passes
+  input-border on field: 3.43:1, needs 3:1, passes
+  action-text on tint: 4.61:1, needs 4.5:1, passes
+  muted on tint: 4.96:1, needs 4.5:1, passes
+
+stdout | tests/unit/colour-probe.test.ts > verifyColourSet refuses a colour set that has a failing pair > text under 4.5:1: muted #777777, the 4.48:1 example of the WCAG working group
+REFUSED text under 4.5:1. Set: the good set with muted #777777. 3 of 29 pairs refused.
+  muted on bg: 4.29:1, needs 4.5:1, REFUSED
+  muted on surface: 4.48:1, needs 4.5:1, REFUSED
+  muted on tint: 3.96:1, needs 4.5:1, REFUSED
+
+stdout | tests/unit/colour-probe.test.ts > verifyColourSet refuses a colour set that has a failing pair > a field border under 3:1: the kit's own #7c9690 on the tint band, 2.80:1
+REFUSED a field border under 3:1. Set: the good set with input-border #7c9690 (the kit's border). 1 of 29 pairs refused.
+  input-border on tint: 2.80:1, needs 3:1, REFUSED
+  the same border elsewhere: input-border on bg: 3.04:1, needs 3:1, passes; input-border on surface: 3.17:1, needs 3:1, passes; input-border on field: 3.17:1, needs 3:1, passes
+
+stdout | tests/unit/colour-probe.test.ts > verifyColourSet refuses a colour set that has a failing pair > does not swap the two minima: text between 3:1 and 4.5:1 fails, a border above 3:1 passes
+MINIMA the two minima are not swapped: input-border on tint: 3.03:1, needs 3:1, passes; muted on surface: 4.48:1, needs 4.5:1, REFUSED.
+
+stdout | tests/unit/colour-probe.test.ts > verifyColourSet refuses a colour set that has a failing pair > one pair only: white text on the highlight. It is refused, and it is the only pair refused
+REFUSED one pair only. Set: the good set with on-highlight #ffffff. 1 of 29 pairs refused.
+  on-highlight on highlight: 1.44:1, needs 4.5:1, REFUSED
+
+stdout | tests/unit/colour-probe.test.ts > verifyColourSet refuses a colour set that has a failing pair > the plan's own bad set, where every role is #808080: every pair, at 1.00:1
+REFUSED the plan's own bad set (every role #808080): 29 of 29 pairs refused, each at 1.00:1.
+
+stdout | tests/unit/colour-probe.test.ts > verifyColourSet refuses a colour set that has a failing pair > fails closed: a role that is missing, empty or unreadable is refused, never passed
+CLOSED a missing muted: 3 pairs refused, at ratio 0. "red" as muted: 3 pairs refused, the ratio being not a number. An empty set: 29 of 29 pairs refused.
+
+stdout | tests/unit/colour-probe.test.ts > verifyColourSet refuses a colour set that has a failing pair > refuses error text on the tint band only under 3:1. That is the plan's rule, and it is looser than 4.5:1 for text
+OBSERVATION --error on the tint band is held to 3:1. The lightest grey that passes every pair as --error is #737373: 0 of 29 pairs refused, with error on tint: 4.19:1, needs 3:1, passes. vision.md line 114 asks 4.5:1 for text.
+
+ ✓ tests/unit/colour-probe.test.ts > what the two files hold > export every name of the Produces line of Task 1.4: 13 to call or read, and 4 types 12ms
+ ✓ tests/unit/colour-probe.test.ts > what the two files hold > name the 23 roles of vision.md line 112, in the same order 1ms
+ ✓ tests/unit/colour-probe.test.ts > what the two files hold > hold 29 pairs: 24 at 4.5:1 and 5 at 3:1, each between two roles, none twice 5ms
+ ✓ tests/unit/colour-probe.test.ts > verifyColourSet refuses a colour set that has a failing pair > text under 4.5:1: muted #777777, the 4.48:1 example of the WCAG working group 1ms
+ ✓ tests/unit/colour-probe.test.ts > verifyColourSet refuses a colour set that has a failing pair > a field border under 3:1: the kit's own #7c9690 on the tint band, 2.80:1 1ms
+ ✓ tests/unit/colour-probe.test.ts > verifyColourSet refuses a colour set that has a failing pair > gives the plan's own four numbers for its darker border #76908a: 3.28, 3.43, 3.03 and 3.43 0ms
+ ✓ tests/unit/colour-probe.test.ts > verifyColourSet refuses a colour set that has a failing pair > does not swap the two minima: text between 3:1 and 4.5:1 fails, a border above 3:1 passes 1ms
+ ✓ tests/unit/colour-probe.test.ts > verifyColourSet refuses a colour set that has a failing pair > one pair only: white text on the highlight. It is refused, and it is the only pair refused 1ms
+ ✓ tests/unit/colour-probe.test.ts > verifyColourSet refuses a colour set that has a failing pair > the plan's own bad set, where every role is #808080: every pair, at 1.00:1 1ms
+ ✓ tests/unit/colour-probe.test.ts > verifyColourSet refuses a colour set that has a failing pair > fails closed: a role that is missing, empty or unreadable is refused, never passed 2ms
+ ✓ tests/unit/colour-probe.test.ts > verifyColourSet refuses a colour set that has a failing pair > refuses error text on the tint band only under 3:1. That is the plan's rule, and it is looser than 4.5:1 for text 6ms
+ ✓ tests/unit/colour.test.ts > colour maths > reads and writes hex 3ms
+ ✓ tests/unit/colour.test.ts > colour maths > computes WCAG contrast to two decimal places 1ms
+ ✓ tests/unit/colour.test.ts > colour maths > round-trips a colour through OKLCH within one step 1ms
+ ✓ tests/unit/colour.test.ts > colour maths > never leaves the sRGB colour range 0ms
+ ✓ tests/unit/colour.test.ts > colour maths > mixes two colours 0ms
+ ✓ tests/unit/colour.test.ts > colour roles > checks every required pair and reports the ratio 2ms
+ ✓ tests/unit/colour.test.ts > colour roles > accepts a set with room to spare 0ms
+
+ Test Files  2 passed (2)
+      Tests  18 passed (18)
+   Start at  17:25:50
+   Duration  391ms (import 39%, tests 32%, transform 17%, worker 11%)
+
+JSON report written to C:/Users/ourde/.codeden/wt/website-builder/d73ffb3f/artifacts/1.4/faults/real/vitest-report.json
+
