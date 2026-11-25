@@ -1,0 +1,17 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/3a414f7f
+
+ ✓ tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is the business name: it is reported as needed, and that blocks sending 3ms
+ ✓ tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is a section heading: it is reported as needed, and that blocks sending 0ms
+ ✓ tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is a required answer: it is reported as needed, and that blocks sending 1ms
+ ✓ tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is the hero headline: it is reported as needed, and that blocks sending 1ms
+ ✓ tests/unit/content-only-spaces.test.ts > everything else is as it was > a required field with words and spaces around them is accepted, and measured without the spaces 1ms
+ ✓ tests/unit/content-only-spaces.test.ts > everything else is as it was > one character too many is still too long 0ms
+ ✓ tests/unit/content-only-spaces.test.ts > everything else is as it was > a field that is not text is still reported as not text 0ms
+ ✓ tests/unit/content-only-spaces.test.ts > everything else is as it was > an optional field of only spaces is still not reported, and does not block sending 0ms
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  16:16:05
+   Duration  279ms (import 37%, transform 29%, tests 18%, worker 16%)
+

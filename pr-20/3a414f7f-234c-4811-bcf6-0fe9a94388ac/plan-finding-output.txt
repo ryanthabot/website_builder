@@ -1,0 +1,28 @@
+default: 11 issues
+  TOO_LONG hero:facts.0.value: Figure is at most 12 characters.
+  TOO_LONG hero:facts.1.value: Figure is at most 12 characters.
+  TOO_LONG hero:facts.2.value: Figure is at most 12 characters.
+  TOO_LONG trust:figures.0.value: Figure is at most 12 characters.
+  TOO_LONG trust:figures.1.value: Figure is at most 12 characters.
+  TOO_LONG trust:figures.2.value: Figure is at most 12 characters.
+  TOO_LONG about:figures.0.value: Figure is at most 12 characters.
+  TOO_LONG about:figures.1.value: Figure is at most 12 characters.
+  TOO_LONG about:figures.2.value: Figure is at most 12 characters.
+  TOO_LONG reviews:source.platform: Where the reviews are from is at most 30 characters.
+  TOO_LONG reviews:source.rating: Rating is at most 8 characters.
+long: 0 issues
+min: 0 issues
+many: 13 issues
+  TOO_LONG hero:facts.0.value: Figure is at most 12 characters.
+  TOO_LONG hero:facts.1.value: Figure is at most 12 characters.
+  TOO_LONG hero:facts.2.value: Figure is at most 12 characters.
+  TOO_LONG trust:figures.0.value: Figure is at most 12 characters.
+  TOO_LONG trust:figures.1.value: Figure is at most 12 characters.
+  TOO_LONG trust:figures.2.value: Figure is at most 12 characters.
+  TOO_LONG trust:figures.3.value: Figure is at most 12 characters.
+  TOO_LONG about:figures.0.value: Figure is at most 12 characters.
+  TOO_LONG about:figures.1.value: Figure is at most 12 characters.
+  TOO_LONG about:figures.2.value: Figure is at most 12 characters.
+  TOO_LONG about:figures.3.value: Figure is at most 12 characters.
+  TOO_LONG reviews:source.platform: Where the reviews are from is at most 30 characters.
+  TOO_LONG reviews:source.rating: Rating is at most 8 characters.

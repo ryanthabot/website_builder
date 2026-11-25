@@ -1,0 +1,265 @@
+### BEFORE THE FIX: npx vitest run tests/unit/content-only-spaces.test.ts  (validate.ts as on main 6a753f8; exit code 1)
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/3a414f7f
+
+ × tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is the business name: it is reported as needed, and that blocks sending 8ms
+   → expected [] to deeply equal [ 'REQUIRED site:businessName' ]
+ × tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is a section heading: it is reported as needed, and that blocks sending 1ms
+   → expected [] to deeply equal [ 'REQUIRED faq:heading' ]
+ × tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is a required answer: it is reported as needed, and that blocks sending 1ms
+   → expected [] to deeply equal [ 'REQUIRED faq:items.0.answer' ]
+ × tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is the hero headline: it is reported as needed, and that blocks sending 1ms
+   → expected [] to deeply equal [ 'REQUIRED hero:headline' ]
+ ✓ tests/unit/content-only-spaces.test.ts > everything else is as it was > a required field with words and spaces around them is accepted, and measured without the spaces 1ms
+ ✓ tests/unit/content-only-spaces.test.ts > everything else is as it was > one character too many is still too long 1ms
+ ✓ tests/unit/content-only-spaces.test.ts > everything else is as it was > a field that is not text is still reported as not text 0ms
+ ✓ tests/unit/content-only-spaces.test.ts > everything else is as it was > an optional field of only spaces is still not reported, and does not block sending 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is the business name: it is reported as needed, and that blocks sending
+AssertionError: expected [] to deeply equal [ 'REQUIRED site:businessName' ]
+
+- Expected
++ Received
+
+- [
+-   "REQUIRED site:businessName",
+- ]
++ []
+
+ ❯ tests/unit/content-only-spaces.test.ts:54:31
+     52|     const content = full();
+     53|     content.site.businessName = SPACES;
+     54|     expect(reported(content)).toEqual(['REQUIRED site:businessName']);
+       |                               ^
+     55|     expect(isBlocking(validateContent(content, design))).toBe(true);
+     56|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is a section heading: it is reported as needed, and that blocks sending
+AssertionError: expected [] to deeply equal [ 'REQUIRED faq:heading' ]
+
+- Expected
++ Received
+
+- [
+-   "REQUIRED faq:heading",
+- ]
++ []
+
+ ❯ tests/unit/content-only-spaces.test.ts:61:31
+     59|     const content = full();
+     60|     content.sections['faq'] = faq(answers, SPACES);
+     61|     expect(reported(content)).toEqual(['REQUIRED faq:heading']);
+       |                               ^
+     62|     expect(isBlocking(validateContent(content, design))).toBe(true);
+     63|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is a required answer: it is reported as needed, and that blocks sending
+AssertionError: expected [] to deeply equal [ 'REQUIRED faq:items.0.answer' ]
+
+- Expected
++ Received
+
+- [
+-   "REQUIRED faq:items.0.answer",
+- ]
++ []
+
+ ❯ tests/unit/content-only-spaces.test.ts:68:31
+     66|     const content = full();
+     67|     content.sections['faq'] = faq([{ question: 'Is it so?', answer: SP…
+     68|     expect(reported(content)).toEqual(['REQUIRED faq:items.0.answer']);
+       |                               ^
+     69|     expect(isBlocking(validateContent(content, design))).toBe(true);
+     70|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is the hero headline: it is reported as needed, and that blocks sending
+AssertionError: expected [] to deeply equal [ 'REQUIRED hero:headline' ]
+
+- Expected
++ Received
+
+- [
+-   "REQUIRED hero:headline",
+- ]
++ []
+
+ ❯ tests/unit/content-only-spaces.test.ts:75:31
+     73|     const content = full();
+     74|     content.sections['hero'] = hero(SPACES);
+     75|     expect(reported(content)).toEqual(['REQUIRED hero:headline']);
+       |                               ^
+     76|     expect(isBlocking(validateContent(content, design))).toBe(true);
+     77|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 4 passed (8)
+   Start at  16:16:02
+   Duration  280ms (import 36%, tests 27%, transform 24%, worker 12%, environment 1%)
+
+### AFTER THE FIX: npx vitest run tests/unit/content-only-spaces.test.ts  (commit 3de69cb; exit code 0)
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/3a414f7f
+
+ ✓ tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is the business name: it is reported as needed, and that blocks sending 3ms
+ ✓ tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is a section heading: it is reported as needed, and that blocks sending 0ms
+ ✓ tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is a required answer: it is reported as needed, and that blocks sending 1ms
+ ✓ tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is the hero headline: it is reported as needed, and that blocks sending 1ms
+ ✓ tests/unit/content-only-spaces.test.ts > everything else is as it was > a required field with words and spaces around them is accepted, and measured without the spaces 1ms
+ ✓ tests/unit/content-only-spaces.test.ts > everything else is as it was > one character too many is still too long 0ms
+ ✓ tests/unit/content-only-spaces.test.ts > everything else is as it was > a field that is not text is still reported as not text 0ms
+ ✓ tests/unit/content-only-spaces.test.ts > everything else is as it was > an optional field of only spaces is still not reported, and does not block sending 0ms
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  16:16:05
+   Duration  279ms (import 37%, transform 29%, tests 18%, worker 16%)
+
+### npm run check  (commit 3de69cb; exit code 0)
+
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/3a414f7f
+
+
+ Test Files  6 passed (6)
+      Tests  45 passed (45)
+   Start at  16:16:14
+   Duration  9.64s (tests 99%, import 1%)
+
+
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+
+[WebServer] (node:28008) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 2 workers
+
+(node:23632) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32924) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [sweep] › tests\sweep\smoke.spec.ts:13:1 › the sweep measures a page that fits (244ms)
+  ok 2 [sweep] › tests\sweep\smoke.spec.ts:7:1 › the sweep measures a page that is known to overflow (249ms)
+
+  2 passed (6.7s)
+
+### node artifacts/probe-14/compare.mjs  (the whole-schema probe: validate.ts from main against the fix)
+
+The wording the plan builds for a test (Appendix B.5), for a design with all 15 section types:
+- default ["TOO_LONG hero:facts.0.value","TOO_LONG hero:facts.1.value","TOO_LONG hero:facts.2.value","TOO_LONG trust:figures.0.value","TOO_LONG trust:figures.1.value","TOO_LONG trust:figures.2.value","TOO_LONG about:figures.0.value","TOO_LONG about:figures.1.value","TOO_LONG about:figures.2.value","TOO_LONG reviews:source.platform","TOO_LONG reviews:source.rating"]
+- long []
+- min []
+- many ["TOO_LONG hero:facts.0.value","TOO_LONG hero:facts.1.value","TOO_LONG hero:facts.2.value","TOO_LONG trust:figures.0.value","TOO_LONG trust:figures.1.value","TOO_LONG trust:figures.2.value","TOO_LONG trust:figures.3.value","TOO_LONG about:figures.0.value","TOO_LONG about:figures.1.value","TOO_LONG about:figures.2.value","TOO_LONG about:figures.3.value","TOO_LONG reviews:source.platform","TOO_LONG reviews:source.rating"]
+- ["TOO_LONG hero:facts.0.value","TOO_LONG hero:facts.1.value","TOO_LONG hero:facts.2.value","TOO_LONG trust:figures.0.value","TOO_LONG trust:figures.1.value","TOO_LONG trust:figures.2.value","TOO_LONG about:figures.0.value","TOO_LONG about:figures.1.value","TOO_LONG about:figures.2.value","TOO_LONG reviews:source.platform","TOO_LONG reviews:source.rating"]
+
+Cases: 3740 in each run: 187 text fields in that wording (122 required, 65 optional), each given 20 values.
+Cases where what was reported on any OTHER field changed: 0.
+
+Cases where what was reported on the field itself changed: 610.
+- 122 × required field given "three spaces": nothing -> REQUIRED
+- 122 × required field given "one space": nothing -> REQUIRED
+- 122 × required field given "tab": nothing -> REQUIRED
+- 122 × required field given "newline": nothing -> REQUIRED
+- 122 × required field given "non-breaking space": nothing -> REQUIRED
+
+For each value, the fields given it, by what was reported on the field after the fix (before the fix in brackets):
+- three spaces, required: 122 REQUIRED (nothing)
+- three spaces, optional: 65 nothing (nothing)
+- one space, required: 122 REQUIRED (nothing)
+- one space, optional: 65 nothing (nothing)
+- tab, required: 122 REQUIRED (nothing)
+- tab, optional: 65 nothing (nothing)
+- newline, required: 122 REQUIRED (nothing)
+- newline, optional: 65 nothing (nothing)
+- non-breaking space, required: 122 REQUIRED (nothing)
+- non-breaking space, optional: 65 nothing (nothing)
+- zero-width space, required: 122 nothing (nothing)
+- zero-width space, optional: 65 nothing (nothing)
+- empty string, required: 122 REQUIRED (REQUIRED)
+- empty string, optional: 65 nothing (nothing)
+- undefined, required: 122 REQUIRED (REQUIRED)
+- undefined, optional: 65 nothing (nothing)
+- null, required: 122 REQUIRED (REQUIRED)
+- null, optional: 65 nothing (nothing)
+- zero, required: 122 BAD_FORMAT (BAD_FORMAT)
+- zero, optional: 65 BAD_FORMAT (BAD_FORMAT)
+- false, required: 122 BAD_FORMAT (BAD_FORMAT)
+- false, optional: 65 BAD_FORMAT (BAD_FORMAT)
+- a number, required: 122 BAD_FORMAT (BAD_FORMAT)
+- a number, optional: 65 BAD_FORMAT (BAD_FORMAT)
+- an object, required: 122 BAD_FORMAT (BAD_FORMAT)
+- an object, optional: 65 BAD_FORMAT (BAD_FORMAT)
+- an array, required: 122 BAD_FORMAT (BAD_FORMAT)
+- an array, optional: 65 BAD_FORMAT (BAD_FORMAT)
+- a word with spaces around it, required: 122 nothing (nothing)
+- a word with spaces around it, optional: 65 nothing (nothing)
+- the most characters, with spaces around them, required: 122 nothing (nothing)
+- the most characters, with spaces around them, optional: 65 nothing (nothing)
+- one character too many, required: 122 TOO_LONG (TOO_LONG)
+- one character too many, optional: 65 TOO_LONG (TOO_LONG)
+- one character too many, with spaces around them, required: 122 TOO_LONG (TOO_LONG)
+- one character too many, with spaces around them, optional: 65 TOO_LONG (TOO_LONG)
+- the hint of a fact, required: 79 EXAMPLE_FACT (EXAMPLE_FACT); 43 nothing (nothing)
+- the hint of a fact, optional: 42 nothing (nothing); 23 EXAMPLE_FACT (EXAMPLE_FACT)
+- the hint of a fact, with spaces around it, required: 79 EXAMPLE_FACT (EXAMPLE_FACT); 43 nothing (nothing)
+- the hint of a fact, with spaces around it, optional: 42 nothing (nothing); 23 EXAMPLE_FACT (EXAMPLE_FACT)
+
+### The plan finding: validateContent on the wording plan.md B.5 builds (not part of this fix)
+
+default: 11 issues
+  TOO_LONG hero:facts.0.value: Figure is at most 12 characters.
+  TOO_LONG hero:facts.1.value: Figure is at most 12 characters.
+  TOO_LONG hero:facts.2.value: Figure is at most 12 characters.
+  TOO_LONG trust:figures.0.value: Figure is at most 12 characters.
+  TOO_LONG trust:figures.1.value: Figure is at most 12 characters.
+  TOO_LONG trust:figures.2.value: Figure is at most 12 characters.
+  TOO_LONG about:figures.0.value: Figure is at most 12 characters.
+  TOO_LONG about:figures.1.value: Figure is at most 12 characters.
+  TOO_LONG about:figures.2.value: Figure is at most 12 characters.
+  TOO_LONG reviews:source.platform: Where the reviews are from is at most 30 characters.
+  TOO_LONG reviews:source.rating: Rating is at most 8 characters.
+long: 0 issues
+min: 0 issues
+many: 13 issues
+  TOO_LONG hero:facts.0.value: Figure is at most 12 characters.
+  TOO_LONG hero:facts.1.value: Figure is at most 12 characters.
+  TOO_LONG hero:facts.2.value: Figure is at most 12 characters.
+  TOO_LONG trust:figures.0.value: Figure is at most 12 characters.
+  TOO_LONG trust:figures.1.value: Figure is at most 12 characters.
+  TOO_LONG trust:figures.2.value: Figure is at most 12 characters.
+  TOO_LONG trust:figures.3.value: Figure is at most 12 characters.
+  TOO_LONG about:figures.0.value: Figure is at most 12 characters.
+  TOO_LONG about:figures.1.value: Figure is at most 12 characters.
+  TOO_LONG about:figures.2.value: Figure is at most 12 characters.
+  TOO_LONG about:figures.3.value: Figure is at most 12 characters.
+  TOO_LONG reviews:source.platform: Where the reviews are from is at most 30 characters.
+  TOO_LONG reviews:source.rating: Rating is at most 8 characters.

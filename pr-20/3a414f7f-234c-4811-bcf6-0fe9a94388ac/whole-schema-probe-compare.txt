@@ -1,0 +1,58 @@
+The wording the plan builds for a test (Appendix B.5), for a design with all 15 section types:
+- default ["TOO_LONG hero:facts.0.value","TOO_LONG hero:facts.1.value","TOO_LONG hero:facts.2.value","TOO_LONG trust:figures.0.value","TOO_LONG trust:figures.1.value","TOO_LONG trust:figures.2.value","TOO_LONG about:figures.0.value","TOO_LONG about:figures.1.value","TOO_LONG about:figures.2.value","TOO_LONG reviews:source.platform","TOO_LONG reviews:source.rating"]
+- long []
+- min []
+- many ["TOO_LONG hero:facts.0.value","TOO_LONG hero:facts.1.value","TOO_LONG hero:facts.2.value","TOO_LONG trust:figures.0.value","TOO_LONG trust:figures.1.value","TOO_LONG trust:figures.2.value","TOO_LONG trust:figures.3.value","TOO_LONG about:figures.0.value","TOO_LONG about:figures.1.value","TOO_LONG about:figures.2.value","TOO_LONG about:figures.3.value","TOO_LONG reviews:source.platform","TOO_LONG reviews:source.rating"]
+- ["TOO_LONG hero:facts.0.value","TOO_LONG hero:facts.1.value","TOO_LONG hero:facts.2.value","TOO_LONG trust:figures.0.value","TOO_LONG trust:figures.1.value","TOO_LONG trust:figures.2.value","TOO_LONG about:figures.0.value","TOO_LONG about:figures.1.value","TOO_LONG about:figures.2.value","TOO_LONG reviews:source.platform","TOO_LONG reviews:source.rating"]
+
+Cases: 3740 in each run: 187 text fields in that wording (122 required, 65 optional), each given 20 values.
+Cases where what was reported on any OTHER field changed: 0.
+
+Cases where what was reported on the field itself changed: 610.
+- 122 × required field given "three spaces": nothing -> REQUIRED
+- 122 × required field given "one space": nothing -> REQUIRED
+- 122 × required field given "tab": nothing -> REQUIRED
+- 122 × required field given "newline": nothing -> REQUIRED
+- 122 × required field given "non-breaking space": nothing -> REQUIRED
+
+For each value, the fields given it, by what was reported on the field after the fix (before the fix in brackets):
+- three spaces, required: 122 REQUIRED (nothing)
+- three spaces, optional: 65 nothing (nothing)
+- one space, required: 122 REQUIRED (nothing)
+- one space, optional: 65 nothing (nothing)
+- tab, required: 122 REQUIRED (nothing)
+- tab, optional: 65 nothing (nothing)
+- newline, required: 122 REQUIRED (nothing)
+- newline, optional: 65 nothing (nothing)
+- non-breaking space, required: 122 REQUIRED (nothing)
+- non-breaking space, optional: 65 nothing (nothing)
+- zero-width space, required: 122 nothing (nothing)
+- zero-width space, optional: 65 nothing (nothing)
+- empty string, required: 122 REQUIRED (REQUIRED)
+- empty string, optional: 65 nothing (nothing)
+- undefined, required: 122 REQUIRED (REQUIRED)
+- undefined, optional: 65 nothing (nothing)
+- null, required: 122 REQUIRED (REQUIRED)
+- null, optional: 65 nothing (nothing)
+- zero, required: 122 BAD_FORMAT (BAD_FORMAT)
+- zero, optional: 65 BAD_FORMAT (BAD_FORMAT)
+- false, required: 122 BAD_FORMAT (BAD_FORMAT)
+- false, optional: 65 BAD_FORMAT (BAD_FORMAT)
+- a number, required: 122 BAD_FORMAT (BAD_FORMAT)
+- a number, optional: 65 BAD_FORMAT (BAD_FORMAT)
+- an object, required: 122 BAD_FORMAT (BAD_FORMAT)
+- an object, optional: 65 BAD_FORMAT (BAD_FORMAT)
+- an array, required: 122 BAD_FORMAT (BAD_FORMAT)
+- an array, optional: 65 BAD_FORMAT (BAD_FORMAT)
+- a word with spaces around it, required: 122 nothing (nothing)
+- a word with spaces around it, optional: 65 nothing (nothing)
+- the most characters, with spaces around them, required: 122 nothing (nothing)
+- the most characters, with spaces around them, optional: 65 nothing (nothing)
+- one character too many, required: 122 TOO_LONG (TOO_LONG)
+- one character too many, optional: 65 TOO_LONG (TOO_LONG)
+- one character too many, with spaces around them, required: 122 TOO_LONG (TOO_LONG)
+- one character too many, with spaces around them, optional: 65 TOO_LONG (TOO_LONG)
+- the hint of a fact, required: 79 EXAMPLE_FACT (EXAMPLE_FACT); 43 nothing (nothing)
+- the hint of a fact, optional: 42 nothing (nothing); 23 EXAMPLE_FACT (EXAMPLE_FACT)
+- the hint of a fact, with spaces around it, required: 79 EXAMPLE_FACT (EXAMPLE_FACT); 43 nothing (nothing)
+- the hint of a fact, with spaces around it, optional: 42 nothing (nothing); 23 EXAMPLE_FACT (EXAMPLE_FACT)

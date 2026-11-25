@@ -1,0 +1,108 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/3a414f7f
+
+ × tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is the business name: it is reported as needed, and that blocks sending 8ms
+   → expected [] to deeply equal [ 'REQUIRED site:businessName' ]
+ × tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is a section heading: it is reported as needed, and that blocks sending 1ms
+   → expected [] to deeply equal [ 'REQUIRED faq:heading' ]
+ × tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is a required answer: it is reported as needed, and that blocks sending 1ms
+   → expected [] to deeply equal [ 'REQUIRED faq:items.0.answer' ]
+ × tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is the hero headline: it is reported as needed, and that blocks sending 1ms
+   → expected [] to deeply equal [ 'REQUIRED hero:headline' ]
+ ✓ tests/unit/content-only-spaces.test.ts > everything else is as it was > a required field with words and spaces around them is accepted, and measured without the spaces 1ms
+ ✓ tests/unit/content-only-spaces.test.ts > everything else is as it was > one character too many is still too long 1ms
+ ✓ tests/unit/content-only-spaces.test.ts > everything else is as it was > a field that is not text is still reported as not text 0ms
+ ✓ tests/unit/content-only-spaces.test.ts > everything else is as it was > an optional field of only spaces is still not reported, and does not block sending 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is the business name: it is reported as needed, and that blocks sending
+AssertionError: expected [] to deeply equal [ 'REQUIRED site:businessName' ]
+
+- Expected
++ Received
+
+- [
+-   "REQUIRED site:businessName",
+- ]
++ []
+
+ ❯ tests/unit/content-only-spaces.test.ts:54:31
+     52|     const content = full();
+     53|     content.site.businessName = SPACES;
+     54|     expect(reported(content)).toEqual(['REQUIRED site:businessName']);
+       |                               ^
+     55|     expect(isBlocking(validateContent(content, design))).toBe(true);
+     56|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is a section heading: it is reported as needed, and that blocks sending
+AssertionError: expected [] to deeply equal [ 'REQUIRED faq:heading' ]
+
+- Expected
++ Received
+
+- [
+-   "REQUIRED faq:heading",
+- ]
++ []
+
+ ❯ tests/unit/content-only-spaces.test.ts:61:31
+     59|     const content = full();
+     60|     content.sections['faq'] = faq(answers, SPACES);
+     61|     expect(reported(content)).toEqual(['REQUIRED faq:heading']);
+       |                               ^
+     62|     expect(isBlocking(validateContent(content, design))).toBe(true);
+     63|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is a required answer: it is reported as needed, and that blocks sending
+AssertionError: expected [] to deeply equal [ 'REQUIRED faq:items.0.answer' ]
+
+- Expected
++ Received
+
+- [
+-   "REQUIRED faq:items.0.answer",
+- ]
++ []
+
+ ❯ tests/unit/content-only-spaces.test.ts:68:31
+     66|     const content = full();
+     67|     content.sections['faq'] = faq([{ question: 'Is it so?', answer: SP…
+     68|     expect(reported(content)).toEqual(['REQUIRED faq:items.0.answer']);
+       |                               ^
+     69|     expect(isBlocking(validateContent(content, design))).toBe(true);
+     70|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/unit/content-only-spaces.test.ts > a required text field that holds only spaces > is the hero headline: it is reported as needed, and that blocks sending
+AssertionError: expected [] to deeply equal [ 'REQUIRED hero:headline' ]
+
+- Expected
++ Received
+
+- [
+-   "REQUIRED hero:headline",
+- ]
++ []
+
+ ❯ tests/unit/content-only-spaces.test.ts:75:31
+     73|     const content = full();
+     74|     content.sections['hero'] = hero(SPACES);
+     75|     expect(reported(content)).toEqual(['REQUIRED hero:headline']);
+       |                               ^
+     76|     expect(isBlocking(validateContent(content, design))).toBe(true);
+     77|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 4 passed (8)
+   Start at  16:16:02
+   Duration  280ms (import 36%, tests 27%, transform 24%, worker 12%, environment 1%)
+
