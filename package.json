@@ -1,0 +1,45 @@
+{
+  "name": "website-creator",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:sweep": "playwright test --project=sweep",
+    "test:e2e": "playwright test --project=e2e --project=e2e-phone --pass-with-no-tests",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run test:sweep",
+    "gallery": "playwright test --project=tools tests/tools/gallery.spec.ts",
+    "sheets": "playwright test --project=tools tests/tools/sheets.spec.ts",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "deploy": "npm run db:migrate:remote && npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@preact/signals": "2.11.4",
+    "fflate": "0.8.3",
+    "idb": "8.0.4",
+    "preact": "11.2.0",
+    "preact-render-to-string": "6.8.3"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@cloudflare/vite-plugin": "1.70.1",
+    "@cloudflare/workers-types": "5.20261125.1",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
+    "@preact/preset-vite": "2.10.6",
+    "eslint": "10.15.0",
+    "postcss": "8.5.33",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.3.8",
+    "vitest": "5.1.1",
+    "wrangler": "4.168.0"
+  }
+}
