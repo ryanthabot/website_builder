@@ -1,0 +1,9 @@
+src/site/spec/validate.ts(26,51): error TS2538: Type 'undefined' cannot be used as an index type.
+tests/unit/content.test.ts(4,22): error TS2305: Module '"../../src/site/spec/validate"' has no exported member 'sampleMarks'.
+tests/unit/content.test.ts(20,3): error TS2322: Type '{ name: OfferItem; price: { kind: "fixed"; amount: string; } | { kind: "quote"; amount?: undefined; }; }[]' is not assignable to type 'OfferItem[]'.
+  Type '{ name: OfferItem; price: { kind: "fixed"; amount: string; } | { kind: "quote"; amount?: undefined; }; }' is not assignable to type 'OfferItem'.
+    Types of property 'name' are incompatible.
+      Type 'OfferItem' is not assignable to type 'string'.
+tests/unit/content.test.ts(30,21): error TS2322: Type 'string' is not assignable to type 'OfferItem'.
+tests/unit/content.test.ts(30,28): error TS2322: Type 'string' is not assignable to type 'OfferItem'.
+

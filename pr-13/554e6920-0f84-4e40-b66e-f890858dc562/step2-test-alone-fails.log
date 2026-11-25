@@ -1,0 +1,26 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/554e6920
+
+ Γ¥» tests/unit/content.test.ts (0 test)
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Suites 1 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/unit/content.test.ts [ tests/unit/content.test.ts ]
+Error: Cannot find module '../../src/site/spec/content' imported from C:/Users/ourde/.codeden/wt/website-builder/554e6920/tests/unit/content.test.ts
+ Γ¥» tests/unit/content.test.ts:3:1
+      1| import { describe, expect, it } from 'vitest';
+      2| import type { Design } from '../../src/site/spec/design';
+      3| import { type Content, type FaqContent, type OffersContent } from '../ΓÇª
+       | ^
+      4| import { isBlocking, validateContent } from '../../src/site/spec/validΓÇª
+      5| import { sampleMarks } from '../../src/site/spec/samples';
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/1]ΓÄ»
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  15:24:53
+   Duration  229ms (worker 97%, environment 3%)
+
+
