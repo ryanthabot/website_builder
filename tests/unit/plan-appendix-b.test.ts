@@ -17,26 +17,29 @@ const VITEST = join(ROOT, 'node_modules', 'vitest', 'vitest.mjs');
 // yet. So the wording is checked where it is written: the code the plan gives for Appendix A and B is copied into a
 // scratch folder, as plan-tasks-1-2-to-1-5.test.ts does, and a test is run there. The blocks are found by their
 // headings, not by line number, so that editing the plan does not break this.
+//
+// The same code is also what the repository has, file for file, for all but fixtures.ts. That is checked here too,
+// with the helper in B.2 that nothing calls and the lint refuses.
 
 const PLAN = readFileSync(join(ROOT, 'plan.md'), 'utf8').split(/\r?\n/);
 
 /** The level of a Markdown heading, or 0 for a line that is not one. */
 const levelOf = (line: string): number => line.match(/^(#+) /)?.[1]?.length ?? 0;
 
-/** The first TypeScript block under a heading, as the plan gives it, and the line of the plan its first line is on. */
-function codeBlock(heading: RegExp): { body: string; line: number } {
-  const start = PLAN.findIndex((line) => heading.test(line));
-  if (start === -1) throw new Error(`plan.md has no heading that matches ${heading}.`);
-  const end = PLAN.findIndex((line, at) => at > start && levelOf(line) >= levelOf(PLAN[start]!));
-  const lines = PLAN.slice(start + 1, end === -1 ? undefined : end);
+/** The first TypeScript block under a heading of a plan, as the plan gives it, and the line its first line is on. */
+function codeBlock(plan: string[], heading: RegExp): { body: string; line: number } {
+  const start = plan.findIndex((line) => heading.test(line));
+  if (start === -1) throw new Error(`The plan has no heading that matches ${heading}.`);
+  const end = plan.findIndex((line, at) => at > start && levelOf(line) >= levelOf(plan[start]!));
+  const lines = plan.slice(start + 1, end === -1 ? undefined : end);
   const open = lines.findIndex((line) => /^```ts\s*$/.test(line));
-  if (open === -1) throw new Error(`plan.md gives no TypeScript block under ${heading}.`);
+  if (open === -1) throw new Error(`The plan gives no TypeScript block under ${heading}.`);
   const close = lines.findIndex((line, at) => at > open && line.startsWith('```'));
-  if (close === -1) throw new Error(`A code block of plan.md is not closed: ${heading}.`);
+  if (close === -1) throw new Error(`A code block of the plan is not closed: ${heading}.`);
   return { body: `${lines.slice(open + 1, close).join('\n')}\n`, line: start + open + 3 };
 }
 
-/** A file as the plan gives it, and the line of the plan it starts on. */
+/** A file as a plan gives it, and the line of the plan it starts on. */
 type FromPlan = { body: string; line: number };
 
 /** The files the plan gives that the wording of B.5 needs to run. Appendix A is the design, which they read. */
@@ -57,6 +60,22 @@ const IN_THE_REPOSITORY = [
   'src/site/spec/validate.ts',
   'src/site/spec/samples.ts',
 ] as const;
+
+/** The files a plan gives for Appendix A and B. */
+function filesOf(plan: string[]): Map<string, FromPlan> {
+  return new Map(FROM_PLAN.map(([file, heading]) => [file, codeBlock(plan, heading)]));
+}
+
+/** Where a plan is not as this test holds it to: a file that differs from the one in the repository, or the unused helper in B.2. */
+function differences(plan: string[]): string[] {
+  const files = filesOf(plan);
+  const differs = IN_THE_REPOSITORY.filter((file) => files.get(file)?.body !== readFileSync(join(ROOT, file), 'utf8'));
+  const hasTheHelper = /^const button = /m.test(files.get('src/site/spec/schema.ts')?.body ?? '');
+  return [
+    ...differs.map((file) => `${file} in the plan is not the file in the repository.`),
+    ...(hasTheHelper ? ['B.2 of the plan has the button helper, which nothing calls.'] : []),
+  ];
+}
 
 const SIZES = ['default', 'long', 'min', 'many'] as const;
 
@@ -136,7 +155,7 @@ type Issue = { site: string; size: string; issue: string };
 /** A run in a scratch folder: what it reported, how many issues each check found, and what those issues were. */
 type Said = { files: TestFile[]; counts: Record<string, Record<string, number>>; issues: Issue[] };
 
-const SAID: { fromPlan: Map<string, FromPlan>; plan?: Said } = { fromPlan: new Map() };
+const SAID: { plan?: Said } = {};
 
 // The scratch folders, each removed after the test. The first holds the plan's files exactly as the plan gives them.
 const FOLDERS: string[] = [];
@@ -190,13 +209,16 @@ type JsonReport = {
   }[];
 };
 
-/** Runs test files of a scratch folder, and reads what the run reported and what the tests printed. */
-function runIn(folder: string): Said {
+/** Writes the files into a new scratch folder, runs the test there, and reads what the run reported and printed. */
+function runInScratch(files: Map<string, FromPlan>): Said {
+  const folder = newScratch();
+  writeInto(folder, files);
+  writeInto(folder, BESIDES);
   const report = 'vitest-report.json';
   const ran = run([VITEST, 'run', FIXTURES_TEST, '--reporter=verbose', '--reporter=json', `--outputFile.json=${report}`], folder);
   if (!existsSync(join(folder, report))) throw new Error(`Vitest did not run:\n${ran.stdout}\n${ran.stderr}`);
   const json = JSON.parse(readFileSync(join(folder, report), 'utf8')) as JsonReport;
-  const files: TestFile[] = json.testResults.map((file) => {
+  const filesRan: TestFile[] = json.testResults.map((file) => {
     const tests = file.assertionResults;
     const failures: Failure[] = tests
       .filter((one) => one.status !== 'passed')
@@ -212,7 +234,7 @@ function runIn(folder: string): Said {
       failures,
     };
   });
-  if (!files.some((entry) => entry.file === FIXTURES_TEST)) throw new Error(`Vitest found no tests in ${FIXTURES_TEST}.`);
+  if (!filesRan.some((entry) => entry.file === FIXTURES_TEST)) throw new Error(`Vitest found no tests in ${FIXTURES_TEST}.`);
 
   // What the tests printed: "ISSUES every-type default 11" and "ISSUE every-type default TOO_LONG hero:facts.0.value ...".
   const counts: Said['counts'] = {};
@@ -224,11 +246,12 @@ function runIn(folder: string): Said {
     size: size!,
     issue: issue!,
   }));
-  return { files, counts, issues };
+  return { files: filesRan, counts, issues };
 }
 
 /** The issues of one site in the four sizes, as "11/0/0/13". "Not measured" when the run printed no number. */
-const perSize = (said: Said, site: string): string => SIZES.map((size) => said.counts[site]?.[size] ?? 'not measured').join('/');
+const perSize = (said: Said, site: string): string =>
+  SIZES.map((size) => said.counts[site]?.[size] ?? 'not measured').join('/');
 
 /** The numbers of a run. They go with every failure. */
 function summary(said: Said): string {
@@ -241,22 +264,11 @@ function summary(said: Said): string {
   ].join('\n');
 }
 
-const failuresOf = (files: TestFile[]): string[] => files.flatMap((file) => file.failures.map((f) => `${file.file} > ${f.test}: ${f.reason}`));
-
-/** What the plan's files give, written into a new scratch folder and run. */
-function runThePlan(files: Map<string, FromPlan>): Said {
-  const folder = newScratch();
-  writeInto(folder, files);
-  writeInto(folder, BESIDES);
-  return runIn(folder);
-}
+const failuresOf = (files: TestFile[]): string[] =>
+  files.flatMap((file) => file.failures.map((f) => `${file.file} > ${f.test}: ${f.reason}`));
 
 beforeAll(() => {
-  for (const [file, heading] of FROM_PLAN) {
-    const { body, line } = codeBlock(heading);
-    SAID.fromPlan.set(file, { body, line });
-  }
-  SAID.plan = runThePlan(SAID.fromPlan);
+  SAID.plan = runInScratch(filesOf(PLAN));
   console.log(summary(SAID.plan));
 });
 
@@ -268,14 +280,8 @@ afterAll(() => {
 });
 
 describe('Appendix B of plan.md gives the files the repository has', () => {
-  for (const file of IN_THE_REPOSITORY) {
-    it(`gives ${file} as it is`, () => {
-      expect(SAID.fromPlan.get(file)?.body).toBe(readFileSync(join(ROOT, file), 'utf8'));
-    });
-  }
-
-  it('gives B.2 without a helper that nothing calls', () => {
-    expect(SAID.fromPlan.get('src/site/spec/schema.ts')?.body).not.toMatch(/^const button = /m);
+  it('and B.2 has no helper that nothing calls', () => {
+    expect(differences(PLAN)).toEqual([]);
   });
 });
 
@@ -296,28 +302,47 @@ describe('the wording B.5 builds, on the plan’s own code', () => {
   });
 });
 
-// What follows proves that the checks above can fail, as vision.md asks of every check. The fault of issue #27 is put
-// back in a second copy, so the plan's own files are never touched.
+// What follows proves that the checks above can fail, as vision.md asks of every check. Each fault of issue #27 is
+// put back in a copy, of the plan's lines or of its files, so the plan's own text and files are never touched.
 
-describe('the same checks on a copy with the fault of issue #27 put back', () => {
-  it('is refused by the validation of B.3, with the five values and the numbers the issue reports', () => {
-    const fixtures = SAID.fromPlan.get('src/site/spec/fixtures.ts');
-    if (!fixtures) throw new Error('The plan gives no fixtures.ts to plant the fault in.');
+describe('the same checks on copies with the faults of issue #27 put back', () => {
+  it('report the button helper when it is put back into B.2', () => {
+    // The helper as plan.md had it before #23 took it out, on the line after the intro helper.
+    const intro = "const intro = (example: string) => f('intro', 'marketing', 'long', 'Sentence under the heading', { example, max: 160 });";
+    const helper = "const button = (label: string, required = false) => f('button', 'interface', 'button', 'Button', { example: label, required });";
+    const b2 = PLAN.findIndex((line) => /^### B\.2 /.test(line));
+    const at = PLAN.findIndex((line, i) => i > b2 && line === intro);
+    if (b2 === -1 || at === -1 || PLAN.includes(helper)) {
+      throw new Error(
+        `B.2 of plan.md does not have the line "${intro}", or already has the helper "${helper}". `
+          + 'So this known-bad example cannot be planted in a copy of it.',
+      );
+    }
+    const copy = [...PLAN.slice(0, at + 1), helper, ...PLAN.slice(at + 1)];
+    expect(differences(copy)).toEqual([
+      'src/site/spec/schema.ts in the plan is not the file in the repository.',
+      'B.2 of the plan has the button helper, which nothing calls.',
+    ]);
+  });
+
+  it('are refused by the validation of B.3 when a fact is too long again, with the five values and the numbers the issue reports', () => {
+    const files = filesOf(PLAN);
+    const fixtures = files.get('src/site/spec/fixtures.ts');
 
     // The fault: a fact is "Test figure 0", whatever the limit of its rule is. 13 characters, where a figure may have
     // 12. It is the line valueFor had before the fix: the helper that shortens a value is not called.
     const good = '? factValue(rule, index) :';
     const fault = '? `Test ${rule.label.toLowerCase()} ${index}` :';
-    if (!fixtures.body.includes(good) || fixtures.body.includes(fault)) {
+    if (!fixtures?.body.includes(good) || fixtures.body.includes(fault)) {
       throw new Error(
         `B.5 of plan.md does not have "${good}", or already has the fault "${fault}". `
           + 'So this known-bad example cannot be planted in a copy of it.',
       );
     }
 
-    const broken = new Map(SAID.fromPlan);
+    const broken = new Map(files);
     broken.set('src/site/spec/fixtures.ts', { body: fixtures.body.replace(good, fault), line: fixtures.line });
-    const said = runThePlan(broken);
+    const said = runInScratch(broken);
     // The fault is in the copy, and nowhere else.
     expect(said.issues.length).toBeGreaterThan(0);
     expect(fixtures.body).toContain(good);
@@ -325,7 +350,9 @@ describe('the same checks on a copy with the fault of issue #27 put back', () =>
 
     // The hero, the trust section and the about section have figures. The reviews have a platform and a rating. All of
     // them are too long in the two sizes that fill every field, and in no other.
-    const tooLong = ['hero', 'trust', 'about', 'reviews'].flatMap((type) => (['default', 'many'] as const).map((size) => onOneType(type, size)));
+    const tooLong = ['hero', 'trust', 'about', 'reviews'].flatMap((type) =>
+      (['default', 'many'] as const).map((size) => onOneType(type, size)),
+    );
     const file = said.files.find((entry) => entry.file === FIXTURES_TEST);
     expect(file?.failures.map((f) => f.test).sort(), summary(said)).toEqual([...['default', 'many'].map(onEverySite), ...tooLong].sort());
     expect([file?.total, file?.passed]).toEqual([64, 54]);
