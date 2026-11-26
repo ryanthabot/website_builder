@@ -31,6 +31,11 @@ describe('colour presets', () => {
     const tealSun = getPreset('teal-sun');
     if (!tealSun) throw new Error('There is no Teal and sun to resolve.');
     const set = resolveColourSet({ preset: 'teal-sun' }, 'dark');
+    const failing = set.pairs.filter((p) => !p.pass).length;
+    console.log(
+      `Teal and sun on a dark base: --bg ${set.roles.bg}, --surface ${set.roles.surface}, --tint ${set.roles.tint}, --ink ${set.roles.ink}. `
+        + `${failing} of ${set.pairs.length} pairs fail, and ${set.fallbacks.length} roles fell back.`,
+    );
     const custom = resolveColourSet({ brand: tealSun.brand, highlight: tealSun.highlight }, 'dark');
     expect(set.roles).toEqual(custom.roles);
     expect(set.fallbacks).toEqual(custom.fallbacks);
@@ -40,12 +45,13 @@ describe('colour presets', () => {
   it('gives Teal and sun on a light base the roles it writes by hand, value for value', () => {
     const written = getPreset('teal-sun')?.roles;
     if (!written) throw new Error('Teal and sun writes no role by hand.');
-    expect(resolveColourSet({ preset: 'teal-sun' }, 'light').roles).toMatchObject(written);
+    const set = resolveColourSet({ preset: 'teal-sun' }, 'light');
+    console.log(`Teal and sun on a light base: --bg ${set.roles.bg}, --surface ${set.roles.surface}, --ink ${set.roles.ink}. ${Object.keys(written).length} roles are written by hand.`);
+    expect(set.roles).toMatchObject(written);
   });
 
   it('has the base from every preset that gives roles, as the base they were written for', () => {
-    const baseOf = (preset: (typeof COLOUR_PRESETS)[number]): unknown => ('base' in preset ? preset.base : undefined);
-    const withoutBase = COLOUR_PRESETS.filter((p) => p.roles && baseOf(p) !== 'light' && baseOf(p) !== 'dark').map((p) => p.id);
+    const withoutBase = COLOUR_PRESETS.filter((p) => p.roles && p.base !== 'light' && p.base !== 'dark').map((p) => p.id);
     expect(withoutBase).toEqual([]);
   });
 });
@@ -57,7 +63,7 @@ describe('a preset on a known-bad example', () => {
     // A hand-tuned highlight that is almost the colour of the text on it. No other pair has the highlight in it, so
     // one pair fails. The preset is in the list for this test only.
     const knownBad: (typeof COLOUR_PRESETS)[number] = {
-      id: 'known-bad', name: 'Known bad', brand: '#2ec4b6', highlight: '#f9d45c', roles: { highlight: '#0a3a3e' },
+      id: 'known-bad', name: 'Known bad', brand: '#2ec4b6', highlight: '#f9d45c', base: 'light', roles: { highlight: '#0a3a3e' },
     };
     COLOUR_PRESETS.push(knownBad);
     try {

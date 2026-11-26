@@ -36,6 +36,11 @@ import { COLOUR_ROLES, REQUIRED_PAIRS, type Role } from '../../src/site/tokens/r
  * drawn in on the dark band and which role fills what it is drawn on: in a section on the band, in a footer on it, and
  * in a card in such a section. It reads them as tests/unit/field-hint.test.ts reads a hint, and holds each pair the
  * way it holds the three light bands.
+ *
+ * Issue #84. Teal and sun wrote all 23 of its roles by hand for a light base, and they were used on a dark base too,
+ * which is where its rows in the two measurements above come from. On a dark base its set is now worked out from its
+ * brand and highlight. So in the known-bad examples below, the rows that were read under Bold on a dark base pin
+ * Plum where they pinned Teal and sun, and on the dark band under Bold nothing measures under 4.5:1.
  */
 
 const ROOT = process.cwd();
@@ -650,12 +655,13 @@ describe("the same check on a scratch copy of Bold's stylesheet with the old lin
       ),
     );
 
-    // Measured on the base of Bold, as the reproduction measured it. Teal and sun writes its roles by hand, so it is
-    // the 1.43:1 of the issue on either base. The first line of the failure is not pinned word for word: it lists
-    // every colour set that is under 4.5:1, and that list follows the presets the repository has.
+    // Measured on the base of Bold. Plum is one of the presets under 4.5:1, at 4.14 / 3.71 / 3.23: none of its roles
+    // is written by hand, and --action-light is held to 4.5:1 on the two dark bands only, which are darker than the
+    // three bands of a dark base. The first line of the failure is not pinned word for word: it lists every colour set
+    // that is under 4.5:1, and that list follows the presets the repository has.
     const reported = problems('The eyebrow of "bold"', faulty.base, colourSets(faulty.base), 'action-light', LIGHT_BANDS);
     expect(reported[0]).toMatch(/^The eyebrow of "bold", which is --action-light, on a dark base: [1-9]\d* of \d+ colour sets put it under 4\.5:1 /);
-    expect(reported).toContain('  the preset Teal and sun: 1.43 / 1.49 / 1.32');
+    expect(reported).toContain('  the preset Plum: 4.14 / 3.71 / 3.23');
   });
 });
 
@@ -680,9 +686,8 @@ describe('the same check on a scratch copy of the shared parts with a rule of th
       unheld('sunlit', 'a footer on the dark band', 'deeper'),
     ]);
 
-    // Measured on the base of each theme, as the reproduction measured it. Teal and sun writes its roles by hand,
-    // so its ratios are the same on either base. The first line of a failure is not pinned word for word: it lists
-    // every colour set that is under 4.5:1, and that list follows the presets the repository has.
+    // Measured under Sunlit, as the reproduction measured it. The first line of a failure is not pinned word for
+    // word: it lists every colour set that is under 4.5:1, and that list follows the presets the repository has.
     const sunlit = found.find((one) => one.theme.id === 'sunlit' && one.place === 'a section on the dark band');
     const bold = found.find((one) => one.theme.id === 'bold' && one.place === 'a section on the dark band');
     if (!sunlit || !bold) throw new Error('There is no Sunlit and Bold to measure.');
@@ -691,9 +696,11 @@ describe('the same check on a scratch copy of the shared parts with a rule of th
     const reported = problems(`The eyebrow of "sunlit" in ${sunlit.place}`, sunlit.theme.base, sets, sunlit.ink, [groundOf(sunlit)]);
     expect(reported[0]).toMatch(/^The eyebrow of "sunlit" in a section on the dark band, which is --action-text, on a light base: \d+ of \d+ colour sets put it under 4\.5:1 /);
     expect(reported).toContain('  the preset Teal and sun: 2.38');
+    // Under Bold nothing measures under 4.5:1. On a dark base every colour set is worked out for that base, since
+    // issue #84, and --action-text on the dark band passes in each. There the fault is named by the pairs above, and by
+    // nothing measured.
     const underBold = problems(`The eyebrow of "bold" in ${bold.place}`, bold.theme.base, colourSets(bold.theme.base), bold.ink, [groundOf(bold)]);
-    expect(underBold[0]).toMatch(/^The eyebrow of "bold" in a section on the dark band, which is --action-text, on a dark base: [1-9]\d* of \d+ colour sets put it under 4\.5:1 /);
-    expect(underBold).toContain('  the preset Teal and sun: 2.38');
+    expect(underBold).toEqual([]);
   });
 
   it('fails for the eyebrow in a card on the dark band, which then keeps the colour of the band', () => {
