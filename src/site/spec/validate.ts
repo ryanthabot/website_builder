@@ -49,8 +49,12 @@ const NOT_IN_A_LINK_RE = /["<>`\\]/;
  * address), and no second address hides in the field.
  * `site.email` is the address every enquiry of a client site is sent to, so a typo there fails every enquiry. It is
  * held to more than the `mailto:` target of a button, which only has to be safe to write into a link.
+ * An address also holds no colon, so `mailto:` in front of one is not taken for one, and no character a reader cannot
+ * see (the set `INVISIBLE_RE` of design.ts names), before it, inside it or after it: `\s` is none of them. A value
+ * made of nothing else counts as nothing, by `isBlank`, before the rule is asked. The pattern is written once more in
+ * `check-site.mjs` of the plan (K.2), and a test reads both and holds them equal.
  */
-const EMAIL_RE = /^[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)*@[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)+$/;
+const EMAIL_RE = /^(?!.*[:\p{Cf}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}])[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)*@[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)+$/u;
 
 /**
  * A web address: it starts with http:// or https://, names a host, and has no spaces in it and none of the characters
