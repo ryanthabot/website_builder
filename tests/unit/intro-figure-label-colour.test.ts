@@ -494,8 +494,7 @@ function measure(sets: ColourSet[], ink: Role, fill: Role): Measurement {
 const withCommas = (n: number): string => n.toLocaleString('en-US');
 
 /**
- * The readings that share one pair of roles on one base, so that the pair is measured once. They share a band too,
- * because they share the role that fills it.
+ * The readings that share one pair of roles on one base and on one named band, so that the pair is measured once.
  */
 interface Group {
   base: Base;
@@ -505,16 +504,18 @@ interface Group {
   readings: Reading[];
 }
 
-/** The group of one reading: the pair it is drawn as, on the base of its theme. */
+/** The group of one reading: the pair it is drawn as, on the base of its theme and on its band. */
 const groupOf = (one: Reading): Group => ({ base: one.theme.base, ink: one.ink, fill: one.fill, ground: groundOf(one), readings: [] });
+
+/** The key of a reading's group. A band is named by its place as well as by its fill, so both are in the key. */
+const keyOf = (one: Reading, ground: Ground): string => `${one.theme.base}|${one.ink}|${one.fill}|${ground.band}`;
 
 function groupsOf(found: Reading[]): Group[] {
   const groups = new Map<string, Group>();
   for (const one of found) {
-    const key = `${one.theme.base}|${one.ink}|${one.fill}`;
-    const group = groups.get(key) ?? groupOf(one);
+    const group = groups.get(keyOf(one, groundOf(one))) ?? groupOf(one);
     group.readings.push(one);
-    groups.set(key, group);
+    groups.set(keyOf(one, groundOf(one)), group);
   }
   return [...groups.values()];
 }
