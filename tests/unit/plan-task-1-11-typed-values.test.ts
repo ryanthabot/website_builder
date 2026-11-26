@@ -640,6 +640,106 @@ describe('the wording of the plan’s own tests', () => {
   });
 });
 
+// The plan's own test code for Task 1.11. It is not built yet, so a builder will write it as the plan gives it, and then
+// `npm run check` runs on it. Parsing a block is not enough: the reviewer of this pull request found a line of the
+// plan's `worker.test.ts` that parsed and did not type-check. So the code is put into a scratch tree, as a builder
+// makes it, and the type check and the lint run there.
+
+/** TypeScript and ESLint, as `npm run typecheck` and `npm run lint` run them. */
+const TSC = join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc');
+const ESLINT = join(ROOT, 'node_modules', 'eslint', 'bin', 'eslint.js');
+/** What a builder makes for Task 1.11 from the plan, plus what it reads. */
+const TASK_1_11_FILES = ['tests/fixtures/input.ts', 'tests/helpers/project.ts', 'tests/generated/project.test.ts', 'tests/generated/worker.test.ts'];
+
+/**
+ * A scratch tree with the code of Task 1.11 as a builder makes it: its test files, its fixture and its helper, the
+ * seed of Task 1.8, the fixture builder of B.5 beside the spec files on disk, and what G.2 declares before
+ * `generateProject`, with its two imports of the spec as the plan has them. What the plan gives no code for is a
+ * stand-in with a signature alone: `generateProject` and `checkStructure`.
+ */
+function task1_11Tree(): string {
+  const folder = scratch();
+  const task = section(/^### Task 1\.11: /);
+  for (const file of TASK_1_11_FILES) put(folder, file, `${fileUnder(task, file)}\n`);
+  put(folder, 'tests/fixtures/seed.ts', `${fileUnder(section(/^### Task 1\.8: /), 'tests/fixtures/seed.ts')}\n`);
+  put(folder, 'src/site/spec/fixtures.ts', `${blocks(section(/^### B\.5 /)).find((one) => one.lang === 'ts' && one.body.some((line) => line.includes('FixtureSize')))?.body.join('\n')}\n`);
+  for (const name of ['design', 'content', 'schema', 'validate', 'samples']) {
+    put(folder, `src/site/spec/${name}.ts`, readFileSync(join(ROOT, 'src', 'site', 'spec', `${name}.ts`), 'utf8'));
+  }
+  const declared = HELPERS.split('\n').filter((line) => !line.startsWith('import ') || line.includes("from '../spec/"));
+  put(folder, 'src/site/generator/project.ts', `${declared.join('\n')}
+
+/** A stand-in: the plan gives no generator that can run here. Only its name and its types are needed. */
+export async function generateProject(input: GenerateInput): Promise<ProjectFile[]> {
+  throw new Error('The generator is not built.');
+}
+`);
+  put(folder, 'src/site/check/structure.ts', `/** A stand-in: Task 1.12 gives the structure check. Only what its test reads is needed. */
+import type { ProjectFile } from '../generator/project';
+
+export function checkStructure(files: ProjectFile[]): { errors: { code: string }[]; mustFix: { kind: string }[] } {
+  throw new Error('The structure check is not built.');
+}
+`);
+  put(folder, 'tsconfig.json', readFileSync(join(ROOT, 'tsconfig.json'), 'utf8'));
+  return folder;
+}
+
+/** What the type check says of a scratch tree: for each error, the file it is in and the line of code it is about. */
+function typeErrorsIn(folder: string): string[] {
+  const ran = spawnSync(process.execPath, [TSC, '--noEmit', '--pretty', 'false', '-p', folder], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const inside = join(relative(ROOT, folder), 'x').split('\\').join('/').slice(0, -1);
+  return `${ran.stdout}${ran.stderr}`
+    .replaceAll('\r\n', '\n')
+    .split('\n')
+    .flatMap((line) => {
+      const found = /^(.+)\((\d+),\d+\): error TS\d+: /.exec(line);
+      if (!found) return [];
+      const path = found[1]!.slice(inside.length);
+      const code = readFileSync(join(folder, path), 'utf8').split('\n')[Number(found[2]) - 1]?.trim() ?? '';
+      return [`${path}: ${code}`];
+    });
+}
+
+describe('the plan’s own test code for Task 1.11', () => {
+  it('G.6, the type of what was sent, and the Worker tests say one thing about the text version of an email', () => {
+    // The text version holds what was typed as it was typed. Only the HTML is escaped.
+    const g6 = prose(section(/^### G\.6 /)).join('\n');
+    expect(g6, 'G.6 says the text version is escaped').not.toMatch(/escaped in the text version/);
+    expect(g6).toContain('as it was typed');
+    const worker = fileUnder(section(/^### Task 1\.11: /), 'tests/generated/worker.test.ts');
+    expect(worker, 'the type of what the sending service was asked to send holds the text version').toMatch(/^type Send = \{[^}]*\btext: string/m);
+    expect(worker, 'a Worker test reads the text version').toMatch(/body\.text\b/);
+  });
+
+  it('passes the type check on every line but two that are in the plan on main, and the lint on all of it', () => {
+    const folder = task1_11Tree();
+    // The check looked: the type check ran over the Worker tests.
+    const errors = typeErrorsIn(folder);
+    expect(errors.some((error) => error.startsWith('tests/generated/worker.test.ts:'))).toBe(true);
+    // The two lines the plan has from before. They are for #24, which corrects the Worker tests of Task 1.11.
+    expect(errors.sort()).toEqual(
+      [
+        "tests/generated/worker.test.ts: const res = await post(good(), {}, { ...env(), RESEND_API_KEY: undefined });",
+        "tests/generated/worker.test.ts: const res = await post(good(), {}, { ...env(), TURNSTILE_SECRET_KEY: 'turn-secret' });",
+      ].sort(),
+    );
+    // The lint runs on the files the plan gives whole. The two stand-ins are left out: a signature alone has names nothing uses.
+    const lint = spawnSync(process.execPath, [ESLINT, '--no-ignore', 'tests', 'src/site/spec/fixtures.ts'], { cwd: folder, encoding: 'utf8' });
+    expect(lint.status, `${lint.stdout}${lint.stderr}`).toBe(0);
+  });
+
+  it('the type check reports a line that does not type-check, so the test above cannot pass by looking at nothing', () => {
+    const folder = task1_11Tree();
+    // The fault the reviewer found: the type of what was sent, without the text version that a test reads.
+    const worker = fileUnder(section(/^### Task 1\.11: /), 'tests/generated/worker.test.ts');
+    const fault = worker.replace('; html: string; text: string }', '; html: string }');
+    expect(fault).not.toBe(worker);
+    put(folder, 'tests/generated/worker.test.ts', `${fault}\n`);
+    expect(typeErrorsIn(folder)).toContain('tests/generated/worker.test.ts: expect(sends[1]!.body.text).toContain(own);');
+  });
+});
+
 // What follows proves that each check above can fail. Each is given the fault of the issue on its own.
 
 describe('each check is proven to fail', () => {

@@ -2692,7 +2692,7 @@ import { generateProject } from '../../src/site/generator/project';
 import { projectInput } from '../fixtures/input';
 import { loadWorker, textOf, type Worker } from '../helpers/project';
 
-type Send = { url: string; body: { to: string[]; reply_to: string; from: string; subject: string; html: string }; status: number };
+type Send = { url: string; body: { to: string[]; reply_to: string; from: string; subject: string; html: string; text: string }; status: number };
 const ORIGIN = { 'content-type': 'application/json', origin: 'http://site.test' };
 const good = () => ({ name: 'Jo Smith', email: 'jo@example.com', phone: '416 555 0134', message: 'Hello' });
 let worker: Worker;
@@ -2786,6 +2786,8 @@ describe('the client-site form endpoint', () => {
     expect(html).toContain('&lt;script&gt;');
     expect(html).not.toContain('<script>');
     expect(html).not.toContain('<b>bold</b>');
+    // The HTML is escaped. The text version holds what the visitor typed as it was typed, in both emails.
+    expect(sends.every((send) => send.body.text.includes('<b>bold</b>'))).toBe(true);
     expect(sends[0]!.body.subject).not.toContain('\n');
   });
 
@@ -2821,18 +2823,30 @@ describe('the client-site form endpoint', () => {
     expect(sends).toHaveLength(2);
   });
 
-  it('shows the content’s own wording as text in the visitor’s email, for the special wording', async () => {
-    const success = (projectInput('special').content.sections['contact'] as { successText?: string }).successText ?? '';
-    // The check looked: the closing line holds a double quote, a line break and "<b>".
+  it('shows the content’s own wording as text in both emails, for the special wording', async () => {
+    const { site, sections } = projectInput('special').content;
+    const success = (sections['contact'] as { successText?: string }).successText ?? '';
+    // The check looked: the closing line and the business name hold a double quote, a line break and "<b>".
     expect(success).toContain('"');
     expect(success).toContain('\n');
     expect(success).toContain('<b>');
+    expect(site.businessName).toContain('<b>');
+    // Both are cut from one wording, so what the closing line holds past the name is the closing line's own: its last words.
+    expect(success.startsWith(site.businessName)).toBe(true);
+    const own = success.slice(success.indexOf(' ', site.businessName.length) + 1);
+    expect(own.length).toBeGreaterThan(0);
     worker = await loadWorker(await generateProject(projectInput('special')));
     expect((await post(good())).status).toBe(200);
-    // Unchanged in the text of the email, and with its markup escaped in the HTML.
-    expect(sends[1]!.body.text).toContain(success);
-    expect(sends[1]!.body.html).not.toContain('<b>');
-    expect(sends[1]!.body.html).toContain('&lt;b&gt;');
+    expect(sends).toHaveLength(2);
+    // Both emails name the business in their footer. In both, the HTML is escaped: no tag of the wording is markup there.
+    for (const send of sends) {
+      expect(send.body.html).not.toMatch(/<\/?(?:b|script)\b/);
+      expect(send.body.html).toContain('&lt;b&gt;');
+    }
+    // The visitor's email carries the content's own wording as it was typed in its text version: the business name, and the closing line, which is the successText. The closing line is in its HTML too.
+    expect(sends[1]!.body.text).toContain(site.businessName);
+    expect(sends[1]!.body.text).toContain(own);
+    expect(sends[1]!.body.html).toContain(own);
   });
 
   it('shows the business’s name as text on the page for an address that is not there, whatever the name holds', async () => {
@@ -11408,7 +11422,7 @@ They are written in the kit's voice: plain words, one action per line, a thing t
 - The colours are the site's own. `emails({ roles })` writes the colour set into the file as constants.
 - The wording is the content's. The closing line of the visitor's email is the content's `successText`. **Each typed value is written into the file through `JSON.stringify`, as G.2 says for `site.config.js`, in place of the template's own quotes.** The kit's blanks stand inside quotes (`const SIZE_LABEL = "{{size_label}}";`) and inside template literals (`}. {{confirmation_next}}`), which is right for a person who fills in `FILL-IN.json` and wrong for what a visitor typed: there `We sell 24" pizzas` makes the file no script, and a backtick or `${` would end a template literal or run inside it. So `replaceAll` is not used on this file either, and no typed value stands inside a template literal. `emails()` escapes nothing for a page: the Worker escapes each value when it puts it into an email, as the kit does.
 
-Both emails are escaped in the text version too, where a typed `<` could be mistaken for markup by an email program that shows text as HTML. That is what the Worker test checks.
+Only the HTML of the two emails is escaped. Their text version holds what was typed as it was typed, as the kit's emails do: a text version is shown as text, and an escaped `&lt;` would be shown as `&lt;`. The Worker tests check both, in both emails.
 
 ## Appendix H: The form endpoint of a client site
 
