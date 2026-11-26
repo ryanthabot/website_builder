@@ -243,8 +243,8 @@ const LOADER_AS_IT_WAS: Edit[] = [
 /** What the loader said of a module built with `import.meta.glob`, before the fix. */
 const IMPORT_META = "SyntaxError: Cannot use 'import.meta' outside a module";
 
-/** What the loader said of a `?raw` import of a file that is not a script, before the fix. The folder is the scratch copy's own. */
-const NOT_FOUND = /^Error: .*legal\\pages\.ts asks for \.\/accessibility\.html\?raw, and it is not under .*$/;
+/** What the loader said of a `?raw` import of a file that is not a script, before the fix. The folder is the scratch copy's own, and the separator is the system's. */
+const NOT_FOUND = /^Error: .*legal[\\/]pages\.ts asks for \.\/accessibility\.html\?raw, and it is not under .*$/;
 
 /** The tests that own the loader's fault, and the first line of what each said of it before the fix. */
 const LOADER_OWNED: [name: string, said: string | RegExp][] = [
