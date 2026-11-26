@@ -23,6 +23,11 @@ export default tseslint.config(
     files: ['src/site/generator/worker/inquiry.js'],
     languageOptions: { globals: { console: 'readonly', fetch: 'readonly', Response: 'readonly', TextDecoder: 'readonly', URL: 'readonly', URLSearchParams: 'readonly' } },
   },
+  // The interactions of a client site run in a browser page.
+  {
+    files: ['src/site/behaviours/*.js'],
+    languageOptions: { globals: { document: 'readonly', window: 'readonly', location: 'readonly', fetch: 'readonly', getComputedStyle: 'readonly', IntersectionObserver: 'readonly' } },
+  },
   {
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
