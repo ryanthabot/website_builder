@@ -1,0 +1,186 @@
+// A THROWAWAY HARNESS FOR ISSUE #93. It runs the plan's own tests of check-site.mjs (Task 1.12) against a stand-in
+// generator: of all the generator writes, only what those tests read. site.config.js is written by the plan's own
+// fillSiteConfig (G.2) on the plan's own template (G.3), and check-site.mjs is the plan's own block (K.2).
+//
+//   node artifacts/issue-93-harness/run.mjs after                      the working plan.md
+//   node artifacts/issue-93-harness/run.mjs before 5d50619:plan.md     the plan as it was before the fix
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+const ROOT = process.cwd();
+const [, , label = 'after', ...git] = process.argv;
+const planText = git.length ? execFileSync('git', ['show', ...git], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }) : readFileSync('plan.md', 'utf8');
+const plan = planText.split(/\r?\n/);
+
+const level = (line) => (line.match(/^(#+) /)?.[1] ?? '').length;
+const section = (re) => {
+  const at = plan.findIndex((line) => re.test(line));
+  if (at === -1) throw new Error(`The plan has no heading ${re}.`);
+  const end = plan.findIndex((line, i) => i > at && level(line) >= level(plan[at]));
+  return plan.slice(at, end === -1 ? undefined : end);
+};
+/** The fenced blocks of a section: its language, the lines inside, and the nearest line above that says something. */
+const blocks = (lines) => {
+  const out = [];
+  for (let at = 0; at < lines.length; at++) {
+    const open = /^(`{3,}|~{3,})(\S*)\s*$/.exec(lines[at]);
+    if (!open) continue;
+    const body = [];
+    let close = at + 1;
+    for (; close < lines.length && !lines[close].startsWith(open[1]); close++) body.push(lines[close]);
+    let above = at - 1;
+    while (above >= 0 && lines[above].trim() === '') above--;
+    out.push({ lang: open[2] ?? '', body, before: above === -1 ? '' : lines[above] });
+    at = close;
+  }
+  return out;
+};
+const one = (lines, test, what) => {
+  const found = blocks(lines).find(test);
+  if (!found) throw new Error(`The plan gives no ${what}, as this harness reads it.`);
+  return found.body;
+};
+
+// What the plan gives.
+const checksTest = one(section(/^### Task 1\.12: /), (b) => b.lang === 'ts', 'TypeScript block under Task 1.12');
+const k2 = one(section(/^### K\.2 /), (b) => b.lang === 'js' && /`src\/site\/generator\/check-site\.mjs`/.test(b.before), 'check-site.mjs under K.2');
+const template = one(section(/^### G\.3 /), (b) => b.lang === 'js' && /`src\/site\/generator\/config\/site\.config\.js`/.test(b.before), 'template of site.config.js under G.3');
+const g2 = one(section(/^### G\.2 /), (b) => b.lang === 'ts' && b.body.some((line) => line.startsWith('export async function generateProject(')), 'generator under G.2');
+const helpers = one(plan, (b) => b.lang === 'ts' && b.body.some((line) => line.startsWith('export function writeProject(')), 'tests/helpers/project.ts, the block that gives writeProject');
+
+// G.2's replaceAll, marker and fillSiteConfig, as the plan gives them, line for line.
+const at = g2.findIndex((line) => line.startsWith('function fillSiteConfig('));
+const end = g2.findIndex((line, i) => i > at && line === '}');
+const ra = g2.findIndex((line) => line.startsWith('const replaceAll = '));
+const raEnd = g2.findIndex((line, i) => i >= ra && line.endsWith(';'));
+const mk = g2.findIndex((line) => line.startsWith('const marker = '));
+if ([at, end, ra, raEnd, mk].some((i) => i === -1)) throw new Error('G.2 gives no replaceAll, marker or fillSiteConfig.');
+
+// The scratch tree. It sits inside the repository, in a folder git ignores, so that it finds the installed packages.
+mkdirSync(join(ROOT, 'artifacts'), { recursive: true });
+const folder = mkdtempSync(join(ROOT, 'artifacts', 'issue-93-harness-'));
+const put = (path, text) => {
+  mkdirSync(dirname(join(folder, path)), { recursive: true });
+  writeFileSync(join(folder, path), text);
+};
+
+put('package.json', '{"type":"module"}\n');
+put('vitest.config.ts', readFileSync(join(ROOT, 'vitest.config.ts'), 'utf8'));
+put('tests/generated/checks.test.ts', `${checksTest.join('\n')}\n`);
+put('tests/helpers/project.ts', `${helpers.join('\n')}\n`);
+put('src/site/spec/design.ts', readFileSync(join(ROOT, 'src/site/spec/design.ts'), 'utf8'));
+put('src/site/generator/config/site.config.js', `${template.join('\n')}\n`);
+put('src/site/generator/check-site.mjs', `${k2.join('\n')}\n`);
+put(
+  'src/site/check/structure.ts',
+  `/** A stand-in: Task 1.12 gives the structure check. It is not asked for here. */
+export function checkStructure(): { errors: never[]; mustFix: never[] } {
+  return { errors: [], mustFix: [] };
+}
+`,
+);
+put(
+  'tests/fixtures/input.ts',
+  `import type { GenerateInput } from '../../src/site/generator/project';
+/** A stand-in for the fixture Task 1.10 gives: only what the tests of check-site.mjs read. At "min" the tagline, the phone and the address are not given. */
+export function projectInput(size: 'default' | 'long' | 'min' | 'many' | 'special' = 'default'): GenerateInput {
+  const site =
+    size === 'min'
+      ? { businessName: 'Northside Home Services' }
+      : { businessName: 'Northside Home Services', tagline: 'A hand around the home.', phone: '416 555 0134', email: 'hello@northside.example' };
+  return { design: {}, content: { site }, examples: {}, slug: 'northside-home-services', domain: 'https://northside.example', timeZone: 'America/Toronto' };
+}
+`,
+);
+put(
+  'src/site/generator/project.ts',
+  `import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isBlank } from '../spec/design';
+
+export interface ProjectFile {
+  path: string;
+  data: string | Uint8Array;
+}
+
+export interface GenerateInput {
+  design: unknown;
+  content: { site: Record<string, string | undefined> };
+  examples?: unknown;
+  slug: string;
+  domain: string;
+  timeZone?: string;
+}
+
+// What G.2 gives, line for line.
+${g2.slice(ra, raEnd + 1).join('\n')}
+
+${g2.slice(mk, mk + 1).join('\n')}
+
+${g2.slice(at, end + 1).join('\n')}
+
+const here = fileURLToPath(new URL('.', import.meta.url));
+const read = (path: string): string => readFileSync(join(here, path), 'utf8');
+
+/**
+ * A stand-in for the generator Task 1.11 gives. Of all it writes, only what the tests of check-site.mjs read:
+ * site.config.js, by the plan's own fillSiteConfig on the plan's own template, and check-site.mjs, the plan's own.
+ * A site at "min" also holds example wording and a placeholder photo, as the generated one does.
+ */
+export async function generateProject(input: GenerateInput): Promise<ProjectFile[]> {
+  const files: ProjectFile[] = [
+    { path: 'site.config.js', data: fillSiteConfig(read('config/site.config.js'), input.content.site, input) },
+    { path: 'check-site.mjs', data: read('check-site.mjs') },
+  ];
+  if (input.examples !== undefined) files.push({ path: 'public/index.html', data: '<main><p data-sample>Example wording</p></main>' });
+  if (input.content.site.email === undefined) files.push({ path: 'public/images/placeholder-hero.webp', data: new Uint8Array(8) });
+  return files;
+}
+`,
+);
+// The condition of the plan's own test of Task 1.11, "puts the business details in site.config.js": with every value
+// set, the file holds no SAMPLE. The test itself is not run: the rest of it needs the whole generator.
+put(
+  'tests/generated/zz-task-1-11-condition.test.ts',
+  `import { expect, it } from 'vitest';
+import { generateProject } from '../../src/site/generator/project';
+import { projectInput } from '../fixtures/input';
+
+it("holds no SAMPLE in site.config.js with every value set, as the plan's own test of Task 1.11 expects", async () => {
+  const file = (await generateProject(projectInput())).find((f) => f.path === 'site.config.js')!;
+  const text = String(file.data);
+  const on = text.split('\\n').findIndex((line) => line.includes('SAMPLE')) + 1;
+  expect(on === 0 ? 'no SAMPLE in the file' : 'SAMPLE is on line ' + on).toBe('no SAMPLE in the file');
+});
+`,
+);
+
+const env = { ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^VITE(ST)?_|^FORCE_COLOR$/.test(name))), NO_COLOR: '1' };
+const vitest = (file, more = []) =>
+  spawnSync(process.execPath, [join(ROOT, 'node_modules', 'vitest', 'vitest.mjs'), 'run', file, ...more, '--reporter=verbose'], {
+    cwd: folder,
+    env,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
+const keep = (ran) =>
+  `${ran.stdout}${ran.stderr}`
+    .replaceAll('\r\n', '\n')
+    .split('\n')
+    .filter((line) => /^\s*(✓|×|✗|FAIL|AssertionError|Error:|Test Files|Tests )/.test(line) || /^\s*[-+]\s/.test(line))
+    .map((line) => line.trimEnd())
+    .join('\n');
+
+const tests = vitest('tests/generated/checks.test.ts', ['-t', 'check-site']);
+const condition = vitest('tests/generated/zz-task-1-11-condition.test.ts');
+
+console.log(`===== ${label}${git.length ? ` (${git.join(' ')})` : ', the working plan.md'} =====`);
+console.log("--- the plan's own tests of check-site.mjs, as Task 1.12 gives them");
+console.log(keep(tests));
+console.log(`vitest exit: ${tests.status}`);
+console.log("--- the condition of the plan's own test of Task 1.11, not.toContain('SAMPLE'), on site.config.js with every value set");
+console.log(keep(condition));
+console.log(`vitest exit: ${condition.status}`);
+rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });

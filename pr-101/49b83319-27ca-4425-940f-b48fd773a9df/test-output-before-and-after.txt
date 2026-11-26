@@ -1,0 +1,444 @@
+
+================================================================================
+BEFORE THE FIX. Commit 67566f0: the reproduction tests on plan.md and validate.ts as they were on origin/main.  npx vitest run tests/unit/content-email-address.test.ts tests/unit/plan-email-address.test.ts
+================================================================================
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/49b83319
+
+ Γ¥» tests/unit/content-email-address.test.ts (38 tests | 5 failed) 21ms
+   Γ¥» what the rule let through: a `mailto:`, and a character a reader cannot see (5)
+     ├ù refuses a `mailto:` before the address, "mailto:hello@northside.example": it is reported at site:email, and that blocks sending 6ms
+     ├ù refuses a zero-width space inside the domain, "hello@northside\u{200B}.example": it is reported at site:email, and that blocks sending 1ms
+     ├ù refuses a soft hyphen inside the domain, "hello@northside\u{AD}example.com": it is reported at site:email, and that blocks sending 1ms
+     ├ù refuses a zero-width space after the address, "hello@northside.example\u{200B}": it is reported at site:email, and that blocks sending 1ms
+     ├ù refuses a right-to-left mark before the address, "\u{200F}hello@northside.example": it is reported at site:email, and that blocks sending 1ms
+ Γ¥» tests/unit/plan-email-address.test.ts (24 tests | 9 failed) 4947ms
+   Γ¥» the address of a client site in plan.md, as issue #76 asked for it (12)
+     ├ù is listed by check-site.mjs of K.2 when it is not an address, with the line it is on 763ms
+     ├ù is read from the line of `email:` whatever quote its value is in, so that a line typed by hand in single quotes is checked 115ms
+     ├ù is read from the line of `email:` with a comma or not, and with a comment after the value or not 229ms
+     ├ù is listed by check-site.mjs of K.2 as a business detail that is not set when it is empty and no marker is above it 108ms
+     ├ù is listed by check-site.mjs of K.2 as a business detail that is not set when the file has no line for `email` 56ms
+     ├ù keeps check-site.mjs of K.2 printing OK for a real address, and listing an address that is not set once 122ms
+   Γ¥» the same readings, on copies of the plan with the faults of issue #76 put back (12)
+     ├ù report a check-site.mjs that does not look at the address 705ms
+     ├ù report a check-site.mjs that lists the address without the line it is on 697ms
+     ├ù report a check-site.mjs that lists every address, a real one too, and one that is not set twice 107ms
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 14 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a `mailto:` before the address, "mailto:hello@northside.example": it is reported at site:email, and that blocks sending
+ FAIL  tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a zero-width space inside the domain, "hello@northside\u{200B}.example": it is reported at site:email, and that blocks sending
+ FAIL  tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a soft hyphen inside the domain, "hello@northside\u{AD}example.com": it is reported at site:email, and that blocks sending
+ FAIL  tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a zero-width space after the address, "hello@northside.example\u{200B}": it is reported at site:email, and that blocks sending
+ FAIL  tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a right-to-left mark before the address, "\u{200F}hello@northside.example": it is reported at site:email, and that blocks sending
+AssertionError: expected [] to deeply equal [ { sectionId: 'site', ΓÇª(3) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "code": "BAD_FORMAT",
+-     "message": "Email is one email address.",
+-     "path": "email",
+-     "sectionId": "site",
+-   },
+- ]
++ []
+
+ Γ¥» tests/unit/content-email-address.test.ts:116:48
+    114|     it(`refuses ${what}, ${shown(address)}: it is reported at site:emaΓÇª
+    115|       const content = withEmail(address);
+    116|       expect(validateContent(content, design)).toEqual([REFUSED]);
+       |                                                ^
+    117|       expect(isBlocking(validateContent(content, design))).toBe(true);
+    118|     });
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/10]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is listed by check-site.mjs of K.2 when it is not an address, with the line it is on
+AssertionError: expected [ ΓÇª(5) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "site.config.js:12, \"email: \\\"mailto:hello@northside.example\\\",\" (a `mailto:` before the address): check-site.mjs of K.2 exits 1 and prints \"Fix these 1 things before this website goes live:\\n\\n- a business detail that is not set\\n    site.config.js:3\\n    // Change anything marked SAMPLE before the website goes live.\".",
++   "site.config.js:12, \"email: \\\"hello@northside\\u{200B}.example\\\",\" (a zero-width space inside the domain): check-site.mjs of K.2 exits 1 and prints \"Fix these 1 things before this website goes live:\\n\\n- a business detail that is not set\\n    site.config.js:3\\n    // Change anything marked SAMPLE before the website goes live.\".",
++   "site.config.js:12, \"email: \\\"hello@northside\\u{AD}example.com\\\",\" (a soft hyphen inside the domain): check-site.mjs of K.2 exits 1 and prints \"Fix these 1 things before this website goes live:\\n\\n- a business detail that is not set\\n    site.config.js:3\\n    // Change anything marked SAMPLE before the website goes live.\".",
++   "site.config.js:12, \"email: \\\"hello@northside.example\\u{200B}\\\",\" (a zero-width space after the address): check-site.mjs of K.2 exits 1 and prints \"Fix these 1 things before this website goes live:\\n\\n- a business detail that is not set\\n    site.config.js:3\\n    // Change anything marked SAMPLE before the website goes live.\".",
++   "site.config.js:12, \"email: \\\"\\u{200F}hello@northside.example\\\",\" (a right-to-left mark before the address): check-site.mjs of K.2 exits 1 and prints \"Fix these 1 things before this website goes live:\\n\\n- a business detail that is not set\\n    site.config.js:3\\n    // Change anything marked SAMPLE before the website goes live.\".",
++ ]
+
+ Γ¥» tests/unit/plan-email-address.test.ts:667:29
+    665|   for (const [name, reading] of READINGS) {
+    666|     it(name, () => {
+    667|       expect(reading(PLAN)).toEqual([]);
+       |                             ^
+    668|     });
+    669|   }
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[2/10]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is read from the line of `email:` whatever quote its value is in, so that a line typed by hand in single quotes is checked
+AssertionError: expected [ ΓÇª(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "site.config.js:12, \"email: 'jo@example',\" (in single quotes): check-site.mjs of K.2 exits 1 and prints \"Fix these 1 things before this website goes live:\\n\\n- a business detail that is not set\\n    site.config.js:3\\n    // Change anything marked SAMPLE before the website goes live.\".",
++   "On a real address in single quotes, check-site.mjs of K.2 exits 1 and prints \"Fix these 1 things before this website goes live:\\n\\n- a business detail that is not set\\n    site.config.js:3\\n    // Change anything marked SAMPLE before the website goes live.\". It must print OK and exit 0.",
++ ]
+
+ Γ¥» tests/unit/plan-email-address.test.ts:667:29
+    665|   for (const [name, reading] of READINGS) {
+    666|     it(name, () => {
+    667|       expect(reading(PLAN)).toEqual([]);
+       |                             ^
+    668|     });
+    669|   }
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[3/10]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is read from the line of `email:` with a comma or not, and with a comment after the value or not
+AssertionError: expected [ ΓÇª(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "site.config.js:12, \"email: \\\"jo@example\\\", // the owner\" (with a comment after the value): check-site.mjs of K.2 exits 1 and prints \"Fix these 1 things before this website goes live:\\n\\n- a business detail that is not set\\n    site.config.js:3\\n    // Change anything marked SAMPLE before the website goes live.\".",
++   "On a real address with a comment after it, check-site.mjs of K.2 exits 1 and prints \"Fix these 1 things before this website goes live:\\n\\n- a business detail that is not set\\n    site.config.js:3\\n    // Change anything marked SAMPLE before the website goes live.\". It must print OK and exit 0.",
++ ]
+
+ Γ¥» tests/unit/plan-email-address.test.ts:667:29
+    665|   for (const [name, reading] of READINGS) {
+    666|     it(name, () => {
+    667|       expect(reading(PLAN)).toEqual([]);
+       |                             ^
+    668|     });
+    669|   }
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[4/10]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is listed by check-site.mjs of K.2 as a business detail that is not set when it is empty and no marker is above it
+AssertionError: expected [ ΓÇª(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "On an empty address with no marker above it, email: \"\",, check-site.mjs of K.2 exits 1 and lists [{\"what\":\"a business detail that is not set\",\"where\":\"site.config.js:3\",\"detail\":\"// Change anything marked SAMPLE before the website goes live.\"}]. It must list it once, as \"a business detail that is not set\", on the row that names the address, and exit 1.",
++   "On an empty address with no marker above it, email: '',, check-site.mjs of K.2 exits 1 and lists [{\"what\":\"a business detail that is not set\",\"where\":\"site.config.js:3\",\"detail\":\"// Change anything marked SAMPLE before the website goes live.\"}]. It must list it once, as \"a business detail that is not set\", on the row that names the address, and exit 1.",
++ ]
+
+ Γ¥» tests/unit/plan-email-address.test.ts:667:29
+    665|   for (const [name, reading] of READINGS) {
+    666|     it(name, () => {
+    667|       expect(reading(PLAN)).toEqual([]);
+       |                             ^
+    668|     });
+    669|   }
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[5/10]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is listed by check-site.mjs of K.2 as a business detail that is not set when the file has no line for `email`
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "On a file with no line for `email`, check-site.mjs of K.2 exits 1 and lists [{\"what\":\"a business detail that is not set\",\"where\":\"site.config.js:3\",\"detail\":\"// Change anything marked SAMPLE before the website goes live.\"}]. It must list it once, as \"a business detail that is not set\", on the row that names the address, and exit 1.",
++ ]
+
+ Γ¥» tests/unit/plan-email-address.test.ts:667:29
+    665|   for (const [name, reading] of READINGS) {
+    666|     it(name, () => {
+    667|       expect(reading(PLAN)).toEqual([]);
+       |                             ^
+    668|     });
+    669|   }
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[6/10]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > keeps check-site.mjs of K.2 printing OK for a real address, and listing an address that is not set once
+AssertionError: expected [ ΓÇª(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "On a real address, check-site.mjs of K.2 exits 1 and prints \"Fix these 1 things before this website goes live:\\n\\n- a business detail that is not set\\n    site.config.js:3\\n    // Change anything marked SAMPLE before the website goes live.\". It must print OK and exit 0.",
++   "On an address that is not set, check-site.mjs of K.2 exits 1 and lists [\"- a business detail that is not set\",\"- a business detail that is not set\"]. It must list the marker once, as \"a business detail that is not set\", and exit 1.",
++ ]
+
+ Γ¥» tests/unit/plan-email-address.test.ts:667:29
+    665|   for (const [name, reading] of READINGS) {
+    666|     it(name, () => {
+    667|       expect(reading(PLAN)).toEqual([]);
+       |                             ^
+    668|     });
+    669|   }
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[7/10]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issue #76 put back > report a check-site.mjs that does not look at the address
+AssertionError: nothing reported matches /\(no dot after the @\): check-site\.mjs of K\.2 exits 0 and prints "OK\. Nothing is left to fix before launch\."/: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ Γ¥» tests/unit/plan-email-address.test.ts:679:93
+    677|       expect(found.length, 'nothing was reported').toBeGreaterThan(0);
+    678|       fault.reports.forEach((report) => {
+    679|         expect(found.some((one) => report.test(one)), `nothing reporteΓÇª
+       |                                                                                             ^
+    680|       });
+    681|     });
+ Γ¥» tests/unit/plan-email-address.test.ts:678:21
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[8/10]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issue #76 put back > report a check-site.mjs that lists the address without the line it is on
+AssertionError: nothing reported matches /exits 1 and prints "Fix these 1 things[^\n]*- an email address that is not an address\\n {4}site\.config\.js\\n/: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ Γ¥» tests/unit/plan-email-address.test.ts:679:93
+    677|       expect(found.length, 'nothing was reported').toBeGreaterThan(0);
+    678|       fault.reports.forEach((report) => {
+    679|         expect(found.some((one) => report.test(one)), `nothing reporteΓÇª
+       |                                                                                             ^
+    680|       });
+    681|     });
+ Γ¥» tests/unit/plan-email-address.test.ts:678:21
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[9/10]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issue #76 put back > report a check-site.mjs that lists every address, a real one too, and one that is not set twice
+AssertionError: nothing reported matches /On an address that is not set, check-site\.mjs of K\.2 exits 1 and lists \["- a business detail that is not set","- an email address that is not an address"\]/: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ Γ¥» tests/unit/plan-email-address.test.ts:679:93
+    677|       expect(found.length, 'nothing was reported').toBeGreaterThan(0);
+    678|       fault.reports.forEach((report) => {
+    679|         expect(found.some((one) => report.test(one)), `nothing reporteΓÇª
+       |                                                                                             ^
+    680|       });
+    681|     });
+ Γ¥» tests/unit/plan-email-address.test.ts:678:21
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[10/10]ΓÄ»
+
+
+ Test Files  2 failed (2)
+      Tests  14 failed | 48 passed (62)
+   Start at  12:58:55
+   Duration  5.18s (tests 98%, transform 1%, import 1%)
+
+================================================================================
+AFTER THE FIX. Commit e221b0e.  npx vitest run tests/unit/content-email-address.test.ts tests/unit/plan-email-address.test.ts tests/unit/plan-appendix-b.test.ts --reporter=verbose
+================================================================================
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/49b83319
+
+ Γ£ô tests/unit/content-email-address.test.ts > site.email that is not an address > refuses no dot after the @, "jo@example": it is reported at site:email, and that blocks sending 3ms
+ Γ£ô tests/unit/content-email-address.test.ts > site.email that is not an address > refuses a dot typed twice, "hello@northside..com": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > site.email that is not an address > refuses a space where the @ is, "hello at northside.com": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > site.email that is not an address > refuses two addresses, "a@b.com, c@d.com": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > site.email that is not an address > refuses no @ at all, "northside.example": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > site.email that is not an address > refuses the crafted value of #70, "\" + (globalThis.x = 1, \"\") + \"": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > one value for each thing the rule asks of an address > refuses no whitespace: a space inside, "hello@north side.example": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > one value for each thing the rule asks of an address > refuses no whitespace: a tab inside, "hello@northside\t.example": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > one value for each thing the rule asks of an address > refuses no whitespace: a line break inside, "hello@northside\n.example": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > one value for each thing the rule asks of an address > refuses one @: two in a row, "jo@@northside.example": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > one value for each thing the rule asks of an address > refuses one @: one on each side, "jo@northside@com": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > one value for each thing the rule asks of an address > refuses a dot after the @, "jo@northside": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > one value for each thing the rule asks of an address > refuses no double quote, "jo\"@northside.example": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > one value for each thing the rule asks of an address > refuses no <, "jo<@northside.example": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > one value for each thing the rule asks of an address > refuses no >, "jo>@northside.example": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > one value for each thing the rule asks of an address > refuses no backtick, "jo`@northside.example": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > one value for each thing the rule asks of an address > refuses no backslash, "jo\\@northside.example": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > one value for each thing the rule asks of an address > refuses no comma, "a@b.com,c@d.com": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > one value for each thing the rule asks of an address > refuses no semicolon, "a@b.com;c@d.com": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > one value for each thing the rule asks of an address > refuses no empty part: a dot right after the @, "jo@.northside.example": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > one value for each thing the rule asks of an address > refuses no empty part: a dot at the end, "jo@northside.": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > one value for each thing the rule asks of an address > refuses no empty part: a dot right before the @, "jo.@northside.example": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > one value for each thing the rule asks of an address > refuses no empty part: two dots in a row, "jo..smith@northside.example": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > one value for each thing the rule asks of an address > refuses no colon, in the local part, "jo:smith@northside.example": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > one value for each thing the rule asks of an address > refuses no colon, in the domain, "jo@north:side.example": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a `mailto:` before the address, "mailto:hello@northside.example": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a zero-width space before the address, "\u{200B}hello@northside.example": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a zero-width space inside the domain, "hello@northside\u{200B}.example": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a zero-width space after the address, "hello@northside.example\u{200B}": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a soft hyphen before the address, "\u{AD}hello@northside.example": it is reported at site:email, and that blocks sending 1ms
+ Γ£ô tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a soft hyphen inside the domain, "hello@northside\u{AD}example.com": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a soft hyphen after the address, "hello@northside.example\u{AD}": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a right-to-left mark before the address, "\u{200F}hello@northside.example": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a right-to-left mark inside the domain, "hello@northside\u{200F}.example": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a right-to-left mark after the address, "hello@northside.example\u{200F}": it is reported at site:email, and that blocks sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses every character a reader cannot see, before the address, inside it and after it: the set INVISIBLE_RE of design.ts names 127ms
+ Γ£ô tests/unit/content-email-address.test.ts > the rule stops there > the rule of B.2 makes the address an email field: a fact that stays optional, with its hint and its limit 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > the rule stops there > accepts a real address, so sending is not blocked 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > the rule stops there > accepts an address as long as the limit allows, and one character more is still too long 1ms
+ Γ£ô tests/unit/content-email-address.test.ts > the rule stops there > an address with spaces around it is trimmed, as text is 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > the rule stops there > an empty address, or one of only spaces, is still left out, and does not block sending 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > the rule stops there > an address made only of characters a reader cannot see counts as nothing, as every text does, and is not reported 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > the rule stops there > the hint is still reported as the hint, and as nothing else 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > the rule stops there > a value that is not text is still reported as not text 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > the rule stops there > the phone number, which is free text, is not touched 0ms
+ Γ£ô tests/unit/content-email-address.test.ts > the rule stops there > the same text in a web address keeps its own message 0ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is an email field with a rule, in B.2 and B.3 7ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is a real address at every size in the wording B.5 builds 745ms
+stdout | tests/unit/plan-appendix-b.test.ts
+Issues from the validation of B.3 on a site with every section type (default/long/min/many/special): 0/0/0/0/0.
+Tests in tests/unit/fixtures-valid.test.ts, on the plan's files: 80 of 80 pass.
+
+ Γ£ô tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > has a control in the table of Task 3.4 4ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is listed by check-site.mjs of K.2 when it is not an address, with the line it is on 853ms
+ Γ£ô tests/unit/plan-appendix-b.test.ts > Appendix B of plan.md gives the files the repository has > and B.2 has no helper that nothing calls 7ms
+ Γ£ô tests/unit/plan-appendix-b.test.ts > the wording B.5 builds, on the planΓÇÖs own code > has nothing wrong with it in any size, for a site with every section type and for each type alone 0ms
+ Γ£ô tests/unit/plan-appendix-b.test.ts > the wording B.5 builds, on the planΓÇÖs own code > reports no issue in any size, on a site with every section type and on each type alone 0ms
+ Γ£ô tests/unit/plan-appendix-b.test.ts > the same checks on copies with the faults of issue #27 put back > report the button helper when it is put back into B.2 8ms
+ Γ£ô tests/unit/plan-appendix-b.test.ts > the same checks on copies with the faults of issue #27 put back > are refused by the validation of B.3 when a fact is too long again, with the five values and the numbers the issue reports 864ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is held by K.2 to the pattern of EMAIL_RE in B.3: written once more, and not another 3ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is read from the line of `email:` whatever quote its value is in, so that a line typed by hand in single quotes is checked 123ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is read from the line of `email:` with a comma or not, and with a comment after the value or not 311ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is read from the line of `email:` with a tab before the key, and on a line that ends in CR 240ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is listed by check-site.mjs of K.2 as a business detail that is not set when it is empty and no marker is above it 116ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is listed by check-site.mjs of K.2 as a business detail that is not set when the file has no line for `email` 58ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > has that fault planted in the test of check-site.mjs that Task 1.12 gives 3ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > has the lines typed by hand and the missing line planted in the test of check-site.mjs that Task 1.12 gives 3ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is one of the faults Task 1.12 plants into a good site, for the structure check 3ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is said to be listed by step 3 of the README and by the config row of K.1 3ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > keeps check-site.mjs of K.2 printing OK for a real address, and listing an address that is not set once 116ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a text field with no rule, in B.2 and B.3 4ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report no case for `email` in valueFor of B.5 661ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report an address of the wrong length at the long size of B.5 667ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report no row for `email` in the table of controls 3ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a row for `email` with no type="email" 4ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a check-site.mjs that does not look at the address 787ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a check-site.mjs that lists the address without the line it is on 785ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a check-site.mjs that lists every address, a real one too, and one that is not set twice 125ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report no test of check-site.mjs that plants a wrong address 5ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report no such fault in the list of faults of Task 1.12 3ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a test of Task 1.12 that looks for the fault under errors only 5ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a README step 3 and a config row that do not say it 3ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a template whose own header says SAMPLE, so that every download is listed and the check never prints OK 141ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report an ADDRESS that lets a mailto: and a character a reader cannot see through, as before #93 812ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report an ADDRESS that is not the pattern of EMAIL_RE 3ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report the reader of K.2 as #93 found it: double quotes only, and a comma or the end of the line 106ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report the reader of K.2 as #93 found it, which prints OK for a comment after the value 270ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report the reader of K.2 as #93 found it, which lists an empty address only through its marker 110ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a check-site.mjs that says nothing about a file with no line for the address 56ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a reader of K.2 that wants four spaces before the key, and reads no line with a tab there 225ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a reader of K.2 that reads no whitespace after the comma, so a line that ends in CR is not read 218ms
+ Γ£ô tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report no test of the lines typed by hand in the tests Task 1.12 gives 4ms
+
+ Test Files  3 passed (3)
+      Tests  88 passed (88)
+   Start at  13:29:38
+   Duration  7.91s (tests 99%, import 1%)
+
+================================================================================
+AFTER THE FIX. Commit e221b0e.  npm run check
+================================================================================
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/49b83319
+
+
+ Test Files  37 passed (37)
+      Tests  628 passed | 1 skipped (629)
+   Start at  13:28:23
+   Duration  59.72s (tests 97%, import 2%)
+
+
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+
+
+Running 2 tests using 2 workers
+
+  ok 1 [sweep] ΓÇ║ tests\sweep\smoke.spec.ts:7:1 ΓÇ║ the sweep measures a page that is known to overflow (137ms)
+  ok 2 [sweep] ΓÇ║ tests\sweep\smoke.spec.ts:13:1 ΓÇ║ the sweep measures a page that fits (142ms)
+
+  2 passed (4.9s)
+
+================================================================================
+AFTER THE FIX. The plan's own tests of check-site.mjs (Task 1.12) against a stand-in generator, run on the plan BEFORE (5d50619) and AFTER (working plan.md). The harness is attached as run.mjs.
+================================================================================
+===== before (5d50619:plan.md) =====
+--- the plan's own tests of check-site.mjs, as Task 1.12 gives them
+ Γ£ô tests/generated/checks.test.ts > check-site.mjs > does not pass while a sample, a placeholder or an unset setting remains 69ms
+ Γ£ô tests/generated/checks.test.ts > check-site.mjs > lists an email address that is not an address, with the line it is on 69ms
+ ├ù tests/generated/checks.test.ts > check-site.mjs > passes once they are gone 74ms
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed | 22 skipped (25)
+ FAIL  tests/generated/checks.test.ts > check-site.mjs > passes once they are gone
+AssertionError: expected 1 to be +0 // Object.is equality
+- Expected
++ Received
+- 0
++ 1
+vitest exit: 1
+--- the condition of the plan's own test of Task 1.11, not.toContain('SAMPLE'), on site.config.js with every value set
+ ├ù tests/generated/zz-task-1-11-condition.test.ts > holds no SAMPLE in site.config.js with every value set, as the plan's own test of Task 1.11 expects 9ms
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+ FAIL  tests/generated/zz-task-1-11-condition.test.ts > holds no SAMPLE in site.config.js with every value set, as the plan's own test of Task 1.11 expects
+AssertionError: expected 'SAMPLE is on line 3' to be 'no SAMPLE in the file' // Object.is equality
+vitest exit: 1
+
+================================================================================
+================================================================================
+===== after, the working plan.md =====
+--- the plan's own tests of check-site.mjs, as Task 1.12 gives them
+ Γ£ô tests/generated/checks.test.ts > check-site.mjs > does not pass while a sample, a placeholder or an unset setting remains 65ms
+ Γ£ô tests/generated/checks.test.ts > check-site.mjs > lists an email address that is not an address, with the line it is on 58ms
+ Γ£ô tests/generated/checks.test.ts > check-site.mjs > lists a line for the address typed by hand, and a file with no line for it 246ms
+ Γ£ô tests/generated/checks.test.ts > check-site.mjs > passes once they are gone 62ms
+ Test Files  1 passed (1)
+      Tests  4 passed | 22 skipped (26)
+vitest exit: 0
+--- the condition of the plan's own test of Task 1.11, not.toContain('SAMPLE'), on site.config.js with every value set
+ Γ£ô tests/generated/zz-task-1-11-condition.test.ts > holds no SAMPLE in site.config.js with every value set, as the plan's own test of Task 1.11 expects 3ms
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+vitest exit: 0
