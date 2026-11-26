@@ -2,23 +2,23 @@ $ node node_modules/vitest/vitest.mjs run tests/unit/plan-task-order.test.ts --r
 
  RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/cd82d65d
 
- × tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > the code each task writes imports what that task, or an earlier one, makes 94ms
+ × tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > the code each task writes imports what that task, or an earlier one, makes 89ms
    → expected [ Array(1) ] to deeply equal []
- × tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > the generator of G.2 ships as text only what the task that writes it, or an earlier one, makes 26ms
+ × tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > the generator of G.2 ships as text only what the task that writes it, or an earlier one, makes 22ms
    → expected [ Array(1) ] to deeply equal []
- ✓ tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > and the two readings looked: at the tasks, and at the two places of the issue 104ms
+ ✓ tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > and the two readings looked: at the tasks, and at the two places of the issue 93ms
  × tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report the plan as issue #120 found it: the import of the structure check, and check-site.mjs made by Task 1.12 2ms
    → "/^- Create: `src\/site\/generator\/check-site\.mjs`$/" is on 0 lines of the plan, not on one.
- × tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report the import of the structure check on its own, and nothing of the templates 86ms
+ × tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report the import of the structure check on its own, and nothing of the templates 76ms
    → expected [ …(2) ] to deeply equal [ StringMatching{…} ]
  × tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report check-site.mjs made by Task 1.12 alone on its own, and nothing of the imports 1ms
    → "/^- Create: `src\/site\/generator\/check-site\.mjs`$/" is on 0 lines of the plan, not on one.
- ✓ tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > stop on a block of code they cannot place, so that neither can pass by reading nothing 46ms
+ ✓ tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > stop on a block of code they cannot place, so that neither can pass by reading nothing 32ms
 
  Test Files  1 failed (1)
       Tests  5 failed | 2 passed (7)
-   Start at  16:57:03
-   Duration  573ms (tests 91%, import 5%, transform 2%, worker 2%)
+   Start at  17:05:18
+   Duration  519ms (tests 90%, import 5%, transform 3%, worker 2%)
 
 
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯

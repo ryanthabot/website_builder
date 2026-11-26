@@ -1,5 +1,5 @@
 Evidence for #120. Windows, Node v24.21.0, npm 11.19.0, vite 8.3.8, vitest 5.1.1, TypeScript 6.0.3.
-Head c9d78c5, on origin/main 989beee. The tree of 989beee is the tree of 674b732, where the branch started: "git diff --quiet 674b732 origin/main" exits 0.
+Head 8f3b45a, on origin/main 989beee. The tree of 989beee is the tree of 674b732, where the branch started: "git diff --quiet 674b732 origin/main" exits 0.
 
 === 0. BASELINE: npm run check on 674b732, before any change ===
 > tsc --noEmit
@@ -39,18 +39,18 @@ Of the 7 failed:
 
 --- 1b. The new test file alone, on the plan of main ---
 $ node node_modules/vitest/vitest.mjs run tests/unit/plan-task-order.test.ts --reporter=verbose
- × no task of Part 1 reads a file that only a later task makes > the code each task writes imports what that task, or an earlier one, makes 94ms
+ × no task of Part 1 reads a file that only a later task makes > the code each task writes imports what that task, or an earlier one, makes 89ms
    → expected [ Array(1) ] to deeply equal []
- × no task of Part 1 reads a file that only a later task makes > the generator of G.2 ships as text only what the task that writes it, or an earlier one, makes 26ms
+ × no task of Part 1 reads a file that only a later task makes > the generator of G.2 ships as text only what the task that writes it, or an earlier one, makes 22ms
    → expected [ Array(1) ] to deeply equal []
- ✓ no task of Part 1 reads a file that only a later task makes > and the two readings looked: at the tasks, and at the two places of the issue 104ms
+ ✓ no task of Part 1 reads a file that only a later task makes > and the two readings looked: at the tasks, and at the two places of the issue 93ms
  × the same readings on a scratch copy of the plan with a fault put in > report the plan as issue #120 found it: the import of the structure check, and check-site.mjs made by Task 1.12 2ms
    → "/^- Create: `src\/site\/generator\/check-site\.mjs`$/" is on 0 lines of the plan, not on one.
- × the same readings on a scratch copy of the plan with a fault put in > report the import of the structure check on its own, and nothing of the templates 86ms
+ × the same readings on a scratch copy of the plan with a fault put in > report the import of the structure check on its own, and nothing of the templates 76ms
    → expected [ …(2) ] to deeply equal [ StringMatching{…} ]
  × the same readings on a scratch copy of the plan with a fault put in > report check-site.mjs made by Task 1.12 alone on its own, and nothing of the imports 1ms
    → "/^- Create: `src\/site\/generator\/check-site\.mjs`$/" is on 0 lines of the plan, not on one.
- ✓ the same readings on a scratch copy of the plan with a fault put in > stop on a block of code they cannot place, so that neither can pass by reading nothing 46ms
+ ✓ the same readings on a scratch copy of the plan with a fault put in > stop on a block of code they cannot place, so that neither can pass by reading nothing 32ms
  Test Files  1 failed (1)
       Tests  5 failed | 2 passed (7)
 The reports of the two readings, in full:
@@ -68,13 +68,13 @@ From: node node_modules/vitest/vitest.mjs run tests/unit/plan-task-1-11-typed-va
 
 === 2. AFTER THE FIX: the new test file, on the branch ===
 $ node node_modules/vitest/vitest.mjs run tests/unit/plan-task-order.test.ts --reporter=verbose
- ✓ no task of Part 1 reads a file that only a later task makes > the code each task writes imports what that task, or an earlier one, makes 225ms
- ✓ no task of Part 1 reads a file that only a later task makes > the generator of G.2 ships as text only what the task that writes it, or an earlier one, makes 55ms
- ✓ no task of Part 1 reads a file that only a later task makes > and the two readings looked: at the tasks, and at the two places of the issue 250ms
- ✓ the same readings on a scratch copy of the plan with a fault put in > report the plan as issue #120 found it: the import of the structure check, and check-site.mjs made by Task 1.12 285ms
- ✓ the same readings on a scratch copy of the plan with a fault put in > report the import of the structure check on its own, and nothing of the templates 212ms
- ✓ the same readings on a scratch copy of the plan with a fault put in > report check-site.mjs made by Task 1.12 alone on its own, and nothing of the imports 237ms
- ✓ the same readings on a scratch copy of the plan with a fault put in > stop on a block of code they cannot place, so that neither can pass by reading nothing 74ms
+ ✓ no task of Part 1 reads a file that only a later task makes > the code each task writes imports what that task, or an earlier one, makes 81ms
+ ✓ no task of Part 1 reads a file that only a later task makes > the generator of G.2 ships as text only what the task that writes it, or an earlier one, makes 20ms
+ ✓ no task of Part 1 reads a file that only a later task makes > and the two readings looked: at the tasks, and at the two places of the issue 87ms
+ ✓ the same readings on a scratch copy of the plan with a fault put in > report the plan as issue #120 found it: the import of the structure check, and check-site.mjs made by Task 1.12 102ms
+ ✓ the same readings on a scratch copy of the plan with a fault put in > report the import of the structure check on its own, and nothing of the templates 98ms
+ ✓ the same readings on a scratch copy of the plan with a fault put in > report check-site.mjs made by Task 1.12 alone on its own, and nothing of the imports 93ms
+ ✓ the same readings on a scratch copy of the plan with a fault put in > stop on a block of code they cannot place, so that neither can pass by reading nothing 32ms
  Test Files  1 passed (1)
       Tests  7 passed (7)
 exit: 0
@@ -96,9 +96,9 @@ The 4 skipped are the same 4 as before the change, and none of them is this chan
       Tests  804 passed | 4 skipped (808)
 > website-creator@0.0.0 test:sweep
 Running 2 tests using 2 workers
-  ok 1 [sweep] › tests\sweep\smoke.spec.ts:13:1 › the sweep measures a page that fits (152ms)
-  ok 2 [sweep] › tests\sweep\smoke.spec.ts:7:1 › the sweep measures a page that is known to overflow (144ms)
-  2 passed (5.0s)
+  ok 2 [sweep] › tests\sweep\smoke.spec.ts:13:1 › the sweep measures a page that fits (276ms)
+  ok 1 [sweep] › tests\sweep\smoke.spec.ts:7:1 › the sweep measures a page that is known to overflow (649ms)
+  2 passed (13.3s)
 exit: 0
 
 === 5. AFTER THE FIX: npm run test:e2e ===

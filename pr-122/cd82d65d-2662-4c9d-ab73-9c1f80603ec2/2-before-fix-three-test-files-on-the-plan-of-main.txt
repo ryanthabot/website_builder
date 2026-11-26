@@ -2,84 +2,84 @@ $ node node_modules/vitest/vitest.mjs run tests/unit/plan-task-1-11-typed-values
 
  RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/cd82d65d
 
- × tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > the code each task writes imports what that task, or an earlier one, makes 188ms
+ × tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > the code each task writes imports what that task, or an earlier one, makes 123ms
    → expected [ Array(1) ] to deeply equal []
- × tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > the generator of G.2 ships as text only what the task that writes it, or an earlier one, makes 50ms
+ × tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > the generator of G.2 ships as text only what the task that writes it, or an earlier one, makes 34ms
    → expected [ Array(1) ] to deeply equal []
- ✓ tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > and the two readings looked: at the tasks, and at the two places of the issue 171ms
+ ✓ tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > and the two readings looked: at the tasks, and at the two places of the issue 141ms
  × tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report the plan as issue #120 found it: the import of the structure check, and check-site.mjs made by Task 1.12 4ms
    → "/^- Create: `src\/site\/generator\/check-site\.mjs`$/" is on 0 lines of the plan, not on one.
- ✓ tests/unit/typed-text-in-the-head.test.ts > what a visitor typed in the head of a page of a client site > nothing stops a visitor from typing it, and nothing may 6ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the plan is held to it, until renderDocument is built > F.4 says that a value a visitor typed is written into the head as text, by one escape for all six places 1ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the plan is held to it, until renderDocument is built > the plan's project.test.ts tests it on the special wording, and Task 1.15 gives it a legal page 2ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > the reference, written by hand from the skeleton of F.4, writes the six places as text 35ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > the reference leaves out what a page was not given, as the skeleton of F.4 says: a description, a picture and a block of JSON 17ms
- ↓ tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > the renderDocument of src/site/generator/render.tsx writes the six places as text
- ✓ tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > NOT RUN: the renderDocument of src/site/generator/render.tsx, because the repository has none yet 2ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the head as issue #94 found F.4 leaving it to a builder, on the special wording of B.5: every place holds the value as it was typed 16ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports it on the name of the issue: the quote ends the content of three attributes, and the title is not as entities 13ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports it on a name written to put markup into the head: its tag stands in the head, where it was typed 39ms
- × tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report the import of the structure check on its own, and nothing of the templates 181ms
+ × tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report the import of the structure check on its own, and nothing of the templates 102ms
    → expected [ …(2) ] to deeply equal [ StringMatching{…} ]
- × tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report check-site.mjs made by Task 1.12 alone on its own, and nothing of the imports 2ms
+ × tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report check-site.mjs made by Task 1.12 alone on its own, and nothing of the imports 1ms
    → "/^- Create: `src\/site\/generator\/check-site\.mjs`$/" is on 0 lines of the plan, not on one.
- ✓ tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > stop on a block of code they cannot place, so that neither can pass by reading nothing 78ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the title written as typed, where the other five places are as entities 17ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the description written as typed, where the other five places are as entities 16ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the name of the site written as typed, where the other five places are as entities 12ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the title in og:title written as typed, where the other five places are as entities 14ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the description in og:description written as typed, where the other five places are as entities 17ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the alt of the picture written as typed, where the other five places are as entities 14ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports an escape that leaves the quote out: the content of every attribute is cut at the quote of the issue 11ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reads the escape from another file of the project, as the real file may: it passes as the note asks, and is reported as typed 42ms
+ ✓ tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > stop on a block of code they cannot place, so that neither can pass by reading nothing 46ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > what a visitor typed in the head of a page of a client site > nothing stops a visitor from typing it, and nothing may 4ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the plan is held to it, until renderDocument is built > F.4 says that a value a visitor typed is written into the head as text, by one escape for all six places 1ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the plan is held to it, until renderDocument is built > the plan's project.test.ts tests it on the special wording, and Task 1.15 gives it a legal page 1ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > the reference, written by hand from the skeleton of F.4, writes the six places as text 31ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > the reference leaves out what a page was not given, as the skeleton of F.4 says: a description, a picture and a block of JSON 13ms
+ ↓ tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > the renderDocument of src/site/generator/render.tsx writes the six places as text
+ ✓ tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > NOT RUN: the renderDocument of src/site/generator/render.tsx, because the repository has none yet 1ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the head as issue #94 found F.4 leaving it to a builder, on the special wording of B.5: every place holds the value as it was typed 9ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports it on the name of the issue: the quote ends the content of three attributes, and the title is not as entities 8ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports it on a name written to put markup into the head: its tag stands in the head, where it was typed 27ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the title written as typed, where the other five places are as entities 10ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the description written as typed, where the other five places are as entities 8ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the name of the site written as typed, where the other five places are as entities 13ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the title in og:title written as typed, where the other five places are as entities 7ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the description in og:description written as typed, where the other five places are as entities 8ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the alt of the picture written as typed, where the other five places are as entities 7ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports an escape that leaves the quote out: the content of every attribute is cut at the quote of the issue 7ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reads the escape from another file of the project, as the real file may: it passes as the note asks, and is reported as typed 30ms
  ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports F.4 as issue #94 found it: no note on typed text in the head 2ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that leaves the alt of the picture out of the places 1ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that leaves the alt of the picture out of the places 2ms
  ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that gives each place an escape of its own 1ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that lets something else write them 3ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that does not say where 3ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that leaves the quote out of the four characters 2ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that lets the test of Task 1.11 run on the ordinary wording alone 4ms
- × tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports the plan's project.test.ts as issue #94 found it: no test of the head 14ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that lets something else write them 1ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that does not say where 1ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that leaves the quote out of the four characters 1ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that lets the test of Task 1.11 run on the ordinary wording alone 1ms
+ × tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports the plan's project.test.ts as issue #94 found it: no test of the head 6ms
    → expected [ Array(1) ] to deeply equal [ Array(1) ]
  ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with the ordinary wording 2ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no picture 2ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no check for "<b>" 2ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no count of the scripts 3ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no check for "<" in the title 5ms
- ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no reading of og:image:alt 2ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no picture 1ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no check for "<b>" 1ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no count of the scripts 1ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no check for "<" in the title 1ms
+ ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no reading of og:image:alt 1ms
  ✓ tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports Task 1.15 when it leaves the legal pages out of the test of the head 3ms
- ✓ tests/unit/plan-task-1-11-typed-values.test.ts > nothing stops a visitor from typing any of it, and nothing may > validateContent passes each of the seven characters in a text field, and a tagline written to be code 6ms
- ✓ tests/unit/plan-task-1-11-typed-values.test.ts > nothing stops a visitor from typing any of it, and nothing may > and passes it in the closing line of the visitor’s email, the one typed value the generator writes into src/emails.js 60ms
- ✓ tests/unit/plan-task-1-11-typed-values.test.ts > nothing stops a visitor from typing any of it, and nothing may > but holds the email address to one address since #85, and refuses it there. So the tagline and the closing line are the fields a visitor can still type it into 1ms
- ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > is a script for an ordinary wording, and gives each value back as it was typed 221ms
- ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > is a script when the name, the tagline or the phone holds any of the seven characters 1396ms
- ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > gives back each typed value as it was typed, with all seven characters in it 95ms
- ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > runs nothing when a value is written to be code, and the sending key stays where only the sending service reads it 202ms
- ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > writes a value that was never given as an empty string, with its SAMPLE marker, and never as the word "undefined" 275ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > nothing stops a visitor from typing any of it, and nothing may > validateContent passes each of the seven characters in a text field, and a tagline written to be code 4ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > nothing stops a visitor from typing any of it, and nothing may > and passes it in the closing line of the visitor’s email, the one typed value the generator writes into src/emails.js 33ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > nothing stops a visitor from typing any of it, and nothing may > but holds the email address to one address since #85, and refuses it there. So the tagline and the closing line are the fields a visitor can still type it into 0ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > is a script for an ordinary wording, and gives each value back as it was typed 141ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > is a script when the name, the tagline or the phone holds any of the seven characters 1034ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > gives back each typed value as it was typed, with all seven characters in it 70ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > runs nothing when a value is written to be code, and the sending key stays where only the sending service reads it 142ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > writes a value that was never given as an empty string, with its SAMPLE marker, and never as the word "undefined" 231ms
  ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > ships with no blank left in it 1ms
- ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > is a script for any business name; the Worker loads, shows the name as text, and still answers the form 1184ms
- ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > has no blank left by the kit’s own check, unchanged 154ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > is a script for any business name; the Worker loads, shows the name as text, and still answers the form 983ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > has no blank left by the kit’s own check, unchanged 527ms
  ↓ tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > NOT RUN: the kit’s check, because Python is missing on this machine
  ✓ tests/unit/plan-task-1-11-typed-values.test.ts > what the plan says > G.2 and G.3 give one rule for a value a visitor typed in site.config.js: JSON.stringify, in place of the template’s own quotes, and never replaceAll 2ms
  ✓ tests/unit/plan-task-1-11-typed-values.test.ts > what the plan says > G.6 gives the same rule for src/emails.js, whose code the plan does not give 1ms
  ✓ tests/unit/plan-task-1-11-typed-values.test.ts > what the plan says > Appendix H joins the 404 page from pieces, and G.2 writes the name into it as text 1ms
- ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the wording of the plan’s own tests > B.5 has a size whose every text holds the seven characters, each within the limit of its rule 20ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the wording of the plan’s own tests > B.5 has a size whose every text holds the seven characters, each within the limit of its rule 15ms
  ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the wording of the plan’s own tests > Task 1.11 gives its tests that wording 1ms
- ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the wording of the plan’s own tests > and the plan’s own code writes that wording as it was typed: into site.config.js as text, and into the 404 page as text 255ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the wording of the plan’s own tests > and the plan’s own code writes that wording as it was typed: into site.config.js as text, and into the 404 page as text 216ms
  ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the plan’s own test code for Task 1.11 > G.6, the type of what was sent, and the Worker tests say one thing about the text version of an email 1ms
- × tests/unit/plan-task-1-11-typed-values.test.ts > the plan’s own test code for Task 1.11 > passes the type check and the lint, on every line, as a builder will write it 1362ms
+ × tests/unit/plan-task-1-11-typed-values.test.ts > the plan’s own test code for Task 1.11 > passes the type check and the lint, on every line, as a builder will write it 1109ms
    → expected [ …(4) ] to deeply equal []
- ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the plan’s own test code for Task 1.11 > the type check reports a line that does not type-check, so the test above cannot pass by looking at nothing 1578ms
- ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the checks on site.config.js report the plan as the issue found it: replaceAll, and the template’s own quotes 542ms
- ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the blank check reports the two blanks of the kit’s file, and the backtick and "${" that filling them as text cannot hold 312ms
- ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the kit’s own check reports a blank that is still there 152ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the plan’s own test code for Task 1.11 > the type check reports a line that does not type-check, so the test above cannot pass by looking at nothing 1092ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the checks on site.config.js report the plan as the issue found it: replaceAll, and the template’s own quotes 406ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the blank check reports the two blanks of the kit’s file, and the backtick and "${" that filling them as text cannot hold 248ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the kit’s own check reports a blank that is still there 126ms
  ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the checks on what is typed report a wording that holds none of the seven, and one that is past its limit 0ms
  ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the check on the word "undefined" reports a value that JSON.stringify was given without 0ms
 
  Test Files  3 failed (3)
       Tests  7 failed | 57 passed | 2 skipped (66)
-   Start at  16:54:41
-   Duration  8.90s (tests 86%, import 12%, transform 2%)
+   Start at  17:05:19
+   Duration  7.19s (tests 87%, import 11%, transform 2%)
 
 stderr | tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > NOT RUN: the renderDocument of src/site/generator/render.tsx, because the repository has none yet
 NOT RUN: renderDocument of src/site/generator/render.tsx. The note of F.4 and the reference are what is read.
