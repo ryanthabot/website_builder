@@ -28,6 +28,11 @@ import { block, blocks, edited, readPlan, section, type Edit, type Plan } from '
  * Under the block the plan gave for `eslint.config.js` (Task 1.1), which named no global at all, the same 15 and 4 more
  * in the two scripts of `scripts/` (`console`, `process`): 19.
  *
+ * Since #105 the reference endpoint does one thing more: it puts a line on the console when the sending service
+ * refuses a send (Appendix H, row 5). So it uses `console` twice, and `URL` once more for the path of the request. Its
+ * count is 9 where it was 6, and the plan's 22 where they were 19. The readings held as they were, and caught it: the
+ * first merge of #114 named no `console` for the port, in the repository's config or in the block the plan gives.
+ *
  * Three readings, each under two configs, on the scripts of plain JavaScript that Task 1.1 and Task 1.11 give and on
  * the one K.2 gives. Under the repository's own file, each script is read from its file when the repository has it,
  * and until then from where the plan gives it. Under the block the plan gives, each script is read from the plan
@@ -116,13 +121,16 @@ const givenOnly = (plan: Plan): Script[] => whereThePlanGives(plan).map(({ path,
 /** The lint under one config: how a report names it, the options it was built with, and the lint itself. */
 type Config = { name: string; options: ESLint.Options; lint: ESLint };
 
-/** The `eslint.config.js` the plan gives, read as the lint reads the file: the entries of the array it exports. */
-function planConfig(plan: Plan): Linter.Config[] {
-  const text = block(plan, /^### Task 1\.1: /, /^`eslint\.config\.js`:/).body.join('\n');
-  const shape = /^import js from '@eslint\/js';\nimport tseslint from 'typescript-eslint';\n\nexport default tseslint\.config\(\n([\s\S]*)\n\);$/.exec(text);
-  if (!shape) throw new Error('The eslint.config.js of Task 1.1 no longer imports @eslint/js and typescript-eslint, and exports what tseslint.config returns.');
+/** The entries of an `eslint.config.js` as the lint reads the file: those of the array it exports. `where` names the file in an error. */
+function entriesOf(text: string, where: string): Linter.Config[] {
+  // A file ends with a line break, and a block of the plan does not: both are read the same.
+  const shape = /^import js from '@eslint\/js';\nimport tseslint from 'typescript-eslint';\n\nexport default tseslint\.config\(\n([\s\S]*)\n\);$/.exec(text.trimEnd());
+  if (!shape) throw new Error(`${where} no longer imports @eslint/js and typescript-eslint, and exports what tseslint.config returns.`);
   return new Function('js', 'tseslint', `return tseslint.config(\n${shape[1]}\n);`)(js, tseslint) as Linter.Config[];
 }
+
+/** The `eslint.config.js` the plan gives, read as the lint reads the file. */
+const planConfig = (plan: Plan): Linter.Config[] => entriesOf(block(plan, /^### Task 1\.1: /, /^`eslint\.config\.js`:/).body.join('\n'), 'The eslint.config.js of Task 1.1');
 
 /** The options of a lint that reads the plan's config alone, and looks for no file. */
 const ofThePlan = (plan: Plan): ESLint.Options => ({ cwd: ROOT, overrideConfigFile: true, overrideConfig: planConfig(plan) });
@@ -358,8 +366,9 @@ describe('the same readings, on the config and the plan as issue #113 found it',
     expect(count(CHECK_SITE)).toBe(4);
     expect(count(`${INQUIRY} (the kit’s file)`)).toBe(3);
     expect(count(CHECK_SITE) + count(`${INQUIRY} (the kit’s file)`)).toBe(7);
-    // Found with them.
-    expect(count(`${INQUIRY} (the reference endpoint)`)).toBe(6);
+    // Found with them. Since #105 the reference endpoint also logs a refused send (Appendix H, row 5): `console`
+    // twice, and `URL` once more for the path of the request. So 9 where there were 6.
+    expect(count(`${INQUIRY} (the reference endpoint)`)).toBe(9);
     expect(count(MAKE_PLACEHOLDERS)).toBe(3);
     expect(count(KIT_MANIFEST)).toBe(3);
     expect(found).toHaveLength(5);
@@ -377,8 +386,10 @@ describe('the same readings, on the config and the plan as issue #113 found it',
     expect(count(MAKE_PLACEHOLDERS)).toBe(3);
     expect(count(CHECK_SITE)).toBe(4);
     expect(count(`${INQUIRY} (the kit’s file)`)).toBe(3);
-    expect(count(`${INQUIRY} (the reference endpoint)`)).toBe(6);
-    expect(found.reduce((sum, one) => sum + total(one.counts), 0)).toBe(19);
+    // 9 since #105, for the `console` of a refused send and one more `URL`.
+    expect(count(`${INQUIRY} (the reference endpoint)`)).toBe(9);
+    // 19 as the issue found it, and 3 more since #105.
+    expect(found.reduce((sum, one) => sum + total(one.counts), 0)).toBe(22);
   });
 
   it('report an ignore that silences the scripts', async () => {
@@ -412,5 +423,31 @@ describe('the same readings, on the config and the plan as issue #113 found it',
     expect(await stillReads(widened, all)).toEqual([
       `the repository’s eslint.config.js lets ${INQUIRY} write URL. It is not given readonly, or the lint no longer reports a write to a global.`,
     ]);
+  });
+});
+
+describe('the same readings, on both configs as the first merge of #114 left them', () => {
+  it('report the console that the port uses and that neither config gave it', async () => {
+    // #105 made the port put a line on the console for a refused send, and the first merge of #114 named no `console`
+    // for the port: not in the repository's config, and not in the block the plan gives. The lint of `main` failed on it.
+    const listed = "languageOptions: { globals: { console: 'readonly', fetch: 'readonly',";
+    const unlisted = "languageOptions: { globals: { fetch: 'readonly',";
+    const file = onDisk('eslint.config.js');
+    if (file === null || !file.includes(listed)) throw new Error("The repository's eslint.config.js no longer gives console to the port of the kit's form endpoint.");
+    const ofTheFile = (entries: Linter.Config[]): ESLint.Options => ({ cwd: ROOT, overrideConfigFile: true, overrideConfig: entries });
+    const fileOptions = ofTheFile(entriesOf(file.replace(listed, unlisted), 'The repository’s eslint.config.js'));
+    const planOptions = ofThePlan(edited(PLAN, [{ from: listed, to: (line) => line.replace(listed, unlisted) }]));
+    const given = givenOnly(PLAN);
+    // Each place the reference endpoint uses the console, as the lint names it: the line and the column.
+    const uses = REFERENCE_WORKER['src/inquiry.js']!.split('\n').flatMap((line, at) => [...line.matchAll(/\bconsole\./g)].map((use) => `${at + 1}:${use.index + 1}`));
+    expect(uses).toHaveLength(2);
+    const asMerged: Config[] = [
+      { name: 'the repository’s eslint.config.js', options: fileOptions, lint: new ESLint(fileOptions) },
+      { name: 'the eslint.config.js the plan gives', options: planOptions, lint: new ESLint(planOptions) },
+    ];
+    for (const config of asMerged) {
+      expect(await clean(config, given), config.name).toEqual(uses.map((use) => `${INQUIRY} (the reference endpoint): ${use} no-undef: 'console' is not defined.`));
+      expect(await names(config, given), config.name).toEqual([`${config.name} does not give console to ${INQUIRY}, which uses it.`]);
+    }
   });
 });

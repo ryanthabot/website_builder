@@ -17,10 +17,11 @@ export default tseslint.config(
     files: ['scripts/make-placeholders.mjs'],
     languageOptions: { globals: { document: 'readonly', Image: 'readonly' } },
   },
-  // The port of the kit's form endpoint runs on a Worker.
+  // The port of the kit's form endpoint runs on a Worker, and puts a line on its console when the sending service
+  // refuses a send (Appendix H, row 5).
   {
     files: ['src/site/generator/worker/inquiry.js'],
-    languageOptions: { globals: { fetch: 'readonly', Response: 'readonly', TextDecoder: 'readonly', URL: 'readonly', URLSearchParams: 'readonly' } },
+    languageOptions: { globals: { console: 'readonly', fetch: 'readonly', Response: 'readonly', TextDecoder: 'readonly', URL: 'readonly', URLSearchParams: 'readonly' } },
   },
   {
     rules: {
