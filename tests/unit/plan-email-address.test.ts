@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Design } from '../../src/site/spec/design';
 import { validateContent } from '../../src/site/spec/validate';
+import { REFERENCE_WORKER } from './plan-appendix-h-worker';
 import {
   block,
   blocks,
@@ -54,6 +55,26 @@ import {
  * And the reader of K.2 wanted `email: "…"` in double quotes, then a comma or the end of the line. So it printed `OK`
  * for a line typed by hand in single quotes, for a line with a comment after the value, for an empty address whose
  * marker was gone, and for a file with no line for `email` at all.
+ *
+ * Issue #117 found three faults left in the script of K.2 and one in the rule, and they are read here in the same way.
+ *
+ * K.2 listed every line of `site.config.js` and of `src/emails.js` with the word `SAMPLE` in it. The marker is a comment,
+ * as G.3 writes it, and nothing held a business back from typing the word as well: a name `SAMPLE Studio`, a tagline
+ * that offers a free sample, a closing line that says so. Each is written into its file as it was typed, so the check
+ * listed a real site for ever and could not print `OK`. The same word-rule decided whether an empty address had a
+ * marker above it. A line is listed when the word stands in a comment of it, and is not listed when it stands inside a
+ * value.
+ *
+ * The file was split on `\n`, so every line of a file with CR LF, as a checkout by Git for Windows writes it, ended in
+ * `\r`. After a `//` comment the reader of the address then stopped before the CR, and a real address was listed as
+ * one that is not an address. The file is read by its lines whether a line ends in LF or in CR LF.
+ *
+ * The rule said "no character a reader cannot see" and passed twelve more: four C0 controls, two C1 controls, the
+ * combining grapheme joiner, three Hangul fillers and the blank Braille pattern. It refuses them, in B.3 and in the
+ * `ADDRESS` of K.2, which is the same text.
+ *
+ * And a reading that asked whether the check printed `OK` was content with `OK.` at the start of its output. It holds
+ * the whole sentence now.
  */
 
 const ROOT = process.cwd();
@@ -118,9 +139,31 @@ const TYPOS: [what: string, address: string][] = [
   ['a right-to-left mark before the address', '\u200fhello@northside.example'],
 ];
 
+/**
+ * The twelve characters of issue #117, which the rule let through after #93: four C0 controls, two C1 controls, the
+ * combining grapheme joiner, three Hangul fillers and the blank Braille pattern. The same twelve are in the list of
+ * content-email-address.test.ts. They are typed by hand into the line of `site.config.js` as they are: the generator
+ * escapes a control character when it writes a value, and the backslash of that escape is refused for its own reason,
+ * so the rule itself is asked only by the character as it is.
+ */
+const UNSEEN: [what: string, address: string][] = [
+  ['a C0 control before the address, U+0000', '\u0000hello@northside.example'],
+  ['a C0 control inside the local part, U+0001', 'hello\u0001@northside.example'],
+  ['a C0 control inside the domain, U+001B', 'hello@northside\u001b.example'],
+  ['a C0 control after the address, U+007F', 'hello@northside.example\u007f'],
+  ['a C1 control before the address, U+0085', '\u0085hello@northside.example'],
+  ['a C1 control inside the domain, U+009F', 'hello@northside\u009f.example'],
+  ['the combining grapheme joiner, U+034F, after the address', 'hello@northside.example\u034f'],
+  ['a Hangul choseong filler, U+115F, before the address', '\u115fhello@northside.example'],
+  ['a Hangul jungseong filler, U+1160, inside the domain', 'hello@northside\u1160.example'],
+  ['a Hangul filler, U+3164, after the address', 'hello@northside.example\u3164'],
+  ['a halfwidth Hangul filler, U+FFA0, inside the local part', 'hello\uffa0@northside.example'],
+  ['the blank Braille pattern, U+2800, after the address', 'hello@northside.example\u2800'],
+];
+
 /** A text as a report shows it: as JSON, with each character a reader cannot see written as its code. */
 const shown = (text: string): string =>
-  JSON.stringify(text).replace(/[\p{Cf}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}]/gu, (unseen) => `\\u{${unseen.codePointAt(0)!.toString(16).toUpperCase()}}`);
+  JSON.stringify(text).replace(/[\p{Cc}\p{Cf}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}]/gu, (unseen) => `\\u{${unseen.codePointAt(0)!.toString(16).toUpperCase()}}`);
 
 /** The words the plan uses for such an address, wherever it says it: the check, its tests, the README and K.1. */
 const NOT_AN_ADDRESS = /address that is not an address/;
@@ -308,21 +351,33 @@ const FILLED: Record<string, string> = {
  * Until #93 the header of the template was left out here, on purpose: its third line carried the word `SAMPLE`, and
  * the check lists every line with that word. So the check could not print `OK` on a file written from the template
  * with every value set, and leaving the line out kept this file from seeing it.
+ *
+ * Since #117 `typed` gives other values as the client typed them, each a string of JavaScript: a name that holds the
+ * word `SAMPLE` is one.
  */
-function siteConfig(plan: Plan, emailLine: string | undefined, lineAbove = '    '): string {
+function siteConfig(
+  plan: Plan,
+  emailLine: string | undefined,
+  lineAbove = '    ',
+  typed: Partial<Record<keyof typeof FILLED, string>> = {},
+): string {
   const template = templateOfSiteConfig(plan);
   const marker = template.findIndex((line) => /^\s*\{\{emailMarker\}\}$/.test(line));
   const email = template.findIndex((line) => /^\s*email: \{\{email\}\},?$/.test(line));
   if (marker === -1 || email !== marker + 1) throw new Error('The template of G.3 has no marker line above its line for the address.');
+  const values = { ...FILLED, ...typed };
   return template
     .flatMap((line, at) => (at === marker ? (emailLine === undefined ? [] : [lineAbove, emailLine]) : at === email ? [] : [line]))
-    .map((line) => line.replace(/\{\{(\w+)\}\}/g, (whole, key: string) => (key in FILLED ? FILLED[key]! : whole)))
+    .map((line) => line.replace(/\{\{(\w+)\}\}/g, (whole, key: string) => (key in values ? values[key]! : whole)))
     .concat('')
     .join('\n');
 }
 
 /** The line a text is on in a file, counted from 1. */
 const lineOf = (text: string, part: string): number => text.slice(0, text.indexOf(part)).split('\n').length;
+
+/** A file as a checkout by Git for Windows writes it (`core.autocrlf=true`): every line ends in CR LF. */
+const withCrLf = (text: string): string => text.replaceAll('\n', '\r\n');
 
 /** The faults a run of `check-site.mjs` lists, as its "- …" lines. */
 const listed = (ran: Ran): string[] => ran.stdout.split('\n').filter((line) => line.startsWith('- '));
@@ -336,21 +391,55 @@ const rowsOf = (ran: Ran): Row[] =>
 
 /** The words a `SAMPLE` marker in `site.config.js` is listed under. */
 const NOT_SET = 'a business detail that is not set';
+/** The words a `SAMPLE` comment in `src/emails.js` is listed under. */
+const EXAMPLE_WORDING = 'email wording that is still an example';
 
-/** Runs the plan's `check-site.mjs` on a folder that holds the given `site.config.js` and nothing else. */
-function checkSiteOn(plan: Plan, config: string): Ran {
+/** What the check prints when nothing is left to fix: the whole sentence, as the block of K.2 writes it. */
+const OK = 'OK. Nothing is left to fix before launch.';
+
+/** The marker of G.3 for the address, as `fillSiteConfig` writes it. */
+const MARKER = '    // SAMPLE: not set. Type the email address enquiries should go to.';
+
+/** `src/emails.js` of a download, as the reference endpoint keeps it, with the closing line of the visitor's email written in as the generator writes it (G.6): a string of JavaScript. `more` are lines put after it. */
+function emailsWith(closing: string, more: string[] = []): string {
+  const reference = REFERENCE_WORKER['src/emails.js'];
+  if (reference === undefined || !reference.includes('{{successText}}')) throw new Error('The reference endpoint keeps no src/emails.js with a blank for the closing line.');
+  return `${reference.replace('{{successText}}', () => JSON.stringify(closing))}\n${more.join('\n')}\n`;
+}
+
+/**
+ * Lines of `src/emails.js` with the word inside a typed value, each after something that could be taken for the start
+ * of a comment: a web address inside the value, a `//` inside the value, an escaped quote, and a template literal.
+ */
+const WORD_INSIDE_A_VALUE = [
+  'const WHERE = "Book at https://northside.example/ and ask for a SAMPLE";',
+  'const ASKED = "Type \\"hi\\" and ask for // SAMPLE";',
+  'const LINK = `<a href="https://northside.example/">a SAMPLE</a>`;',
+];
+
+/** What a run of the check is given besides the line of the address. */
+type Given = {
+  /** The `src/emails.js` of the same site. */
+  emails?: string;
+  /** How `site.config.js` is written. */
+  written?: (config: string) => string;
+};
+
+/** Runs the plan's `check-site.mjs` on a folder that holds the given `site.config.js`, and its `src/emails.js` when there is one. */
+function checkSiteOn(plan: Plan, config: string, emails?: string): Ran {
   const { checkSite } = pieces(plan);
   const folder = newScratch();
   write(folder, 'check-site.mjs', `${checkSite.body.join('\n')}\n`);
   write(folder, 'site.config.js', config);
+  if (emails !== undefined) write(folder, 'src/emails.js', emails);
   return run(['check-site.mjs'], folder);
 }
 
 /** K.2: the check lists the address on this line of `site.config.js` as an address that is not an address, names the line it is on, and exits 1 while it remains. */
-function mustList(plan: Plan, wrong: string[], emailLine: string, what: string): void {
-  const config = siteConfig(plan, emailLine);
+function mustList(plan: Plan, wrong: string[], emailLine: string, what: string, given: Given = {}): void {
+  const config = (given.written ?? ((text: string): string => text))(siteConfig(plan, emailLine));
   const where = `site.config.js:${lineOf(config, emailLine)}`;
-  const ran = checkSiteOn(plan, config);
+  const ran = checkSiteOn(plan, config, given.emails);
   // It is listed under the words every list of faults uses, and on the line it is on: a row somewhere else is not it.
   const isListed = ran.status === 1 && rowsOf(ran).some((row) => row.where === where && NOT_AN_ADDRESS.test(row.what));
   if (!isListed) {
@@ -358,10 +447,11 @@ function mustList(plan: Plan, wrong: string[], emailLine: string, what: string):
   }
 }
 
-/** K.2: the check passes on this `site.config.js`: it prints `OK` and exits 0. */
-function mustPass(plan: Plan, wrong: string[], config: string, what: string): void {
-  const ran = checkSiteOn(plan, config);
-  if (ran.status !== 0 || !ran.stdout.startsWith('OK.')) {
+/** K.2: the check passes on this `site.config.js`: it prints the whole sentence of `OK`, and nothing else, and exits 0. */
+function mustPass(plan: Plan, wrong: string[], config: string, what: string, given: Given = {}): void {
+  const ran = checkSiteOn(plan, (given.written ?? ((text: string): string => text))(config), given.emails);
+  // The whole sentence: "OK." at the start of an output that goes on to list faults is no pass.
+  if (ran.status !== 0 || ran.stdout.trim() !== OK) {
     wrong.push(`On ${what}, check-site.mjs of K.2 exits ${ran.status} and prints ${JSON.stringify(ran.stdout.trim())}. It must print OK and exit 0.`);
   }
 }
@@ -386,6 +476,8 @@ function mustListNotSet(plan: Plan, wrong: string[], config: string, what: strin
 function theCheckOfTheDownload(plan: Plan): string[] {
   const wrong: string[] = [];
   for (const [what, address] of TYPOS) mustList(plan, wrong, `    email: ${JSON.stringify(address)},`, what);
+  // The twelve characters of #117, each typed by hand into the line as it is.
+  for (const [what, address] of UNSEEN) mustList(plan, wrong, `    email: '${address}',`, what);
   // The crafted value of #70 in the file, as the template writes a value today, and as #70 asks for it to be written.
   mustList(plan, wrong, '    email: "" + (globalThis.x = 1, "") + "",', 'the crafted value of #70, written as it was typed');
   mustList(plan, wrong, `    email: ${JSON.stringify('" + (globalThis.x = 1, "") + "')},`, 'the crafted value of #70, written with JSON.stringify');
@@ -418,15 +510,90 @@ function theCommaAndTheComment(plan: Plan): string[] {
 }
 
 /**
- * K.2: the line is read where a hand may have left it, with a tab before the key and on a line that ends in CR, as
- * every line of a file saved on Windows does. The reader was written again for #93: this is what it must not lose.
+ * K.2: the line is read where a hand may have left it, with a tab before the key and with a tab after the comma. The
+ * reader was written again for #93: this is what it must not lose. A line that ends in CR is `theFileWithCrLf`.
  */
 function theLineEndings(plan: Plan): string[] {
   const wrong: string[] = [];
   mustList(plan, wrong, '\temail: "jo@example",', 'a tab before the key');
-  mustList(plan, wrong, '    email: "jo@example",\r', 'a line that ends in CR');
+  mustList(plan, wrong, '    email: "jo@example",\t', 'a tab after the comma');
   mustPass(plan, wrong, siteConfig(plan, '\temail: "hello@northside.example",'), 'a real address with a tab before the key');
-  mustPass(plan, wrong, siteConfig(plan, '    email: "hello@northside.example",\r'), 'a real address on a line that ends in CR');
+  mustPass(plan, wrong, siteConfig(plan, '    email: "hello@northside.example",\t'), 'a real address with a tab after the comma');
+  return wrong;
+}
+
+/**
+ * Issue #117. K.2: the word `SAMPLE` inside a value a visitor typed is no marker. A marker is a comment that holds the
+ * word, as G.3 writes it. Nothing holds a business back from a name "SAMPLE Studio", from a tagline that offers a free
+ * sample, or from a closing line that says so, and each is written into its file as it was typed. A check that lists
+ * every line with the word lists a real site for ever, and the README's step 3 says the check must print `OK` before
+ * anything else is done.
+ */
+function theWordInsideAValue(plan: Plan): string[] {
+  const wrong: string[] = [];
+  const email = '    email: "hello@northside.example",';
+  const name = '"SAMPLE Studio"';
+  const tagline = '"CALL TODAY FOR A FREE SAMPLE"';
+  mustPass(plan, wrong, siteConfig(plan, email, '    ', { businessName: name }), 'a name that holds SAMPLE');
+  mustPass(plan, wrong, siteConfig(plan, email, '    ', { tagline }), 'a tagline that holds SAMPLE');
+  mustPass(plan, wrong, siteConfig(plan, email), 'a closing line that holds SAMPLE', { emails: emailsWith('Thanks! Your free SAMPLE is on its way.') });
+  mustPass(plan, wrong, siteConfig(plan, email), 'values of src/emails.js that hold SAMPLE after a quote, a // or a web address', {
+    emails: emailsWith('Thanks. We have your request.', WORD_INSIDE_A_VALUE),
+  });
+  // All three, as one business may type them.
+  mustPass(plan, wrong, siteConfig(plan, email, '    ', { businessName: name, tagline }), 'a name and a tagline that hold SAMPLE', {
+    emails: emailsWith('Thanks! Your free SAMPLE is on its way.', WORD_INSIDE_A_VALUE),
+  });
+  return wrong;
+}
+
+/**
+ * Issue #117. K.2: the marker alone is listed, once. With the word typed into other values of the same files, the
+ * marker of G.3 above an empty address is the one thing `site.config.js` lists, and a `SAMPLE` comment is the one thing
+ * `src/emails.js` lists. An empty address whose line above holds the word inside a value, and no marker, is listed as
+ * not set like any other: the line above is asked for a marker, and not for the word.
+ */
+function theMarkerAlone(plan: Plan): string[] {
+  const wrong: string[] = [];
+  const notSet = siteConfig(plan, '    email: "",', MARKER, { businessName: '"SAMPLE Studio"', tagline: '"CALL TODAY FOR A FREE SAMPLE"' });
+  mustListNotSet(plan, wrong, notSet, 'an address that is not set, in a file whose name and tagline hold SAMPLE', (row) => row.detail === MARKER.trim());
+  const emails = emailsWith('Thanks! Your free SAMPLE is on its way.', ['// SAMPLE: the closing line still shows its example']);
+  const ran = checkSiteOn(plan, siteConfig(plan, '    email: "hello@northside.example",'), emails);
+  const rows = rowsOf(ran).filter((row) => row.what === EXAMPLE_WORDING);
+  if (ran.status !== 1 || rows.length !== 1 || rows[0]!.where !== `src/emails.js:${lineOf(emails, '// SAMPLE')}`) {
+    wrong.push(
+      `On a SAMPLE comment in src/emails.js, with the word typed into the closing line, check-site.mjs of K.2 exits ${ran.status} and lists ${JSON.stringify(rowsOf(ran))}. `
+        + `It must list the comment once, as "${EXAMPLE_WORDING}", and exit 1.`,
+    );
+  }
+  const handTyped = siteConfig(plan, '    email: "",', '    name: "SAMPLE Studio",');
+  mustListNotSet(plan, wrong, handTyped, 'an empty address whose line above holds SAMPLE inside a value', (row) => row.where === `site.config.js:${lineOf(handTyped, '    email: "",')}`);
+  return wrong;
+}
+
+/**
+ * Issue #117. K.2: a file with CR LF is read as one with LF, as a checkout by Git for Windows writes it
+ * (`core.autocrlf=true`), and both ways to go live go through a Git repository. With nothing after the value the
+ * reader's `\s*` took the CR. After a `//` comment `.` stopped before it, and a real address was listed as an address
+ * that is not an address.
+ */
+function theFileWithCrLf(plan: Plan): string[] {
+  const wrong: string[] = [];
+  const real = '    email: "hello@northside.example",';
+  const asWindowsWritesIt = withCrLf;
+  mustPass(plan, wrong, withCrLf(siteConfig(plan, real)), 'a real address in a file with CR LF');
+  mustPass(plan, wrong, withCrLf(siteConfig(plan, `${real} // the owner`)), 'a real address with a comment after it, in a file with CR LF');
+  mustPass(plan, wrong, withCrLf(siteConfig(plan, real, '    ', { businessName: '"SAMPLE Studio"' })), 'a name that holds SAMPLE, in a file with CR LF');
+  mustPass(plan, wrong, withCrLf(siteConfig(plan, real)), 'a closing line that holds SAMPLE, in a file with CR LF', {
+    emails: withCrLf(emailsWith('Thanks! Your free SAMPLE is on its way.')),
+  });
+  mustList(plan, wrong, '    email: "jo@example", // the owner', 'an address that is not one, with a comment after it, in a file with CR LF', { written: asWindowsWritesIt });
+  mustList(plan, wrong, "    email: 'jo@example',", 'an address that is not one, in single quotes, in a file with CR LF', { written: asWindowsWritesIt });
+  // The marker, in a file with CR LF, is listed once.
+  const notSet = checkSiteOn(plan, withCrLf(siteConfig(plan, '    email: "",', MARKER)));
+  if (notSet.status !== 1 || listed(notSet).join() !== `- ${NOT_SET}`) {
+    wrong.push(`On an address that is not set, in a file with CR LF, check-site.mjs of K.2 exits ${notSet.status} and lists ${JSON.stringify(listed(notSet))}. It must list the marker once and exit 1.`);
+  }
   return wrong;
 }
 
@@ -451,16 +618,15 @@ function noLineForTheAddress(plan: Plan): string[] {
   return wrong;
 }
 
-/** What `check-site.mjs` must keep doing: a real address is `OK`, and an address that is not set is listed once. */
+/** What `check-site.mjs` must keep doing: a real address is `OK`, the whole sentence, and an address that is not set is listed once. */
 function theCheckAsItIs(plan: Plan): string[] {
   const wrong: string[] = [];
   // The file is the template of G.3 with every value set, as a download holds it. So this asks too that the check lists nothing in the template's own header.
   const ok = checkSiteOn(plan, siteConfig(plan, '    email: "hello@northside.example",'));
-  if (ok.status !== 0 || !ok.stdout.startsWith('OK.')) {
+  if (ok.status !== 0 || ok.stdout.trim() !== OK) {
     wrong.push(`On a real address, check-site.mjs of K.2 exits ${ok.status} and prints ${JSON.stringify(ok.stdout.trim())}. It must print OK and exit 0.`);
   }
-  const marker = '    // SAMPLE: not set. Type the email address enquiries should go to.';
-  const notSet = checkSiteOn(plan, siteConfig(plan, '    email: "",', marker));
+  const notSet = checkSiteOn(plan, siteConfig(plan, '    email: "",', MARKER));
   if (notSet.status !== 1 || listed(notSet).join() !== '- a business detail that is not set') {
     wrong.push(
       `On an address that is not set, check-site.mjs of K.2 exits ${notSet.status} and lists ${JSON.stringify(listed(notSet))}. `
@@ -566,6 +732,59 @@ function theTestOfTheHandTypedLines(plan: Plan): string[] {
   return wrong;
 }
 
+/**
+ * Task 1.12, after #117: its tests of `check-site.mjs` plant the word SAMPLE into a typed name, a tagline and a closing
+ * line, and expect the check to pass and to list the marker alone, once; and they write `site.config.js` with CR LF,
+ * with a comment after the address and without, and expect the check to read it as one with LF.
+ */
+function theTestOfTheTypedWord(plan: Plan): string[] {
+  const { checksTest } = pieces(plan);
+  const tests = testsOf(checksTest);
+  const group = checksTest.body.findIndex((line) => /^describe\('check-site\.mjs', \(\) => \{$/.test(line));
+  if (group === -1) return ["Task 1.12's tests/generated/checks.test.ts has no tests of check-site.mjs."];
+  const inTheGroup = tests.filter((one) => lineOfTest(checksTest, one) > group);
+  const wrong: string[] = [];
+  const wholeSentence = new RegExp(OK.replaceAll('.', String.raw`\.`));
+  /** What the test that holds `found` must expect. A test that is not there is reported by the words given for it. */
+  const mustExpect = (found: (typeof inTheGroup)[number] | undefined, missing: string, needs: [need: RegExp, what: string][]): void => {
+    if (!found) {
+      wrong.push(`${missing} Its tests of check-site.mjs: ${inTheGroup.map((one) => one.name).join(' ')}`);
+      return;
+    }
+    const body = found.lines.join('\n');
+    for (const [need, what] of needs) {
+      if (!need.test(body)) wrong.push(`The test of Task 1.12 ${found.name} does not expect ${what}. ${inBlock(checksTest, lineOfTest(checksTest, found))}`);
+    }
+  };
+  mustExpect(
+    inTheGroup.find((one) => one.lines.some((line) => /SAMPLE Studio/.test(line))),
+    "Task 1.12's tests/generated/checks.test.ts has no test of check-site.mjs with SAMPLE typed into the business's name.",
+    [
+      [/CALL TODAY FOR A FREE SAMPLE/, 'the word typed into the tagline'],
+      [/free SAMPLE/, 'the word typed into the closing line'],
+      [/successText/, 'the closing line to be the content’s own, which G.6 writes into src/emails.js'],
+      [/examples: undefined/, 'a site with nothing else to fix'],
+      [/\.status\)\.toBe\(0\)/, 'the check to pass'],
+      [wholeSentence, 'the whole sentence of OK'],
+      [/Fix these 1 things/, 'the marker alone to be listed, once'],
+      [/business detail that is not set/, 'the marker to be named a business detail that is not set'],
+    ],
+  );
+  mustExpect(
+    inTheGroup.find((one) => one.lines.some((line) => /\\r\\n/.test(line))),
+    "Task 1.12's tests/generated/checks.test.ts has no test of check-site.mjs that writes a file with CR LF.",
+    [
+      [/site\.config\.js/, 'the file with CR LF to be site.config.js'],
+      [/\/\/ the owner/, 'a comment after the address'],
+      [/\.status\)\.toBe\(0\)/, 'the check to pass'],
+      [wholeSentence, 'the whole sentence of OK'],
+      [/\.status\)\.toBe\(1\)/, 'a wrong address, with a comment after it, to be listed'],
+      [/address that is not an address/, 'a wrong address to be named an address that is not an address'],
+    ],
+  );
+  return wrong;
+}
+
 /** Task 1.12: an address that is not an address is one of its planted faults, and the test that runs the faults looks for it under what must be fixed. */
 function thePlantedFault(plan: Plan): string[] {
   const { checksTest } = pieces(plan);
@@ -609,6 +828,32 @@ function theWordsOfTheGuides(plan: Plan): string[] {
   return wrong;
 }
 
+/**
+ * Issue #117. K.1 and K.2: the two rows and the paragraph after the script say that a marker is a `SAMPLE` comment and
+ * not the word, which a typed value may hold; and K.2 says that a file with CR LF is read as one with LF.
+ */
+function theWordsOfAMarker(plan: Plan): string[] {
+  const { k1, checkSite } = pieces(plan);
+  const k2 = section(plan, /^### K\.2 /);
+  const wrong: string[] = [];
+  for (const code of ['sample', 'config']) {
+    const row = k1.lines.findIndex((line) => line.startsWith(`| \`${code}\` |`));
+    if (row === -1) wrong.push(`K.1 has no row for \`${code}\`.`);
+    else if (!/`SAMPLE` comment/.test(k1.lines[row]!)) {
+      wrong.push(`The ${code} row of K.1 does not say a \`SAMPLE\` comment: a comment holds the marker, and a value a visitor typed may hold the word. ${inPart(k1, row, k1.lines[row]!)}`);
+    }
+  }
+  // What K.2 says after its script: the lines of the section that follow the closing fence of the block.
+  const after = k2.lines.slice(checkSite.line - k2.at + checkSite.body.length).join('\n');
+  const sentence = (need: RegExp, missing: string): void => {
+    if (!need.test(after)) wrong.push(`K.2 does not say ${missing}, in the lines after its script.`);
+  };
+  sentence(/`SAMPLE` stands in a comment/, 'that a line is listed when SAMPLE stands in a comment of it');
+  sentence(/not listed when the word stands inside a value/, 'that a line is not listed when the word stands inside a value');
+  sentence(/file with CR LF is read as one with LF/, 'that a file with CR LF is read as one with LF');
+  return wrong;
+}
+
 const READINGS: [string, (plan: Plan) => string[]][] = [
   ['is an email field with a rule, in B.2 and B.3', theRuleOfTheBuilder],
   ['is a real address at every size in the wording B.5 builds', theWordingOfB5],
@@ -617,7 +862,7 @@ const READINGS: [string, (plan: Plan) => string[]][] = [
   ['is held by K.2 to the pattern of EMAIL_RE in B.3: written once more, and not another', theSamePattern],
   ['is read from the line of `email:` whatever quote its value is in, so that a line typed by hand in single quotes is checked', theLineInSingleQuotes],
   ['is read from the line of `email:` with a comma or not, and with a comment after the value or not', theCommaAndTheComment],
-  ['is read from the line of `email:` with a tab before the key, and on a line that ends in CR', theLineEndings],
+  ['is read from the line of `email:` with a tab before the key, and with a tab after the comma', theLineEndings],
   ['is listed by check-site.mjs of K.2 as a business detail that is not set when it is empty and no marker is above it', theEmptyAddressWithNoMarker],
   ['is listed by check-site.mjs of K.2 as a business detail that is not set when the file has no line for `email`', noLineForTheAddress],
   ['has that fault planted in the test of check-site.mjs that Task 1.12 gives', theTestOfTheCheck],
@@ -625,6 +870,12 @@ const READINGS: [string, (plan: Plan) => string[]][] = [
   ['is one of the faults Task 1.12 plants into a good site, for the structure check', thePlantedFault],
   ['is said to be listed by step 3 of the README and by the config row of K.1', theWordsOfTheGuides],
   ['keeps check-site.mjs of K.2 printing OK for a real address, and listing an address that is not set once', theCheckAsItIs],
+  // Issue #117.
+  ['is no marker when the word SAMPLE stands inside a value a visitor typed: check-site.mjs of K.2 passes on a name, a tagline and a closing line that hold the word', theWordInsideAValue],
+  ['is a comment that holds SAMPLE, and check-site.mjs of K.2 lists it once, with the word typed into other values of the same files', theMarkerAlone],
+  ['is read by check-site.mjs of K.2 from a file with CR LF as from one with LF, with a comment after the address and without', theFileWithCrLf],
+  ['has the word typed into a value, and a file with CR LF, planted in the tests of check-site.mjs that Task 1.12 gives', theTestOfTheTypedWord],
+  ['is a `SAMPLE` comment, as the rows sample and config of K.1 and the lines after the script of K.2 say; and K.2 says a file with CR LF is read as one with LF', theWordsOfAMarker],
 ];
 
 // What follows proves that each reading can fail. Each fault is the plan as issue #76 or issue #93 found it, put back
@@ -644,6 +895,26 @@ const OLD_HEADER = '// Change anything marked SAMPLE before the website goes liv
 
 /** `ADDRESS` as #85 gave it, before #93: it refused neither a colon nor a character a reader cannot see. */
 const OLD_ADDRESS = 'const ADDRESS = /^[^\\s@"<>`\\\\,;.]+(?:\\.[^\\s@"<>`\\\\,;.]+)*@[^\\s@"<>`\\\\,;.]+(?:\\.[^\\s@"<>`\\\\,;.]+)+$/;';
+
+/** `ADDRESS` as it was before #117: it refused a colon and a format character, and let a control and five characters that look like nothing through. */
+const ADDRESS_BEFORE_117 =
+  'const ADDRESS = /^(?!.*[:\\p{Cf}\\u{FE00}-\\u{FE0F}\\u{E0100}-\\u{E01EF}])[^\\s@"<>`\\\\,;.]+(?:\\.[^\\s@"<>`\\\\,;.]+)*@[^\\s@"<>`\\\\,;.]+(?:\\.[^\\s@"<>`\\\\,;.]+)+$/u;';
+
+/**
+ * The two lines of K.2 that ask whether a line is a marker, as #117 found them: they asked for the word `SAMPLE`
+ * anywhere in the line, and a typed value holds the word as well.
+ */
+const PUT_BACK_THE_WORD: Edit[] = [
+  { from: 'const isMarker = (line) => /SAMPLE/.test(commentOf(line));', to: 'const isMarker = (line) => /SAMPLE/.test(line);' },
+  { from: 'if (index === 0 || !isMarker(configLines[index - 1])) {', to: 'if (index === 0 || !/SAMPLE/.test(configLines[index - 1])) {' },
+];
+
+/** The paragraph after the script of K.2 with its three sentences of #117 taken out: the word again, and nothing of a value or of CR LF. */
+const WITHOUT_THE_SENTENCES = (line: string): string =>
+  line
+    .replace('`SAMPLE` stands in a comment of the line', '`SAMPLE` stands in the line')
+    .replace('It is not listed when the word stands inside a value, in quotes. ', '')
+    .replace('a file with CR LF is read as one with LF', 'a file is read');
 
 /**
  * The reader of the address in K.2 as #93 found it: it wanted `email: "…"` in double quotes, then a comma or the end of
@@ -777,7 +1048,7 @@ const FAULTS: Fault[] = [
     reading: theWordsOfTheGuides,
     edits: [
       { from: '3. **Fix what the check lists.**', to: OLD.step3 },
-      { from: /^\| `config` \| mustFix \| A `SAMPLE` marker in `site\.config\.js`, and an email address that is not an address \| no \|$/, to: OLD.configRow },
+      { from: /^\| `config` \| mustFix \| A `SAMPLE` comment in `site\.config\.js`, and an email address that is not an address \| no \|$/, to: OLD.configRow },
     ],
     reports: [/Step 3 of the README does not say/, /config row of K\.1 does not say/],
   },
@@ -837,7 +1108,9 @@ const FAULTS: Fault[] = [
     reports: [/\(a tab before the key\): check-site\.mjs of K\.2 exits 1 and prints "Fix these 1 things[^\n]*- a business detail that is not set\\n {4}site\.config\.js\\n/],
   },
   {
-    name: 'a reader of K.2 that reads no whitespace after the comma, so a line that ends in CR is not read',
+    // Since #117 the file is split on CR LF too, so no line ends in CR any more. The whitespace after the comma is
+    // still read for a tab a hand left there.
+    name: 'a reader of K.2 that reads no whitespace after the comma, so a tab after it is not read',
     reading: theLineEndings,
     edits: [
       {
@@ -845,13 +1118,85 @@ const FAULTS: Fault[] = [
         to: 'const value = /^\\s*email:\\s*(["\'])(.*?)\\1,?(?:\\/\\/.*)?$/.exec(line);',
       },
     ],
-    reports: [/On a real address on a line that ends in CR, check-site\.mjs of K\.2 exits 1/],
+    reports: [/On a real address with a tab after the comma, check-site\.mjs of K\.2 exits 1/],
   },
   {
     name: 'no test of the lines typed by hand in the tests Task 1.12 gives',
     reading: theTestOfTheHandTypedLines,
     edits: [{ from: "it('lists a line for the address typed by hand, and a file with no line for it', async () => {", until: '});', to: '' }],
     reports: [/has no test of check-site\.mjs with a line for the address in single quotes/],
+  },
+  // Issue #117.
+  {
+    name: 'a check-site.mjs that lists every line with the word SAMPLE, a value a visitor typed too, as before #117',
+    reading: theWordInsideAValue,
+    edits: PUT_BACK_THE_WORD,
+    reports: [
+      /On a name that holds SAMPLE, check-site\.mjs of K\.2 exits 1 and prints "Fix these 1 things[^\n]*- a business detail that is not set\\n {4}site\.config\.js:\d+\\n {4}name: /,
+      /On a tagline that holds SAMPLE, check-site\.mjs of K\.2 exits 1/,
+      /On a closing line that holds SAMPLE, check-site\.mjs of K\.2 exits 1 and prints "Fix these 1 things[^\n]*- email wording that is still an example\\n {4}src\/emails\.js:\d+\\n {4}const SUCCESS_TEXT: /,
+      /On values of src\/emails\.js that hold SAMPLE after a quote, a \/\/ or a web address, check-site\.mjs of K\.2 exits 1 and prints "Fix these 3 things/,
+    ],
+  },
+  {
+    name: 'the same, so that the word typed into a value doubles the marker or hides an empty address',
+    reading: theMarkerAlone,
+    edits: PUT_BACK_THE_WORD,
+    reports: [
+      /On an address that is not set, in a file whose name and tagline hold SAMPLE, check-site\.mjs of K\.2 exits 1 and lists \[(?:[^\n]*"what":"a business detail that is not set"){3}[^\n]*\]/,
+      /On a SAMPLE comment in src\/emails\.js, with the word typed into the closing line, check-site\.mjs of K\.2 exits 1 and lists \[(?:[^\n]*"what":"email wording that is still an example"){2}[^\n]*\]/,
+      /On an empty address whose line above holds SAMPLE inside a value, check-site\.mjs of K\.2 exits 1 and lists \[\{"what":"a business detail that is not set","where":"site\.config\.js:\d+","detail":"name: /,
+    ],
+  },
+  {
+    name: 'a check-site.mjs that splits the file on LF alone, so every line of a file with CR LF ends in CR, as before #117',
+    reading: theFileWithCrLf,
+    edits: [{ from: 'const linesOf = (text) => text.split(/\\r?\\n/);', to: "const linesOf = (text) => text.split('\\n');" }],
+    reports: [/On a real address with a comment after it, in a file with CR LF, check-site\.mjs of K\.2 exits 1 and prints "Fix these 1 things[^\n]*- an email address that is not an address\\n {4}site\.config\.js:\d+\\n/],
+  },
+  {
+    name: 'an ADDRESS that lets a C0 control and a character that looks like nothing through, as before #117',
+    reading: theCheckOfTheDownload,
+    edits: [{ from: /^const ADDRESS = \//, to: ADDRESS_BEFORE_117 }],
+    reports: [
+      /\(a C0 control inside the domain, U\+001B\): check-site\.mjs of K\.2 exits 0 and prints "OK\. Nothing is left to fix before launch\."/,
+      /\(a C1 control inside the domain, U\+009F\): check-site\.mjs of K\.2 exits 0/,
+      /\(the blank Braille pattern, U\+2800, after the address\): check-site\.mjs of K\.2 exits 0/,
+    ],
+  },
+  {
+    name: 'no test of the word typed into a value, nor of the marker alone, in the tests Task 1.12 gives',
+    reading: theTestOfTheTypedWord,
+    edits: [{ from: "it('prints OK for a site whose typed name, tagline and closing line hold SAMPLE, and lists the marker alone', async () => {", until: '});', to: '' }],
+    reports: [/has no test of check-site\.mjs with SAMPLE typed into the business's name/],
+  },
+  {
+    name: 'no test of a file with CR LF in the tests Task 1.12 gives',
+    reading: theTestOfTheTypedWord,
+    edits: [{ from: "it('reads a file written with CR LF as one with LF, with a comment after the address and without', async () => {", until: '});', to: '' }],
+    reports: [/has no test of check-site\.mjs that writes a file with CR LF/],
+  },
+  {
+    name: 'rows of K.1, and lines after the script of K.2, that speak of the word SAMPLE and not of a comment, and say nothing of CR LF',
+    reading: theWordsOfAMarker,
+    edits: [
+      { from: /^\| `sample` \| mustFix \| /, to: (line) => line.replace('`SAMPLE` comment', '`SAMPLE` marker') },
+      { from: /^\| `config` \| mustFix \| A `SAMPLE` comment/, to: (line) => line.replace('`SAMPLE` comment', '`SAMPLE` marker') },
+      { from: /^Every line of `site\.config\.js` and of `src\/emails\.js` that is listed holds a marker/, to: WITHOUT_THE_SENTENCES },
+    ],
+    reports: [
+      /The sample row of K\.1 does not say a `SAMPLE` comment/,
+      /The config row of K\.1 does not say a `SAMPLE` comment/,
+      /K\.2 does not say that a line is listed when SAMPLE stands in a comment of it/,
+      /K\.2 does not say that a line is not listed when the word stands inside a value/,
+      /K\.2 does not say that a file with CR LF is read as one with LF/,
+    ],
+  },
+  {
+    name: 'a check-site.mjs that prints "OK." and no more, so that a list of faults could follow it',
+    reading: theCheckAsItIs,
+    edits: [{ from: "console.log('OK. Nothing is left to fix before launch.');", to: "console.log('OK.');" }],
+    reports: [/On a real address, check-site\.mjs of K\.2 exits 0 and prints "OK\."\. It must print OK and exit 0\./],
   },
 ];
 

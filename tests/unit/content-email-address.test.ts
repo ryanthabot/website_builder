@@ -93,11 +93,31 @@ const LET_THROUGH: [what: string, address: string][] = [
   ['a right-to-left mark before the address', '\u200fhello@northside.example'],
   ['a right-to-left mark inside the domain', 'hello@northside\u200f.example'],
   ['a right-to-left mark after the address', 'hello@northside.example\u200f'],
+  // Issue #117. The twelve characters the rule still let through after #93: four C0 controls, two C1 controls, the
+  // combining grapheme joiner, three Hangul fillers and the blank Braille pattern. The same twelve are typed by hand
+  // into `site.config.js` for the check of K.2, in plan-email-address.test.ts. None is whitespace (`\s`), none is in
+  // the set `INVISIBLE_RE` of design.ts names, and `isBlank` counts none of them as nothing. So each one passed the
+  // builder and the check of the download, and every enquiry then failed, as in #85.
+  ['a C0 control before the address: U+0000', '\u0000hello@northside.example'],
+  ['a C0 control inside the local part: U+0001', 'hello\u0001@northside.example'],
+  ['a C0 control inside the domain: U+001B', 'hello@northside\u001b.example'],
+  ['a C0 control after the address: U+007F', 'hello@northside.example\u007f'],
+  ['a C1 control before the address: U+0085', '\u0085hello@northside.example'],
+  ['a C1 control inside the domain: U+009F', 'hello@northside\u009f.example'],
+  ['the combining grapheme joiner, U+034F, after the address', 'hello@northside.example\u034f'],
+  ['a Hangul choseong filler, U+115F, before the address', '\u115fhello@northside.example'],
+  ['a Hangul jungseong filler, U+1160, inside the domain', 'hello@northside\u1160.example'],
+  ['a Hangul filler, U+3164, after the address', 'hello@northside.example\u3164'],
+  ['a halfwidth Hangul filler, U+FFA0, inside the local part', 'hello\uffa0@northside.example'],
+  ['the blank Braille pattern, U+2800, after the address', 'hello@northside.example\u2800'],
 ];
+
+/** Every code point of the two ranges of control characters of issue #117: the 32 C0 controls and the 33 C1 controls. */
+const CONTROLS: number[] = [...Array.from({ length: 0x20 }, (_, point) => point), ...Array.from({ length: 0x21 }, (_, point) => 0x7f + point)];
 
 /** A text as a report shows it: as JSON, with each character a reader cannot see written as its code. */
 const shown = (text: string): string =>
-  JSON.stringify(text).replace(/[\p{Cf}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}]/gu, (unseen) => `\\u{${unseen.codePointAt(0)!.toString(16).toUpperCase()}}`);
+  JSON.stringify(text).replace(/[\p{Cc}\p{Cf}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}]/gu, (unseen) => `\\u{${unseen.codePointAt(0)!.toString(16).toUpperCase()}}`);
 
 describe('site.email that is not an address', () => {
   for (const [what, address] of NAMED) {
@@ -146,6 +166,30 @@ describe('what the rule let through: a `mailto:`, and a character a reader canno
     }
     // The variation selectors alone are 256 code points. A sweep that asked nothing would pass as one that found nothing wrong.
     expect(asked).toBeGreaterThanOrEqual(3 * 256);
+  });
+
+  // Issue #117. The rule said "no character a reader cannot see" and `\s` is not enough for that: it names five of
+  // the thirty-two C0 controls and none of the C1 controls. The rule is held to the two ranges, and not to four examples.
+  it('refuses every C0 and C1 control, before the address, inside it and after it: U+0000 to U+001F and U+007F to U+009F', () => {
+    let asked = 0;
+    for (const point of CONTROLS) {
+      const control = String.fromCodePoint(point);
+      for (const address of [`${control}hello@northside.example`, `hello@northside${control}.example`, `hello@northside.example${control}`]) {
+        asked += 1;
+        expect(validateContent(withEmail(address), design), shown(address)).toEqual([REFUSED]);
+      }
+    }
+    expect(asked).toBe(65 * 3);
+  });
+
+  it('still refuses the Hangul fillers when they are the whole address with a visible letter: isBlank is not what refuses them', () => {
+    // isBlank counts none of the Hangul fillers as nothing, so the rule is asked. Another held follow-up is about
+    // isBlank itself: this holds the rule to refuse them whatever isBlank decides.
+    for (const filler of ['\u115f', '\u1160', '\u3164', '\uffa0']) {
+      const address = `${filler}jo@northside.example`;
+      expect(isBlank(address), shown(address)).toBe(false);
+      expect(validateContent(withEmail(address), design), shown(address)).toEqual([REFUSED]);
+    }
   });
 });
 
