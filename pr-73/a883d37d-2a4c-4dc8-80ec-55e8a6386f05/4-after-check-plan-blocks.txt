@@ -15,8 +15,8 @@ Node v24.21.0, TypeScript 6.0.3. A syntax check on the blocks of plan.md the fix
 
 Every block parses, and the command works.
 
-Task 1.11 of the plan promises 16 tests in project.test.ts and 17 in worker.test.ts.
-   The files it gives hold 16 and 17. They were not run: the generator is not built.
+Task 1.11 of the plan promises 17 tests in project.test.ts and 21 in worker.test.ts.
+   The files it gives hold 17 and 21. They were not run: the generator is not built.
 
 The fifth wording of B.5 (special), as the plan builds it, with the limit of each rule:
    validateContent on it, with every section type: nothing wrong
@@ -30,5 +30,5 @@ Seen on the way. The plan's check-site.mjs (K.2) on a site.config.js from the te
      Fix these 1 things before this website goes live:
      
      - a business detail that is not set
-         site.config.js:2
+         site.config.js:3
          // Change anything marked SAMPLE before the website goes live.

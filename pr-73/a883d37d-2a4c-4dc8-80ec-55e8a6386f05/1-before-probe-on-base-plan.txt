@@ -1,0 +1,35 @@
+The plan of origin/main (425794a).
+Node v24.21.0.
+$ node artifacts/typed-values/run.mjs
+(exit 0)
+
+Node v24.21.0. plan.md on disk at "C:\Users\ourde\.codeden\wt\website-builder\a883d37d\plan.md": the template of Appendix G.3, filled with replaceAll as Appendix G.2 gives it.
+
+1. node --check on the filled site.config.js
+   an ordinary wording                passes
+   tagline We sell 24" pizzas         SyntaxError: Unexpected identifier 'pizzas'
+   tagline with a line break          SyntaxError: Invalid or unexpected token
+   phone C:\repairs and \painting     passes
+
+2. the email address written to be code, 102 characters where the rule allows 120
+   node --check                    passes
+   loaded as the Worker loads it   {"error":null,"email":"(u,o)=>(g.__typedKey=o.headers.Authorization,f(u,o))","fetchIsTheStandIn":false,"key":"Bearer test-not-a-real-key"}
+
+3. the 404 page of the kit's src/index.js, which Appendix G.2 pushes as it is
+   Python 3.14.0. The kit's check_site.py, unchanged, on the kit's own wrangler.jsonc and src/index.js (exit 1):
+     PROBLEMS (2):
+     - 2 blanks still to fill in, in 3 places. Fill in FILL-IN.json and run scripts/fill_in.py. Blanks: business_name (2), worker_name (1)
+   The kit's two blanks filled as its fill_in.py fills them, with a copy of the kit's inquiry.js, emails.js and pricing.js beside the file:
+     an ordinary name         node --check: passes                                                       loaded in Node: {"error":null,"title":"Page not found — Northside Home Services","ran":null}
+     a name with a backtick   node --check: SyntaxError: Unexpected identifier 'no'                     loaded in Node: {"error":"Unexpected identifier 'no'","title":null,"ran":null}
+     a name with "${"         node --check: passes                                                       loaded in Node: {"error":null,"title":"Page not found — ran at load","ran":"ran at load"}
+
+4. validateContent, the code that is on disk. Issues it finds, as JSON:
+   an ordinary wording                []
+   tagline We sell 24" pizzas         []
+   tagline with a line break          []
+   phone C:\repairs and \painting     []
+   the email written to be code       []
+   a name with a backtick and "${"    []
+
+Everything this run wrote is in C:\Users\ourde\.codeden\wt\website-builder\a883d37d\artifacts\typed-values\out-OIRtEM

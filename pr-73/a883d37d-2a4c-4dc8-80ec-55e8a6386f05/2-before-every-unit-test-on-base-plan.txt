@@ -1,0 +1,58 @@
+$ node artifacts/typed-values/before.mjs origin/main all
+(exit 0)
+
+plan.md of main at origin/main is a different file from the plan on disk.
+
+ × tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as issue #72 found it > report answers from the Worker with no security header 16ms
+   → "files.push({ path: 'src/index.js', data: replaceAll(workerIndex, { securityHeaders: headersForTheWorker(policy), businessName: JSON.stringify(escapeXml(site.businessName)) }) });" is on 0 lines of the plan, not on one.
+   site.config.js, as the plan writes it > is a script when the name, the tagline or the phone holds any of the seven characters 204ms
+   → a double quote ("We sell 24\" pizzas") in businessName: expected 'SyntaxError: Unexpected identifier \'…' to be null
+   site.config.js, as the plan writes it > gives back each typed value as it was typed, with all seven characters in it 292ms
+   → expected 'Invalid or unexpected token' to be null
+   site.config.js, as the plan writes it > runs nothing when an email address is written to be code, and the sending key stays where only the sending service reads it 219ms
+   → the sending key was read: expected 'Bearer test-not-a-real-key' to be null
+   site.config.js, as the plan writes it > writes a value that was never given as an empty string, with its SAMPLE marker, and never as the word "undefined" 2ms
+   → a marker for the email, the address and the time zone: Target cannot be null or undefined.
+   the 404 page of src/index.js, as the plan ships it > ships with no blank left in it 4ms
+   → 404 page: the kit’s page: expected [ 'business_name', 'business_name' ] to deeply equal []
+   the 404 page of src/index.js, as the plan ships it > is a script for any business name; the Worker loads, shows the name as text, and still answers the form 383ms
+   → a double quote: the name as text, in the title and in the link: expected 1 to be 3 // Object.is equality
+   the 404 page of src/index.js, as the plan ships it > has no blank left by the kit’s own check, unchanged 265ms
+   → expected 'PROBLEMS (1): - 1 blanks still to fil…' to be 'OK' // Object.is equality
+   the 404 page of src/index.js, as the plan ships it > NOT RUN: the kit’s check, because Python is missing on this machine
+   what the plan says > G.2 and G.3 give one rule for a value a visitor typed in site.config.js: JSON.stringify, in place of the template’s own quotes, and never replaceAll 2ms
+   → G.2 does not say replaceAll: expected '' to contain 'replaceAll'
+   what the plan says > G.6 gives the same rule for src/emails.js, whose code the plan does not give 2ms
+   → expected '' to contain 'successText'
+   what the plan says > Appendix H joins the 404 page from pieces, and G.2 writes the name into it as text 1ms
+   → expected '' to match /\+ BUSINESS_NAME \+/
+   the wording of the plan’s own tests > B.5 has a size whose every text holds the seven characters, each within the limit of its rule 77ms
+   → site:businessName: expected [] to deeply equal [ '"', '\', '\n', '`', '${', …(2) ]
+   the wording of the plan’s own tests > Task 1.11 gives its tests that wording 1ms
+   → expected 'import { readFileSync } from \'node:f…' to match /'special'/
+   the same checks on copies with the faults of issue #27 put back > are refused by the validation of B.3 when a fact is too long again, with the five values and the numbers the issue reports 1512ms
+   → Issues from the validation of B.3 on a site with every section type (default/long/min/many/special): 11/0/0/13/13.
+ × tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > has a test file that passes the type check and the lint, with the stand-ins 2080ms
+   → The type check said:
+   the wording of the plan’s own tests > and the plan’s own code writes that wording as it was typed: into site.config.js as text, and into the 404 page as text 22ms
+   → a value that reaches site.config.js: expected [] to deeply equal [ '"', '\', '\n', '`', '${', …(2) ]
+   the plan’s own test code for Task 1.11 > G.6, the type of what was sent, and the Worker tests say one thing about the text version of an email 2ms
+   → G.6 says the text version is escaped: expected '### G.6 The two emails\n\n`src/site/e…' not to match /escaped in the text version/
+   the plan’s own test code for Task 1.11 > the type check reports a line that does not type-check, so the test above cannot pass by looking at nothing 24ms
+   → expected 'import { afterEach, beforeEach, descr…' not to be 'import { afterEach, beforeEach, descr…' // Object.is equality
+ × tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on typed markup shown as markup on the page 2ms
+   → each pattern names one test of the plan: expected [ Array(1) ] to have a length of 2 but got 1
+ Test Files  4 failed | 27 passed (31)
+      Tests  19 failed | 466 passed | 1 skipped (486)
+    "the wording B.5 builds has nothing wrong with it on a about section: default",
+    "the wording B.5 builds has nothing wrong with it on a about section: many",
+    "the wording B.5 builds has nothing wrong with it on a hero section: default",
+    "the wording B.5 builds has nothing wrong with it on a hero section: many",
+    "the wording B.5 builds has nothing wrong with it on a reviews section: default",
+    "the wording B.5 builds has nothing wrong with it on a reviews section: many",
+    "the wording B.5 builds has nothing wrong with it on a site with every section type: default",
+    "the wording B.5 builds has nothing wrong with it on a site with every section type: many",
+    "the wording B.5 builds has nothing wrong with it on a trust section: default",
+    "the wording B.5 builds has nothing wrong with it on a trust section: many",
+
+The plan on disk is back: yes, byte for byte.

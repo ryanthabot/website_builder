@@ -1,0 +1,12 @@
+$ node artifacts/typed-values/seen-on-the-way.mjs
+(exit 0)
+
+1. ESLint, with its ignores turned off, on the template of G.3 as this branch gives it:
+   this branch (bare blanks)  exit 1. ✖ 1 problem (1 error, 0 warnings)
+   main (quoted blanks)       exit 1. ✖ 1 problem (1 error, 0 warnings)
+
+2. The kit’s check, unchanged, on the least site with a name that looks like a blank:
+   an ordinary name               exit 0. OK: tags, ids, links, labels, files, fonts, structured data, leftover notes, no blanks left, no placeholder photos, Worker config and imports
+   a name that looks like a blank exit 1. - 1 blanks still to fill in, in 2 places. Fill in FILL-IN.json and run scripts/fill_in.py. Blanks: northside (2)
+
+Files are in C:\Users\ourde\.codeden\wt\website-builder\a883d37d\artifacts\typed-values\seen-Jwv2gx

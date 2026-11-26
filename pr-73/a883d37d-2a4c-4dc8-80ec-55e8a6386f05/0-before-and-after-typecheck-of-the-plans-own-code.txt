@@ -1,0 +1,28 @@
+$ node artifacts/typed-values/typecheck-plan.mjs 32d61e6
+(exit 1)
+
+The plan at 32d61e6.
+1. tsc --noEmit on the plan's code for Task 1.11 (exit 2): 3 error(s).
+   tests/generated/worker.test.ts:2743 of plan.md: error TS2322: Type 'undefined' is not assignable to type 'string'.
+      a line that is in main’s plan.md too: const res = await post(good(), {}, { ...env(), RESEND_API_KEY: undefined });
+   tests/generated/worker.test.ts:2805 of plan.md: error TS2353: Object literal may only specify known properties, and 'TURNSTILE_SECRET_KEY' does not exist in type '{ RESEND_API_KEY: string; INQUIRY_LIMITER: { limit: () => Promise<{ success: boolean; }>; }; }'.
+      a line that is in main’s plan.md too: const res = await post(good(), {}, { ...env(), TURNSTILE_SECRET_KEY: 'turn-secret' });
+   tests/generated/worker.test.ts:2833 of plan.md: error TS2339: Property 'text' does not exist on type '{ to: string[]; reply_to: string; from: string; subject: string; html: string; }'.
+      NOT in main’s plan.md: expect(sends[1]!.body.text).toContain(success);
+2. eslint on the plan's test files and the fixture builder, with the repository's config (exit 0): 0 problem(s).
+
+1 on lines this pull request added.
+The scratch tree is in C:\Users\ourde\.codeden\wt\website-builder\a883d37d\artifacts\typed-values\typecheck-nBmNTw
+
+
+=== After: the plan on disk, at the head of the branch (87a83ea) ===
+
+$ node artifacts/typed-values/typecheck-plan.mjs
+(exit 0)
+
+The plan on disk.
+1. tsc --noEmit on the plan's code for Task 1.11 (exit 0): 0 error(s).
+2. eslint on the plan's test files and the fixture builder, with the repository's config (exit 0): 0 problem(s).
+
+No error and no lint problem on a line this pull request added.
+The scratch tree is in C:\Users\ourde\.codeden\wt\website-builder\a883d37d\artifacts\typed-values\typecheck-hN6TZU
