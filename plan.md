@@ -2491,6 +2491,7 @@ git commit -m "Task 1.10: the interactions and the client-site script"
 **Files:**
 - Create: `src/site/generator/project.ts`, `styles.ts`, `head.ts`, `photos.ts`, `guides.ts`
 - Create: `src/site/generator/worker/index.js.template`, `src/site/generator/worker/inquiry.js`
+- Create: `src/site/generator/check-site.mjs`
 - Create: `src/site/generator/config/site.config.js.template`, `src/site/emails/emails.js.template`
 - Create: `src/site/generator/guides/README.md`, `SETUP-GUIDE.md`, `HANDOFF.md`
 - Create: `src/site/placeholders/index.ts`, `src/site/placeholders/placeholders.json`, `public/placeholders/*`, `scripts/make-placeholders.mjs`
@@ -2590,7 +2591,6 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { generateProject, type ProjectFile } from '../../src/site/generator/project';
-import { checkStructure } from '../../src/site/check/structure';
 import { projectInput, TEST_WEBP } from '../fixtures/input';
 import { bytesOf, textOf, writeProject } from '../helpers/project';
 
@@ -2788,14 +2788,6 @@ describe('generateProject', () => {
     expect(text(files, 'HANDOFF.md')).toContain('Can the hero photo be on the left?');
     expect(text(files, 'README.md')).toContain('RESEND_API_KEY');
     expect(text(files, 'SETUP-GUIDE.md')).toContain('Cloudflare');
-  });
-
-  it('has no structural errors, and lists what the owner must still fix', async () => {
-    const result = checkStructure(await generateProject(projectInput('min')));
-    expect(result.errors).toEqual([]);
-    expect(result.mustFix.some((m) => m.kind === 'sample')).toBe(true);
-    expect(result.mustFix.some((m) => m.kind === 'placeholder')).toBe(true);
-    expect(result.mustFix.some((m) => m.kind === 'config')).toBe(true);
   });
 
   it('keeps the first screen of a phone within 300 KB and 15 requests', () => {
@@ -3299,14 +3291,14 @@ Expected: `Recorded 16 placeholders.`
 
 - [ ] **Step 5: Write the generator and port the Worker**
 
-Start by reading the kit's starter code, which this task builds on: `Website Redesign Kit/starter/src/index.js`, `inquiry.js`, `emails.js`, `public/pricing.js` and `public/script.js`. The generator is in Appendix G. The Worker port is in Appendix H, which lists every change from the kit.
+Start by reading the kit's starter code, which this task builds on: `Website Redesign Kit/starter/src/index.js`, `inquiry.js`, `emails.js`, `public/pricing.js` and `public/script.js`. The generator is in Appendix G. The Worker port is in Appendix H, which lists every change from the kit. `check-site.mjs` is written from Appendix K.2 as it is given, because the generator ships it in every download. Its tests, and the structure check, are Task 1.12's, which needs this task: no test of this task reads either.
 
-**The lint reads three scripts that this task needs as code.** `npm run lint` is `eslint .`, and a flat config assumes no global, so a plain script fails with `no-undef` until the config names the globals of its runtime that it uses. `eslint.config.js` (Task 1.1, Step 4) names them for `scripts/make-placeholders.mjs`, for `src/site/generator/worker/inquiry.js` and for `check-site.mjs`, which Task 1.12 creates and the generator reads as text. Each name is `readonly`, and a script is given only the names it uses: `no-undef` stays on, and a mistyped name is still reported. **The list for `inquiry.js` is this task's to finish.** The port is written here and Appendix H gives no code for it. The plan names what the kit's file uses and what a port written from Appendix H uses. Add a global of a Worker that the port uses and the list does not name, and take out one it does not use. The report names each. Never make the lint pass by ignoring a script or by switching `no-undef` off.
+**The lint reads three scripts that this task needs as code.** `npm run lint` is `eslint .`, and a flat config assumes no global, so a plain script fails with `no-undef` until the config names the globals of its runtime that it uses. `eslint.config.js` (Task 1.1, Step 4) names them for `scripts/make-placeholders.mjs`, for `src/site/generator/worker/inquiry.js` and for `check-site.mjs`, which this task writes from Appendix K.2 and the generator reads as text. Each name is `readonly`, and a script is given only the names it uses: `no-undef` stays on, and a mistyped name is still reported. **The list for `inquiry.js` is this task's to finish.** The port is written here and Appendix H gives no code for it. The plan names what the kit's file uses and what a port written from Appendix H uses. Add a global of a Worker that the port uses and the list does not name, and take out one it does not use. The report names each. Never make the lint pass by ignoring a script or by switching `no-undef` off.
 
 - [ ] **Step 6: Run and see them pass**
 
 Run: `npx vitest run tests/generated`
-Expected: PASS, 19 tests in `project.test.ts` and 24 in `worker.test.ts`.
+Expected: PASS, 18 tests in `project.test.ts` and 24 in `worker.test.ts`.
 
 - [ ] **Step 7: Commit**
 
@@ -3318,13 +3310,13 @@ git commit -m "Task 1.11: the generator and the client-site Worker"
 ### Task 1.12: The structure check and `check-site.mjs`
 
 **Files:**
-- Create: `src/site/check/structure.ts`, `src/site/generator/check-site.mjs`
+- Create: `src/site/check/structure.ts`
 - Test: `tests/generated/checks.test.ts`
 
 **Needs:** Task 1.11.
 **Produces:** `CheckIssue { code: string; kind: 'error' | 'sample' | 'placeholder' | 'config'; path: string; detail: string }`, `checkStructure(files: ProjectFile[]): { errors: CheckIssue[]; mustFix: CheckIssue[] }`.
 
-Two checks come out of this task. The structure check is TypeScript and runs in CI. `check-site.mjs` ships inside every download and runs with Node and nothing else.
+This task writes one check and tests both. The structure check is TypeScript, runs in CI, and is written here. `check-site.mjs` ships inside every download and runs with Node and nothing else: Task 1.11 writes it from K.2, because the generator ships it, and its tests are here.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -3493,9 +3485,9 @@ describe('check-site.mjs', () => {
 Run: `npx vitest run tests/generated/checks.test.ts`
 Expected: FAIL, `Failed to resolve import` for `structure.ts`.
 
-- [ ] **Step 3: Port the kit’s check and write `check-site.mjs`**
+- [ ] **Step 3: Port the kit’s check**
 
-Read `Website Redesign Kit/scripts/check_site.py` and `Website Redesign Kit/04-qa-checklist.md`, section B. Port each thing the Python script looks for into `src/site/check/structure.ts`, so that the two agree on every fault marked `kit: true`. The codes and the rules are in Appendix K.1. Then write `check-site.mjs` from Appendix K.2.
+Read `Website Redesign Kit/scripts/check_site.py` and `Website Redesign Kit/04-qa-checklist.md`, section B. Port each thing the Python script looks for into `src/site/check/structure.ts`, so that the two agree on every fault marked `kit: true`. The codes and the rules are in Appendix K.1. `check-site.mjs` (Appendix K.2) is on disk from Task 1.11: the tests below run it as it is.
 
 The kit's check reads the page's script for file names, and once reported `res.json()` as a missing file. Keep comments in the shipped script free of anything that ends in `.js`, unless that file exists.
 
@@ -3507,7 +3499,7 @@ Expected: PASS, 26 tests, or 25 when Python is missing and the "NOT RUN" test re
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/site/check src/site/generator/check-site.mjs tests/generated/checks.test.ts
+git add src/site/check tests/generated/checks.test.ts
 git commit -m "Task 1.12: the structure check and check-site.mjs"
 ```
 

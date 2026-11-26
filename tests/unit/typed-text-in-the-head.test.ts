@@ -540,7 +540,7 @@ describe('the same reading of F.4 on a scratch copy of the plan with a fault put
 describe("the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in", () => {
   it("reports the plan's project.test.ts as issue #94 found it: no test of the head", () => {
     expect(testProblems(edited(PLAN, [{ from: HEAD, until: '});', to: '' }]))).toEqual([
-      'tests/generated/project.test.ts has no test of what a visitor typed into the head: none of its 18 tests is named for it.',
+      'tests/generated/project.test.ts has no test of what a visitor typed into the head: none of its 17 tests is named for it.',
     ]);
   });
 

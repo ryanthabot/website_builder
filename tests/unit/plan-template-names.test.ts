@@ -30,7 +30,7 @@ import { blocks, edited, readPlan, section, type Block, type Edit, type Plan } f
  *   That is what `eslint .` says of the file on the day it is created.
  * - The two scripts. `inquiry.js` and `check-site.mjs` are read by the lint at their paths: neither is ignored. An
  *   ignore that silenced a template could silence them too, and nothing in them would be checked again. What they hold
- *   is not read here: that is for Task 1.11 and Task 1.12, whose files they are.
+ *   is not read here: that is for Task 1.11, which writes them, and for Task 1.12, which tests `check-site.mjs`.
  * - One name. No line of the plan names a template by a shorter path, which is the name it had.
  * - G.6 says where the template of `src/emails.js` stands. It gave neither code nor a path.
  *
