@@ -5247,9 +5247,10 @@ git commit -m "Task 4.2: rate limits, bot check, email and cleanup"
 - `content` is missing or is not an object, or `content.site` is not an object. The issue is at `site`.
 - `content.sections` is not an object (the issue is at `site`, with the path `sections`), or a value in it is not an object (the issue is at that section).
 - Where a rule reads a field through a name (`address.line1`, `source.url`), the name holds something that is not an object. The path of the issue is the name.
-- Where a rule names a list (`items`, `plans.*.features`), it holds something that is not a list, or an item of it is not an object. The path of the issue is the list: `items`, `plans.2.features`.
+- Where a rule names a list (`items`, `areas`), it holds something that is not a list. The path of the issue is the list, with the item's number when the list is inside an item: `items`, `items.2.tags`.
+- Where a rule reads a field inside the item of a list (`items.*.name`, `hours.*.days`), an item that is not an object. The path of the issue is the list: `items`, `steps`.
 
-Nothing else is read. A value that is there but of the wrong kind is left to `validateContent`, as it is on the page.
+Nothing else is read. A list whose rule reads the item itself (`areas.*`, `paragraphs.*`, `plans.*.features.*`) holds texts, or a photo (`logos.*`). Its items are left to `validateContent`, as they are on the page. So is a value that is there but of the wrong kind.
 
 **The server's catalog.** `validateDesign` needs the catalog. The one of Appendix E.3 is built from every layout's component and stylesheet, which the server has no use for. So `src/server/catalog.ts` builds the same three lists without them: the layout numbers from the layouts' `meta.ts` files (`import.meta.glob('/src/site/sections/*/*/meta.ts')`), the themes from `THEMES` and the colour sets from `COLOUR_PRESETS`. A test holds it to the catalog of E.3, so the two cannot drift.
 
@@ -5268,7 +5269,7 @@ test("the server's catalog is the catalog", () => {
 });
 ```
 
-**A body that cannot be read.** `readJson` throws on a body that is not JSON, and gives back whatever else JSON allows, such as a list or `null`. The two routes answer 400 `invalid-json` to both, before they read the bot token out of the body, so no body makes them answer 500. A refusal stores nothing, so a `GET` after it reads as it did before.
+**A body that cannot be read.** `readJson` throws on a body that is not JSON, and gives back whatever else JSON allows, such as a list or `null`. The two routes answer 400 `invalid-json` to both, before anything else is read out of the body, so no body makes them answer 500. A refusal stores nothing, so a `GET` after it reads as it did before.
 
 - [ ] **Step 1: Write the helpers and the failing test**
 
@@ -5324,6 +5325,7 @@ The browser computes the same value as `authKey`: PBKDF2 over the password, mixe
 ```ts
 import { expect, test } from '@playwright/test';
 import { DUMMY, createDesign, postJson, sentDesign, submitDesign, testKey } from '../../helpers/server';
+import { seed } from '../../fixtures/seed';
 
 const CONTACT = { name: 'Jo Smith', email: 'jo@example.com' };
 
@@ -5444,6 +5446,14 @@ test('what is saved is checked: wording of the wrong shape is refused, and the d
   expect(await (await request.get(`/api/designs/${token}`)).json()).toEqual(before);
 });
 
+test('what is saved is checked: wording whose lists hold texts is stored, as it is on the page', async ({ request }) => {
+  const { token } = await createDesign(request);
+  const { design, content } = seed('default', ['header', 'offers', 'about', 'pricing', 'location', 'footer']);
+  const res = await request.put(`/api/designs/${token}`, { data: { design, content }, headers: testKey() });
+  expect(res.status()).toBe(200);
+  expect(await res.json()).toEqual({ ok: true, version: 1 });
+});
+
 test('a body that is not JSON, or not an object, is refused, and the design reads as it did before', async ({ request }) => {
   const { token } = await createDesign(request);
   const before = await (await request.get(`/api/designs/${token}`)).json();
@@ -5464,7 +5474,7 @@ Expected: FAIL, `/api/designs` answers 404.
 - [ ] **Step 3: Write the routes, then run again**
 
 Run: `npm run test:e2e -- tests/e2e/api/designs.spec.ts` and `npx vitest run tests/unit/server-catalog.test.ts`
-Expected: PASS, 14 tests and 1 test.
+Expected: PASS, 15 tests and 1 test.
 
 - [ ] **Step 4: Prove that each refusal can fail**
 

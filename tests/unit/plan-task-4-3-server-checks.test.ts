@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import type { Content, FaqContent } from '../../src/site/spec/content';
-import { validateDesign, type Catalog, type Design, type DesignError, type SectionType } from '../../src/site/spec/design';
-import { SECTION_RULES, SITE_LISTS, SITE_RULES } from '../../src/site/spec/schema';
+import type { Content } from '../../src/site/spec/content';
+import { SECTION_TYPES, validateDesign, type Catalog, type Design, type DesignError, type SectionType } from '../../src/site/spec/design';
+import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type ListRule } from '../../src/site/spec/schema';
 import { validateContent, type ContentIssue, type IssueCode } from '../../src/site/spec/validate';
 
 // Issue #39. Task 4.3 of plan.md gives the tests of the routes that store a design, and Appendix J.1 says what each
@@ -17,9 +17,9 @@ import { validateContent, type ContentIssue, type IssueCode } from '../../src/si
 //
 // The plan's helpers and its test file are run here as the plan gives them. The server is replaced by a recorder,
 // which writes down what each test sends, and Playwright's `expect` by one that fails nothing but writes down what
-// each test hopes of each answer. `seed` is made by Task 1.8 and is not in the repository yet, so it is replaced by a
-// design and wording that pass the checks. Then the page's own checks, `validateDesign` and `validateContent` from
-// the repository, run on what was sent.
+// each test hopes of each answer. `seed` is made by Task 1.8 and is not in the repository yet, so it is replaced by
+// wording built from the rules as the plan's is built (Appendix B.5). Then the page's own checks, `validateDesign`
+// and `validateContent` from the repository, run on what was sent.
 //
 // So this does not ask whether the words "invalid-content" are somewhere in the plan. It asks what the plan's tests
 // would prove, and what they would let the server store.
@@ -85,50 +85,83 @@ const CATALOG: Catalog = {
   presetIds: ['teal-sun'],
 };
 
-const QUESTIONS: FaqContent['items'] = [
-  { question: 'Do you deliver?', answer: 'Yes, within 5 km.' },
-  { question: 'Are you open on Sunday?', answer: 'Yes, from 9.' },
-  { question: 'Can I book ahead?', answer: 'Yes, by phone.' },
-];
+const DEFAULT_SECTIONS: SectionType[] = ['header', 'hero', 'faq', 'contact', 'footer'];
 
-/** The design and wording a test starts from, as `seed('default')` gives them: header, hero, FAQ, contact, footer. */
-const SEED = (): { design: Design; content: Content; examples: Content } =>
-  structuredClone({
-    design: {
-      v: 1,
-      theme: 'sunlit',
-      colours: { preset: 'teal-sun' },
-      sections: (['header', 'hero', 'faq', 'contact', 'footer'] as const).map((type) => ({ id: type, type, layout: 1 })),
-    },
-    content: {
-      site: {
-        businessName: 'Northside',
-        tagline: 'Coffee the way you like it.',
-        phone: '+1 555 0100',
-        email: 'jo@example.com',
-        address: { line1: '1 Main Street', city: 'Northside' },
-        social: [{ label: 'Instagram', url: 'https://example.com/northside' }],
-      },
-      sections: {
-        header: {},
-        hero: {
-          eyebrow: 'Family run since 2012',
-          headline: 'Done right, the first time.',
-          subheadline: 'Tell us what you need. We will tell you what it costs, before we start.',
-          primaryButton: { label: 'Get a quote', target: '#contact' },
-          facts: [{ value: '2012', label: 'Family run since' }],
-        },
-        faq: { heading: 'Questions people ask us', items: structuredClone(QUESTIONS) },
-        contact: { heading: 'Get in touch', fields: { message: true } },
-        footer: {
-          tagline: 'Done well, every time.',
-          links: [{ label: 'Contact', target: '#contact' }],
-          legalLinks: [{ label: 'Privacy', url: 'https://example.com/privacy' }],
-        },
-      },
-    },
-    examples: { site: { businessName: '' }, sections: {} },
-  });
+/** A short value that passes its rule: never a hint, and never over a limit (the smallest is 8). */
+const valueFor = (rule: FieldRule, at: number): unknown => {
+  switch (rule.type) {
+    case 'photo':
+      return { photoId: `photo-${at}`, alt: 'A photo' };
+    case 'price':
+      return { kind: 'quote' };
+    case 'button':
+      return { label: 'Go', target: '#contact' };
+    case 'url':
+      return `https://example.com/${at}`;
+    case 'target':
+      return '#contact';
+    case 'icon':
+      return 'check';
+    case 'boolean':
+      return true;
+    default:
+      return `Test ${at}`;
+  }
+};
+
+const setPath = (target: Record<string, unknown>, path: string, value: unknown): void => {
+  const [head, ...rest] = path.split('.');
+  if (!rest.length) {
+    target[head!] = value;
+    return;
+  }
+  const next = (target[head!] ??= {}) as Record<string, unknown>;
+  setPath(next, rest.join('.'), value);
+};
+
+/**
+ * Wording for one set of rules, every field filled, as the plan's `buildFixtureContent` fills it (Appendix B.5).
+ * A list whose rule reads the item itself ("areas.*") holds values. A list whose rules read fields inside the item
+ * ("items.*.name") holds objects.
+ */
+function wordingFor(fields: FieldRule[], lists: Record<string, ListRule>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const howMany = (rule: ListRule): number => Math.min(Math.max(rule.min, 1), rule.max);
+  for (const [key, rule] of Object.entries(lists)) {
+    if (key.includes('.*.')) continue;
+    const off = key.length + 3;
+    const itemRule = fields.find((one) => one.path === `${key}.*`);
+    const itemFields = fields.filter((one) => one.path.startsWith(`${key}.*.`) && !one.path.slice(off).includes('.'));
+    out[key] = Array.from({ length: howMany(rule) }, (_, at) =>
+      itemRule ? valueFor(itemRule, at) : Object.fromEntries(itemFields.map((field) => [field.path.slice(off), valueFor(field, at)])),
+    );
+  }
+  for (const [key, rule] of Object.entries(lists)) {
+    if (!key.includes('.*.')) continue;
+    const [outer, inner] = key.split('.*.') as [string, string];
+    const itemRule = fields.find((one) => one.path === `${key}.*`);
+    for (const item of (out[outer] as Record<string, unknown>[] | undefined) ?? []) {
+      if (itemRule) item[inner] = Array.from({ length: howMany(rule) }, (_, at) => valueFor(itemRule, at));
+    }
+  }
+  for (const rule of fields) {
+    if (!rule.path.includes('*')) setPath(out, rule.path, valueFor(rule, 0));
+  }
+  return out;
+}
+
+/**
+ * The design and wording a test starts from, as `seed(size, sections)` gives them. The wording is built from the
+ * rules, as the plan's is, so it holds the lists whose items are texts (`areas`, `paragraphs`, `tags`, `features`).
+ */
+const SEED = (_size = 'default', sections: SectionType[] = DEFAULT_SECTIONS): { design: Design; content: Content; examples: Content } => {
+  const design: Design = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: sections.map((type) => ({ id: type, type, layout: 1 })) };
+  const content = {
+    site: wordingFor(SITE_RULES, SITE_LISTS),
+    sections: Object.fromEntries(sections.map((type) => [type, wordingFor(SECTION_RULES[type].fields, SECTION_RULES[type].lists)])),
+  } as unknown as Content;
+  return { design, content: structuredClone(content), examples: structuredClone(content) };
+};
 
 // ---- the recorder ----
 
@@ -283,7 +316,7 @@ function record(helpers: string, spec: string): Recorded {
   };
 
   const server = moduleOf(helpers, standIns);
-  moduleOf(spec, { ...standIns, '@playwright/test': { expect: expectThatHopes, test }, '../../helpers/server': server });
+  moduleOf(spec, { ...standIns, '@playwright/test': { expect: expectThatHopes, test }, '../../helpers/server': server, '../../fixtures/seed': { seed: SEED } });
 
   return {
     tests,
@@ -316,21 +349,25 @@ const valueAt = (root: unknown, path: string): unknown =>
 /** The path of the rule an issue's path comes from: "social.0.url" is "social.*.url". */
 const rulePath = (path: string): string => path.replace(/\.\d+(?=\.|$)/g, '.*');
 
-/** Whether every list the rules name is a list of items, where the path says. `where` names the place for the report. */
-function listsThatAreNot(root: unknown, path: string[], where: string, out: string[]): void {
+/**
+ * Whether every list the rules name is a list, and, where a rule reads a field inside its items, whether every item
+ * is an object. A list whose rule reads the item itself ("areas.*") holds texts, or a photo, which `validateContent`
+ * reads, so its items are not looked at. `where` names the place for the report.
+ */
+function listsThatAreNot(root: unknown, path: string[], where: string, itemsHoldFields: boolean, out: string[]): void {
   const [head, ...rest] = path;
   if (head === undefined) {
     if (root === undefined || root === null) return;
     if (!Array.isArray(root)) out.push(`${where} is not a list`);
-    else if (root.some((item) => !isObject(item))) out.push(`${where} holds something that is not an item`);
+    else if (itemsHoldFields && root.some((item) => !isObject(item))) out.push(`${where} holds something that is not an item`);
     return;
   }
   if (head === '*') {
     if (!Array.isArray(root)) return;
-    root.forEach((item, at) => listsThatAreNot(item, rest, `${where}.${at}`, out));
+    root.forEach((item, at) => listsThatAreNot(item, rest, `${where}.${at}`, itemsHoldFields, out));
     return;
   }
-  listsThatAreNot(isObject(root) ? root[head] : undefined, rest, `${where}.${head}`, out);
+  listsThatAreNot(isObject(root) ? root[head] : undefined, rest, where ? `${where}.${head}` : head, itemsHoldFields, out);
 }
 
 type Faults = {
@@ -365,14 +402,19 @@ function faultsOf(data: unknown): Faults {
   if (!isObject(content)) return { ...NO_FAULTS(), shape: ['content is not an object'], types };
   if (!isObject(content.site)) shape.push('content.site is not an object');
   if (!isObject(content.sections)) shape.push('content.sections is not an object');
-  const roots: [string, Record<string, unknown>, unknown][] = [['site', SITE_LISTS, content.site]];
+  const places: [string, FieldRule[], Record<string, ListRule>, unknown][] = [['site', SITE_RULES, SITE_LISTS, content.site]];
   for (const one of design.sections) {
+    const rules = SECTION_RULES[one.type];
     const wording = isObject(content.sections) ? content.sections[one.id] : undefined;
     if (wording !== undefined && !isObject(wording)) shape.push(`content.sections.${one.id} is not an object`);
-    roots.push([one.id, SECTION_RULES[one.type].lists, wording]);
+    places.push([one.id, rules.fields, rules.lists, wording]);
   }
-  for (const [id, lists, root] of roots) {
-    for (const path of Object.keys(lists)) listsThatAreNot(root, path.split('.'), id, shape);
+  for (const [id, fields, lists, root] of places) {
+    for (const path of Object.keys(lists)) {
+      // An item must be an object only where a rule reads a field inside it: "items.*.name", not "areas.*".
+      const itemsHoldFields = fields.some((rule) => rule.path.startsWith(`${path}.*.`));
+      listsThatAreNot(root, path.split('.'), id, itemsHoldFields, shape);
+    }
   }
   if (shape.length) return { ...NO_FAULTS(), shape, types };
 
@@ -428,7 +470,7 @@ const verdictOf = (hoped: Hoped): Verdict => {
   return 'not hoped';
 };
 
-type Stored = { seq: number; test: string; method: string; faults: Faults; must: Must; hoped: Hoped; verdict: Verdict };
+type Stored = { seq: number; test: string; method: string; data: unknown; faults: Faults; must: Must; hoped: Hoped; verdict: Verdict };
 
 /** `POST /api/designs` and `PUT /api/designs/:token`: the two public routes that store a design and wording. */
 const stores = (send: Send): boolean =>
@@ -482,7 +524,7 @@ async function readThePlan(lines: string[]): Promise<Read> {
     .map(({ send, seq }): Stored => {
       const faults = faultsOf(send.data);
       const hoped = hopedOf(run.hopes, seq);
-      return { seq, test: send.test, method: send.method, faults, must: mustOf(faults), hoped, verdict: verdictOf(hoped) };
+      return { seq, test: send.test, method: send.method, data: send.data, faults, must: mustOf(faults), hoped, verdict: verdictOf(hoped) };
     });
   return { task, j1: section(lines, HEADING.j1), j2: section(lines, HEADING.j2), admin: section(lines, HEADING.admin), run, storing };
 }
@@ -513,16 +555,42 @@ const NAME = {
   scriptAddress: 'refuse a POST with a script address where a web address is asked for',
   shapeBody: 'refuse a PUT or a POST whose wording is not of the shape the checks read',
   notJson: 'refuse a PUT or a POST whose body is not JSON, or not an object',
+  textLists: 'store wording whose lists hold texts: areas, paragraphs, badges, tags and features',
   putRow: 'J.1: the row of PUT says what is refused, and with which code',
   postRow: 'J.1: the row of POST says what is refused, and with which code',
   adminRow: "J.2: the row of the admin's own route says it runs the same checks",
   server: 'Task 4.3: the server runs both checks itself, on POST and on PUT, and never trusts the browser',
+  shapeItems: 'Task 4.3: an item of a list must be an object only where a rule reads a field inside it',
   shape: 'Task 4.3: a body that is not JSON, or not of the right shape, answers 400 and is never a 500',
   proof: 'Task 4.3: each refusal is proven to fail without the check',
 } as const;
 
 const puts = (read: Read, pick: (one: Stored) => boolean): Stored[] => read.storing.filter((one) => one.method === 'PUT' && pick(one));
 const listed = (found: Stored[]): string => found.map((one) => `  [${one.method}] in "${one.test}": ${saidOf(one)}`).join('\n');
+
+/** The lists whose rule reads the item itself, so their items are texts. */
+const TEXT_LISTS = ['site.areas', 'location.areas', 'about.paragraphs', 'about.badges', 'offers.items.*.tags', 'pricing.plans.*.features'] as const;
+
+/** Which of the lists that hold texts a body's wording holds, each as a list of texts. */
+function textListsIn(one: Stored): string[] {
+  if (!isObject(one.data) || !isObject(one.data.content)) return [];
+  const site = one.data.content.site;
+  const sections = isObject(one.data.content.sections) ? one.data.content.sections : {};
+  const texts = (value: unknown): boolean => Array.isArray(value) && value.length > 0 && value.every((item) => typeof item === 'string');
+  const inItems = (list: unknown, field: string): boolean => (Array.isArray(list) ? list : []).some((item) => isObject(item) && texts(item[field]));
+  const found: string[] = [];
+  if (isObject(site) && texts(site.areas)) found.push('site.areas');
+  for (const [id, type] of Object.entries(one.faults.types)) {
+    const wording = sections[id];
+    if (!isObject(wording)) continue;
+    if (type === 'location' && texts(wording.areas)) found.push('location.areas');
+    if (type === 'about' && texts(wording.paragraphs)) found.push('about.paragraphs');
+    if (type === 'about' && texts(wording.badges)) found.push('about.badges');
+    if (type === 'offers' && inItems(wording.items, 'tags')) found.push('offers.items.*.tags');
+    if (type === 'pricing' && inItems(wording.plans, 'features')) found.push('pricing.plans.*.features');
+  }
+  return found;
+}
 
 const ON_THE_TESTS: Check[] = [
   {
@@ -614,6 +682,17 @@ const ON_THE_TESTS: Check[] = [
         : ['No test of Task 4.3 sends a PUT or a POST, hoped to answer 400, with a body that is not JSON or not an object.'];
     },
   },
+  {
+    // Six lists hold texts, which validateContent accepts. A server that makes every item of every list an object
+    // refuses them (review of #40). So a test must store wording that holds them.
+    name: NAME.textLists,
+    problems: (read) =>
+      read.storing.some((one) => one.verdict === 'accepted' && one.must === 'may be stored' && textListsIn(one).length === TEXT_LISTS.length)
+        ? []
+        : [
+            `No test of Task 4.3 sends, hoped to be stored, wording that holds every list whose items are texts: ${TEXT_LISTS.join(', ')}. The lists are left to validateContent, which accepts them.`,
+          ],
+  },
 ];
 
 /** What a row of J.1 must say: both codes, and that a draft may still miss things. The functions' names belong to Task 4.3. */
@@ -675,6 +754,19 @@ const ON_THE_WORDS: Check[] = [
         ? []
         : ['No line of Task 4.3 says that the tests of the refusals fail without the check.'],
   },
+  {
+    // Read as "every item of every list is an object", the bullet refused areas, paragraphs, badges, tags and
+    // features, which hold texts and which validateContent accepts (the review of #40).
+    name: NAME.shapeItems,
+    problems: (read) => [
+      ...(read.task.some((line) => /\bitem\b/.test(line) && /\bobject\b/.test(line) && /\bfield\b/.test(line))
+        ? []
+        : ['No line of Task 4.3 says that an item must be an object where a rule reads a field inside the item.']),
+      ...(read.task.some((line) => /\bitem itself\b/.test(line) && /validateContent/.test(line))
+        ? []
+        : ['No line of Task 4.3 says that a list whose rule reads the item itself is left to validateContent.']),
+    ],
+  },
 ];
 
 const GROUPS: { title: string; checks: Check[] }[] = [
@@ -709,6 +801,62 @@ for (const { title, checks } of GROUPS) {
     }
   });
 }
+
+// The reading of the shape is this test's own, so it is held here to wording that is known to be good and wording
+// that is known to be bad. Read as "every item of every list is an object", it refused the six lists that hold
+// texts, which the page's own check accepts (the review of #40).
+
+describe("the test's own reading of the shape", () => {
+  const whole = SEED('default', [...SECTION_TYPES]);
+  /** The wording of every section, with one value replaced. */
+  const body = (path: string, value: unknown): { design: Design; content: unknown } => {
+    const content = structuredClone(whole.content) as unknown as Record<string, unknown>;
+    setPath(content, path, value);
+    return { design: whole.design, content };
+  };
+
+  it("starts from wording that passes the page's own checks, on every section type", () => {
+    expect(validateDesign(whole.design, CATALOG).ok).toBe(true);
+    expect(validateContent(whole.content, whole.design)).toEqual([]);
+    expect(faultsOf(whole).shape).toEqual([]);
+  });
+
+  it('lets a list whose rule reads the item itself hold texts, as validateContent does', () => {
+    for (const [path, value] of [
+      ['site.areas', ['Northside', 'Bakertown']],
+      ['sections.location.areas', ['Northside']],
+      ['sections.about.paragraphs', ['We started with one van.']],
+      ['sections.about.badges', ['Family run']],
+      ['sections.offers.items.0.tags', ['Vegan', 'Popular']],
+      ['sections.pricing.plans.0.features', ['One page', 'Two pages']],
+    ] as const) {
+      const faults = faultsOf(body(path, [...value]));
+      expect(faults.shape, path).toEqual([]);
+      expect(faults.issues, path).toEqual([]);
+      expect(mustOf(faults), path).toBe('may be stored');
+    }
+  });
+
+  it('still reads a list that is not a list, and an item that should hold fields and does not', () => {
+    for (const [path, value, said] of [
+      ['site.areas', 'Northside, Bakertown', 'site.areas is not a list'],
+      ['site.areas', 5, 'site.areas is not a list'],
+      ['sections.offers.items.0.tags', 'Vegan', 'offers.items.0.tags is not a list'],
+      ['sections.pricing.plans.0.features', 'One page', 'pricing.plans.0.features is not a list'],
+      ['sections.faq.items', [5], 'faq.items holds something that is not an item'],
+      ['sections.footer.links', ['javascript:alert(1)'], 'footer.links holds something that is not an item'],
+    ] as const) {
+      expect(faultsOf(body(path, value)).shape, path).toContain(said);
+    }
+  });
+
+  it('leaves a wrong kind inside a list of texts to validateContent, which refuses it', () => {
+    const faults = faultsOf(body('sections.about.paragraphs', ['We started with one van.', 5]));
+    expect(faults.shape).toEqual([]);
+    expect(faults.issues.map((issue) => `${issue.code} ${issue.sectionId}:${issue.path}`)).toEqual(['BAD_FORMAT about:paragraphs.1']);
+    expect(mustOf(faults)).toBe('invalid-content');
+  });
+});
 
 // What follows proves that each check above can fail, as vision.md asks of every check. One thing the plan must say,
 // or one thing its tests must send, is taken out of a copy. Exactly the checks that are about it must then fail, and
@@ -777,6 +925,19 @@ const PLANTED: Planted[] = [
     what: 'every script address in the test file is made into a web address',
     plant: (lines) => swapped(lines, (line, at) => SPEC_LINES(line, at), /javascript:/, 'https://'),
     fails: [NAME.hopes, NAME.scriptLink, NAME.scriptAddress],
+  },
+  {
+    // The bullet as it first read: every item of a list an object. That refuses the six lists that hold texts.
+    what: 'the shape bullet is put back as it first read, that every item of a list must be an object',
+    plant: (lines) =>
+      lines.map((line) =>
+        line.startsWith('- Where a rule reads a field inside the item of a list')
+          ? '- Where a rule names a list (`items`, `plans.*.features`), it holds something that is not a list, or an item of it is not an object. The path of the issue is the list: `items`, `plans.2.features`.'
+          : line.startsWith('Nothing else is read.')
+            ? 'Nothing else is read. A value that is there but of the wrong kind is left to `validateContent`, as it is on the page.'
+            : line,
+      ),
+    fails: [NAME.shapeItems],
   },
 ];
 
