@@ -367,6 +367,7 @@ export default function Contact1({ section, content, site, ctx }: LayoutProps) {
             action="/api/inquiry"
             method="post"
             data-email={site.email ?? ''}
+            data-phone={site.phone || undefined}
             data-success-text={contact.successText ?? ''}
           >
             <input type="text" name="website" value="" tabindex={-1} autocomplete="off" aria-hidden="true" hidden />
