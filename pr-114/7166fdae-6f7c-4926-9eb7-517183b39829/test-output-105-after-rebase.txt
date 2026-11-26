@@ -1,0 +1,123 @@
+##### BEFORE the fix: commit 8d876d1 (the reproduction tests, on main 2dc62db with nothing fixed)
+> node node_modules/vitest/vitest.mjs run tests/unit/plan-appendix-h-changes.test.ts tests/unit/plan-appendix-h.test.ts tests/unit/plan-appendix-h-worker.test.ts tests/unit/plan-appendix-h-answers.test.ts
+ ❯ tests/unit/plan-appendix-h.test.ts (27 tests | 5 failed) 440ms
+ ❯ tests/unit/plan-appendix-h-changes.test.ts (7 tests | 7 failed) 463ms
+ FAIL  tests/unit/plan-appendix-h-changes.test.ts > the reference against the changes from the kit that Appendix H lists (issue #105) > row 2 and G.6: shows the four choices in both emails, escaped in the HTML and as typed in the text
+AssertionError: the business’s email: service in the text: expected 'Name: Jo Smith\nEmail: jo@example.com…' to contain 'Paint a <b>front</b> door'
+ ❯ tests/unit/plan-appendix-h-changes.test.ts:112:67
+ FAIL  tests/unit/plan-appendix-h-changes.test.ts > the reference against the changes from the kit that Appendix H lists (issue #105) > row 2: gives no line to a choice not given, and none to a value of another shape
+AssertionError: the business’s email: one line per choice: expected +0 to be 4 // Object.is equality
+ ❯ tests/unit/plan-appendix-h-changes.test.ts:131:84
+ FAIL  tests/unit/plan-appendix-h-changes.test.ts > the reference against the changes from the kit that Appendix H lists (issue #105) > row 4: quotes the sender’s name, with the quote, the backslash, the line break and "<" removed from it
+AssertionError: expected '"Backslash\n`Lash` ${<b>Bakery</b>} <…' to match /^"[^"\\\r\n<]*" <[^<>\s]+>$/
+ ❯ tests/unit/plan-appendix-h-changes.test.ts:148:49
+ FAIL  tests/unit/plan-appendix-h-changes.test.ts > the reference against the changes from the kit that Appendix H lists (issue #105) > row 8: logs one line per request, with the method, the path and the status
+AssertionError: expected [] to deeply equal [ 'POST /api/inquiry 200', …(3) ]
+ ❯ tests/unit/plan-appendix-h-changes.test.ts:158:21
+ FAIL  tests/unit/plan-appendix-h-changes.test.ts > the reference against the changes from the kit that Appendix H lists (issue #105) > row 5: logs a send the service refuses with its status and error code, and never the visitor’s text
+AssertionError: one line with the status and the error code of the refusal: expected [] to have a length of 1 but got +0
+ ❯ tests/unit/plan-appendix-h-changes.test.ts:167:83
+ FAIL  tests/unit/plan-appendix-h-changes.test.ts > the reference against the changes from the kit that Appendix H lists (issue #105) > row 6: takes the colours of the page for an address that is not there, and of the emails, from the colour set
+AssertionError: teal-sun: the page background: expected '<!DOCTYPE html>\n<html lang="en">\n<h…' to contain '#fbfaf7'
+ ❯ tests/unit/plan-appendix-h-changes.test.ts:180:52
+ FAIL  tests/unit/plan-appendix-h-changes.test.ts > the reference against the changes from the kit that Appendix H lists (issue #105) > check 4: answers 403 cross-origin to an Origin header that is empty, as to `null`
+AssertionError: "": expected 200 to be 403 // Object.is equality
+ ❯ tests/unit/plan-appendix-h-changes.test.ts:195:50
+ FAIL  tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issues #72, #83 and #105 asked for it > is right about the four choices in both emails, and which values are known
+AssertionError: expected [ …(8) ] to deeply equal []
+ ❯ tests/unit/plan-appendix-h.test.ts:580:27
+ FAIL  tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issues #72, #83 and #105 asked for it > is right about the sender’s name
+AssertionError: expected [ …(4) ] to deeply equal []
+ ❯ tests/unit/plan-appendix-h.test.ts:580:27
+ FAIL  tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issues #72, #83 and #105 asked for it > is right about the line per request and a refused send, on the console
+AssertionError: expected [ …(4) ] to deeply equal []
+ ❯ tests/unit/plan-appendix-h.test.ts:580:27
+ FAIL  tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issues #72, #83 and #105 asked for it > is right about the colours of the page for an address that is not there, and of the emails
+AssertionError: expected [ …(4) ] to deeply equal []
+ ❯ tests/unit/plan-appendix-h.test.ts:580:27
+ FAIL  tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issues #72, #83 and #105 asked for it > is right about an Origin header that is empty
+AssertionError: expected [ …(4) ] to deeply equal []
+ ❯ tests/unit/plan-appendix-h.test.ts:580:27
+ Test Files  2 failed | 2 passed (4)
+      Tests  12 failed | 50 passed (62)
+   Duration  55.14s (tests 98%, transform 1%)
+
+##### AFTER the fix: this branch, on its last commit
+# 1b054b5 The reference's two emails: the content and the footer each carry their own fill, as the kit's card does, so no fill shows behind the other's rounded corners. Seen in a browser, and not by a test: no test of the plan reads the corners.
+> node node_modules/vitest/vitest.mjs run tests/unit/plan-appendix-h-changes.test.ts tests/unit/plan-appendix-h.test.ts tests/unit/plan-appendix-h-worker.test.ts tests/unit/plan-appendix-h-answers.test.ts
+ Test Files  4 passed (4)
+      Tests  86 passed (86)
+   Duration  82.22s (tests 100%)
+
+##### npm run check on this branch, on its last commit
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+> website-creator@0.0.0 lint
+> eslint .
+> website-creator@0.0.0 test
+> vitest run
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/7166fdae
+ Test Files  44 passed (44)
+      Tests  816 passed | 3 skipped (819)
+   Start at  16:03:13
+   Duration  99.69s (tests 97%, import 3%)
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+Running 2 tests using 2 workers
+  ok 1 [sweep] › tests\sweep\smoke.spec.ts:13:1 › the sweep measures a page that fits (271ms)
+  ok 2 [sweep] › tests\sweep\smoke.spec.ts:7:1 › the sweep measures a page that is known to overflow (316ms)
+  2 passed (6.4s)
+
+##### The plan's Worker test on the reference, and each planted fault, on the last commit (verbose reporter; every line passed)
+> node node_modules/vitest/vitest.mjs run tests/unit/plan-appendix-h-worker.test.ts tests/unit/plan-appendix-h-changes.test.ts --reporter=verbose
+  PASS row 2 and G.6: shows the four choices in both emails, escaped in the HTML and as typed in the text
+  PASS row 2: gives no line to a choice not given, and none to a value of another shape
+  PASS row 4: quotes the sender’s name, with the quote, the backslash, the line break and "<" removed from it
+  PASS row 8: logs one line per request, with the method, the path and the status
+  PASS row 5: logs a send the service refuses with its status and error code, and never the visitor’s text
+  PASS row 6: takes the colours of the page for an address that is not there, and of the emails, from the colour set
+  PASS check 4: answers 403 cross-origin to an Origin header that is empty, as to `null`
+  PASS passes in full on the endpoint as Appendix H says, and has the number of tests the plan promises
+  PASS has a test file that passes the type check and the lint, with the stand-ins
+  PASS fails where it must, and only there, on the body read and understood before the caller is checked
+  PASS fails where it must, and only there, on no cap on the body, by its Content-Length header
+  PASS fails where it must, and only there, on no cap on the body, when its bytes are counted
+  PASS fails where it must, and only there, on a cap that counts characters, not bytes
+  PASS fails where it must, and only there, on a missing limiter binding that lets the request through
+  PASS fails where it must, and only there, on a rate limit that refuses nobody
+  PASS fails where it must, and only there, on no check of the site the request comes from
+  PASS fails where it must, and only there, on an Origin header that is not a web address, which throws
+  PASS fails where it must, and only there, on a request with no Origin header, refused
+  PASS fails where it must, and only there, on a POST with no body, which throws
+  PASS fails where it must, and only there, on a form post answered with JSON before its body is read
+  PASS fails where it must, and only there, on the bot check, switched on by a secret left on the Worker
+  PASS fails where it must, and only there, on answers with no security header
+  PASS fails where it must, and only there, on typed markup shown as markup on the page
+  PASS fails where it must, and only there, on a link made from what a link may not hold
+  PASS fails where it must, and only there, on a security policy of its own, and not the one of _headers
+  PASS fails where it must, and only there, on the closing line left out of the visitor’s email
+  PASS fails where it must, and only there, on the closing line’s line break flattened in the text version
+  PASS fails where it must, and only there, on the closing line’s line break flattened in the HTML
+  PASS fails where it must, and only there, on the four choices dropped before the emails are made
+  PASS fails where it must, and only there, on a value of any shape kept as a choice
+  PASS fails where it must, and only there, on a choice shown as markup in an email
+  PASS fails where it must, and only there, on a visitor’s copy without the choices
+  PASS fails where it must, and only there, on a sender’s name with its line break kept
+  PASS fails where it must, and only there, on a sender’s name not in double quotes
+  PASS fails where it must, and only there, on a sender’s name with its double quote kept
+  PASS fails where it must, and only there, on a sender’s name with "<" kept in it
+  PASS fails where it must, and only there, on no line on the console for a request
+  PASS fails where it must, and only there, on a line for a request with no status
+  PASS fails where it must, and only there, on a line on the console for each email sent, beside the one for the request
+  PASS fails where it must, and only there, on a send the service refuses, of which nothing is logged
+  PASS fails where it must, and only there, on a refused send logged without its error code
+  PASS fails where it must, and only there, on what the visitor typed, put on the console
+  PASS fails where it must, and only there, on the colours of the kit’s page kept, and not those of the colour set
+  PASS fails where it must, and only there, on the colour blanks of the page left unfilled
+  PASS fails where it must, and only there, on emails that hold no colour of the set
+  PASS fails where it must, and only there, on an empty Origin header, let through
+ Test Files  2 passed (2)
+      Tests  50 passed (50)
+   Duration  86.83s (tests 100%)
