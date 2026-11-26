@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { block, blocks, codeOf, edited, inBlock, inPart, readPlan, section, table, testsOf, type Block, type Edit, type Part, type Plan } from './plan-read';
 
 /**
- * Issues #72 and #83. Appendix H of plan.md says what the form endpoint of a client site does. The endpoint is not in
- * the repository yet (Task 1.11 makes it), so what the plan says is checked where it is written. Each finding of an
- * issue is one reading of the plan, and each reading is shown to fail on the plan as its issue found it: the lines the
- * issue named are put back into a scratch copy, and the reading must report them.
+ * Issues #72, #83 and #105. Appendix H of plan.md says what the form endpoint of a client site does. The endpoint is
+ * not in the repository yet (Task 1.11 makes it), so what the plan says is checked where it is written. Each finding
+ * of an issue is one reading of the plan, and each reading is shown to fail on the plan as its issue found it: the
+ * lines the issue named are put back into a scratch copy, and the reading must report them.
+ *
+ * Issue #105 is the other way round. The plan said five of the changes from the kit and none of its Worker tests read
+ * them, so the reference did four of them not at all. Each reading of it holds three things: what the plan says, and
+ * what its own Worker test reads.
  *
  * What the plan's own tests do when they are run is in plan-appendix-h-worker.test.ts.
  */
@@ -27,6 +31,7 @@ type Pieces = {
   formJs: Block;
   f4: Part;
   g2: Part;
+  g6: Part;
   siteConfig: Block;
   g4: Part;
   headers: Block;
@@ -50,6 +55,7 @@ function pieces(plan: Plan): Pieces {
     formJs: block(plan, /^### F\.2 /, /^`form\.js`:/),
     f4: section(plan, /^### F\.4 /),
     g2: section(plan, /^### G\.2 /),
+    g6: section(plan, /^### G\.6 /),
     siteConfig: block(plan, /^### G\.3 /, /`src\/site\/generator\/config\/site\.config\.js\.template`/),
     headers: block(plan, /^### G\.4 /, /`src\/site\/generator\/worker\/_headers`/),
     g4: section(plan, /^### G\.4 /),
@@ -359,6 +365,197 @@ function theCapCountsBytes(plan: Plan): string[] {
   return wrong;
 }
 
+// Issue #105. The changes from the kit that Appendix H lists, each with what its own Worker test reads.
+
+/** The row of the changes from the kit whose number is `number`, or the empty string. */
+const change = (changes: string[][], number: string): string => changes.find((one) => one[0] === number)?.[1] ?? '';
+
+/** The pattern the plan's Worker test holds `from` to: the name in double quotes, and none of the four inside it, then the address in angle brackets. */
+const FROM = String.raw`/^"[^"\\\r\n<]*" <[^<>\s]+>$/`;
+/** The four characters the plan's Worker test looks for in the name of the special wording. */
+const FOUR = String.raw`['"', '\\', '\n', '<']`;
+
+/** What a test of the plan does not read, each as "what is missing": a pattern is read against its lines, and a text must be in them somewhere. */
+function unread(body: string, needs: [string, (RegExp | string)[]][]): string[] {
+  return needs
+    .filter(([, need]) => need.some((one) => !(typeof one === 'string' ? body.includes(one) : one.test(body))))
+    .map(([what]) => what);
+}
+
+/** Issue #105, row 2 and G.6: both emails show the four choices, the plan says which values are known, and its Worker test reads both. */
+function theFourChoices(plan: Plan): string[] {
+  const { changes, g6, workerTest } = pieces(plan);
+  const wrong: string[] = [];
+  const row = change(changes, '2');
+  const known: [string, RegExp][] = [
+    ['that a service is a name of at most 60 characters', /at most 60 characters/],
+    ['that a date is YYYY-MM-DD', /YYYY-MM-DD/],
+    ['that a time is HH:MM', /HH:MM/],
+    ['that the number of people is a whole number from 1 to 99', /whole number from 1 to 99/],
+    ['that any other value becomes empty', /becomes empty/],
+  ];
+  known.filter(([, need]) => !need.test(row)).forEach(([what]) => wrong.push(`Appendix H, row 2, does not say ${what}: ${row}`));
+  const shown = g6.lines.find((one) => /the service, the date, the time and the number of people/.test(one)) ?? '';
+  const said: [string, RegExp][] = [
+    ['that each of the two emails shows them', /each of the two emails shows/],
+    ['that each is on a line of its own', /line of its own/],
+    ['that each is shown only when given', /only when given/],
+  ];
+  said.filter(([, need]) => !need.test(shown)).forEach(([what]) => wrong.push(`G.6 does not say ${what}: ${shown}`));
+  const test = testNamed(workerTest, /four choices/);
+  if (!test) wrong.push('tests/generated/worker.test.ts has no test of the four choices.');
+  else {
+    const needs: [string, (RegExp | string)[]][] = [
+      ['a value of the shape its field gives, for each of the four', [/service: '/, /date: '2026-12-01'/, /time: '10:30'/, /party: '17'/]],
+      ['the text of each email', [/body\.text/]],
+      ['the HTML of each email, escaped', [/body\.html/, /&lt;/]],
+      ['that a choice not given has no line', [/lines\.length - /]],
+      ['one bad value of each', [/repeat\(61\)/, /date: 'tomorrow'/, /time: '10'/, /party: '1\.5'/]],
+    ];
+    unread(test.lines.join('\n'), needs).forEach((what) => wrong.push(`The test of the four choices does not read ${what}.`));
+  }
+  return wrong;
+}
+
+/** Issue #105, row 4: the sender's name is quoted, four characters are out of it, and the Worker test holds `from` to that. */
+function theSenderName(plan: Plan): string[] {
+  const { changes, workerTest } = pieces(plan);
+  const wrong: string[] = [];
+  const row = change(changes, '4');
+  const said: [string, RegExp][] = [
+    ['that the name is in double quotes', /double quotes/],
+    ['that a double quote is taken out of it', /`"`/],
+    ['that a backslash is taken out of it', /`\\`/],
+    ['that a line break is taken out of it', /line break/],
+    ['that `<` is taken out of it', /`<`/],
+  ];
+  said.filter(([, need]) => !need.test(row)).forEach(([what]) => wrong.push(`Appendix H, row 4, does not say ${what}: ${row}`));
+  const test = testNamed(workerTest, /sender’s name/);
+  if (!test) wrong.push('tests/generated/worker.test.ts has no test of the sender’s name.');
+  else {
+    const body = test.lines.join('\n');
+    const needs: [string, (RegExp | string)[]][] = [
+      ['the special wording, and that its name holds each of the four', [/projectInput\('special'\)/, FOUR]],
+      ['`from`, as the name in double quotes, none of the four inside it, and then the address in angle brackets', [FROM]],
+    ];
+    unread(body, needs).forEach((what) => wrong.push(`The test of the sender’s name does not read ${what}.`));
+  }
+  return wrong;
+}
+
+/** Issue #105, rows 5 and 8: one line on the console per request, and a refused send with its status and error code, and the tests that read them. */
+function theLogLines(plan: Plan): string[] {
+  const { changes, workerTest } = pieces(plan);
+  const wrong: string[] = [];
+  const perRequest = change(changes, '8');
+  if (!/one line per request: the method, the path and the status, as `POST \/api\/inquiry 200`/.test(perRequest)) {
+    wrong.push(`Appendix H, row 8, does not say the line as "POST /api/inquiry 200": ${perRequest}`);
+  }
+  const refusal = change(changes, '5');
+  [/logged with its status and error code/, /never the visitor's text/, /validation_error/].filter((need) => !need.test(refusal)).forEach((need) => wrong.push(`Appendix H, row 5, does not say ${need}: ${refusal}`));
+  const line = testNamed(workerTest, /one line per request/);
+  if (!line) wrong.push('tests/generated/worker.test.ts has no test of one line per request.');
+  else {
+    const needs: [string, (RegExp | string)[]][] = [
+      ['the console', [/console/]],
+      ['a 200, a 403 and a 405', [String.raw`'POST \/api\/inquiry 200'`, String.raw`'POST \/api\/inquiry 403'`, String.raw`'GET \/api\/inquiry 405'`]],
+      ['that a request has one line and no more', [/toEqual\(\['POST/]],
+    ];
+    unread(line.lines.join('\n'), needs).forEach((what) => wrong.push(`The test of the line per request does not read ${what}.`));
+  }
+  const log = testNamed(workerTest, /send the service refuses/);
+  if (!log) wrong.push('tests/generated/worker.test.ts has no test of what is logged when the sending service refuses a send.');
+  else {
+    const needs: [string, (RegExp | string)[]][] = [
+      ['the console', [/console/]],
+      ['a send that the service refuses', [/failFirst = true/]],
+      ['the status of its answer and its error code', [/422/, /validation_error/]],
+      ['that no line holds what the visitor typed', [/not\.toContain\(text\)/]],
+    ];
+    unread(log.lines.join('\n'), needs).forEach((what) => wrong.push(`The test of a refused send does not read ${what}.`));
+  }
+  return wrong;
+}
+
+/** Issue #105, row 6: which role each colour of the kit's page becomes, how the generator gives them to the Worker, and the test that reads them. */
+function theColours(plan: Plan): string[] {
+  const { changes, h, g2, workerTest } = pieces(plan);
+  const wrong: string[] = [];
+  const row = change(changes, '6');
+  [/404 page/, /emails/, /colour set/].filter((need) => !need.test(row)).forEach((need) => wrong.push(`Appendix H, row 6, does not say ${need}: ${row}`));
+  // The kit's page (starter/src/index.js, lines 34 and 38): the background and the text of the body, the text of a
+  // paragraph, and the background and the text of the link. A table that is not there gives no blank, and is reported below.
+  const blanks = ((): string[] => {
+    try {
+      return table(h, /^\| The kit’s colour \| Where the kit’s page uses it \| The role \| The blank \|/).map((one) => one[3] ?? '');
+    } catch {
+      return [];
+    }
+  })();
+  const wanted = ['{{bg}}', '{{ink}}', '{{body}}', '{{action}}', '{{onAction}}'];
+  if (blanks.join(' ') !== wanted.join(' ')) wrong.push(`Appendix H does not give each colour of the kit's page its blank. Its blanks: ${blanks.join(' ') || 'none'}`);
+  const code = blocks(g2).find((one) => one.lang === 'ts' && one.body.some((text) => text.includes('function headersForTheWorker(')));
+  if (!code) wrong.push('G.2 has no headersForTheWorker.');
+  else {
+    const text = code.body.join('\n');
+    if (!/function notFoundColours\(roles: Record<string, string>\): Record<string, string> \{\n {2}return \{ bg: roles\.bg!, ink: roles\.ink!, body: roles\.body!, action: roles\.action!, onAction: roles\['on-action'\]! \};\n\}/.test(text)) {
+      wrong.push("G.2 does not give src/index.js the five colours of its 404 page, one for each role the kit's page uses.");
+    }
+    if (!/path: 'src\/index\.js', data: replaceAll\(workerIndex, \{ securityHeaders: headersForTheWorker\(policy\), \.\.\.notFoundColours\(roles\), businessName: /.test(text)) {
+      wrong.push('G.2 does not fill the blanks of the 404 page of src/index.js from the colour set, in the line that fills its name.');
+    }
+  }
+  const test = testNamed(workerTest, /from the colour set/);
+  if (!test) wrong.push('tests/generated/worker.test.ts has no test of the colours of the page for an address that is not there.');
+  else {
+    const needs: [string, (RegExp | string)[]][] = [
+      ['the page background and the text colour of the set, as the page puts them on <html>', [/public\/index\.html/, /--bg:/, /--ink:/]],
+      ['the kit’s own set, and one unlike it', [String.raw`'teal-sun'`, String.raw`'plum'`]],
+      ['the page for an address that is not there', [/site\.test\/nope/]],
+      ['that the kit’s colours are not kept', [/#fbfaf7/]],
+      ['src/emails.js', [/src\/emails\.js/]],
+    ];
+    unread(test.lines.join('\n'), needs).forEach((what) => wrong.push(`The test of the colours does not read ${what}.`));
+  }
+  return wrong;
+}
+
+/** Issue #105, check 4: an empty `Origin` header is not a web address, so it is from another site, here and on the builder's own server. */
+function anEmptyOrigin(plan: Plan): string[] {
+  const { h, workerTest, task41, serverTest } = pieces(plan);
+  const wrong: string[] = [];
+  const step = h.lines.filter((line) => /^\d+\. /.test(line))[3];
+  if (!step) wrong.push('Step 4 of the checks in Appendix H, the site the request comes from, is not there.');
+  else if (!/not a web address, such as `null`, or that is empty/.test(step)) {
+    wrong.push(`Step 4 of the checks in Appendix H (the site the request comes from) does not say that an empty Origin header is from another site: ${step.trim()}`);
+  }
+  const test = testNamed(workerTest, /Origin header is empty/);
+  if (!test) wrong.push('tests/generated/worker.test.ts has no test of an empty Origin header.');
+  else {
+    const needs: [string, (RegExp | string)[]][] = [
+      ['an empty Origin header', [/origin: ''/]],
+      ['403 cross-origin for it', [/\.toBe\(403\)/, /cross-origin/]],
+    ];
+    unread(test.lines.join('\n'), needs).forEach((what) => wrong.push(`The test of an empty Origin header does not read ${what}.`));
+  }
+  const sentence = task41.lines.find((one) => one.includes('`sameOrigin` refuses a request'));
+  if (!sentence) wrong.push('Task 4.1 does not say what `sameOrigin` refuses.');
+  else if (!/not a web address, such as `null`, or that is empty\./.test(sentence)) {
+    wrong.push(`The sentence of Task 4.1 on \`sameOrigin\` does not say that an empty Origin is refused: ${sentence.trim()}`);
+  }
+  const server = testsOf(serverTest).find((one) => /a state-changing request from another site is refused/.test(one.name));
+  if (!server) wrong.push("Task 4.1's test has no test that a state-changing request from another site is refused.");
+  else {
+    const needs: [string, (RegExp | string)[]][] = [
+      ['`null` as the Origin', [String.raw`'null'`]],
+      ['an empty Origin', [String.raw`'null', ''`]],
+      ['403 for each', [/toBe\(403\)/]],
+    ];
+    unread(server.lines.join('\n'), needs).forEach((what) => wrong.push(`The test of Task 4.1 on a request from another site does not read ${what}.`));
+  }
+  return wrong;
+}
+
 const CHECKS: [string, (plan: Plan) => string[]][] = [
   ['the order of the checks, the cap and a missing setting', theOrderOfChecks],
   ['the bot check', theBotCheck],
@@ -370,9 +567,14 @@ const CHECKS: [string, (plan: Plan) => string[]][] = [
   ['an Origin that is not a web address', anOriginThatIsNotAnAddress],
   ['a request with no body', aRequestWithNoBody],
   ['the cap counting bytes', theCapCountsBytes],
+  ['the four choices in both emails, and which values are known', theFourChoices],
+  ['the sender’s name', theSenderName],
+  ['the line per request and a refused send, on the console', theLogLines],
+  ['the colours of the page for an address that is not there, and of the emails', theColours],
+  ['an Origin header that is empty', anEmptyOrigin],
 ];
 
-describe('Appendix H of the plan, as issues #72 and #83 asked for it', () => {
+describe('Appendix H of the plan, as issues #72, #83 and #105 asked for it', () => {
   for (const [name, check] of CHECKS) {
     it(`is right about ${name}`, () => {
       expect(check(PLAN)).toEqual([]);
