@@ -95,7 +95,7 @@ const byXdg = { ...process.env, XDG_CONFIG_HOME: join(home, '.config') };
 
 // 2. What git says about "text" for a file in a scratch repository, under an empty global config and no system
 // config, as the lab gives git.
-say('\n2. What git says about "text" for index.html in a scratch repository, with a scratch home folder whose attributes file says "* -text"');
+say('\n2. What git says in a scratch repository, with a scratch home folder whose attributes file says "* -text", under an empty global config and no system config as the lab gives git');
 const probeRepo = join(scratch, 'probe-repo');
 mkdirSync(probeRepo);
 const noSettings = join(scratch, 'no-settings.gitconfig');
@@ -103,15 +103,17 @@ writeFileSync(noSettings, '');
 const noAttributes = join(scratch, 'no-attributes');
 writeFileSync(noAttributes, '');
 const lab = { ...byHome, GIT_CONFIG_GLOBAL: noSettings, GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0' };
-function checkAttr(args) {
-  const init = spawnSync('git', ['init', '-q', probeRepo], { env: lab, encoding: 'utf8' });
+function checkAttr(attributes, path, env = lab, args = []) {
+  const init = spawnSync('git', ['init', '-q', probeRepo], { env, encoding: 'utf8' });
   if (init.status !== 0) throw new Error(init.stderr);
-  const attr = spawnSync('git', [...args, 'check-attr', 'text', '--', 'index.html'], { cwd: probeRepo, env: lab, encoding: 'utf8' });
+  const attr = spawnSync('git', [...args, 'check-attr', ...attributes, '--', path], { cwd: probeRepo, env, encoding: 'utf8' });
   if (attr.status !== 0) throw new Error(attr.stderr);
-  return attr.stdout.trim();
+  return attr.stdout.trim().split('\n').join('; ');
 }
-say(`   without core.attributesFile:      ${checkAttr([])}`);
-say(`   with core.attributesFile=<empty>: ${checkAttr(['-c', `core.attributesFile=${noAttributes.replaceAll('\\', '/')}`])}`);
+say(`   the file of the user's, without core.attributesFile:      ${checkAttr(['text'], 'index.html')}`);
+say(`   the file of the user's, with core.attributesFile=<empty>: ${checkAttr(['text'], 'index.html', lab, ['-c', `core.attributesFile=${noAttributes.replaceAll('\\', '/')}`])}`);
+say(`   the file of the machine's, without GIT_ATTR_NOSYSTEM:     ${checkAttr(['diff'], 'a.doc')}`);
+say(`   the file of the machine's, with GIT_ATTR_NOSYSTEM=1:      ${checkAttr(['diff'], 'a.doc', { ...lab, GIT_ATTR_NOSYSTEM: '1' })}`);
 
 // 3. The test file itself, with that file where git looks for the user's.
 say('\n3. The test file itself, with a global git attributes file that says "* -text"');
@@ -163,6 +165,10 @@ const printed = runCopy(
     [/^( +)(expect\(differentFromCommitted\(withRule\)\)\.toEqual\(\[\]\);)/m, note(1, 'a fresh checkout without .gitattributes, git given the * -text attributes file', 'differentFromCommitted(withRule)')],
     [/^( +)(expect\(differentFromCommitted\(without\)\.sort\(\)\)\.toEqual\(WITH_LINE_ENDINGS\);)/m, note(2, 'the same checkout with the setting of the lab', 'differentFromCommitted(without).sort()')],
     [/^( +)(expect\(staged\(older\), 'A line was added to index\.html)/m, note(3, 'staged() after a line was added to index.html and "git add -A"', 'staged(older)')],
+    [
+      /^( +)(LAB\.env = \{[\s\S]*?\};)/m,
+      "$1$2\n$1labGit(LAB.root, ['init', '-q', join(LAB.root, 'attr-probe')]);\n$1writeFileSync(join(process.cwd(), 'artifacts', 'issue-60', 'values.txt'), 'RESULT 4. what git says about \"diff\" for a.doc under the LAB.env of the file: ' + JSON.stringify(labGit(join(LAB.root, 'attr-probe'), ['check-attr', 'diff', '--', 'a.doc'])) + '\\n', { flag: 'a' });",
+    ],
   ],
   process.env,
   'the lines of the fix',
@@ -176,6 +182,11 @@ const value = (number) => {
 check(value(1) === '[]', 'With the * -text file the checkout does not keep the committed bytes', 'With the * -text file: []');
 check(value(2) !== '[]' && value(2) !== undefined, "With the lab's own setting the checkout keeps the committed bytes", "With the lab's own setting: the names of the files that differ");
 check(value(3) === '["index.html"]', 'staged() does not name index.html and nothing else', 'staged() names index.html and nothing else');
+check(
+  results.some((line) => line.includes('RESULT 4.') && line.includes('a.doc: diff: unspecified')),
+  "Under LAB.env git reads the attributes file of the machine's",
+  "Under LAB.env git reads no attributes file of the machine's",
+);
 
 // 6. Scratch folders of the test left behind in the temp folder.
 say(`\n6. Scratch folders of the test (website-creator-checkout-*) in the temp folder: ${before} before the ordinary run, ${after} after it, ${scratchFolders()} after every run above`);

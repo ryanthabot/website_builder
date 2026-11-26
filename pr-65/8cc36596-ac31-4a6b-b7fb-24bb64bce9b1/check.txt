@@ -20,8 +20,8 @@
 
  Test Files  22 passed (22)
       Tests  329 passed (329)
-   Start at  01:04:44
-   Duration  69.31s (tests 95%, transform 3%, import 2%)
+   Start at  01:40:46
+   Duration  58.82s (tests 96%, import 2%, transform 1%)
 
 
 > website-creator@0.0.0 test:sweep
@@ -30,7 +30,7 @@
 
 Running 2 tests using 2 workers
 
-  ok 2 [sweep] ΓÇ║ tests\sweep\smoke.spec.ts:13:1 ΓÇ║ the sweep measures a page that fits (514ms)
-  ok 1 [sweep] ΓÇ║ tests\sweep\smoke.spec.ts:7:1 ΓÇ║ the sweep measures a page that is known to overflow (514ms)
+  ok 2 [sweep] ΓÇ║ tests\sweep\smoke.spec.ts:13:1 ΓÇ║ the sweep measures a page that fits (222ms)
+  ok 1 [sweep] ΓÇ║ tests\sweep\smoke.spec.ts:7:1 ΓÇ║ the sweep measures a page that is known to overflow (269ms)
 
-  2 passed (10.0s)
+  2 passed (10.4s)

@@ -1,14 +1,16 @@
 git git version 2.52.0.windows.1; node v24.21.0; tests/unit/checkout-bytes.test.ts
 
 1. The third test with staged() broken so that it always gives an empty list
-   "never puts the CRLF bytes of an older working tree into a commit": failed (line 201)
+   "never puts the CRLF bytes of an older working tree into a commit": failed (line 208)
       never puts the CRLF bytes of an older working tree into a commit: AssertionError: A line was added to index.html, then "git add -A" was run: staged() names no file: expected [] to deeply equal [ 'index.html' ]
    2 passed, 1 failed of 3
    Gap 1 is not there: the broken staged() is reported
 
-2. What git says about "text" for index.html in a scratch repository, with a scratch home folder whose attributes file says "* -text"
-   without core.attributesFile:      index.html: text: unset
-   with core.attributesFile=<empty>: index.html: text: unspecified
+2. What git says in a scratch repository, with a scratch home folder whose attributes file says "* -text", under an empty global config and no system config as the lab gives git
+   the file of the user's, without core.attributesFile:      index.html: text: unset
+   the file of the user's, with core.attributesFile=<empty>: index.html: text: unspecified
+   the file of the machine's, without GIT_ATTR_NOSYSTEM:     a.doc: diff: astextplain
+   the file of the machine's, with GIT_ATTR_NOSYSTEM=1:      a.doc: diff: unspecified
 
 3. The test file itself, with a global git attributes file that says "* -text"
    an ordinary run: 3 passed, 0 failed of 3
@@ -19,17 +21,19 @@ git git version 2.52.0.windows.1; node v24.21.0; tests/unit/checkout-bytes.test.
 
 4. A copy of the test with the lab's attributesFile line removed, with HOME at the scratch home folder
    1 passed, 2 failed of 3
-      gives a fresh checkout the committed bytes where git would otherwise write CRLF: AssertionError: expected [] to deeply equal [ ΓÇª(2) ] (line 163)
-      never puts the CRLF bytes of an older working tree into a commit: AssertionError: expected [] to deeply equal [ ΓÇª(2) ] (line 185)
+      gives a fresh checkout the committed bytes where git would otherwise write CRLF: AssertionError: expected [] to deeply equal [ ΓÇª(2) ] (line 170)
+      never puts the CRLF bytes of an older working tree into a commit: AssertionError: expected [] to deeply equal [ ΓÇª(2) ] (line 192)
    The copy fails: the lab's line is what keeps the user's attributes out
 
 5. The values the test compares, written by a copy of it
+   RESULT 4. what git says about "diff" for a.doc under the LAB.env of the file: "a.doc: diff: unspecified"
    RESULT 1. a fresh checkout without .gitattributes, git given the * -text attributes file: []
    RESULT 2. the same checkout with the setting of the lab: ["Website Redesign Kit/01-design-system.md","index.html"]
    RESULT 3. staged() after a line was added to index.html and "git add -A": ["index.html"]
    With the * -text file: []
    With the lab's own setting: the names of the files that differ
    staged() names index.html and nothing else
+   Under LAB.env git reads no attributes file of the machine's
 
 6. Scratch folders of the test (website-creator-checkout-*) in the temp folder: 1 before the ordinary run, 1 after it, 1 after every run above
    The test leaves no scratch folder behind
