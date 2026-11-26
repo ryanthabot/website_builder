@@ -18,23 +18,25 @@
  RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/fbec3b0e
 
 
- Test Files  46 passed (46)
-      Tests  805 passed | 5 skipped (810)
-   Start at  17:12:11
-   Duration  83.72s (tests 96%, import 3%)
+ Test Files  47 passed (47)
+      Tests  812 passed | 5 skipped (817)
+   Start at  17:27:14
+   Duration  68.67s (tests 96%, import 3%)
 
 
 > website-creator@0.0.0 test:sweep
 > playwright test --project=sweep
 
+[WebServer] (node:38372) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
 
 Running 2 tests using 2 workers
 
-(node:1956) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:39700) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:4300) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:14876) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-  ok 1 [sweep] ΓÇ║ tests\sweep\smoke.spec.ts:13:1 ΓÇ║ the sweep measures a page that fits (146ms)
-  ok 2 [sweep] ΓÇ║ tests\sweep\smoke.spec.ts:7:1 ΓÇ║ the sweep measures a page that is known to overflow (141ms)
+  ok 1 [sweep] ΓÇ║ tests\sweep\smoke.spec.ts:13:1 ΓÇ║ the sweep measures a page that fits (115ms)
+  ok 2 [sweep] ΓÇ║ tests\sweep\smoke.spec.ts:7:1 ΓÇ║ the sweep measures a page that is known to overflow (113ms)
 
-  2 passed (910ms)
+  2 passed (3.7s)

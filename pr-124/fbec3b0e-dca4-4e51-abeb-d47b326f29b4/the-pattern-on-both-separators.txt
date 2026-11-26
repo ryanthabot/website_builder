@@ -1,0 +1,4 @@
+the pattern in the file: /^Error: .*legal[\\/]pages\.ts asks for \.\/accessibility\.html\?raw, and it is not under .*$/
+as CI printed it on Linux: true
+as this machine prints it on Windows: true
+other first lines it must not take: [ false, false, false ]
