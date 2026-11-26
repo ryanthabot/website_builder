@@ -270,7 +270,7 @@ const OLD_NAME = (line: string): string => line.replaceAll('.js.template', '.js'
 
 /** The plan as issue #104 found it: the three templates named as `.js` files, wherever the plan names them. */
 const AS_THE_ISSUE_FOUND_IT: Edit[] = [
-  { from: /^ {2}emails\/ +emails\.js\.template$/, to: OLD_NAME },
+  { from: /^ {2}emails\/ +emails\.ts {2}emails\.js\.template$/, to: OLD_NAME },
   { from: /^- Create: `src\/site\/generator\/worker\/index\.js\.template`/, to: OLD_NAME },
   { from: /^- Create: `src\/site\/generator\/config\//, to: OLD_NAME },
   { from: /^import siteConfig from '\.\/config\//, to: OLD_NAME },
