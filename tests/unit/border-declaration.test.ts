@@ -36,6 +36,15 @@ import { REFERENCE_LAYOUTS } from './plan-reference-layouts';
  * - A card, a chip and a field, drawn by Chromium from the plan's own stylesheets, have the edge D.3 means: the width
  *   and the line style of the theme, in the colour the plan names for that thing on that band.
  *
+ * A field is read through the controls its rules name. D.3 on `main` names the input and the text area in the rule that
+ * gives a field its edge, and the input alone in the rule that gives a field in error its red edge. Pull request #77
+ * joins the select to both, and the text area to the second (issue #71). Both rules are read from the stylesheet of the
+ * shared parts by their selectors, so that a field is read as the stylesheet writes it and not as it was written when
+ * this file was (issue #112): the rule a fault is planted in is the one that is there, and Chromium draws each control
+ * the rules name. A rule that names no input, or no text area for the edge, is no rule of a field, and the check stops.
+ * A control the rules leave out has no edge from D.3, so its edge is not read and a report says so: on `main` that is
+ * the select, and the text area and the select of a field in error.
+ *
  * It stops on anything it cannot read, so it cannot pass by overlooking a declaration: a word that is not a width, a
  * line style or a colour, a function other than a plain `var()`, a token that is neither a style token of the theme nor
  * a colour role or a step of one, and a token a theme does not set exactly once. The focus ring is an outline, and this
@@ -216,6 +225,9 @@ function bordersIn(sheet: Sheet): Border[] {
 /** How a report names a declaration. */
 const named = (one: Border): string =>
   `${one.sheet.file}${one.sheet.from ? `, ${one.sheet.from}` : ''}, line ${one.line}: ${one.where} declares "${one.prop}: ${one.value}"`;
+
+/** How a report writes a selector: the words as they are, with one space between them. */
+const namedSelector = (selector: string): string => selector.replace(/\s+/g, ' ').trim();
 
 /** A declaration written for this check, in no stylesheet. */
 const written = (decl: string): Border => {
@@ -574,12 +586,75 @@ interface Thing {
   edge: string;
 }
 
+// ---------- The controls of a field, as its rules name them ----------
+
+/** A rule of a field of D.3: what a report calls it, and the selectors it is written with. */
+const EDGE_RULE: readonly [what: string, selector: RegExp] = ['the rule that gives the controls of a field their edge', /^\.ui-field (input|textarea|select)$/];
+/** The rule of D.3 that gives a field in error its red edge, in the same words. */
+const RED_RULE: readonly [what: string, selector: RegExp] = ['the rule that gives the controls of a field in error the red edge', /^\.ui-field-error (input|textarea|select)$/];
+
+/** A rule of a field: its selector as a report writes it, and the controls it names, in its order. */
+interface FieldRule {
+  rule: string;
+  controls: string[];
+}
+
+/**
+ * A rule of a field in the stylesheet of the shared parts. It stops when the stylesheet holds no such rule, or more
+ * than one, so one rule is never read in the place of another.
+ */
+function ruleOfAField([what, selector]: readonly [what: string, selector: RegExp]): FieldRule {
+  const found: FieldRule[] = [];
+  for (const sheet of parts()) {
+    postcss.parse(sheet.css).walkRules((rule) => {
+      if (!rule.selectors.every((one) => selector.test(one.trim()))) return;
+      found.push({ rule: namedSelector(rule.selector), controls: rule.selectors.map((one) => selector.exec(one.trim())?.[1] ?? '') });
+    });
+  }
+  if (found.length !== 1) {
+    throw new Error(`This check cannot read ${what}: the stylesheet of the shared parts holds ${found.length} such rules, and this check reads one.`);
+  }
+  return found[0]!;
+}
+
+/** The rule that gives the controls of a field their edge. */
+const EDGE: FieldRule = ruleOfAField(EDGE_RULE);
+/** The rule that gives the controls of a field in error the red edge. */
+const RED: FieldRule = ruleOfAField(RED_RULE);
+
+// A rule that names no input names no field to read, and a rule of the edge that names no text area is not D.3's. The
+// check stops on either, rather than read a field that is not there.
+for (const { rule, controls } of [EDGE, RED]) {
+  if (!controls.includes('input')) throw new Error(`This check cannot read "${rule}": it names no input, so there is no field to read.`);
+}
+if (!EDGE.controls.includes('textarea')) throw new Error(`This check cannot read "${EDGE.rule}": it names no text area, so it is not the rule of a field of D.3.`);
+
+/** How a report names a control of a field: its tag, and "text area" for a text area. */
+const saidControl = (control: string): string => (control === 'textarea' ? 'text area' : control);
+
+/** How a report lists things: "a", "a and b", or "a, b and c". */
+const listed = (things: readonly string[]): string =>
+  things.length <= 1 ? things.join('') : `${things.slice(0, -1).join(', ')} and ${things.at(-1)!}`;
+
+/** How a report names the controls of a rule, in its order: "the input and the text area", or "the input, the text area and the select". */
+const saidControls = (controls: readonly string[]): string => listed(controls.map((one) => `the ${saidControl(one)}`));
+
+/** The three controls a rule of a field can name. */
+const CONTROLS = ['input', 'textarea', 'select'];
+
+/** The controls the rules of D.3 leave out, so whose edge is not read: in a field, and in a field in error. Said for a report, and never held. */
+const NOT_READ: string[] = [
+  ...CONTROLS.filter((control) => !EDGE.controls.includes(control)).map((control) => `the ${saidControl(control)} of a field`),
+  ...CONTROLS.filter((control) => !RED.controls.includes(control)).map((control) => `the ${saidControl(control)} of a field in error`),
+];
+
 const THINGS: Thing[] = BANDS.flatMap((band): Thing[] => [
   { name: `a card on the ${band} band`, band, within: [], tag: 'div', classes: ['ui-card'], edge: 'var(--card-border)' },
   { name: `a chip on the ${band} band`, band, within: [], tag: 'span', classes: ['ui-chip'], edge: band === 'dark' ? 'var(--on-dark-30)' : 'var(--chip-border)' },
-  { name: `the input of a field on the ${band} band`, band, within: [{ tag: 'div', classes: ['ui-field'] }], tag: 'input', classes: [], edge: 'var(--input-border)' },
-  { name: `the text area of a field on the ${band} band`, band, within: [{ tag: 'div', classes: ['ui-field'] }], tag: 'textarea', classes: [], edge: 'var(--input-border)' },
-  { name: `the input of a field in error on the ${band} band`, band, within: [{ tag: 'div', classes: ['ui-field', 'ui-field-error'] }], tag: 'input', classes: [], edge: 'var(--error)' },
+  ...EDGE.controls.map((control): Thing => ({ name: `the ${saidControl(control)} of a field on the ${band} band`, band, within: [{ tag: 'div', classes: ['ui-field'] }], tag: control, classes: [], edge: 'var(--input-border)' })),
+  ...RED.controls.map(
+    (control): Thing => ({ name: `the ${saidControl(control)} of a field in error on the ${band} band`, band, within: [{ tag: 'div', classes: ['ui-field', 'ui-field-error'] }], tag: control, classes: [], edge: 'var(--error)' }),
+  ),
   // A card on the dark band is a piece of a page band, and a chip in it keeps the edge of a chip on a page band.
   ...(band === 'dark' ? [{ name: 'a chip in a card on the dark band', band, within: [{ tag: 'div', classes: ['ui-card'] }], tag: 'span', classes: ['ui-chip'], edge: 'var(--chip-border)' } satisfies Thing] : []),
 ]);
@@ -630,6 +705,8 @@ describe("a card, a chip and a field, drawn by Chromium from the plan's own styl
     try {
       const problems = await edgesDrawnIn(page);
       console.log(`Chromium draws ${THEMES.length * THINGS.length} things from the plan's own stylesheets, and ${problems.length} of them otherwise than with the edge D.3 means.`);
+      console.log(`The rules of a field name ${saidControls(EDGE.controls)} for the edge, in "${EDGE.rule}", and ${saidControls(RED.controls)} for the red edge of a field in error, in "${RED.rule}".`);
+      console.log(NOT_READ.length ? `The edge of ${listed(NOT_READ)} is not read: no rule of D.3 gives it one.` : 'Every control of a field is read, in a field and in a field in error.');
       expect(problems).toEqual([]);
     } finally {
       await page.close();
@@ -640,11 +717,14 @@ describe("a card, a chip and a field, drawn by Chromium from the plan's own styl
 // What follows proves that the checks can fail, as vision.md asks of every check. The fault of issue #97 is put back
 // into scratch copies of the stylesheets, so the plan's own text is never touched.
 
-/** The ten rules that wrote the line style twice before the fix, as a report writes their selectors. */
+/**
+ * The ten rules that wrote the line style twice before the fix, as a report writes their selectors. The rule of a field
+ * is named as the stylesheet writes it, since #77 adds the select to it.
+ */
 const BEFORE_THE_FIX: string[] = [
   '.ui-card',
   '.ui-chip',
-  '.ui-field input, .ui-field textarea',
+  EDGE.rule,
   '.s-faq-1-list',
   '.s-faq-1-item',
   '.s-header-1.ui-nav-open .s-header-1-panel',
@@ -656,9 +736,6 @@ const BEFORE_THE_FIX: string[] = [
 
 /** The three of them in the shared parts, which give a card, a chip and a field their edge. */
 const OF_THE_PARTS: string[] = BEFORE_THE_FIX.slice(0, 3);
-
-/** How a report writes a selector: the words as they are, with one space between them. */
-const namedSelector = (selector: string): string => selector.replace(/\s+/g, ' ').trim();
 
 /**
  * Copies of the stylesheets with the line style written twice in the border of each rule named: the word `solid` after
