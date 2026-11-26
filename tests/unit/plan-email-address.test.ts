@@ -4,14 +4,28 @@ import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Design } from '../../src/site/spec/design';
 import { validateContent } from '../../src/site/spec/validate';
-import { block, blocks, inBlock, inPart, readPlan, section, table, testsOf, type Block, type Part, type Plan } from './plan-read';
+import {
+  block,
+  blocks,
+  edited,
+  inBlock,
+  inPart,
+  readPlan,
+  section,
+  table,
+  testsOf,
+  type Block,
+  type Edit,
+  type Part,
+  type Plan,
+} from './plan-read';
 
 /**
  * Issue #76, in plan.md. `site.email` is the address every enquiry of a client site is sent to. It is one of the three
- * things a client site needs to go live, and the only one of them a visitor types (vision.md, line 69). The plan
- * gives the builder no rule for it: B.2 makes it a text field and B.3 trims it and measures it. So a typo passes the
+ * things a client site needs to go live, and the only one of them a visitor types (vision.md, line 69). The plan gave
+ * the builder no rule for it: B.2 made it a text field and B.3 trimmed it and measured it. So a typo passed the
  * builder. The owner then types the address into `site.config.js` by hand, as the file asks, and `check-site.mjs` of
- * K.2 lists the `SAMPLE` markers of that file and nothing else about it. It prints `OK`, the README's step 3 says
+ * K.2 listed the `SAMPLE` markers of that file and nothing else about it. It printed `OK`, the README's step 3 says
  * that must happen before anything else is done, and the form of the finished site fails every enquiry.
  *
  * The builder, the generator and `check-site.mjs` are not in the repository yet, so the plan is checked where it is
@@ -19,6 +33,10 @@ import { block, blocks, inBlock, inPart, readPlan, section, table, testsOf, type
  * can be run are run: B.5's wording is built by the plan's own code, and the plan's `check-site.mjs` is run on a
  * `site.config.js` that holds a typo. Appendix B is also held to the repository, file for file, by
  * plan-appendix-b.test.ts. What the repository's own rule says is in content-email-address.test.ts.
+ *
+ * What follows the readings proves that each can fail, as vision.md asks of every check. Each fault is the plan as
+ * issue #76 found it, put back into a scratch copy of the plan's lines one finding at a time, and the reading that
+ * owns it must report it. The plan's own text and files are never touched.
  */
 
 const ROOT = process.cwd();
@@ -75,7 +93,7 @@ const TYPOS: [what: string, address: string][] = [
   ['the crafted value of #70', '" + (globalThis.x = 1, "") + "'],
 ];
 
-/** The words the plan uses for such an address, wherever it says it: the check, its test, the README and K.1. */
+/** The words the plan uses for such an address, wherever it says it: the check, its tests, the README and K.1. */
 const NOT_AN_ADDRESS = /address that is not an address/;
 
 // The readings. Each returns what is wrong, as a report says it. Nothing wrong gives an empty list.
@@ -177,7 +195,7 @@ function whatB5Gives(plan: Plan): { given: Map<Size, string | undefined>; ran: R
 }
 
 /** B.5: `valueFor` has a case for `email`, so the wording holds an address that passes at every size. */
-function theWordingOfB5(plan: Plan): { wrong: string[]; given: string } {
+function theWordingOfB5(plan: Plan): string[] {
   const { b5 } = pieces(plan);
   const wrong: string[] = [];
   const start = b5.body.findIndex((line) => /^function valueFor\(/.test(line));
@@ -193,11 +211,9 @@ function theWordingOfB5(plan: Plan): { wrong: string[]; given: string } {
   }
 
   const { given, ran } = whatB5Gives(plan);
-  const said = SIZES.map((size) => `${size}: ${JSON.stringify(given.get(size))}`).join(', ');
-  const show = `What B.5 gives for site.email, as the plan's own code builds it: ${said}.`;
   if (SIZES.some((size) => !given.has(size))) {
     wrong.push(`B.5 did not run in a scratch folder, so what it gives for the address is not known:\n${tail(ran)}`);
-    return { wrong, given: show };
+    return wrong;
   }
 
   for (const size of SIZES) {
@@ -219,7 +235,7 @@ function theWordingOfB5(plan: Plan): { wrong: string[]; given: string } {
   if (long !== undefined && long.length !== LIMIT) {
     wrong.push(`B.5 gives an address of ${long.length} characters at size long. A size fills a rule up to its limit, which is ${LIMIT} for the address.`);
   }
-  return { wrong, given: show };
+  return wrong;
 }
 
 // Task 3.4: the control.
@@ -304,7 +320,7 @@ function theCheckOfTheDownload(plan: Plan): string[] {
   return wrong;
 }
 
-/** What `check-site.mjs` does today, which the new listing must not change: a real address is `OK`, and an address that is not set is listed once. */
+/** What `check-site.mjs` must keep doing: a real address is `OK`, and an address that is not set is listed once. */
 function theCheckAsItIs(plan: Plan): string[] {
   const wrong: string[] = [];
   const ok = checkSiteOn(plan, siteConfig('    email: "hello@northside.example",'));
@@ -322,17 +338,19 @@ function theCheckAsItIs(plan: Plan): string[] {
   return wrong;
 }
 
-// Task 1.12: the test of `check-site.mjs`.
+// Task 1.12: the tests of the check.
+
+/** The line of a test of a test file the plan gives, as `testsOf` names it. */
+const lineOfTest = (file: Block, test: { name: string }): number => file.body.findIndex((line) => line.trim() === test.name);
 
 /** Task 1.12: its test of `check-site.mjs` plants a wrong address in `site.config.js`, and expects the check to list it. */
 function theTestOfTheCheck(plan: Plan): string[] {
   const { checksTest } = pieces(plan);
   const tests = testsOf(checksTest);
-  const lineOfTest = (test: { name: string }): number => checksTest.body.findIndex((line) => line.trim() === test.name);
   const group = checksTest.body.findIndex((line) => /^describe\('check-site\.mjs', \(\) => \{$/.test(line));
   if (group === -1) return ["Task 1.12's tests/generated/checks.test.ts has no tests of check-site.mjs."];
   // The tests under "describe('check-site.mjs'". The test whose lines name the file and the address on it plants the fault.
-  const inTheGroup = tests.filter((one) => lineOfTest(one) > group);
+  const inTheGroup = tests.filter((one) => lineOfTest(checksTest, one) > group);
   const planted = inTheGroup.find(
     (one) => one.lines.some((line) => /site\.config\.js/.test(line)) && one.lines.some((line) => /email/.test(line)),
   );
@@ -343,12 +361,38 @@ function theTestOfTheCheck(plan: Plan): string[] {
     ];
   }
   const wrong: string[] = [];
-  const at = lineOfTest(planted);
+  const at = lineOfTest(checksTest, planted);
   if (!planted.lines.some((line) => /\.status\)\.toBe\(1\)/.test(line))) {
     wrong.push(`The test that plants a wrong address does not expect check-site.mjs to exit 1. ${inBlock(checksTest, at)}`);
   }
   if (!planted.lines.some((line) => NOT_AN_ADDRESS.test(line))) {
     wrong.push(`The test that plants a wrong address does not expect check-site.mjs to name it. ${inBlock(checksTest, at)}`);
+  }
+  // The line it is on, as the test's own text asks for it: "site.config.js:12", or a pattern that reads a number there.
+  if (!/site\\?\.config\\?\.js:(\\d\+|\d+)/.test(planted.lines.join('\n'))) {
+    wrong.push(`The test that plants a wrong address does not expect check-site.mjs to name the line it is on. ${inBlock(checksTest, at)}`);
+  }
+  return wrong;
+}
+
+/** Task 1.12: an address that is not an address is one of its planted faults, and the test that runs the faults looks for it under what must be fixed. */
+function thePlantedFault(plan: Plan): string[] {
+  const { checksTest } = pieces(plan);
+  const first = checksTest.body.findIndex((line) => /^const faults: Fault\[\] = \[$/.test(line));
+  if (first === -1) return ["Task 1.12's tests/generated/checks.test.ts has no list of faults."];
+  const last = checksTest.body.findIndex((line, at) => at > first && line === '];');
+  const at = checksTest.body.findIndex((line, i) => i > first && i < last && /edit\(f, 'site\.config\.js',.*email/.test(line));
+  const wrong: string[] = [];
+  if (at === -1) {
+    wrong.push('The list of faults of Task 1.12 has no fault that plants an address that is not an address in site.config.js.');
+  } else if (!/fix: true/.test(checksTest.body[at]!)) {
+    wrong.push(`The fault is not marked \`fix\`, so the test looks for it under errors and not under mustFix. ${inBlock(checksTest, at)}`);
+  }
+  // The test that runs the faults: four lines from its `it(`.
+  const loop = checksTest.body.findIndex((line) => /it\(`reports \$\{fault\.name\}`/.test(line));
+  const body = checksTest.body.slice(loop, loop + 4).join('\n');
+  if (loop === -1 || !/fault\.fix \? mustFix : errors/.test(body) || !/if \(fault\.fix\) expect\(errors\)\.toEqual\(\[\]\)/.test(body)) {
+    wrong.push('The test of Task 1.12 that runs the faults does not look for a fault marked `fix` under mustFix, and for nothing under errors.');
   }
   return wrong;
 }
@@ -374,6 +418,127 @@ function theWordsOfTheGuides(plan: Plan): string[] {
   return wrong;
 }
 
+const READINGS: [string, (plan: Plan) => string[]][] = [
+  ['is an email field with a rule, in B.2 and B.3', theRuleOfTheBuilder],
+  ['is a real address at every size in the wording B.5 builds', theWordingOfB5],
+  ['has a control in the table of Task 3.4', theControl],
+  ['is listed by check-site.mjs of K.2 when it is not an address, with the line it is on', theCheckOfTheDownload],
+  ['has that fault planted in the test of check-site.mjs that Task 1.12 gives', theTestOfTheCheck],
+  ['is one of the faults Task 1.12 plants into a good site, for the structure check', thePlantedFault],
+  ['is said to be listed by step 3 of the README and by the config row of K.1', theWordsOfTheGuides],
+  ['keeps check-site.mjs of K.2 printing OK for a real address, and listing an address that is not set once', theCheckAsItIs],
+];
+
+// What follows proves that each reading can fail. Each fault is the plan as issue #76 found it, put back into a
+// scratch copy of the plan's lines one finding at a time, and the reading that owns it must report it.
+
+/** What the plan said at 72603e5, where a line is put back whole. */
+const OLD = {
+  types: "export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean' | 'url' | 'target';",
+  rule: "  f('email', 'fact', 'text', 'Email', { hint: 'Your email address', max: 120 }),",
+  step3:
+    '3. **Fix what the check lists.** Run `node check-site.mjs` in this folder. It lists example wording, grey placeholder photos and unset details. It must print `OK` before anything else is done.',
+  configRow: '| `config` | mustFix | A `SAMPLE` marker in `site.config.js` | no |',
+};
+
+/** A fault put back into a copy of the plan: what is changed, and what the reading must then say. */
+type Fault = { name: string; reading: (plan: Plan) => string[]; edits: Edit[]; reports: RegExp[] };
+
+const FAULTS: Fault[] = [
+  {
+    name: 'a text field with no rule, in B.2 and B.3',
+    reading: theRuleOfTheBuilder,
+    edits: [
+      { from: /^export type FieldType = .* \| 'email';$/, to: OLD.types },
+      { from: "f('email', 'fact', 'email', 'Email',", to: OLD.rule },
+      { from: "} else if (rule.type === 'email' && !EMAIL_RE.test(text)) {", until: '}', to: '        }' },
+    ],
+    reports: [/B\.2: the types of a field have no "email"/, /B\.2: the address is not an email field/, /B\.3 of the plan has no rule/],
+  },
+  {
+    name: 'no case for `email` in valueFor of B.5',
+    reading: theWordingOfB5,
+    edits: [{ from: "    case 'email':", until: 'default:', to: '    default:' }],
+    reports: [/valueFor has no case for `email`/, /B\.5 gives "Test email 0" for site\.email at size default, and B\.3 reports it: BAD_FORMAT/],
+  },
+  {
+    name: 'an address of the wrong length at the long size of B.5',
+    reading: theWordingOfB5,
+    edits: [
+      {
+        from: "return size === 'long' ? `${long((rule.max ?? 140) - 18).replaceAll(' ', '-')}@northside.example` : 'hello@northside.example';",
+        to: "      return 'hello@northside.example';",
+      },
+    ],
+    reports: [/B\.5 gives an address of 23 characters at size long/],
+  },
+  {
+    name: 'no row for `email` in the table of controls',
+    reading: theControl,
+    edits: [{ from: '| `email` | A one-line input for an email address', to: '' }],
+    reports: [/has no row for `email`/],
+  },
+  {
+    name: 'a row for `email` with no type="email"',
+    reading: theControl,
+    edits: [{ from: '`type="email"`, as for `text` |', to: (line) => line.replace('`type="email"`, ', '') }],
+    reports: [/does not give type="email"/],
+  },
+  {
+    name: 'a check-site.mjs that does not look at the address',
+    reading: theCheckOfTheDownload,
+    edits: [{ from: '// The address enquiries are sent to.', until: '});', to: '' }],
+    reports: [/\(no dot after the @\): check-site\.mjs of K\.2 exits 0 and prints "OK\. Nothing is left to fix before launch\."/],
+  },
+  {
+    name: 'a check-site.mjs that lists the address without the line it is on',
+    reading: theCheckOfTheDownload,
+    edits: [
+      {
+        from: "rows.push(['an email address that is not an address', `site.config.js:${index + 1}`, line.trim()]);",
+        to: "rows.push(['an email address that is not an address', 'site.config.js', line.trim()]);",
+      },
+    ],
+    reports: [/exits 1 and prints "Fix these 1 things[^\n]*- an email address that is not an address\\n {4}site\.config\.js\\n/],
+  },
+  {
+    name: 'a check-site.mjs that lists every address, a real one too, and one that is not set twice',
+    reading: theCheckAsItIs,
+    edits: [{ from: "if (email && email[1] !== '' && !ADDRESS.test(email[1])) {", to: 'if (email) {' }],
+    reports: [/On a real address, check-site\.mjs of K\.2 exits 1/, /On an address that is not set, check-site\.mjs of K\.2 exits 1 and lists \["- a business detail that is not set","- an email address that is not an address"\]/],
+  },
+  {
+    name: 'no test of check-site.mjs that plants a wrong address',
+    reading: theTestOfTheCheck,
+    edits: [{ from: "it('lists an email address that is not an address, with the line it is on', async () => {", until: '});', to: '' }],
+    reports: [/has no test of check-site\.mjs that plants a wrong address/],
+  },
+  {
+    name: 'no such fault in the list of faults of Task 1.12',
+    reading: thePlantedFault,
+    edits: [{ from: "{ name: 'an email address that is not an address', code: 'config', fix: true,", to: '' }],
+    reports: [/has no fault that plants an address that is not an address/],
+  },
+  {
+    name: 'a test of Task 1.12 that looks for the fault under errors only',
+    reading: thePlantedFault,
+    edits: [
+      { from: 'expect((fault.fix ? mustFix : errors).map((e) => e.code)).toContain(fault.code);', to: 'expect(errors.map((e) => e.code)).toContain(fault.code);' },
+      { from: 'if (fault.fix) expect(errors).toEqual([]);', to: '' },
+    ],
+    reports: [/does not look for a fault marked `fix` under mustFix/],
+  },
+  {
+    name: 'a README step 3 and a config row that do not say it',
+    reading: theWordsOfTheGuides,
+    edits: [
+      { from: '3. **Fix what the check lists.**', to: OLD.step3 },
+      { from: /^\| `config` \| mustFix \| A `SAMPLE` marker in `site\.config\.js`, and an email address that is not an address \| no \|$/, to: OLD.configRow },
+    ],
+    reports: [/Step 3 of the README does not say/, /config row of K\.1 does not say/],
+  },
+];
+
 afterAll(() => {
   for (const folder of FOLDERS.splice(0)) {
     rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
@@ -382,34 +547,22 @@ afterAll(() => {
 });
 
 describe('the address of a client site in plan.md, as issue #76 asked for it', () => {
-  it('is an email field with a rule, in B.2 and B.3', () => {
-    expect(theRuleOfTheBuilder(PLAN)).toEqual([]);
-  });
-
-  it('is a real address at every size in the wording B.5 builds', () => {
-    const { wrong, given } = theWordingOfB5(PLAN);
-    expect(wrong, given).toEqual([]);
-  });
-
-  it('has a control in the table of Task 3.4', () => {
-    expect(theControl(PLAN)).toEqual([]);
-  });
-
-  it('is listed by check-site.mjs of K.2 when it is not an address, with the line it is on', () => {
-    expect(theCheckOfTheDownload(PLAN)).toEqual([]);
-  });
-
-  it('has that fault planted in the test of check-site.mjs that Task 1.12 gives', () => {
-    expect(theTestOfTheCheck(PLAN)).toEqual([]);
-  });
-
-  it('is said to be listed by step 3 of the README and by the config row of K.1', () => {
-    expect(theWordsOfTheGuides(PLAN)).toEqual([]);
-  });
+  for (const [name, reading] of READINGS) {
+    it(name, () => {
+      expect(reading(PLAN)).toEqual([]);
+    });
+  }
 });
 
-describe('check-site.mjs of K.2, on an address that is right or not set', () => {
-  it('prints OK for a real address, and lists an address that is not set once', () => {
-    expect(theCheckAsItIs(PLAN)).toEqual([]);
-  });
+describe('the same readings, on copies of the plan with the faults of issue #76 put back', () => {
+  for (const fault of FAULTS) {
+    it(`report ${fault.name}`, () => {
+      // `edited` throws when a line to change is not there, so a fault is never passed over as planted.
+      const found = fault.reading(edited(PLAN, fault.edits));
+      expect(found.length, 'nothing was reported').toBeGreaterThan(0);
+      fault.reports.forEach((report) => {
+        expect(found.some((one) => report.test(one)), `nothing reported matches ${report}`).toBe(true);
+      });
+    });
+  }
 });

@@ -17,10 +17,9 @@ import { isBlocking, validateContent } from '../../src/site/spec/validate';
 // The rule, as the issue words it: an email field holds no whitespace; one `@`; a dot after it; and none of a double
 // quote, `<`, `>`, a backtick, a backslash, a comma and a semicolon. That is one address, and no more.
 //
-// One thing more is asked here. The issue's own table holds `hello@northside..com` as a typo, and the rule as worded
-// lets it through: there is a dot after the `@`. So a dot also never stands next to another dot, next to `@`, or at
-// either end. An address has no empty part. To take that back, move `hello@northside..com` and the four rows that ask
-// for no empty part among the addresses that are accepted.
+// One thing more is in the rule than the issue words in its four conditions. The issue's own table holds
+// `hello@northside..com` as a typo, and those four let it through: there is a dot after the `@`. So a dot also never
+// stands next to another dot, next to `@`, or at either end. An address has no empty part.
 
 /** The type of a field has "email". This line is not compiled until it does. */
 const EMAIL: FieldType = 'email';
@@ -105,6 +104,7 @@ describe('the rule stops there', () => {
     // Capitals, digits, an underscore, a plus, a hyphen and an apostrophe are all part of real addresses.
     const real = [
       'hello@northside.example',
+      'jo+tag@example.co.uk',
       'Jo.Smith@Northside.Example',
       'jo2@northside.example',
       'jo_smith@northside.example',
@@ -136,6 +136,16 @@ describe('the rule stops there', () => {
       const content = withEmail(nothing);
       expect(validateContent(content, design), JSON.stringify(nothing)).toEqual([]);
       expect(isBlocking(validateContent(content, design)), JSON.stringify(nothing)).toBe(false);
+    }
+  });
+
+  it('an address made only of characters a reader cannot see counts as nothing, as every text does, and is not reported', () => {
+    // A zero-width space, a soft hyphen, a byte order mark and a variation selector. isBlank decides that nothing a
+    // reader can see is left, and that comes before the rule for an address.
+    for (const unseen of ['\u200b', '\u00ad', '\ufeff', '\u200b\ufeff', '\u{FE0F}']) {
+      const content = withEmail(unseen);
+      expect(validateContent(content, design), JSON.stringify(unseen)).toEqual([]);
+      expect(isBlocking(validateContent(content, design)), JSON.stringify(unseen)).toBe(false);
     }
   });
 
