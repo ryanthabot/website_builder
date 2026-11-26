@@ -1,0 +1,41 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/881ab470
+
+ Γ£ô tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issue #72 asked for it > is right about the order of the checks, the cap and a missing setting 8ms
+ Γ£ô tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issue #72 asked for it > is right about the bot check 4ms
+ Γ£ô tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issue #72 asked for it > is right about the settings block of the home page 5ms
+ Γ£ô tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issue #72 asked for it > is right about the headers on what the Worker builds 4ms
+ Γ£ô tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issue #72 asked for it > is right about what the client typed, on the page for a form post 4ms
+ Γ£ô tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issue #72 asked for it > is right about the note of the form when sending fails 3ms
+ Γ£ô tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as issue #72 found it > report the checks of another site and of the limit after the body is read 5ms
+ Γ£ô tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as issue #72 found it > report a table of answers with no 413 4ms
+ Γ£ô tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as issue #72 found it > report a missing limiter binding that lets the request through 5ms
+ Γ£ô tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as issue #72 found it > report the bot check, in every place the plan had it 9ms
+ Γ£ô tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as issue #72 found it > report a settings block in the home page that nothing reads 7ms
+ Γ£ô tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as issue #72 found it > report answers from the Worker with no security header 4ms
+ Γ£ô tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as issue #72 found it > report a page for a form post with no rule for typed text 4ms
+ Γ£ô tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as issue #72 found it > report a note that offers a call where there is no phone number 5ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > passes in full on the endpoint as Appendix H says, and has the number of tests the plan promises 930ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > has a test file that passes the type check and the lint, with the stand-ins 3422ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the body read and understood before the caller is checked 991ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on no cap on the body, by its Content-Length header 956ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on no cap on the body, when its bytes are counted 956ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a missing limiter binding that lets the request through 995ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a rate limit that refuses nobody 955ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on no check of the site the request comes from 983ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the bot check, switched on by a secret left on the Worker 1055ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on answers with no security header 1000ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on typed markup shown as markup on the page 934ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a link made from what a link may not hold 922ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a security policy of its own, and not the one of _headers 933ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the tests of the interactions the plan gives (Task 1.10), on the pages as the plan gives them > pass, those about the form when sending fails, with the form script of F.2 and the helper that opens a fixture 1843ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the tests of the interactions the plan gives (Task 1.10), on the pages as the plan gives them > fail as they must on the note that offers a call with no phone number 12830ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the tests of the interactions the plan gives (Task 1.10), on the pages as the plan gives them > have a test file and a helper that pass the lint, with the stand-ins 2186ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > what these runs copied from the plan > is the five interaction files of F.2, the five fixture pages of F.3, and two functions of the generator 1ms
+
+ Test Files  2 passed (2)
+      Tests  31 passed (31)
+   Start at  08:23:11
+   Duration  33.03s (tests 100%)
+
+
