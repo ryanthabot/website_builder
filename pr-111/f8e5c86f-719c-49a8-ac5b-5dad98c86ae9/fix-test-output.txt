@@ -1,0 +1,264 @@
+
+===== BEFORE. main 2906f04 + #54 as it was (cd4ad938): npm run check, exit 1
+log: check-merged-54-2906f04.log
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+> website-creator@0.0.0 lint
+> eslint .
+> website-creator@0.0.0 test
+> vitest run
+ ❯ tests/unit/eyebrow-colour.test.ts (10 tests | 5 failed) 4633ms
+ ❯ tests/unit/intro-figure-label-colour.test.ts (7 tests | 7 failed) 4685ms
+ ❯ tests/unit/card-on-dark-band.test.ts (13 tests | 9 failed) 5550ms
+ Test Files  3 failed | 36 passed (39)
+      Tests  21 failed | 597 passed | 1 skipped (619)
+   Duration  50.64s (tests 95%, transform 3%, import 2%)
+
+===== BEFORE. main 2906f04 + #77 as it was (f58ad33b): npm run check, exit 1
+log: check-merged-77-2906f04.log
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+> website-creator@0.0.0 lint
+> eslint .
+> website-creator@0.0.0 test
+> vitest run
+ ❯ tests/unit/issue-71-reproduction.test.ts (18 tests | 1 failed) 1996ms
+ ❯ tests/unit/intro-figure-label-colour.test.ts (7 tests | 7 failed) 4722ms
+ ❯ tests/unit/eyebrow-colour.test.ts (10 tests | 5 failed) 4854ms
+ ❯ tests/unit/card-on-dark-band.test.ts (13 tests | 9 failed) 5825ms
+ Test Files  4 failed | 36 passed (40)
+      Tests  22 failed | 620 passed | 1 skipped (643)
+   Duration  54.95s (tests 96%, import 3%, transform 1%)
+
+===== BEFORE. main 2dbea24 + #54 as it was: npm run check, exit 1
+log: check-merged-54.log
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+> website-creator@0.0.0 lint
+> eslint .
+> website-creator@0.0.0 test
+> vitest run
+ ❯ tests/unit/eyebrow-colour.test.ts (10 tests | 5 failed) 5798ms
+ ❯ tests/unit/intro-figure-label-colour.test.ts (7 tests | 7 failed) 6282ms
+ ❯ tests/unit/card-on-dark-band.test.ts (13 tests | 9 failed) 9996ms
+ ❯ tests/unit/border-declaration.test.ts (8 tests | 4 failed) 9547ms
+ Test Files  4 failed | 36 passed (40)
+      Tests  25 failed | 631 passed | 1 skipped (657)
+   Duration  68.52s (tests 93%, transform 4%, import 3%)
+
+===== BEFORE. main 2dbea24 + #77 as it was: npm run check, exit 1
+log: check-merged-77.log
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+> website-creator@0.0.0 lint
+> eslint .
+> website-creator@0.0.0 test
+> vitest run
+ ❯ tests/unit/border-declaration.test.ts (8 tests | 3 failed) 1189ms
+ ❯ tests/unit/eyebrow-colour.test.ts (10 tests | 5 failed) 4716ms
+ ❯ tests/unit/intro-figure-label-colour.test.ts (7 tests | 7 failed) 4768ms
+ ❯ tests/unit/issue-71-reproduction.test.ts (18 tests | 1 failed) 2086ms
+ ❯ tests/unit/card-on-dark-band.test.ts (13 tests | 9 failed) 6019ms
+ Test Files  5 failed | 36 passed (41)
+      Tests  25 failed | 655 passed | 1 skipped (681)
+   Duration  65.20s (tests 96%, import 3%, transform 1%)
+
+===== BEFORE. main 1699feb + #54 as it was: npm run check, exit 1
+log: check-merged-54-1699feb.log
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+> website-creator@0.0.0 lint
+> eslint .
+> website-creator@0.0.0 test
+> vitest run
+ ❯ tests/unit/parts-stylesheet-is-the-plan.test.ts (8 tests | 1 failed | 1 skipped) 53ms
+ ❯ tests/unit/border-declaration.test.ts (8 tests | 4 failed) 1840ms
+ ❯ tests/unit/intro-figure-label-colour.test.ts (7 tests | 7 failed) 5051ms
+ ❯ tests/unit/eyebrow-colour.test.ts (10 tests | 5 failed) 5378ms
+ ❯ tests/unit/focus-ring-colour.test.ts (18 tests | 9 failed) 6576ms
+ ❯ tests/unit/card-on-dark-band.test.ts (13 tests | 9 failed) 6633ms
+ Test Files  6 failed | 36 passed (42)
+      Tests  35 failed | 646 passed | 2 skipped (683)
+   Duration  59.34s (tests 95%, import 3%, transform 2%)
+
+===== BEFORE. main 1699feb + #77 as it was: npm run check, exit 1
+log: check-merged-77-1699feb.log
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+> website-creator@0.0.0 lint
+> eslint .
+> website-creator@0.0.0 test
+> vitest run
+ ❯ tests/unit/border-declaration.test.ts (8 tests | 3 failed) 2104ms
+ ❯ tests/unit/intro-figure-label-colour.test.ts (7 tests | 7 failed) 4969ms
+ ❯ tests/unit/eyebrow-colour.test.ts (10 tests | 5 failed) 5296ms
+ ❯ tests/unit/issue-71-reproduction.test.ts (18 tests | 1 failed) 3365ms
+ ❯ tests/unit/parts-stylesheet-is-the-plan.test.ts (8 tests | 1 failed | 1 skipped) 73ms
+ ❯ tests/unit/card-on-dark-band.test.ts (13 tests | 9 failed) 6468ms
+ ❯ tests/unit/focus-ring-colour.test.ts (18 tests | 11 failed) 6787ms
+ Test Files  7 failed | 36 passed (43)
+      Tests  37 failed | 668 passed | 2 skipped (707)
+   Duration  57.73s (tests 95%, import 3%, transform 1%)
+
+===== BEFORE. The reproduction test on main 1699feb + #54 as it was: npx vitest run tests/unit/parts-stylesheet-is-the-plan.test.ts, exit 1
+log: repro-merged-54-1699feb.log
+AssertionError: expected [ …(40) ] to deeply equal []
++   "src/site/parts/parts.css is not the text of the stylesheet D.3 gives in plan.md (9729 to 9854): the file lacks 34 of the 126 lines, and holds 3 lines D.3 does not give.",
++   "D.3 gives, and the file lacks:",
++   "  plan.md 9732: /* --body and --muted are held to 4.5:1 on the three light bands only, so on the dark band the intro and a figure's",
++   "  plan.md 9733:    label take the soft colour of that band. A card is drawn on --card-bg, so in a card they keep the colours of the",
++   "  plan.md 9734:    three light bands. */",
++   "  plan.md 9735: .ui-band-dark .ui-intro { color: var(--on-dark-soft); }",
++   "  plan.md 9736: .ui-band-dark .ui-card .ui-intro { color: var(--body); }",
++   "  plan.md 9745: /* --eyebrow-color names a role that the verifier holds to 4.5:1 on the three light bands only, so on the dark band the",
++   "  plan.md 9746:    eyebrow takes the accent colour of that band. A card is drawn on --card-bg, so in a card it keeps --eyebrow-color. */",
++   "  plan.md 9747: .ui-band-dark .ui-eyebrow { color: var(--action-light); }",
++   "  plan.md 9748: .ui-band-dark .ui-card .ui-eyebrow { color: var(--eyebrow-color); }",
++   "  plan.md 9776:   border: var(--border-w) var(--border-style) var(--card-border);",
++   "  plan.md 9784: /* A card is drawn on --card-bg, a role of the three page bands, so a card on the dark band is a piece of a page band",
++   "  plan.md 9785:    set into it. Without a colour of its own the card leaves what it holds in the colours of the dark band, and those",
++   "  plan.md 9786:    are held to 4.5:1 on the two dark bands only: under a light-base theme the card is light, and its text cannot be",
++   "  plan.md 9787:    read on it. So in a card everything takes the colour it has on a page band. The eyebrow keeps --eyebrow-color in",
++   "  plan.md 9788:    its own rule above. tests/unit/card-on-dark-band.test.ts reads what a card holds, through the cascade. */",
++   "  plan.md 9789: .ui-band-dark .ui-card { color: var(--body); }",
++   "  plan.md 9790: .ui-band-dark .ui-card h1, .ui-band-dark .ui-card h2, .ui-band-dark .ui-card h3 { color: var(--ink); }",
++   "  plan.md 9791: .ui-band-dark .ui-card .ui-btn-secondary { color: var(--ink); border-color: var(--input-border); }",
++   "  plan.md 9792: .ui-band-dark .ui-card .ui-btn-secondary:hover { background: var(--ink-08); }",
++   "  plan.md 9793: .ui-band-dark .ui-card .ui-btn-ghost { color: var(--action-text); }",
++   "  plan.md 9794: .ui-band-dark .ui-card .ui-chip { color: var(--ink); border-color: var(--chip-border); }",
++   "  plan.md 9795: .ui-band-dark .ui-card .ui-figure-value { color: var(--ink); }",
++   "  plan.md 9796: /* The ring of what has the keyboard focus is drawn outside the thing, on what is behind it. In a card that is the",
++   "  plan.md 9797:    card's fill, a role of the three page bands. The base gives the dark band a ring in --action-light, and that rule",
++   "  plan.md 9798:    reached into a card, where under a light-base theme the ring was --action-light on --surface. So a card takes the",
++   "  plan.md 9799:    ring of a page band. This rule has the weight of the base's rule for the dark band and comes after it in the stack",
++   "  plan.md 9800:    of F.5, so it wins there. It is no heavier than that, so the two rings a field sets for itself still win in a card.",
++   "  plan.md 9801:    The form card of E.6 is a light card too. tests/unit/focus-ring-colour.test.ts reads these rings through the cascade. */",
++   "  plan.md 9802: .ui-card :focus-visible, .ui-form-card :focus-visible { outline-color: var(--ink); }",
++   "  plan.md 9803: ",
++   "  plan.md 9810:   border: var(--border-w) var(--border-style) var(--chip-border);",
++   "  plan.md 9822: .ui-band-dark .ui-figure-label { color: var(--on-dark-soft); }",
++   "  plan.md 9823: .ui-band-dark .ui-card .ui-figure-label { color: var(--muted); }",
++   "  plan.md 9840:   border: var(--border-w) var(--border-style) var(--input-border);",
++   "The file holds, and D.3 does not give:",
++   "  src/site/parts/parts.css 39:   border: var(--border-w) var(--border-style) solid var(--card-border);",
++   "  src/site/parts/parts.css 53:   border: var(--border-w) var(--border-style) solid var(--chip-border);",
++   "  src/site/parts/parts.css 81:   border: var(--border-w) var(--border-style) solid var(--input-border);",
+
+===== BEFORE. The reproduction test on main 1699feb + #77 as it was, exit 1
+log: repro-merged-77-1699feb.log
+AssertionError: expected [ …(33) ] to deeply equal []
++   "src/site/parts/parts.css is not the text of the stylesheet D.3 gives in plan.md (9801 to 9934): the file lacks 31 of the 134 lines, and holds 0 lines D.3 does not give.",
+
+===== AFTER. This branch (af2fe4e, on main fff4fc0): npm run check, exit 0
+log: fix-my-branch-fff4fc0.log
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+> website-creator@0.0.0 lint
+> eslint .
+> website-creator@0.0.0 test
+> vitest run
+ Test Files  41 passed (41)
+      Tests  696 passed | 3 skipped (699)
+   Duration  66.50s (tests 95%, import 3%, transform 2%)
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+  2 passed (4.7s)
+
+===== AFTER. #54's tip dfa3768: npm run check, exit 0
+log: fix2-pr54-branch.log
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+> website-creator@0.0.0 lint
+> eslint .
+> website-creator@0.0.0 test
+> vitest run
+ Test Files  42 passed (42)
+      Tests  706 passed | 2 skipped (708)
+   Duration  65.44s (tests 96%, import 3%, transform 1%)
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+  2 passed (4.9s)
+
+===== AFTER. #54's tip dfa3768: the four tests of the issue and the reproduction test, exit 0
+report: five-dfa3768.json
+  card-on-dark-band.test.ts                      13 passed | 0 failed | 0 skipped | 13 tests
+  eyebrow-colour.test.ts                         10 passed | 0 failed | 0 skipped | 10 tests
+  field-hint.test.ts                             8 passed | 0 failed | 0 skipped | 8 tests
+  intro-figure-label-colour.test.ts              7 passed | 0 failed | 0 skipped | 7 tests
+  parts-stylesheet-is-the-plan.test.ts           7 passed | 0 failed | 1 skipped | 8 tests
+  total: 45 passed | 0 failed | 1 skipped | 46
+
+===== AFTER. #77's tip 4b662f8: npm run check, exit 1 (the six about the select of #71)
+log: fix2-pr77-branch.log
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+> website-creator@0.0.0 lint
+> eslint .
+> website-creator@0.0.0 test
+> vitest run
+ ❯ tests/unit/border-declaration.test.ts (8 tests | 2 failed) 1587ms
+ ❯ tests/unit/focus-ring-colour.test.ts (18 tests | 4 failed) 6923ms
+ Test Files  2 failed | 41 passed (43)
+      Tests  6 failed | 724 passed | 2 skipped (732)
+   Duration  55.30s (tests 94%, import 3%, transform 2%)
+
+===== AFTER. #77's tip 4b662f8: the four tests of the issue and the reproduction test, exit 0
+report: five-4b662f8.json
+  card-on-dark-band.test.ts                      13 passed | 0 failed | 0 skipped | 13 tests
+  eyebrow-colour.test.ts                         10 passed | 0 failed | 0 skipped | 10 tests
+  field-hint.test.ts                             8 passed | 0 failed | 0 skipped | 8 tests
+  intro-figure-label-colour.test.ts              7 passed | 0 failed | 0 skipped | 7 tests
+  parts-stylesheet-is-the-plan.test.ts           7 passed | 0 failed | 1 skipped | 8 tests
+  total: 45 passed | 0 failed | 1 skipped | 46
+
+===== AFTER. The three pull requests merged in order on main fff4fc0, a trial merge: npm run check, exit 1 (the same six)
+log: fix2-final-tree.log
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+> website-creator@0.0.0 lint
+> eslint .
+> website-creator@0.0.0 test
+> vitest run
+ ❯ tests/unit/border-declaration.test.ts (8 tests | 2 failed) 1378ms
+ ❯ tests/unit/focus-ring-colour.test.ts (18 tests | 4 failed) 7435ms
+ Test Files  2 failed | 42 passed (44)
+      Tests  6 failed | 731 passed | 3 skipped (740)
+   Duration  56.88s (tests 96%, import 3%, transform 1%)
+
+===== AFTER. The same tree: the four tests of the issue and the reproduction test, exit 0
+report: five-final.json
+  card-on-dark-band.test.ts                      13 passed | 0 failed | 0 skipped | 13 tests
+  eyebrow-colour.test.ts                         10 passed | 0 failed | 0 skipped | 10 tests
+  field-hint.test.ts                             8 passed | 0 failed | 0 skipped | 8 tests
+  intro-figure-label-colour.test.ts              7 passed | 0 failed | 0 skipped | 7 tests
+  parts-stylesheet-is-the-plan.test.ts           7 passed | 0 failed | 1 skipped | 8 tests
+  total: 45 passed | 0 failed | 1 skipped | 46
+
+===== GitHub: the checks on the two new heads (pull_request runs)
+#54, run 45888323587 on dfa3768: completed, success (2026-11-26T20:04:26Z to 20:07:39Z)
+#77, run 45888341735 on 4b662f8: completed, failure. Its log: "Failed Tests 6", "Test Files 2 failed | 41 passed (43)", "Tests 6 failed | 724 passed | 2 skipped (732)"
+
+===== git diff --no-index of the block of D.3 against src/site/parts/parts.css
+#54 tip dfa3768: no output, exit 0
+#77 tip 4b662f8: no output, exit 0
+#77 tip 4b662f8, base.css against the block of D.1: no output, exit 0
