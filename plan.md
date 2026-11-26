@@ -1410,8 +1410,9 @@ The test of the parts holds markup, so it is written in TSX. A context also says
 ```tsx
 import { describe, expect, it } from 'vitest';
 import { render } from 'preact-render-to-string';
-import { Button, Card, Figure, Icon, Photo, Section, SectionHeading } from '../../src/site/parts';
+import { Button, Card, Chip, Eyebrow, Figure, Icon, isSample, Photo, Section, SectionHeading } from '../../src/site/parts';
 import { ICON_NAMES, iconSymbols } from '../../src/site/icons';
+import type { Content } from '../../src/site/spec/content';
 import type { LayoutMeta, RenderContext, SlotSpec } from '../../src/site/contract/section';
 
 const meta: LayoutMeta = { type: 'faq', layout: 1, name: 'x', description: 'x', band: 'tint', behaviours: [], slots: [], density: 'many' };
@@ -1430,6 +1431,10 @@ const photoSlot: SlotSpec = {
     { shape: 'hero-tall', sizes: '(min-width: 880px) 45vw' },
   ],
 };
+/** The example wording of a hero, as the context of a page holds it: what `isSample` compares a line with. */
+const examples = { site: {}, sections: { hero: { eyebrow: 'Family run since 2012', facts: [{ label: 'Starting price' }] } } } as unknown as Content;
+/** The mark of a line of the hero, when the line still shows its example. */
+const marked = (path: string, value: string) => isSample({ ...ctx, examples }, 'hero', path, value);
 
 describe('parts', () => {
   it('Section writes the root every layout must have', () => {
@@ -1532,6 +1537,32 @@ describe('parts', () => {
   it('Figure and Card render their content', () => {
     expect(render(<Figure value="12" label="Years" />)).toContain('12');
     expect(render(<Card><p>In</p></Card>)).toContain('class="ui-card"');
+  });
+
+  // E.4: a layout that writes a marketing line spreads isSample(ctx, section.id, path, value) onto the element that
+  // holds the text. A line drawn through a part is exported too, and check-site.mjs finds a line that is still an
+  // example by its mark alone, so the mark must come out on the part's own element (issue #71).
+  it('Eyebrow and Chip put a mark given to them on the element that holds the text, and nowhere else', () => {
+    const mark = marked('eyebrow', 'Family run since 2012');
+    expect(mark).toEqual({ 'data-sample': '' });
+    const eyebrow = render(<Eyebrow {...mark}>Family run since 2012</Eyebrow>);
+    const chip = render(<Chip {...marked('facts.0.label', 'Starting price')}>Starting price</Chip>);
+    expect(eyebrow).toBe('<p class="ui-eyebrow" data-sample>Family run since 2012</p>');
+    expect(chip).toBe('<span class="ui-chip" data-sample>Starting price</span>');
+    expect(eyebrow.match(/data-sample/g)).toHaveLength(1);
+    expect(chip.match(/data-sample/g)).toHaveLength(1);
+  });
+
+  it('Figure puts a mark on its label, which is the marketing line, and never on the figure, which is a fact', () => {
+    const html = render(<Figure value="£100" label="Starting price" {...marked('facts.0.label', 'Starting price')} />);
+    expect(html).toBe('<div class="ui-figure"><span class="ui-figure-value">£100</span><span class="ui-figure-label" data-sample>Starting price</span></div>');
+    expect(html.match(/data-sample/g)).toHaveLength(1);
+  });
+
+  it('a class given to the three parts is added to the class of the element that holds their text', () => {
+    expect(render(<Eyebrow class="s-faq-1-eyebrow">Good to know</Eyebrow>)).toContain('class="ui-eyebrow s-faq-1-eyebrow"');
+    expect(render(<Chip class="s-faq-1-chip">Since 2012</Chip>)).toContain('class="ui-chip s-faq-1-chip"');
+    expect(render(<Figure value="12" label="Years" class="s-faq-1-figure" />)).toContain('class="ui-figure-label s-faq-1-figure"');
   });
 });
 ```
@@ -1685,7 +1716,7 @@ The code is in Appendix D: D.1 `base.css`, D.2 style tokens and the Sunlit theme
 - [ ] **Step 5: Run and see them pass**
 
 Run: `npx vitest run tests/unit/themes.test.ts tests/unit/parts.test.tsx`
-Expected: PASS, 17 tests.
+Expected: PASS, 20 tests. Three of `parts.test.tsx` hold the mark of a marketing line to the parts that take one (issue #71).
 
 - [ ] **Step 6: Commit**
 
@@ -9155,19 +9186,30 @@ export function Card({ children, class: extra, hover = false }: { children?: Com
   return <div class={`ui-card${hover ? ' ui-card-hover' : ''}${extra ? ` ${extra}` : ''}`}>{children}</div>;
 }
 
-export function Eyebrow({ children }: { children?: ComponentChildren }) {
-  return <p class="ui-eyebrow">{children}</p>;
+/**
+ * What the three parts take beside their text: the mark that `isSample` gives a marketing line (E.4), and anything
+ * else an element takes. It goes on the element that holds the text. A class is added to the part's own. No ref is
+ * taken: it is typed for one kind of element, and the part decides the element.
+ */
+type MarkedProps = { class?: string } & Omit<HTMLAttributes<HTMLElement>, 'class' | 'children' | 'ref'>;
+
+export function Eyebrow({ children, class: extra, ...attributes }: { children?: ComponentChildren } & MarkedProps) {
+  return <p class={extra ? `ui-eyebrow ${extra}` : 'ui-eyebrow'} {...attributes}>{children}</p>;
 }
 
-export function Chip({ children }: { children?: ComponentChildren }) {
-  return <span class="ui-chip">{children}</span>;
+export function Chip({ children, class: extra, ...attributes }: { children?: ComponentChildren } & MarkedProps) {
+  return <span class={extra ? `ui-chip ${extra}` : 'ui-chip'} {...attributes}>{children}</span>;
 }
 
-export function Figure({ value, label }: { value: string; label: string }) {
+/**
+ * A figure with its label. The label is a marketing line (B.2) and the figure is a fact, so what the layout gives
+ * beside the two goes on the element that holds the label and nowhere else: facts are never marked.
+ */
+export function Figure({ value, label, class: extra, ...attributes }: { value: string; label: string } & MarkedProps) {
   return (
     <div class="ui-figure">
       <span class="ui-figure-value">{value}</span>
-      <span class="ui-figure-label">{label}</span>
+      <span class={extra ? `ui-figure-label ${extra}` : 'ui-figure-label'} {...attributes}>{label}</span>
     </div>
   );
 }

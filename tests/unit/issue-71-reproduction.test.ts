@@ -429,10 +429,10 @@ describe('the shared parts that hold a marketing line carry the mark', () => {
       Figure: drawn(PARTS.Figure, { value: '£100', label: 'Starting price', ...mark }),
     };
     expect(got).toEqual({
-      Eyebrow: '<p class="ui-eyebrow" data-sample="">Family run since 2012</p>',
-      Chip: '<span class="ui-chip" data-sample="">Starting price</span>',
+      Eyebrow: '<p class="ui-eyebrow" data-sample>Family run since 2012</p>',
+      Chip: '<span class="ui-chip" data-sample>Starting price</span>',
       // The label is the marketing line. The figure is a fact, and facts are never marked.
-      Figure: '<div class="ui-figure"><span class="ui-figure-value">£100</span><span class="ui-figure-label" data-sample="">Starting price</span></div>',
+      Figure: '<div class="ui-figure"><span class="ui-figure-value">£100</span><span class="ui-figure-label" data-sample>Starting price</span></div>',
     });
   });
 });

@@ -96,19 +96,30 @@ export function Card({ children, class: extra, hover = false }: { children?: Com
   return <div class={`ui-card${hover ? ' ui-card-hover' : ''}${extra ? ` ${extra}` : ''}`}>{children}</div>;
 }
 
-export function Eyebrow({ children }: { children?: ComponentChildren }) {
-  return <p class="ui-eyebrow">{children}</p>;
+/**
+ * What the three parts take beside their text: the mark that `isSample` gives a marketing line (E.4), and anything
+ * else an element takes. It goes on the element that holds the text. A class is added to the part's own. No ref is
+ * taken: it is typed for one kind of element, and the part decides the element.
+ */
+type MarkedProps = { class?: string } & Omit<HTMLAttributes<HTMLElement>, 'class' | 'children' | 'ref'>;
+
+export function Eyebrow({ children, class: extra, ...attributes }: { children?: ComponentChildren } & MarkedProps) {
+  return <p class={extra ? `ui-eyebrow ${extra}` : 'ui-eyebrow'} {...attributes}>{children}</p>;
 }
 
-export function Chip({ children }: { children?: ComponentChildren }) {
-  return <span class="ui-chip">{children}</span>;
+export function Chip({ children, class: extra, ...attributes }: { children?: ComponentChildren } & MarkedProps) {
+  return <span class={extra ? `ui-chip ${extra}` : 'ui-chip'} {...attributes}>{children}</span>;
 }
 
-export function Figure({ value, label }: { value: string; label: string }) {
+/**
+ * A figure with its label. The label is a marketing line (B.2) and the figure is a fact, so what the layout gives
+ * beside the two goes on the element that holds the label and nowhere else: facts are never marked.
+ */
+export function Figure({ value, label, class: extra, ...attributes }: { value: string; label: string } & MarkedProps) {
   return (
     <div class="ui-figure">
       <span class="ui-figure-value">{value}</span>
-      <span class="ui-figure-label">{label}</span>
+      <span class={extra ? `ui-figure-label ${extra}` : 'ui-figure-label'} {...attributes}>{label}</span>
     </div>
   );
 }
