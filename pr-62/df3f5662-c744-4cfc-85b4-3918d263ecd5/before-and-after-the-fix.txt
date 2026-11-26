@@ -1,0 +1,340 @@
+===== BEFORE THE FIX: main's plan.md (b31bdd7) with the reproduction's tests (16e3a88). Windows, Node 24.21.0, npm 11.19.0, postcss 8.5.33, vitest 5.1.1 =====
+
+----- every unit test: node node_modules/vitest/vitest.mjs run (exit 1): 2 files failed, 20 passed (22); 8 failed, 329 passed (337) -----
+$ node node_modules/vitest/vitest.mjs run            (every unit test, this branch, plan.md untouched)
+The plan as it is (its tasks copied as the tasks say):
+Task 1.6, at the end of the task: 17 of 17 tests pass. The plan promises 17.
+Task 1.7, at the end of the task: 20 of 20 tests pass. The plan promises 20.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 142 of 142 tests pass.
+Stylesheets written for the check: 104 held up to the stylesheet check, 78 judged as they should be.
+Stylesheets on disk: 6 held up to the stylesheet check, 6 with no error.
+
+ Test Files  2 failed | 20 passed (22)
+      Tests  8 failed | 329 passed (337)
+   Duration  60.27s
+
+The eight failures. A "refuse:" line is what the plan's own lint.ts (Appendix E.2, copied into a scratch copy)
+said to one stylesheet that the rules of E.2 refuse: nothing, "[]". 26 stylesheets, and not one is refused.
+
+[1] reads a property without its case, so that a font under FONT and under Font is refused as under font (6)
+  "refuse: a font named under FONT, in capitals, ".s-faq-1 { FONT: 1rem Arial; }": []"
+  "refuse: a family named under FONT-FAMILY, in capitals, ".s-faq-1 { FONT-FAMILY: Georgia; }": []"
+  "refuse: a family of the system under FONT-FAMILY, in capitals, ".s-faq-1 { FONT-FAMILY: system-ui; }": []"
+  "refuse: a font of the system under Font, ".s-faq-1 { Font: caption; }": []"
+  "refuse: a font of the system under FONT, in capitals, ".s-faq-1 { FONT: small-caption; }": []"
+  "refuse: a family in quotes under font-Family, ".s-faq-1 { font-Family: "Comic Sans MS"; }": []"
+[2] refuses every at-rule but @media, @supports, @container and @keyframes, in any case (8)
+  "refuse: a stylesheet brought in with @import, "@import url(./x.css);": []"
+  "refuse: a stylesheet of another server, brought in with @import, "@import "https://x.test/a.css";": []"
+  "refuse: @import inside @media, "@media (min-width: 600px) { @import url(./x.css); }": []"
+  "refuse: @import in capitals, "@IMPORT url(./x.css);": []"
+  "refuse: @font-face in another case, "@Font-Face { src: local(Arial); }": []"
+  "refuse: @namespace, which names an address, "@namespace url(http://www.w3.org/1999/xhtml);": []"
+  "refuse: @charset, "@charset "utf-8";": []"
+  "refuse: @layer, "@layer s-faq-1 { .s-faq-1 { color: var(--ink); } }": []"
+[3] refuses a quoted string wherever CSS reads it as a file (4)
+  "refuse: a quoted file in image-set(), ".s-faq-1 { background-image: image-set("./arrow.svg" 2x); }": []"
+  "refuse: a quoted file in -webkit-image-set(), ".s-faq-1 { background-image: -webkit-image-set("a.png" 1x, "b.png" 2x); }": []"
+  "refuse: a quoted file in image(), ".s-faq-1 { background-image: image("./a.svg"); }": []"
+  "refuse: a quoted file in cross-fade(), ".s-faq-1 { background-image: cross-fade("a.png", "b.png", 50%); }": []"
+[4] refuses a variable that is not the layout’s own: a font token, a colour role and a style token (7)
+  "refuse: a font token set to Arial, ".s-faq-1 { --font-body: Arial; font-family: var(--font-body); }": []"
+  "refuse: a font token set to a family in quotes, ".s-faq-1 { --font-display: "Comic Sans MS"; }": []"
+  "refuse: a font token set on a class of the layout, ".s-faq-1-inner { --font-display: "Comic Sans MS"; }": []"
+  "refuse: a font token set to a variable of the layout that holds a family, ".s-faq-1 { --s-faq-1-f: Arial; --font-body: var(--s-faq-1-f); }": []"
+  "refuse: a colour role set to another role, ".s-faq-1 { --ink: var(--action); }": []"
+  "refuse: a style token set by the layout, ".s-faq-1 { --text-body: 8px; }": []"
+  "refuse: the smallest touch target, lowered by the layout, ".s-faq-1 { --tap-min: 20px; }": []"
+[5] reads the fallback of attr() as it reads the fallback of var() (1)
+  "refuse: a colour named with a word, as what attr() falls back to, ".s-faq-1 { color: attr(data-tone type(<color>), red); }": []"
+[6] what the plan says about Task 1.7 > gives its test of the stylesheet check an example of each fault the check must refuse, and of each thing it must accept
+  expected [ ...(10) ] to deeply equal []  (the kinds the plan's own tests/unit/lint.test.ts holds no example of):
+  "a font under a property in capitals, refused", "a font of the system under a property in capitals, refused",
+  "an at-rule that is not allowed, refused", "a quoted file, refused", "a font token set by a layout, refused",
+  "a variable that is not the layout’s own, refused", "a raw colour after the comma of attr(), refused",
+  "a font written with tokens under a property in capitals, accepted", "@media in capitals, accepted", "a quoted string in content, accepted"
+[7] what the plan says its stylesheet check reads > says the case of a name, the at-rules, a quoted string and the variables a layout sets, as the code reads them
+  expected [ ...(6) ] to deeply equal []  ("What the check reads", plan.md line 9734 on, says none of the six):
+  "the case of a name, which is not read", "the four at-rules that are allowed", "that every other at-rule is refused, @import among them",
+  "a quoted string", "that a layout sets no variable but its own", "the fallback of attr()"
+
+$ node node_modules/vitest/vitest.mjs run tests/unit/plan-before-task-1-6.test.ts
+      Tests  1 failed | 7 passed (8)
+[8] the see-through steps of the plan, in every code block (issue #59) > report a step that nothing makes, written in a TSX string and in a block of HTML
+AssertionError: expected [] to deeply equal [ { line: 2, name: '--ink-5' }, …(1) ]     (received [], expected [{ line: 2, name: '--ink-5' }, { line: 6, name: '--ink-07' }])
+
+Controls, from the same probe (a one-off copy of the plan's lint.ts in artifacts/, which git ignores):
+  @font-face { src: local(Arial); }                      lower case: refused, "A layout does not load fonts with @font-face. Fonts belong to themes."
+  .s-faq-1 { font-family: var(--s-faq-1-f); } with --s-faq-1-f: Arial   refused, "A hard-coded font ("arial") …"
+  .s-faq-1 { FONT: 1rem red; }                           refused, "A raw colour ("red") is not allowed in "FONT"."
+  .s-faq-1 { --ink: red; }                               refused, "A raw colour ("red") is not allowed in "--ink"."
+  .s-faq-1 { --ink: var(--accent); }                     refused, but as "An unknown token (--accent) in "--ink"."  (no role is named accent)
+  .s-faq-1 { background-image: image-set(url(a.svg) 1x); }   refused, "A url() is not allowed …"
+  .s-faq-1 { color: var(--x, red); }                     refused, "A raw colour ("red") …"
+The four known-good lines of the issue, point 8, pass today: FONT: var(--text-2xl)/1.2 var(--font-body); @MEDIA (…) { .s-faq-1 { color: var(--ink) } }; .s-faq-1-item::before { content: "→" }; .s-faq-1 { --s-faq-1-gap: 4px }
+
+
+----- tests/unit/plan-tasks-1-6-to-1-9.test.ts --reporter=verbose: the summary and the failures (exit 1) -----
+stdout | tests/unit/plan-tasks-1-6-to-1-9.test.ts
+The plan as it is:
+Task 1.6, at the end of the task: 17 of 17 tests pass. The plan promises 17.
+Task 1.7, at the end of the task: 20 of 20 tests pass. The plan promises 20.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 142 of 142 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+
+(The 35 tests: 7 marked x, 28 marked v.)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > reads a property without its case, so that a font under FONT and under Font is refused as under font
+AssertionError: Task 1.6, at the end of the task: 17 of 17 tests pass. The plan promises 17.
+Task 1.7, at the end of the task: 20 of 20 tests pass. The plan promises 20.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 142 of 142 tests pass.
+ FAIL  tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses every at-rule but @media, @supports, @container and @keyframes, in any case
+AssertionError: Task 1.6, at the end of the task: 17 of 17 tests pass. The plan promises 17.
+Task 1.7, at the end of the task: 20 of 20 tests pass. The plan promises 20.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 142 of 142 tests pass.
+ FAIL  tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a quoted string wherever CSS reads it as a file
+AssertionError: Task 1.6, at the end of the task: 17 of 17 tests pass. The plan promises 17.
+Task 1.7, at the end of the task: 20 of 20 tests pass. The plan promises 20.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 142 of 142 tests pass.
+ FAIL  tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a variable that is not the layout’s own: a font token, a colour role and a style token
+AssertionError: Task 1.6, at the end of the task: 17 of 17 tests pass. The plan promises 17.
+Task 1.7, at the end of the task: 20 of 20 tests pass. The plan promises 20.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 142 of 142 tests pass.
+ FAIL  tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > reads the fallback of attr() as it reads the fallback of var()
+AssertionError: Task 1.6, at the end of the task: 17 of 17 tests pass. The plan promises 17.
+Task 1.7, at the end of the task: 20 of 20 tests pass. The plan promises 20.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 142 of 142 tests pass.
+ FAIL  tests/unit/plan-tasks-1-6-to-1-9.test.ts > what the plan says about Task 1.7 > gives its test of the stylesheet check an example of each fault the check must refuse, and of each thing it must accept
+ FAIL  tests/unit/plan-tasks-1-6-to-1-9.test.ts > what the plan says its stylesheet check reads > says the case of a name, the at-rules, a quoted string and the variables a layout sets, as the code reads them
+ Test Files  1 failed (1)
+      Tests  7 failed | 28 passed (35)
+   Duration  66.55s (tests 100%)
+
+
+----- tests/unit/plan-before-task-1-6.test.ts --reporter=verbose (exit 1) -----
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/df3f5662
+
+ ✓ tests/unit/plan-before-task-1-6.test.ts > the see-through steps of the plan > are made by alphaSteps() for every step its stylesheets lean on 8ms
+ ✓ tests/unit/plan-before-task-1-6.test.ts > the see-through steps of the plan > are made the same way in Appendix C.2 and in roles.ts, which are one text 5ms
+ ✓ tests/unit/plan-before-task-1-6.test.ts > Task 1.15 of the plan > names on its "Modify" lines only files that were made before it, and the file that NavLinks is in 13ms
+ ✓ tests/unit/plan-before-task-1-6.test.ts > Task 1.15 of the plan > leaves RenderContext alone, because Task 1.6 already made href part of it 3ms
+ ✓ tests/unit/plan-before-task-1-6.test.ts > the same checks on the faults of issue #36 > report a stylesheet that leans on a step that is not made 1ms
+ ✓ tests/unit/plan-before-task-1-6.test.ts > the same checks on the faults of issue #36 > report a file on a "Modify" line of Task 1.15 that no earlier task makes 5ms
+ ✓ tests/unit/plan-before-task-1-6.test.ts > the same checks on the faults of issue #36 > report a line of Task 1.15 that says RenderContext gains a field 1ms
+ × tests/unit/plan-before-task-1-6.test.ts > the see-through steps of the plan, in every code block (issue #59) > report a step that nothing makes, written in a TSX string and in a block of HTML 10ms
+   → expected [] to deeply equal [ { line: 2, name: '--ink-5' }, …(1) ]
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/plan-before-task-1-6.test.ts > the see-through steps of the plan, in every code block (issue #59) > report a step that nothing makes, written in a TSX string and in a block of HTML
+AssertionError: expected [] to deeply equal [ { line: 2, name: '--ink-5' }, …(1) ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "line": 2,
+-     "name": "--ink-5",
+-   },
+-   {
+-     "line": 6,
+-     "name": "--ink-07",
+-   },
+- ]
++ []
+
+ ❯ tests/unit/plan-before-task-1-6.test.ts:259:33
+    257|       '```',
+    258|     ];
+    259|     expect(stepsLeanedOn(text)).toEqual([
+       |                                 ^
+    260|       { line: 2, name: '--ink-5' },
+    261|       { line: 6, name: '--ink-07' },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  00:11:10
+   Duration  410ms (transform 42%, tests 32%, import 20%, worker 6%)
+
+
+
+===== THE PLAN'S OWN TEST OF TASK 1.7, as this branch writes it, run against main's lint.ts in a scratch copy of artifacts/ (a one-off probe): exit 1 =====
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/df3f5662/artifacts/probe-59
+ × tests/unit/lint.test.ts > lintLayoutCss > reads a property without its case, so under FONT it refuses what it refuses under font, and still accepts a font written with tokens 5ms
+ × tests/unit/lint.test.ts > lintLayoutCss > refuses every at-rule but @media, @supports, @container and @keyframes, whatever their case, and reads what the four hold 1ms
+ × tests/unit/lint.test.ts > lintLayoutCss > refuses a quoted string where CSS reads it as a file, and accepts it where CSS reads it as text 1ms
+ × tests/unit/lint.test.ts > lintLayoutCss > refuses a variable that is not the layout’s own, and accepts the layout’s own 1ms
+ × tests/unit/lint.test.ts > lintLayoutCss > reads what attr() falls back to, as it reads what var() falls back to 1ms
+ Test Files  1 failed (1)
+      Tests  5 failed | 18 passed (23)
+
+
+===== AFTER THE FIX (d2277aa): the two plan tests, verbose (exit 0) =====
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/df3f5662
+
+ ✓ tests/unit/plan-before-task-1-6.test.ts > the see-through steps of the plan > are made by alphaSteps() for every step its code blocks lean on 17ms
+ ✓ tests/unit/plan-before-task-1-6.test.ts > the see-through steps of the plan > are made the same way in Appendix C.2 and in roles.ts, which are one text 1ms
+ ✓ tests/unit/plan-before-task-1-6.test.ts > Task 1.15 of the plan > names on its "Modify" lines only files that were made before it, and the file that NavLinks is in 13ms
+ ✓ tests/unit/plan-before-task-1-6.test.ts > Task 1.15 of the plan > leaves RenderContext alone, because Task 1.6 already made href part of it 1ms
+ ✓ tests/unit/plan-before-task-1-6.test.ts > the same checks on the faults of issue #36 > report a stylesheet that leans on a step that is not made 1ms
+ ✓ tests/unit/plan-before-task-1-6.test.ts > the same checks on the faults of issue #36 > report a file on a "Modify" line of Task 1.15 that no earlier task makes 5ms
+ ✓ tests/unit/plan-before-task-1-6.test.ts > the same checks on the faults of issue #36 > report a line of Task 1.15 that says RenderContext gains a field 0ms
+ ✓ tests/unit/plan-before-task-1-6.test.ts > the see-through steps of the plan, in every code block > report a step that nothing makes, written in a TSX string and in a block of HTML, and leave out only a known-bad example of a test 12ms
+stdout | tests/unit/plan-tasks-1-6-to-1-9.test.ts
+The plan as it is:
+Task 1.6, at the end of the task: 17 of 17 tests pass. The plan promises 17.
+Task 1.7, at the end of the task: 25 of 25 tests pass. The plan promises 25.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 147 of 147 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.
+Stylesheets written for the check: 104 held up to the stylesheet check, 104 judged as they should be.
+Stylesheets on disk: 6 held up to the stylesheet check, 6 with no error.
+The same with the two faults of the links put back, and nothing else:
+The plan's own contract test of Task 1.9: 50 of 51 tests pass.
+tests/unit/contract.test.ts > the reference set writes no link to a section by hand: for a page in a folder, every layout goes through the context: AssertionError: expected 'header-1, default: href="#faq"' to be undefined (tests/unit/contract.test.ts, plan.md line 2162)
+header: 4 of 5 links to a section are bare, written without ctx.href: ["#faq","#contact"]. Appendix G.2 gives "../#faq" for "#faq" there.
+header: its links go to ["#contact","#faq","../#contact"], and not to ["../#contact","../#faq"].
+footer: 2 of 2 links to a section are bare, written without ctx.href: ["#faq","#contact"]. Appendix G.2 gives "../#faq" for "#faq" there.
+footer: its links go to ["#contact","#faq"], and not to ["../#contact","../#faq"].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "": ["#faq",""].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "   ": ["#faq","   "].
+The same with the two faults inside the reading of font put back, and nothing else:
+System fonts the check passed: 7 of 7.
+Fonts written with tokens the check refused: 4 of 4.
+Other stylesheets it judged wrongly: 0.
+The same with 25 faults planted in it:
+Task 1.6, at the end of the task: 13 of 17 tests pass. The plan promises 17.
+Task 1.7, at the end of the task: 7 of 25 tests pass. The plan promises 25.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 41 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 114 of 147 tests pass.
+Fonts and icons: 2 font lines, then "Copied 43 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 1 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 1 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 3 errors in the files of Tasks 1.6 to 1.9.
+Lint: 3 problems in the files of Tasks 1.6 to 1.9.
+Stylesheets written for the check: 104 held up to the stylesheet check, 34 judged as they should be.
+Stylesheets on disk: 6 held up to the stylesheet check, 1 with no error.
+
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > end each task as the plan states, with no workaround 9ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > bring in the fonts and the icons as Step 3 of Task 1.6 says 6ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > list every file a task creates, and create every file it lists 6ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > define every name a task says it produces 7ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > pass the type check 7ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > pass the lint 7ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > keep every earlier test passing once the layouts of Task 1.9 are in 7ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > accepts the class names the plan tells layouts to use, a font written with tokens and a see-through step, and the stylesheet of faq/1 and of every reference layout without an error 7ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > still refuses the class of another layout and of another layout number 6ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a hard-coded font, a system font, a colour keyword and every colour function 7ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a see-through step that nothing makes, and the name of no token at all 6ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses an address in url(), whatever is inside it 6ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a backslash in a value and in a selector 6ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > reads a property without its case, so that a font under FONT and under Font is refused as under font 7ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses every at-rule but @media, @supports, @container and @keyframes, in any case 5ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a quoted string wherever CSS reads it as a file 6ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a variable that is not the layout’s own: a font token, a colour role and a style token 6ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > reads the fallback of attr() as it reads the fallback of var() 7ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the catalog, the renderer and the Photo part of the plan > give each layout the stylesheet that is on disk, so that no check looks at an empty one 6ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the catalog, the renderer and the Photo part of the plan > let a header list the sections that have a navigation label, and link its button to the first contact section 6ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the catalog, the renderer and the Photo part of the plan > writes on the <source> of a photo at two shapes the files only, with a photo and without one 6ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > what the plan says about Task 1.7 > gives its test of the stylesheet check an example of each fault the check must refuse, and of each thing it must accept 1ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > what the plan says about Task 1.7 > does not say in the title of Task 1.7, or in its commit message, that the task makes the section contract 2ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the same two checks on a test and a title that have the fault > name every kind of which a test holds no example 1ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the same two checks on a test and a title that have the fault > report a title and a commit message that name the section contract 0ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > what the plan says its stylesheet check reads > says the case of a name, the at-rules, a quoted string and the variables a layout sets, as the code reads them 1ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the same check on words that lack them > names each thing the words do not say 0ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the links of the reference layouts: for a page in a folder, and for a section with no navigation label > go to a section through the context: none is a bare href="#section", which goes nowhere there 5ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the links of the reference layouts: for a page in a folder, and for a section with no navigation label > name a section whose navigation label is empty, or only spaces, by the default for its type and never by a link with no text 7ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults of the links, put back into the plan as it is > report a link whose address is written by hand, in the header and in the footer 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults of the links, put back into the plan as it is > report a link left without text, for a label that is empty and for one that is only spaces 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults of the links, put back into the plan as it is > and the plan's own contract test of Task 1.9 reports the link written by hand 3ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults inside the reading of font, put back into the plan as it is > report every system font that passes again 6ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults inside the reading of font, put back into the plan as it is > report every font written with tokens that is refused again 5ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the same checks on a copy with faults planted in it > report every fault, and each by the check that owns it 107ms
+
+ Test Files  2 passed (2)
+      Tests  43 passed (43)
+   Start at  00:46:39
+   Duration  56.59s (tests 100%)
+
+
+
+===== npm run check on d2277aa (exit 0) =====
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/df3f5662
+
+
+ Test Files  22 passed (22)
+      Tests  337 passed (337)
+   Start at  00:45:06
+   Duration  61.10s (tests 95%, import 2%, transform 2%)
+
+
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+
+[WebServer] (node:37860) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 2 workers
+
+(node:31264) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33500) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [sweep] › tests\sweep\smoke.spec.ts:7:1 › the sweep measures a page that is known to overflow (191ms)
+  ok 2 [sweep] › tests\sweep\smoke.spec.ts:13:1 › the sweep measures a page that fits (190ms)
+
+  2 passed (5.1s)
+
+===== npm run test:e2e on d2277aa (exit 0) =====
+
+> website-creator@0.0.0 test:e2e
+> playwright test --project=e2e --project=e2e-phone --pass-with-no-tests
+
+[WebServer] (node:24960) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
