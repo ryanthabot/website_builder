@@ -97,15 +97,15 @@ function stepsUsed(lines: string[]): { line: number; name: string }[] {
 const notMade = (used: { line: number; name: string }[], defined: Set<string>): string[] =>
   used.filter((step) => !defined.has(step.name)).map((step) => `plan.md line ${step.line}: var(${step.name})`);
 
-/** Every stylesheet of the plan: the lines inside one block of CSS, and the line of plan.md its first line is on, counted from 1. */
-function stylesheets(): { at: number; lines: string[] }[] {
+/** Every stylesheet of the plan: the lines inside one block of CSS, and the line its first line is on, counted from 1. */
+function stylesheets(lines: string[] = PLAN): { at: number; lines: string[] }[] {
   const out: { at: number; lines: string[] }[] = [];
-  for (let at = 0; at < PLAN.length; at++) {
-    const open = /^(`{3,}|~{3,})css\s*$/.exec(PLAN[at]!);
+  for (let at = 0; at < lines.length; at++) {
+    const open = /^(`{3,}|~{3,})css\s*$/.exec(lines[at]!);
     if (!open) continue;
-    const end = PLAN.findIndex((line, i) => i > at && line.startsWith(open[1]!));
-    if (end === -1) throw new Error(`A stylesheet of plan.md is not closed: ${PLAN[at]}.`);
-    out.push({ at: at + 2, lines: PLAN.slice(at + 1, end) });
+    const end = lines.findIndex((line, i) => i > at && line.startsWith(open[1]!));
+    if (end === -1) throw new Error(`A stylesheet of plan.md is not closed: ${lines[at]}.`);
+    out.push({ at: at + 2, lines: lines.slice(at + 1, end) });
     at = end;
   }
   return out;
@@ -115,8 +115,8 @@ function stylesheets(): { at: number; lines: string[] }[] {
  * Every see-through step that a stylesheet of the plan leans on, with its line in plan.md. Only the blocks of CSS are
  * read: a test may name a step that nothing makes, as the known-bad examples of the stylesheet check do (issue #44).
  */
-function stepsLeanedOn(): { line: number; name: string }[] {
-  return stylesheets().flatMap((sheet) => stepsUsed(sheet.lines).map((step) => ({ ...step, line: sheet.at + step.line - 1 })));
+function stepsLeanedOn(lines: string[] = PLAN): { line: number; name: string }[] {
+  return stylesheets(lines).flatMap((sheet) => stepsUsed(sheet.lines).map((step) => ({ ...step, line: sheet.at + step.line - 1 })));
 }
 
 const DEFINED = new Set(Object.keys(alphaSteps()));
@@ -238,5 +238,27 @@ describe('the same checks on the faults of issue #36', () => {
   it('report a line of Task 1.15 that says RenderContext gains a field', () => {
     const line = '- Modify: `src/site/contract/section.ts` (`RenderContext` gains `href`)';
     expect(speaksOfRenderContext([line])).toEqual([line]);
+  });
+});
+
+// Issue #59: since #48 the steps are read from the blocks of CSS only. So a step that nothing makes, written in a TSX
+// string or in a block of HTML, is not caught. What follows proves it on text that has the fault.
+
+describe('the see-through steps of the plan, in every code block (issue #59)', () => {
+  it('report a step that nothing makes, written in a TSX string and in a block of HTML', () => {
+    // A layout that sets a colour in its markup, and a page, each in a block of its own. Neither is a block of CSS.
+    const text = [
+      '```tsx',
+      '<p class="ui-note" style="color:var(--ink-5)">Open late</p>',
+      '```',
+      '',
+      '```html',
+      '<span style="color: var(--ink-07)"></span>',
+      '```',
+    ];
+    expect(stepsLeanedOn(text)).toEqual([
+      { line: 2, name: '--ink-5' },
+      { line: 6, name: '--ink-07' },
+    ]);
   });
 });
