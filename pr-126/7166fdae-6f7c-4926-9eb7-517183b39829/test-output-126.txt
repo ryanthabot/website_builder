@@ -1,0 +1,71 @@
+##### BEFORE the fix: commit 7ab81ed, which brings #105 back on main 9de18cd and changes nothing else
+> node node_modules/vitest/vitest.mjs run tests/unit/plan-lint-globals.test.ts --reporter=verbose
+ FAIL  tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > gives each script no problem, at its path
+ FAIL  tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > gives each script no problem, at its path
+ FAIL  tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > gives each script each name it uses, each readonly, and no name where no script uses it
+ FAIL  tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > gives each script each name it uses, each readonly, and no name where no script uses it
+ FAIL  tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report the two scripts of the issue with no global named: 7 no-undef, 4 and 3, and the port and the other scripts the same way
+ FAIL  tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report the plan as the issue found it: its config names no global of a script, and Task 1.11 may not change the config
+ FAIL  tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report a name no script uses, and a name a script may write
+AssertionError: expected [ …(2) ] to deeply equal []
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 177:5 no-undef: 'console' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 182:12 no-undef: 'console' is not defined.",
+AssertionError: expected [ Array(1) ] to deeply equal []
++   "the repository’s eslint.config.js does not give console to src/site/generator/worker/inquiry.js, which uses it.",
+AssertionError: expected [ Array(1) ] to deeply equal []
++   "the eslint.config.js the plan gives does not give console to src/site/generator/worker/inquiry.js, which uses it.",
+AssertionError: expected 9 to be 6 // Object.is equality
+AssertionError: expected 9 to be 6 // Object.is equality
+AssertionError: expected [ …(3) ] to deeply equal [ …(2) ]
++   "the repository’s eslint.config.js does not give console to src/site/generator/worker/inquiry.js, which uses it.",
+ Test Files  1 failed (1)
+      Tests  7 failed | 5 passed (12)
+   Duration  2.40s (tests 64%, import 34%, transform 1%)
+
+##### AFTER the fix: this branch
+# 2f81b8d The port's console is named for the lint. #105 made the port of the form endpoint put a line on the console for a refused send, and neither the repository's eslint.config.js nor the block the plan gives named console for src/site/generator/worker/inquiry.js. So plan-lint-globals.test.ts, which landed on main after that branch was last rebased, failed there: 7 of its 12 tests, and the lint of main with them (#114, #121). Both configs give console to the port now, readonly. The counts that test records move with the reference endpoint: 9 where there were 6, and 22 where there were 19. One fault of its own pins what reached main, under both configs.
+# on top of main 9de18cda5b9b284f8ab9117709f1c1534395e1ac
+> node node_modules/vitest/vitest.mjs run tests/unit/plan-lint-globals.test.ts --reporter=verbose
+  PASS the scripts the lint reads as code, and the globals each is given > Task 1.11 may change eslint.config.js, and the plan says why
+  PASS the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > gives each script no problem, at its path
+  PASS the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > gives each script each name it uses, each readonly, and no name where no script uses it
+  PASS the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > still reads each script, with no-undef on
+  PASS the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > gives each script no problem, at its path
+  PASS the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > gives each script each name it uses, each readonly, and no name where no script uses it
+  PASS the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > still reads each script, with no-undef on
+  PASS the same readings, on the config and the plan as issue #113 found it > report the two scripts of the issue with no global named: 7 no-undef, 4 and 3, and the port and the other scripts the same way
+  PASS the same readings, on the config and the plan as issue #113 found it > report the plan as the issue found it: its config names no global of a script, and Task 1.11 may not change the config
+  PASS the same readings, on the config and the plan as issue #113 found it > report an ignore that silences the scripts
+  PASS the same readings, on the config and the plan as issue #113 found it > report no-undef switched off for the scripts, which the first reading alone would pass
+  PASS the same readings, on the config and the plan as issue #113 found it > report a name no script uses, and a name a script may write
+  PASS the same readings, on both configs as the first merge of #114 left them > report the console that the port uses and that neither config gave it
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Duration  3.08s (tests 71%, import 28%, transform 1%)
+
+##### The four Appendix H files on this branch
+> node node_modules/vitest/vitest.mjs run tests/unit/plan-appendix-h-changes.test.ts tests/unit/plan-appendix-h.test.ts tests/unit/plan-appendix-h-worker.test.ts tests/unit/plan-appendix-h-answers.test.ts
+ Test Files  4 passed (4)
+      Tests  86 passed (86)
+   Duration  122.88s (tests 100%)
+
+##### npm run check on this branch
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+> website-creator@0.0.0 lint
+> eslint .
+> website-creator@0.0.0 test
+> vitest run
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/7166fdae
+ Test Files  47 passed (47)
+      Tests  868 passed | 4 skipped (872)
+   Start at  17:49:02
+   Duration  121.58s (tests 97%, import 3%)
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+Running 2 tests using 2 workers
+  ok 1 [sweep] › tests\sweep\smoke.spec.ts:7:1 › the sweep measures a page that is known to overflow (203ms)
+  ok 2 [sweep] › tests\sweep\smoke.spec.ts:13:1 › the sweep measures a page that fits (203ms)
+  2 passed (5.0s)
