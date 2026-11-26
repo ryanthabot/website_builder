@@ -170,9 +170,11 @@ const TAGS = [
 function testProblems(plan: Plan): string[] {
   const wrong: string[] = [];
   const tests = testsOf(block(plan, /^### Task 1\.11: /, PROJECT_TEST));
-  const test = tests.find((one) => one.lines.some((line) => /\bogImage\b/.test(line)));
+  // By its name, and not as the one test that names `ogImage`: since #94 a second test of the file gives the
+  // generator a picture, for the alt of the picture.
+  const test = tests.find((one) => /link-preview picture/.test(one.name));
   if (!test) {
-    wrong.push(`tests/generated/project.test.ts has no test that gives the generator a picture: none of its ${tests.length} tests names \`ogImage\`.`);
+    wrong.push(`tests/generated/project.test.ts has no test that gives the generator a picture: none of its ${tests.length} tests is named for the link-preview picture.`);
   } else {
     const body = test.lines.join('\n');
     const needs: [what: string, need: RegExp][] = [
@@ -313,7 +315,7 @@ describe('the same readings on a scratch copy with a fault put in', () => {
     // The test is taken out, so one fewer than the file gives is what is left.
     const left = testsOf(block(PLAN, /^### Task 1\.11: /, PROJECT_TEST)).length - 1;
     const found = testProblems(edited(PLAN, [{ from: "it('names the link-preview picture in the page", until: '});', to: '' }]));
-    expect(found).toEqual([`tests/generated/project.test.ts has no test that gives the generator a picture: none of its ${left} tests names \`ogImage\`.`]);
+    expect(found).toEqual([`tests/generated/project.test.ts has no test that gives the generator a picture: none of its ${left} tests is named for the link-preview picture.`]);
   });
 
   it('report the list of the files of Appendix G.1 with the picture in it', () => {

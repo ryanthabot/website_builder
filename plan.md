@@ -2622,6 +2622,57 @@ describe('generateProject', () => {
     for (const tag of tags) expect(text(bare, 'public/index.html')).not.toContain(tag);
   });
 
+  it('writes what the visitor typed into the head of a page as text, never as markup', async () => {
+    // The special wording (B.5) holds a double quote, "<b>" and "</script>" in every text, and so in the business
+    // name: the title, the name of the site and the alt of the picture. Written as it was typed, a quote ends the
+    // content of an attribute and what follows is markup. Each is written as an entity. (Appendix F.4)
+    const escaped = (value: string): string => value.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+    /** The value of the content of a tag of the head, between its quotes. */
+    const content = (html: string, attribute: string): string => {
+      const found = new RegExp(`\\s${attribute} content="([^"]*)"`).exec(html);
+      if (!found) throw new Error(`The head of the page does not hold ${attribute} content="…".`);
+      return found[1]!;
+    };
+    /** A page of the download, and the typed values its head holds. A page with no picture has no alt. */
+    type Head = { path: string; title: string; description: string; alt?: string };
+    const input = projectInput('special');
+    const { site } = input.content;
+    // The check looked: the name holds the characters that end an attribute and open a tag.
+    for (const character of ['"', '<b>', '</script>']) expect(site.businessName, character).toContain(character);
+    // G.2 on this wording: no offer is named, and the name with the tagline is over 60 characters, so the title is
+    // the name. The description is the hero's sentence, the first line that is 70 to 160 characters.
+    const hero = input.design.sections.find((section) => section.type === 'hero')!;
+    const sentence = (input.content.sections[hero.id] as { subheadline?: string }).subheadline!;
+    expect(`${site.businessName} — ${site.tagline}`.length).toBeGreaterThan(60);
+    expect(sentence.length).toBeGreaterThanOrEqual(70);
+    expect(sentence.length).toBeLessThanOrEqual(160);
+    // Task 1.15 adds the four legal pages to this list.
+    const pages: Head[] = [{ path: 'public/index.html', title: site.businessName, description: sentence, alt: site.businessName }];
+    // A few bytes stand in for the picture the owner's browser draws, so the alt of the picture is written.
+    const special = await generateProject({ ...input, ogImage: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]) });
+    for (const { path, title, description, alt } of pages) {
+      const html = text(special, path);
+      expect(html, `${path}: a tag a visitor typed`).not.toContain('<b>');
+      // A "</script>" a visitor typed ends a script unless it is an entity, so the page would hold one more.
+      expect(html.match(/<\/script>/g), `${path}: the scripts the page holds`).toHaveLength(text(files, path).match(/<\/script>/g)!.length);
+      // The title is text between tags: it holds no "<", and each "<" and each quote of the value is an entity.
+      const shown = /<title>([\s\S]*?)<\/title>/.exec(html)![1]!;
+      expect(shown, `${path}: the title`).not.toContain('<');
+      expect(shown, `${path}: the title`).toBe(escaped(title));
+      // Each typed value of the head, with the attribute that holds it.
+      const typed: [attribute: string, value: string][] = [
+        ['name="description"', description],
+        ['property="og:site_name"', site.businessName],
+        ['property="og:title"', title],
+        ['property="og:description"', description],
+      ];
+      if (alt) typed.push(['property="og:image:alt"', alt]);
+      for (const [attribute, value] of typed) expect(content(html, attribute), `${path}: ${attribute}`).toBe(escaped(value));
+      // Only a page that is given a picture names one.
+      if (!alt) expect(html, `${path}: a picture`).not.toContain('og:image');
+    }
+  });
+
   it('uses a grey placeholder for a photo slot the client left empty', async () => {
     const bare = await generateProject({ ...projectInput('min'), renditions: [] });
     const images = paths(bare).filter((p) => p.startsWith('public/images/'));
@@ -3235,7 +3286,7 @@ Start by reading the kit's starter code, which this task builds on: `Website Red
 - [ ] **Step 6: Run and see them pass**
 
 Run: `npx vitest run tests/generated`
-Expected: PASS, 18 tests in `project.test.ts` and 24 in `worker.test.ts`.
+Expected: PASS, 19 tests in `project.test.ts` and 24 in `worker.test.ts`.
 
 - [ ] **Step 7: Commit**
 
@@ -3901,7 +3952,12 @@ export function projectInputWithFittingWording(size: 'default' | 'long' | 'min' 
 }
 ```
 
-- `tests/generated/project.test.ts`: the list of files that "writes exactly the files of Appendix G.1" expects gains the four legal pages. In sorted order they are `public/accessibility/index.html` and `public/cookies/index.html`, then, after the images, `public/privacy/index.html` and `public/terms/index.html`.
+- `tests/generated/project.test.ts`: the list of files that "writes exactly the files of Appendix G.1" expects gains the four legal pages. In sorted order they are `public/accessibility/index.html` and `public/cookies/index.html`, then, after the images, `public/privacy/index.html` and `public/terms/index.html`. The test "writes what the visitor typed into the head of a page as text, never as markup" reads the head of the four pages as well. The file gains `import { LEGAL_PAGES } from '../../src/site/generator/legal';`, and the test gains one line after `pages` is made. A legal page is given no picture, so on each of the four the test expects no `og:image` tag:
+
+```ts
+    // The legal pages of Task 1.15. Each has the typed name in its title and in the name of its site, and no picture.
+    pages.push(...LEGAL_PAGES.map((page) => ({ path: `public/${page.slug}/index.html`, title: `${page.title} | ${site.businessName}`, description: page.description })));
+```
 - `tests/helpers/serve.ts`: a path that ends in `/` is a page. Serve `<path>index.html` for it.
 - The guides: Appendix G.5 gains a section in each of the three.
 
@@ -9271,6 +9327,7 @@ h3 { font-size: var(--text-xl); }
 
 ::selection { background: var(--highlight); color: var(--on-highlight); }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+/* A card on the dark band is drawn on a page band, and D.3 gives it the ring of a page band. */
 .ui-band-dark :focus-visible { outline-color: var(--action-light); }
 
 .ui-container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
@@ -9840,6 +9897,13 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 .ui-band-dark .ui-card .ui-btn-ghost { color: var(--action-text); }
 .ui-band-dark .ui-card .ui-chip { color: var(--ink); border-color: var(--chip-border); }
 .ui-band-dark .ui-card .ui-figure-value { color: var(--ink); }
+/* The ring of what has the keyboard focus is drawn outside the thing, on what is behind it. In a card that is the
+   card's fill, a role of the three page bands. The base gives the dark band a ring in --action-light, and that rule
+   reached into a card, where under a light-base theme the ring was --action-light on --surface. So a card takes the
+   ring of a page band. This rule has the weight of the base's rule for the dark band and comes after it in the stack
+   of F.5, so it wins there. It is no heavier than that, so the two rings a field sets for itself still win in a card.
+   The form card of E.6 is a light card too. tests/unit/focus-ring-colour.test.ts reads these rings through the cascade. */
+.ui-card :focus-visible, .ui-form-card :focus-visible { outline-color: var(--ink); }
 
 .ui-chip {
   display: inline-flex;
@@ -9896,13 +9960,15 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 
 A card is drawn on `--card-bg`, which Sunlit and Bold fill with `--surface`, one of the three page bands. So a card on the dark band is a piece of a page band set into it, and under a light-base theme it is a light card. The dark band gives a colour to a heading, a chip, the value of a figure and two of the three buttons, and its own colour to a paragraph, and those roles are held to 4.5:1 on the two dark bands only. So D.3 gives a card on the dark band the colours of a page band: the text of the card itself, and each thing the dark band colours, with the edge of a secondary button and the fill it takes under hover. Before those rules, under Sunlit with Teal and sun, a heading, a chip, the value of a figure and a secondary button were `--on-dark` on `--surface` at 1.00:1, plain text was `--on-dark-soft` on `--surface` at 1.44:1, and a ghost button was `--action-light` on `--surface` at 1.49:1. `tests/unit/card-on-dark-band.test.ts` reads, through the cascade, what each thing in a card on the dark band is drawn in and on. It holds every pair the way the verifier does, for every colour set, and holds that the card draws each thing as a card on the page band of its fill does.
 
+The focus ring in a card follows the same rule. The base draws a ring in `--ink`, and on the dark band in `--action-light`, which is held to 4.5:1 on the two dark bands only. That rule reached into a card, and a ring is drawn outside the thing that has the focus, on what is behind it. So before this rule, under a light-base theme, the ring of a link and of each button in a card on the dark band was `--action-light` on `--surface`: at 1.49:1 with Teal and sun and at 1.00:1 with a white brand colour, and under 3:1 for every one of the 18 presets and brand colours and for 10,000 of 10,000 random brand colours. A ring is held to 3:1 or more against what it sits on, as issue #55 says and as WCAG 2.2 asks of a focus indicator. So D.3 gives a card the ring of a page band, `--ink`, on every band. The rule has the weight of the base's rule for the dark band and comes after it in the stack of F.5, so it wins there. It is no heavier than that, so the ring a field sets for itself, and the ring of a field in error, still win in a card. `tests/unit/focus-ring-colour.test.ts` reads, through the cascade, the ring of each thing that can take focus in a card on the dark band, in the form card of contact-1 and in a card on the page band of its fill. It holds each ring to 3:1 on the fill behind it for every colour set, and holds that a card on the dark band draws each ring as a card on the page band of its fill does.
+
 The eyebrow is small text on whatever band a section has. On the dark band it takes `--action-light`, the accent colour of that band, because `--eyebrow-color` is held to 4.5:1 on the three light bands only. A card is drawn on `--card-bg`, so in a card on the dark band the eyebrow keeps `--eyebrow-color`. `tests/unit/eyebrow-colour.test.ts` reads both colours from these stylesheets and holds them to the pairs of the verifier.
 
 The intro and a figure's label are small text on whatever band a section has, in `--body` and in `--muted`. The verifier holds those two roles to 4.5:1 on the three light bands only, so on the dark band both take `--on-dark-soft`, the soft colour of that band. A card is drawn on `--card-bg`, so in a card on the dark band they keep `--body` and `--muted`. `tests/unit/intro-figure-label-colour.test.ts` reads both colours from these stylesheets and holds them to the pairs of the verifier.
 
 A card, a chip and the control of a field are drawn with the edge the theme gives them: `--border-w` wide, in the line style of `--border-style`, in the colour the rules give the edge of that thing. A border takes one width, one line style and one colour, so a stylesheet writes the line style once, as the token, and never again as a word. Written again as the word `solid`, as these rules had it until issue #97, a browser drops the whole declaration and not only the word: the card, the chip or the field then has no border at all. `tests/unit/border-declaration.test.ts` reads every border the stylesheets of a client site declare, with the tokens of each theme put in, and holds that a browser keeps each. It also draws a card, a chip and a field in Chromium from these stylesheets, and holds that each has the edge the theme and these rules mean.
 
-A form card on a dark band is a light card. It sets its own text colours, as the kit learned the hard way: `.s-contact-1 .ui-form-card { background: var(--surface); color: var(--body); }` in the layout that uses it, under the layout's own root class as the stylesheet check of E.2 requires.
+A form card on a dark band is a light card. It sets its own text colours, as the kit learned the hard way: `.s-contact-1 .ui-form-card { background: var(--surface); color: var(--body); }` in the layout that uses it, under the layout's own root class as the stylesheet check of E.2 requires. The ring in it is `--ink`, from the rule above, as in any card.
 
 ### D.4 The Bold theme
 
@@ -10027,7 +10093,7 @@ Each theme follows Sunlit's and Bold's shape exactly: one TypeScript file, one s
 
 A theme gives `--eyebrow-color` a role that the verifier holds to 4.5:1 on the three light bands, because the eyebrow is small text on whatever band a section has. `--action-text` is one. `--action-light` is not one: C.2 gives it to the dark bands, and the verifier holds it to 4.5:1 there only. A theme does nothing else for the eyebrow: on the dark band D.3 gives it `--action-light`, whatever the theme. `tests/unit/eyebrow-colour.test.ts` reads the token of every theme and holds it to this, and reads the colour of the dark band from the stylesheets of the shared parts.
 
-A theme gives `--card-bg` one of the three page bands, as Sunlit and Bold do. A card on the dark band is then a piece of a page band, which D.3 draws in the colours of a page band, and `tests/unit/card-on-dark-band.test.ts` holds what the card is drawn in to the pairs of the verifier on that fill.
+A theme gives `--card-bg` one of the three page bands, as Sunlit and Bold do. A card on the dark band is then a piece of a page band, which D.3 draws in the colours of a page band, and `tests/unit/card-on-dark-band.test.ts` holds what the card is drawn in to the pairs of the verifier on that fill. The ring in it is held to 3:1 on that fill by `tests/unit/focus-ring-colour.test.ts`.
 
 | id | Name | Base | Heading font and body font | Corners, depth, motion, headings | The look, in one line | Default colour set |
 |---|---|---|---|---|---|---|
@@ -10762,7 +10828,7 @@ The form a `contact` layout writes. The interactions and the Worker both depend 
 - The service list is filled from the first `offers` section on the page: one option per item that has a name, with the item's name as both the value and the text.
 - The field names are exactly `name`, `email`, `phone`, `service`, `date`, `time`, `party`, `message` and the spam field `website`. The Worker reads the same names.
 - The button is always inside the form, of type `submit`.
-- A form card on a dark band is a light card and sets its own text colours: `.s-contact-1 .ui-form-card { background: var(--surface); color: var(--body); }`. The rule sits under the layout's own root class, as the stylesheet check of E.2 requires of every rule.
+- A form card on a dark band is a light card and sets its own text colours: `.s-contact-1 .ui-form-card { background: var(--surface); color: var(--body); }`. The rule sits under the layout's own root class, as the stylesheet check of E.2 requires of every rule. The ring in it is `--ink`, from D.3, on every band.
 
 ## Appendix F: The renderer and the interactions
 
@@ -11288,6 +11354,7 @@ export interface PageSpec {
 - The title and the description follow the rules in Appendix G.2.
 - The structured data of the home page says only what the client typed. It is a `@graph` of three linked descriptions: `LocalBusiness`, `WebSite` and `WebPage` (the shape is in G.2). A legal page has none.
 - Text in the JSON block is escaped so that `</script>` typed by a visitor cannot end it.
+- **Every value a visitor typed is written into the head as text, never as markup.** Six places hold one: `<title>`, and the `content` of `description`, `og:site_name`, `og:title`, `og:description` and `og:image:alt`. `renderDocument` writes all six through one escape, and nothing else writes them: in `<title>` and in the `content` of an attribute, `&`, `<`, `>` and `"` are written as entities (`&amp;`, `&lt;`, `&gt;` and `&quot;`), the four the builder's own pages escape (O.5). Written as it was typed, `We sell 24" pizzas` ends the `content` of `og:site_name` at its quote, and `">` followed by a tag puts a visitor's own markup into the head of every page of the site. The body needs no rule: preact shows typed text as text. The test of Task 1.11 that reads the head runs on the special wording of B.5, whose every text holds these characters.
 - The icon notice is the licence text that ships with the icons.
 - Every address in the body is relative, as the kit's Step 7 asks. Only what other sites read is absolute: the canonical address, the link-preview picture and the structured data.
 - On a legal page, the favicon, the stylesheet, the script and every image start with `../`, and a link to a section of the home page is `../#contact`.
