@@ -8,6 +8,10 @@ import { validateDesign, type Catalog } from '../../src/site/spec/design';
 // The five tests here give the known-bad design of each, in the order the issue lists them. Each is refused for that
 // one reason, and each expects one error: one code, at one path. The first test makes sure that the design the
 // others are built from is accepted.
+//
+// Two of the conditions have a second half, which a run over every condition found to be held by no test: a design
+// that is text or a number is not an object either, and a section that is null is not an object either. The two tests
+// give those as well.
 
 const catalog: Catalog = {
   layouts: { layoutsOf: (type) => (type === 'faq' ? [1, 2] : [1]) },
@@ -30,15 +34,19 @@ describe('validateDesign on known-bad designs', () => {
     expect(validateDesign(design, catalog)).toEqual({ ok: true, design });
   });
 
-  it('reports a design that is a list: NOT_AN_OBJECT at ""', () => {
-    expect(errorsOf([])).toEqual([{ code: 'NOT_AN_OBJECT', path: '' }]);
+  it('reports a design that is a list, text or a number: NOT_AN_OBJECT at ""', () => {
+    // To JavaScript a list is an object, so it is refused by name.
+    for (const design of [[], 'design', 5]) {
+      expect(errorsOf(design), JSON.stringify(design)).toEqual([{ code: 'NOT_AN_OBJECT', path: '' }]);
+    }
   });
 
-  it('reports a section that is not an object: BAD_ID at sections.1', () => {
+  it('reports a section that is text or null: BAD_ID at sections.1', () => {
     // The other three sections are right, and the list still has four.
-    expect(errorsOf({ ...base, sections: [s('header'), 'faq', s('cta'), s('footer')] })).toEqual([
-      { code: 'BAD_ID', path: 'sections.1' },
-    ]);
+    for (const section of ['faq', null]) {
+      const design = { ...base, sections: [s('header'), section, s('cta'), s('footer')] };
+      expect(errorsOf(design), String(section)).toEqual([{ code: 'BAD_ID', path: 'sections.1' }]);
+    }
   });
 
   it('reports a design with no colour choice: BAD_COLOURS at colours', () => {
