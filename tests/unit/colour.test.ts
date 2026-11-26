@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contrast, fromLch, hexToRgb, mix, rgbToHex, toLch } from '../../src/site/tokens/colour';
-import { COLOUR_ROLES, REQUIRED_PAIRS, verifyColourSet } from '../../src/site/tokens/roles';
+import { ALPHA_STEPS, COLOUR_ROLES, REQUIRED_PAIRS, alphaSteps, verifyColourSet } from '../../src/site/tokens/roles';
 
 describe('colour maths', () => {
   it('reads and writes hex', () => {
@@ -56,5 +56,16 @@ describe('colour roles', () => {
       'line-strong': '#cbd8d4', field: '#ffffff', 'input-border': '#76908a', error: '#b3261e', scrim: '#062a2d',
     };
     expect(verifyColourSet(good).filter((r) => !r.pass)).toEqual([]);
+  });
+
+  it('writes every see-through step with two digits, so that a step is named one way', () => {
+    const steps = alphaSteps();
+    // The stylesheets write these two with two digits: the small shadow of a theme, the hover colour of a button.
+    expect(steps['--ink-05']).toBe('color-mix(in srgb, var(--ink) 5%, transparent)');
+    expect(steps['--ink-08']).toBe('color-mix(in srgb, var(--ink) 8%, transparent)');
+    expect(steps['--ink-15']).toBe('color-mix(in srgb, var(--ink) 15%, transparent)');
+    // No step is left out, and no name ends in a step of one digit, such as "--ink-5".
+    expect(Object.keys(steps)).toHaveLength(COLOUR_ROLES.length * ALPHA_STEPS.length);
+    expect(Object.keys(steps).filter((name) => /-\d$/.test(name))).toEqual([]);
   });
 });

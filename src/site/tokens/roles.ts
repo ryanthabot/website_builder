@@ -52,11 +52,14 @@ export function verifyColourSet(roles: Partial<Record<string, string>>): PairRes
   });
 }
 
-/** The CSS variables for the see-through steps: { "--ink-15": "color-mix(in srgb, var(--ink) 15%, transparent)" }. */
+/**
+ * The CSS variables for the see-through steps. Every step is written with two digits, so that a step is named one way:
+ * { "--ink-05": "color-mix(in srgb, var(--ink) 5%, transparent)", "--ink-15": "color-mix(in srgb, var(--ink) 15%, transparent)" }.
+ */
 export function alphaSteps(): Record<string, string> {
   const out: Record<string, string> = {};
   for (const role of COLOUR_ROLES) {
-    for (const step of ALPHA_STEPS) out[`--${role}-${step}`] = `color-mix(in srgb, var(--${role}) ${step}%, transparent)`;
+    for (const step of ALPHA_STEPS) out[`--${role}-${String(step).padStart(2, '0')}`] = `color-mix(in srgb, var(--${role}) ${step}%, transparent)`;
   }
   return out;
 }
