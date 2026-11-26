@@ -1,0 +1,42 @@
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/3acf9d50
+
+
+ Test Files  47 passed (47)
+      Tests  855 passed | 4 skipped (859)
+   Start at  17:47:35
+   Duration  101.70s (tests 96%, import 3%)
+
+
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+
+[WebServer] (node:7672) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 2 workers
+
+(node:21604) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24884) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [sweep] ΓÇ║ tests\sweep\smoke.spec.ts:13:1 ΓÇ║ the sweep measures a page that fits (180ms)
+  ok 2 [sweep] ΓÇ║ tests\sweep\smoke.spec.ts:7:1 ΓÇ║ the sweep measures a page that is known to overflow (181ms)
+
+  2 passed (7.2s)
