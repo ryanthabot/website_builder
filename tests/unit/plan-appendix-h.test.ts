@@ -184,7 +184,8 @@ function theHeadersOnAnswers(plan: Plan): string[] {
     const text = code.body.join('\n');
     if (!/const policy = replaceAll\(headers, \{/.test(text)) wrong.push('G.2 does not keep the filled policy in one place.');
     if (!/path: 'public\/_headers', data: policy \}/.test(text)) wrong.push('G.2 does not write that same text to _headers.');
-    if (!/path: 'src\/index\.js', data: replaceAll\(workerIndex, \{ securityHeaders: headersForTheWorker\(policy\) \}\)/.test(text)) {
+    // The Worker's security headers come from that one text. The same line may fill other blanks of the Worker: the name of its 404 page (#70).
+    if (!/path: 'src\/index\.js', data: replaceAll\(workerIndex, \{ securityHeaders: headersForTheWorker\(policy\)[^}]*\}\)/.test(text)) {
       wrong.push("G.2 does not fill the Worker's securityHeaders from the same text as _headers.");
     }
   }
@@ -401,7 +402,10 @@ const OLD = {
   plant: "{ name: 'a broken settings block', code: 'BAD_JSON', plant: (f) => edit(f, 'public/index.html', /(<script type=\"application\\/json\" id=\"site-config\">)[^<]*/, '$1{ not json') },",
   badJson: '| `BAD_JSON` | error | A JSON block in the page that does not parse | no |',
   row8: '| 8 | The 404 page and the emails take their colours from the colour set | They follow the theme |',
+  /** What 5dca7d9 had: the kit's file pushed as it was, with no security headers and with the two blanks of its 404 page. Kept as the record of what the issue found. */
   workerAsItWas: "  files.push({ path: 'src/index.js', data: workerIndex });",
+  /** The plan's line with the fault of this finding and nothing of another: no security headers, and the name of the 404 page kept (#70). */
+  workerWithNoHeaders: "  files.push({ path: 'src/index.js', data: replaceAll(workerIndex, { businessName: JSON.stringify(escapeXml(site.businessName)) }) });",
   formPost: "A form post answers with a page: `Request received` on success, and otherwise a short page with a `mailto:` link and the business's phone number.",
   note: "        say('Sending failed just now, so we opened your email program with the message filled in. You can also call us.');",
 };
@@ -483,7 +487,7 @@ const FAULTS: Fault[] = [
     check: theHeadersOnAnswers,
     edits: [
       { from: '| 7 | Every answer the Worker builds carries', to: OLD.row8 },
-      { from: "files.push({ path: 'src/index.js', data: replaceAll(workerIndex, { securityHeaders: headersForTheWorker(policy) }) });", to: OLD.workerAsItWas },
+      { from: "files.push({ path: 'src/index.js', data: replaceAll(workerIndex, { securityHeaders: headersForTheWorker(policy), businessName: JSON.stringify(escapeXml(site.businessName)) }) });", to: OLD.workerWithNoHeaders },
       { from: "it('carries the headers of _headers on every answer it builds", until: '});', to: '' },
     ],
     reports: [/does not say that every answer the Worker builds carries/, /does not fill the Worker's securityHeaders/, /no test of the headers on the answers/],

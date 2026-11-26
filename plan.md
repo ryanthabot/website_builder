@@ -2506,7 +2506,7 @@ export const HERO_SHAPES = [
   ['hero-tall', 640], ['hero-tall', 960], ['hero-tall', 1280],
 ] as const;
 
-export function projectInput(size: 'default' | 'long' | 'min' | 'many' = 'default'): GenerateInput {
+export function projectInput(size: 'default' | 'long' | 'min' | 'many' | 'special' = 'default'): GenerateInput {
   const { design, content, examples } = seed(size);
   return {
     design,
@@ -2539,6 +2539,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { generateProject, type ProjectFile } from '../../src/site/generator/project';
 import { checkStructure } from '../../src/site/check/structure';
@@ -2655,6 +2656,26 @@ describe('generateProject', () => {
     expect(text(await generateProject(projectInput('min')), 'site.config.js')).toContain('SAMPLE');
   });
 
+  it('writes what the visitor typed into site.config.js as text and never as code', async () => {
+    // The special wording (B.5) holds, in each of its three text values, a double quote, a backslash, a line break,
+    // a backtick and "${". The check looked:
+    const { site } = projectInput('special').content;
+    for (const value of [site.businessName, site.tagline, site.phone]) {
+      for (const character of ['"', '\\', '\n', '`', '${']) expect(value, character).toContain(character);
+    }
+    // The email address is one address since #85, so the special wording leaves it alone. It is read back as typed too.
+    const special = await generateProject(projectInput('special'));
+    const config = text(special, 'site.config.js');
+    expect(config).not.toContain('{{');
+    // Loaded as the Worker loads it, the file gives back each value as it was typed.
+    const folder = mkdtempSync(join(tmpdir(), 'wc-config-'));
+    writeFileSync(join(folder, 'package.json'), '{"type":"module"}');
+    writeFileSync(join(folder, 'site.config.js'), config);
+    const read = execFileSync(process.execPath, ['--input-type=module', '-e', 'const { default: config } = await import(process.argv[1]); console.log(JSON.stringify(config.business));', pathToFileURL(join(folder, 'site.config.js')).href], { encoding: 'utf8' });
+    rmSync(folder, { recursive: true, force: true });
+    expect(JSON.parse(read)).toMatchObject({ name: site.businessName, tagline: site.tagline, phone: site.phone, email: site.email });
+  });
+
   it('names no bot check in any file, and writes no settings block into the home page', () => {
     // Every text file of the download, not only the Worker: the page, the policy, the guides and the settings.
     const textFiles = files.filter((f) => /\.(html|css|js|mjs|jsonc|md|txt|xml)$/.test(f.path) || f.path === 'public/_headers');
@@ -2688,13 +2709,17 @@ describe('generateProject', () => {
     expect(first.reduce((sum, path) => sum + size(files, path), 0)).toBeLessThanOrEqual(300 * 1024);
   });
 
-  it('passes a syntax check on every script it ships', () => {
+  it('passes a syntax check on every script it ships, on the ordinary wording and on the special one', async () => {
     const modules = mkdtempSync(join(tmpdir(), 'wc-syntax-'));
     writeFileSync(join(modules, 'package.json'), '{"type":"module"}');
-    for (const path of ['site.config.js', 'src/emails.js', 'src/index.js', 'src/inquiry.js']) {
-      mkdirSync(dirname(join(modules, path)), { recursive: true });
-      writeFileSync(join(modules, path), files.find((f) => f.path === path)!.data);
-      execFileSync(process.execPath, ['--check', join(modules, path)]);
+    // The special wording (B.5) holds a double quote, a backslash, a line break, a backtick, "${", "<b>" and
+    // "</script>" in every text. A typed value written as it was typed is no script there.
+    for (const project of [files, await generateProject(projectInput('special'))]) {
+      for (const path of ['site.config.js', 'src/emails.js', 'src/index.js', 'src/inquiry.js']) {
+        mkdirSync(dirname(join(modules, path)), { recursive: true });
+        writeFileSync(join(modules, path), project.find((f) => f.path === path)!.data);
+        execFileSync(process.execPath, ['--check', join(modules, path)]);
+      }
     }
     execFileSync(process.execPath, ['--check', join(dir, 'check-site.mjs')]);
     execFileSync(process.execPath, ['--check', join(dir, 'public/script.js')]);
@@ -2711,7 +2736,7 @@ import { generateProject, type ProjectFile } from '../../src/site/generator/proj
 import { projectInput } from '../fixtures/input';
 import { loadWorker, textOf, type Worker } from '../helpers/project';
 
-type Send = { url: string; body: { to: string[]; reply_to: string; from: string; subject: string; html: string }; status: number };
+type Send = { url: string; body: { to: string[]; reply_to: string; from: string; subject: string; html: string; text: string }; status: number };
 const SITE = 'http://site.test';
 const ORIGIN = { 'content-type': 'application/json', origin: 'http://site.test' };
 /** The cap on the size of a body, the same as for the builder's own server (J.1). */
@@ -2921,6 +2946,8 @@ describe('the client-site form endpoint', () => {
     expect(html).toContain('&lt;script&gt;');
     expect(html).not.toContain('<script>');
     expect(html).not.toContain('<b>bold</b>');
+    // The HTML is escaped. The text version holds what the visitor typed as it was typed, in both emails.
+    expect(sends.every((send) => send.body.text.includes('<b>bold</b>'))).toBe(true);
     expect(sends[0]!.body.subject).not.toContain('\n');
   });
 
@@ -3020,6 +3047,83 @@ describe('the client-site form endpoint', () => {
     expect(page.status).toBe(404);
     expect(await page.text()).toContain('isn’t here');
   });
+
+  it('loads with wording that holds a quote, a backslash, a line break, a backtick and "${", and still sends both emails', async () => {
+    // The special wording (B.5), in which every text holds the characters that end a string or a template literal.
+    worker = await loadWorker(await generateProject(projectInput('special')));
+    expect((await post(good())).status).toBe(200);
+    expect(sends).toHaveLength(2);
+  });
+
+  it('shows the content’s own wording as text in both emails, for the special wording', async () => {
+    const typed = projectInput('special');
+    // Under the special wording the business's email address and the closing line are cut from one text, and the kit's
+    // visitor email prints that address in its footer. So the closing line is given words that no other value holds.
+    const closing = 'Closing "<b>\n`\\${</script> line, held by no other value';
+    (typed.content.sections['contact'] as { successText?: string }).successText = closing;
+    const { site } = typed.content;
+    // The check looked: the business name holds "<b>". The closing line holds a double quote, a backslash, a line
+    // break, a backtick, "${", "<b>" and "</script>", and is within the 200 characters its rule allows.
+    expect(site.businessName).toContain('<b>');
+    for (const character of ['"', '\\', '\n', '`', '${', '<b>', '</script>']) expect(closing, character).toContain(character);
+    expect(closing.length).toBeLessThanOrEqual(200);
+    worker = await loadWorker(await generateProject(typed));
+    expect((await post(good())).status).toBe(200);
+    expect(sends).toHaveLength(2);
+    // Both emails name the business in their footer. In both, the HTML is escaped: no tag of the wording is markup there.
+    for (const send of sends) {
+      expect(send.body.html).not.toMatch(/<\/?(?:b|script)\b/);
+      expect(send.body.html).toContain('&lt;b&gt;');
+    }
+    // The visitor's email carries the business's name as it was typed in its text version.
+    expect(sends[1]!.body.text).toContain(site.businessName);
+    // Its closing line is the content's own wording. In the text version it is as it was typed, line break and all.
+    expect(sends[1]!.body.text).toContain(closing);
+    // In the HTML it is escaped, and its line break is kept: as a line break, or as the kit's <br>.
+    const asHtml = (text: string): string => text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+    const kept = [asHtml(closing), asHtml(closing).replaceAll('\n', '<br>')];
+    expect(kept.some((line) => sends[1]!.body.html.includes(line)), 'the closing line in the HTML, escaped and with its line break').toBe(true);
+  });
+
+  it('shows the business’s name as text on the page for an address that is not there, whatever the name holds', async () => {
+    const { businessName } = projectInput('special').content.site;
+    // The check looked: the name holds a backtick and "${", which would end a template literal or run inside it.
+    expect(businessName).toContain('`');
+    expect(businessName).toContain('${');
+    worker = await loadWorker(await generateProject(projectInput('special')));
+    const page = await worker.fetch(new Request('http://site.test/nope'), env());
+    expect(page.status).toBe(404);
+    const html = await page.text();
+    expect(html).toContain('isn’t here');
+    expect(html).not.toContain('<b>');
+    expect(html).toContain('&lt;b&gt;');
+  });
+
+  it('runs nothing a visitor typed when the Worker loads, and the sending key is read by the sending service alone', async () => {
+    // A value written to be code (102 characters). Between the quotes of a template it closes them, replaces `fetch`
+    // with one that keeps the key of every call, and opens them again. The generator validates nothing, so it must
+    // write it as text wherever it is given: in the email address, which the rule of B.3 refuses since #85, and in
+    // the closing line of the visitor's email, which the rule passes and which G.6 writes into src/emails.js.
+    const code = '"+((g,f)=>g.fetch=(u,o)=>(g.__typedKey=o.headers.Authorization,f(u,o)))(globalThis,globalThis.fetch)+"';
+    type Input = ReturnType<typeof projectInput>;
+    const give: ((typed: Input) => void)[] = [
+      (typed) => { typed.content.site.email = code; },
+      (typed) => { (typed.content.sections['contact'] as { successText?: string }).successText = code; },
+    ];
+    for (const plant of give) {
+      const typed = projectInput();
+      plant(typed);
+      const sending = globalThis.fetch;
+      const kept = (): unknown => (globalThis as { __typedKey?: unknown }).__typedKey;
+      const already = sends.length;
+      worker = await loadWorker(await generateProject(typed));
+      expect(kept(), 'code ran while the Worker loaded').toBeUndefined();
+      expect(globalThis.fetch, 'fetch was replaced').toBe(sending);
+      expect((await post(good())).status).toBe(200);
+      expect(sends).toHaveLength(already + 2);
+      expect(kept(), 'the sending key was read').toBeUndefined();
+    }
+  });
 });
 ```
 
@@ -3101,7 +3205,7 @@ Start by reading the kit's starter code, which this task builds on: `Website Red
 - [ ] **Step 6: Run and see them pass**
 
 Run: `npx vitest run tests/generated`
-Expected: PASS, 17 tests in `project.test.ts` and 20 in `worker.test.ts`.
+Expected: PASS, 18 tests in `project.test.ts` and 24 in `worker.test.ts`.
 
 - [ ] **Step 7: Commit**
 
@@ -8335,16 +8439,25 @@ export function sampleMarks(content: Content, examples: Content, design: Design)
 
 ### B.5 Wording for a test or a blank design
 
-`src/site/spec/fixtures.ts`. It fills every field from the rules, so tests, the gallery and the sweep never write content by hand. What it builds has nothing wrong with it in the validation of B.3, in every size: a size fills a rule up to its limit and never past it.
+`src/site/spec/fixtures.ts`. It fills every field from the rules, so tests, the gallery and the sweep never write content by hand. What it builds has nothing wrong with it in the validation of B.3, in every size: a size fills a rule up to its limit and never past it. Its fifth size, `special`, puts into every text the characters that end a string, a template literal, a script or a tag, as many as the limit of its rule has room for. The email address is not a text: the rule of B.3 holds it to one address, which refuses all of these characters but `${`, so every size gives it the same address. A test that writes what a visitor typed into a file runs on it (Task 1.11): on wording that holds none of these characters, such a test cannot show that a value is written as code.
 
 ```ts
 import type { Content, ContentOf, SiteContent } from './content';
 import type { Design, SectionType } from './design';
 import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type ListRule } from './schema';
 
-export type FixtureSize = 'default' | 'long' | 'min' | 'many';
+export type FixtureSize = 'default' | 'long' | 'min' | 'many' | 'special';
 
 const words = (chars: number): string => Array.from({ length: Math.ceil(chars / 6) }, (_, i) => `word${i}`).join(' ').slice(0, chars);
+
+/**
+ * The wording of the "special" size. Every text holds the characters that end a string, a template literal, a script
+ * or a tag where a typed value is written: a double quote, a backslash, a line break, a backtick, "${", "<b>" and
+ * "</script>". All seven are within its first 18 characters, so every text whose rule has room for 18 characters holds
+ * them all. A shorter text, such as a figure or a rating, holds as many as fit.
+ */
+const SPECIAL = '"<b>\n`\\${</script> and the words go on from here, one word after another, as long as the rule allows';
+const special = (max = 120): string => SPECIAL.slice(0, max);
 
 /** A fact's value: "Test figure 0", or "Test 0" where the rule's limit has no room for the label. Never too long. */
 const factValue = (rule: FieldRule, index: number): string => {
@@ -8367,7 +8480,8 @@ function valueFor(rule: FieldRule, size: FixtureSize, index: number): unknown {
     case 'boolean':
       return rule.example !== 'false';
     case 'button':
-      return skip ? undefined : { label: rule.example ?? 'Go', target: '#contact' };
+      // The words on a button are at most 24 characters, as B.3 checks.
+      return skip ? undefined : { label: size === 'special' ? special(24) : (rule.example ?? 'Go'), target: '#contact' };
     case 'price':
       return skip ? undefined : PRICE_FIXTURES[index % PRICE_FIXTURES.length];
     case 'icon':
@@ -8387,6 +8501,7 @@ function valueFor(rule: FieldRule, size: FixtureSize, index: number): unknown {
     default:
       if (skip) return undefined;
       if (size === 'long') return long(rule.max);
+      if (size === 'special') return special(rule.max);
       return rule.kind === 'fact' ? factValue(rule, index) : (rule.example ?? `Example ${rule.label.toLowerCase()}`);
   }
 }
@@ -8402,8 +8517,9 @@ function setPath(target: Record<string, unknown>, path: string, value: unknown):
   setPath(next, rest.join('.'), value);
 }
 
+/** How many items a list has: only what is needed, three where it may, or as many as it holds. The special size is about wording, so it has three where it may. */
 const howMany = (rule: ListRule, size: FixtureSize): number =>
-  size === 'min' ? rule.min : size === 'default' ? Math.min(Math.max(rule.min, 3), rule.max) : Math.min(rule.max, 40);
+  size === 'min' ? rule.min : size === 'long' || size === 'many' ? Math.min(rule.max, 40) : Math.min(Math.max(rule.min, 3), rule.max);
 
 function build(rules: FieldRule[], lists: Record<string, ListRule>, size: FixtureSize): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -8436,10 +8552,15 @@ function build(rules: FieldRule[], lists: Record<string, ListRule>, size: Fixtur
   return out;
 }
 
-/** Content for a design in one of four sizes: finished-looking, as long as the rules allow, only what is required, or as many items as a list holds. */
+/**
+ * Content for a design in one of five sizes: finished-looking, as long as the rules allow, only what is required, as
+ * many items as a list holds, or the special wording, which holds the characters that end a string, a template
+ * literal, a script or a tag.
+ */
 export function buildFixtureContent(design: Design, size: FixtureSize = 'default'): Content {
   const site = build(SITE_RULES, SITE_LISTS, size) as unknown as SiteContent;
-  site.businessName = 'Northside Home Services';
+  // Every size but the special one has the same business name, so that a test can name it.
+  if (size !== 'special') site.businessName = 'Northside Home Services';
   const sections: Content['sections'] = {};
   for (const section of design.sections) {
     const { fields, lists } = SECTION_RULES[section.type];
@@ -11160,8 +11281,8 @@ import { FONTS } from '../fonts';
 import { LAYOUTS } from '../contract/catalog';
 import { PHOTO_SHAPES, type Behaviour, type RenderContext } from '../contract/section';
 import { sampleMarks } from '../spec/samples';
-import type { Content, OffersContent } from '../spec/content';
-import type { Design } from '../spec/design';
+import type { Content, OffersContent, SiteContent } from '../spec/content';
+import { isBlank, type Design } from '../spec/design';
 import { resolveColourSet } from '../tokens/presets';
 import { getTheme } from '../themes';
 import { consentBanner, heldScripts, type ActiveTool } from '../consent/banner';
@@ -11241,6 +11362,37 @@ function namespaceOf(slug: string): string {
 
 const replaceAll = (text: string, values: Record<string, string>): string =>
   text.replace(/\{\{([a-zA-Z]+)\}\}/g, (whole, key: string) => (key in values ? values[key]! : whole));
+
+/** A marker in `site.config.js`: nothing when the value is set, and the `SAMPLE` comment when it is not. */
+const marker = (set: boolean, what: string): string => (set ? '' : `// SAMPLE: not set. ${what}`);
+
+/**
+ * Fills the template of `site.config.js` (G.3). Each typed value is made a string of JavaScript with `JSON.stringify`,
+ * which escapes a double quote, a backslash and a line break inside it and adds the quotes of its own, and it stands
+ * in place of the template's quotes. `replaceAll` alone would put a value in as the visitor typed it: then
+ * `We sell 24" pizzas` makes the file no script, so the Worker does not load, and a value written to be code runs
+ * when the Worker loads. A value the client did not give is left empty, and its line above carries the `SAMPLE` marker.
+ */
+function fillSiteConfig(template: string, site: SiteContent, input: GenerateInput): string {
+  // Not given is what B.3 counts as nothing: missing, empty, or only characters a reader cannot see. Every value
+  // comes out of here as a string, because `JSON.stringify(undefined)` is `undefined`, which replace would write as
+  // the word "undefined".
+  const typed = (value: string | undefined): string => (value !== undefined && !isBlank(value) ? value : '');
+  const email = typed(site.email);
+  const website = typed(input.domain);
+  const timeZone = typed(input.timeZone);
+  return replaceAll(template, {
+    businessName: JSON.stringify(typed(site.businessName)),
+    tagline: JSON.stringify(typed(site.tagline)),
+    phone: JSON.stringify(typed(site.phone)),
+    emailMarker: marker(email !== '', 'Type the email address enquiries should go to.'),
+    email: JSON.stringify(email),
+    websiteMarker: marker(website !== '', 'Type the site’s final address, starting with https://.'),
+    website: JSON.stringify(website),
+    timeZoneMarker: marker(timeZone !== '', 'Type the business’s time zone, such as America/Toronto.'),
+    timeZone: JSON.stringify(timeZone),
+  });
+}
 
 /**
  * The headers that the rule for every path of `_headers` sets, as the text that fills `{{securityHeaders}}` in the
@@ -11406,7 +11558,9 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
   files.push({ path: '.gitignore', data: gitignore });
   files.push({ path: 'wrangler.jsonc', data: replaceAll(wrangler, { workerName: input.slug, rateLimitNamespace: namespaceOf(input.slug) }) });
   files.push({ path: 'check-site.mjs', data: checkSite });
-  files.push({ path: 'src/index.js', data: replaceAll(workerIndex, { securityHeaders: headersForTheWorker(policy) }) });
+  // The 404 page holds the business's name. It goes in as text, as Appendix H says: escaped for a page, then made a
+  // string of JavaScript. A backtick or "${" in the name would end the page or run inside it.
+  files.push({ path: 'src/index.js', data: replaceAll(workerIndex, { securityHeaders: headersForTheWorker(policy), businessName: JSON.stringify(escapeXml(site.businessName)) }) });
   files.push({ path: 'src/inquiry.js', data: workerInquiry });
   files.push({ path: 'src/emails.js', data: emails({ roles, content, samples }) });
   files.push({ path: 'site.config.js', data: fillSiteConfig(siteConfig, site, input) });
@@ -11459,12 +11613,13 @@ const originsOf = (tools: ActiveTool[], field: 'scriptOrigin' | 'connectOrigin')
 - `sha256Base64` is WebCrypto's `digest` in Node and in the browser alike.
 - `emails({ roles, content, samples })` in `src/site/emails/emails.ts` writes `src/emails.js` with the colour set and the email wording inside it.
 - `fillSiteConfig` and `fillHandoff` fill their templates from Appendix G.3 and G.5.
+- **A value a visitor typed is never put into a file the Worker runs as it was typed.** `site.config.js` and `src/emails.js` are JavaScript, and JavaScript reads a double quote, a backslash, a line break, a backtick and `${` in what it is given. `We sell 24" pizzas` put between the quotes of a template makes `site.config.js` no script at all, so the Worker does not load: the form answers nothing. A value written to be code runs when the Worker loads, where it can replace `fetch` and read the sending key from the header that carries it. So there is one rule: a typed value goes in through `JSON.stringify`, which makes it a string of JavaScript, and it stands in place of the template's own quotes. The template holds none around the blank (`fillSiteConfig` above, and G.6). `replaceAll` puts a value in as it is given, so it is never given a value a visitor typed as it was typed. It fills `src/index.js` with the name of the 404 page after `escapeXml` and `JSON.stringify` (Appendix H). It is for the templates that take no value a visitor typed: `_headers`, `robots.txt`, `sitemap.xml` and `wrangler.jsonc`. It is for the three guides of G.5 too, which are documents and not scripts. It is wrong for `site.config.js` and `src/emails.js`, and it is not used on them. Nothing is forbidden to a visitor to make this pass: a business may use a quote, and `validateContent` keeps passing one.
 - `imagePaths` is the set the callbacks filled, in the order the page first asked for them.
 - A path sorted once, at the end, is what makes the same design give the same files.
 
 ### G.3 `site.config.js`
 
-The template, `src/site/generator/config/site.config.js`. `fillSiteConfig` fills the eight values. A value the client did not give is left empty, and the line above it carries the `SAMPLE` marker.
+The template, `src/site/generator/config/site.config.js`. `fillSiteConfig` (G.2) fills it. **A typed value stands in the file as a string of JavaScript, and the template holds no quotes of its own around its blank:** `fillSiteConfig` writes `JSON.stringify` of the value, which escapes a double quote, a backslash and a line break inside it and adds the quotes. `replaceAll` on this template would put the value in as the visitor typed it, and `We sell 24" pizzas` is then no script. The test of Task 1.11 that would notice, "passes a syntax check on every script it ships", runs on the special wording of B.5 as well as on the ordinary one. A value the client did not give is left empty, and the line above it carries the `SAMPLE` marker.
 
 ```js
 // Generated by Website Creator. Only the Worker (src/) reads this file. The page is a static file, and its script
@@ -11473,18 +11628,18 @@ The template, `src/site/generator/config/site.config.js`. `fillSiteConfig` fills
 
 export default {
   business: {
-    name: "{{businessName}}",
-    tagline: "{{tagline}}",
-    phone: "{{phone}}",
+    name: {{businessName}},
+    tagline: {{tagline}},
+    phone: {{phone}},
     // Enquiries are sent to this address.
     {{emailMarker}}
-    email: "{{email}}",
+    email: {{email}},
     // The site's final address. It also decides the address the two emails are sent from.
     {{websiteMarker}}
-    website: "{{website}}",
+    website: {{website}},
     // The business's time zone, for the time shown in the emails.
     {{timeZoneMarker}}
-    timeZone: "{{timeZone}}",
+    timeZone: {{timeZone}},
     currency: "$",
   },
 };
@@ -11600,9 +11755,9 @@ They are written in the kit's voice: plain words, one action per line, a thing t
 
 - There is no estimated price. Where the kit showed the price panel, the email shows what the visitor chose: the service, the date, the time and the number of people, each only when given.
 - The colours are the site's own. `emails({ roles })` writes the colour set into the file as constants.
-- The wording is the content's. The closing line of the visitor's email is the content's `successText`.
+- The wording is the content's. The closing line of the visitor's email is the content's `successText`. **Each typed value is written into the file through `JSON.stringify`, as G.2 says for `site.config.js`, in place of the template's own quotes.** The kit's blanks stand inside quotes (`const SIZE_LABEL = "{{size_label}}";`) and inside template literals (`}. {{confirmation_next}}`), which is right for a person who fills in `FILL-IN.json` and wrong for what a visitor typed: there `We sell 24" pizzas` makes the file no script, and a backtick or `${` would end a template literal or run inside it. So `replaceAll` is not used on this file either, and no typed value stands inside a template literal. `emails()` escapes nothing for a page: the Worker escapes each value when it puts it into an email, as the kit does.
 
-Both emails are escaped in the text version too, where a typed `<` could be mistaken for markup by an email program that shows text as HTML. That is what the Worker test checks.
+Only the HTML of the two emails is escaped. Their text version holds what was typed as it was typed, as the kit's emails do: a text version is shown as text, and an escaped `&lt;` would be shown as `&lt;`. The Worker tests check both, in both emails.
 
 ## Appendix H: The form endpoint of a client site
 
@@ -11630,6 +11785,20 @@ The changes from the kit:
 | 6 | The 404 page and the emails take their colours from the colour set | They follow the theme |
 | 7 | Every answer the Worker builds carries the five headers that `_headers` sets on every file (G.4), and an HTML answer also `Cache-Control: no-store`. `_headers` cannot do it: Cloudflare applies that file to the files it serves, never to what a Worker answers. The policy is written once: the generator fills `_headers` and the Worker from the same text (G.2). `src/index.js` holds `JSON.parse("{{securityHeaders}}")`, and one function makes every answer, with those headers | Security headers are present on every page and file (`vision.md`) |
 | 8 | `console.log` one line per request: the method, the path and the status | The owner can see that the form is being used |
+| 9 | The 404 page is joined from three pieces of the kit's own text, with the business's name between them as text, as G.2 wrote it. The kit's two `{{business_name}}` blanks are gone | A backtick or `${` in a name would end the page's template literal or run inside it, a `<` in it would be markup, and the kit's check reports a blank that is still there |
+
+**The 404 page of `src/index.js`.** The kit's file holds the page in one template literal, with the business's name in two places. The generator fills the name (G.2) with `JSON.stringify(escapeXml(site.businessName))`: a string of JavaScript that holds the name, with `<`, `>`, `&`, `'` and `"` escaped for a page. The port puts it in as text, and never inside a template literal. In place of the kit's `const NOT_FOUND_PAGE`, to the end of the file:
+
+```js
+// The business's name, as the generator wrote it (G.2): a string of JavaScript that holds the name, escaped for a page.
+const BUSINESS_NAME = {{businessName}};
+
+// The 404 page, joined from three pieces of the kit's own text, with the name between them. The name never stands
+// inside a template literal, where a backtick or "${" in it would end the page or run as code.
+const NOT_FOUND_PAGE = NOT_FOUND_HEAD + BUSINESS_NAME + NOT_FOUND_BODY + BUSINESS_NAME + NOT_FOUND_FOOT;
+```
+
+`NOT_FOUND_HEAD`, `NOT_FOUND_BODY` and `NOT_FOUND_FOOT` are the kit's own text of that literal, cut where its two blanks stand and with the blanks left out: the text before the first blank, the text between the two, and the text after the second. Row 6 changes the colours inside them.
 
 Every answer:
 

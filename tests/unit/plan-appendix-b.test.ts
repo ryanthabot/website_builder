@@ -77,7 +77,9 @@ function differences(plan: string[]): string[] {
   ];
 }
 
-const SIZES = ['default', 'long', 'min', 'many'] as const;
+// The five sizes of B.5. The fifth, "special", holds the characters that end a string, a template literal, a script or
+// a tag (issue #70).
+const SIZES = ['default', 'long', 'min', 'many', 'special'] as const;
 
 // The test that runs in a scratch folder. It has no template literal of its own, so it can sit inside one. It prints
 // what it finds, as "ISSUES <site> <size> <count>" and "ISSUE <site> <size> <issue>", so that a report can name it.
@@ -92,7 +94,7 @@ import { buildFixtureContent } from '../../src/site/spec/fixtures';
 import type { FixtureSize } from '../../src/site/spec/fixtures';
 import { validateContent } from '../../src/site/spec/validate';
 
-const SIZES: FixtureSize[] = ['default', 'long', 'min', 'many'];
+const SIZES: FixtureSize[] = ['default', 'long', 'min', 'many', 'special'];
 
 /** A design with the given section types, one section each. */
 const designOf = (types: readonly SectionType[]): Design => ({
@@ -249,7 +251,7 @@ function runInScratch(files: Map<string, FromPlan>): Said {
   return { files: filesRan, counts, issues };
 }
 
-/** The issues of one site in the four sizes, as "11/0/0/13". "Not measured" when the run printed no number. */
+/** The issues of one site in the five sizes, as "11/0/0/13/0". "Not measured" when the run printed no number. */
 const perSize = (said: Said, site: string): string =>
   SIZES.map((size) => said.counts[site]?.[size] ?? 'not measured').join('/');
 
@@ -258,7 +260,7 @@ function summary(said: Said): string {
   const typesWithIssues = SECTION_TYPES.filter((type) => Object.values(said.counts[type] ?? { none: 0 }).some((count) => count > 0));
   const file = said.files.find((entry) => entry.file === FIXTURES_TEST);
   return [
-    `Issues from the validation of B.3 on a site with every section type (default/long/min/many): ${perSize(said, 'every-type')}.`,
+    `Issues from the validation of B.3 on a site with every section type (default/long/min/many/special): ${perSize(said, 'every-type')}.`,
     ...typesWithIssues.map((type) => `On a ${type} section alone: ${perSize(said, type)}.`),
     `Tests in ${FIXTURES_TEST}, on the plan's files: ${file?.passed ?? 0} of ${file?.total ?? 0} pass.`,
   ].join('\n');
@@ -290,8 +292,8 @@ describe('the wording B.5 builds, on the plan’s own code', () => {
     if (!SAID.plan) throw new Error('The test in the scratch folder did not run.');
     expect(failuresOf(SAID.plan.files), summary(SAID.plan)).toEqual([]);
     expect(SAID.plan.issues, summary(SAID.plan)).toEqual([]);
-    // 4 sizes for the site with every section type, and 4 for each of the 15 types on its own.
-    expect(SAID.plan.files.map((file) => [file.total, file.passed])).toEqual([[64, 64]]);
+    // 5 sizes for the site with every section type, and 5 for each of the 15 types on its own.
+    expect(SAID.plan.files.map((file) => [file.total, file.passed])).toEqual([[80, 80]]);
   });
 
   it('reports no issue in any size, on a site with every section type and on each type alone', () => {
@@ -349,14 +351,15 @@ describe('the same checks on copies with the faults of issue #27 put back', () =
     expect(fixtures.body).not.toContain(fault);
 
     // The hero, the trust section and the about section have figures. The reviews have a platform and a rating. All of
-    // them are too long in the two sizes that fill every field, and in no other.
+    // them are too long in the two sizes that fill every field and reach the line the fault is on, and in no other:
+    // the special wording returns before that line.
     const tooLong = ['hero', 'trust', 'about', 'reviews'].flatMap((type) =>
       (['default', 'many'] as const).map((size) => onOneType(type, size)),
     );
     const file = said.files.find((entry) => entry.file === FIXTURES_TEST);
     expect(file?.failures.map((f) => f.test).sort(), summary(said)).toEqual([...['default', 'many'].map(onEverySite), ...tooLong].sort());
-    expect([file?.total, file?.passed]).toEqual([64, 54]);
-    expect(said.counts['every-type'], summary(said)).toEqual({ default: 11, long: 0, min: 0, many: 13 });
+    expect([file?.total, file?.passed]).toEqual([80, 70]);
+    expect(said.counts['every-type'], summary(said)).toEqual({ default: 11, long: 0, min: 0, many: 13, special: 0 });
 
     // 48 values are too long, and nothing else is reported. They are the five values the issue names. The number of
     // an item, in the path and at the end of the value, is left out of the comparison.

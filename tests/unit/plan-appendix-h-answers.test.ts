@@ -58,8 +58,15 @@ beforeAll(() => {
   };
   write('package.json', '{ "type": "module" }\n');
   write('site.config.js', 'export default { business: { name: "Northside Home Services", phone: "416 555 0134", email: "hello@northside.example", website: "https://northside.example/" } };\n');
+  // Two files of the reference hold a marker, which the generator fills (#70): `src/index.js` the headers of `_headers`,
+  // and `src/emails.js` the closing line of the visitor's email, as a string of JavaScript (G.6).
+  const filled: Record<string, (source: string) => string> = {
+    'src/index.js': (source) => source.replace('{{securityHeaders}}', () => JSON.stringify(JSON.stringify(HEADERS)).slice(1, -1)),
+    'src/emails.js': (source) => source.replace('{{successText}}', () => JSON.stringify("Thanks. We'll be in touch soon.")),
+  };
   for (const [path, source] of Object.entries(REFERENCE_WORKER)) {
-    write(path, path === 'src/index.js' ? source.replace('{{securityHeaders}}', () => JSON.stringify(JSON.stringify(HEADERS)).slice(1, -1)) : source);
+    const fill = filled[path];
+    write(path, fill ? fill(source) : source);
   }
   worker = createRequire(import.meta.url)(join(DIR, 'src/index.js')).default;
 });

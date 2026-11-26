@@ -13,6 +13,11 @@ import { block, blocks, readPlan, section, testsOf } from './plan-read';
  * fills the Worker's headers from `_headers`. Everything else is copied from the plan as it stands: the test files,
  * the helper that loads a Worker, the page's scripts, its fixture pages and the helper that opens them.
  *
+ * Since #70 the Worker test also reads the `special` wording of B.5, and the two emails as G.6 has them. So the
+ * fixture builder of B.5 is copied too, beside the files of `src/site/spec` that are on disk, and the stand-in input
+ * builds that wording with it. The reference's two emails name the business in both versions, and the visitor's email
+ * ends with the content's `successText`, which the stand-in generator writes in as a string of JavaScript.
+ *
  * First the plan's Worker test must pass in full, and its type check and lint must pass on that file. Then each fault
  * of issues #72 and #83 is put into a scratch copy of the endpoint, and the tests that own it must fail, and no other:
  * so no test passes because it looks at nothing, and none is wider than its fault.
@@ -79,6 +84,7 @@ const HEADERS_FOR_THE_WORKER = generatorCode(/^function headersForTheWorker\(/, 
 const STAND_IN_GENERATOR = `
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import type { Content } from '../spec/content';
 
 export interface ProjectFile {
   path: string;
@@ -89,7 +95,7 @@ export interface GenerateInput {
   slug: string;
   domain: string;
   timeZone?: string;
-  content: { site: { businessName: string; phone?: string; email?: string } };
+  content: Content;
 }
 
 const read = (path: string): string => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
@@ -105,6 +111,7 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
     'export default {',
     '  business: {',
     '    name: ' + JSON.stringify(site.businessName) + ',',
+    '    tagline: ' + JSON.stringify(site.tagline ?? '') + ',',
     '    phone: ' + JSON.stringify(site.phone ?? '') + ',',
     '    email: ' + JSON.stringify(site.email ?? '') + ',',
     '    website: ' + JSON.stringify(input.domain + '/') + ',',
@@ -114,26 +121,46 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
     '',
   ].join('\\n');
   const policy = replaceAll(read('../../../worker/_headers'), { inlineScriptHash: 'AAAA', toolScriptOrigins: '', toolConnectOrigins: '' });
+  // The closing line of the visitor's email is the content's successText (G.6). It goes in as a string of JavaScript.
+  const contact = Object.values(input.content.sections).find((section) => 'successText' in section) as { successText?: string } | undefined;
   return [
     { path: 'site.config.js', data: settings },
     { path: 'public/_headers', data: policy },
     { path: 'src/index.js', data: replaceAll(read('../../../worker/src/index.js'), { securityHeaders: headersForTheWorker(policy) }) },
     { path: 'src/inquiry.js', data: read('../../../worker/src/inquiry.js') },
-    { path: 'src/emails.js', data: read('../../../worker/src/emails.js') },
+    { path: 'src/emails.js', data: replaceAll(read('../../../worker/src/emails.js'), { successText: JSON.stringify(contact?.successText ?? '') }) },
   ];
 }
 `;
 
 const STAND_IN_INPUT = `
+import type { Content } from '../../src/site/spec/content';
+import type { Design } from '../../src/site/spec/design';
 import type { GenerateInput } from '../../src/site/generator/project';
+import { buildFixtureContent } from '../../src/site/spec/fixtures';
 
-/** One business, as the fixture of Task 1.11 gives it: Northside Home Services. */
-export function projectInput(): GenerateInput {
+/** The design of the seed (Task 1.8): a header, a hero, an FAQ, a contact section and a footer, each named after its type. */
+const design: Design = {
+  v: 1,
+  theme: 'sunlit',
+  colours: { preset: 'teal-sun' },
+  sections: (['header', 'hero', 'faq', 'contact', 'footer'] as const).map((type) => ({ id: type, type, layout: 1 })),
+};
+
+/**
+ * One business, as the fixture of Task 1.11 gives it: Northside Home Services. The size \`special\` is the wording of B.5
+ * that holds, in every text, the characters that end a string, a template literal, a script or a tag (#70). It is built
+ * by the plan's own fixture builder, which is copied into the scratch folder.
+ */
+export function projectInput(size: 'default' | 'special' = 'default'): GenerateInput {
+  const content: Content = size === 'special'
+    ? buildFixtureContent(design, 'special')
+    : { site: { businessName: 'Northside Home Services', phone: '416 555 0134', email: 'hello@northside.example' }, sections: { contact: { heading: 'Get in touch', fields: { message: true }, successText: "Thanks. We'll be in touch soon." } } };
   return {
     slug: 'northside-home-services',
     domain: 'https://northside.example',
     timeZone: 'America/Toronto',
-    content: { site: { businessName: 'Northside Home Services', phone: '416 555 0134', email: 'hello@northside.example' } },
+    content,
   };
 }
 `;
@@ -191,12 +218,24 @@ const write = (dir: string, path: string, data: string): void => {
 
 const MODULE = '{ "type": "module", "private": true }\n';
 
+/** The files of src/site/spec that are on disk. The fixture builder of B.5 reads its rules from the schema among them. */
+const SPEC_FILES = ['design', 'content', 'schema', 'validate', 'samples'];
+
+/** The fixture builder of B.5, as the plan gives it. */
+function fixtureBuilder(): string {
+  const builder = blocks(section(PLAN, /^### B\.5 /)).find((one) => one.lang === 'ts' && one.body.some((line) => line.includes('FixtureSize')));
+  if (!builder) throw new Error('Appendix B.5 of the plan gives no TypeScript block for the fixture builder.');
+  return `${builder.body.join('\n')}\n`;
+}
+
 function writeWorkerScratch(dir: string): void {
   write(dir, 'package.json', MODULE);
   write(dir, 'vitest.config.ts', "import { defineConfig } from 'vitest/config';\nexport default defineConfig({ test: { include: ['tests/**/*.test.ts'], environment: 'node' } });\n");
   write(dir, 'worker/_headers', `${block(PLAN, /^### G\.4 /, /`src\/site\/generator\/worker\/_headers`/).body.join('\n')}\n`);
   for (const [path, source] of Object.entries(REFERENCE_WORKER)) write(dir, `worker/${path}`, source);
   write(dir, 'src/site/generator/project.ts', STAND_IN_GENERATOR);
+  write(dir, 'src/site/spec/fixtures.ts', fixtureBuilder());
+  for (const name of SPEC_FILES) write(dir, `src/site/spec/${name}.ts`, readFileSync(join(ROOT, 'src', 'site', 'spec', `${name}.ts`), 'utf8'));
   write(dir, 'tests/fixtures/input.ts', STAND_IN_INPUT);
   write(dir, 'tests/helpers/project.ts', projectHelperAsRun());
   write(dir, 'tests/generated/worker.test.ts', `${WORKER_TEST.body.join('\n')}\n`);
@@ -416,9 +455,10 @@ const FAULTS: Fault[] = [
     reports: [/carries the headers of _headers on every answer it builds/, PAGE_ON_EVERY_REFUSAL],
   },
   {
+    // Two pages of the Worker build show the business's name through `shown`: the page for a form post, and the 404 page. The test of the 404 page is the plan's (#70).
     name: 'typed markup shown as markup on the page',
     edits: [['src/inquiry.js', 'const shown = (value) => escapeXml(String(value));', 'const shown = (value) => String(value);']],
-    reports: [/shows typed markup as text on the page for a form post/],
+    reports: [/shows typed markup as text on the page for a form post/, /shows the business’s name as text on the page for an address that is not there/],
   },
   {
     name: 'a link made from what a link may not hold',
@@ -429,6 +469,27 @@ const FAULTS: Fault[] = [
     name: 'a security policy of its own, and not the one of _headers',
     edits: [['src/site/generator/project.ts', 'securityHeaders: headersForTheWorker(policy)', "securityHeaders: JSON.stringify(JSON.stringify({ 'X-Content-Type-Options': 'nosniff' })).slice(1, -1)"]],
     reports: [/carries the headers of _headers on every answer it builds/, PAGE_ON_EVERY_REFUSAL],
+  },
+  {
+    // The closing line of the visitor's email is the content's successText (G.6): the one typed value that the generator writes into src/emails.js. It is taken out of both versions.
+    name: 'the closing line left out of the visitor’s email',
+    edits: [
+      ['src/emails.js', ' + "<p>" + escapeXml(SUCCESS_TEXT) + "</p>"', ''],
+      ['src/emails.js', ' + "\\n\\n" + SUCCESS_TEXT', ''],
+    ],
+    reports: [/shows the content’s own wording as text in both emails/],
+  },
+  {
+    // The line is there, but its line break is a space: the text version no longer holds what was typed.
+    name: 'the closing line’s line break flattened in the text version',
+    edits: [['src/emails.js', ' + "\\n\\n" + SUCCESS_TEXT + signOffText()', ' + "\\n\\n" + SUCCESS_TEXT.replace(/\\n/g, " ") + signOffText()']],
+    reports: [/shows the content’s own wording as text in both emails/],
+  },
+  {
+    // The same in the HTML, where a line break may stay a line break or become the kit's <br>, but may not be lost.
+    name: 'the closing line’s line break flattened in the HTML',
+    edits: [['src/emails.js', ' + "<p>" + escapeXml(SUCCESS_TEXT) + "</p>"', ' + "<p>" + escapeXml(SUCCESS_TEXT).replace(/\\n/g, " ") + "</p>"']],
+    reports: [/shows the content’s own wording as text in both emails/],
   },
 ];
 

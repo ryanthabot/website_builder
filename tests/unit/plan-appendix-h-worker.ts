@@ -251,23 +251,38 @@ export function notFoundPage() {
 `,
 
   // The two emails are not at issue in issue #72. These do what the kit does: every typed value is escaped, and there
-  // is a text version beside the HTML.
-  'src/emails.js': String.raw`const escapeXml = (text) => String(text).replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" })[c]);
+  // is a text version beside the HTML. As G.6 says (#70), both name the business at the end: escaped in the HTML, and
+  // as it was typed in the text version. The closing line of the visitor's email is the content's successText, which
+  // the generator writes in as a string of JavaScript.
+  'src/emails.js': String.raw`import CONFIG from "../site.config.js";
+
+const BUSINESS = CONFIG.business;
+
+const escapeXml = (text) => String(text).replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" })[c]);
 const line = (label, value) => (value ? "<p><strong>" + label + ":</strong> " + escapeXml(value) + "</p>" : "");
+// The generator writes the successText in as a string of JavaScript, in place of quotes of its own. So this line holds none (G.2, G.6).
+const SUCCESS_TEXT = {{successText}};
+// The kit's footer (Website Redesign Kit/starter/src/emails.js, lines 189 to 191 and 283 to 285): the business's name, its tagline when it has one, and its phone number, email address and site address on one line.
+const signOffHtml = () =>
+  "<p>" + escapeXml(BUSINESS.name) + "</p>" +
+  (BUSINESS.tagline ? "<p>" + escapeXml(BUSINESS.tagline) + "</p>" : "") +
+  "<p>" + escapeXml(BUSINESS.phone) + " &middot; " + escapeXml(BUSINESS.email) + " &middot; " + escapeXml(BUSINESS.website) + "</p>";
+const signOffText = () =>
+  "\n\n" + BUSINESS.name + (BUSINESS.tagline ? "\n" + BUSINESS.tagline : "") + "\n" + BUSINESS.phone + " | " + BUSINESS.email + " | " + BUSINESS.website;
 
 export function businessEmail(details) {
   return {
     subject: "New request from " + details.name,
-    html: "<h1>New request</h1>" + line("Name", details.name) + line("Email", details.email) + line("Phone", details.phone) + line("Message", details.message),
-    text: "Name: " + details.name + "\nEmail: " + details.email + "\nPhone: " + details.phone + "\nMessage: " + details.message,
+    html: "<h1>New request</h1>" + line("Name", details.name) + line("Email", details.email) + line("Phone", details.phone) + line("Message", details.message) + signOffHtml(),
+    text: "Name: " + details.name + "\nEmail: " + details.email + "\nPhone: " + details.phone + "\nMessage: " + details.message + signOffText(),
   };
 }
 
 export function customerEmail(details) {
   return {
     subject: "We received your request",
-    html: "<h1>We received your request</h1>" + line("Message", details.message),
-    text: "Message: " + details.message,
+    html: "<h1>We received your request</h1>" + line("Message", details.message) + "<p>" + escapeXml(SUCCESS_TEXT) + "</p>" + signOffHtml(),
+    text: "Message: " + details.message + "\n\n" + SUCCESS_TEXT + signOffText(),
   };
 }
 `,
