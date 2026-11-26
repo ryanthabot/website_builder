@@ -18,7 +18,8 @@ export function resolveColourSet(choice: ColourChoice, base: 'light' | 'dark'): 
   const brand = preset?.brand ?? ('brand' in choice ? choice.brand : '#808080');
   const highlight = preset?.highlight ?? ('highlight' in choice ? choice.highlight : undefined);
   const derived = deriveColourSet({ brand, highlight, base });
-  if (!preset?.roles) return derived;
+  // The roles a preset writes by hand are for the base it says. On the other base the set is worked out.
+  if (!preset?.roles || preset.base !== base) return derived;
   const roles = { ...derived.roles, ...preset.roles };
   return { roles, pairs: verifyColourSet(roles), fallbacks: derived.fallbacks };
 }

@@ -817,7 +817,7 @@ describe('the same check on a scratch copy of the shared parts with the rules of
   it('measures the text under 4.5:1, as the issue does', () => {
     const found = everyReading(beforeTheFix());
     const sets = colourSets('light');
-    // Teal and sun writes its roles by hand, so it measures the same on either base.
+    // Teal and sun writes its roles by hand, for a light base. These are the ratios of four of the values it writes.
     const measured: [what: Held['what'], pair: string, min: number, ratio: string][] = [
       ['text', 'on-dark on surface', 4.5, '1.00'],
       ['text', 'on-dark-soft on surface', 4.5, '1.44'],
@@ -831,10 +831,13 @@ describe('the same check on a scratch copy of the shared parts with the rules of
       expect(measure(sets, run).under, `${what} in ${pair}`).toBe(sets.length);
       expect(problems(run, sets)).toContain(`  the preset Teal and sun: ${ratio}`);
     }
-    // On a dark base most colour sets pass by measurement. Teal and sun does not.
+    // On a dark base every colour set passes by measurement. Since issue #84 Teal and sun is worked out from its brand
+    // and highlight there, as the nine others always were. So under Bold the fault is named by the pairs in the test
+    // above, and by nothing measured.
     const dark = colourSets('dark');
-    expect(measure(dark, runOf(found, 'bold', 'text', 'on-dark on surface')).under).toBe(1);
-    expect(problems(runOf(found, 'bold', 'text', 'on-dark on surface'), dark)).toContain('  the preset Teal and sun: 1.00');
+    const inBold = runOf(found, 'bold', 'text', 'on-dark on surface');
+    expect(measure(dark, inBold).under).toBe(0);
+    expect(problems(inBold, dark)).toEqual([]);
   });
 
   it('fails for one rule taken out alone, naming that thing and nothing else', () => {

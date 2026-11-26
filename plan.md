@@ -1302,6 +1302,36 @@ describe('colour presets', () => {
   it('returns undefined for an unknown preset', () => {
     expect(getPreset('nope')).toBeUndefined();
   });
+
+  // Issue #84. Teal and sun writes its roles by hand, for a light base. On a dark base its set is worked out from its
+  // brand and highlight, as a custom colour is. On a light base it is the hand-tuned set.
+  it('gives Teal and sun on a dark base the set its brand and highlight give as a custom colour, and that set passes every pair', () => {
+    const tealSun = getPreset('teal-sun');
+    if (!tealSun) throw new Error('There is no Teal and sun to resolve.');
+    const set = resolveColourSet({ preset: 'teal-sun' }, 'dark');
+    const failing = set.pairs.filter((p) => !p.pass).length;
+    console.log(
+      `Teal and sun on a dark base: --bg ${set.roles.bg}, --surface ${set.roles.surface}, --tint ${set.roles.tint}, --ink ${set.roles.ink}. `
+        + `${failing} of ${set.pairs.length} pairs fail, and ${set.fallbacks.length} roles fell back.`,
+    );
+    const custom = resolveColourSet({ brand: tealSun.brand, highlight: tealSun.highlight }, 'dark');
+    expect(set.roles).toEqual(custom.roles);
+    expect(set.fallbacks).toEqual(custom.fallbacks);
+    expect(set.pairs.filter((p) => !p.pass)).toEqual([]);
+  });
+
+  it('gives Teal and sun on a light base the roles it writes by hand, value for value', () => {
+    const written = getPreset('teal-sun')?.roles;
+    if (!written) throw new Error('Teal and sun writes no role by hand.');
+    const set = resolveColourSet({ preset: 'teal-sun' }, 'light');
+    console.log(`Teal and sun on a light base: --bg ${set.roles.bg}, --surface ${set.roles.surface}, --ink ${set.roles.ink}. ${Object.keys(written).length} roles are written by hand.`);
+    expect(set.roles).toMatchObject(written);
+  });
+
+  it('has the base from every preset that gives roles, as the base they were written for', () => {
+    const withoutBase = COLOUR_PRESETS.filter((p) => p.roles && p.base !== 'light' && p.base !== 'dark').map((p) => p.id);
+    expect(withoutBase).toEqual([]);
+  });
 });
 
 // What follows proves the check above can fail, as vision.md asks of every check. The tests above are the plan's,
@@ -1311,7 +1341,7 @@ describe('a preset on a known-bad example', () => {
     // A hand-tuned highlight that is almost the colour of the text on it. No other pair has the highlight in it, so
     // one pair fails. The preset is in the list for this test only.
     const knownBad: (typeof COLOUR_PRESETS)[number] = {
-      id: 'known-bad', name: 'Known bad', brand: '#2ec4b6', highlight: '#f9d45c', roles: { highlight: '#0a3a3e' },
+      id: 'known-bad', name: 'Known bad', brand: '#2ec4b6', highlight: '#f9d45c', base: 'light', roles: { highlight: '#0a3a3e' },
     };
     COLOUR_PRESETS.push(knownBad);
     try {
@@ -1341,7 +1371,7 @@ The code is Appendix C.3 for `derive.ts` and Appendix C.4 for the presets folder
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/unit/derive.test.ts tests/unit/presets.test.ts`
-Expected: PASS, 13 tests. The random test prints how many roles fell back. That number belongs in your report.
+Expected: PASS, 16 tests. The random test prints how many roles fell back. That number belongs in your report.
 
 - [ ] **Step 5: Commit**
 
@@ -8945,6 +8975,8 @@ export interface ColourPreset {
   highlight?: string;
   /** Hand-tuned roles, for when a worked-out one cannot pass. */
   roles?: Partial<Record<Role, string>>;
+  /** The base the hand-tuned roles were written for. A preset that gives `roles` gives this too. */
+  base?: 'light' | 'dark';
 }
 ```
 
@@ -8970,7 +9002,8 @@ export function resolveColourSet(choice: ColourChoice, base: 'light' | 'dark'): 
   const brand = preset?.brand ?? ('brand' in choice ? choice.brand : '#808080');
   const highlight = preset?.highlight ?? ('highlight' in choice ? choice.highlight : undefined);
   const derived = deriveColourSet({ brand, highlight, base });
-  if (!preset?.roles) return derived;
+  // The roles a preset writes by hand are for the base it says. On the other base the set is worked out.
+  if (!preset?.roles || preset.base !== base) return derived;
   const roles = { ...derived.roles, ...preset.roles };
   return { roles, pairs: verifyColourSet(roles), fallbacks: derived.fallbacks };
 }
@@ -8978,7 +9011,7 @@ export function resolveColourSet(choice: ColourChoice, base: 'light' | 'dark'): 
 
 One file for each colour set. Task 1.5 makes all ten, so that its presets test passes from then on. The first line of each block names the file. The table in Task 2.1 says which theme each set is the default for.
 
-`teal-sun` lists all 23 roles. Sunlit is the kit's own look, as `vision.md` says, and a set worked out from the brand and the highlight is not the kit's. One role differs from the kit. The field border is `#76908a`, a little darker than the kit's `#7c9690`. The kit tries its border against the white form card only. This plan also asks for 3:1 on the tint band, where the kit's border gives 2.80:1. The darker border gives 3.28, 3.43, 3.03 and 3.43 on page, surface, tint and field.
+`teal-sun` lists all 23 roles. Sunlit is the kit's own look, as `vision.md` says, and a set worked out from the brand and the highlight is not the kit's. One role differs from the kit. The field border is `#76908a`, a little darker than the kit's `#7c9690`. The kit tries its border against the white form card only. This plan also asks for 3:1 on the tint band, where the kit's border gives 2.80:1. The darker border gives 3.28, 3.43, 3.03 and 3.43 on page, surface, tint and field. The roles are written for one base, which the preset says in `base`: `resolveColourSet` uses them on that base only, and on the other base works the set out from the brand and the highlight, as it does for a custom colour.
 
 ```ts
 // teal-sun.ts
@@ -8989,6 +9022,7 @@ export default {
   name: 'Teal and sun',
   brand: '#2ec4b6',
   highlight: '#f9d45c',
+  base: 'light',
   // The kit's own scheme, with a field border that is darker than the kit's.
   roles: {
     bg: '#fbfaf7', surface: '#ffffff', tint: '#e6f4f0', ink: '#0a3a3e', body: '#2c5b5a', muted: '#556c6b',
