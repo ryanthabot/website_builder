@@ -1,0 +1,272 @@
+[01] a backslash in a property name is refused
+        lint.ts: "if (decl.prop.includes('\\')) {" gives way to "if (decl.prop.includes('no backslash is written this way')) {"
+        52 passed, 3 failed.
+          × lintLayoutCss > a backslash in a property name and in what follows the name of an at-rule
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a backslash in a property name
+          × lintSheetCss > refuses, in a stylesheet that is no layout’s, every line a layout’s is refused for
+        the test that owns it failed (2 named)
+
+[02] a backslash in what follows the name of an at-rule is refused
+        lint.ts: "if (rule.params.includes('\\')) {" gives way to "if (rule.params.includes('no backslash is written this way')) {"
+        52 passed, 3 failed.
+          × lintLayoutCss > a backslash in a property name and in what follows the name of an at-rule
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a backslash in what follows the name of an at-rule
+          × lintSheetCss > refuses, in a stylesheet that is no layout’s, every line a layout’s is refused for
+        the test that owns it failed (2 named)
+
+[03] what env() falls back to is read in a value
+        lint.ts: "const noEnv = without('env', noAttr, (_name, fallback) => readFallback(decl, fallback));" gives way to "const noEnv = noAttr;"
+        52 passed, 3 failed.
+          × lintLayoutCss > what env() falls back to, as it reads what var() falls back to
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, what env() falls back to
+          × lintSheetCss > refuses, in a stylesheet that is no layout’s, every line a layout’s is refused for
+        the test that owns it failed (2 named)
+
+[04] what env() falls back to is read in a font
+        lint.ts: "    const noEnv = without('env', value, (_name, fallback) => {⏎      if (fallback !== undefin…" gives way to "    const noEnv = without('env', value, () => undefined);"
+        53 passed, 2 failed.
+          × lintLayoutCss > what env() falls back to, as it reads what var() falls back to
+          × lintSheetCss > refuses, in a stylesheet that is no layout’s, every line a layout’s is refused for
+        the test that owns it failed (2 named)
+
+[05] only @keyframes passes with a prefix: @-webkit-media is refused
+        lint.ts: "if (AT_RULES_ALLOWED.has(name) || name.endsWith('-keyframes')) return;" gives way to "if (AT_RULES_ALLOWED.has(name) || name.startsWith('-')) return;"
+        53 passed, 2 failed.
+          × lintLayoutCss > refuses every at-rule but @media, @supports, @container and @keyframes, whatever their case, and reads what the four hold
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, an at-rule outside the allow-list that carries a prefix
+        the test that owns it failed (2 named)
+
+[06] the system colours of CSS Color 4 and the older ones are refused
+        lint.ts: "  // The system colours of CSS Color 4, section 2.3." gives way to "  /* a planted fault: no system colour is read"
+        lint.ts: "  // The keywords of Blink and WebKit." gives way to "  */⏎  // The keywords of Blink and WebKit."
+        52 passed, 3 failed.
+          × lintLayoutCss > the colours a browser names with a word, wherever they are written
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a colour a browser names with a word
+          × lintSheetCss > refuses, in a stylesheet that is no layout’s, every line a layout’s is refused for
+        the test that owns it failed (2 named)
+
+[07] the keywords of Blink and WebKit are refused
+        lint.ts: "  '-webkit-activelink', '-webkit-focus-ring-color', '-webkit-link'," gives way to "  /* '-webkit-activelink', '-webkit-focus-ring-color', '-webkit-link', */"
+        52 passed, 3 failed.
+          × lintLayoutCss > a word that starts with a hyphen, where it names a colour or a font of the system
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a word with a prefix that names a colour
+          × lintSheetCss > refuses, in a stylesheet that is no layout’s, every line a layout’s is refused for
+        the test that owns it failed (2 named)
+
+[08] a word that starts with a hyphen is read
+        lint.ts: "if (/^[a-z_#]|^-?[a-z_]/i.test(token)) {" gives way to "if (/^[a-z_#]/i.test(token)) {"
+        51 passed, 4 failed.
+          × lintLayoutCss > refuses every colour CSS can name with a word
+          × lintLayoutCss > a word that starts with a hyphen, where it names a colour or a font of the system
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a word with a prefix that names a colour
+          × lintSheetCss > refuses, in a stylesheet that is no layout’s, every line a layout’s is refused for
+        the test that owns it failed (2 named)
+
+[09] -webkit-control is refused as a font of the system
+        lint.ts: "'small-caption', 'status-bar', '-webkit-control']);" gives way to "'small-caption', 'status-bar']);"
+        53 passed, 2 failed.
+          × lintLayoutCss > a word that starts with a hyphen, where it names a colour or a font of the system
+          × lintSheetCss > refuses, in a stylesheet that is no layout’s, every line a layout’s is refused for
+        the test that owns it failed (2 named)
+
+[10] every value of a variable the stylesheet sets is read
+        lint.ts: "own.set(decl.prop.slice(2), [...(own.get(decl.prop.slice(2)) ?? []), decl.value]);" gives way to "own.set(decl.prop.slice(2), [decl.value]);"
+        52 passed, 3 failed.
+          × lintLayoutCss > a font in the first of two values of a variable of the layout
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a variable set to a family in one rule and to a token in another
+          × lintSheetCss > refuses, in a stylesheet that is no layout’s, every line a layout’s is refused for
+        the test that owns it failed (2 named)
+
+[11] an animation is named after the layout (a layout’s rule alone)
+        lint.ts: "if (layout && name.endsWith('keyframes') && !rule.params.trim()" gives way to "if (layout && name.endsWith('keyframes') && false && !rule.params.trim()"
+        54 passed, 1 failed.
+          × lintLayoutCss > an animation that is not named after the layout
+        the test that owns it failed (1 named)
+
+[12] the maths in font names no family
+        lint.ts: "      if (shorthand && isFunction && MATH.has(name)) continue;⏎" gives way to ""
+        53 passed, 2 failed.
+          × lintLayoutCss > accepts in font a size worked out by calc(), min(), max() or clamp(), and still refuses a family named there
+          × lintSheetCss > refuses, in a stylesheet that is no layout’s, every line a layout’s is refused for
+        the test that owns it failed (2 named)
+
+[13] in font a word is a font and not a colour
+        lint.ts: "rawColour(rest, property !== 'font' && property !== 'font-family')" gives way to "rawColour(rest)"
+        54 passed, 1 failed.
+          × lintLayoutCss > still passes what passed before the rules above, and no line of them refuses it wrongly
+        the test that owns it failed (1 named)
+
+[14] a stylesheet that is no theme’s does not set a font
+        lint.ts: "} else if (!theme && setsAFont(decl)) {" gives way to "} else if (false && !theme && setsAFont(decl)) {"
+        53 passed, 2 failed.
+          × lintSheetCss > refuses a font set outside a theme, in a known-bad copy of every stylesheet that is no theme’s
+          × lintSheetCss > names a font family only in the two definitions of a theme’s stylesheet, and nowhere else
+        the test that owns it failed (2 named)
+
+[15] a theme’s two definitions alone may name a family: without the exception
+        lint.ts: "const quoted = theme && setsAFont(decl) ? undefined : QUOTED.exec(" gives way to "const quoted = QUOTED.exec("
+        53 passed, 2 failed.
+          × lintSheetCss > reads every stylesheet under the themes and the parts from the disk, and reports nothing
+          × lintSheetCss > names a font family only in the two definitions of a theme’s stylesheet, and nowhere else
+        the test that owns it failed (2 named)
+
+[16] a theme’s two definitions alone may name a family: the exception made wider
+        lint.ts: "const quoted = theme && setsAFont(decl) ? undefined : QUOTED.exec(" gives way to "const quoted = decl.prop.startsWith('--') ? undefined : QUOTED.exec("
+        54 passed, 1 failed.
+          × lintSheetCss > names a font family only in the two definitions of a theme’s stylesheet, and nowhere else
+        the test that owns it failed (1 named)
+
+[17] the second way reads nothing
+        lint.ts: "return lintSheet(css, { layout: false, theme });" gives way to "return [];"
+        34 passed, 21 failed.
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a raw colour
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a colour a browser names with a word
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a colour made by a function
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a word with a prefix that names a colour
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a url()
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a backslash in a value
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a backslash in a selector
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a backslash in a property name
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a backslash in what follows the name of an at-rule
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, an unknown token
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, an at-rule outside the allow-list
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, an at-rule outside the allow-list that carries a prefix
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a quoted string where CSS reads it as a file
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a family named in font-family
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a family named under a property written in capitals
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a font of the system
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, what env() falls back to
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a variable set to a family in one rule and to a token in another
+          × lintSheetCss > refuses a font set outside a theme, in a known-bad copy of every stylesheet that is no theme’s
+          × lintSheetCss > names a font family only in the two definitions of a theme’s stylesheet, and nowhere else
+          × lintSheetCss > refuses, in a stylesheet that is no layout’s, every line a layout’s is refused for
+        the test that owns it failed (1 named)
+
+[18] the colours CSS can name with a word
+        lint.ts: "const NAMED = new Set<string>(NAMED_COLOURS);" gives way to "const NAMED = new Set<string>([]);"
+        43 passed, 12 failed.
+          × lintLayoutCss > refuses .s-faq-1 { border-color: white; }
+          × lintLayoutCss > refuses every colour CSS can name with a word
+          × lintLayoutCss > refuses a raw colour hidden in a variable of the layout or in a fallback
+          × lintLayoutCss > refuses every at-rule but @media, @supports, @container and @keyframes, whatever their case, and reads what the four hold
+          × lintLayoutCss > reads what attr() falls back to, as it reads what var() falls back to
+          × lintLayoutCss > what env() falls back to, as it reads what var() falls back to
+          × lintLayoutCss > the colours a browser names with a word, wherever they are written
+          × lintLayoutCss > a word that starts with a hyphen, where it names a colour or a font of the system
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a colour a browser names with a word
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a word with a prefix that names a colour
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, what env() falls back to
+          × lintSheetCss > refuses, in a stylesheet that is no layout’s, every line a layout’s is refused for
+        the test that owns it failed (2 named)
+
+[19] every url()
+        lint.ts: "if (words(rest).some((word) => word.isFunction && word.name === 'url')) {" gives way to "if (rest.includes('no address is written this way')) {"
+        49 passed, 6 failed.
+          × lintLayoutCss > refuses every url(), whatever is inside it
+          × lintLayoutCss > refuses every at-rule but @media, @supports, @container and @keyframes, whatever their case, and reads what the four hold
+          × lintLayoutCss > what env() falls back to, as it reads what var() falls back to
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a url()
+          × lintSheetCss > names a font family only in the two definitions of a theme’s stylesheet, and nowhere else
+          × lintSheetCss > refuses, in a stylesheet that is no layout’s, every line a layout’s is refused for
+        the test that owns it failed (2 named)
+
+[20] a backslash in a value
+        lint.ts: "if (value.replace(WITHOUT_COMMENT, ' ').includes('\\')) {" gives way to "if (value.includes('no backslash is written this way')) {"
+        53 passed, 2 failed.
+          × lintLayoutCss > refuses a backslash in a value and in a selector
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a backslash in a value
+        the test that owns it failed (2 named)
+
+[21] a backslash in a selector
+        lint.ts: "if (rule.selector.includes('\\')) {" gives way to "if (rule.selector.includes('no backslash is written this way')) {"
+        53 passed, 2 failed.
+          × lintLayoutCss > refuses a backslash in a value and in a selector
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a backslash in a selector
+        the test that owns it failed (2 named)
+
+[22] a see-through step that nothing makes (any name that starts like a role passes)
+        lint.ts: "if (!known.has(token) && !STEPS.has(token)) {" gives way to "if (!known.has(token) && !COLOUR_ROLES.some((role) => token.startsWith(`${role}-`))) {"
+        54 passed, 1 failed.
+          × lintLayoutCss > refuses a see-through step that nothing makes, as an unknown token
+        the test that owns it failed (1 named)
+
+[23] a font is read
+        lint.ts: "    if (property === 'font' || property === 'font-family') readFont(decl, decl.value, 0);⏎" gives way to ""
+        40 passed, 15 failed.
+          × lintLayoutCss > refuses a hard-coded font, wherever in the rule it is written
+          × lintLayoutCss > refuses a system font, which sets the family to one of the system’s own
+          × lintLayoutCss > reads a property without its case, so under FONT it refuses what it refuses under font, and still accepts a font written with tokens
+          × lintLayoutCss > refuses every at-rule but @media, @supports, @container and @keyframes, whatever their case, and reads what the four hold
+          × lintLayoutCss > what env() falls back to, as it reads what var() falls back to
+          × lintLayoutCss > a word that starts with a hyphen, where it names a colour or a font of the system
+          × lintLayoutCss > a font in the first of two values of a variable of the layout
+          × lintLayoutCss > accepts in font a size worked out by calc(), min(), max() or clamp(), and still refuses a family named there
+          × lintLayoutCss > still passes what passed before the rules above, and no line of them refuses it wrongly
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a family named in font-family
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a family named under a property written in capitals
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a font of the system
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a variable set to a family in one rule and to a token in another
+          × lintSheetCss > names a font family only in the two definitions of a theme’s stylesheet, and nowhere else
+          × lintSheetCss > refuses, in a stylesheet that is no layout’s, every line a layout’s is refused for
+        the test that owns it failed (3 named)
+
+[24] no at-rule is refused
+        lint.ts: "    if (AT_RULES_ALLOWED.has(name) || name.endsWith('-keyframes')) return;" gives way to "    if (AT_RULES_ALLOWED.has(name) || name.endsWith('-keyframes') || 'no at-rule is refused'.…"
+        51 passed, 4 failed.
+          × lintLayoutCss > refuses @font-face { font-family: X; }
+          × lintLayoutCss > refuses every at-rule but @media, @supports, @container and @keyframes, whatever their case, and reads what the four hold
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, an at-rule outside the allow-list
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, an at-rule outside the allow-list that carries a prefix
+        the test that owns it failed (2 named)
+
+[25] a quoted string is no longer looked for
+        lint.ts: "    if (quoted && !TEXT_PROPERTIES.has(property)) {" gives way to "    if (quoted && !TEXT_PROPERTIES.has(property) && decl.value.includes('no quoted string is …"
+        52 passed, 3 failed.
+          × lintLayoutCss > refuses a quoted string where CSS reads it as a file, and accepts it where CSS reads it as text
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a quoted string where CSS reads it as a file
+          × lintSheetCss > names a font family only in the two definitions of a theme’s stylesheet, and nowhere else
+        the test that owns it failed (2 named)
+
+[26] what attr() falls back to is no longer read
+        lint.ts: "    const noAttr = without('attr', text, (_name, fallback) => readFallback(decl, fallback));" gives way to "    const noAttr = without('attr', text, () => undefined);"
+        54 passed, 1 failed.
+          × lintLayoutCss > reads what attr() falls back to, as it reads what var() falls back to
+        the test that owns it failed (1 named)
+
+[27] a property is read with its case again
+        lint.ts: "decl.prop.toLowerCase()" gives way to "decl.prop"
+        53 passed, 2 failed.
+          × lintLayoutCss > reads a property without its case, so under FONT it refuses what it refuses under font, and still accepts a font written with tokens
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a family named under a property written in capitals
+        the test that owns it failed (2 named)
+
+[28] two colour functions the check does not look for
+        lint.ts: "  'rgb', 'rgba', 'hsl', 'hsla', 'hwb', 'lab', 'lch', 'oklab', 'oklch', 'color', 'light-dark',…" gives way to "  'rgba', 'hsla',"
+        53 passed, 2 failed.
+          × lintLayoutCss > refuses every function that makes a colour
+          × lintSheetCss > refuses, in a known-bad copy of every stylesheet on the disk, a colour made by a function
+        the test that owns it failed (2 named)
+
+[29] the smallest touch target left out of the tokens
+        lint.ts: "const LAYOUT_TOKENS = ['tap-min'];" gives way to "const LAYOUT_TOKENS = [];"
+        53 passed, 2 failed.
+          × lintLayoutCss > accepts tokens under the layout’s own root class
+          × lintSheetCss > reads every stylesheet under the themes and the parts from the disk, and reports nothing
+        the test that owns it failed (2 named)
+
+[30] the class of every layout number taken for the layout’s own (a layout’s rule alone)
+        lint.ts: "const ownClass = new RegExp(`^${root}(?:-[a-z][a-z0-9-]*)?$`);" gives way to "const ownClass = /^s-[a-z]+-\d+(?:-[a-z][a-z0-9-]*)?$/;"
+        53 passed, 2 failed.
+          × lintLayoutCss > refuses .s-faq-2 { color: var(--ink); }
+          × lintLayoutCss > refuses the class of another layout number, and of another layout inside a rule of its own
+        the test that owns it failed (1 named)
+
+[31] a layout allowed to set any variable again (a layout’s rule alone)
+        lint.ts: "    if (decl.prop.startsWith('--') && !decl.prop.startsWith(`--${root}-`)) {" gives way to "    if (decl.prop.startsWith('--') && !decl.prop.startsWith(`--${root}-`) && decl.prop.includ…"
+        54 passed, 1 failed.
+          × lintLayoutCss > refuses a variable that is not the layout’s own, and accepts the layout’s own
+        the test that owns it failed (1 named)
+
+The copy with no fault: 55 passed, 0 failed.
+
+31 faults planted one at a time; 55 tests named as owning them; 0 that did not fail.

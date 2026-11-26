@@ -1,0 +1,164 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/b8303947
+
+ Γ¥» tests/unit/lint.test.ts (31 tests | 7 failed) 68ms
+   Γ¥» lintLayoutCss (31)
+     ├ù a backslash in a property name and in what follows the name of an at-rule 5ms
+     ├ù what env() falls back to, as it reads what var() falls back to 1ms
+     ├ù the colours a browser names with a word, wherever they are written 0ms
+     ├ù a word that starts with a hyphen, where it names a colour or a font of the system 0ms
+     ├ù a font in the first of two values of a variable of the layout 1ms
+     ├ù an animation that is not named after the layout 1ms
+     ├ù accepts in font a size worked out by calc(), min(), max() or clamp(), and still refuses a family named there 2ms
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 7 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/unit/lint.test.ts > lintLayoutCss > a backslash in a property name and in what follows the name of an at-rule
+AssertionError: .s-faq-1 { \66 ont: Arial; } got []: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ Γ¥» eachRefused tests/unit/lint.test.ts:19:93
+     17|   for (const [css, message] of stylesheets) {
+     18|     const messages = lint(css);
+     19|     expect(messages.some((m) => message.test(m)), `${css} got ${JSON.sΓÇª
+       |                                                                                             ^
+     20|   }
+     21| };
+ Γ¥» tests/unit/lint.test.ts:329:7
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/7]ΓÄ»
+
+ FAIL  tests/unit/lint.test.ts > lintLayoutCss > what env() falls back to, as it reads what var() falls back to
+AssertionError: .s-faq-1 { color: env(x, red); } got []: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ Γ¥» eachRefused tests/unit/lint.test.ts:19:93
+     17|   for (const [css, message] of stylesheets) {
+     18|     const messages = lint(css);
+     19|     expect(messages.some((m) => message.test(m)), `${css} got ${JSON.sΓÇª
+       |                                                                                             ^
+     20|   }
+     21| };
+ Γ¥» tests/unit/lint.test.ts:329:7
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[2/7]ΓÄ»
+
+ FAIL  tests/unit/lint.test.ts > lintLayoutCss > the colours a browser names with a word, wherever they are written
+AssertionError: .s-faq-1 { color: LinkText; } got []: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ Γ¥» eachRefused tests/unit/lint.test.ts:19:93
+     17|   for (const [css, message] of stylesheets) {
+     18|     const messages = lint(css);
+     19|     expect(messages.some((m) => message.test(m)), `${css} got ${JSON.sΓÇª
+       |                                                                                             ^
+     20|   }
+     21| };
+ Γ¥» tests/unit/lint.test.ts:329:7
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[3/7]ΓÄ»
+
+ FAIL  tests/unit/lint.test.ts > lintLayoutCss > a word that starts with a hyphen, where it names a colour or a font of the system
+AssertionError: .s-faq-1 { color: -webkit-link; } got []: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ Γ¥» eachRefused tests/unit/lint.test.ts:19:93
+     17|   for (const [css, message] of stylesheets) {
+     18|     const messages = lint(css);
+     19|     expect(messages.some((m) => message.test(m)), `${css} got ${JSON.sΓÇª
+       |                                                                                             ^
+     20|   }
+     21| };
+ Γ¥» tests/unit/lint.test.ts:329:7
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[4/7]ΓÄ»
+
+ FAIL  tests/unit/lint.test.ts > lintLayoutCss > a font in the first of two values of a variable of the layout
+AssertionError: .s-faq-1 { --s-faq-1-f: Arial; font-family: var(--s-faq-1-f); }
+.s-faq-1 .title { --s-faq-1-f: var(--font-body); font-family: var(--s-faq-1-f); } got []: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ Γ¥» eachRefused tests/unit/lint.test.ts:19:93
+     17|   for (const [css, message] of stylesheets) {
+     18|     const messages = lint(css);
+     19|     expect(messages.some((m) => message.test(m)), `${css} got ${JSON.sΓÇª
+       |                                                                                             ^
+     20|   }
+     21| };
+ Γ¥» tests/unit/lint.test.ts:329:7
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[5/7]ΓÄ»
+
+ FAIL  tests/unit/lint.test.ts > lintLayoutCss > an animation that is not named after the layout
+AssertionError: .s-faq-1 { animation: fade 1s var(--ease-out); }
+@keyframes fade { to { rotate: 90deg; } } got []: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ Γ¥» eachRefused tests/unit/lint.test.ts:19:93
+     17|   for (const [css, message] of stylesheets) {
+     18|     const messages = lint(css);
+     19|     expect(messages.some((m) => message.test(m)), `${css} got ${JSON.sΓÇª
+       |                                                                                             ^
+     20|   }
+     21| };
+ Γ¥» tests/unit/lint.test.ts:329:7
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[6/7]ΓÄ»
+
+ FAIL  tests/unit/lint.test.ts > lintLayoutCss > accepts in font a size worked out by calc(), min(), max() or clamp(), and still refuses a family named there
+AssertionError: .s-faq-1 { font: clamp(1rem, 2vw, 1.5rem)/1.3 var(--font-display); }: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "A hard-coded font (\"clamp\") is not allowed in \"font\". Use var(--font-display) or var(--font-body).",
++ ]
+
+ Γ¥» tests/unit/lint.test.ts:330:58
+    328|     it(name, () => {
+    329|       eachRefused(lines);
+    330|       for (const css of accepted) expect(lint(css), css).toEqual([]);
+       |                                                          ^
+    331|     });
+    332|   }
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[7/7]ΓÄ»
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  7 failed | 26 passed (33)
+   Start at  18:09:08
+   Duration  445ms (import 42%, tests 29%, transform 24%, worker 5%)
+
