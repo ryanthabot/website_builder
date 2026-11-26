@@ -1,0 +1,50 @@
+Mutation probe for issue #45, label "main-before". Root: C:\Users\ourde\AppData\Local\Temp\opencode\issue-45\pr43
+HEAD: 3171085  Branch: main-now
+git status --porcelain before: (clean)
+Test files: (none untracked)
+
+What each run said
+  62 (row 62; the condition is removed; A design is no longer refused for being a list.)
+      Tests: 296 passed, 0 failed, 296 in all. Exit code 0. GREEN, nothing noticed. Files put back: true.
+      Files with a failing test: (none)
+  77-condition (row 77; the condition is removed; A section is no longer refused for not being an object.)
+      Tests: 296 passed, 0 failed, 296 in all. Exit code 0. GREEN, nothing noticed. Files put back: true.
+      Files with a failing test: (none)
+  77-place (row 77; the place reports another code; A section that is not an object reports UNKNOWN_TYPE.)
+      Tests: 296 passed, 0 failed, 296 in all. Exit code 0. GREEN, nothing noticed. Files put back: true.
+      Files with a failing test: (none)
+  138-condition (row 138; the condition is removed; A design with no colour choice is no longer refused there.)
+      Tests: 294 passed, 2 failed, 296 in all. Exit code 1. RED, noticed. Files put back: true.
+      Files with a failing test: tests/unit/plan-tasks-1-2-to-1-5.test.ts
+      tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say pass the type check  [AssertionError: Task 1.2: 12 of 12 tests pass. The plan promises 12.]
+      tests/unit/plan-tasks-1-2-to-1-5.test.ts > the same checks on a copy with faults planted in it report a test that disagrees with the code, and a type error  [AssertionError: expected [ …(13) ] to deeply equal [ StringMatching{…} ]]
+  138-place (row 138; the place reports another code; No colour choice reports UNKNOWN_THEME.)
+      Tests: 296 passed, 0 failed, 296 in all. Exit code 0. GREEN, nothing noticed. Files put back: true.
+      Files with a failing test: (none)
+  139 (row 139; the condition is removed; A preset may have another key next to it.)
+      Tests: 296 passed, 0 failed, 296 in all. Exit code 0. GREEN, nothing noticed. Files put back: true.
+      Files with a failing test: (none)
+  145 (row 145; the condition is removed; A brand colour may have another key next to it.)
+      Tests: 296 passed, 0 failed, 296 in all. Exit code 0. GREEN, nothing noticed. Files put back: true.
+      Files with a failing test: (none)
+  control-91 (row (control); the place reports another code; An unknown type reports BAD_LAYOUT.)
+      Tests: 292 passed, 4 failed, 296 in all. Exit code 1. RED, noticed. Files put back: true.
+      Files with a failing test: tests/unit/design.test.ts, tests/unit/plan-tasks-1-2-to-1-5.test.ts, tests/unit/plan-tasks-1-6-to-1-9.test.ts
+      tests/unit/design.test.ts > validateDesign refuses an unknown type, layout, theme and preset  [AssertionError: expected [ 'BAD_LAYOUT' ] to include 'UNKNOWN_TYPE']
+      tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say pass the plan's own tests, as many as the plan promises  [AssertionError: Task 1.2: 11 of 12 tests pass. The plan promises 12.]
+      tests/unit/plan-tasks-1-2-to-1-5.test.ts > the same checks on a copy with faults planted in it report a test that disagrees with the code, and a type error  [AssertionError: expected [ [ 12, 10, [ …(2) ] ] ] to deeply equal [ [ 12, 11, …(1) ] ]]
+      tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say keep every earlier test passing once the layouts of Task 1.9 are in  [AssertionError: Task 1.6, at the end of the task: 15 of 15 tests pass. The plan promises 15.]
+
+Summary
+  62               row 62        missed: the suite stayed green  (no file)
+  77-condition     row 77        missed: the suite stayed green  (no file)
+  77-place         row 77        missed: the suite stayed green  (no file)
+  138-condition    row 138       caught: 2 test(s) failed  (tests/unit/plan-tasks-1-2-to-1-5.test.ts)
+  138-place        row 138       missed: the suite stayed green  (no file)
+  139              row 139       missed: the suite stayed green  (no file)
+  145              row 145       missed: the suite stayed green  (no file)
+  control-91       row (control) caught: 4 test(s) failed  (tests/unit/design.test.ts, tests/unit/plan-tasks-1-2-to-1-5.test.ts, tests/unit/plan-tasks-1-6-to-1-9.test.ts)
+Mutations of the issue's rows: 7. Suite stayed green: 6. Suite went red: 1.
+Control (a place a test reaches): went red, 4 failed.
+git status --porcelain after: (clean)
+git diff --stat after: (no diff)

@@ -1,0 +1,57 @@
+Mutation probe for issue #45, label "main-with-design". Root: C:\Users\ourde\AppData\Local\Temp\opencode\issue-45\pr43
+HEAD: 3171085  Branch: main-now
+git status --porcelain before: ?? tests/unit/design-known-bad.test.ts
+Test files: tests/unit/design-known-bad.test.ts
+
+What each run said
+  62 (row 62; the condition is removed; A design is no longer refused for being a list.)
+      Tests: 301 passed, 1 failed, 302 in all. Exit code 1. RED, noticed. Files put back: true.
+      Files with a failing test: tests/unit/design-known-bad.test.ts
+      tests/unit/design-known-bad.test.ts > validateDesign on known-bad designs reports a design that is a list: NOT_AN_OBJECT at ""  [AssertionError: expected [ …(6) ] to deeply equal [ { code: 'NOT_AN_OBJECT', path: '' } ]]
+  77-condition (row 77; the condition is removed; A section is no longer refused for not being an object.)
+      Tests: 301 passed, 1 failed, 302 in all. Exit code 1. RED, noticed. Files put back: true.
+      Files with a failing test: tests/unit/design-known-bad.test.ts
+      tests/unit/design-known-bad.test.ts > validateDesign on known-bad designs reports a section that is not an object: BAD_ID at sections.1  [AssertionError: expected [ { code: 'BAD_ID', …(1) }, …(1) ] to deeply equal [ { code: 'BAD_ID', …(1) } ]]
+  77-place (row 77; the place reports another code; A section that is not an object reports UNKNOWN_TYPE.)
+      Tests: 301 passed, 1 failed, 302 in all. Exit code 1. RED, noticed. Files put back: true.
+      Files with a failing test: tests/unit/design-known-bad.test.ts
+      tests/unit/design-known-bad.test.ts > validateDesign on known-bad designs reports a section that is not an object: BAD_ID at sections.1  [AssertionError: expected [ { code: 'UNKNOWN_TYPE', …(1) } ] to deeply equal [ { code: 'BAD_ID', …(1) } ]]
+  138-condition (row 138; the condition is removed; A design with no colour choice is no longer refused there.)
+      Tests: 299 passed, 3 failed, 302 in all. Exit code 1. RED, noticed. Files put back: true.
+      Files with a failing test: tests/unit/design-known-bad.test.ts, tests/unit/plan-tasks-1-2-to-1-5.test.ts
+      tests/unit/design-known-bad.test.ts > validateDesign on known-bad designs reports a design with no colour choice: BAD_COLOURS at colours  [TypeError: Cannot read properties of undefined (reading 'brand')]
+      tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say pass the type check  [AssertionError: Task 1.2: 12 of 12 tests pass. The plan promises 12.]
+      tests/unit/plan-tasks-1-2-to-1-5.test.ts > the same checks on a copy with faults planted in it report a test that disagrees with the code, and a type error  [AssertionError: expected [ …(13) ] to deeply equal [ StringMatching{…} ]]
+  138-place (row 138; the place reports another code; No colour choice reports UNKNOWN_THEME.)
+      Tests: 301 passed, 1 failed, 302 in all. Exit code 1. RED, noticed. Files put back: true.
+      Files with a failing test: tests/unit/design-known-bad.test.ts
+      tests/unit/design-known-bad.test.ts > validateDesign on known-bad designs reports a design with no colour choice: BAD_COLOURS at colours  [AssertionError: expected [ { code: 'UNKNOWN_THEME', …(1) } ] to deeply equal [ { code: 'BAD_COLOURS', …(1) } ]]
+  139 (row 139; the condition is removed; A preset may have another key next to it.)
+      Tests: 301 passed, 1 failed, 302 in all. Exit code 1. RED, noticed. Files put back: true.
+      Files with a failing test: tests/unit/design-known-bad.test.ts
+      tests/unit/design-known-bad.test.ts > validateDesign on known-bad designs reports another key next to the preset: BAD_COLOURS at colours  [AssertionError: expected [] to deeply equal [ { code: 'BAD_COLOURS', …(1) } ]]
+  145 (row 145; the condition is removed; A brand colour may have another key next to it.)
+      Tests: 301 passed, 1 failed, 302 in all. Exit code 1. RED, noticed. Files put back: true.
+      Files with a failing test: tests/unit/design-known-bad.test.ts
+      tests/unit/design-known-bad.test.ts > validateDesign on known-bad designs reports another key next to the brand colour: BAD_COLOURS at colours  [AssertionError: expected [] to deeply equal [ { code: 'BAD_COLOURS', …(1) } ]]
+  control-91 (row (control); the place reports another code; An unknown type reports BAD_LAYOUT.)
+      Tests: 298 passed, 4 failed, 302 in all. Exit code 1. RED, noticed. Files put back: true.
+      Files with a failing test: tests/unit/design.test.ts, tests/unit/plan-tasks-1-2-to-1-5.test.ts, tests/unit/plan-tasks-1-6-to-1-9.test.ts
+      tests/unit/design.test.ts > validateDesign refuses an unknown type, layout, theme and preset  [AssertionError: expected [ 'BAD_LAYOUT' ] to include 'UNKNOWN_TYPE']
+      tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say pass the plan's own tests, as many as the plan promises  [AssertionError: Task 1.2: 11 of 12 tests pass. The plan promises 12.]
+      tests/unit/plan-tasks-1-2-to-1-5.test.ts > the same checks on a copy with faults planted in it report a test that disagrees with the code, and a type error  [AssertionError: expected [ [ 12, 10, [ …(2) ] ] ] to deeply equal [ [ 12, 11, …(1) ] ]]
+      tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say keep every earlier test passing once the layouts of Task 1.9 are in  [AssertionError: Task 1.6, at the end of the task: 15 of 15 tests pass. The plan promises 15.]
+
+Summary
+  62               row 62        caught: 1 test(s) failed  (tests/unit/design-known-bad.test.ts)
+  77-condition     row 77        caught: 1 test(s) failed  (tests/unit/design-known-bad.test.ts)
+  77-place         row 77        caught: 1 test(s) failed  (tests/unit/design-known-bad.test.ts)
+  138-condition    row 138       caught: 3 test(s) failed  (tests/unit/design-known-bad.test.ts, tests/unit/plan-tasks-1-2-to-1-5.test.ts)
+  138-place        row 138       caught: 1 test(s) failed  (tests/unit/design-known-bad.test.ts)
+  139              row 139       caught: 1 test(s) failed  (tests/unit/design-known-bad.test.ts)
+  145              row 145       caught: 1 test(s) failed  (tests/unit/design-known-bad.test.ts)
+  control-91       row (control) caught: 4 test(s) failed  (tests/unit/design.test.ts, tests/unit/plan-tasks-1-2-to-1-5.test.ts, tests/unit/plan-tasks-1-6-to-1-9.test.ts)
+Mutations of the issue's rows: 7. Suite stayed green: 0. Suite went red: 7.
+Control (a place a test reaches): went red, 4 failed.
+git status --porcelain after: ?? tests/unit/design-known-bad.test.ts
+git diff --stat after: (no diff)
