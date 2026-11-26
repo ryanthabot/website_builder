@@ -3,24 +3,30 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { REFERENCE_WORKER } from './plan-appendix-h-worker';
-import { block, blocks, readPlan, section, testsOf } from './plan-read';
+import { block, blocks, readPlan, section, testsOf, type Block } from './plan-read';
 
 /**
  * The tests the plan gives for the form of a client site and its endpoint (Tasks 1.10 and 1.11), run before those
  * tasks are built. The generator does not exist yet, so the endpoint is the reference of plan-appendix-h-worker.ts,
- * and the generator is a stand-in that writes only what those tests read: the Worker's files, `site.config.js` and
- * `_headers`. Two functions of the generator are the plan's own, copied from G.2: `replaceAll` and the one that
- * fills the Worker's headers from `_headers`. Everything else is copied from the plan as it stands: the test files,
- * the helper that loads a Worker, the page's scripts, its fixture pages and the helper that opens them.
+ * and the generator is a stand-in that writes only what those tests read: the Worker's files, `site.config.js`,
+ * `_headers`, and the `<html>` of the home page, which holds the colour set. Three functions of the generator are the
+ * plan's own, copied from G.2: `replaceAll`, the one that fills the Worker's headers from `_headers`, and the one that
+ * gives the Worker the colours of its 404 page. The one line of F.5 that writes the colour set on `<html>` is copied
+ * too. Everything else is copied from the plan as it stands: the test files, the helper that loads a Worker, the
+ * page's scripts, its fixture pages and the helper that opens them.
  *
  * Since #70 the Worker test also reads the `special` wording of B.5, and the two emails as G.6 has them. So the
  * fixture builder of B.5 is copied too, beside the files of `src/site/spec` that are on disk, and the stand-in input
  * builds that wording with it. The reference's two emails name the business in both versions, and the visitor's email
  * ends with the content's `successText`, which the stand-in generator writes in as a string of JavaScript.
  *
+ * Since #105 the Worker test also reads the colours, so the stand-in works out the colour set with the tokens that are
+ * on disk (`src/site/tokens`), on a light base: the theme's base is not on disk yet, and every theme the tests name
+ * has a light one.
+ *
  * First the plan's Worker test must pass in full, and its type check and lint must pass on that file. Then each fault
- * of issues #72 and #83 is put into a scratch copy of the endpoint, and the tests that own it must fail, and no other:
- * so no test passes because it looks at nothing, and none is wider than its fault.
+ * of issues #72, #83 and #105 is put into a scratch copy of the endpoint, and the tests that own it must fail, and no
+ * other: so no test passes because it looks at nothing, and none is wider than its fault.
  *
  * One workaround, and #24 holds it: the plan's `loadWorker` loads the Worker through `new Function('url', 'return
  * import(url)')`, which this runner refuses with "A dynamic import callback was not specified". The copy here loads
@@ -46,6 +52,7 @@ const ESLINT = join(ROOT, 'node_modules', 'eslint', 'bin', 'eslint.js');
 
 const WORKER_TEST = block(PLAN, /^### Task 1\.11: /, /^`tests\/generated\/worker\.test\.ts`:/);
 const GENERATOR = blocks(section(PLAN, /^### G\.2 /)).find((one) => one.lang === 'ts');
+const STYLES = blocks(section(PLAN, /^### F\.5 /)).find((one) => one.lang === 'ts');
 const BEHAVIOURS = blocks(section(PLAN, /^### F\.2 /)).filter((one) => /^`[\w-]+\.js`:$/.test(one.before));
 const PAGES = blocks(section(PLAN, /^### F\.3 /)).filter((one) => one.lang === 'html');
 const BEHAVIOURS_SPEC = block(PLAN, /^### Task 1\.10: /, /^`tests\/sweep\/behaviours\.spec\.ts`:/);
@@ -66,18 +73,22 @@ function promisedBehaviours(): number {
   return Number(found[1]);
 }
 
-/** A function of the generator's code (G.2): from the line it starts on to the line that closes it. */
-function generatorCode(from: RegExp, closes: RegExp): string {
-  const lines = GENERATOR?.body ?? [];
+/** A function of a block of the plan's code: from the line it starts on to the line that closes it. */
+function codeIn(code: Block | undefined, from: RegExp, closes: RegExp, where: string): string {
+  const lines = code?.body ?? [];
   const start = lines.findIndex((line) => from.test(line));
-  if (start === -1) throw new Error(`The generator of G.2 no longer has a line that matches ${from}.`);
+  if (start === -1) throw new Error(`${where} of the plan no longer has a line that matches ${from}.`);
   const end = lines.findIndex((line, at) => at >= start && closes.test(line));
-  if (end === -1) throw new Error(`The code of the generator that starts with ${from} is not closed.`);
+  if (end === -1) throw new Error(`The code that starts with ${from} in ${where} is not closed.`);
   return lines.slice(start, end + 1).join('\n');
 }
 
-const REPLACE_ALL = generatorCode(/^const replaceAll = /, /whole\)\);$/);
-const HEADERS_FOR_THE_WORKER = generatorCode(/^function headersForTheWorker\(/, /^}$/);
+const REPLACE_ALL = codeIn(GENERATOR, /^const replaceAll = /, /whole\)\);$/, 'The generator of G.2');
+const HEADERS_FOR_THE_WORKER = codeIn(GENERATOR, /^function headersForTheWorker\(/, /^}$/, 'The generator of G.2');
+/** The five colours of the 404 page, as the values of its blanks (Appendix H, row 6). */
+const NOT_FOUND_COLOURS = codeIn(GENERATOR, /^function notFoundColours\(/, /^}$/, 'The generator of G.2');
+/** The colour set as one inline style, for the `<html>` of a page (F.5). */
+const ROLES_AS_STYLE = codeIn(STYLES, /^export const rolesAsStyle = /, /\.join\(';'\);$/, 'The stylesheets of F.5');
 
 // The stand-ins.
 
@@ -85,6 +96,8 @@ const STAND_IN_GENERATOR = `
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Content } from '../spec/content';
+import type { Design } from '../spec/design';
+import { resolveColourSet } from '../tokens/presets';
 
 export interface ProjectFile {
   path: string;
@@ -95,6 +108,7 @@ export interface GenerateInput {
   slug: string;
   domain: string;
   timeZone?: string;
+  design: Design;
   content: Content;
 }
 
@@ -104,9 +118,19 @@ ${REPLACE_ALL}
 
 ${HEADERS_FOR_THE_WORKER}
 
+${NOT_FOUND_COLOURS}
+
+${ROLES_AS_STYLE}
+
+/** A colour set with each role in camelCase, which is how a blank of the reference's emails is named. */
+const camelCase = (roles: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(Object.entries(roles).map(([role, hex]) => [role.replace(/-([a-z])/g, (_whole, letter: string) => letter.toUpperCase()), hex]));
+
 /** A stand-in for the generator of G.2. It writes what the tests of the Worker read, and nothing else. */
 export async function generateProject(input: GenerateInput): Promise<ProjectFile[]> {
   const site = input.content.site;
+  // The colour set, as the generator works it out (G.2), on a light base.
+  const { roles } = resolveColourSet(input.design.colours, 'light');
   const settings = [
     'export default {',
     '  business: {',
@@ -126,9 +150,12 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
   return [
     { path: 'site.config.js', data: settings },
     { path: 'public/_headers', data: policy },
-    { path: 'src/index.js', data: replaceAll(read('../../../worker/src/index.js'), { securityHeaders: headersForTheWorker(policy) }) },
+    // The colour set on <html>, as F.4 has every page hold it. A test reads two roles of it from there.
+    { path: 'public/index.html', data: '<!doctype html>\\n<html lang="en" data-theme="sunlit" style="' + rolesAsStyle(roles) + '">\\n</html>\\n' },
+    // The colours of the 404 page (Appendix H, row 6), and of the emails, each as the reference names its blank (G.6).
+    { path: 'src/index.js', data: replaceAll(read('../../../worker/src/index.js'), { ...notFoundColours(roles), securityHeaders: headersForTheWorker(policy) }) },
     { path: 'src/inquiry.js', data: read('../../../worker/src/inquiry.js') },
-    { path: 'src/emails.js', data: replaceAll(read('../../../worker/src/emails.js'), { successText: JSON.stringify(contact?.successText ?? '') }) },
+    { path: 'src/emails.js', data: replaceAll(read('../../../worker/src/emails.js'), { ...camelCase(roles), successText: JSON.stringify(contact?.successText ?? '') }) },
   ];
 }
 `;
@@ -160,6 +187,7 @@ export function projectInput(size: 'default' | 'special' = 'default'): GenerateI
     slug: 'northside-home-services',
     domain: 'https://northside.example',
     timeZone: 'America/Toronto',
+    design,
     content,
   };
 }
@@ -220,6 +248,11 @@ const MODULE = '{ "type": "module", "private": true }\n';
 
 /** The files of src/site/spec that are on disk. The fixture builder of B.5 reads its rules from the schema among them. */
 const SPEC_FILES = ['design', 'content', 'schema', 'validate', 'samples'];
+/** The files of src/site/tokens that are on disk. The stand-in works out a colour set with them, as the generator does. */
+const TOKEN_FILES = [
+  'colour', 'derive', 'roles', 'presets/index', 'presets/types', 'presets/berry', 'presets/copper', 'presets/ember', 'presets/forest', 'presets/ink',
+  'presets/ocean', 'presets/olive', 'presets/plum', 'presets/slate-clay', 'presets/teal-sun',
+];
 
 /** The fixture builder of B.5, as the plan gives it. */
 function fixtureBuilder(): string {
@@ -236,6 +269,7 @@ function writeWorkerScratch(dir: string): void {
   write(dir, 'src/site/generator/project.ts', STAND_IN_GENERATOR);
   write(dir, 'src/site/spec/fixtures.ts', fixtureBuilder());
   for (const name of SPEC_FILES) write(dir, `src/site/spec/${name}.ts`, readFileSync(join(ROOT, 'src', 'site', 'spec', `${name}.ts`), 'utf8'));
+  for (const name of TOKEN_FILES) write(dir, `src/site/tokens/${name}.ts`, readFileSync(join(ROOT, 'src', 'site', 'tokens', `${name}.ts`), 'utf8'));
   write(dir, 'tests/fixtures/input.ts', STAND_IN_INPUT);
   write(dir, 'tests/helpers/project.ts', projectHelperAsRun());
   write(dir, 'tests/generated/worker.test.ts', `${WORKER_TEST.body.join('\n')}\n`);
@@ -362,13 +396,24 @@ afterAll(() => {
 /** The titles of the tests the plan gives for the endpoint, as a runner reports them. */
 const TITLES: string[] = testsOf(WORKER_TEST).map((one) => /^it\('(.+)', async \(\) => \{$/.exec(one.name)?.[1] ?? one.name);
 
-/** A fault of issues #72 and #83 put into the reference: a text to change in a file of the scratch, and the tests that must then fail, and no others. */
+/** A fault of issues #72, #83 and #105 put into the reference: a text to change in a file of the scratch, and the tests that must then fail, and no others. */
 type Fault = { name: string; edits: [path: string, from: string, to: string][]; reports: RegExp[] };
 
 const SPAM_FIELD = '  // The spam field: bots fill hidden fields. Answered politely, and nothing is sent.';
 /** The titles of two tests of the plan that several faults of issue #83 name. */
 const PAGE_ON_EVERY_REFUSAL = /answers a form post with the page on every refusal/;
 const ORIGIN_NOT_AN_ADDRESS = /refuses a request whose Origin header is not a web address/;
+/**
+ * The titles of the tests of the plan that the faults of issue #105 name. The test of an empty Origin header reads the
+ * check of the site a request comes from, and the test of the console reads a 403 of it, so the older faults that break
+ * that check name those two as well: a test of the check must fail when the check is broken.
+ */
+const FOUR_CHOICES = /shows the four choices in both emails/;
+const SENDER_NAME = /quotes the sender’s name/;
+const LINE_PER_REQUEST = /logs one line per request/;
+const REFUSED_SEND = /logs a send the service refuses/;
+const COLOURS = /takes the colours of the page for an address that is not there/;
+const EMPTY_ORIGIN = /Origin header is empty/;
 
 const FAULTS: Fault[] = [
   {
@@ -380,7 +425,7 @@ const FAULTS: Fault[] = [
         'const ORDER = ["method", "settings", "size", "parse", "ownSite", "rateLimit"];\nCHECKS.parse = async (request) => {\n  const body = await readTheBody(request);\n  return body === null && { status: 400, error: "bad-request" };\n};',
       ],
     ],
-    reports: [/refuses a request from another site, and one over the limit, before it reads the body/, ORIGIN_NOT_AN_ADDRESS],
+    reports: [/refuses a request from another site, and one over the limit, before it reads the body/, ORIGIN_NOT_AN_ADDRESS, EMPTY_ORIGIN],
   },
   {
     name: 'no cap on the body, by its Content-Length header',
@@ -410,16 +455,16 @@ const FAULTS: Fault[] = [
   {
     name: 'no check of the site the request comes from',
     edits: [['src/inquiry.js', 'return hostOf(origin) !== new URL(request.url).host', 'return false && new URL(origin).host']],
-    reports: [/refuses a request from another site, and one over the limit, before it reads the body/, PAGE_ON_EVERY_REFUSAL, ORIGIN_NOT_AN_ADDRESS],
+    reports: [/refuses a request from another site, and one over the limit, before it reads the body/, PAGE_ON_EVERY_REFUSAL, ORIGIN_NOT_AN_ADDRESS, EMPTY_ORIGIN, LINE_PER_REQUEST],
   },
   {
     name: 'an Origin header that is not a web address, which throws',
     edits: [['src/inquiry.js', 'return hostOf(origin) !== new URL(request.url).host', 'return new URL(origin).host !== new URL(request.url).host']],
-    reports: [ORIGIN_NOT_AN_ADDRESS],
+    reports: [ORIGIN_NOT_AN_ADDRESS, EMPTY_ORIGIN],
   },
   {
     name: 'a request with no Origin header, refused',
-    edits: [['src/inquiry.js', 'if (!origin) return false;', 'if (!origin) return { status: 403, error: "cross-origin" };']],
+    edits: [['src/inquiry.js', 'if (origin === null) return false;', 'if (origin === null) return { status: 403, error: "cross-origin" };']],
     reports: [ORIGIN_NOT_AN_ADDRESS],
   },
   {
@@ -490,6 +535,153 @@ const FAULTS: Fault[] = [
     name: 'the closing line’s line break flattened in the HTML',
     edits: [['src/emails.js', ' + "<p>" + escapeXml(SUCCESS_TEXT) + "</p>"', ' + "<p>" + escapeXml(SUCCESS_TEXT).replace(/\\n/g, " ") + "</p>"']],
     reports: [/shows the content’s own wording as text in both emails/],
+  },
+
+  // Issue #105. The four choices (row 2).
+  {
+    name: 'the four choices dropped before the emails are made',
+    edits: [
+      [
+        'src/inquiry.js',
+        '    service: choice(body.service, KNOWN.service),\n    date: choice(body.date, KNOWN.date),\n    time: choice(body.time, KNOWN.time),\n    party: choice(body.party, KNOWN.party),\n',
+        '',
+      ],
+    ],
+    reports: [FOUR_CHOICES],
+  },
+  {
+    name: 'a value of any shape kept as a choice',
+    edits: [
+      [
+        'src/inquiry.js',
+        'const choice = (value, known) => {\n  const text = String(value ?? "").trim();\n  return known(text) ? text : "";\n};',
+        'const choice = (value) => String(value ?? "").trim();',
+      ],
+    ],
+    reports: [FOUR_CHOICES],
+  },
+  {
+    name: 'a choice shown as markup in an email',
+    edits: [
+      [
+        'src/emails.js',
+        'const rows = CHOSEN.map(([label, field]) => line(label, details[field])).join("");',
+        'const rows = CHOSEN.map(([label, field]) => (details[field] ? "<p><strong>" + label + ":</strong> " + details[field] + "</p>" : "")).join("");',
+      ],
+    ],
+    reports: [FOUR_CHOICES],
+  },
+  {
+    name: 'a visitor’s copy without the choices',
+    edits: [
+      [
+        'src/emails.js',
+        '"<h1>We received your request</h1>" + choicesHtml(details) + line("Message", details.message)',
+        '"<h1>We received your request</h1>" + line("Message", details.message)',
+      ],
+      [
+        'src/emails.js',
+        'text: choicesText(details) + "Message: " + details.message + "\\n\\n" + SUCCESS_TEXT + signOffText(),',
+        'text: "Message: " + details.message + "\\n\\n" + SUCCESS_TEXT + signOffText(),',
+      ],
+    ],
+    reports: [FOUR_CHOICES],
+  },
+
+  // The sender's name (row 4). A real fetch refuses a header value with a line break, so that one loses every send.
+  {
+    name: 'a sender’s name with its line break kept',
+    edits: [
+      [
+        'src/inquiry.js',
+        '.replace(/["\\\\<]/g, "")\n    .replace(/[\\r\\n\\t]+/g, " ")\n    .replace(/\\s{2,}/g, " ")\n    .trim();',
+        '.replace(/["\\\\<]/g, "");',
+      ],
+    ],
+    reports: [SENDER_NAME],
+  },
+  {
+    name: 'a sender’s name not in double quotes',
+    edits: [
+      ['src/inquiry.js', 'return name ? \'"\' + name + \'" <\' + address + ">" : address;', 'return name ? name + " <" + address + ">" : address;'],
+    ],
+    reports: [SENDER_NAME],
+  },
+  {
+    name: 'a sender’s name with its double quote kept',
+    edits: [['src/inquiry.js', '.replace(/["\\\\<]/g, "")', '.replace(/[\\\\<]/g, "")']],
+    reports: [SENDER_NAME],
+  },
+  {
+    name: 'a sender’s name with "<" kept in it',
+    edits: [['src/inquiry.js', '.replace(/["\\\\<]/g, "")', '.replace(/["\\\\]/g, "")']],
+    reports: [SENDER_NAME],
+  },
+
+  // The two lines for the console (rows 8 and 5).
+  {
+    name: 'no line on the console for a request',
+    edits: [['src/index.js', 'console.log(request.method, pathname, answer.status);', '']],
+    reports: [LINE_PER_REQUEST],
+  },
+  {
+    name: 'a line for a request with no status',
+    edits: [['src/index.js', 'console.log(request.method, pathname, answer.status);', 'console.log(request.method, pathname);']],
+    reports: [LINE_PER_REQUEST],
+  },
+  {
+    name: 'a line on the console for each email sent, beside the one for the request',
+    edits: [
+      ['src/inquiry.js', '  return ok;\n}\n\nfunction senderAddress()', '  if (ok) console.log(method, pathname, "sent");\n  return ok;\n}\n\nfunction senderAddress()'],
+    ],
+    reports: [LINE_PER_REQUEST],
+  },
+  {
+    name: 'a send the service refuses, of which nothing is logged',
+    edits: [['src/inquiry.js', '  if (!ok) console.log(method, pathname, "the sending service refused " + which + ":", status, code);\n', '']],
+    reports: [REFUSED_SEND],
+  },
+  {
+    name: 'a refused send logged without its error code',
+    edits: [['src/inquiry.js', '"the sending service refused " + which + ":", status, code);', '"the sending service refused " + which + ":", status);']],
+    reports: [REFUSED_SEND],
+  },
+  {
+    name: 'what the visitor typed, put on the console',
+    edits: [
+      [
+        'src/inquiry.js',
+        '"the sending service refused " + which + ":", status, code);',
+        '"the sending service refused " + which + ":", status, code, JSON.stringify(message));',
+      ],
+    ],
+    reports: [REFUSED_SEND],
+  },
+
+  // The colours (row 6).
+  {
+    name: 'the colours of the kit’s page kept, and not those of the colour set',
+    edits: [
+      ['src/site/generator/project.ts', '...notFoundColours(roles),', "bg: '#fbfaf7', ink: '#0a3a3e', body: '#2c5b5a', action: '#2ec4b6', onAction: '#0a3a3e',"],
+    ],
+    reports: [COLOURS],
+  },
+  {
+    name: 'the colour blanks of the page left unfilled',
+    edits: [['src/site/generator/project.ts', '...notFoundColours(roles),', '']],
+    reports: [COLOURS],
+  },
+  {
+    name: 'emails that hold no colour of the set',
+    edits: [['src/site/generator/project.ts', '{ ...camelCase(roles), successText:', '{ successText:']],
+    reports: [COLOURS],
+  },
+
+  // The fourth check.
+  {
+    name: 'an empty Origin header, let through',
+    edits: [['src/inquiry.js', 'if (origin === null) return false;', 'if (!origin) return false;']],
+    reports: [EMPTY_ORIGIN],
   },
 ];
 
@@ -619,10 +811,13 @@ describe('the tests of the interactions the plan gives (Task 1.10), on the pages
 // Each file these runs copied is one the plan names, so nothing else was taken for it.
 
 describe('what these runs copied from the plan', () => {
-  it('is the five interaction files of F.2, the five fixture pages of F.3, and two functions of the generator', () => {
+  it('is the five interaction files of F.2, the five fixture pages of F.3, and five functions of the generator and the styles', () => {
     expect(BEHAVIOURS.map((one) => one.before)).toEqual(['`nav.js`:', '`reveal.js`:', '`carousel.js`:', '`form.js`:', '`action-bar.js`:']);
     expect(PAGES.map((one) => one.before)).toEqual(['`nav.html`:', '`reveal.html`:', '`carousel.html`:', '`form.html`:', '`action-bar.html`:']);
     expect(REPLACE_ALL).toContain('text.replace(/\\{\\{([a-zA-Z]+)\\}\\}/g');
     expect(HEADERS_FOR_THE_WORKER).toContain('return JSON.stringify(JSON.stringify(headers)).slice(1, -1);');
+    // One colour for each that the kit's page uses, and the set on <html>, as F.4 shows it.
+    expect(NOT_FOUND_COLOURS).toContain("{ bg: roles.bg!, ink: roles.ink!, body: roles.body!, action: roles.action!, onAction: roles['on-action']! }");
+    expect(ROLES_AS_STYLE).toContain('`--${role}:${hex}`');
   });
 });
