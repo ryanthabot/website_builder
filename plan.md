@@ -1173,16 +1173,17 @@ git commit -m "Task 1.5: colour sets and presets"
 ### Task 1.6: Themes, fonts, icons, base styles and the shared parts
 
 **Files:**
-- Create: `src/site/themes/types.ts`, `src/site/themes/index.ts`, `src/site/themes/sunlit.ts`
+- Create: `src/site/themes/types.ts`, `src/site/themes/tokens.ts`, `src/site/themes/index.ts`, `src/site/themes/sunlit.ts`
 - Create: `src/site/themes/styles/base.css`, `src/site/themes/styles/sunlit.css`
 - Create: `src/site/fonts/index.ts`, `src/site/fonts/sources/fraunces.json`, `src/site/fonts/sources/inter.json`, `scripts/copy-fonts.mjs`, `public/fonts/fraunces/*`, `public/fonts/inter/*`
 - Create: `src/site/icons/index.ts`, `src/site/icons/LICENSE`, `src/site/icons/symbols/*.svg`, `scripts/build-icons.mjs`
+- Create: `src/site/contract/section.ts`
 - Create: `src/site/parts/index.tsx`, `src/site/parts/parts.css`
-- Modify: `package.json` (three dev dependencies)
-- Test: `tests/unit/themes.test.ts`, `tests/unit/parts.test.ts`
+- Modify: `package.json` (three dev dependencies), `vitest.config.ts` (two settings)
+- Test: `tests/unit/themes.test.ts`, `tests/unit/parts.test.tsx`
 
 **Needs:** Task 1.5. **Protected:** `public/fonts/**`.
-**Produces:** `Theme`, `THEMES`, `getTheme(id)`, `validateTheme(theme)`, `STYLE_TOKENS`, `fontFaces(theme, urlPrefix)`; `FONTS`; `ICON_NAMES`, `iconSymbols(names)`; the parts `Container`, `Section`, `SectionHeading`, `Button`, `Card`, `Eyebrow`, `Chip`, `Figure`, `Icon`, `Photo`, `Field`, `NavLinks`.
+**Produces:** `Theme`, `THEMES`, `getTheme(id)`, `validateTheme(theme)`, `STYLE_TOKENS`, `fontFaces(theme, urlPrefix)`; `FONTS`; `ICON_NAMES`, `iconSymbols(names)`; the section contract of Appendix E.1, which the parts need: `Band`, `BANDS`, `Behaviour`, `BEHAVIOURS`, `PhotoShape`, `PHOTO_SHAPES`, `SlotSpec`, `LayoutMeta`, `LayoutProps`, `RenderContext`, `LayoutComponent`, `LayoutModule`, `SECTION_NAMES`, `DEFAULT_NAV_LABELS`; the parts `Container`, `Section`, `SectionHeading`, `Button`, `Card`, `Eyebrow`, `Chip`, `Figure`, `Icon`, `Photo`, `Field`, `NavLinks`, `BandContext`, `isSample(ctx, sectionId, path, value)`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -1222,18 +1223,22 @@ describe('themes', () => {
 });
 ```
 
-`tests/unit/parts.test.ts`:
+The test of the parts holds markup, so it is written in TSX. A context also says where a link goes (Appendix E.1). Until Task 1.15 that is the target itself.
 
-```ts
+`tests/unit/parts.test.tsx`:
+
+```tsx
 import { describe, expect, it } from 'vitest';
 import { render } from 'preact-render-to-string';
 import { Button, Card, Figure, Icon, Photo, Section, SectionHeading } from '../../src/site/parts';
+import { ICON_NAMES, iconSymbols } from '../../src/site/icons';
 import type { LayoutMeta, RenderContext } from '../../src/site/contract/section';
 
 const meta: LayoutMeta = { type: 'faq', layout: 1, name: 'x', description: 'x', band: 'tint', behaviours: [], slots: [], density: 'many' };
 const section = { id: 'faq', type: 'faq' as const, layout: 1 };
 const ctx: RenderContext = {
   mode: 'export',
+  href: (target) => target,
   photoSrc: (photoId, shape, width) => `/images/${photoId}-${shape}-${width}.webp`,
   placeholderSrc: (shape, width) => `/placeholders/placeholder-${shape}-${width}.webp`,
 };
@@ -1247,6 +1252,15 @@ describe('parts', () => {
   it('Section uses header and footer elements for those two types', () => {
     expect(render(<Section section={{ id: 'header', type: 'header', layout: 1 }} meta={{ ...meta, type: 'header' }}>A</Section>)).toMatch(/^<header /);
     expect(render(<Section section={{ id: 'footer', type: 'footer', layout: 1 }} meta={{ ...meta, type: 'footer' }}>A</Section>)).toMatch(/^<footer /);
+  });
+
+  it('Section puts what else a layout gives it on the root, so a header can carry data-nav', () => {
+    const html = render(<Section section={section} meta={meta} data-nav="" data-reveal="x">A</Section>);
+    expect(html).toMatch(/^<section[^>]*\sdata-nav[\s>]/);
+    expect(html).toContain('data-reveal="x"');
+    // The root keeps its own id and its own class.
+    expect(html).toContain('id="faq"');
+    expect(html).toContain('class="s-faq-1 ui-band-tint"');
   });
 
   it('SectionHeading writes one h2 with the id the root points at', () => {
@@ -1273,13 +1287,23 @@ describe('parts', () => {
   it('a missing photo shows the placeholder for the shape', () => {
     const html = render(<Photo ctx={ctx} photo={undefined} shape="card" sizes="100vw" />);
     expect(html).toContain('src="/placeholders/placeholder-card-720.webp"');
-    expect(html).toContain('alt=""');
+    // preact-render-to-string writes an attribute whose value is empty as a bare word: `alt`, and not `alt=""`.
+    // Either one says the picture has no description, which is right for a placeholder.
+    expect(html).toMatch(/\salt(?:=""|(?=[\s/>]))/);
   });
 
   it('Icon is decorative and uses the symbol', () => {
     const html = render(<Icon name="phone" />);
     expect(html).toContain('aria-hidden="true"');
     expect(html).toContain('<use href="#i-phone"></use>');
+  });
+
+  it('iconSymbols gives one symbol for each icon named, and stops at a name that is not an icon', () => {
+    expect(ICON_NAMES).toContain('phone');
+    const symbols = iconSymbols(['phone', 'mail', 'phone']);
+    expect(symbols.match(/<symbol /g)).toHaveLength(2);
+    expect(symbols).toContain('<symbol id="i-phone" viewBox="0 0 24 24">');
+    expect(() => iconSymbols(['nope'])).toThrow('There is no icon named "nope".');
   });
 
   it('Figure and Card render their content', () => {
@@ -1291,7 +1315,7 @@ describe('parts', () => {
 
 - [ ] **Step 2: Run and see them fail**
 
-Run: `npx vitest run tests/unit/themes.test.ts tests/unit/parts.test.ts`
+Run: `npx vitest run tests/unit/themes.test.ts tests/unit/parts.test.tsx`
 Expected: FAIL, `Failed to resolve import`.
 
 - [ ] **Step 3: Bring in the fonts and the icons**
@@ -1354,11 +1378,12 @@ for (const { package: pkg, id, file } of sources) {
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+// Lucide 1.79.0 has no brand icons. "share-2" stands in for "facebook" and "at-sign" for "instagram".
 export const ICONS = [
-  'arrow-left', 'arrow-right', 'award', 'badge-check', 'briefcase', 'building-2', 'calendar', 'camera', 'car',
-  'check', 'chevron-left', 'chevron-right', 'clock', 'dumbbell', 'external-link', 'facebook', 'flower-2',
-  'graduation-cap', 'hammer', 'heart', 'home', 'instagram', 'leaf', 'mail', 'map-pin', 'menu', 'minus',
-  'paintbrush', 'paw-print', 'phone', 'plus', 'quote', 'scissors', 'send', 'shield-check', 'shopping-bag',
+  'at-sign', 'arrow-left', 'arrow-right', 'award', 'badge-check', 'briefcase', 'building-2', 'calendar', 'camera',
+  'car', 'check', 'chevron-left', 'chevron-right', 'clock', 'dumbbell', 'external-link', 'flower-2',
+  'graduation-cap', 'hammer', 'heart', 'home', 'leaf', 'mail', 'map-pin', 'menu', 'minus', 'paintbrush',
+  'paw-print', 'phone', 'plus', 'quote', 'scissors', 'send', 'share-2', 'shield-check', 'shopping-bag',
   'sparkles', 'star', 'stethoscope', 'truck', 'users', 'utensils', 'wrench', 'x',
 ];
 const SRC = 'node_modules/lucide-static/icons';
@@ -1378,16 +1403,66 @@ if (missing.length) process.exitCode = 1;
 ```
 
 Run: `node scripts/copy-fonts.mjs && node scripts/build-icons.mjs`
-Expected: two font lines, then `Copied 44 icons. Missing: none`. If an icon is missing, put the nearest icon that exists in its place in `ICONS`, and list the swap in your report.
+Expected: two font lines, then `Copied 44 icons. Missing: none`. Lucide 1.79.0 has no `facebook` and no `instagram`, because it dropped its brand icons: `share-2` and `at-sign` are in `ICONS` in their place. If another icon is missing, put the nearest icon that exists in its place in `ICONS`, and list the swap in your report.
+
+`src/site/icons/index.ts` reads the folder the script wrote:
+
+```ts
+/**
+ * The icons a layout may name. Lucide draws them, under the ISC licence that travels in LICENSE beside this file.
+ * scripts/build-icons.mjs copies them and keeps only the drawing inside each <svg>. A layout writes
+ * <Icon name="phone" />; the page holds the drawing once, as a symbol.
+ */
+const drawings: Record<string, string> = import.meta.glob('./symbols/*.svg', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+/** Every icon there is, by name, in alphabetical order. */
+export const ICON_NAMES: string[] = Object.keys(drawings)
+  .map((path) => path.slice('./symbols/'.length, -'.svg'.length))
+  .sort();
+
+/** The drawing of one icon. A name that is not an icon stops the page, instead of leaving an empty icon on it. */
+function drawing(name: string): string {
+  const found = drawings[`./symbols/${name}.svg`];
+  if (typeof found !== 'string') throw new Error(`There is no icon named "${name}".`);
+  return found.trim();
+}
+
+/** The <symbol> for each icon named, each once, for the one sprite a page holds. */
+export function iconSymbols(names: readonly string[]): string {
+  return [...new Set(names)].map((name) => `<symbol id="i-${name}" viewBox="0 0 24 24">${drawing(name)}</symbol>`).join('');
+}
+```
 
 - [ ] **Step 4: Write the implementation**
 
-The code is in Appendix D: D.1 `base.css`, D.2 style tokens and the Sunlit theme, D.3 the parts.
+Two settings of the test runner change with this task, because its tests read stylesheets and one of them holds markup. `vitest.config.ts`, as this task leaves it:
+
+```ts
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    // Without this, a stylesheet read with ?raw comes to a test as an empty string.
+    css: true,
+    // A test that holds markup is written in TSX.
+    include: ['tests/unit/**/*.test.{ts,tsx}', 'tests/generated/**/*.test.ts'],
+    environment: 'node',
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
+  },
+});
+```
+
+The code is in Appendix D: D.1 `base.css`, D.2 style tokens and the Sunlit theme, D.3 the parts. It is also in Appendix E.1: `src/site/contract/section.ts`, which the parts import. Task 1.7 adds to that folder and does not create this file again.
 
 - [ ] **Step 5: Run and see them pass**
 
-Run: `npx vitest run tests/unit/themes.test.ts tests/unit/parts.test.ts`
-Expected: PASS, 12 tests.
+Run: `npx vitest run tests/unit/themes.test.ts tests/unit/parts.test.tsx`
+Expected: PASS, 14 tests.
 
 - [ ] **Step 6: Commit**
 
@@ -1399,11 +1474,11 @@ git commit -m "Task 1.6: themes, fonts, icons, base styles and shared parts"
 ### Task 1.7: The section contract, the catalog, the lint and the band rhythm
 
 **Files:**
-- Create: `src/site/contract/section.ts`, `src/site/contract/catalog.ts`, `src/site/contract/lint.ts`, `src/site/contract/bands.ts`
+- Create: `src/site/contract/catalog.ts`, `src/site/contract/lint.ts`, `src/site/contract/bands.ts`
 - Test: `tests/unit/lint.test.ts`, `tests/unit/bands.test.ts`
 
-**Needs:** Task 1.6.
-**Produces:** `Band`, `BANDS`, `Behaviour`, `BEHAVIOURS`, `PhotoShape`, `PHOTO_SHAPES`, `SlotSpec`, `LayoutMeta`, `LayoutProps`, `RenderContext`, `LayoutComponent`, `LayoutModule`, `DEFAULT_NAV_LABELS`, `DEFAULT_NAV_HIDDEN`; `LAYOUTS`, `getLayout(type, n)`, `catalog`, `layoutCss(type, n)`, `ALL_LAYOUT_CSS`; `lintLayoutCss(css, type, n)`; `resolveBands(bands)`.
+**Needs:** Task 1.6, which made `src/site/contract/section.ts`.
+**Produces:** `LAYOUTS`, `getLayout(type, n)`, `catalog`, `layoutCss(type, n)`; `lintLayoutCss(css, type, n)`, `LintError`, `NAMED_COLOURS`; `resolveBands(bands)`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -1411,7 +1486,7 @@ git commit -m "Task 1.6: themes, fonts, icons, base styles and shared parts"
 
 ```ts
 import { describe, expect, it } from 'vitest';
-import { lintLayoutCss } from '../../src/site/contract/lint';
+import { lintLayoutCss, NAMED_COLOURS } from '../../src/site/contract/lint';
 
 const lint = (css: string) => lintLayoutCss(css, 'faq', 1).map((e) => e.message);
 const refused: [string, RegExp][] = [
@@ -1423,6 +1498,13 @@ const refused: [string, RegExp][] = [
   ['h2 { margin: 0; }', /outside its own root class/],
   ['@font-face { font-family: X; }', /@font-face/],
 ];
+/** Every stylesheet must be refused, and one of its errors must say what the regular expression looks for. */
+const eachRefused = (stylesheets: [string, RegExp][]): void => {
+  for (const [css, message] of stylesheets) {
+    const messages = lint(css);
+    expect(messages.some((m) => message.test(m)), `${css} got ${JSON.stringify(messages)}`).toBe(true);
+  }
+};
 
 describe('lintLayoutCss', () => {
   it('accepts tokens under the layout’s own root class', () => {
@@ -1432,6 +1514,11 @@ describe('lintLayoutCss', () => {
     expect(lint('.s-faq-1 { --s-faq-1-gap: 4px; gap: var(--s-faq-1-gap); border: 1px solid var(--line-strong); }')).toEqual([]);
     expect(lint('@keyframes s-faq-1-spin { to { rotate: 90deg; } }')).toEqual([]);
     expect(lint('')).toEqual([]);
+    // The class names every layout uses, the smallest touch target, and a font that is a token.
+    expect(lint('.s-faq-1-inner { display: grid; gap: var(--space-content); }')).toEqual([]);
+    expect(lint('.js .s-faq-1-item[open] .s-faq-1-icon { min-height: var(--tap-min); rotate: 45deg; }')).toEqual([]);
+    expect(lint('.s-faq-1-title { font-family: var(--font-display); font-weight: var(--weight-display); }')).toEqual([]);
+    expect(lint('.s-faq-1 .ui-btn { background: transparent; color: currentColor; }')).toEqual([]);
   });
 
   for (const [css, message] of refused) {
@@ -1439,6 +1526,54 @@ describe('lintLayoutCss', () => {
       expect(lint(css).some((m) => message.test(m))).toBe(true);
     });
   }
+
+  // Each kind of fault is one test, and it holds every known-bad example of that kind. Each one must be refused alone.
+  it('refuses the class of another layout number, and of another layout inside a rule of its own', () => {
+    eachRefused([
+      ['.s-faq-10-x { color: var(--ink); }', /outside its own root class/],
+      ['.s-faq-1 .s-faq-2-x { color: var(--ink); }', /another layout/],
+      ['.s-faq-1-2col { color: var(--ink); }', /outside its own root class/],
+      ['.ui-card { margin: 0; }', /outside its own root class/],
+      ['@media (min-width: 640px) { .item { gap: 4px; } }', /outside its own root class/],
+    ]);
+  });
+
+  it('refuses a hard-coded font, wherever in the rule it is written', () => {
+    eachRefused([
+      ['.s-faq-1 { font-family: Georgia, serif; }', /hard-coded font/],
+      ['.s-faq-1 { font: bold 1rem Arial; }', /hard-coded font/],
+      ['.s-faq-1 { font-family: system-ui, sans-serif; }', /hard-coded font/],
+      ['.s-faq-1 { font-family: var(--font-body), sans-serif; }', /hard-coded font/],
+      ['.s-faq-1 { font-family: "Georgia"; }', /hard-coded font/],
+      ['.s-faq-1 { --s-faq-1-face: Georgia; font-family: var(--s-faq-1-face); }', /hard-coded font/],
+    ]);
+  });
+
+  it('refuses every colour CSS can name with a word', () => {
+    for (const keyword of NAMED_COLOURS) eachRefused([[`.s-faq-1 { color: ${keyword}; }`, /raw colour/]]);
+  });
+
+  it('refuses every function that makes a colour', () => {
+    eachRefused([
+      ['.s-faq-1 { background: rgb(1 2 3); }', /raw colour/],
+      ['.s-faq-1 { background: hsl(120 100% 50%); }', /raw colour/],
+      ['.s-faq-1 { background: hwb(90 10% 10%); }', /raw colour/],
+      ['.s-faq-1 { background: lab(50% 40 59.5); }', /raw colour/],
+      ['.s-faq-1 { background: lch(50% 70 40); }', /raw colour/],
+      ['.s-faq-1 { background: oklab(0.5 0.1 0.1); }', /raw colour/],
+      ['.s-faq-1 { background: oklch(0.5 0.1 120); }', /raw colour/],
+      ['.s-faq-1 { background: color(display-p3 1 0 0); }', /raw colour/],
+      ['.s-faq-1 { background: light-dark(var(--ink), var(--body)); }', /raw colour/],
+    ]);
+  });
+
+  it('refuses a raw colour hidden in a variable of the layout or in a fallback', () => {
+    eachRefused([
+      ['.s-faq-1 { --s-faq-1-ink: #fff; color: var(--s-faq-1-ink); }', /raw colour/],
+      ['.s-faq-1 { color: var(--ink, #000); }', /raw colour/],
+      ['.s-faq-1 { color: color-mix(in srgb, var(--ink) 80%, red); }', /raw colour/],
+    ]);
+  });
 });
 ```
 
@@ -1468,12 +1603,12 @@ Expected: FAIL, `Failed to resolve import`.
 
 - [ ] **Step 3: Write the implementation**
 
-The code is Appendix E.1 for `section.ts`, E.2 for `lint.ts` and `bands.ts`, and E.3 for `catalog.ts`. `lint.ts` uses `postcss` to read the stylesheet.
+The code is Appendix E.2 for `lint.ts` and `bands.ts`, and E.3 for `catalog.ts`. `section.ts` of E.1 came with Task 1.6. `lint.ts` uses `postcss` to read the stylesheet.
 
 - [ ] **Step 4: Run and see them pass**
 
 Run: `npx vitest run tests/unit/lint.test.ts tests/unit/bands.test.ts`
-Expected: PASS, 10 tests.
+Expected: PASS, 15 tests. Thirteen are the stylesheet check: what it accepts, the seven it refused from the start, and five kinds of known-bad example it now refuses as well.
 
 - [ ] **Step 5: Commit**
 
@@ -1485,13 +1620,14 @@ git commit -m "Task 1.7: section contract, catalog, lint and band rhythm"
 ### Task 1.8: The renderer and the first layout
 
 **Files:**
-- Create: `src/site/generator/sample.ts`, `src/site/generator/render.tsx`
+- Create: `src/site/generator/render.tsx`
+- Create: `src/site/spec/fixtures.ts`
 - Create: `src/site/sections/faq/1/index.tsx`, `src/site/sections/faq/1/style.css`, `src/site/sections/faq/1/meta.ts`
 - Create: `tests/fixtures/seed.ts`
 - Test: `tests/unit/render.test.ts`
 
 **Needs:** Task 1.7.
-**Produces:** `isSample(ctx, sectionId, path, value)`, `BandContext`; `RenderInput`, `renderSection(input, section)`, `renderBody(input)`.
+**Produces:** `isSample(ctx, sectionId, path, value)`, `BandContext`; `RenderInput`, `renderSection(input, section)`, `renderBody(input)`; `FixtureSize`, `buildFixtureContent(design, size)`.
 
 The FAQ layout here is the worked example for all 150 layouts. Its full code is in Appendix E.4. Build every other layout the same way.
 
@@ -1504,7 +1640,7 @@ import { buildFixtureContent } from '../../src/site/spec/fixtures';
 import { LAYOUTS } from '../../src/site/contract/catalog';
 import type { Design } from '../../src/site/spec/design';
 
-const ctx = { mode: 'export' as const, photoSrc: (id: string, s: string, w: number) => `${id}-${s}-${w}.webp`, placeholderSrc: (s: string, w: number) => `placeholder-${s}-${w}.webp` };
+const ctx = { mode: 'export' as const, href: (target: string) => target, photoSrc: (id: string, s: string, w: number) => `${id}-${s}-${w}.webp`, placeholderSrc: (s: string, w: number) => `placeholder-${s}-${w}.webp` };
 const design: Design = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: 'faq', type: 'faq', layout: 1 }] };
 
 describe('renderSection', () => {
@@ -1538,7 +1674,8 @@ describe('renderSection', () => {
 
 describe('renderBody', () => {
   it('writes the header, then the other sections in order, then the footer', () => {
-    expect(LAYOUTS.size).toBe(1);
+    // The catalog is asked for this layout, and not counted: Task 1.9 adds five layouts to it.
+    expect(LAYOUTS.has('faq-1')).toBe(true);
     const content = buildFixtureContent(design, 'default');
     const html = renderBody({ design, content, mode: 'export', ctx });
     expect(html).toContain('<main id="main">');
@@ -1554,9 +1691,9 @@ Expected: FAIL, `Failed to resolve import`.
 
 - [ ] **Step 3: Write the layout, then the renderer**
 
-The layout's three files are in Appendix E.4, the fixture builder is in Appendix B.5, and the renderer is in Appendix F.1.
+The layout's three files are in Appendix E.4, the fixture builder (`src/site/spec/fixtures.ts`, which no earlier task makes) is in Appendix B.5, and the renderer is in Appendix F.1.
 
-`tests/fixtures/seed.ts`:
+`tests/fixtures/seed.ts` names the layouts of Task 1.9, so it is made here and nothing calls it before Task 1.10:
 
 ```ts
 import type { Design, SectionType } from '../../src/site/spec/design';
@@ -1602,9 +1739,9 @@ Each layout is built exactly like Appendix E.4. What each one contains:
 
 | Layout | Name | Band | Behaviours | What it must contain |
 |---|---|---|---|---|
-| `header-1` | Sticky bar with a pill menu | `page` | `nav` | A `<header data-nav>`: the logo if the site has one, else the business name in the heading font. Links for every section that has a navigation label. A button to the first `contact` section, or to `tel:` when there is none. A `data-nav-toggle` button with the text "Menu", and a `data-nav-panel` holding the same links. The announcement line above, when there is one |
+| `header-1` | Sticky bar with a pill menu | `page` | `nav` | A `<header data-nav>`: the layout gives `data-nav` to `Section`. The logo if the site has one, else the business name in the heading font. Links for every section that has a navigation label, read from `LayoutProps.design`. A button to the first `contact` section, or to `tel:` when there is none. A `data-nav-toggle` button with the text "Menu", and a `data-nav-panel` holding the same links. The announcement line above, when there is one |
 | `hero-1` | Text beside a photo | `page` | `action-bar` | A two-column grid. Left: the small label, the `h1`, the sentence under it, two buttons, up to three facts. Right: the photo slot `photo`, with `hero-phone` below 880px and `hero-tall` from 880px |
-| `faq-2` | Two columns, heading stays in view | `surface` | none | Left: the small label, the heading and the sentence under it, which stay in view from 900px. Right: the same expand/collapse list as `faq-1` |
+| `faq-2` | Two columns, heading stays in view | `surface` | `reveal` | Left: the heading, which stays in view from 900px. An FAQ has no small label and no sentence under its heading (Appendix B.1), so none is written. Right: the same expand/collapse list as `faq-1` |
 | `contact-1` | Dark band with a form card | `dark` | `form`, `action-bar` | Left: the heading, the numbered steps when there are any, and phone, email and hours from the site. Right: a white card with the form of Appendix E.6 |
 | `footer-1` | Three columns | `dark` | none | The business name and tagline, the links, the contact details, the social links when the site has them, and the copyright line with the year. A footer that asks for the `dark` band gets the deeper colour |
 
@@ -1613,7 +1750,6 @@ Each layout is built exactly like Appendix E.4. What each one contains:
 `tests/unit/contract.test.ts`. It runs on every layout that exists, so it grows with the library and nothing extra is needed for the other 145.
 
 ```ts
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LAYOUTS, layoutCss } from '../../src/site/contract/catalog';
 import { lintLayoutCss } from '../../src/site/contract/lint';
@@ -1621,11 +1757,12 @@ import { renderSection } from '../../src/site/generator/render';
 import { buildFixtureContent } from '../../src/site/spec/fixtures';
 import { SECTION_RULES } from '../../src/site/spec/schema';
 import { iconSymbols } from '../../src/site/icons';
-import type { Design, SectionType } from '../../src/site/spec/design';
+import type { Design, SectionInstance, SectionType } from '../../src/site/spec/design';
 import type { RenderContext } from '../../src/site/contract/section';
 
 const ctx: RenderContext = {
   mode: 'export',
+  href: (target) => target,
   photoSrc: (id, shape, width) => `${id}-${shape}-${width}.webp`,
   placeholderSrc: (shape, width) => `placeholder-${shape}-${width}.webp`,
 };
@@ -1696,13 +1833,35 @@ describe('the reference set', () => {
   it('has six layouts, and the catalog lists them', () => {
     expect([...LAYOUTS.keys()].sort()).toEqual(['contact-1', 'faq-1', 'faq-2', 'footer-1', 'header-1', 'hero-1']);
   });
+
+  it('gives a layout the whole design: the header lists the sections that have a navigation label, and its button goes to the first contact section', () => {
+    const header: SectionInstance = { id: 'header', type: 'header', layout: 1 };
+    const design: Design = {
+      v: 1,
+      theme: 'sunlit',
+      colours: { preset: 'teal-sun' },
+      sections: [
+        header,
+        { id: 'hero', type: 'hero', layout: 1 },
+        { id: 'offers', type: 'offers', layout: 1 },
+        { id: 'faq', type: 'faq', layout: 2 },
+        { id: 'ask', type: 'contact', layout: 1 },
+        { id: 'footer', type: 'footer', layout: 1 },
+      ],
+    };
+    const html = renderSection({ design, content: buildFixtureContent(design), mode: 'export', ctx }, header);
+    // The menu is written twice, in the bar and in the panel. The hero and the footer have no navigation label.
+    expect([...new Set([...html.matchAll(/<li><a href="#([\w-]+)">/g)].map((m) => m[1]!))]).toEqual(['offers', 'faq', 'ask']);
+    expect(html).toMatch(/<a class="ui-btn ui-btn-primary[^"]*" href="#ask">Get a quote<\/a>/);
+    expect(html).toMatch(/^<header[^>]*\sdata-nav[\s>]/);
+  });
 });
 ```
 
 - [ ] **Step 2: Run and see it fail**
 
 Run: `npx vitest run tests/unit/contract.test.ts`
-Expected: FAIL on "the reference set has five layouts", with only `faq-1` found.
+Expected: FAIL on "has six layouts, and the catalog lists them", with only `faq-1` found. The test of the whole design fails too, because there is no header yet. The eight tests of `faq-1` pass.
 
 - [ ] **Step 3: Build the five layouts**
 
@@ -1711,7 +1870,7 @@ Follow Appendix E.4 for the shape of the files, and Appendix E.6 for the form ma
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/unit/contract.test.ts`
-Expected: PASS. Eight tests for each of the six layouts, and one for the set: 49.
+Expected: PASS, 50 tests: eight for each of the six layouts, one for the set, and one that shows a layout is given the whole design.
 
 - [ ] **Step 5: Commit**
 
@@ -8300,7 +8459,8 @@ export default {
 `src/site/parts/index.tsx` and `src/site/parts/parts.css`. A layout puts these together and rarely styles them.
 
 ```tsx
-import { createContext, h, useContext, type ComponentChildren } from 'preact';
+import { createContext, h, type ComponentChildren, type HTMLAttributes } from 'preact';
+import { useContext } from 'preact/hooks';
 import { DEFAULT_NAV_LABELS, PHOTO_SHAPES, type LayoutMeta, type RenderContext, type SlotSpec } from '../contract/section';
 import type { Content, PhotoRef } from '../spec/content';
 import type { SectionInstance } from '../spec/design';
@@ -8309,10 +8469,10 @@ import type { SectionInstance } from '../spec/design';
 export const BandContext = createContext<string | undefined>(undefined);
 
 function lookup(source: unknown, path: string): unknown {
-  let value: source;
+  let value: unknown = source;
   for (const key of path.split('.')) {
     if (typeof value !== 'object' || value === null) return undefined;
-    value = (value as Record<string, unknown>][key];
+    value = (value as Record<string, unknown>)[key];
   }
   return value;
 }
@@ -8329,16 +8489,30 @@ export function isSample(ctx: RenderContext, sectionId: string, path: string, va
   return typeof value === 'string' && value !== '' && value === shown ? { 'data-sample': '' } : {};
 }
 
-export function Section({ section, meta, children }: { section: SectionInstance; meta: LayoutMeta; children?: ComponentChildren }) {
+/** What a layout may give `Section` for the root: any attribute but the ones `Section` sets itself. */
+type RootAttributes = Omit<HTMLAttributes<HTMLElement>, 'id' | 'class' | 'children'>;
+
+/**
+ * The root of a layout. When an interaction looks for a mark on the root, such as the `data-nav` of a header,
+ * the layout gives it here and `Section` puts it on the root. The layout never writes the root tag itself.
+ */
+export function Section({ section, meta, children, ...root }: {
+  section: SectionInstance;
+  meta: LayoutMeta;
+  children?: ComponentChildren;
+} & RootAttributes) {
   const band = useContext(BandContext) ?? meta.band;
   const tag = section.type === 'header' ? 'header' : section.type === 'footer' ? 'footer' : 'section';
   const labelled = tag === 'section' ? { 'aria-labelledby': `${section.id}-heading` } : {};
+  // What `Section` sets comes first: the contract test of Task 1.9 reads the root from its start. What the layout
+  // gives comes after it. The type above leaves a layout no way to give an id or a class, so the root keeps its own.
   const props = {
     id: section.id,
     class: `s-${section.type}-${section.layout} ui-band-${band}`,
     'data-band': band,
     'data-section': section.type,
     ...labelled,
+    ...root,
   };
   return h(tag as 'section', props, children);
 }
@@ -8462,7 +8636,8 @@ export function Field({ id, label, type = 'text', name, hint, required, error, m
   return (
     <div class={`ui-field${error ? ' ui-field-error' : ''}`}>
       <label for={id}>{label}</label>
-      <input id={id} name={name} type={type} placeholder={hint} required={required} maxlength={maxlength} value={value}
+      {/* Preact's types describe an input one type at a time. The other attributes are the same for all six, so "text" stands for them. */}
+      <input id={id} name={name} type={type as 'text'} placeholder={hint} required={required} maxLength={maxlength} value={value}
         aria-invalid={error ? 'true' : undefined} aria-describedby={error ? `${id}-error` : undefined} />
       {error ? <p class="ui-field-message" id={`${id}-error`}>{error}</p> : null}
     </div>
@@ -8575,7 +8750,7 @@ export function NavLinks({ design, class: extra }: { design: SectionInstance[]; 
 .ui-field-message { font-size: var(--text-sm); color: var(--error); }
 ```
 
-A form card on a dark band is a light card. It sets its own text colours, as the kit learned the hard way: `.ui-form-card { background: var(--surface); color: var(--body); }` in the layout that uses it.
+A form card on a dark band is a light card. It sets its own text colours, as the kit learned the hard way: `.s-contact-1 .ui-form-card { background: var(--surface); color: var(--body); }` in the layout that uses it, under the layout's own root class as the stylesheet check of E.2 requires.
 
 ### D.4 The Bold theme
 
@@ -8722,7 +8897,7 @@ Fontsource package names: `@fontsource-variable/quicksand`, `@fontsource-variabl
 ```ts
 import type { VNode } from 'preact';
 import type { Content, ContentOf, SiteContent } from '../spec/content';
-import type { SectionInstance, SectionType } from '../spec/design';
+import type { Design, SectionInstance, SectionType } from '../spec/design';
 
 export const BANDS = ['page', 'surface', 'tint', 'dark'] as const;
 export type Band = (typeof BANDS)[number];
@@ -8795,6 +8970,8 @@ export interface RenderContext {
 }
 
 export interface LayoutProps {
+  /** The whole design. A layout that needs the other sections, such as a header that lists them, reads it here. */
+  design: Design;
   section: SectionInstance;
   content: ContentOf<SectionType>;
   site: SiteContent;
@@ -8842,25 +9019,104 @@ export const DEFAULT_NAV_LABELS: Partial<Record<SectionType, string>> = {
 };
 ```
 
-**Links.** A layout never writes `href="#section"` of its own. It calls `ctx.href('#section')`, which gives `#section` on the home page of a download, `../#section` on a legal page, and an inert link in the preview (Task 1.15). The same helper gives the address of a legal page: `ctx.href('/privacy/')`. A layout that links to a section by hand passes every test on the home page and breaks on a legal page.
+**Links.** A layout never writes `href="#section"` of its own. It calls `ctx.href('#section')`, which gives `#section` on the home page of a download, `../#section` on a legal page, and an inert link in the preview (Task 1.15). The same helper gives the address of a legal page: `ctx.href('/privacy/')`. A layout that links to a section by hand passes every test on the home page and breaks on a legal page. `href` is part of the contract from Task 1.6 on: until Task 1.15 it gives its target unchanged, which is what the home page of a download needs.
+
+**The whole design.** `LayoutProps.design` is the design the layout is being rendered for. A layout that depends only on its own section does not have to read it. One that needs the other sections, such as a header that lists every section with a navigation label and links its button to the first `contact` section, reads `design.sections`. Task 1.6 creates this file, because the shared parts import it. Task 1.7 adds the rest of the contract's folder.
 
 ### E.2 The lint and the band rhythm
 
 `src/site/contract/lint.ts`:
 
 ```ts
-import postcss, { type AtRule } from 'postcss';
+import postcss, { type AtRule, type Declaration } from 'postcss';
 import type { SectionType } from '../spec/design';
 import { COLOUR_ROLES } from '../tokens/roles';
-import { STYLE_TOKENS } from '../themes';
+import { STYLE_TOKENS } from '../themes/tokens';
 
 export interface LintError {
   line: number | undefined;
   message: string;
 }
 
-const RAW_COLOUR =
-  /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|oklch\(|oklab\(|\b(white|black|red|blue|green|gray|grey|yellow|orange|purple|pink|silver|teal|navy|gold|beige|ivory|tan|cream|brown|cyan|magenta|lime|olive|maroon)\b/i;
+/** The one token of the base stylesheet that is not a style token: the smallest touch target. */
+const LAYOUT_TOKENS = ['tap-min'];
+
+/** The tokens that hold a font. A layout takes its fonts from these, and from nowhere else. */
+const FONT_TOKENS = new Set(['font-display', 'font-body']);
+
+/**
+ * Every colour CSS can name with a word. `transparent` and `currentColor` are not here, because neither names a
+ * colour of its own: the first lets what is behind show through, and the second is the colour of the text around it.
+ */
+export const NAMED_COLOURS = [
+  'aliceblue', 'antiquewhite', 'aqua', 'aquamarine', 'azure', 'beige', 'bisque', 'black', 'blanchedalmond', 'blue',
+  'blueviolet', 'brown', 'burlywood', 'cadetblue', 'chartreuse', 'chocolate', 'coral', 'cornflowerblue', 'cornsilk',
+  'crimson', 'cyan', 'darkblue', 'darkcyan', 'darkgoldenrod', 'darkgray', 'darkgreen', 'darkgrey', 'darkkhaki',
+  'darkmagenta', 'darkolivegreen', 'darkorange', 'darkorchid', 'darkred', 'darksalmon', 'darkseagreen',
+  'darkslateblue', 'darkslategray', 'darkslategrey', 'darkturquoise', 'darkviolet', 'deeppink', 'deepskyblue',
+  'dimgray', 'dimgrey', 'dodgerblue', 'firebrick', 'floralwhite', 'forestgreen', 'fuchsia', 'gainsboro', 'ghostwhite',
+  'gold', 'goldenrod', 'gray', 'green', 'greenyellow', 'grey', 'honeydew', 'hotpink', 'indianred', 'indigo', 'ivory',
+  'khaki', 'lavender', 'lavenderblush', 'lawngreen', 'lemonchiffon', 'lightblue', 'lightcoral', 'lightcyan',
+  'lightgoldenrodyellow', 'lightgray', 'lightgreen', 'lightgrey', 'lightpink', 'lightsalmon', 'lightseagreen',
+  'lightskyblue', 'lightslategray', 'lightslategrey', 'lightsteelblue', 'lightyellow', 'lime', 'limegreen', 'linen',
+  'magenta', 'maroon', 'mediumaquamarine', 'mediumblue', 'mediumorchid', 'mediumpurple', 'mediumseagreen',
+  'mediumslateblue', 'mediumspringgreen', 'mediumturquoise', 'mediumvioletred', 'midnightblue', 'mintcream',
+  'mistyrose', 'moccasin', 'navajowhite', 'navy', 'oldlace', 'olive', 'olivedrab', 'orange', 'orangered', 'orchid',
+  'palegoldenrod', 'palegreen', 'paleturquoise', 'palevioletred', 'papayawhip', 'peachpuff', 'peru', 'pink', 'plum',
+  'powderblue', 'purple', 'rebeccapurple', 'red', 'rosybrown', 'royalblue', 'saddlebrown', 'salmon', 'sandybrown',
+  'seagreen', 'seashell', 'sienna', 'silver', 'skyblue', 'slateblue', 'slategray', 'slategrey', 'snow',
+  'springgreen', 'steelblue', 'tan', 'teal', 'thistle', 'tomato', 'turquoise', 'violet', 'wheat', 'white',
+  'whitesmoke', 'yellow', 'yellowgreen',
+] as const;
+const NAMED = new Set<string>(NAMED_COLOURS);
+
+/** The functions that make a colour out of numbers. `color-mix` is not one of them: it only mixes what it is given. */
+const COLOUR_FUNCTIONS = new Set([
+  'rgb', 'rgba', 'hsl', 'hsla', 'hwb', 'lab', 'lch', 'oklab', 'oklch', 'color', 'light-dark', 'device-cmyk',
+]);
+
+/** A keyword that sets no value of its own. */
+const CSS_WIDE = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
+
+/** What the `font` shorthand may hold besides a family: its style, its weight, its stretch, its size and the system fonts. */
+const FONT_WORDS = new Set([
+  'normal', 'italic', 'oblique', 'small-caps', 'bold', 'bolder', 'lighter',
+  'ultra-condensed', 'extra-condensed', 'condensed', 'semi-condensed', 'semi-expanded', 'expanded', 'extra-expanded', 'ultra-expanded',
+  'xx-small', 'x-small', 'small', 'medium', 'large', 'x-large', 'xx-large', 'xxx-large', 'smaller', 'larger',
+  'caption', 'icon', 'menu', 'message-box', 'small-caption', 'status-bar',
+]);
+
+/** Functions whose words are names, such as an address or a counter, and not values. */
+const NAME_FUNCTIONS = new Set(['url', 'attr', 'counter', 'counters', 'string', 'env']);
+
+/** One word of a value: a name or a number written as CSS writes it, and the function it sits in. */
+type Word = { name: string; inside: string; isFunction: boolean };
+
+const WITHOUT_COMMENT = /\/\*[\s\S]*?\*\//g;
+const WITHOUT_TEXT = /"[^"]*"|'[^']*'/g;
+const QUOTED = /"[^"]*"|'[^']*'/;
+const WORDS = /[+-]?(?:\d+\.?\d*|\.\d+)[\w%.-]*|[a-z_-][\w-]*|#[0-9a-f]{3,8}|[(),/]|\S/gi;
+
+/** Reads a value as its words. Comments, quoted text, numbers and punctuation are left out. */
+function words(value: string): Word[] {
+  const out: Word[] = [];
+  const stack: string[] = [];
+  const tokens = value.replace(WITHOUT_COMMENT, ' ').replace(WITHOUT_TEXT, ' ').match(WORDS) ?? [];
+  let namesFunction = false;
+  for (const [at, token] of tokens.entries()) {
+    if (token === '(' && !namesFunction) stack.push('');
+    if (token === ')') stack.pop();
+    if (/^[a-z_#]/i.test(token)) {
+      const name = token.toLowerCase();
+      const isFunction = tokens[at + 1] === '(';
+      // A function is found by its own name. A word is found by the function it sits in.
+      if (isFunction) stack.push(name);
+      out.push({ name, inside: stack.at(isFunction ? -2 : -1) ?? '', isFunction });
+    }
+    namesFunction = tokens[at + 1] === '(' && /^[a-z_]/i.test(token);
+  }
+  return out;
+}
 
 /** Reads a layout's stylesheet and refuses anything that is not a token under the layout's own root class. */
 export function lintLayoutCss(css: string, type: SectionType, layout: number): LintError[] {
@@ -8873,35 +9129,127 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     return [{ line: undefined, message: `The stylesheet cannot be read: ${(error as Error).message}` }];
   }
 
-  const own = new Set<string>();
+  // The layout's own variables, by name without the dashes: "--s-faq-1-gap: 4px" is kept as "s-faq-1-gap".
+  const own = new Map<string, string>();
   sheet.walkDecls(/^--/, (decl) => {
-    if (decl.prop.startsWith(`--${root}-`)) own.add(decl.prop);
+    if (decl.prop.startsWith(`--${root}-`)) own.set(decl.prop.slice(2), decl.value);
   });
-  const known = new Set<string>([...COLOUR_ROLES, ...STYLE_TOKENS, ...own]);
+  const known = new Set<string>([...COLOUR_ROLES, ...STYLE_TOKENS, ...LAYOUT_TOKENS, ...own.keys()]);
+  /** A see-through step of a role, such as "ink-15". */
+  const isStep = (name: string): boolean => COLOUR_ROLES.some((role) => name.startsWith(`${role}-`));
   const lineOf = (node: { source?: { start?: { line: number } } }): number | undefined => node.source?.start?.line;
 
   sheet.walkAtRules('font-face', (rule) => {
     errors.push({ line: lineOf(rule), message: 'A layout does not load fonts with @font-face. Fonts belong to themes.' });
   });
 
-  sheet.walkDecls((decl) => {
-    if (decl.prop.startsWith('--')) return;
-    const colour = RAW_COLOUR.exec(decl.value.replace(/var\(--[a-z0-9-]+\)/g, 'TOKEN'));
+  /**
+   * Takes every `var()` out of a value, from the outside in, and hands each one to `found` with its token and, when
+   * it has one, what it falls back to. A `var()` that is never closed is left alone, as a browser leaves it.
+   */
+  const withoutVars = (value: string, found: (token: string, fallback: string | undefined) => void): string => {
+    const open = /\bvar\(/i.exec(value);
+    if (!open) return value;
+    const from = open.index;
+    let depth = 0;
+    let comma = -1;
+    let end = -1;
+    for (let at = from + open[0].length - 1; at < value.length; at++) {
+      const char = value[at];
+      if (char === '(') depth++;
+      else if (char === ')') {
+        depth--;
+        if (depth === 0) {
+          end = at;
+          break;
+        }
+      } else if (char === ',' && depth === 1) comma = at;
+    }
+    if (end === -1) return value;
+    const inside = value.slice(from + open[0].length, end);
+    const cut = comma === -1 ? inside.length : comma - from - open[0].length;
+    // A token is named without its dashes, as everywhere in this file: "--ink" is looked up as "ink".
+    found(inside.slice(0, cut).trim().replace(/^--/, ''), comma === -1 ? undefined : inside.slice(cut + 1).trim());
+    return withoutVars(`${value.slice(0, from)} ${value.slice(end + 1)}`, found);
+  };
+
+  /** The first raw colour in a value whose `var()` is taken out: a colour written as a number, or one named with a word. */
+  const rawColour = (value: string): string | undefined => {
+    for (const { name, inside, isFunction } of words(value)) {
+      if (name.startsWith('#')) return name;
+      if (isFunction && COLOUR_FUNCTIONS.has(name)) return `${name}()`;
+      if (!isFunction && !NAME_FUNCTIONS.has(inside) && NAMED.has(name)) return name;
+    }
+    return undefined;
+  };
+
+  /** Reads a value for a token that does not exist and for a raw colour, in the value and in what each `var()` falls back to. */
+  const readValue = (decl: Declaration, value: string): void => {
+    const rest = withoutVars(value, (token, fallback) => {
+      if (!known.has(token) && !isStep(token)) {
+        errors.push({ line: lineOf(decl), message: `An unknown token (--${token}) in "${decl.prop}".` });
+      }
+      if (fallback !== undefined) readValue(decl, fallback);
+    });
+    const colour = rawColour(rest);
     if (colour) {
-      errors.push({ line: lineOf(decl), message: `A raw colour ("${colour[0]}") is not allowed in "${decl.prop}". Use a token.` });
+      errors.push({ line: lineOf(decl), message: `A raw colour ("${colour}") is not allowed in "${decl.prop}". Use a token.` });
     }
-    for (const [, name] of decl.value.matchAll(/var\(--([a-z0-9-]+)\)/g)) {
-      const plain = known.has(name!) || COLOUR_ROLES.some((role) => name!.startsWith(`${role}-`));
-      if (!plain) errors.push({ line: lineOf(decl), message: `An unknown token (--${name}) in "${decl.prop}".` });
+  };
+
+  /** Reads `font` and `font-family`. A family is one of the two font tokens, or a variable of the layout that holds one. */
+  const readFont = (decl: Declaration, value: string, depth: number): void => {
+    const say = (what: string): void => {
+      errors.push({
+        line: lineOf(decl),
+        message: `A hard-coded font (${what}) is not allowed in "${decl.prop}". Use var(--font-display) or var(--font-body).`,
+      });
+    };
+    const quoted = QUOTED.exec(value.replace(WITHOUT_COMMENT, ' '))?.[0];
+    if (quoted) say(quoted);
+    const rest = withoutVars(value, (token, fallback) => {
+      if (fallback !== undefined && depth < 8) readFont(decl, fallback, depth + 1);
+      if (FONT_TOKENS.has(token) || CSS_WIDE.has(token) || !known.has(token)) return;
+      const mine = own.get(token);
+      if (mine !== undefined && depth < 8) readFont(decl, mine, depth + 1);
+      else say(`--${token}, which does not hold a font`);
+    });
+    for (const { name } of words(rest)) {
+      if (!CSS_WIDE.has(name) && !(decl.prop === 'font' && FONT_WORDS.has(name))) say(`"${name}"`);
     }
+  };
+
+  // Every value is read, and so is the value of a variable the layout sets: a raw colour is one wherever it is written.
+  sheet.walkDecls((decl) => {
+    readValue(decl, decl.value);
+    if (decl.prop === 'font' || decl.prop === 'font-family') readFont(decl, decl.value, 0);
   });
+
+  /**
+   * The layout's own class, and each class that starts with it, a hyphen and a letter: ".s-faq-1" and ".s-faq-1-inner".
+   * After the number comes a letter and never a digit, so no class of layout 1 reads like a class of layout 11.
+   */
+  const ownClass = new RegExp(`^${root}(?:-[a-z][a-z0-9-]*)?$`);
+  const otherLayout = /^s-[a-z]+-\d+/;
 
   sheet.walkRules((rule) => {
     const parent = rule.parent as AtRule | undefined;
     if (parent?.type === 'atrule' && parent.name.toLowerCase().endsWith('keyframes')) return;
-    const underRoot = new RegExp(`\\.${root}(?![a-z0-9-])`);
     for (const selector of rule.selectors) {
-      if (!underRoot.test(selector)) {
+      const classes = [...selector.matchAll(/\.([\w-]+)/g)].map((m) => m[1]!);
+      // A class of another layout is refused even when the rule holds this layout's class too: a layout never styles another.
+      const stranger = classes.find(
+        (name) => !ownClass.test(name) && (otherLayout.test(name) || name.startsWith(`${root}-`)),
+      );
+      if (stranger) {
+        const why = stranger.startsWith(`${root}`)
+          ? 'does not follow the naming: after the number comes a hyphen and a letter'
+          : 'belongs to another layout';
+        errors.push({
+          line: lineOf(rule),
+          message: `The selector "${selector}" is outside its own root class .${root}: the class ".${stranger}" ${why}.`,
+        });
+      } else if (!classes.some((name) => ownClass.test(name))) {
         errors.push({ line: lineOf(rule), message: `The selector "${selector}" is outside its own root class .${root}.` });
       }
     }
@@ -8910,6 +9258,12 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
   return errors;
 }
 ```
+
+**What the check reads.** It holds a layout's stylesheet to three rules. It reads every value, and also the value of a variable the layout sets and what a `var()` falls back to.
+
+- **Tokens only.** A colour is a colour role (`--ink`, or a see-through step such as `--ink-15`). A font is `--font-display` or `--font-body`. Everything else is a style token of D.2, `--tap-min`, or a variable the layout set itself under its own class (`--s-faq-1-gap`). `color-mix()` of tokens is allowed.
+- **No colour and no font of its own.** Refused: a colour written as a number (`#fff`, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, `color()`), every colour CSS can name with a word, and a family named in `font` or in `font-family`. `transparent`, `currentColor` and the CSS-wide keywords name nothing of their own, so they pass.
+- **Its own root class.** The selector of every rule holds the layout's class, alone or followed by a hyphen and a name: `.s-faq-1`, `.s-faq-1-inner`, `.js .s-faq-1-item`. The class of another layout, and of the same layout with another number, is refused, also when the rule holds this layout's class too. After the number comes a hyphen and a letter, never a digit, so that no class of layout 1 reads like a class of layout 11.
 
 `src/site/contract/bands.ts`:
 
@@ -9023,6 +9377,8 @@ export default function Faq1({ section, content, ctx }: LayoutProps) {
     </Section>
   );
 }
+
+export { meta };
 ```
 
 `src/site/sections/faq/1/style.css`:
@@ -9052,7 +9408,8 @@ export default function Faq1({ section, content, ctx }: LayoutProps) {
 
 What this example shows, and what every layout does:
 
-- The root comes from `Section`. The layout writes no `<section>` tag, no `id`, and no band.
+- The root comes from `Section`. The layout writes no `<section>` tag, no `id`, and no band. When an interaction looks for a mark on the root, such as the `data-nav` of a header, the layout gives that attribute to `Section`.
+- `index.tsx` exports two things: the layout as `default`, and its `meta` by name. The catalog needs both from every layout.
 - Every colour is a token. The heading colour, the line colour and the icon colour each have a role.
 - Every piece of wording comes from `content`. There is no business copy in the file.
 - The heading passes through `SectionHeading`, which marks it when it is still an example.
@@ -9073,10 +9430,10 @@ Built in Task 1.8 and Task 1.9, exactly like E.4.
 
 | Layout | Band | Behaviours | Slots | What it must contain |
 |---|---|---|---|---|
-| `header-1` "Sticky bar with a pill menu" | `page` | `nav` | none | A sticky bar with the logo, or the business name in the heading font. The navigation links from `NavLinks`. A button to the first `contact` section, or to the phone number when there is none. The toggle and the panel of F.2. The announcement line above, when there is one |
+| `header-1` "Sticky bar with a pill menu" | `page` | `nav` | none | A sticky bar with the logo, or the business name in the heading font. The navigation links from `NavLinks`, one for every section that has a navigation label. A button to the first `contact` section, or to the phone number when there is none. The toggle and the panel of F.2. The announcement line above, when there is one. The root carries `data-nav`, which the layout gives to `Section` |
 | `hero-1` "Text beside a photo" | `page` | `action-bar` | `photo`: `hero-phone` up to 880px at `100vw`, then `hero-tall` at `(min-width: 880px) 45vw` | Two columns from 880px. The small label, the `h1`, the sentence under it, two buttons, up to three figures with their labels |
 | `faq-1` "Single column list" | `page` | `reveal` | none | E.4 |
-| `faq-2` "Two columns, heading stays in view" | `surface` | `reveal` | none | From 900px the heading and its sentence stay in view on the left while the list scrolls on the right |
+| `faq-2` "Two columns, heading stays in view" | `surface` | `reveal` | none | From 900px the heading stays in view on the left while the list scrolls on the right. An FAQ has no small label and no sentence under its heading, so the left column holds the heading alone |
 | `contact-1` "Dark band with a form card" | `dark` | `form`, `action-bar` | none | The heading and its sentence, the numbered steps when there are any, and the phone, email and hours from the site. A white card with the form of E.6 |
 | `footer-1` "Three columns" | `dark` | none | none | The business name and tagline. The links, or the automatic ones. The phone, the email and the hours. The social links when the site has them. The copyright line with the year |
 
@@ -9137,7 +9494,7 @@ The form a `contact` layout writes. The interactions and the Worker both depend 
 - The service list is filled from the first `offers` section on the page: one option per item that has a name, with the item's name as both the value and the text.
 - The field names are exactly `name`, `email`, `phone`, `service`, `date`, `time`, `party`, `message` and the spam field `website`. The Worker reads the same names.
 - The button is always inside the form, of type `submit`.
-- A form card on a dark band is a light card and sets its own text colours: `.ui-form-card { background: var(--surface); color: var(--body); }`.
+- A form card on a dark band is a light card and sets its own text colours: `.s-contact-1 .ui-form-card { background: var(--surface); color: var(--body); }`. The rule sits under the layout's own root class, as the stylesheet check of E.2 requires of every rule.
 
 ## Appendix F: The renderer and the interactions
 
@@ -9174,7 +9531,8 @@ const moduleFor = (section: SectionInstance) => {
 export function renderSection(input: RenderInput, section: SectionInstance, band?: Band): string {
   const mod = moduleFor(section);
   const ctx: RenderContext = { ...input.ctx, mode: input.mode, examples: input.examples };
-  const props = { section, content: input.content.sections[section.id], site: input.content.site, ctx } as LayoutProps;
+  // A layout is given the whole design, so a header can list the other sections.
+  const props = { design: input.design, section, content: input.content.sections[section.id], site: input.content.site, ctx } as LayoutProps;
   return toHtml(<BandContext.Provider value={band ?? mod.meta.band}>{h(mod.default, props)}</BandContext.Provider>);
 }
 
