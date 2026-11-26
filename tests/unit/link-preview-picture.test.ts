@@ -228,7 +228,8 @@ describe('the link-preview picture of a client site, in the generator of Appendi
 
 // What follows proves that each reading can fail, as vision.md asks of every check. Each fault is put into a scratch
 // copy, of the generator's text or of the plan, so neither is touched. The first is the generator as issue #82 found
-// it at 425794a. The others take one thing away from it, to show that no reading is wider than its own fault.
+// it at 425794a. The others put one fault at a time into the generator as it is now, to show that no reading is wider
+// than its own fault.
 
 /** Two lines of the generator as issue #82 found it. */
 const AS_FOUND = {
@@ -291,7 +292,7 @@ describe('the same readings on a scratch copy with a fault put in', () => {
     expect(found[0]).toMatch(/^\d+:\d+ @typescript-eslint\/no-unused-vars: 'escapeJsonForHtml' is assigned a value but never used\./);
   });
 
-  // Three faults about the picture that the lint cannot see: each line is still used, and each name is still read.
+  // Three faults the lint cannot see: every name is still used, so it has nothing to report.
   const unseen: [fault: Edit[], what: string, reported: string][] = [
     [FAULT.aPictureWithoutOne, 'a page that is given a picture when none was drawn', `With no picture drawn, the page is given ${show(PICTURE)} as its link-preview picture.`],
     [FAULT.otherBytesShipped, 'a download that ships other bytes than the picture that was drawn', 'With a picture drawn, the download does not ship the picture that was drawn as public/og.jpg.'],
