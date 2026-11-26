@@ -1,0 +1,37 @@
+git git version 2.52.0.windows.1; node v24.21.0; tests/unit/checkout-bytes.test.ts
+
+1. The third test with staged() broken so that it always gives an empty list
+   "never puts the CRLF bytes of an older working tree into a commit": failed (line 201)
+      never puts the CRLF bytes of an older working tree into a commit: AssertionError: A line was added to index.html, then "git add -A" was run: staged() names no file: expected [] to deeply equal [ 'index.html' ]
+   2 passed, 1 failed of 3
+   Gap 1 is not there: the broken staged() is reported
+
+2. What git says about "text" for index.html in a scratch repository, with a scratch home folder whose attributes file says "* -text"
+   without core.attributesFile:      index.html: text: unset
+   with core.attributesFile=<empty>: index.html: text: unspecified
+
+3. The test file itself, with a global git attributes file that says "* -text"
+   an ordinary run: 3 passed, 0 failed of 3
+   The ordinary run passes
+   HOME points at the scratch home folder: 3 passed, 0 failed of 3
+   XDG_CONFIG_HOME points at its .config folder: 3 passed, 0 failed of 3
+   Gap 2 is not there: the test reads no global git attributes file
+
+4. A copy of the test with the lab's attributesFile line removed, with HOME at the scratch home folder
+   1 passed, 2 failed of 3
+      gives a fresh checkout the committed bytes where git would otherwise write CRLF: AssertionError: expected [] to deeply equal [ ΓÇª(2) ] (line 163)
+      never puts the CRLF bytes of an older working tree into a commit: AssertionError: expected [] to deeply equal [ ΓÇª(2) ] (line 185)
+   The copy fails: the lab's line is what keeps the user's attributes out
+
+5. The values the test compares, written by a copy of it
+   RESULT 1. a fresh checkout without .gitattributes, git given the * -text attributes file: []
+   RESULT 2. the same checkout with the setting of the lab: ["Website Redesign Kit/01-design-system.md","index.html"]
+   RESULT 3. staged() after a line was added to index.html and "git add -A": ["index.html"]
+   With the * -text file: []
+   With the lab's own setting: the names of the files that differ
+   staged() names index.html and nothing else
+
+6. Scratch folders of the test (website-creator-checkout-*) in the temp folder: 1 before the ordinary run, 1 after it, 1 after every run above
+   The test leaves no scratch folder behind
+
+Result: exit code 0
