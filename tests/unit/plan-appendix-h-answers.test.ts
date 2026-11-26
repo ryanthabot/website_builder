@@ -26,6 +26,8 @@ let worker: Worker;
 /** A visitor the limiter refuses from now on. */
 let limited: boolean;
 const env = () => ({ RESEND_API_KEY: 'test-key', INQUIRY_LIMITER: { limit: async () => ({ success: !limited }) } });
+/** The kit's own colours, for the colour blanks of the reference (issue #105: Appendix H, row 6, and G.6). Which colours is not at issue here. */
+const KIT_COLOURS: Record<string, string> = { bg: '#fbfaf7', ink: '#0a3a3e', body: '#2c5b5a', action: '#2ec4b6', onAction: '#0a3a3e', dark: '#0a3a3e', onDark: '#ffffff', onDarkSoft: '#c9dadb', tint: '#e6f4f0' };
 
 /** A form post, sent the way a form sends it when no script runs. */
 const formPost = (headers: Record<string, string> = {}) =>
@@ -66,7 +68,9 @@ beforeAll(() => {
   };
   for (const [path, source] of Object.entries(REFERENCE_WORKER)) {
     const fill = filled[path];
-    write(path, fill ? fill(source) : source);
+    // The colour blanks come first, so that the two markers above are left for their own filling.
+    const withColours = source.replace(/\{\{([a-zA-Z]+)\}\}/g, (whole, key) => KIT_COLOURS[key] ?? whole);
+    write(path, fill ? fill(withColours) : withColours);
   }
   worker = createRequire(import.meta.url)(join(DIR, 'src/index.js')).default;
 });
