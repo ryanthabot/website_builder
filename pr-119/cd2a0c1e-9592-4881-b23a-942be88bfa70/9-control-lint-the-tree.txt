@@ -1,0 +1,8 @@
+eslint . on the tree as it is, under the eslint.config.js of origin/main: exit 0; 0 problem line(s)
+
+eslint . on the tree as it is, under the eslint.config.js of this branch: exit 0; 0 problem line(s)
+
+eslint.config.js is the branch's again: true
+
+git status --short after the run (nothing = clean):
+(clean)

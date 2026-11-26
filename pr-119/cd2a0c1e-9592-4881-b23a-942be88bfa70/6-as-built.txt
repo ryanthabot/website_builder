@@ -1,0 +1,50 @@
+HEAD of this branch, and of origin/main:
+44ad627 eslint.config.js names the globals of Task 1.11's scripts, plan.md Task 1.1 gives that config and Task 1.11 lists it under Modify (#113)
+2dc62db plan.md K.1 and N.2: four of the vision's search rules have no row for a client site's pages, a legal page's title is over 60 characters for a long name, and legal pages get no preview picture (#109)
+
+written from the plan's own text, and removed after the runs:
+  scripts/make-placeholders.mjs (56 lines)
+  src/site/generator/check-site.mjs (74 lines)
+  src/site/generator/worker/inquiry.js (213 lines)
+
+=== A. Task 1.11’s three scripts on disk, under the eslint.config.js of origin/main ===
+npm run lint (eslint .): exit 1; 12 error line(s)
+C:\Users\ourde\.codeden\wt\website-builder\cd2a0c1e\scripts\make-placeholders.mjs
+  27:20  error  'document' is not defined  no-undef
+  47:21  error  'Image' is not defined     no-undef
+
+C:\Users\ourde\.codeden\wt\website-builder\cd2a0c1e\src\site\generator\check-site.mjs
+  69:3   error  'console' is not defined  no-undef
+  71:3   error  'console' is not defined  no-undef
+  72:45  error  'console' is not defined  no-undef
+  74:1   error  'process' is not defined  no-undef
+
+C:\Users\ourde\.codeden\wt\website-builder\cd2a0c1e\src\site\generator\worker\inquiry.js
+   28:35  error  'URL' is not defined              no-undef
+   41:16  error  'URL' is not defined              no-undef
+   50:23  error  'TextDecoder' is not defined      no-undef
+   88:35  error  'URLSearchParams' is not defined  no-undef
+  130:26  error  'fetch' is not defined            no-undef
+  150:27  error  'URL' is not defined              no-undef
+
+✖ 12 problems (12 errors, 0 warnings)
+
+=== B. the same three scripts, under the eslint.config.js of this branch ===
+npm run lint (eslint .): exit 0; 0 error line(s)
+
+=== C. the test, with the three scripts on disk and the list still naming Response, which the port does not use ===
+vitest exit 1: 10 passed, 2 failed, 0 skipped
+ × tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > gives each script each name it uses, each readonly, and no name where no script uses it 53ms
+   → expected [ Array(1) ] to deeply equal []
+ × tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report a name no script uses, and a name a script may write 34ms
+   → expected [ …(3) ] to deeply equal [ …(2) ]
+
+=== D. as B, with Response taken out of the list for inquiry.js ===
+npm run lint (eslint .): exit 0; 0 error line(s)
+
+=== E. the test, with the three scripts on disk and Response taken out, as Task 1.11 would leave it ===
+vitest exit 0: 12 passed, 0 failed, 0 skipped
+
+eslint.config.js is the branch’s again: true
+git status --short after the runs (nothing = clean):
+(clean)

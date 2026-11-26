@@ -1,0 +1,29 @@
+AFTER THE FIX. On this branch.
+
+HEAD 44ad627 (eslint.config.js names the globals of Task 1.11's scripts, plan.md Task 1.1 gives that config and Task 1.11 lists it under Modify (#113))
+origin/main 2dc62db (plan.md K.1 and N.2: four of the vision's search rules have no row for a client site's pages, a legal page's title is over 60 characters for a long name, and legal pages get no preview picture (#109))
+
+node node_modules/vitest/vitest.mjs run tests/unit/plan-lint-globals.test.ts --reporter=verbose
+vitest exit: 0
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/cd2a0c1e
+
+ ✓ tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > Task 1.11 may change eslint.config.js, and the plan says why 2ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > gives each script no problem, at its path 449ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > gives each script each name it uses, each readonly, and no name where no script uses it 57ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > still reads each script, with no-undef on 133ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > gives each script no problem, at its path 37ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > gives each script each name it uses, each readonly, and no name where no script uses it 50ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > still reads each script, with no-undef on 89ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report the two scripts of the issue with no global named: 7 no-undef, 4 and 3, and the port and the other scripts the same way 45ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report the plan as the issue found it: its config names no global of a script, and Task 1.11 may not change the config 29ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report an ignore that silences the scripts 3ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report no-undef switched off for the scripts, which the first reading alone would pass 60ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report a name no script uses, and a name a script may write 127ms
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  16:09:59
+   Duration  1.91s (tests 61%, import 37%, transform 1%)
+

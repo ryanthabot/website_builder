@@ -1,0 +1,7 @@
+plan.md lines 381 to 410: the block for eslint.config.js, 30 lines.
+eslint.config.js: 30 lines.
+the same, line for line and byte for byte: true
+/^ {4}files: \[.*scripts\/\*\*\/\*\.mjs/ is on 1 line(s) of the plan.
+/^ {4}files: \[.*scripts\/make-placeholders\.mjs/ is on 1 line(s) of the plan.
+/^ {4}files: \[.*generator\/worker\/inquiry\.js/ is on 1 line(s) of the plan.
+/^- Modify: `eslint\.config\.js`/ is on 1 line(s) of the plan.

@@ -1,0 +1,4 @@
+files 217  passed 792  failed 0  skipped 3
+skipped | tests/unit/parts-stylesheet-is-the-plan.test.ts | src/site/parts/parts.css is the text of D.3, line for line
+skipped | tests/unit/plan-task-1-11-typed-values.test.ts | NOT RUN: the kit’s check, because Python is missing on this machine
+skipped | tests/unit/typed-text-in-the-head.test.ts | the renderDocument of src/site/generator/render.tsx writes the six places as text

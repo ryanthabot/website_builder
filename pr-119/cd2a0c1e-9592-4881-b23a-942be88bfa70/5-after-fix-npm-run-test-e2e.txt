@@ -1,0 +1,7 @@
+
+> website-creator@0.0.0 test:e2e
+> playwright test --project=e2e --project=e2e-phone --pass-with-no-tests
+
+
+
+npm run test:e2e exit: 0

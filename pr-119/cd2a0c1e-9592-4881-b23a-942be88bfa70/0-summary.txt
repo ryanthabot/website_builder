@@ -1,0 +1,464 @@
+Evidence for #113. Each line below is from a run made for this pull request.
+node v24.21.0
+npm 11.19.0
+eslint v10.15.0
+vitest vitest/5.1.1 win32-x64 node-v24.21.0
+tsc Version 6.0.3
+win32 x64
+HEAD 44ad627 (eslint.config.js names the globals of Task 1.11's scripts, plan.md Task 1.1 gives that config and Task 1.11 lists it under Modify (#113))
+origin/main 2dc62db (plan.md K.1 and N.2: four of the vision's search rules have no row for a client site's pages, a legal page's title is over 60 characters for a long name, and legal pages get no preview picture (#109))
+
+==============================================================================================================
+1. BEFORE THE FIX: the new test file, with the plan.md and eslint.config.js of origin/main put in place for one run
+==============================================================================================================
+
+BEFORE THE FIX. The final test file of this branch (tests/unit/plan-lint-globals.test.ts), with the plan.md and the
+eslint.config.js of origin/main put in place for one run and put back byte for byte afterwards.
+
+HEAD 44ad627 (eslint.config.js names the globals of Task 1.11's scripts, plan.md Task 1.1 gives that config and Task 1.11 lists it under Modify (#113))
+origin/main 2dc62db (plan.md K.1 and N.2: four of the vision's search rules have no row for a client site's pages, a legal page's title is over 60 characters for a long name, and legal pages get no preview picture (#109))
+
+node node_modules/vitest/vitest.mjs run tests/unit/plan-lint-globals.test.ts --reporter=verbose
+vitest exit: 1
+
+ × the scripts the lint reads as code, and the globals each is given > Task 1.11 may change eslint.config.js, and the plan says why 7ms
+ × the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > gives each script no problem, at its path 442ms
+ × the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > gives each script each name it uses, each readonly, and no name where no script uses it 62ms
+ ✓ the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > still reads each script, with no-undef on 73ms
+ × the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > gives each script no problem, at its path 31ms
+ × the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > gives each script each name it uses, each readonly, and no name where no script uses it 40ms
+ ✓ the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > still reads each script, with no-undef on 39ms
+ ✓ the same readings, on the config and the plan as issue #113 found it > report the two scripts of the issue with no global named: 7 no-undef, 4 and 3, and the port and the other scripts the same way 49ms
+ × the same readings, on the config and the plan as issue #113 found it > report the plan as the issue found it: its config names no global of a script, and Task 1.11 may not change the config 1ms
+ ✓ the same readings, on the config and the plan as issue #113 found it > report an ignore that silences the scripts 3ms
+ ✓ the same readings, on the config and the plan as issue #113 found it > report no-undef switched off for the scripts, which the first reading alone would pass 63ms
+ × the same readings, on the config and the plan as issue #113 found it > report a name no script uses, and a name a script may write 34ms
+ Test Files  1 failed (1)
+      Tests  7 failed | 5 passed (12)
+
+The five failures that are the bug, as vitest printed them:
+ FAIL  the scripts the lint reads as code, and the globals each is given > Task 1.11 may change eslint.config.js, and the plan says why
+AssertionError: expected [ …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "The Files of Task 1.11 do not list eslint.config.js under \"Modify\". By rule 0.3.2 the task may not change it.",
++   "No line of Task 1.11 outside its Files names eslint.config.js and no-undef together. The plan does not say why the task may change the config.",
++ ]
+
+ ❯ tests/unit/plan-lint-globals.test.ts:273:29
+    271| describe('the scripts the lint reads as code, and the globals each is …
+    272|   it('Task 1.11 may change eslint.config.js, and the plan says why', (…
+    273|     expect(mayChange(PLAN)).toEqual([]);
+       |                             ^
+    274|   });
+    275|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > gives each script no problem, at its path
+AssertionError: expected [ …(15) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "scripts/make-placeholders.mjs: 27:20 no-undef: 'document' is not defined.",
++   "scripts/make-placeholders.mjs: 47:21 no-undef: 'Image' is not defined.",
++   "src/site/generator/check-site.mjs: 69:3 no-undef: 'console' is not defined.",
++   "src/site/generator/check-site.mjs: 71:3 no-undef: 'console' is not defined.",
++   "src/site/generator/check-site.mjs: 72:45 no-undef: 'console' is not defined.",
++   "src/site/generator/check-site.mjs: 74:1 no-undef: 'process' is not defined.",
++   "src/site/generator/worker/inquiry.js (the kit’s file): 19:25 no-undef: 'URL' is not defined.",
++   "src/site/generator/worker/inquiry.js (the kit’s file): 93:24 no-undef: 'fetch' is not defined.",
++   "src/site/generator/worker/inquiry.js (the kit’s file): 115:14 no-undef: 'Response' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 28:35 no-undef: 'URL' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 41:16 no-undef: 'URL' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 50:23 no-undef: 'TextDecoder' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 88:35 no-undef: 'URLSearchParams' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 130:26 no-undef: 'fetch' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 150:27 no-undef: 'URL' is not defined.",
++ ]
+
+ ❯ tests/unit/plan-lint-globals.test.ts:278:40
+    276|   describe.each(READINGS)('$config.name', ({ config, all }) => {
+    277|     it('gives each script no problem, at its path', async () => {
+    278|       expect(await clean(config, all)).toEqual([]);
+       |                                        ^
+    279|     });
+    280|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > gives each script each name it uses, each readonly, and no name where no script uses it
+AssertionError: expected [ …(9) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "the repository’s eslint.config.js does not give process to src/site/generator/check-site.mjs, which uses it.",
++   "the repository’s eslint.config.js does not give console to src/site/generator/check-site.mjs, which uses it.",
++   "the repository’s eslint.config.js does not give document to scripts/make-placeholders.mjs, which uses it.",
++   "the repository’s eslint.config.js does not give Image to scripts/make-placeholders.mjs, which uses it.",
++   "the repository’s eslint.config.js does not give URL to src/site/generator/worker/inquiry.js, which uses it.",
++   "the repository’s eslint.config.js does not give fetch to src/site/generator/worker/inquiry.js, which uses it.",
++   "the repository’s eslint.config.js does not give Response to src/site/generator/worker/inquiry.js, which uses it.",
++   "the repository’s eslint.config.js does not give TextDecoder to src/site/generator/worker/inquiry.js, which uses it.",
++   "the repository’s eslint.config.js does not give URLSearchParams to src/site/generator/worker/inquiry.js, which uses it.",
++ ]
+
+ ❯ tests/unit/plan-lint-globals.test.ts:282:40
+    280|
+    281|     it('gives each script each name it uses, each readonly, and no nam…
+    282|       expect(await names(config, all)).toEqual([]);
+       |                                        ^
+    283|     });
+    284|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > gives each script no problem, at its path
+AssertionError: expected [ …(19) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "scripts/kit-manifest.mjs: 7:19 no-undef: 'process' is not defined.",
++   "scripts/kit-manifest.mjs: 17:20 no-undef: 'process' is not defined.",
++   "scripts/kit-manifest.mjs: 18:1 no-undef: 'console' is not defined.",
++   "scripts/make-placeholders.mjs: 27:20 no-undef: 'document' is not defined.",
++   "scripts/make-placeholders.mjs: 47:21 no-undef: 'Image' is not defined.",
++   "scripts/make-placeholders.mjs: 56:1 no-undef: 'console' is not defined.",
++   "src/site/generator/check-site.mjs: 69:3 no-undef: 'console' is not defined.",
++   "src/site/generator/check-site.mjs: 71:3 no-undef: 'console' is not defined.",
++   "src/site/generator/check-site.mjs: 72:45 no-undef: 'console' is not defined.",
++   "src/site/generator/check-site.mjs: 74:1 no-undef: 'process' is not defined.",
++   "src/site/generator/worker/inquiry.js (the kit’s file): 19:25 no-undef: 'URL' is not defined.",
++   "src/site/generator/worker/inquiry.js (the kit’s file): 93:24 no-undef: 'fetch' is not defined.",
++   "src/site/generator/worker/inquiry.js (the kit’s file): 115:14 no-undef: 'Response' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 28:35 no-undef: 'URL' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 41:16 no-undef: 'URL' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 50:23 no-undef: 'TextDecoder' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 88:35 no-undef: 'URLSearchParams' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 130:26 no-undef: 'fetch' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 150:27 no-undef: 'URL' is not defined.",
++ ]
+
+ ❯ tests/unit/plan-lint-globals.test.ts:278:40
+    276|   describe.each(READINGS)('$config.name', ({ config, all }) => {
+    277|     it('gives each script no problem, at its path', async () => {
+    278|       expect(await clean(config, all)).toEqual([]);
+       |                                        ^
+    279|     });
+    280|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > gives each script each name it uses, each readonly, and no name where no script uses it
+AssertionError: expected [ …(12) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "the eslint.config.js the plan gives does not give process to scripts/kit-manifest.mjs, which uses it.",
++   "the eslint.config.js the plan gives does not give process to src/site/generator/check-site.mjs, which uses it.",
++   "the eslint.config.js the plan gives does not give console to scripts/kit-manifest.mjs, which uses it.",
++   "the eslint.config.js the plan gives does not give console to scripts/make-placeholders.mjs, which uses it.",
++   "the eslint.config.js the plan gives does not give console to src/site/generator/check-site.mjs, which uses it.",
++   "the eslint.config.js the plan gives does not give document to scripts/make-placeholders.mjs, which uses it.",
++   "the eslint.config.js the plan gives does not give Image to scripts/make-placeholders.mjs, which uses it.",
++   "the eslint.config.js the plan gives does not give URL to src/site/generator/worker/inquiry.js, which uses it.",
++   "the eslint.config.js the plan gives does not give fetch to src/site/generator/worker/inquiry.js, which uses it.",
++   "the eslint.config.js the plan gives does not give Response to src/site/generator/worker/inquiry.js, which uses it.",
++   "the eslint.config.js the plan gives does not give TextDecoder to src/site/generator/worker/inquiry.js, which uses it.",
++   "the eslint.config.js the plan gives does not give URLSearchParams to src/site/generator/worker/inquiry.js, which uses it.",
++ ]
+
+ ❯ tests/unit/plan-lint-globals.test.ts:282:40
+    280|
+    281|     it('gives each script each name it uses, each readonly, and no nam…
+    282|       expect(await names(config, all)).toEqual([]);
+       |                                        ^
+    283|     });
+    284|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+The two that are known-bads, which need the fixed plan to plant their fault:
+ FAIL  the same readings, on the config and the plan as issue #113 found it > report the plan as the issue found it: its config names no global of a script, and Task 1.11 may not change the config
+Error: "/^ {4}files: \[.*scripts\/\*\*\/\*\.mjs/" is on 0 lines of the plan, not on one.
+ ❯ edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'…
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.l…
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ ❯ tests/unit/plan-lint-globals.test.ts:370:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+ FAIL  the same readings, on the config and the plan as issue #113 found it > report a name no script uses, and a name a script may write
+AssertionError: expected [ …(10) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  [
+    "the repository’s eslint.config.js gives URL to src/site/generator/worker/inquiry.js as \"writable\". It is given readonly.",
++   "the repository’s eslint.config.js does not give process to src/site/generator/check-site.mjs, which uses it.",
++   "the repository’s eslint.config.js does not give console to src/site/generator/check-site.mjs, which uses it.",
++   "the repository’s eslint.config.js does not give document to scripts/make-placeholders.mjs, which uses it.",
++   "the repository’s eslint.config.js does not give Image to scripts/make-placeholders.mjs, which uses it.",
++   "the repository’s eslint.config.js does not give fetch to src/site/generator/worker/inquiry.js, which uses it.",
++   "the repository’s eslint.config.js does not give Response to src/site/generator/worker/inquiry.js, which uses it.",
++   "the repository’s eslint.config.js does not give TextDecoder to src/site/generator/worker/inquiry.js, which uses it.",
++   "the repository’s eslint.config.js does not give URLSearchParams to src/site/generator/worker/inquiry.js, which uses it.",
+    "the repository’s eslint.config.js gives Buffer to src/site/generator/check-site.mjs, and none of them uses it.",
+  ]
+
+ ❯ tests/unit/plan-lint-globals.test.ts:408:39
+    406|       ]),
+    407|     };
+    408|     expect(await names(widened, all)).toEqual([
+       |                                       ^
+    409|       `the repository’s eslint.config.js gives URL to ${INQUIRY} as "w…
+    410|       `the repository’s eslint.config.js gives Buffer to ${CHECK_SITE}…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯
+
+The two files are the branch's again, byte for byte: true.
+git status --short after the run:
+(clean)
+
+==============================================================================================================
+2. AFTER THE FIX: the new test file, on this branch
+==============================================================================================================
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/cd2a0c1e
+
+ ✓ tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > Task 1.11 may change eslint.config.js, and the plan says why 2ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > gives each script no problem, at its path 449ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > gives each script each name it uses, each readonly, and no name where no script uses it 57ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > still reads each script, with no-undef on 133ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > gives each script no problem, at its path 37ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > gives each script each name it uses, each readonly, and no name where no script uses it 50ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > still reads each script, with no-undef on 89ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report the two scripts of the issue with no global named: 7 no-undef, 4 and 3, and the port and the other scripts the same way 45ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report the plan as the issue found it: its config names no global of a script, and Task 1.11 may not change the config 29ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report an ignore that silences the scripts 3ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report no-undef switched off for the scripts, which the first reading alone would pass 60ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report a name no script uses, and a name a script may write 127ms
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  16:09:59
+   Duration  1.91s (tests 61%, import 37%, transform 1%)
+
+==============================================================================================================
+3. AFTER THE FIX: every unit test (vitest run), and the three that are skipped
+==============================================================================================================
+
+files 217  passed 792  failed 0  skipped 3
+skipped | tests/unit/parts-stylesheet-is-the-plan.test.ts | src/site/parts/parts.css is the text of D.3, line for line
+skipped | tests/unit/plan-task-1-11-typed-values.test.ts | NOT RUN: the kit’s check, because Python is missing on this machine
+skipped | tests/unit/typed-text-in-the-head.test.ts | the renderDocument of src/site/generator/render.tsx writes the six places as text
+
+==============================================================================================================
+4. AFTER THE FIX: npm run check
+==============================================================================================================
+
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/cd2a0c1e
+
+
+ Test Files  44 passed (44)
+      Tests  792 passed | 3 skipped (795)
+   Start at  16:10:55
+   Duration  54.29s (tests 95%, import 4%)
+
+
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+
+
+Running 2 tests using 2 workers
+
+  ok 1 [sweep] › tests\sweep\smoke.spec.ts:7:1 › the sweep measures a page that is known to overflow (133ms)
+  ok 2 [sweep] › tests\sweep\smoke.spec.ts:13:1 › the sweep measures a page that fits (131ms)
+
+  2 passed (3.8s)
+
+npm run check exit: 0
+
+==============================================================================================================
+5. AFTER THE FIX: npm run test:e2e
+==============================================================================================================
+
+
+> website-creator@0.0.0 test:e2e
+> playwright test --project=e2e --project=e2e-phone --pass-with-no-tests
+
+
+
+npm run test:e2e exit: 0
+
+==============================================================================================================
+6. The day Task 1.11 is built: its three scripts on disk, under the real `eslint .`, and the test with them there
+==============================================================================================================
+
+HEAD of this branch, and of origin/main:
+44ad627 eslint.config.js names the globals of Task 1.11's scripts, plan.md Task 1.1 gives that config and Task 1.11 lists it under Modify (#113)
+2dc62db plan.md K.1 and N.2: four of the vision's search rules have no row for a client site's pages, a legal page's title is over 60 characters for a long name, and legal pages get no preview picture (#109)
+
+written from the plan's own text, and removed after the runs:
+  scripts/make-placeholders.mjs (56 lines)
+  src/site/generator/check-site.mjs (74 lines)
+  src/site/generator/worker/inquiry.js (213 lines)
+
+=== A. Task 1.11’s three scripts on disk, under the eslint.config.js of origin/main ===
+npm run lint (eslint .): exit 1; 12 error line(s)
+C:\Users\ourde\.codeden\wt\website-builder\cd2a0c1e\scripts\make-placeholders.mjs
+  27:20  error  'document' is not defined  no-undef
+  47:21  error  'Image' is not defined     no-undef
+
+C:\Users\ourde\.codeden\wt\website-builder\cd2a0c1e\src\site\generator\check-site.mjs
+  69:3   error  'console' is not defined  no-undef
+  71:3   error  'console' is not defined  no-undef
+  72:45  error  'console' is not defined  no-undef
+  74:1   error  'process' is not defined  no-undef
+
+C:\Users\ourde\.codeden\wt\website-builder\cd2a0c1e\src\site\generator\worker\inquiry.js
+   28:35  error  'URL' is not defined              no-undef
+   41:16  error  'URL' is not defined              no-undef
+   50:23  error  'TextDecoder' is not defined      no-undef
+   88:35  error  'URLSearchParams' is not defined  no-undef
+  130:26  error  'fetch' is not defined            no-undef
+  150:27  error  'URL' is not defined              no-undef
+
+✖ 12 problems (12 errors, 0 warnings)
+
+=== B. the same three scripts, under the eslint.config.js of this branch ===
+npm run lint (eslint .): exit 0; 0 error line(s)
+
+=== C. the test, with the three scripts on disk and the list still naming Response, which the port does not use ===
+vitest exit 1: 10 passed, 2 failed, 0 skipped
+ × tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > gives each script each name it uses, each readonly, and no name where no script uses it 53ms
+   → expected [ Array(1) ] to deeply equal []
+ × tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report a name no script uses, and a name a script may write 34ms
+   → expected [ …(3) ] to deeply equal [ …(2) ]
+
+=== D. as B, with Response taken out of the list for inquiry.js ===
+npm run lint (eslint .): exit 0; 0 error line(s)
+
+=== E. the test, with the three scripts on disk and Response taken out, as Task 1.11 would leave it ===
+vitest exit 0: 12 passed, 0 failed, 0 skipped
+
+eslint.config.js is the branch’s again: true
+git status --short after the runs (nothing = clean):
+(clean)
+
+==============================================================================================================
+7. The eslint.config.js block of Task 1.1 in plan.md, and the repository’s file
+==============================================================================================================
+
+plan.md lines 381 to 410: the block for eslint.config.js, 30 lines.
+eslint.config.js: 30 lines.
+the same, line for line and byte for byte: true
+/^ {4}files: \[.*scripts\/\*\*\/\*\.mjs/ is on 1 line(s) of the plan.
+/^ {4}files: \[.*scripts\/make-placeholders\.mjs/ is on 1 line(s) of the plan.
+/^ {4}files: \[.*generator\/worker\/inquiry\.js/ is on 1 line(s) of the plan.
+/^- Modify: `eslint\.config\.js`/ is on 1 line(s) of the plan.
+
+==============================================================================================================
+8. Every block of JavaScript the plan gives under the line that names its file, linted at that path under this branch’s config
+==============================================================================================================
+
+15 blocks of JavaScript or ES modules under a line that names a script, each linted as the first script that line names:
+
+plan.md line   381  as src/site/behaviours/eslint.config.js  (30 lines)  clean
+              the line above: `eslint.config.js`:
+              under: ### Task 1.1: Project skeleton
+plan.md line   590  as scripts/kit-manifest.mjs  (18 lines)  clean
+              the line above: `scripts/kit-manifest.mjs`:
+              under: ### Task 1.1: Project skeleton
+plan.md line  1624  as scripts/copy-fonts.mjs  (16 lines)  clean
+              the line above: `scripts/copy-fonts.mjs`:
+              under: ### Task 1.6: Themes, fonts, icons, base styles and the shared parts
+plan.md line  1645  as scripts/build-icons.mjs  (28 lines)  clean
+              the line above: `scripts/build-icons.mjs`:
+              under: ### Task 1.6: Themes, fonts, icons, base styles and the shared parts
+plan.md line  3239  as scripts/make-placeholders.mjs  (56 lines)  clean
+              the line above: `scripts/make-placeholders.mjs`:
+              under: ### Task 1.11: The generator and the client-site Worker
+plan.md line 10947  as src/site/behaviours/nav.js  (56 lines)  12 problem(s) [no-undef]  document, window, IntersectionObserver
+              the line above: `nav.js`:
+              under: ### F.2 The interactions
+plan.md line 11008  as src/site/behaviours/reveal.js  (18 lines)  4 problem(s) [no-undef]  document, window, IntersectionObserver
+              the line above: `reveal.js`:
+              under: ### F.2 The interactions
+plan.md line 11031  as src/site/behaviours/carousel.js  (30 lines)  2 problem(s) [no-undef]  document, getComputedStyle
+              the line above: `carousel.js`:
+              under: ### F.2 The interactions
+plan.md line 11066  as src/site/behaviours/form.js  (79 lines)  10 problem(s) [no-undef, @typescript-eslint/no-unused-vars]  document, location, fetch
+              the line above: `form.js`:
+              under: ### F.2 The interactions
+plan.md line 11150  as src/site/behaviours/action-bar.js  (20 lines)  4 problem(s) [no-undef]  document, window, IntersectionObserver
+              the line above: `action-bar.js`:
+              under: ### F.2 The interactions
+plan.md line 11999  as src/index.js  (6 lines)  1 problem(s) [parsing error]
+              the line above: **The 404 page of `src/index.js`.** The kit's file holds the page in one template literal, with the business's name in two places. The generator fills
+              under: ## Appendix H: The form endpoint of a client site
+plan.md line 12304  as src/site/generator/check-site.mjs  (74 lines)  clean
+              the line above: `src/site/generator/check-site.mjs`, copied into every download as it is.
+              under: ### K.2 `check-site.mjs`
+plan.md line 12910  as src/site/behaviours/consent.js  (38 lines)  7 problem(s) [no-undef]  document, location
+              the line above: `src/site/behaviours/consent.js`. It goes into `script.ts` like the other five (Appendix F.2).
+              under: ### M.3 The script
+plan.md line 14238  as scripts/lighthouse.mjs  (24 lines)  clean
+              the line above: `scripts/lighthouse.mjs`:
+              under: ### O.9 Lighthouse
+plan.md line 14273  as scripts/check-blanks.mjs  (28 lines)  clean
+              the line above: - `scripts/check-blanks.mjs` is the launcher's list of blanks:
+              under: ### O.10 The two pictures and the blank check
+
+with a problem: 7 of 15; clean: 8
+
+==============================================================================================================
+9. A control: `eslint .` on the tree as it is, without the three scripts, under the config of origin/main and under this branch’s
+==============================================================================================================
+
+eslint . on the tree as it is, under the eslint.config.js of origin/main: exit 0; 0 problem line(s)
+
+eslint . on the tree as it is, under the eslint.config.js of this branch: exit 0; 0 problem line(s)
+
+eslint.config.js is the branch's again: true
+
+git status --short after the run (nothing = clean):
+(clean)

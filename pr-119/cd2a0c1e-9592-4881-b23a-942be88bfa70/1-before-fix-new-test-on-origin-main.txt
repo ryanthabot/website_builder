@@ -1,0 +1,244 @@
+BEFORE THE FIX. The final test file of this branch (tests/unit/plan-lint-globals.test.ts), with the plan.md and the
+eslint.config.js of origin/main put in place for one run and put back byte for byte afterwards.
+
+HEAD 44ad627 (eslint.config.js names the globals of Task 1.11's scripts, plan.md Task 1.1 gives that config and Task 1.11 lists it under Modify (#113))
+origin/main 2dc62db (plan.md K.1 and N.2: four of the vision's search rules have no row for a client site's pages, a legal page's title is over 60 characters for a long name, and legal pages get no preview picture (#109))
+
+node node_modules/vitest/vitest.mjs run tests/unit/plan-lint-globals.test.ts --reporter=verbose
+vitest exit: 1
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/cd2a0c1e
+
+ × tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > Task 1.11 may change eslint.config.js, and the plan says why 7ms
+   → expected [ …(2) ] to deeply equal []
+ × tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > gives each script no problem, at its path 442ms
+   → expected [ …(15) ] to deeply equal []
+ × tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > gives each script each name it uses, each readonly, and no name where no script uses it 62ms
+   → expected [ …(9) ] to deeply equal []
+ ✓ tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > still reads each script, with no-undef on 73ms
+ × tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > gives each script no problem, at its path 31ms
+   → expected [ …(19) ] to deeply equal []
+ × tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > gives each script each name it uses, each readonly, and no name where no script uses it 40ms
+   → expected [ …(12) ] to deeply equal []
+ ✓ tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > still reads each script, with no-undef on 39ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report the two scripts of the issue with no global named: 7 no-undef, 4 and 3, and the port and the other scripts the same way 49ms
+ × tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report the plan as the issue found it: its config names no global of a script, and Task 1.11 may not change the config 1ms
+   → "/^ {4}files: \[.*scripts\/\*\*\/\*\.mjs/" is on 0 lines of the plan, not on one.
+ ✓ tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report an ignore that silences the scripts 3ms
+ ✓ tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report no-undef switched off for the scripts, which the first reading alone would pass 63ms
+ × tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report a name no script uses, and a name a script may write 34ms
+   → expected [ …(10) ] to deeply equal [ …(2) ]
+
+ Test Files  1 failed (1)
+      Tests  7 failed | 5 passed (12)
+   Start at  16:09:57
+   Duration  1.65s (tests 57%, import 42%, transform 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > Task 1.11 may change eslint.config.js, and the plan says why
+AssertionError: expected [ …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "The Files of Task 1.11 do not list eslint.config.js under \"Modify\". By rule 0.3.2 the task may not change it.",
++   "No line of Task 1.11 outside its Files names eslint.config.js and no-undef together. The plan does not say why the task may change the config.",
++ ]
+
+ ❯ tests/unit/plan-lint-globals.test.ts:273:29
+    271| describe('the scripts the lint reads as code, and the globals each is …
+    272|   it('Task 1.11 may change eslint.config.js, and the plan says why', (…
+    273|     expect(mayChange(PLAN)).toEqual([]);
+       |                             ^
+    274|   });
+    275|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > gives each script no problem, at its path
+AssertionError: expected [ …(15) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "scripts/make-placeholders.mjs: 27:20 no-undef: 'document' is not defined.",
++   "scripts/make-placeholders.mjs: 47:21 no-undef: 'Image' is not defined.",
++   "src/site/generator/check-site.mjs: 69:3 no-undef: 'console' is not defined.",
++   "src/site/generator/check-site.mjs: 71:3 no-undef: 'console' is not defined.",
++   "src/site/generator/check-site.mjs: 72:45 no-undef: 'console' is not defined.",
++   "src/site/generator/check-site.mjs: 74:1 no-undef: 'process' is not defined.",
++   "src/site/generator/worker/inquiry.js (the kit’s file): 19:25 no-undef: 'URL' is not defined.",
++   "src/site/generator/worker/inquiry.js (the kit’s file): 93:24 no-undef: 'fetch' is not defined.",
++   "src/site/generator/worker/inquiry.js (the kit’s file): 115:14 no-undef: 'Response' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 28:35 no-undef: 'URL' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 41:16 no-undef: 'URL' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 50:23 no-undef: 'TextDecoder' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 88:35 no-undef: 'URLSearchParams' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 130:26 no-undef: 'fetch' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 150:27 no-undef: 'URL' is not defined.",
++ ]
+
+ ❯ tests/unit/plan-lint-globals.test.ts:278:40
+    276|   describe.each(READINGS)('$config.name', ({ config, all }) => {
+    277|     it('gives each script no problem, at its path', async () => {
+    278|       expect(await clean(config, all)).toEqual([]);
+       |                                        ^
+    279|     });
+    280|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the repository’s eslint.config.js > gives each script each name it uses, each readonly, and no name where no script uses it
+AssertionError: expected [ …(9) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "the repository’s eslint.config.js does not give process to src/site/generator/check-site.mjs, which uses it.",
++   "the repository’s eslint.config.js does not give console to src/site/generator/check-site.mjs, which uses it.",
++   "the repository’s eslint.config.js does not give document to scripts/make-placeholders.mjs, which uses it.",
++   "the repository’s eslint.config.js does not give Image to scripts/make-placeholders.mjs, which uses it.",
++   "the repository’s eslint.config.js does not give URL to src/site/generator/worker/inquiry.js, which uses it.",
++   "the repository’s eslint.config.js does not give fetch to src/site/generator/worker/inquiry.js, which uses it.",
++   "the repository’s eslint.config.js does not give Response to src/site/generator/worker/inquiry.js, which uses it.",
++   "the repository’s eslint.config.js does not give TextDecoder to src/site/generator/worker/inquiry.js, which uses it.",
++   "the repository’s eslint.config.js does not give URLSearchParams to src/site/generator/worker/inquiry.js, which uses it.",
++ ]
+
+ ❯ tests/unit/plan-lint-globals.test.ts:282:40
+    280|
+    281|     it('gives each script each name it uses, each readonly, and no nam…
+    282|       expect(await names(config, all)).toEqual([]);
+       |                                        ^
+    283|     });
+    284|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > gives each script no problem, at its path
+AssertionError: expected [ …(19) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "scripts/kit-manifest.mjs: 7:19 no-undef: 'process' is not defined.",
++   "scripts/kit-manifest.mjs: 17:20 no-undef: 'process' is not defined.",
++   "scripts/kit-manifest.mjs: 18:1 no-undef: 'console' is not defined.",
++   "scripts/make-placeholders.mjs: 27:20 no-undef: 'document' is not defined.",
++   "scripts/make-placeholders.mjs: 47:21 no-undef: 'Image' is not defined.",
++   "scripts/make-placeholders.mjs: 56:1 no-undef: 'console' is not defined.",
++   "src/site/generator/check-site.mjs: 69:3 no-undef: 'console' is not defined.",
++   "src/site/generator/check-site.mjs: 71:3 no-undef: 'console' is not defined.",
++   "src/site/generator/check-site.mjs: 72:45 no-undef: 'console' is not defined.",
++   "src/site/generator/check-site.mjs: 74:1 no-undef: 'process' is not defined.",
++   "src/site/generator/worker/inquiry.js (the kit’s file): 19:25 no-undef: 'URL' is not defined.",
++   "src/site/generator/worker/inquiry.js (the kit’s file): 93:24 no-undef: 'fetch' is not defined.",
++   "src/site/generator/worker/inquiry.js (the kit’s file): 115:14 no-undef: 'Response' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 28:35 no-undef: 'URL' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 41:16 no-undef: 'URL' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 50:23 no-undef: 'TextDecoder' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 88:35 no-undef: 'URLSearchParams' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 130:26 no-undef: 'fetch' is not defined.",
++   "src/site/generator/worker/inquiry.js (the reference endpoint): 150:27 no-undef: 'URL' is not defined.",
++ ]
+
+ ❯ tests/unit/plan-lint-globals.test.ts:278:40
+    276|   describe.each(READINGS)('$config.name', ({ config, all }) => {
+    277|     it('gives each script no problem, at its path', async () => {
+    278|       expect(await clean(config, all)).toEqual([]);
+       |                                        ^
+    279|     });
+    280|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  tests/unit/plan-lint-globals.test.ts > the scripts the lint reads as code, and the globals each is given > the eslint.config.js the plan gives > gives each script each name it uses, each readonly, and no name where no script uses it
+AssertionError: expected [ …(12) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "the eslint.config.js the plan gives does not give process to scripts/kit-manifest.mjs, which uses it.",
++   "the eslint.config.js the plan gives does not give process to src/site/generator/check-site.mjs, which uses it.",
++   "the eslint.config.js the plan gives does not give console to scripts/kit-manifest.mjs, which uses it.",
++   "the eslint.config.js the plan gives does not give console to scripts/make-placeholders.mjs, which uses it.",
++   "the eslint.config.js the plan gives does not give console to src/site/generator/check-site.mjs, which uses it.",
++   "the eslint.config.js the plan gives does not give document to scripts/make-placeholders.mjs, which uses it.",
++   "the eslint.config.js the plan gives does not give Image to scripts/make-placeholders.mjs, which uses it.",
++   "the eslint.config.js the plan gives does not give URL to src/site/generator/worker/inquiry.js, which uses it.",
++   "the eslint.config.js the plan gives does not give fetch to src/site/generator/worker/inquiry.js, which uses it.",
++   "the eslint.config.js the plan gives does not give Response to src/site/generator/worker/inquiry.js, which uses it.",
++   "the eslint.config.js the plan gives does not give TextDecoder to src/site/generator/worker/inquiry.js, which uses it.",
++   "the eslint.config.js the plan gives does not give URLSearchParams to src/site/generator/worker/inquiry.js, which uses it.",
++ ]
+
+ ❯ tests/unit/plan-lint-globals.test.ts:282:40
+    280|
+    281|     it('gives each script each name it uses, each readonly, and no nam…
+    282|       expect(await names(config, all)).toEqual([]);
+       |                                        ^
+    283|     });
+    284|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report the plan as the issue found it: its config names no global of a script, and Task 1.11 may not change the config
+Error: "/^ {4}files: \[.*scripts\/\*\*\/\*\.mjs/" is on 0 lines of the plan, not on one.
+ ❯ edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'…
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.l…
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ ❯ tests/unit/plan-lint-globals.test.ts:370:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+ FAIL  tests/unit/plan-lint-globals.test.ts > the same readings, on the config and the plan as issue #113 found it > report a name no script uses, and a name a script may write
+AssertionError: expected [ …(10) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  [
+    "the repository’s eslint.config.js gives URL to src/site/generator/worker/inquiry.js as \"writable\". It is given readonly.",
++   "the repository’s eslint.config.js does not give process to src/site/generator/check-site.mjs, which uses it.",
++   "the repository’s eslint.config.js does not give console to src/site/generator/check-site.mjs, which uses it.",
++   "the repository’s eslint.config.js does not give document to scripts/make-placeholders.mjs, which uses it.",
++   "the repository’s eslint.config.js does not give Image to scripts/make-placeholders.mjs, which uses it.",
++   "the repository’s eslint.config.js does not give fetch to src/site/generator/worker/inquiry.js, which uses it.",
++   "the repository’s eslint.config.js does not give Response to src/site/generator/worker/inquiry.js, which uses it.",
++   "the repository’s eslint.config.js does not give TextDecoder to src/site/generator/worker/inquiry.js, which uses it.",
++   "the repository’s eslint.config.js does not give URLSearchParams to src/site/generator/worker/inquiry.js, which uses it.",
+    "the repository’s eslint.config.js gives Buffer to src/site/generator/check-site.mjs, and none of them uses it.",
+  ]
+
+ ❯ tests/unit/plan-lint-globals.test.ts:408:39
+    406|       ]),
+    407|     };
+    408|     expect(await names(widened, all)).toEqual([
+       |                                       ^
+    409|       `the repository’s eslint.config.js gives URL to ${INQUIRY} as "w…
+    410|       `the repository’s eslint.config.js gives Buffer to ${CHECK_SITE}…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯
+
+
+
+The two files are the branch's again, byte for byte: true.
+git status --short after the run:
+(clean)

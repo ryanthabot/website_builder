@@ -1,0 +1,49 @@
+15 blocks of JavaScript or ES modules under a line that names a script, each linted as the first script that line names:
+
+plan.md line   381  as src/site/behaviours/eslint.config.js  (30 lines)  clean
+              the line above: `eslint.config.js`:
+              under: ### Task 1.1: Project skeleton
+plan.md line   590  as scripts/kit-manifest.mjs  (18 lines)  clean
+              the line above: `scripts/kit-manifest.mjs`:
+              under: ### Task 1.1: Project skeleton
+plan.md line  1624  as scripts/copy-fonts.mjs  (16 lines)  clean
+              the line above: `scripts/copy-fonts.mjs`:
+              under: ### Task 1.6: Themes, fonts, icons, base styles and the shared parts
+plan.md line  1645  as scripts/build-icons.mjs  (28 lines)  clean
+              the line above: `scripts/build-icons.mjs`:
+              under: ### Task 1.6: Themes, fonts, icons, base styles and the shared parts
+plan.md line  3239  as scripts/make-placeholders.mjs  (56 lines)  clean
+              the line above: `scripts/make-placeholders.mjs`:
+              under: ### Task 1.11: The generator and the client-site Worker
+plan.md line 10947  as src/site/behaviours/nav.js  (56 lines)  12 problem(s) [no-undef]  document, window, IntersectionObserver
+              the line above: `nav.js`:
+              under: ### F.2 The interactions
+plan.md line 11008  as src/site/behaviours/reveal.js  (18 lines)  4 problem(s) [no-undef]  document, window, IntersectionObserver
+              the line above: `reveal.js`:
+              under: ### F.2 The interactions
+plan.md line 11031  as src/site/behaviours/carousel.js  (30 lines)  2 problem(s) [no-undef]  document, getComputedStyle
+              the line above: `carousel.js`:
+              under: ### F.2 The interactions
+plan.md line 11066  as src/site/behaviours/form.js  (79 lines)  10 problem(s) [no-undef, @typescript-eslint/no-unused-vars]  document, location, fetch
+              the line above: `form.js`:
+              under: ### F.2 The interactions
+plan.md line 11150  as src/site/behaviours/action-bar.js  (20 lines)  4 problem(s) [no-undef]  document, window, IntersectionObserver
+              the line above: `action-bar.js`:
+              under: ### F.2 The interactions
+plan.md line 11999  as src/index.js  (6 lines)  1 problem(s) [parsing error]
+              the line above: **The 404 page of `src/index.js`.** The kit's file holds the page in one template literal, with the business's name in two places. The generator fills
+              under: ## Appendix H: The form endpoint of a client site
+plan.md line 12304  as src/site/generator/check-site.mjs  (74 lines)  clean
+              the line above: `src/site/generator/check-site.mjs`, copied into every download as it is.
+              under: ### K.2 `check-site.mjs`
+plan.md line 12910  as src/site/behaviours/consent.js  (38 lines)  7 problem(s) [no-undef]  document, location
+              the line above: `src/site/behaviours/consent.js`. It goes into `script.ts` like the other five (Appendix F.2).
+              under: ### M.3 The script
+plan.md line 14238  as scripts/lighthouse.mjs  (24 lines)  clean
+              the line above: `scripts/lighthouse.mjs`:
+              under: ### O.9 Lighthouse
+plan.md line 14273  as scripts/check-blanks.mjs  (28 lines)  clean
+              the line above: - `scripts/check-blanks.mjs` is the launcher's list of blanks:
+              under: ### O.10 The two pictures and the blank check
+
+with a problem: 7 of 15; clean: 8
