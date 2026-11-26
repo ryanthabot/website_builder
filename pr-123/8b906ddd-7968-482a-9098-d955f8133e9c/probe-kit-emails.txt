@@ -1,0 +1,4 @@
+- the kit's emails.js, untouched: exit 0; "OK. Nothing is left to fix before launch."
+- with typed values that hold the word: exit 0; "OK. Nothing is left to fix before launch."
+- with a marker comment: exit 1; "Fix these 1 things before this website goes live:\n\n- email wording that is still an example\n    src/emails.js:350\n    // SAMPLE: the closing line still shows its example"
+- the marker of G.3 above an empty address: exit 1; "Fix these 1 things before this website goes live:\n\n- a business detail that is not set\n    site.config.js:9\n    // SAMPLE: not set. Type the email address enquiries should go to."
