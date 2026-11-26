@@ -8736,7 +8736,7 @@ export function fontFaces(theme: Theme, folder: string): string {
         '  font-style: normal;',
         `  font-weight: ${font.weight};`,
         '  font-display: swap;',
-        `  src: url("${at}/${font.file}") format("woff2");`,
+        `  src: url("${at}/${id}/${font.file}") format("woff2");`,
         '}',
       ].join('\n');
     })
@@ -8756,9 +8756,11 @@ export interface Font {
   weight: string;
 }
 
-const sources = import.meta.glob('./sources/*.json', { eager: true }) as Record<string, Font>;
+const sources = import.meta.glob('./sources/*.json', { eager: true }) as Record<string, { default: Font }>;
 
-export const FONTS: Record<string, Font> = Object.fromEntries(Object.values(sources).map((font) => [font.id, font]));
+// A JSON file comes in as a module. Its keys are named exports only where JavaScript allows a name, and "package" is a
+// reserved word, so the font is the module's default and not the module.
+export const FONTS: Record<string, Font> = Object.fromEntries(Object.values(sources).map((mod) => [mod.default.id, mod.default]));
 ```
 
 The Sunlit theme, `src/site/themes/sunlit.ts`:
