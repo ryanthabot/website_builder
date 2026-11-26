@@ -70,7 +70,11 @@
 
 .ui-field { display: grid; gap: 0.4rem; }
 .ui-field label { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--ink); }
-.ui-field input {
+/* Every control of a field has the fill of the field and the colour of the typed text, on every band. A text area
+   too: a browser fills a text area with white unless a stylesheet fills it, that white is no role, and a hint in
+   --muted cannot be read on it on a dark base. */
+.ui-field input,
+.ui-field textarea {
   width: 100%;
   min-height: var(--tap-min);
   padding: var(--field-pad);
@@ -79,6 +83,11 @@
   background: var(--field);
   color: var(--ink);
 }
+/* The hint of a field is placeholder text, and it takes a role: --muted, at full strength. A browser draws a hint
+   in its own grey unless a rule gives it a colour, and that grey is no role. axe does not read a placeholder:
+   tests/unit/field-hint.test.ts reads the hint from these stylesheets. */
+.ui-field input::placeholder,
+.ui-field textarea::placeholder { color: var(--muted); opacity: 1; }
 .ui-band-dark .ui-field label { color: var(--ink); }
 .ui-field input:focus-visible { outline: 3px solid var(--action-text); outline-offset: 2px; }
 .ui-field-error input { border-color: var(--error); }

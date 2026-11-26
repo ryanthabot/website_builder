@@ -2,7 +2,7 @@ import { createContext, h, type ComponentChildren, type HTMLAttributes } from 'p
 import { useContext } from 'preact/hooks';
 import { DEFAULT_NAV_LABELS, PHOTO_SHAPES, type LayoutMeta, type PhotoShape, type RenderContext, type SlotSpec } from '../contract/section';
 import type { Content, PhotoRef } from '../spec/content';
-import type { SectionInstance } from '../spec/design';
+import { isBlank, type SectionInstance } from '../spec/design';
 
 /** The band a section ended up with, after the rhythm rule. */
 export const BandContext = createContext<string | undefined>(undefined);
@@ -208,12 +208,14 @@ export function Field({ id, label, type = 'text', name, hint, required, error, m
 }
 
 /**
- * What a section is called in the navigation: its own label, or the default name of its type when the label is empty
- * or only spaces. Both lines of `NavLinks` ask this one question, so a section is listed exactly when it has a name.
+ * What a section is called in the navigation: its own label, or the default name of its type when the label is blank:
+ * empty, only spaces, or made only of characters a reader cannot see. `isBlank` decides, the same rule that
+ * `validateDesign` holds a label to. Both lines of `NavLinks` ask this one question, so a section is listed exactly
+ * when it has a name.
  */
 function navLabelOf(section: SectionInstance): string | undefined {
   const own = section.navLabel;
-  return own?.trim() ? own : DEFAULT_NAV_LABELS[section.type];
+  return own !== undefined && !isBlank(own) ? own : DEFAULT_NAV_LABELS[section.type];
 }
 
 /**
