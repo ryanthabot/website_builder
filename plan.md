@@ -646,7 +646,7 @@ git commit -m "Task 1.1: project skeleton, checks and CI"
 - Test: `tests/unit/design.test.ts`
 
 **Needs:** Task 1.1.
-**Produces:** `SECTION_TYPES`, `SectionType`, `REPEATABLE_TYPES`, `DESIGN_LIMITS`, `SectionInstance`, `ColourChoice`, `Design`, `DesignError`, `DesignResult`, `LayoutIndex`, `Catalog`, `validateDesign(input: unknown, catalog: Catalog): DesignResult`, `nextSectionId(sections: SectionInstance[], type: SectionType): string`.
+**Produces:** `SECTION_TYPES`, `SectionType`, `REPEATABLE_TYPES`, `DESIGN_LIMITS`, `SectionInstance`, `ColourChoice`, `Design`, `HEX_RE`, `DesignError`, `DesignResult`, `LayoutIndex`, `Catalog`, `validateDesign(input: unknown, catalog: Catalog): DesignResult`, `nextSectionId(sections: SectionInstance[], type: SectionType): string`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -939,14 +939,14 @@ git commit -m "Task 1.3: the content format and its rules"
 - Create: `src/site/tokens/colour.ts`, `src/site/tokens/roles.ts`
 - Test: `tests/unit/colour.test.ts`
 
-**Needs:** Task 1.1.
+**Needs:** Task 1.2, which made `src/site/spec/design.ts`: `colour.ts` takes the shape of a colour from it.
 **Produces:** `RGB`, `OKLCH`, `hexToRgb`, `isHex`, `rgbToHex`, `rgbToOklab`, `oklabToRgb`, `toLch`, `fromLch`, `relativeLuminance`, `contrast`, `mix`, `Role`, `COLOUR_ROLES`, `REQUIRED_PAIRS`, `PairResult`, `verifyColourSet(roles: Partial<Record<string, string>>): PairResult[]`, `alphaSteps(roles): Record<string, string>`.
 
 - [ ] **Step 1: Write the failing tests**
 
 The contrast values are the WCAG working group's published examples, so a wrong formula cannot pass.
 
-The tests of the colour roles, after the first two, give the check known-bad colour sets. Each expects exactly the pairs it names: the list of pairs written out, a pair at its minimum and one just under it, one failing pair in a set, a role left out or written under another name, and a colour that cannot be read.
+The tests of the colour roles, after the first two, give the check known-bad colour sets. Each expects exactly the pairs it names: the list of pairs written out, a pair at its minimum and one just under it, one failing pair in a set, a role left out or written under another name, and a colour that cannot be read, on the side of the text or on the side of the ground.
 
 ```ts
 import { describe, expect, it } from 'vitest';
@@ -1034,16 +1034,16 @@ describe('colour roles', () => {
 
   // What follows gives the check known-bad sets. Each test expects exactly the pairs it names.
 
-  it('lists 30 pairs: how many, which, and at what minimum', () => {
+  it('lists 31 pairs: how many, which, and at what minimum', () => {
     // Written out one by one, so that a pair dropped from the list, a role renamed in it or a lowered minimum
-    // fails here. Typed text is --ink on the field fill. An error message is small text, so --error is held to
-    // 4.5:1 on the tint band, as on the other grounds.
+    // fails here. Typed text is --ink on the field fill, and the hint of a field is --muted on it. An error message
+    // is small text, so --error is held to 4.5:1 on the tint band, as on the other grounds.
     const pair = (fg: string, bg: string, min: number) => ({ fg, bg, min });
-    expect(REQUIRED_PAIRS).toHaveLength(30);
+    expect(REQUIRED_PAIRS).toHaveLength(31);
     expect(REQUIRED_PAIRS).toEqual([
       pair('ink', 'bg', 4.5), pair('ink', 'surface', 4.5), pair('ink', 'tint', 4.5), pair('ink', 'field', 4.5),
       pair('body', 'bg', 4.5), pair('body', 'surface', 4.5), pair('body', 'tint', 4.5),
-      pair('muted', 'bg', 4.5), pair('muted', 'surface', 4.5), pair('muted', 'tint', 4.5),
+      pair('muted', 'bg', 4.5), pair('muted', 'surface', 4.5), pair('muted', 'tint', 4.5), pair('muted', 'field', 4.5),
       pair('action-text', 'bg', 4.5), pair('action-text', 'surface', 4.5), pair('action-text', 'tint', 4.5),
       pair('on-action', 'action', 4.5),
       pair('on-action', 'action-hover', 4.5),
@@ -1060,10 +1060,11 @@ describe('colour roles', () => {
   });
 
   it('passes a text pair at its minimum, and fails it just under', () => {
-    // #767676 is 4.54:1 on white, the nearest grey above the line, and #777777 is 4.48:1. Typed text and error text
-    // are held to 4.5:1 on the field fill and on the tint band too.
-    expect(failing({ ...onWhite, ink: '#767676', error: '#767676' })).toEqual([]);
+    // #767676 is 4.54:1 on white, the nearest grey above the line, and #777777 is 4.48:1. Typed text, the hint of a
+    // field and error text are held to 4.5:1 on the field fill and on the tint band too.
+    expect(failing({ ...onWhite, ink: '#767676', muted: '#767676', error: '#767676' })).toEqual([]);
     expect(failing({ ...onWhite, ink: '#777777' })).toEqual(four('ink', 4.5));
+    expect(failing({ ...onWhite, muted: '#777777' })).toEqual(four('muted', 4.5));
     expect(failing({ ...onWhite, error: '#777777' })).toEqual(four('error', 4.5));
   });
 
@@ -1090,6 +1091,8 @@ describe('colour roles', () => {
       'ink on tint at 4.5', 'body on tint at 4.5', 'muted on tint at 4.5', 'action-text on tint at 4.5', 'input-border on tint at 3',
       'error on tint at 4.5',
     ]);
+    const { field: _field, ...withoutField } = good;
+    expect(failing(withoutField)).toEqual(['ink on field at 4.5', 'muted on field at 4.5', 'input-border on field at 3', 'error on field at 4.5']);
   });
 
   it('reports the same pairs for a role under another name', () => {
@@ -1106,6 +1109,19 @@ describe('colour roles', () => {
       const failed = failures({ ...good, error: value });
       expect(failed.map((r) => r.ratio), value).toEqual([0, 0, 0, 0]);
       expect(failed.map((r) => `${r.fg} on ${r.bg} at ${r.min}`), value).toEqual(four('error', 4.5));
+    }
+  });
+
+  it('reports a ground it cannot read as failing, with a ratio of 0 and never NaN', () => {
+    // The same values, now as the fill of a field. Every pair drawn on the field fill fails, and no other: typed
+    // text, the hint, the border of the field and an error message. Each side of a pair is read on its own, so a
+    // check that reads only the text colour is caught here: it gives NaN for "red", and reads "2ec4b6" as if it
+    // had the "#".
+    const onTheField = ['ink on field at 4.5', 'muted on field at 4.5', 'input-border on field at 3', 'error on field at 4.5'];
+    for (const value of ['red', '#fff', '2ec4b6', '#2ec4b6ff', ' #2ec4b6', '', 255, null, undefined, true, {}]) {
+      const failed = failures({ ...good, field: value });
+      expect(failed.map((r) => r.ratio), String(value)).toEqual([0, 0, 0, 0]);
+      expect(failed.map((r) => `${r.fg} on ${r.bg} at ${r.min}`), String(value)).toEqual(onTheField);
     }
   });
 
@@ -1142,7 +1158,7 @@ The code is Appendix C.1 for `colour.ts` and Appendix C.2 for `roles.ts`.
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/unit/colour.test.ts`
-Expected: PASS, 17 tests.
+Expected: PASS, 18 tests.
 
 - [ ] **Step 5: Commit**
 
@@ -1236,6 +1252,25 @@ describe('deriveColourSet on random colours', () => {
     console.log(`Fallbacks across 20,000 colour sets: ${fallbacks}`);
   });
 });
+
+// What follows proves the check above can fail, as vision.md asks of every check. The tests above are the plan's,
+// as the plan gives them.
+describe('deriveColourSet on a known-bad example', () => {
+  it('names every role that falls back to a neutral, and still returns no failing pair', () => {
+    // Black is a brand colour that cannot be stepped from. The first step up from it lies below the floor of 0.03,
+    // so an accent colour that must step to pass cannot get there, and falls back to a neutral. Each one is named.
+    const light = deriveColourSet({ brand: '#000000', base: 'light' });
+    expect(light.fallbacks).toEqual(['action-light']);
+    expect(light.roles['action-light']).toBe(light.roles['on-dark']);
+    expect(light.pairs.filter((p) => !p.pass)).toEqual([]);
+
+    const dark = deriveColourSet({ brand: '#000000', base: 'dark' });
+    expect(dark.fallbacks).toEqual(['action-text', 'action-light']);
+    expect(dark.roles['action-text']).toBe(dark.roles.ink);
+    expect(dark.roles['action-light']).toBe(dark.roles['on-dark']);
+    expect(dark.pairs.filter((p) => !p.pass)).toEqual([]);
+  });
+});
 ```
 
 The presets have their own test file, `tests/unit/presets.test.ts`:
@@ -1268,6 +1303,30 @@ describe('colour presets', () => {
     expect(getPreset('nope')).toBeUndefined();
   });
 });
+
+// What follows proves the check above can fail, as vision.md asks of every check. The tests above are the plan's,
+// as the plan gives them.
+describe('a preset on a known-bad example', () => {
+  it('reports the one pair that a hand-tuned role makes fail, with that pair named', () => {
+    // A hand-tuned highlight that is almost the colour of the text on it. No other pair has the highlight in it, so
+    // one pair fails. The preset is in the list for this test only.
+    const knownBad: (typeof COLOUR_PRESETS)[number] = {
+      id: 'known-bad', name: 'Known bad', brand: '#2ec4b6', highlight: '#f9d45c', roles: { highlight: '#0a3a3e' },
+    };
+    COLOUR_PRESETS.push(knownBad);
+    try {
+      const set = resolveColourSet({ preset: 'known-bad' }, 'light');
+      expect(set.roles.highlight).toBe('#0a3a3e');
+      const failing = set.pairs.filter((p) => !p.pass);
+      expect(failing).toHaveLength(1);
+      expect(failing[0]).toMatchObject({ fg: 'on-highlight', bg: 'highlight', min: 4.5, pass: false });
+      expect(failing[0]!.ratio).toBeLessThan(4.5);
+    } finally {
+      COLOUR_PRESETS.splice(COLOUR_PRESETS.indexOf(knownBad), 1);
+    }
+    expect(getPreset('known-bad')).toBeUndefined();
+  });
+});
 ```
 
 - [ ] **Step 2: Run and see it fail**
@@ -1282,7 +1341,7 @@ The code is Appendix C.3 for `derive.ts` and Appendix C.4 for the presets folder
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/unit/derive.test.ts tests/unit/presets.test.ts`
-Expected: PASS, 11 tests. The random test prints how many roles fell back. That number belongs in your report.
+Expected: PASS, 13 tests. The random test prints how many roles fell back. That number belongs in your report.
 
 - [ ] **Step 5: Commit**
 
@@ -7172,7 +7231,8 @@ export interface DesignError {
 export type DesignResult = { ok: true; design: Design } | { ok: false; errors: DesignError[] };
 
 const ID_RE = /^[a-z0-9-]{1,24}$/;
-const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+/** The shape of a colour, as a design writes one. It is defined here once: `isHex` in `src/site/tokens/colour.ts` reads a colour set through it. */
+export const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const fail = (code: DesignErrorCode, path: string, message: string): DesignError => ({ code, path, message });
 
 /**
@@ -8133,6 +8193,8 @@ The hero's photo has the id `p-photo-0`. `tests/fixtures/input.ts` names its ren
 ```ts
 // Colour maths: sRGB, OKLCH and WCAG contrast. Pure functions.
 
+import { HEX_RE } from '../spec/design';
+
 export interface RGB {
   r: number;
   g: number;
@@ -8150,9 +8212,12 @@ export function hexToRgb(hex: string): RGB {
   return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) };
 }
 
-/** Whether a value is a colour `hexToRgb` reads: "#" and six hex digits, as a design writes one. A colour set holds no other. */
+/**
+ * Whether a value is a colour `hexToRgb` reads: "#" and six hex digits, as a design writes one. A colour set holds no other.
+ * The shape is the design format's own, so a colour set and a design cannot come to disagree about it.
+ */
 export function isHex(value: unknown): value is string {
-  return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value);
+  return typeof value === 'string' && HEX_RE.test(value);
 }
 
 export function rgbToHex({ r, g, b }: RGB): string {
@@ -8249,7 +8314,7 @@ export function mix(from: string, to: string, amount: number): string {
 | Role | Used for |
 |---|---|
 | `--bg`, `--surface`, `--tint` | The page, the cards, the pale band |
-| `--ink`, `--body`, `--muted` | Headings, body text, labels and captions |
+| `--ink`, `--body`, `--muted` | Headings, body text, labels, captions and the hint of a field |
 | `--action`, `--action-hover`, `--on-action` | A filled button, its hover, and the text on it |
 | `--action-text` | Accent text and links on the three light bands |
 | `--action-light` | Accent text, links and icons on the dark bands |
@@ -8262,7 +8327,7 @@ export function mix(from: string, to: string, amount: number): string {
 
 A filled button is identified by the text on it, so `--action` itself has no contrast pair against the bands. An outlined button uses `--input-border` on light bands and `--on-dark-soft` on dark bands, which both have pairs.
 
-The text a visitor types is `--ink` on `--field`, so that pair is checked. An error message is small text, so `--error` is held to 4.5:1 on `--field` and on the three light bands, wherever a form stands. No stylesheet of this plan draws `--body` or `--muted` on `--field`, so neither has a pair there. A role that a set leaves out, or that is not `#` and six hex digits, fails every pair it is in, with a ratio of 0.
+The text a visitor types is `--ink` on `--field`, and the hint of a field is `--muted` on `--field`, so those two pairs are checked. The hint is placeholder text, which a browser draws in its own grey unless a rule gives it a colour: D.3 gives it `--muted`. axe's `color-contrast` rule does not look at a placeholder, so `tests/unit/field-hint.test.ts` reads the hint from the stylesheets, on every band a field stands in, and holds it to this pair. An error message is small text, so `--error` is held to 4.5:1 on `--field` and on the three light bands, wherever a form stands. No stylesheet of this plan draws `--body` on `--field`, so it has no pair there. A role that a set leaves out, or that is not `#` and six hex digits on either side of a pair, fails every pair it is in, with a ratio of 0.
 
 ```ts
 import { contrast, isHex } from './colour';
@@ -8295,13 +8360,13 @@ const on = (fg: Role, bgs: Role[], min: number): PairRule[] => bgs.map((bg) => (
 
 /**
  * Every pair that must pass. The results come back in this order.
- * The text a visitor types is --ink on the field fill. An error message is small text, so --error is held to 4.5:1
- * on the field fill and on every light ground a form can stand on.
+ * The text a visitor types is --ink on the field fill, and the hint of a field is --muted on the field fill. An error
+ * message is small text, so --error is held to 4.5:1 on the field fill and on every light ground a form can stand on.
  */
 export const REQUIRED_PAIRS: PairRule[] = [
   ...on('ink', [...LIGHT, 'field'], 4.5),
   ...on('body', LIGHT, 4.5),
-  ...on('muted', LIGHT, 4.5),
+  ...on('muted', [...LIGHT, 'field'], 4.5),
   ...on('action-text', LIGHT, 4.5),
   { fg: 'on-action', bg: 'action', min: 4.5 },
   { fg: 'on-action', bg: 'action-hover', min: 4.5 },
@@ -9280,7 +9345,11 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 
 .ui-field { display: grid; gap: 0.4rem; }
 .ui-field label { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--ink); }
-.ui-field input {
+/* Every control of a field has the fill of the field and the colour of the typed text, on every band. A text area
+   too: a browser fills a text area with white unless a stylesheet fills it, that white is no role, and a hint in
+   --muted cannot be read on it on a dark base. */
+.ui-field input,
+.ui-field textarea {
   width: 100%;
   min-height: var(--tap-min);
   padding: var(--field-pad);
@@ -9289,6 +9358,11 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
   background: var(--field);
   color: var(--ink);
 }
+/* The hint of a field is placeholder text, and it takes a role: --muted, at full strength. A browser draws a hint
+   in its own grey unless a rule gives it a colour, and that grey is no role. axe does not read a placeholder:
+   tests/unit/field-hint.test.ts reads the hint from these stylesheets. */
+.ui-field input::placeholder,
+.ui-field textarea::placeholder { color: var(--muted); opacity: 1; }
 .ui-band-dark .ui-field label { color: var(--ink); }
 .ui-field input:focus-visible { outline: 3px solid var(--action-text); outline-offset: 2px; }
 .ui-field-error input { border-color: var(--error); }

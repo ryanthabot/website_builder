@@ -28,13 +28,13 @@ const on = (fg: Role, bgs: Role[], min: number): PairRule[] => bgs.map((bg) => (
 
 /**
  * Every pair that must pass. The results come back in this order.
- * The text a visitor types is --ink on the field fill. An error message is small text, so --error is held to 4.5:1
- * on the field fill and on every light ground a form can stand on.
+ * The text a visitor types is --ink on the field fill, and the hint of a field is --muted on the field fill. An error
+ * message is small text, so --error is held to 4.5:1 on the field fill and on every light ground a form can stand on.
  */
 export const REQUIRED_PAIRS: PairRule[] = [
   ...on('ink', [...LIGHT, 'field'], 4.5),
   ...on('body', LIGHT, 4.5),
-  ...on('muted', LIGHT, 4.5),
+  ...on('muted', [...LIGHT, 'field'], 4.5),
   ...on('action-text', LIGHT, 4.5),
   { fg: 'on-action', bg: 'action', min: 4.5 },
   { fg: 'on-action', bg: 'action-hover', min: 4.5 },
