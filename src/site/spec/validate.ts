@@ -60,8 +60,15 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
           if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
           break;
         }
+        // The form only makes an object. Anything else is not a missing photo, which a draft may keep, but a value
+        // of the wrong kind, which the server refuses.
+        if (typeof value !== 'object' || Array.isArray(value)) {
+          out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is a photo.`));
+          break;
+        }
         const photo = value as Record<string, unknown>;
-        if (typeof photo.photoId !== 'string' || !photo.photoId) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
+        // The id is trimmed first, as every text is, so that an id of only spaces counts as nothing.
+        if (typeof photo.photoId !== 'string' || !photo.photoId.trim()) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
         else if (typeof photo.alt !== 'string' || !photo.alt.trim()) {
           out.push(issue(sectionId, where, 'REQUIRED', `${label} needs a description for people who cannot see it.`));
         }
