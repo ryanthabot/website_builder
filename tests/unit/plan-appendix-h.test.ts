@@ -50,7 +50,7 @@ function pieces(plan: Plan): Pieces {
     formJs: block(plan, /^### F\.2 /, /^`form\.js`:/),
     f4: section(plan, /^### F\.4 /),
     g2: section(plan, /^### G\.2 /),
-    siteConfig: block(plan, /^### G\.3 /, /`src\/site\/generator\/config\/site\.config\.js`/),
+    siteConfig: block(plan, /^### G\.3 /, /`src\/site\/generator\/config\/site\.config\.js\.template`/),
     headers: block(plan, /^### G\.4 /, /`src\/site\/generator\/worker\/_headers`/),
     g4: section(plan, /^### G\.4 /),
     k1: section(plan, /^### K\.1 /),
