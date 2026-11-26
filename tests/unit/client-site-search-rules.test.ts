@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { ESLint } from 'eslint';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { block, blocks, edited, readPlan, section, table, testsOf, type Edit, type Plan } from './plan-read';
@@ -21,22 +22,34 @@ import { block, blocks, edited, readPlan, section, table, testsOf, type Edit, ty
  *    and `twitter:card` only when the page is given a picture. G.2 worked the picture out for the home page alone,
  *    and a download always has one (Task 4.11). So a link to a legal page showed no picture.
  *
- * Measured before the change, on `main` at 9304072, by the readings below: K.1 has no row for any of the four codes;
- * with the name "Northside Home Services and Repairs" (35 characters) the Accessibility statement's title is 61
- * characters, and with the longest name a site may carry (60) the four titles are 77, 75, 76 and 86 characters; with a
- * picture drawn, `legalPages` is handed no picture and each of the four pages is given `undefined`.
+ * Measured before the change, on `main` at 9304072, by the readings below: K.1 has no row for any of the four codes,
+ * and no fault of Task 1.12 or Task 1.15 reported one; with the name "Northside Home Services and Repairs" (35
+ * characters) the Accessibility statement's title is 61 characters, and with the longest name a site may carry (60)
+ * the four titles are 77, 75, 76 and 86 characters; with a picture drawn, `legalPages` is handed no picture and each
+ * of the four pages is given `undefined`. Twelve readings failed and eight passed.
+ *
+ * What the plan does now. K.1 has the four rows, each an error the kit's check does not see, and each has a fault.
+ * A legal page's title comes from `legalTitle` (N.2): the page's name, a bar and the business's name while the whole
+ * fits in 60 characters; otherwise the page's name, a bar and as many whole words of the name as fit, with a word
+ * that only joins left off; and the page's name alone when not one word fits. G.2 works `og` out once and hands it to
+ * `legalPages` in its second argument, and every legal page is given it.
  *
  * The plan is read as `link-preview-picture.test.ts` reads the generator: from the file when the repository has it,
  * and until then from its block. The code is run as the plan writes it, with stand-ins for everything it reads that
  * is not looked for here, and each reading stops on anything it cannot read, so none can pass by looking at nothing:
  *
- * - K.1's table, and the lists of faults and the number of tests of Task 1.12, read as text.
+ * - K.1's table, the lists of faults and the number of tests of Task 1.12, read as text.
  * - The lines of G.2 that give the home page its title and its picture, and that hand `legalPages` its second
  *   argument; then `legalPages` itself, the whole module of N.2, on business names of the lengths at which each
  *   page's title crosses 60 characters.
  * - The test "has the four pages" of Task 1.15, read as text, as the generator it tries is not on `main`.
+ * - The faults of the four rules, run as the plan writes them with the `edit` and `add` of Task 1.12. Each is planted
+ *   into a site put together from what the plan's code gives `renderDocument`, and the site is read by the four rules
+ *   as the rows of K.1 say them. The site and the check stand in for `generateProject` and `checkStructure`.
  *
- * A section of the plan is found by its heading and a block by the line above it, never by line number.
+ * A section of the plan is found by its heading and a block by the line above it, never by line number. What follows
+ * the readings proves that each can fail, as vision.md asks of every check: one fault at a time is put into a scratch
+ * copy of the plan, of a module or of K.1's rows, and neither the plan nor a file is touched.
  */
 
 const ROOT = process.cwd();
@@ -219,6 +232,23 @@ function homeOf(generator: string, site: { businessName: string }, drawn: Uint8A
   return given;
 }
 
+// ---------- The lint ----------
+
+const eslint = new ESLint({ cwd: ROOT });
+
+/**
+ * Each problem the repository's ESLint reports on a module of the plan, as "line:column rule: message". The text is
+ * linted as the file it is, so the settings are the ones `npm run lint` uses on it. ESLint linting nothing is not a
+ * clean result.
+ */
+async function lintProblems(code: string, file: string): Promise<string[]> {
+  const [result] = await eslint.lintText(code, { filePath: join(ROOT, file) });
+  // One warning and no rule is how ESLint says it left the file alone, because a pattern ignores it.
+  const leftAlone = result?.messages.find((one) => one.ruleId === null && !one.fatal);
+  if (!result || leftAlone) throw new Error(`ESLint did not lint ${file}: ${leftAlone?.message ?? 'it reported nothing.'}`);
+  return result.messages.map((one) => `${one.line}:${one.column} ${one.ruleId}: ${one.message}`);
+}
+
 // ---------- The picture ----------
 
 /** A few bytes that stand in for the picture the owner's browser draws. */
@@ -272,6 +302,7 @@ function legalPictureProblems(pages: string, index: string): string[] {
  * which a page's title crosses 60 characters: the longest each page still holds whole, and the first it does not.
  */
 const NAMES: { length: number; name: string; why: string }[] = [
+  { length: 23, name: 'Northside Home Services', why: 'the business name every fixture of the plan uses' },
   { length: 34, name: 'Northside Home Services and Repair', why: 'the longest name every page still holds whole' },
   { length: 35, name: 'Northside Home Services and Repairs', why: 'the Accessibility statement no longer holds it whole' },
   { length: 43, name: 'Northside Home Services and Repairs for You', why: 'the longest name the Privacy policy still holds whole' },
@@ -280,10 +311,12 @@ const NAMES: { length: number; name: string; why: string }[] = [
   { length: 46, name: 'Northside Home Services and Repairs for Houses', why: 'the Terms of use no longer holds it whole' },
   { length: 60, name: 'Northside Home Services and Repairs for Houses and Flats Ltd', why: 'the most characters a business name may have' },
   { length: 44, name: 'NorthsideandSurroundingAreasHomeServices Ltd', why: 'a first word too long for the Accessibility statement to hold' },
+  { length: 39, name: 'Harrington, Watkins, Templeton & Barnes', why: 'a name the cut leaves right after "&"' },
+  { length: 42, name: 'Fitzgerald, Worthington, Pennington and Co', why: 'a name whose words before the cut all end in a comma' },
 ];
 
 /** A word that only joins two others. A title cut between words is not left ending in one: "Northside Home Services and" is not a name. */
-const JOINER = /^(and|or|nor|for|of|the|at|in|on|to|by|from|with|&|\+|[-–—/|])$|[,;:]$/i;
+const JOINER = /^(and|or|nor|for|of|the|at|in|on|to|by|from|with|en|et|de|du|des|la|le|les|del|della|di|van|von|der|den|und|&|\+|[-–—/|])$|[,;:]$/i;
 
 /** Whether what follows a page's name in a title is the business's name, or a run of whole words from its start that is not left ending in a word that only joins. */
 const isCutBetweenWords = (after: string, businessName: string): boolean => {
@@ -299,6 +332,17 @@ function titlesOf(pages: string, index: string, generator: string, businessName:
   return [['home', homeOf(generator, { businessName }, undefined).page.title], ...legal.map((page, at): [string, unknown] => [page.slug, specs[at]?.title])];
 }
 
+/** The message of a legal page's title that is over 60 characters, as the reading writes it. */
+const tooLong = (length: number, slug: string, title: string): string =>
+  `With a business name of ${length} characters, the ${slug} page's title is ${title.length} characters, over ${TITLE_MAX}: "${title}".`;
+
+/** The message of titles that are not all different, as the reading writes it. */
+const notDifferent = (length: number, distinct: number, of: number): string => `With a business name of ${length} characters, ${distinct} of the ${of} titles of the site are different.`;
+
+/** The message of a legal page's title that is not its own name and then whole words of the business's name, as the reading writes it. */
+const notWholeWords = (length: number, slug: string, title: string): string =>
+  `With a business name of ${length} characters, the ${slug} page's title is "${title}": what follows the page's name is not a run of whole words of the business's name, or ends in a word that only joins.`;
+
 /**
  * What is wrong with the titles of a site's five pages for each business name of `cases`, as a report says it.
  * Nothing wrong gives an empty list: every title is at most 60 characters, the five differ, and a legal page's title
@@ -311,24 +355,27 @@ function titleProblems(pages: string, index: string, generator: string, cases: {
     const titled = titlesOf(pages, index, generator, name);
     for (const [page, title] of titled) {
       if (typeof title !== 'string') wrong.push(`With a business name of ${length} characters, the ${page} page's title is ${show(title)}, and not a line of text.`);
-      else if (title.length > TITLE_MAX) wrong.push(`With a business name of ${length} characters, the ${page} page's title is ${title.length} characters, over ${TITLE_MAX}: "${title}".`);
+      else if (title.length > TITLE_MAX) wrong.push(tooLong(length, page, title));
     }
     const texts = titled.map(([, title]) => String(title));
     const distinct = new Set(texts).size;
-    if (distinct !== texts.length) wrong.push(`With a business name of ${length} characters, ${distinct} of the ${texts.length} titles of the site are different.`);
+    if (distinct !== texts.length) wrong.push(notDifferent(length, distinct, texts.length));
     legal.forEach((page, at) => {
       const title = texts[at + 1] ?? '';
       if (title.length > TITLE_MAX || title === page.title) return;
       const after = title.startsWith(`${page.title} | `) ? title.slice(page.title.length + 3) : '';
-      if (after === '' || !isCutBetweenWords(after, name)) {
-        wrong.push(`With a business name of ${length} characters, the ${page.slug} page's title is "${title}": what follows the page's name is not a run of whole words of the business's name, or ends in a word that only joins.`);
-      }
+      if (after === '' || !isCutBetweenWords(after, name)) wrong.push(notWholeWords(length, page.slug, title));
     });
   }
   return wrong;
 }
 
 // ---------- K.1, the faults and the number of tests ----------
+
+const K1_ROWS = /^\| Code \| Kind \| What it looks for \| The kit's check sees it too \|/;
+
+/** The rows of K.1's table of a plan, each as its cells: code, kind, what it looks for, and whether the kit's check sees it. */
+const k1Of = (plan: Plan): string[][] => table(section(plan, /^### K\.1 /), K1_ROWS);
 
 /** The four rules of `vision.md` 208 that K.1 had no row for, with what each row has to say. */
 const NEW_ROWS = [
@@ -373,11 +420,11 @@ const faultsOf = (text: string): Fault[] =>
   }));
 
 /** The test file of Task 1.12, as the plan gives it: the ts block under the task that holds its list of faults. */
-const checksTest = (plan: Plan): string => {
+function checksTest(plan: Plan): string {
   const found = blocks(section(plan, /^### Task 1\.12: /)).find((one) => one.lang === 'ts' && one.body.includes('const faults: Fault[] = ['));
   if (!found) throw new Error('plan.md gives no tests/generated/checks.test.ts under Task 1.12: no ts block there holds "const faults: Fault[] = [".');
   return found.body.join('\n');
-};
+}
 
 /** The blocks of Task 1.15 that add faults to that file. */
 const addedFaults = (plan: Plan): string[] =>
@@ -438,9 +485,154 @@ const countProblems = (plan: Plan): string[] => {
     : [`Task 1.12 says its \`checks.test.ts\` gives ${withPython} tests, or ${without} when Python is missing, and the file it gives has ${made} and ${madeWithout}.`];
 };
 
+// ---------- The faults, run on a site as the plan writes it ----------
+
+/** A file of a site in memory, as `ProjectFile` is. */
+interface SiteFile {
+  path: string;
+  data: string | Uint8Array;
+}
+
+/** The home page's description in the fixture of Task 1.15: a sentence of a known length. */
+const SENTENCE = 'A sentence of a known length between seventy and one hundred and sixty characters.';
+
+/**
+ * A site as the plan writes it, in the smallest form the four rules read. What each page is given comes from the
+ * plan's own code: the home page's spec from the lines of G.2, and each legal page's from `legalPages`, which is handed
+ * the home page's picture. Each is laid out as the head of F.4 orders it: a title, a description where there is one,
+ * `og:title`, `og:description`, `og:url`, and the picture's five tags when the page was given one. The body has one
+ * `h1` and an `h2` under it. It stands in for what `generateProject` makes, which is not on `main`.
+ */
+function standInSite(pages: string, index: string, generator: string, drawn: boolean): SiteFile[] {
+  const home = homeOf(generator, SITE, drawn ? BYTES : undefined);
+  const listed = legalPagesOf(index);
+  const specs = legalSpecs(pages, index, SITE, drawn ? { drawn: BYTES, og: home.page.og } : undefined);
+  const document = (spec: PageSpec, description: string, heading: string, url: string): string => {
+    const picture = typeof spec.og === 'object' && spec.og !== null ? (spec.og as { url: string }).url : undefined;
+    return [
+      '<!doctype html>',
+      '<html lang="en">',
+      '<head>',
+      '  <meta charset="utf-8" />',
+      `  <title>${spec.title}</title>`,
+      ...(description ? [`  <meta name="description" content="${description}" />`] : []),
+      `  <link rel="canonical" href="${url}" />`,
+      '  <meta property="og:type" content="website" />',
+      `  <meta property="og:site_name" content="${SITE.businessName}" />`,
+      `  <meta property="og:title" content="${spec.title}" />`,
+      ...(description ? [`  <meta property="og:description" content="${description}" />`] : []),
+      `  <meta property="og:url" content="${url}" />`,
+      ...(picture
+        ? [
+            `  <meta property="og:image" content="${picture}" />`,
+            '  <meta property="og:image:width" content="1200" />',
+            '  <meta property="og:image:height" content="630" />',
+            `  <meta property="og:image:alt" content="${SITE.businessName}" />`,
+            '  <meta name="twitter:card" content="summary_large_image" />',
+          ]
+        : []),
+      '</head>',
+      '<body>',
+      '  <main id="main">',
+      `    <h1>${heading}</h1>`,
+      '    <h2>First</h2>',
+      '    <p>Some words.</p>',
+      '  </main>',
+      '</body>',
+      '</html>',
+    ].join('\n');
+  };
+  const files: SiteFile[] = [
+    { path: 'public/index.html', data: document(home.page, SENTENCE, SITE.businessName, 'https://northside.example/') },
+    ...listed.map((page, at) => ({
+      path: `public/${page.slug}/index.html`,
+      data: document(specs[at]!, page.description, page.title, `https://northside.example/${page.slug}/`),
+    })),
+  ];
+  if (drawn) files.push({ path: 'public/og.jpg', data: BYTES });
+  return files;
+}
+
+/**
+ * The four rules as the rows of K.1 say them, on a site in memory: each page a rule refuses, with the rule's code.
+ * It stands in for `checkStructure`, which is not on `main`.
+ */
+function standInCheck(files: SiteFile[]): { path: string; code: string }[] {
+  const text = (file: SiteFile): string => (typeof file.data === 'string' ? file.data : new TextDecoder().decode(file.data));
+  const refused: { path: string; code: string }[] = [];
+  const titled = new Set<string>();
+  const described = new Set<string>();
+  const shipsPicture = files.some((file) => file.path === 'public/og.jpg');
+  const pages = files.filter((file) => file.path === 'public/index.html' || /^public\/[^/]+\/index\.html$/.test(file.path));
+  for (const page of pages) {
+    const html = text(page);
+    const title = /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? '';
+    if (titled.has(title)) refused.push({ path: page.path, code: 'TITLE_USED' });
+    titled.add(title);
+    const description = /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? '';
+    if (described.has(description)) refused.push({ path: page.path, code: 'DESCRIPTION_USED' });
+    described.add(description);
+    let level = 1;
+    for (const [, heading] of html.matchAll(/<(h[1-6])\b[^>]*>/g)) {
+      const next = Number(heading!.charAt(1));
+      if (next > level + 1) refused.push({ path: page.path, code: 'HEADING_SKIPPED' });
+      level = next;
+    }
+    const has = (tag: string): boolean => html.includes(`<meta property="${tag}"`) || html.includes(`<meta name="${tag}"`);
+    const picture = ['og:image', 'og:image:width', 'og:image:height', 'og:image:alt', 'twitter:card'].every(has);
+    if (!has('og:title') || !has('og:url') || (description && !has('og:description')) || (shipsPicture && !picture)) {
+      refused.push({ path: page.path, code: 'SHARE_TAGS' });
+    }
+  }
+  return refused;
+}
+
+/** A fault as this test can run it: what it is called, the rule it reports, and what it plants. */
+interface FaultToRun {
+  name: string;
+  code: string;
+  plant: (files: SiteFile[]) => void;
+}
+
+/**
+ * The faults of the four rules as the plan writes them, with the `edit` and `add` of Task 1.12 to plant them with.
+ * They are run as the code they are, so a fault that cannot apply to a site as the plan writes it says so.
+ */
+function faultsRun(early: string, late: string[]): FaultToRun[] {
+  const lines = early.split('\n');
+  const at = lines.findIndex((line) => line.startsWith('const edit = ('));
+  const end = lines.findIndex((line, i) => i > at && line === '};');
+  const add = lines.find((line) => line.startsWith('const add = '));
+  if (at === -1 || end === -1 || !add) throw new Error('Task 1.12 no longer defines edit and add as this check reads them.');
+  const mine = [...lines, ...late.join('\n').split('\n')].filter((line) => /\{ name: '[^']+', code: '(HEADING_SKIPPED|TITLE_USED|DESCRIPTION_USED|SHARE_TAGS)'/.test(line));
+  const source = ["import { LEGAL_PAGES } from './index';", ...lines.slice(at, end + 1), add, 'export const faults = [', ...mine, '];'].join('\n');
+  const { faults } = runModule(source, 'tests/generated/checks.test.ts', { './index': { LEGAL_PAGES: legalPagesOf(indexSource()) } });
+  return faults as FaultToRun[];
+}
+
+/** What is wrong with the faults of the four rules, each planted into a site as the plan writes it, as a report says it. Nothing wrong gives an empty list. */
+function plantedProblems(faults: FaultToRun[], site: () => SiteFile[]): string[] {
+  const wrong: string[] = [];
+  const untouched = standInCheck(site()).map((one) => one.code);
+  if (untouched.length) wrong.push(`A site as the plan writes it is already refused by the four rules: ${show(untouched)}.`);
+  for (const fault of faults) {
+    const files = site().map((file) => ({ ...file, data: typeof file.data === 'string' ? file.data : file.data.slice() }));
+    try {
+      fault.plant(files);
+    } catch (error) {
+      wrong.push(`The fault "${fault.name}" does not apply: ${String(error)}`);
+      continue;
+    }
+    const refused = standInCheck(files).map((one) => one.code);
+    if (!refused.includes(fault.code)) wrong.push(`The fault "${fault.name}" plants what the four rules do not refuse under ${fault.code}: they refuse ${show(refused)}.`);
+  }
+  return wrong;
+}
+
 // ---------- The plan's own test of Task 1.15 ----------
 
 const LEGAL_TEST = /^`tests\/generated\/legal\.test\.ts`:/;
+const FOUR_PAGES = /^it\('has the four pages/;
 
 /** The five tags the head of F.4 writes for a picture, with the values the plan's fixture gives them: its domain and its business name. */
 const TAGS = [
@@ -457,31 +649,38 @@ function holdsTag(body: string, tag: string): boolean {
   return new RegExp(pattern).test(body);
 }
 
+/** The lines of the test "has the four pages" of Task 1.15, as the plan gives it, or undefined when there is none. */
+function fourPages(plan: Plan): { name: string; lines: string[] } | undefined {
+  return testsOf(block(plan, /^### Task 1\.15: /, LEGAL_TEST)).find((one) => FOUR_PAGES.test(one.name));
+}
+
 /** What is wrong with what the test "has the four pages" of Task 1.15 reads, as a report says it. Nothing wrong gives an empty list. */
 function testProblems(plan: Plan): string[] {
   const wrong: string[] = [];
   const file = block(plan, /^### Task 1\.15: /, LEGAL_TEST);
   const tests = testsOf(file);
-  const test = tests.find((one) => /^it\('has the four pages/.test(one.name));
+  const test = tests.find((one) => FOUR_PAGES.test(one.name));
   if (!test) {
     wrong.push(`tests/generated/legal.test.ts has no test that begins "has the four pages": its ${tests.length} tests are ${tests.map((one) => one.name).join(', ')}.`);
     return wrong;
   }
+  const name = `The test "has the four pages"`;
   const body = test.lines.join('\n');
   // A business name of 60 characters, as a line of the file gives it.
-  const longest = [...file.body.join('\n').matchAll(/^const (\w+) = '([^'\n]+)';$/gm)].filter(([, , value]) => value!.length === NAME_MAX).map(([, name]) => name!);
+  const longest = [...file.body.join('\n').matchAll(/^const (\w+) = '([^'\n]+)';$/gm)].filter(([, , value]) => value!.length === NAME_MAX).map(([, named]) => named!);
   if (!longest.length) wrong.push(`tests/generated/legal.test.ts holds no business name of ${NAME_MAX} characters, so the longest a title has to hold is never tried.`);
-  else if (!longest.some((name) => new RegExp(`\\b${name}\\b`).test(body))) {
-    wrong.push(`The test "has the four pages" does not run with the business name of ${NAME_MAX} characters that the file holds: ${longest.join(', ')}.`);
+  else if (!longest.some((named) => new RegExp(`\\b${named}\\b`).test(body))) {
+    wrong.push(`${name} does not run with the business name of ${NAME_MAX} characters that the file holds: ${longest.join(', ')}.`);
   }
   const needs: [what: string, need: RegExp][] = [
     ["that every page's title is at most 60 characters", /toBeLessThanOrEqual\(60\)/],
     ['that the five titles of the site differ', /new Set\([^)\n]*\)\.size\)\.toBe\(5\)/],
-    ['the tags on a legal page, one by one', /toContain\(tag\)/],
+    // Not ".not.toContain(tag)", which is the next reading.
+    ['the tags on a legal page, one by one', /(?<!not\.)toContain\(tag\)/],
     ['that a download with no picture names none of them', /\.not\.toContain\(tag\)/],
   ];
-  for (const [what, need] of needs) if (!need.test(body)) wrong.push(`The test "has the four pages" does not read ${what}: ${test.name}`);
-  for (const tag of TAGS) if (!holdsTag(body, tag)) wrong.push(`The test "has the four pages" does not hold the tag ${tag}.`);
+  for (const [what, need] of needs) if (!need.test(body)) wrong.push(`${name} does not read ${what}: ${test.name}`);
+  for (const tag of TAGS) if (!holdsTag(body, tag)) wrong.push(`${name} does not hold the tag ${tag}.`);
   return wrong;
 }
 
@@ -489,7 +688,7 @@ function testProblems(plan: Plan): string[] {
 
 describe('the four rules of the search check that a client site had no row for, in Appendix K.1', () => {
   it('K.1 has a row for each, and each is an error', () => {
-    expect(k1Problems(table(section(PLAN, /^### K\.1 /), /^\| Code \| Kind \| What it looks for \| The kit's check sees it too \|/))).toEqual([]);
+    expect(k1Problems(k1Of(PLAN))).toEqual([]);
   });
 
   it('the list of faults has one for each, where the rule can first be planted', () => {
@@ -501,7 +700,54 @@ describe('the four rules of the search check that a client site had no row for, 
   });
 });
 
+describe('the faults of the four rules, run on a site as the plan writes it', () => {
+  const faults = faultsRun(checksTest(PLAN), addedFaults(PLAN));
+
+  it('there is one for each rule', () => {
+    expect(faults.map((fault) => fault.code).sort()).toEqual(Object.keys(HOME_OF_THE_FAULT).sort());
+  });
+
+  // The faults are planted into the site the fixture makes, and the fixture draws no picture.
+  it('each plants what its rule refuses, and the site untouched is refused by none', () => {
+    expect(plantedProblems(faults, () => standInSite(pagesSource(), indexSource(), generatorSource(), false))).toEqual([]);
+  });
+
+  it('a site with a picture drawn is refused by none of the four rules either', () => {
+    expect(standInCheck(standInSite(pagesSource(), indexSource(), generatorSource(), true))).toEqual([]);
+  });
+});
+
+describe('the faults of the four rules, run on a scratch copy with a fault put in', () => {
+  const site = (): SiteFile[] => standInSite(pagesSource(), indexSource(), generatorSource(), false);
+
+  it('report the plan as issue #95 found it, seen by the four rules: a site with a picture whose legal pages name none', () => {
+    const without = (pages: string): string => pages.split('\n').filter((line) => !/^ {6}og\b/.test(line)).join('\n');
+    expect(standInCheck(standInSite(without(pagesSource()), indexSource(), generatorSource(), true))).toEqual(
+      legal.map((page) => ({ path: `public/${page.slug}/index.html`, code: 'SHARE_TAGS' })),
+    );
+  });
+  it('report a fault that does not apply to a site as the plan writes it', () => {
+    const named: Edit[] = [{ from: /code: 'TITLE_USED'/, to: (line: string) => line.replace("'<title>Terms of use | Northside Home Services</title>'", "'<title>Terms | Northside Home Services</title>'") }];
+    const plan = edited(PLAN, named);
+    expect(plantedProblems(faultsRun(checksTest(plan), addedFaults(plan)), site)).toEqual([
+      'The fault "a title that another page uses" does not apply: Error: The fault does not apply to public/terms/index.html: <title>Terms | Northside Home Services</title>',
+    ]);
+  });
+
+  it('report a fault that plants nothing its rule refuses', () => {
+    const named: Edit[] = [{ from: /code: 'HEADING_SKIPPED'/, to: (line: string) => line.replace('</h1><h4>A level is skipped</h4>', '</h1><h2>No level is skipped</h2>') }];
+    const plan = edited(PLAN, named);
+    expect(plantedProblems(faultsRun(checksTest(plan), addedFaults(plan)), site)).toEqual([
+      'The fault "a heading level skipped" plants what the four rules do not refuse under HEADING_SKIPPED: they refuse [].',
+    ]);
+  });
+});
+
 describe('the title of a legal page, on the lines of N.2 and G.2', () => {
+  it('the module of N.2 passes the lint, under the settings of the repository', async () => {
+    expect(await lintProblems(pagesSource(), PAGES_FILE)).toEqual([]);
+  });
+
   for (const named of NAMES) {
     it(`is at most ${TITLE_MAX} characters, cut between words, and one of five that differ, for a business name of ${named.length} characters: ${named.why}`, () => {
       expect(titleProblems(pagesSource(), indexSource(), generatorSource(), [named])).toEqual([]);
@@ -532,65 +778,204 @@ describe('the link-preview picture of a legal page', () => {
 /** A source with edits applied to its lines, as `edited` applies them to a plan. */
 const reEdited = (source: string, edits: Edit[]): string => edited(source.split('\n'), edits).join('\n');
 
+const legal = legalPagesOf(indexSource());
+
+// The title.
+
 /** The title of a legal page as issue #95 found it: the page's name, a bar, and the whole business name, however long. */
 const TITLE_AS_FOUND = [{ from: /^ {6}title: /, to: '      title: `${page.title} | ${site.businessName}`,' }];
 
-/** Faults of the title of a legal page, one line of `legalPages` each. */
+/** Faults of the title of a legal page. The first two change the line of `legalPages` that gives the title; the third takes the line out of `legalTitle` that drops a joining word. */
 const TITLE_FAULT = {
   theNameOnEveryPage: [{ from: /^ {6}title: /, to: '      title: site.businessName,' }],
   cutInsideAWord: [{ from: /^ {6}title: /, to: '      title: `${page.title} | ${site.businessName}`.slice(0, 60),' }],
+  aJoinerLeftAtTheEnd: [{ from: /^ {2}while \(words\.length && JOINER/, to: '' }],
 } satisfies Record<string, Edit[]>;
 
 /** What stands before the business's name in each legal page's title, as issue #95 measured it from the plan's own list. */
 const BEFORE = { privacy: 17, terms: 15, cookies: 16, accessibility: 26 };
 
-/** The message of a title over 60 characters, as the reading writes it, for the title as the issue found it. */
-const over = (length: number, page: LegalPage, name: string): string => {
-  const whole = `${page.title} | ${name}`;
-  return `With a business name of ${length} characters, the ${page.slug} page's title is ${whole.length} characters, over ${TITLE_MAX}: "${whole}".`;
+/** Each name with every page whose title does not hold it whole. */
+const notHeldWhole: { length: number; name: string; page: LegalPage }[] = NAMES.flatMap(({ length, name }) =>
+  legal.filter((page) => BEFORE[page.slug as keyof typeof BEFORE]! + name.length > TITLE_MAX).map((page) => ({ length, name, page })),
+);
+
+/**
+ * For each name that is cut, the pages whose title the cut leaves ending in a joining word when that word is kept.
+ * "Accessibility statement" has room for 34 characters of the name, "Terms of use" for 45, "Cookie policy" for 44
+ * and "Privacy policy" for 43.
+ */
+const LEFT_ENDING_IN_A_JOINER: Record<string, [slug: string, last: string][]> = {
+  'Northside Home Services and Repairs': [['accessibility', 'and']],
+  'Northside Home Services and Repairs for You': [['accessibility', 'and']],
+  'Northside Home Services and Repairs for Home': [['privacy', 'for'], ['accessibility', 'and']],
+  'Northside Home Services and Repairs for Homes': [['privacy', 'for'], ['cookies', 'for'], ['accessibility', 'and']],
+  'Northside Home Services and Repairs for Houses': [['privacy', 'for'], ['terms', 'for'], ['cookies', 'for'], ['accessibility', 'and']],
+  'Northside Home Services and Repairs for Houses and Flats Ltd': [['privacy', 'for'], ['terms', 'for'], ['cookies', 'for'], ['accessibility', 'and']],
+  'Harrington, Watkins, Templeton & Barnes': [['accessibility', '&']],
+  'Fitzgerald, Worthington, Pennington and Co': [['accessibility', 'Worthington,']],
 };
 
-/** The message of a title that is not the page's name and then whole words of the business's name, as the reading writes it. */
-const notWholeWords = (length: number, slug: string, title: string): string =>
-  `With a business name of ${length} characters, the ${slug} page's title is "${title}": what follows the page's name is not a run of whole words of the business's name, or ends in a word that only joins.`;
-
-/** The message of titles that are not all different, as the reading writes it. */
-const notDifferent = (length: number, distinct: number): string => `With a business name of ${length} characters, ${distinct} of the 5 titles of the site are different.`;
-
-describe('the same readings on a scratch copy with a fault put in', () => {
-  // The plan's own list gives what stands before the name. It is what the issue measured, so the numbers below are its.
-  const legal = legalPagesOf(indexSource());
-  const overWhole: { length: number; name: string; page: LegalPage }[] = NAMES.flatMap(({ length, name }) =>
-    legal.filter((page) => BEFORE[page.slug as keyof typeof BEFORE]! + name.length > TITLE_MAX).map((page) => ({ length, name, page })),
-  );
-
-  it("report the title as issue #95 found it: over 60 characters on 17 pages' worth of names, and on the longest name on all four", () => {
+describe('the title of a legal page, on a scratch copy with a fault put in', () => {
+  it("report the title as issue #95 found it: over 60 on 19 pages' worth of names, and on the longest name on all four", () => {
     expect(Object.fromEntries(legal.map((page) => [page.slug, `${page.title} | `.length]))).toEqual(BEFORE);
-    expect(overWhole.filter((one) => one.length === NAME_MAX).map((one) => one.page.slug)).toEqual(['privacy', 'terms', 'cookies', 'accessibility']);
-    expect(titleProblems(reEdited(pagesSource(), TITLE_AS_FOUND), indexSource(), generatorSource())).toEqual(overWhole.map((one) => over(one.length, one.page, one.name)));
+    expect(notHeldWhole.filter((one) => one.length === NAME_MAX).map((one) => one.page.slug)).toEqual(['privacy', 'terms', 'cookies', 'accessibility']);
+    expect(notHeldWhole).toHaveLength(19);
+    expect(titleProblems(reEdited(pagesSource(), TITLE_AS_FOUND), indexSource(), generatorSource())).toEqual(
+      notHeldWhole.map(({ length, name, page }) => tooLong(length, page.slug, `${page.title} | ${name}`)),
+    );
   });
 
   it('report the business name as the title of every page, where no title is over 60: five titles that are one', () => {
     expect(titleProblems(reEdited(pagesSource(), TITLE_FAULT.theNameOnEveryPage), indexSource(), generatorSource())).toEqual(
-      NAMES.flatMap(({ length, name }) => [notDifferent(length, 1), ...legal.map((page) => notWholeWords(length, page.slug, name))]),
+      NAMES.flatMap(({ length, name }) => [notDifferent(length, 1, 5), ...legal.map((page) => notWholeWords(length, page.slug, name))]),
     );
   });
 
   it('report a title cut inside a word, where none is over 60', () => {
     expect(titleProblems(reEdited(pagesSource(), TITLE_FAULT.cutInsideAWord), indexSource(), generatorSource())).toEqual(
-      overWhole.map(({ length, name, page }) => notWholeWords(length, page.slug, `${page.title} | ${name}`.slice(0, TITLE_MAX))),
+      notHeldWhole.map(({ length, name, page }) => notWholeWords(length, page.slug, `${page.title} | ${name}`.slice(0, TITLE_MAX))),
     );
   });
 
+  it('report a title left ending in a word that only joins, such as "and" or "for"', () => {
+    const title = (slug: string, name: string, last: string): string => `${legal.find((page) => page.slug === slug)!.title} | ${name.slice(0, name.indexOf(last) + last.length)}`;
+    expect(titleProblems(reEdited(pagesSource(), TITLE_FAULT.aJoinerLeftAtTheEnd), indexSource(), generatorSource())).toEqual(
+      NAMES.flatMap(({ length, name }) => (LEFT_ENDING_IN_A_JOINER[name] ?? []).map(([slug, last]) => notWholeWords(length, slug, title(slug, name, last)))),
+    );
+  });
+
+  it('report a module of N.2 with a name nothing uses', async () => {
+    const found = await lintProblems(`const unused = 1;\n${pagesSource()}`, PAGES_FILE);
+    expect(found).toHaveLength(1);
+    // The message goes on to say what an unused name may match under the settings of the repository. Nothing else is reported.
+    expect(found[0]).toMatch(/^\d+:\d+ @typescript-eslint\/no-unused-vars: 'unused' is assigned a value but never used\./);
+  });
+});
+
+// K.1.
+
+/** Faults of the rows K.1 has for the four rules. */
+const ROW_FAULT = {
+  noRow: [{ from: /^\| `TITLE_USED` \|/, to: '' }],
+  twice: [{ from: /^\| `TITLE_USED` \|/, to: (line: string) => `${line}\n${line}` }],
+  aMustFix: [{ from: /^\| `SHARE_TAGS` \| error \|/, to: (line: string) => line.replace('| error |', '| mustFix |') }],
+  seenByTheKit: [{ from: /^\| `HEADING_SKIPPED` \|/, to: (line: string) => line.replace(/\| no \|$/, '| yes |') }],
+  aTagLeftOut: [{ from: /^\| `SHARE_TAGS` \|/, to: (line: string) => line.replace('`og:image:height`, `og:image:alt` or', '`og:image:height` or') }],
+} satisfies Record<string, Edit[]>;
+
+describe('K.1, on a scratch copy with a fault put in', () => {
+  const row: [fault: Edit[], reported: string][] = [
+    [ROW_FAULT.noRow, 'K.1 has no row for TITLE_USED, so the structure check does not report it.'],
+    [ROW_FAULT.twice, 'K.1 has 2 rows for TITLE_USED, and it has one.'],
+    [ROW_FAULT.aMustFix, 'The row of SHARE_TAGS in K.1 makes it "mustFix", and it is an error: the generator wrote something wrong.'],
+    [ROW_FAULT.seenByTheKit, `The row of HEADING_SKIPPED in K.1 says of the kit's check "yes", and the kit's check reads the home page only and looks for none of these.`],
+    [ROW_FAULT.aTagLeftOut, 'The row of SHARE_TAGS in K.1 does not name og:image:alt.'],
+  ];
+  for (const [fault, reported] of row) {
+    it(`report ${reported}`, () => {
+      expect(k1Problems(k1Of(edited(PLAN, fault)))).toEqual([reported]);
+    });
+  }
+});
+
+// The faults and the number of tests.
+
+/** A second fault for a rule, as a line of the list of Task 1.12. */
+const TOO_EARLY = (line: string): string => `${line}\n  { name: 'a page with the title of another', code: 'TITLE_USED', plant: (f) => f },`;
+
+/** Faults of the faults the plan plants for the four rules. */
+const FAULT_FAULT = {
+  none: [{ from: /code: 'TITLE_USED'/, to: '' }],
+  two: [{ from: /code: 'HEADING_SKIPPED'/, to: TOO_EARLY }],
+  tooEarly: [
+    { from: /code: 'TITLE_USED'/, to: '' },
+    { from: /code: 'HEADING_SKIPPED'/, to: TOO_EARLY },
+  ],
+  markedKit: [{ from: /code: 'DESCRIPTION_USED', plant/, to: (line: string) => line.replace(', plant', ', kit: true, plant') }],
+  markedFix: [{ from: /code: 'SHARE_TAGS', plant/, to: (line: string) => line.replace(', plant', ', fix: true, plant') }],
+} satisfies Record<string, Edit[]>;
+
+describe('the faults of the four rules and the number of tests, on a scratch copy with a fault put in', () => {
+  const fault: [named: Edit[], reported: string][] = [
+    [FAULT_FAULT.none, 'No fault of checks.test.ts reports TITLE_USED, so nothing proves the check can.'],
+    [FAULT_FAULT.two, '2 faults of checks.test.ts report TITLE_USED, and there is one.'],
+    [FAULT_FAULT.tooEarly, 'The fault "a page with the title of another" reports TITLE_USED from the list of Task 1.12, and that rule needs what Task 1.15 first makes.'],
+    [FAULT_FAULT.markedKit, 'The fault "a description that another page uses" reports DESCRIPTION_USED and is marked kit, and the kit\'s check does not see it.'],
+    [FAULT_FAULT.markedFix, 'The fault "a site that ships a picture no page names" reports SHARE_TAGS and is marked fix, and it is an error.'],
+  ];
+  for (const [named, reported] of fault) {
+    it(`report ${reported}`, () => {
+      const plan = edited(PLAN, named);
+      expect(faultProblems(checksTest(plan), addedFaults(plan))).toEqual([reported]);
+    });
+  }
+
+  it('report a number of tests that is not the number the file gives', () => {
+    const oneMore: Edit = { from: /^Expected: PASS, \d+ tests, or \d+ when Python is missing/, to: (line) => line.replace(/PASS, (\d+) tests/, (_whole, said: string) => `PASS, ${Number(said) + 1} tests`) };
+    const [said, without] = promised(PLAN);
+    expect(countProblems(edited(PLAN, [oneMore]))).toEqual([
+      `Task 1.12 says its \`checks.test.ts\` gives ${said + 1} tests, or ${without} when Python is missing, and the file it gives has ${said} and ${without}.`,
+    ]);
+  });
+});
+
+// The plan's own test of Task 1.15.
+
+/** Faults of the test "has the four pages". */
+const TEST_FAULT = {
+  aTagLeftOut: [{ from: '`<meta property="og:image:alt" content="${businessName}" />`,', to: '' }],
+  thePictureNotRead: [{ from: 'for (const tag of tags) expect(html, `${businessName}: ${page.slug}`).toContain(tag);', to: '' }],
+  aBarePageNotRead: [{ from: "for (const tag of tagsOf('Northside Home Services')) expect(html, page.slug).not.toContain(tag);", to: (line: string) => line.replace('.not.', '.') }],
+  theLongestNameNotTried: [{ from: '{ businessName: LONGEST_NAME, after:', to: (line: string) => line.replace('LONGEST_NAME', "'Northside Home Services'") }],
+  theLongestNameNotHeld: [{ from: /^const LONGEST_NAME = '/, to: (line: string) => line.replace(" Ltd';", " Ltd Group';") }],
+  titlesNotMeasured: [{ from: 'for (const title of titles) expect(title.length, title).toBeLessThanOrEqual(60);', to: '' }],
+  titlesNotCompared: [{ from: 'expect(new Set(titles).size).toBe(5);', to: '' }],
+} satisfies Record<string, Edit[]>;
+
+describe("the plan's own test of Task 1.15, on a scratch copy with a fault put in", () => {
+  const test = fourPages(PLAN);
+  if (!test) throw new Error('plan.md has no test "has the four pages" to put a fault into.');
+  const name = `The test "has the four pages"`;
+  const fault: [named: Edit[], reported: string][] = [
+    [TEST_FAULT.aTagLeftOut, `${name} does not hold the tag ${TAGS[3]}.`],
+    [TEST_FAULT.thePictureNotRead, `${name} does not read the tags on a legal page, one by one: ${test.name}`],
+    [TEST_FAULT.aBarePageNotRead, `${name} does not read that a download with no picture names none of them: ${test.name}`],
+    [TEST_FAULT.theLongestNameNotTried, `${name} does not run with the business name of ${NAME_MAX} characters that the file holds: LONGEST_NAME.`],
+    [TEST_FAULT.theLongestNameNotHeld, `tests/generated/legal.test.ts holds no business name of ${NAME_MAX} characters, so the longest a title has to hold is never tried.`],
+    [TEST_FAULT.titlesNotMeasured, `${name} does not read that every page's title is at most 60 characters: ${test.name}`],
+    [TEST_FAULT.titlesNotCompared, `${name} does not read that the five titles of the site differ: ${test.name}`],
+  ];
+  for (const [named, reported] of fault) {
+    it(`report ${reported}`, () => {
+      expect(testProblems(edited(PLAN, named))).toEqual([reported]);
+    });
+  }
+});
+
+// The picture.
+
+describe('the link-preview picture of a legal page, on a scratch copy with a fault put in', () => {
   it('report a generator that hands legalPages no picture', () => {
     const without = (generator: string): string => generator.split('\n').map((line) => (line.includes('legalPages(') ? line.replace(', og }', ' }') : line)).join('\n');
-    expect(handoffProblems(without(generatorSource()))).toEqual([`With a picture drawn, legalPages is handed undefined as the picture, and the home page was given ${show(pictureOf(SITE.businessName))}.`]);
+    expect(handoffProblems(without(generatorSource()))).toEqual([
+      `With a picture drawn, legalPages is handed undefined as the picture, and the home page was given ${show(pictureOf(SITE.businessName))}.`,
+    ]);
   });
 
   it('report legal pages that are given no picture', () => {
     const without = (pages: string): string => pages.split('\n').filter((line) => !/^ {6}og\b/.test(line)).join('\n');
     expect(legalPictureProblems(without(pagesSource()), indexSource())).toEqual(
       legal.map((page) => `With a picture drawn, the ${page.slug} page is given undefined as its link-preview picture, so its head names none.`),
+    );
+  });
+
+  it('report legal pages that are given a picture when none was drawn', () => {
+    // The picture is given unconditionally: the line of the call is the same as the one above with "undefined" in place of "home.og".
+    const always = (pages: string): string =>
+      pages.split('\n').map((line) => (/^ {6}og: home\.og,$/.test(line) ? line.replace('home.og', "{ url: 'https://northside.example/og.jpg', width: 1200, height: 630, alt: 'Northside Home Services' }") : line)).join('\n');
+    expect(legalPictureProblems(always(pagesSource()), indexSource())).toEqual(
+      legal.map((page) => `With no picture drawn, the ${page.slug} page is given ${show(pictureOf(SITE.businessName))} as its link-preview picture.`),
     );
   });
 });

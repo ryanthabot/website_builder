@@ -252,26 +252,27 @@ const AS_THE_ISSUE_FOUND_IT: Edit[] = [...FAULT.thePictureNotGiven, ...FAULT.rol
 
 const UNUSED = "@typescript-eslint/no-unused-vars: ";
 
+/** A copy of the plan with edits applied to the lines of one block only, so a line another block holds too is left alone. */
+function blockEdited(plan: Plan, heading: RegExp, named: RegExp, edits: Edit[]): Plan {
+  const found = block(plan, heading, named);
+  const out = [...plan];
+  out.splice(found.line - 1, found.body.length, ...edited(found.body, edits));
+  return out;
+}
+
 describe('the same readings on a scratch copy with a fault put in', () => {
-  it('report the generator as issue #82 found it: three names that nothing uses, and a page that is given no picture', async () => {
+  it('report the generator as issue #82 found it: two names that nothing uses, and a page that is given no picture', async () => {
     const code = edited(generator().split('\n'), AS_THE_ISSUE_FOUND_IT);
     const found = (await lintProblems(code.join('\n'))).map((one) => one.replace(/^\d+:\d+ /, ''));
+    // `og` was the third name at 425794a. Since #95 the generator hands the picture to the legal pages as well, so a
+    // home page that is not given it leaves the name used, and only the reading of the picture sees it.
     const expected = [
       `${UNUSED}'rolesAsStyle' is defined but never used.`,
       `${UNUSED}'escapeJsonForHtml' is assigned a value but never used.`,
-      `${UNUSED}'og' is assigned a value but never used.`,
     ];
     // Each problem is the start of ESLint's message, which goes on to say what an unused name may match. Nothing else is reported.
     expect(found.map((one) => expected.find((want) => one.startsWith(want)))).toEqual(expected);
     expect(pictureProblems(code.join('\n'))).toEqual(['With a picture drawn, the page is given undefined as its link-preview picture, so its head names none.']);
-  });
-
-  it('report a call that does not give the page the picture: the lint names `og`, and nothing else', async () => {
-    const code = edited(generator().split('\n'), FAULT.thePictureNotGiven).join('\n');
-    const found = await lintProblems(code);
-    expect(found).toHaveLength(1);
-    expect(found[0]).toMatch(/^\d+:\d+ @typescript-eslint\/no-unused-vars: 'og' is assigned a value but never used\./);
-    expect(pictureProblems(code)).toEqual(['With a picture drawn, the page is given undefined as its link-preview picture, so its head names none.']);
   });
 
   it('report a generator that no longer works the picture out, where the lint says nothing', async () => {
@@ -292,8 +293,10 @@ describe('the same readings on a scratch copy with a fault put in', () => {
     expect(found[0]).toMatch(/^\d+:\d+ @typescript-eslint\/no-unused-vars: 'escapeJsonForHtml' is assigned a value but never used\./);
   });
 
-  // Three faults the lint cannot see: every name is still used, so it has nothing to report.
+  // Four faults the lint cannot see: every name is still used, so it has nothing to report. Since #95 the generator
+  // hands `og` to the legal pages as well, so a home page that is not given it is one of them.
   const unseen: [fault: Edit[], what: string, reported: string][] = [
+    [FAULT.thePictureNotGiven, 'a call that does not give the home page the picture', 'With a picture drawn, the page is given undefined as its link-preview picture, so its head names none.'],
     [FAULT.aPictureWithoutOne, 'a page that is given a picture when none was drawn', `With no picture drawn, the page is given ${show(PICTURE)} as its link-preview picture.`],
     [FAULT.otherBytesShipped, 'a download that ships other bytes than the picture that was drawn', 'With a picture drawn, the download does not ship the picture that was drawn as public/og.jpg.'],
     [FAULT.shippedWithoutOne, 'a download that ships a picture when none was drawn', 'With no picture drawn, the download ships ["public/og.jpg"].'],
@@ -320,9 +323,10 @@ describe('the same readings on a scratch copy with a fault put in', () => {
 
   it('report a test of the picture that holds one tag fewer, and does not read that a download with no picture names none', () => {
     const name = "it('names the link-preview picture in the page, and ships it, only when one was drawn', async () => {";
-    // The first tag is the only one that is on one line of the plan: the builder's own pages write the other four too.
+    // Of the five tags, the first is the only one that is on one line of Task 1.11: the builder's own pages write the
+    // other four too. Since #95 the test of Task 1.15 writes it again, so the edit is made in the block of Task 1.11 alone.
     const found = testProblems(
-      edited(PLAN, [
+      blockEdited(PLAN, /^### Task 1\.11: /, PROJECT_TEST, [
         { from: `'${TAGS[0]}',`, to: '' },
         { from: 'for (const tag of tags) expect(text(bare,', to: '' },
       ]),
