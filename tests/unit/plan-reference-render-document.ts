@@ -4,15 +4,15 @@
  *
  * F.1 gives the code of `renderSection` and `renderBody`, and F.4 gives the shape of a page. For `renderDocument` it
  * gives nothing more, so a builder writes it from the skeleton. This is that file as F.4 says to finish it: the code
- * of F.1 and the `PageSpec` of F.4, which the test reads from the plan, and then the function below. Task 1.11 writes
- * the real one. This one exists so that the rule of F.4 for typed text is run before that, and so that the reading
- * of a page is shown to fail on the head of issue #94.
+ * of F.1 and the `PageSpec` of F.4, which the test reads from the plan, and then the function below. A builder
+ * writes the real one into the file Task 1.8 makes. This one exists so that the rule of F.4 for typed text is run
+ * before that, and so that the reading of a page is shown to fail on the head of issue #94.
  *
- * Of the head it writes what a visitor typed, and only that: the six places of F.4's note, each through `written`,
- * and nothing else. The fonts, the icons and the notice of the licence are left out, because no value a visitor
- * typed reaches them.
+ * What a visitor typed reaches the head in the six places of F.4's note, and nowhere else: each is written through
+ * `written`. The fonts, the icons and the notice of the licence are left out, because no value a visitor typed
+ * reaches them.
  *
- * It is kept as text and not as a file, because the file it stands for is one that Task 1.11 makes. No template
+ * It is kept as text and not as a file, because the file it stands for is one that Task 1.8 makes. No template
  * literal is written inside it, so nothing here needs an escape.
  */
 

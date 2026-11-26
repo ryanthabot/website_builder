@@ -462,8 +462,8 @@ describe('the same reading on a scratch copy of the reference with a fault put i
   });
 
   it('reads the escape from another file of the project, as the real file may: it passes as the note asks, and is reported as typed', () => {
-    // The file Task 1.11 makes imports the project's own files. `head.ts` is one the plan gives it (Task 1.15), so the
-    // escape may live there: a copy of the project imports it from `./head`.
+    // The real render.tsx imports the project's own files. head.ts is one the plan gives the generator (Task 1.11,
+    // and Task 1.15 adds to it), so the escape may live there: a copy of the project imports it from `./head`.
     const importing = (escape: string): (() => RenderDocument) => {
       const project = scratchProject();
       const render = put(project, 'src/site/generator/render.tsx', referenceWith([{ from: /^const written = /, to: "import { written } from './head';" }]));
