@@ -1,0 +1,31 @@
+> C:\Program Files\nodejs\node.exe node_modules/vitest/vitest.mjs run tests/unit/eyebrow-colour.test.ts --silent=false
+(exit code 0; stdout, then stderr)
+
+[stdout]
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/fdd2c896
+
+stdout | tests/unit/eyebrow-colour.test.ts > the colour of the eyebrow > reaches 4.5:1 on those three bands for every preset and common brand colour, on both bases
+The eyebrow of "bold" and "sunlit", on a light base. Over 18 presets and brand colours: 0 under 4.5:1 on one of these bands: page / surface / tint. The lowest is 4.50:1, #b14c2e on #ffe7df (the preset Ember, on the tint band).
+The eyebrow of "bold" and "sunlit", on a dark base. Over 18 presets and brand colours: 0 under 4.5:1 on one of these bands: page / surface / tint. The lowest is 4.51:1, #8494a4 on #202d3a (the preset Ink, on the tint band).
+
+stdout | tests/unit/eyebrow-colour.test.ts > the colour of the eyebrow > reaches 4.5:1 on those three bands for 10,000 random brand colours, on both bases
+The eyebrow of "bold" and "sunlit", on a light base. Over 10,000 random brand colours: 0 under 4.5:1 on one of these bands: page / surface / tint. The lowest is 4.50:1, #5b66af on #e7ecff (#a1b0ff, on the tint band).
+The eyebrow of "bold" and "sunlit", on a dark base. Over 10,000 random brand colours: 0 under 4.5:1 on one of these bands: page / surface / tint. The lowest is 4.50:1, #b677ce on #391f42 (#ca42f6, on the tint band).
+
+stdout | tests/unit/eyebrow-colour.test.ts > the colour of the eyebrow > is at least 4.5:1 as --action-light on the two dark bands, for every preset and common brand colour, on both bases
+The eyebrow on the dark band (issue #55), on a light base. Over 18 presets and brand colours: 0 under 4.5:1 on one of these bands: dark / footer. The lowest is 4.57:1, #8d9dae on #263443 (the brand colour #111827, on the dark band).
+The eyebrow on the dark band (issue #55), on a dark base. Over 18 presets and brand colours: 0 under 4.5:1 on one of these bands: dark / footer. The lowest is 4.50:1, #6a7989 on #010813 (the brand colour #111827, on the dark band).
+
+stdout | tests/unit/eyebrow-colour.test.ts > the colour of the eyebrow > is at least 4.5:1 as --action-light on the two dark bands, for 10,000 random brand colours, on both bases
+The eyebrow on the dark band (issue #55), on a light base. Over 10,000 random brand colours: 0 under 4.5:1 on one of these bands: dark / footer. The lowest is 4.50:1, #9895b8 on #322e4b (#9895b8, on the dark band).
+The eyebrow on the dark band (issue #55), on a dark base. Over 10,000 random brand colours: 0 under 4.5:1 on one of these bands: dark / footer. The lowest is 4.50:1, #6b7986 on #020811 (#5a5c4b, on the dark band).
+
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  09:03:10
+   Duration  2.21s (tests 92%, import 4%, transform 3%)
+
+[stderr]
+

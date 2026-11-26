@@ -1,0 +1,48 @@
+> npm run check
+(exit code 0; stdout, then stderr)
+
+[stdout]
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/fdd2c896
+
+
+ Test Files  29 passed (29)
+      Tests  451 passed (451)
+   Start at  09:03:21
+   Duration  55.35s (tests 97%, import 2%, transform 1%)
+
+
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+
+
+Running 2 tests using 2 workers
+
+  ok 1 [sweep] › tests\sweep\smoke.spec.ts:7:1 › the sweep measures a page that is known to overflow (208ms)
+  ok 2 [sweep] › tests\sweep\smoke.spec.ts:13:1 › the sweep measures a page that fits (195ms)
+
+  2 passed (5.2s)
+
+[stderr]
+[WebServer] (node:37736) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:19700) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31808) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)

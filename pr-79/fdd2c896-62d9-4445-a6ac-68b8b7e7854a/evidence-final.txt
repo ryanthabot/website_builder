@@ -1,0 +1,55 @@
+> git rev-parse main origin/main HEAD
+
+9304072c08c1f1a1a38d19f9ed889b241054d21c
+72603e5cb4ff50cade71c4efd5d7310bffe1de23
+833cf19278d807501f776b8d591731cb8760b80a
+
+> git merge-base 7a9e052 origin/main
+
+5dca7d994f924ba2e62c21aff16a6712165c9286
+
+> git merge-base HEAD origin/main
+
+72603e5cb4ff50cade71c4efd5d7310bffe1de23
+
+> git log --oneline --graph -6
+
+*   833cf19 Bring in main, which changed plan.md too (#78). The change of #75 stays as it was
+|\  
+| * 72603e5 Appendix H: the client site's form endpoint reads the body first and with no limit, fails open on a missing setting, has a bot check that can only refuse every visitor, and sends no security headers (#78)
+* | 7a9e052 The known-bad test of the eyebrow's colour no longer pins the list of presets in a failure (#75)
+* | a24dea2 Bold gives the eyebrow --action-text, a role held to 4.5:1 on the three light bands, and not --action-light, which no pair checks there (#75)
+* | 2fe86c9 Reproduce #75: the lasting check for the role a theme gives --eyebrow-color, which fails on D.4 of plan.md as it is
+|/  
+* 5dca7d9 checkout-bytes test: `staged()` is never shown to report a file, and the scratch repositories still read the user's global git attributes (#65)
+
+> git diff --stat origin/main
+
+ plan.md                           |   4 +-
+ tests/unit/eyebrow-colour.test.ts | 376 ++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 379 insertions(+), 1 deletion(-)
+
+> git diff -U0 origin/main HEAD -- plan.md
+
+diff --git a/plan.md b/plan.md
+index 6c8d820..df4fcea 100644
+--- a/plan.md
++++ b/plan.md
+@@ -9629 +9629 @@ export default {
+-  --eyebrow-color: var(--action-light);
++  --eyebrow-color: var(--action-text);
+@@ -9652,0 +9653,2 @@ Each theme follows Sunlit's and Bold's shape exactly: one TypeScript file, one s
++A theme gives `--eyebrow-color` a role that the verifier holds to 4.5:1 on the three light bands, because the eyebrow is small text on whatever band a section has. `--action-text` is one. `--action-light` is not one: C.2 gives it to the dark bands, and the verifier holds it to 4.5:1 there only. `tests/unit/eyebrow-colour.test.ts` reads the token of every theme and holds it to this.
++
+
+> git diff --stat main -- vision.md "Website Redesign Kit"
+
+
+
+> git status --short --branch
+
+## codeden/plan-md-d-4-bold-fdd2...origin/codeden/plan-md-d-4-bold-fdd2
+
+> gh pr checks 79 --repo ryanthabot/website_builder
+
+check	pass	2m12s	https://github.com/ryanthabot/website_builder/actions/runs/45834215563/job/139958658559

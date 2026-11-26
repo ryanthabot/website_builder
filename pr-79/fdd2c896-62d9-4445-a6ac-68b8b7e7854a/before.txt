@@ -1,0 +1,144 @@
+> C:\Program Files\nodejs\node.exe node_modules/vitest/vitest.mjs run tests/unit/eyebrow-colour.test.ts -t the colour of the eyebrow --silent=false
+(exit code 1; stdout, then stderr)
+
+[stdout]
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/fdd2c896
+
+stdout | tests/unit/eyebrow-colour.test.ts > the colour of the eyebrow > reaches 4.5:1 on those three bands for every preset and common brand colour, on both bases
+The eyebrow of "bold", on a light base. Over 18 presets and brand colours: 18 under 4.5:1 on one of these bands: page / surface / tint. The lowest is 1.00:1, #ffffff on #ffffff (the brand colour #ffffff, on the surface band).
+The eyebrow of "sunlit", on a light base. Over 18 presets and brand colours: 0 under 4.5:1 on one of these bands: page / surface / tint. The lowest is 4.50:1, #b14c2e on #ffe7df (the preset Ember, on the tint band).
+The eyebrow of "bold", on a dark base. Over 18 presets and brand colours: 9 under 4.5:1 on one of these bands: page / surface / tint. The lowest is 1.32:1, #6ee7db on #e6f4f0 (the preset Teal and sun, on the tint band).
+The eyebrow of "sunlit", on a dark base. Over 18 presets and brand colours: 0 under 4.5:1 on one of these bands: page / surface / tint. The lowest is 4.51:1, #8494a4 on #202d3a (the preset Ink, on the tint band).
+
+stdout | tests/unit/eyebrow-colour.test.ts > the colour of the eyebrow > reaches 4.5:1 on those three bands for 10,000 random brand colours, on both bases
+The eyebrow of "bold", on a light base. Over 10,000 random brand colours: 10,000 under 4.5:1 on one of these bands: page / surface / tint. The lowest is 1.12:1, #8ef9b2 on #cafbd7 (#6effa5, on the tint band).
+The eyebrow of "sunlit", on a light base. Over 10,000 random brand colours: 0 under 4.5:1 on one of these bands: page / surface / tint. The lowest is 4.50:1, #5b66af on #e7ecff (#a1b0ff, on the tint band).
+The eyebrow of "bold", on a dark base. Over 10,000 random brand colours: 5,949 under 4.5:1 on one of these bands: page / surface / tint. The lowest is 3.08:1, #3e864e on #0b3517 (#005722, on the tint band).
+The eyebrow of "sunlit", on a dark base. Over 10,000 random brand colours: 0 under 4.5:1 on one of these bands: page / surface / tint. The lowest is 4.50:1, #b677ce on #391f42 (#ca42f6, on the tint band).
+
+stdout | tests/unit/eyebrow-colour.test.ts > the colour of the eyebrow > is at least 4.5:1 as --action-light on the two dark bands, for every preset and common brand colour, on both bases
+The eyebrow on the dark band (issue #55), on a light base. Over 18 presets and brand colours: 0 under 4.5:1 on one of these bands: dark / footer. The lowest is 4.57:1, #8d9dae on #263443 (the brand colour #111827, on the dark band).
+The eyebrow on the dark band (issue #55), on a dark base. Over 18 presets and brand colours: 0 under 4.5:1 on one of these bands: dark / footer. The lowest is 4.50:1, #6a7989 on #010813 (the brand colour #111827, on the dark band).
+
+stdout | tests/unit/eyebrow-colour.test.ts > the colour of the eyebrow > is at least 4.5:1 as --action-light on the two dark bands, for 10,000 random brand colours, on both bases
+The eyebrow on the dark band (issue #55), on a light base. Over 10,000 random brand colours: 0 under 4.5:1 on one of these bands: dark / footer. The lowest is 4.50:1, #9895b8 on #322e4b (#9895b8, on the dark band).
+The eyebrow on the dark band (issue #55), on a dark base. Over 10,000 random brand colours: 0 under 4.5:1 on one of these bands: dark / footer. The lowest is 4.50:1, #6b7986 on #020811 (#5a5c4b, on the dark band).
+
+ ❯ tests/unit/eyebrow-colour.test.ts (7 tests | 3 failed | 1 skipped) 1876ms
+   ❯ the colour of the eyebrow (6)
+     × is a role that the verifier holds to 4.5:1 on the page, surface and tint bands, in every theme 9ms
+     × reaches 4.5:1 on those three bands for every preset and common brand colour, on both bases 28ms
+     × reaches 4.5:1 on those three bands for 10,000 random brand colours, on both bases 1798ms
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 3 passed | 1 skipped (7)
+   Start at  09:02:56
+   Duration  2.21s (tests 92%, import 4%, transform 3%)
+
+[stderr]
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/eyebrow-colour.test.ts > the colour of the eyebrow > is a role that the verifier holds to 4.5:1 on the page, surface and tint bands, in every theme
+AssertionError: expected [ …(3) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "\"bold\" gives --eyebrow-color the role --action-light, and the verifier holds no pair for --action-light on --bg at 4.5:1",
++   "\"bold\" gives --eyebrow-color the role --action-light, and the verifier holds no pair for --action-light on --surface at 4.5:1",
++   "\"bold\" gives --eyebrow-color the role --action-light, and the verifier holds no pair for --action-light on --tint at 4.5:1",
++ ]
+
+ ❯ tests/unit/eyebrow-colour.test.ts:303:44
+    301|
+    302|   it('is a role that the verifier holds to 4.5:1 on the page, surface …
+    303|     expect(themes().flatMap(pairProblems)).toEqual([]);
+       |                                            ^
+    304|   });
+    305|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/unit/eyebrow-colour.test.ts > the colour of the eyebrow > reaches 4.5:1 on those three bands for every preset and common brand colour, on both bases
+AssertionError: expected [ …(38) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "The eyebrow of \"bold\", which is --action-light, on a light base: 18 of 18 colour sets put it under 4.5:1 on one of these bands: page / surface / tint. Under 4.5:1: the preset Berry, the preset Copper, the preset Ember, the preset Forest, the preset Ink, the preset Ocean, the preset Olive, the preset Plum, the preset Slate and clay, the preset Teal and sun, the brand colour #2ec4b6, the brand colour #f49a7a, the brand colour #111827, the brand colour #facc15, the brand colour #ffffff, the brand colour #000000, the brand colour #ff00ff, the brand colour #65a30d. Ratios on page / surface / tint:",
++   "  the preset Berry: 2.74 / 2.87 / 2.41",
++   "  the preset Copper: 2.71 / 2.85 / 2.40",
++   "  the preset Ember: 2.66 / 2.79 / 2.36",
++   "  the preset Forest: 2.08 / 2.16 / 1.88",
++   "  the preset Ink: 2.57 / 2.68 / 2.28",
++   "  the preset Ocean: 2.63 / 2.76 / 2.34",
++   "  the preset Olive: 2.53 / 2.64 / 2.29",
++   "  the preset Plum: 2.64 / 2.77 / 2.35",
++   "  the preset Slate and clay: 2.05 / 2.15 / 1.82",
++   "  the preset Teal and sun: 1.43 / 1.49 / 1.32",
++   "  the brand colour #2ec4b6: 2.09 / 2.17 / 1.89",
++   "  the brand colour #f49a7a: 2.05 / 2.15 / 1.82",
++   "  the brand colour #111827: 2.66 / 2.78 / 2.37",
++   "  the brand colour #facc15: 1.46 / 1.53 / 1.30",
++   "  the brand colour #ffffff: 1.04 / 1.00 / 1.17",
++   "  the brand colour #000000: 1.01 / 1.06 / 1.11",
++   "  the brand colour #ff00ff: 2.71 / 2.84 / 2.38",
++   "  the brand colour #65a30d: 2.55 / 2.66 / 2.30",
++   "The eyebrow of \"bold\", which is --action-light, on a dark base: 9 of 18 colour sets put it under 4.5:1 on one of these bands: page / surface / tint. Under 4.5:1: the preset Berry, the preset Copper, the preset Ink, the preset Ocean, the preset Olive, the preset Plum, the preset Teal and sun, the brand colour #111827, the brand colour #65a30d. Ratios on page / surface / tint:",
++   "  the preset Berry: 4.35 / 3.88 / 3.39",
++   "  the preset Copper: 4.37 / 3.93 / 3.39",
++   "  the preset Ember: 6.65 / 5.98 / 5.19 (passes)",
++   "  the preset Forest: 8.49 / 7.53 / 6.37 (passes)",
++   "  the preset Ink: 4.31 / 3.85 / 3.28",
++   "  the preset Ocean: 4.17 / 3.71 / 3.20",
++   "  the preset Olive: 5.52 / 4.90 / 4.16",
++   "  the preset Plum: 4.14 / 3.71 / 3.23",
++   "  the preset Slate and clay: 8.64 / 7.74 / 6.73 (passes)",
++   "  the preset Teal and sun: 1.43 / 1.49 / 1.32",
++   "  the brand colour #2ec4b6: 8.42 / 7.51 / 6.40 (passes)",
++   "  the brand colour #f49a7a: 8.64 / 7.74 / 6.73 (passes)",
++   "  the brand colour #111827: 4.13 / 3.70 / 3.15",
++   "  the brand colour #facc15: 12.09 / 10.73 / 9.24 (passes)",
++   "  the brand colour #ffffff: 18.42 / 16.48 / 14.16 (passes)",
++   "  the brand colour #000000: 16.37 / 14.64 / 12.58 (passes)",
++   "  the brand colour #ff00ff: 6.55 / 5.85 / 5.10 (passes)",
++   "  the brand colour #65a30d: 5.92 / 5.26 / 4.46",
++ ]
+
+ ❯ tests/unit/eyebrow-colour.test.ts:314:21
+    312|       }),
+    313|     );
+    314|     expect(failing).toEqual([]);
+       |                     ^
+    315|   });
+    316|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/unit/eyebrow-colour.test.ts > the colour of the eyebrow > reaches 4.5:1 on those three bands for 10,000 random brand colours, on both bases
+AssertionError: expected [ …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "The eyebrow of \"bold\", on a light base. Over 10,000 random brand colours: 10,000 under 4.5:1 on one of these bands: page / surface / tint. The lowest is 1.12:1, #8ef9b2 on #cafbd7 (#6effa5, on the tint band).",
++   "The eyebrow of \"bold\", on a dark base. Over 10,000 random brand colours: 5,949 under 4.5:1 on one of these bands: page / surface / tint. The lowest is 3.08:1, #3e864e on #0b3517 (#005722, on the tint band).",
++ ]
+
+ ❯ tests/unit/eyebrow-colour.test.ts:327:21
+    325|       }),
+    326|     );
+    327|     expect(failing).toEqual([]);
+       |                     ^
+    328|   });
+    329|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
