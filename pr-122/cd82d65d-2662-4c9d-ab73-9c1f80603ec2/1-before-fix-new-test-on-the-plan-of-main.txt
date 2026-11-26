@@ -1,0 +1,116 @@
+$ node node_modules/vitest/vitest.mjs run tests/unit/plan-task-order.test.ts --reporter=verbose
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/cd82d65d
+
+ × tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > the code each task writes imports what that task, or an earlier one, makes 94ms
+   → expected [ Array(1) ] to deeply equal []
+ × tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > the generator of G.2 ships as text only what the task that writes it, or an earlier one, makes 26ms
+   → expected [ Array(1) ] to deeply equal []
+ ✓ tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > and the two readings looked: at the tasks, and at the two places of the issue 104ms
+ × tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report the plan as issue #120 found it: the import of the structure check, and check-site.mjs made by Task 1.12 2ms
+   → "/^- Create: `src\/site\/generator\/check-site\.mjs`$/" is on 0 lines of the plan, not on one.
+ × tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report the import of the structure check on its own, and nothing of the templates 86ms
+   → expected [ …(2) ] to deeply equal [ StringMatching{…} ]
+ × tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report check-site.mjs made by Task 1.12 alone on its own, and nothing of the imports 1ms
+   → "/^- Create: `src\/site\/generator\/check-site\.mjs`$/" is on 0 lines of the plan, not on one.
+ ✓ tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > stop on a block of code they cannot place, so that neither can pass by reading nothing 46ms
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 2 passed (7)
+   Start at  16:57:03
+   Duration  573ms (tests 91%, import 5%, transform 2%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > the code each task writes imports what that task, or an earlier one, makes
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "plan.md line 2593: Task 1.11 writes tests/generated/project.test.ts, which imports ../../src/site/check/structure. The first task whose Files make src/site/check/structure.ts is Task 1.12, which comes after Task 1.11 in the one stream of Part 1. On the day Task 1.11 is built, the import names no file.",
++ ]
+
+ ❯ tests/unit/plan-task-order.test.ts:228:32
+    226| describe('no task of Part 1 reads a file that only a later task makes'…
+    227|   it('the code each task writes imports what that task, or an earlier …
+    228|     expect(laterImports(PLAN)).toEqual([]);
+       |                                ^
+    229|   });
+    230|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > the generator of G.2 ships as text only what the task that writes it, or an earlier one, makes
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "plan.md line 11502: Task 1.11 writes src/site/generator/project.ts, the generator of G.2, which reads ./check-site.mjs?raw as text. The first task whose Files make src/site/generator/check-site.mjs is Task 1.12, which comes after Task 1.11 in the one stream of Part 1. On the day Task 1.11 is built, the import names no file.",
++ ]
+
+ ❯ tests/unit/plan-task-order.test.ts:232:34
+    230|
+    231|   it('the generator of G.2 ships as text only what the task that write…
+    232|     expect(laterTemplates(PLAN)).toEqual([]);
+       |                                  ^
+    233|   });
+    234|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report the plan as issue #120 found it: the import of the structure check, and check-site.mjs made by Task 1.12
+Error: "/^- Create: `src\/site\/generator\/check-site\.mjs`$/" is on 0 lines of the plan, not on one.
+ ❯ edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'…
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.l…
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ ❯ tests/unit/plan-task-order.test.ts:270:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report the import of the structure check on its own, and nothing of the templates
+AssertionError: expected [ …(2) ] to deeply equal [ StringMatching{…} ]
+
+- Expected
++ Received
+
+  [
+    "plan.md line 2593: Task 1.11 writes tests/generated/project.test.ts, which imports ../../src/site/check/structure. The first task whose Files make src/site/check/structure.ts is Task 1.12, which comes after Task 1.11 in the one stream of Part 1. On the day Task 1.11 is built, the import names no file.",
++   "plan.md line 2594: Task 1.11 writes tests/generated/project.test.ts, which imports ../../src/site/check/structure. The first task whose Files make src/site/check/structure.ts is Task 1.12, which comes after Task 1.11 in the one stream of Part 1. On the day Task 1.11 is built, the import names no file.",
+  ]
+
+ ❯ tests/unit/plan-task-order.test.ts:286:32
+    284|   it('report the import of the structure check on its own, and nothing…
+    285|     const plan = edited(PLAN, [IMPORT_BACK]);
+    286|     expect(laterImports(plan)).toEqual([expect.stringMatching(/Task 1\…
+       |                                ^
+    287|     expect(laterTemplates(plan)).toEqual([]);
+    288|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report check-site.mjs made by Task 1.12 alone on its own, and nothing of the imports
+Error: "/^- Create: `src\/site\/generator\/check-site\.mjs`$/" is on 0 lines of the plan, not on one.
+ ❯ edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'…
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.l…
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ ❯ tests/unit/plan-task-order.test.ts:291:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+exit: 1

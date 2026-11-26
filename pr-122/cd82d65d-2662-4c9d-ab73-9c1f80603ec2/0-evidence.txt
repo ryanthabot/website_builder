@@ -1,0 +1,233 @@
+Evidence for #120. Windows, Node v24.21.0, npm 11.19.0, vite 8.3.8, vitest 5.1.1, TypeScript 6.0.3.
+Head c9d78c5, on origin/main 989beee. The tree of 989beee is the tree of 674b732, where the branch started: "git diff --quiet 674b732 origin/main" exits 0.
+
+=== 0. BASELINE: npm run check on 674b732, before any change ===
+> tsc --noEmit
+> eslint .
+ Test Files  45 passed (45)
+      Tests  797 passed | 4 skipped (801)
+  2 passed (3.7s)
+
+=== 1. BEFORE THE FIX: the final tests of this branch, with the plan.md of main put in place for one run ===
+How: the plan.md of 674b732 was copied over the plan of the branch, each run below was made, then "git checkout -- plan.md" put the plan of the branch back. git status was clean after each.
+
+--- 1a. Every unit test ---
+tests 808, passed 797, failed 7, skipped 4
+SKIPPED  /tests/unit/parts-stylesheet-is-the-plan.test.ts > the stylesheet of the shared parts src/site/parts/parts.css is the text of D.3, line for line
+SKIPPED  /tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it NOT RUN: the kit’s check, because Python is missing on this machine
+FAILED  /tests/unit/plan-task-1-11-typed-values.test.ts > the plan’s own test code for Task 1.11 passes the type check and the lint, on every line, as a builder will write it
+        AssertionError: expected [ …(4) ] to deeply equal []
+FAILED  /tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes the code each task writes imports what that task, or an earlier one, makes
+        AssertionError: expected [ Array(1) ] to deeply equal []
+FAILED  /tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes the generator of G.2 ships as text only what the task that writes it, or an earlier one, makes
+        AssertionError: expected [ Array(1) ] to deeply equal []
+FAILED  /tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in report the plan as issue #120 found it: the import of the structure check, and check-site.mjs made by Task 1.12
+        Error: "/^- Create: `src\/site\/generator\/check-site\.mjs`$/" is on 0 lines of the plan, not on one.
+FAILED  /tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in report the import of the structure check on its own, and nothing of the templates
+        AssertionError: expected [ …(2) ] to deeply equal [ StringMatching{…} ]
+FAILED  /tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in report check-site.mjs made by Task 1.12 alone on its own, and nothing of the imports
+        Error: "/^- Create: `src\/site\/generator\/check-site\.mjs`$/" is on 0 lines of the plan, not on one.
+SKIPPED  /tests/unit/select-in-the-rules-of-a-field.test.ts > the tests of a border and of a focus ring on the stylesheet of the shared parts as pull request #77 writes it NOT RUN: the two files on a joined style
+SKIPPED  /tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written the renderDocument of src/site/generator/render.tsx writes the six places as text
+FAILED  /tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in reports the plan's project.test.ts as issue #94 found it: no test of the head
+        AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]
+
+Of the 7 failed:
+- 2 are the bug, and they are the two the issue names: the two readings of plan-task-order.test.ts. Each reports one line.
+- 1 is the same bug, seen by a test that is older: the type check of the plan's own code for Task 1.11. On main it passed only through a stand-in file for src/site/check/structure.ts, which is gone from this branch.
+- 4 are known-bads that need the fixed plan to plant their fault: three of plan-task-order.test.ts, and the count of one known-bad of typed-text-in-the-head.test.ts (17 after the fix, 18 on the plan of main).
+
+--- 1b. The new test file alone, on the plan of main ---
+$ node node_modules/vitest/vitest.mjs run tests/unit/plan-task-order.test.ts --reporter=verbose
+ × no task of Part 1 reads a file that only a later task makes > the code each task writes imports what that task, or an earlier one, makes 94ms
+   → expected [ Array(1) ] to deeply equal []
+ × no task of Part 1 reads a file that only a later task makes > the generator of G.2 ships as text only what the task that writes it, or an earlier one, makes 26ms
+   → expected [ Array(1) ] to deeply equal []
+ ✓ no task of Part 1 reads a file that only a later task makes > and the two readings looked: at the tasks, and at the two places of the issue 104ms
+ × the same readings on a scratch copy of the plan with a fault put in > report the plan as issue #120 found it: the import of the structure check, and check-site.mjs made by Task 1.12 2ms
+   → "/^- Create: `src\/site\/generator\/check-site\.mjs`$/" is on 0 lines of the plan, not on one.
+ × the same readings on a scratch copy of the plan with a fault put in > report the import of the structure check on its own, and nothing of the templates 86ms
+   → expected [ …(2) ] to deeply equal [ StringMatching{…} ]
+ × the same readings on a scratch copy of the plan with a fault put in > report check-site.mjs made by Task 1.12 alone on its own, and nothing of the imports 1ms
+   → "/^- Create: `src\/site\/generator\/check-site\.mjs`$/" is on 0 lines of the plan, not on one.
+ ✓ the same readings on a scratch copy of the plan with a fault put in > stop on a block of code they cannot place, so that neither can pass by reading nothing 46ms
+ Test Files  1 failed (1)
+      Tests  5 failed | 2 passed (7)
+The reports of the two readings, in full:
+plan.md line 2593: Task 1.11 writes tests/generated/project.test.ts, which imports ../../src/site/check/structure. The first task whose Files make src/site/check/structure.ts is Task 1.12, which comes after Task 1.11 in the one stream of Part 1. On the day Task 1.11 is built, the import names no file.
+plan.md line 11502: Task 1.11 writes src/site/generator/project.ts, the generator of G.2, which reads ./check-site.mjs?raw as text. The first task whose Files make src/site/generator/check-site.mjs is Task 1.12, which comes after Task 1.11 in the one stream of Part 1. On the day Task 1.11 is built, the import names no file.
+
+--- 1c. The type errors the plan of main gives the project.test.ts of Task 1.11, once no stand-in stands in ---
+From: node node_modules/vitest/vitest.mjs run tests/unit/plan-task-1-11-typed-values.test.ts tests/unit/typed-text-in-the-head.test.ts tests/unit/plan-task-order.test.ts --reporter=verbose
++   "tests/generated/project.test.ts: import { checkStructure } from '../../src/site/check/structure';",
++   "tests/generated/project.test.ts: expect(result.mustFix.some((m) => m.kind === 'sample')).toBe(true);",
++   "tests/generated/project.test.ts: expect(result.mustFix.some((m) => m.kind === 'placeholder')).toBe(true);",
++   "tests/generated/project.test.ts: expect(result.mustFix.some((m) => m.kind === 'config')).toBe(true);",
+ Test Files  3 failed (3)
+      Tests  7 failed | 57 passed | 2 skipped (66)
+
+=== 2. AFTER THE FIX: the new test file, on the branch ===
+$ node node_modules/vitest/vitest.mjs run tests/unit/plan-task-order.test.ts --reporter=verbose
+ ✓ no task of Part 1 reads a file that only a later task makes > the code each task writes imports what that task, or an earlier one, makes 225ms
+ ✓ no task of Part 1 reads a file that only a later task makes > the generator of G.2 ships as text only what the task that writes it, or an earlier one, makes 55ms
+ ✓ no task of Part 1 reads a file that only a later task makes > and the two readings looked: at the tasks, and at the two places of the issue 250ms
+ ✓ the same readings on a scratch copy of the plan with a fault put in > report the plan as issue #120 found it: the import of the structure check, and check-site.mjs made by Task 1.12 285ms
+ ✓ the same readings on a scratch copy of the plan with a fault put in > report the import of the structure check on its own, and nothing of the templates 212ms
+ ✓ the same readings on a scratch copy of the plan with a fault put in > report check-site.mjs made by Task 1.12 alone on its own, and nothing of the imports 237ms
+ ✓ the same readings on a scratch copy of the plan with a fault put in > stop on a block of code they cannot place, so that neither can pass by reading nothing 74ms
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+exit: 0
+
+=== 3. AFTER THE FIX: every unit test, on the branch ===
+tests 808, passed 804, failed 0, skipped 4
+SKIPPED  /tests/unit/parts-stylesheet-is-the-plan.test.ts > the stylesheet of the shared parts src/site/parts/parts.css is the text of D.3, line for line
+SKIPPED  /tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it NOT RUN: the kit’s check, because Python is missing on this machine
+SKIPPED  /tests/unit/select-in-the-rules-of-a-field.test.ts > the tests of a border and of a focus ring on the stylesheet of the shared parts as pull request #77 writes it NOT RUN: the two files on a joined style
+SKIPPED  /tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written the renderDocument of src/site/generator/render.tsx writes the six places as text
+The 4 skipped are the same 4 as before the change, and none of them is this change.
+
+=== 4. AFTER THE FIX: npm run check ===
+> website-creator@0.0.0 check
+> website-creator@0.0.0 typecheck
+> website-creator@0.0.0 lint
+> website-creator@0.0.0 test
+ Test Files  46 passed (46)
+      Tests  804 passed | 4 skipped (808)
+> website-creator@0.0.0 test:sweep
+Running 2 tests using 2 workers
+  ok 1 [sweep] › tests\sweep\smoke.spec.ts:13:1 › the sweep measures a page that fits (152ms)
+  ok 2 [sweep] › tests\sweep\smoke.spec.ts:7:1 › the sweep measures a page that is known to overflow (144ms)
+  2 passed (5.0s)
+exit: 0
+
+=== 5. AFTER THE FIX: npm run test:e2e ===
+> website-creator@0.0.0 test:e2e
+exit: 0
+It has no test yet.
+
+=== 6. Vite's own resolver on the two imports of the issue ===
+A scratch tree holds the test file and the generator as the plan gives them to Task 1.11 and, of the two files the imports name, each that a task up to Task 1.11 creates under that plan. Vite's resolveId is asked for each import from the file that writes it.
+$ node artifacts/issue-120/resolve.mjs artifacts/issue-120/plan-main.md before
+before: artifacts/issue-120/plan-main.md
+  the "Create" lines that name src/site/generator/check-site.mjs are under: Task 1.12
+  the "Create" lines that name src/site/check/structure.ts are under: Task 1.12
+  tests/generated/project.test.ts imports ../../src/site/check/structure on 1 line(s): Vite resolves it to NOTHING
+  src/site/generator/project.ts imports ./check-site.mjs?raw on 1 line(s): Vite resolves it to NOTHING
+  the tree holds: package.json, src, src\site, src\site\generator, src\site\generator\project.ts, tests, tests\generated, tests\generated\project.test.ts
+
+exit: 0
+
+$ node artifacts/issue-120/resolve.mjs plan.md after
+after: plan.md
+  the "Create" lines that name src/site/generator/check-site.mjs are under: Task 1.11
+  the "Create" lines that name src/site/check/structure.ts are under: Task 1.12
+  tests/generated/project.test.ts does not import ../../src/site/check/structure.
+  src/site/generator/project.ts imports ./check-site.mjs?raw on 1 line(s): Vite resolves it, to src/site/generator/check-site.mjs?raw
+  the tree holds: package.json, src, src\site, src\site\generator, src\site\generator\check-site.mjs, src\site\generator\project.ts, tests, tests\generated, tests\generated\project.test.ts
+
+exit: 0
+
+=== 7. Protected areas and other paths, from origin/main to the branch ===
+$ git diff --stat origin/main HEAD -- vision.md "Website Redesign Kit" .codeden .github content package.json package-lock.json tsconfig.json eslint.config.js src
+(prints nothing)
+$ git diff --stat origin/main HEAD
+plan.md                                        |  26 +--
+ tests/unit/plan-lint-globals.test.ts           |   2 +-
+ tests/unit/plan-task-1-11-typed-values.test.ts |   9 +-
+ tests/unit/plan-task-order.test.ts             | 301 +++++++++++++++++++++++++
+ tests/unit/plan-template-names.test.ts         |   2 +-
+ tests/unit/typed-text-in-the-head.test.ts      |   2 +-
+ 6 files changed, 314 insertions(+), 28 deletions(-)
+
+=== 8. The diff of plan.md, from origin/main to the branch ===
+diff --git a/plan.md b/plan.md
+index a63c566..e901a7f 100644
+--- a/plan.md
++++ b/plan.md
+@@ -2491,6 +2491,7 @@ git commit -m "Task 1.10: the interactions and the client-site script"
+ **Files:**
+ - Create: `src/site/generator/project.ts`, `styles.ts`, `head.ts`, `photos.ts`, `guides.ts`
+ - Create: `src/site/generator/worker/index.js.template`, `src/site/generator/worker/inquiry.js`
++- Create: `src/site/generator/check-site.mjs`
+ - Create: `src/site/generator/config/site.config.js.template`, `src/site/emails/emails.js.template`
+ - Create: `src/site/generator/guides/README.md`, `SETUP-GUIDE.md`, `HANDOFF.md`
+ - Create: `src/site/placeholders/index.ts`, `src/site/placeholders/placeholders.json`, `public/placeholders/*`, `scripts/make-placeholders.mjs`
+@@ -2590,7 +2591,6 @@ import { dirname, join } from 'node:path';
+ import { pathToFileURL } from 'node:url';
+ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+ import { generateProject, type ProjectFile } from '../../src/site/generator/project';
+-import { checkStructure } from '../../src/site/check/structure';
+ import { projectInput, TEST_WEBP } from '../fixtures/input';
+ import { bytesOf, textOf, writeProject } from '../helpers/project';
+ 
+@@ -2790,14 +2790,6 @@ describe('generateProject', () => {
+     expect(text(files, 'SETUP-GUIDE.md')).toContain('Cloudflare');
+   });
+ 
+-  it('has no structural errors, and lists what the owner must still fix', async () => {
+-    const result = checkStructure(await generateProject(projectInput('min')));
+-    expect(result.errors).toEqual([]);
+-    expect(result.mustFix.some((m) => m.kind === 'sample')).toBe(true);
+-    expect(result.mustFix.some((m) => m.kind === 'placeholder')).toBe(true);
+-    expect(result.mustFix.some((m) => m.kind === 'config')).toBe(true);
+-  });
+-
+   it('keeps the first screen of a phone within 300 KB and 15 requests', () => {
+     const first = [
+       'public/index.html', 'public/styles.css', 'public/script.js',
+@@ -3299,14 +3291,14 @@ Expected: `Recorded 16 placeholders.`
+ 
+ - [ ] **Step 5: Write the generator and port the Worker**
+ 
+-Start by reading the kit's starter code, which this task builds on: `Website Redesign Kit/starter/src/index.js`, `inquiry.js`, `emails.js`, `public/pricing.js` and `public/script.js`. The generator is in Appendix G. The Worker port is in Appendix H, which lists every change from the kit.
++Start by reading the kit's starter code, which this task builds on: `Website Redesign Kit/starter/src/index.js`, `inquiry.js`, `emails.js`, `public/pricing.js` and `public/script.js`. The generator is in Appendix G. The Worker port is in Appendix H, which lists every change from the kit. `check-site.mjs` is written from Appendix K.2 as it is given, because the generator ships it in every download. Its tests, and the structure check, are Task 1.12's, which needs this task: no test of this task reads either.
+ 
+-**The lint reads three scripts that this task needs as code.** `npm run lint` is `eslint .`, and a flat config assumes no global, so a plain script fails with `no-undef` until the config names the globals of its runtime that it uses. `eslint.config.js` (Task 1.1, Step 4) names them for `scripts/make-placeholders.mjs`, for `src/site/generator/worker/inquiry.js` and for `check-site.mjs`, which Task 1.12 creates and the generator reads as text. Each name is `readonly`, and a script is given only the names it uses: `no-undef` stays on, and a mistyped name is still reported. **The list for `inquiry.js` is this task's to finish.** The port is written here and Appendix H gives no code for it. The plan names what the kit's file uses and what a port written from Appendix H uses. Add a global of a Worker that the port uses and the list does not name, and take out one it does not use. The report names each. Never make the lint pass by ignoring a script or by switching `no-undef` off.
++**The lint reads three scripts that this task needs as code.** `npm run lint` is `eslint .`, and a flat config assumes no global, so a plain script fails with `no-undef` until the config names the globals of its runtime that it uses. `eslint.config.js` (Task 1.1, Step 4) names them for `scripts/make-placeholders.mjs`, for `src/site/generator/worker/inquiry.js` and for `check-site.mjs`, which this task writes from Appendix K.2 and the generator reads as text. Each name is `readonly`, and a script is given only the names it uses: `no-undef` stays on, and a mistyped name is still reported. **The list for `inquiry.js` is this task's to finish.** The port is written here and Appendix H gives no code for it. The plan names what the kit's file uses and what a port written from Appendix H uses. Add a global of a Worker that the port uses and the list does not name, and take out one it does not use. The report names each. Never make the lint pass by ignoring a script or by switching `no-undef` off.
+ 
+ - [ ] **Step 6: Run and see them pass**
+ 
+ Run: `npx vitest run tests/generated`
+-Expected: PASS, 19 tests in `project.test.ts` and 24 in `worker.test.ts`.
++Expected: PASS, 18 tests in `project.test.ts` and 24 in `worker.test.ts`.
+ 
+ - [ ] **Step 7: Commit**
+ 
+@@ -3318,13 +3310,13 @@ git commit -m "Task 1.11: the generator and the client-site Worker"
+ ### Task 1.12: The structure check and `check-site.mjs`
+ 
+ **Files:**
+-- Create: `src/site/check/structure.ts`, `src/site/generator/check-site.mjs`
++- Create: `src/site/check/structure.ts`
+ - Test: `tests/generated/checks.test.ts`
+ 
+ **Needs:** Task 1.11.
+ **Produces:** `CheckIssue { code: string; kind: 'error' | 'sample' | 'placeholder' | 'config'; path: string; detail: string }`, `checkStructure(files: ProjectFile[]): { errors: CheckIssue[]; mustFix: CheckIssue[] }`.
+ 
+-Two checks come out of this task. The structure check is TypeScript and runs in CI. `check-site.mjs` ships inside every download and runs with Node and nothing else.
++This task writes one check and tests both. The structure check is TypeScript, runs in CI, and is written here. `check-site.mjs` ships inside every download and runs with Node and nothing else: Task 1.11 writes it from K.2, because the generator ships it, and its tests are here.
+ 
+ - [ ] **Step 1: Write the failing test**
+ 
+@@ -3493,9 +3485,9 @@ describe('check-site.mjs', () => {
+ Run: `npx vitest run tests/generated/checks.test.ts`
+ Expected: FAIL, `Failed to resolve import` for `structure.ts`.
+ 
+-- [ ] **Step 3: Port the kit’s check and write `check-site.mjs`**
++- [ ] **Step 3: Port the kit’s check**
+ 
+-Read `Website Redesign Kit/scripts/check_site.py` and `Website Redesign Kit/04-qa-checklist.md`, section B. Port each thing the Python script looks for into `src/site/check/structure.ts`, so that the two agree on every fault marked `kit: true`. The codes and the rules are in Appendix K.1. Then write `check-site.mjs` from Appendix K.2.
++Read `Website Redesign Kit/scripts/check_site.py` and `Website Redesign Kit/04-qa-checklist.md`, section B. Port each thing the Python script looks for into `src/site/check/structure.ts`, so that the two agree on every fault marked `kit: true`. The codes and the rules are in Appendix K.1. `check-site.mjs` (Appendix K.2) is on disk from Task 1.11: the tests below run it as it is.
+ 
+ The kit's check reads the page's script for file names, and once reported `res.json()` as a missing file. Keep comments in the shipped script free of anything that ends in `.js`, unless that file exists.
+ 
+@@ -3507,7 +3499,7 @@ Expected: PASS, 26 tests, or 25 when Python is missing and the "NOT RUN" test re
+ - [ ] **Step 5: Commit**
+ 
+ ```bash
+-git add src/site/check src/site/generator/check-site.mjs tests/generated/checks.test.ts
++git add src/site/check tests/generated/checks.test.ts
+ git commit -m "Task 1.12: the structure check and check-site.mjs"
+ ```
+

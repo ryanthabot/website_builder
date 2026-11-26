@@ -1,0 +1,10 @@
+$ cmd /c npm run test:e2e
+
+> website-creator@0.0.0 test:e2e
+> playwright test --project=e2e --project=e2e-phone --pass-with-no-tests
+
+
+[WebServer] Default inspector port 9229 not available, using 9230 instead
+[WebServer] 
+
+exit: 0

@@ -1,0 +1,19 @@
+$ node node_modules/vitest/vitest.mjs run tests/unit/plan-task-order.test.ts --reporter=verbose
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/cd82d65d
+
+ ✓ tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > the code each task writes imports what that task, or an earlier one, makes 225ms
+ ✓ tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > the generator of G.2 ships as text only what the task that writes it, or an earlier one, makes 55ms
+ ✓ tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > and the two readings looked: at the tasks, and at the two places of the issue 250ms
+ ✓ tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report the plan as issue #120 found it: the import of the structure check, and check-site.mjs made by Task 1.12 285ms
+ ✓ tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report the import of the structure check on its own, and nothing of the templates 212ms
+ ✓ tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report check-site.mjs made by Task 1.12 alone on its own, and nothing of the imports 237ms
+ ✓ tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > stop on a block of code they cannot place, so that neither can pass by reading nothing 74ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  16:54:31
+   Duration  1.92s (tests 96%, import 2%, transform 1%, worker 1%)
+
+
+exit: 0

@@ -1,0 +1,41 @@
+$ cmd /c npm run check
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/cd82d65d
+
+
+ Test Files  46 passed (46)
+      Tests  804 passed | 4 skipped (808)
+   Start at  16:55:05
+   Duration  96.15s (tests 96%, import 3%, transform 1%)
+
+
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+
+
+Running 2 tests using 2 workers
+
+  ok 1 [sweep] › tests\sweep\smoke.spec.ts:13:1 › the sweep measures a page that fits (152ms)
+  ok 2 [sweep] › tests\sweep\smoke.spec.ts:7:1 › the sweep measures a page that is known to overflow (144ms)
+
+  2 passed (5.0s)
+[WebServer] Default inspector port 9229 not available, using 9230 instead
+[WebServer] 
+
+exit: 0

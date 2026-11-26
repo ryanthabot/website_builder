@@ -1,0 +1,9 @@
+$ node artifacts/issue-120/resolve.mjs artifacts/issue-120/plan-main.md before
+before: artifacts/issue-120/plan-main.md
+  the "Create" lines that name src/site/generator/check-site.mjs are under: Task 1.12
+  the "Create" lines that name src/site/check/structure.ts are under: Task 1.12
+  tests/generated/project.test.ts imports ../../src/site/check/structure on 1 line(s): Vite resolves it to NOTHING
+  src/site/generator/project.ts imports ./check-site.mjs?raw on 1 line(s): Vite resolves it to NOTHING
+  the tree holds: package.json, src, src\site, src\site\generator, src\site\generator\project.ts, tests, tests\generated, tests\generated\project.test.ts
+
+exit: 0
