@@ -1917,6 +1917,20 @@ describe('lintLayoutCss', () => {
     eachRefused([['.s-faq-1 { color: attr(data-tone type(<color>), red); }', /raw colour/]]);
     expect(lint('.s-faq-1 { color: attr(data-tone type(<color>), var(--ink)); }')).toEqual([]);
   });
+
+  it('refuses a border that names the style of its line twice, and accepts one that takes it from --border-style', () => {
+    // --border-style holds "solid" in every theme. A line-style word written beside it made "1px solid solid", which no
+    // browser draws, and every other word of the value was a token, so the check saw nothing wrong (issue #71).
+    eachRefused([
+      ['.s-faq-1-list { border-top: var(--border-w) var(--border-style) solid var(--line); }', /style of the line twice/],
+      ['.s-faq-1 { border: var(--border-w) var(--border-style) dashed var(--line-strong); }', /style of the line twice/],
+      ['@media (min-width: 600px) { .s-faq-1 { border-block-end: var(--border-w) var(--border-style) none var(--line); } }', /style of the line twice/],
+    ]);
+    // What Appendix D.3, E.4 and M write: the token is the style of the line, and nothing beside it names one.
+    expect(lint('.s-faq-1-list { border-top: var(--border-w) var(--border-style) var(--line); }')).toEqual([]);
+    expect(lint('.s-faq-1 { border: var(--btn-border-w) solid transparent; }')).toEqual([]);
+    expect(lint('.s-faq-1-question { border-top: none; }')).toEqual([]);
+  });
 });
 ```
 
@@ -1951,7 +1965,7 @@ The code is Appendix E.2 for `lint.ts` and `bands.ts`, and E.3 for `catalog.ts`.
 - [ ] **Step 4: Run and see them pass**
 
 Run: `npx vitest run tests/unit/lint.test.ts tests/unit/bands.test.ts`
-Expected: PASS, 25 tests. Twenty-three are the stylesheet check: two for what it accepts, the seven it refused from the start, and fourteen kinds of known-bad example it refuses as well, five of them beside the lines that must still pass.
+Expected: PASS, 26 tests. Twenty-four are the stylesheet check: two for what it accepts, the seven it refused from the start, and fifteen kinds of known-bad example it refuses as well, six of them beside the lines that must still pass.
 
 - [ ] **Step 5: Commit**
 
@@ -9311,7 +9325,7 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 
 .ui-card {
   background: var(--card-bg);
-  border: var(--border-w) var(--border-style) solid var(--card-border);
+  border: var(--border-w) var(--border-style) var(--card-border);
   border-radius: var(--card-radius);
   padding: var(--pad-card);
   box-shadow: var(--shadow-card);
@@ -9325,7 +9339,7 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
   gap: 0.4em;
   min-height: var(--tap-min);
   padding: 0.35rem 0.85rem;
-  border: var(--border-w) var(--border-style) solid var(--chip-border);
+  border: var(--border-w) var(--border-style) var(--chip-border);
   border-radius: var(--chip-radius);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
@@ -9353,7 +9367,7 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
   width: 100%;
   min-height: var(--tap-min);
   padding: var(--field-pad);
-  border: var(--border-w) var(--border-style) solid var(--input-border);
+  border: var(--border-w) var(--border-style) var(--input-border);
   border-radius: var(--field-radius);
   background: var(--field);
   color: var(--ink);
@@ -9699,6 +9713,15 @@ const COLOUR_FUNCTIONS = new Set([
 const CSS_WIDE = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
 
 /**
+ * The words that name the style of a line, as a border and an outline take them. `--border-style` holds one of them,
+ * so a second one written beside it makes a value that no browser draws.
+ */
+const LINE_STYLES = new Set(['none', 'hidden', 'dotted', 'dashed', 'solid', 'double', 'groove', 'ridge', 'inset', 'outset']);
+
+/** A value that takes the style of its line from the token. */
+const TAKES_STYLE = /var\(\s*--border-style\b/i;
+
+/**
  * What the `font` shorthand may hold besides a family: its style, its weight, its stretch and its size.
  * The system fonts are not here. Each of them sets the family to one of the system's own.
  */
@@ -9873,6 +9896,16 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
       }
       readFallback(decl, fallback);
     });
+    // --border-style is the style of the line itself. A line-style word written beside it makes "1px solid solid",
+    // which no browser draws, and every word of that value is still a token or a word this check reads, so nothing
+    // else here could see it (issue #71).
+    const twice = TAKES_STYLE.test(decl.value) ? words(rest).find((word) => !word.isFunction && LINE_STYLES.has(word.name)) : undefined;
+    if (twice) {
+      errors.push({
+        line: lineOf(decl),
+        message: `"${decl.prop}" names the style of the line twice: var(--border-style) is that style, and "${twice.name}" is written beside it. A browser reads "1px solid solid" and draws no border. Write var(--border-w) var(--border-style) var(--line).`,
+      });
+    }
     // Inside an address this check would read nothing, so a colour could hide there.
     if (words(rest).some((word) => word.isFunction && word.name === 'url')) {
       errors.push({
@@ -9989,13 +10022,14 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
 }
 ```
 
-**What the check reads.** It holds a layout's stylesheet to five rules. It reads every value, and also the value of a variable the layout sets and what a `var()` or an `attr()` falls back to. A property and the name of an at-rule are read without their case, as CSS reads them: `FONT` is `font`, and `@MEDIA` is `@media`.
+**What the check reads.** It holds a layout's stylesheet to six rules. It reads every value, and also the value of a variable the layout sets and what a `var()` or an `attr()` falls back to. A property and the name of an at-rule are read without their case, as CSS reads them: `FONT` is `font`, and `@MEDIA` is `@media`.
 
 - **Tokens only.** A colour is a colour role (`--ink`), or a see-through step of one (`--ink-15`). A step is one of the eleven of `ALPHA_STEPS`, written with two digits as `alphaSteps()` names it, so `--ink-5` and `--ink-99` are unknown tokens. A font is `--font-display` or `--font-body`. Everything else is a style token of D.2, `--tap-min`, or a variable the layout set itself under its own class (`--s-faq-1-gap`). `color-mix()` of tokens is allowed.
 - **No variable but its own.** A layout sets no variable but its own: one whose name starts with `--s-<type>-<n>-`, as `--s-faq-1-gap` does. Refused: any other declaration whose property starts with `--`, in any rule of the layout, on its root class or on an inner one: a font token (`--font-body`, `--font-display`), a colour role (`--ink`) or a style token (`--text-body`, `--tap-min`). Inside that rule a browser would draw the layout's value and not the theme's, and a layout could lower the smallest touch target. The message for a font token says to use `var(--font-body)` or `var(--font-display)`.
 - **No colour and no font of its own.** Refused: a colour written as a number (`#fff`, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, `color()`), every colour CSS can name with a word, and a family named in `font` or in `font-family`, the six system fonts included (`caption`, `icon`, `menu`, `message-box`, `small-caption`, `status-bar`), because each of them sets the family to one of the system's own. In `font`, a style token and a number go beside the font: `font: var(--weight-display) var(--text-2xl)/var(--leading-tight) var(--font-display)`. `transparent`, `currentColor` and the CSS-wide keywords name nothing of their own, so they pass.
 - **Nothing this check cannot read.** Refused: every `url()`, because a colour inside an address would hide from a check that reads words, and because a file linked from a layout's stylesheet would have no address that moves with a generated site; every at-rule but `@media`, `@supports`, `@container` and `@keyframes`, with or without a prefix, because this check knows what those four do with the rules they hold and of no other at-rule: `@import` brings in a stylesheet from another file, which may be on another server, `@font-face` loads a font, which belongs to a theme, and `@namespace` names an address. What the four hold is read like the rest, so a colour, a font or a `url()` inside one is refused. A quoted string is refused in every value but those of `content`, `grid`, `grid-area`, `grid-template` and `grid-template-areas`, where CSS reads it as text: elsewhere this check would take it out of the value before reading its words, and CSS reads it as a file in `image()`, `image-set()` and `cross-fade()`. A backslash in a value or in a selector is refused, because it can spell a colour or a class another way. No stylesheet of a layout in this plan holds any of them.
 - **Its own root class.** The selector of every rule holds the layout's class, alone or followed by a hyphen and a name: `.s-faq-1`, `.s-faq-1-inner`, `.js .s-faq-1-item`. The class of another layout, and of the same layout with another number, is refused, also when the rule holds this layout's class too. After the number comes a hyphen and a letter, never a digit, so that no class of layout 1 reads like a class of layout 11.
+- **No border that names its line style twice.** Refused: a value that uses `var(--border-style)` and, beside it, a word that names the style of a line (`none`, `hidden`, `dotted`, `dashed`, `solid`, `double`, `groove`, `ridge`, `inset`, `outset`). `--border-style` is the style of the line itself, so a border that writes `solid` beside it reads as `1px solid solid`, and no browser draws it (issue #71). `border: var(--border-w) var(--border-style) var(--line)` passes, and so does `border: var(--btn-border-w) solid transparent`, which names the style once.
 
 `src/site/contract/bands.ts`:
 
@@ -10117,8 +10151,8 @@ export { meta };
 
 ```css
 .s-faq-1-inner { display: grid; gap: var(--space-content); }
-.s-faq-1-list { border-top: var(--border-w) var(--border-style) solid var(--line); }
-.s-faq-1-item { border-bottom: var(--border-w) var(--border-style) solid var(--line); }
+.s-faq-1-list { border-top: var(--border-w) var(--border-style) var(--line); }
+.s-faq-1-item { border-bottom: var(--border-w) var(--border-style) var(--line); }
 .s-faq-1-question {
   display: flex;
   align-items: center;

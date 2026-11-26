@@ -114,7 +114,7 @@ export { meta };
     top: 100%;
     padding: var(--pad-item) var(--gutter) var(--space-content);
     background: var(--surface);
-    border-bottom: var(--border-w) var(--border-style) solid var(--line);
+    border-bottom: var(--border-w) var(--border-style) var(--line);
     box-shadow: var(--shadow-lg);
   }
   .s-header-1.ui-nav-open .s-header-1-panel .ui-nav { flex-direction: column; align-items: flex-start; }
@@ -262,8 +262,8 @@ export { meta };
 `,
 
   'src/site/sections/faq/2/style.css': String.raw`.s-faq-2-grid { display: grid; gap: var(--space-content); }
-.s-faq-2-list { border-top: var(--border-w) var(--border-style) solid var(--line); }
-.s-faq-2-item { border-bottom: var(--border-w) var(--border-style) solid var(--line); }
+.s-faq-2-list { border-top: var(--border-w) var(--border-style) var(--line); }
+.s-faq-2-item { border-bottom: var(--border-w) var(--border-style) var(--line); }
 .s-faq-2-question {
   display: flex;
   align-items: center;
@@ -458,7 +458,7 @@ export { meta };
 .s-contact-1 select, .s-contact-1 textarea {
   width: 100%;
   padding: var(--field-pad);
-  border: var(--border-w) var(--border-style) solid var(--input-border);
+  border: var(--border-w) var(--border-style) var(--input-border);
   border-radius: var(--field-radius);
   background: var(--field);
   color: var(--ink);
@@ -579,7 +579,7 @@ export { meta };
 .s-footer-1-copy {
   margin-top: var(--space-gap);
   padding-block: var(--space-gap) var(--space-section);
-  border-top: var(--border-w) var(--border-style) solid var(--on-dark-15);
+  border-top: var(--border-w) var(--border-style) var(--on-dark-15);
   font-size: var(--text-sm);
   color: var(--on-dark-soft);
 }

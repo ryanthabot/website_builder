@@ -43,6 +43,8 @@ function findNpm(): string | undefined {
 // - the stylesheet check reads a property without its case, refuses every at-rule but four and a quoted string
 //   wherever CSS reads it as a file, refuses a variable that is not the layout's own, and reads what attr() falls
 //   back to (issue #59);
+// - the stylesheet check refuses a border that names its line style twice, once in var(--border-style) and once in a
+//   word beside it, which no browser draws (issue #71);
 // - a layout is given the whole design, so a header can list the sections that have a navigation label;
 // - the Photo part writes on the <source> of a photo at two shapes only what belongs there (issue #44);
 // - the links of the reference layouts go to a section through the context. Written for a page in a folder, as a
@@ -316,6 +318,7 @@ type Check =
   | 'stylesheet refuses a quoted file'
   | 'stylesheet refuses a variable that is not the layout’s own'
   | 'stylesheet reads the fallback of attr()'
+  | 'stylesheet refuses a border that names its line style twice'
   | 'stylesheet on disk'
   | 'photo part'
   | 'header links'
@@ -690,7 +693,7 @@ function checkAll(): void {
  * its slashes, matched without regard to case. So a stylesheet is not refused rightly by an error about something else.
  */
 type LintCase = {
-  group: 'accept' | 'another layout' | 'font' | 'colour' | 'step' | 'address' | 'escape' | 'case' | 'at-rule' | 'quoted' | 'variable' | 'fallback';
+  group: 'accept' | 'another layout' | 'font' | 'colour' | 'step' | 'address' | 'escape' | 'case' | 'at-rule' | 'quoted' | 'variable' | 'fallback' | 'border';
   what: string;
   css: string;
   says?: string;
@@ -706,6 +709,8 @@ type LintCase = {
 // is not read; no at-rule is read but @font-face, and that one by its exact case; a quoted string is taken out
 // before the words are read, and CSS reads one as a file; a layout sets a font of the theme, a colour role or a
 // style token in its own scope; and what follows the comma of attr() is not read. Each says what its error must say.
+// The last is what issue #71 found the check passing: a border that writes a line-style word beside
+// var(--border-style), which holds the style of the line, so that no browser draws the border.
 const LINT_CASES: LintCase[] = [
   { group: 'accept', what: 'the root class on its own', css: '.s-faq-1 { color: var(--ink); background: var(--bg); }' },
   { group: 'accept', what: 'the root class followed by a hyphen', css: '.s-faq-1-inner { display: grid; gap: var(--space-content); }' },
@@ -841,6 +846,13 @@ const LINT_CASES: LintCase[] = [
   // What follows the comma inside attr() is a fallback, as it is inside var(), and it was not read. A colour written
   // as a number was caught there by chance, and one named with a word was not.
   { group: 'fallback', what: 'a colour named with a word, as what attr() falls back to', css: '.s-faq-1 { color: attr(data-tone type(<color>), red); }', says: 'raw colour' },
+  // What must still pass, since the check reads the line style of a border: the way Appendix D.3, E.4 and M write
+  // one, and a line style written out beside another token.
+  { group: 'accept', what: 'a border that takes its line style from --border-style', css: '.s-faq-1-list { border-top: var(--border-w) var(--border-style) var(--line); }' },
+  { group: 'accept', what: 'a border whose line style is written out, beside another token', css: '.s-faq-1 { border: var(--btn-border-w) solid transparent; }' },
+  { group: 'border', what: 'a border with --border-style and a line-style word beside it', css: '.s-faq-1-list { border-top: var(--border-w) var(--border-style) solid var(--line); }', says: 'style of the line twice' },
+  { group: 'border', what: 'a border with --border-style and dashed beside it', css: '.s-faq-1 { border: var(--border-w) var(--border-style) dashed var(--line-strong); }', says: 'style of the line twice' },
+  { group: 'border', what: 'a border with --border-style and none beside it, inside a media query', css: '@media (min-width: 600px) { .s-faq-1 { border-block-end: var(--border-w) var(--border-style) none var(--line); } }', says: 'style of the line twice' },
 ];
 
 // Every reference layout of Task 1.9, as "type/number": the plan's own faq/1 and the five stand-ins.
@@ -1367,6 +1379,7 @@ function findings(said: Said): Record<Check, string[]> {
     'stylesheet refuses a quoted file': [...stopped, ...stylesheets('quoted')],
     'stylesheet refuses a variable that is not the layout’s own': [...stopped, ...stylesheets('variable')],
     'stylesheet reads the fallback of attr()': [...stopped, ...stylesheets('fallback')],
+    'stylesheet refuses a border that names its line style twice': [...stopped, ...stylesheets('border')],
     'stylesheet on disk': [
       ...stopped,
       ...(Array.isArray(disk['differ'])
@@ -1560,6 +1573,10 @@ describe('the stylesheet check of the plan', () => {
   it('reads the fallback of attr() as it reads the fallback of var()', () => {
     expect(found('stylesheet reads the fallback of attr()'), summary(clean.said)).toEqual([]);
   });
+
+  it('refuses a border that names the style of its line twice, beside var(--border-style), and accepts one that takes it from the token', () => {
+    expect(found('stylesheet refuses a border that names its line style twice'), summary(clean.said)).toEqual([]);
+  });
 });
 
 describe('the catalog, the renderer and the Photo part of the plan', () => {
@@ -1601,6 +1618,9 @@ const EXAMPLES: [string, RegExp][] = [
   ['a font token set by a layout, refused', /--font-body: Arial;/],
   ['a variable that is not the layout’s own, refused', /--tap-min: 20px/],
   ['a raw colour after the comma of attr(), refused', /attr\([^,]*,\s*red\)/],
+  // The lines issue #71 gives: a line-style word beside var(--border-style), and the token on its own.
+  ['a border with --border-style and a line-style word beside it, refused', /var\(--border-style\) solid var\(--line\)/],
+  ['a border that takes its line style from --border-style, accepted', /expect\(lint\('\.s-faq-1-list \{ border-top: var\(--border-w\) var\(--border-style\) var\(--line\); \}'\)\)\.toEqual\(\[\]\)/],
   [
     'a font written with tokens, accepted',
     /font:\s*var\(--weight-\w+\)\s+var\(--text-\w+\)\/var\(--leading-\w+\)\s+var\(--font-(?:display|body)\);/,
@@ -1971,6 +1991,15 @@ const FAULTS: Fault[] = [
     fault: "    const noAttr = without('attr', text, () => undefined);",
     check: 'stylesheet reads the fallback of attr()',
     shows: /refuse: a colour named with a word, as what attr\(\) falls back to/,
+  },
+  // A border with a line-style word beside var(--border-style) passes again, as before issue #71.
+  {
+    file: 'src/site/contract/lint.ts',
+    good: 'const twice = TAKES_STYLE.test(decl.value) ? words(rest).find((word) => !word.isFunction && LINE_STYLES.has(word.name)) : undefined;',
+    fault:
+      "const twice = TAKES_STYLE.test(decl.value) && 'no line style is read this way'.includes('solid') ? words(rest).find((word) => !word.isFunction && LINE_STYLES.has(word.name)) : undefined;",
+    check: 'stylesheet refuses a border that names its line style twice',
+    shows: /refuse: a border with --border-style and a line-style word beside it/,
   },
   // The <source> of a photo at two shapes given what belongs to the <img> again (issue #44).
   {
