@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { ESLint } from 'eslint';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import type { Design } from '../../src/site/spec/design';
+import * as schema from '../../src/site/spec/schema';
 import { block, blocks, edited, readPlan, section, table, testsOf, type Edit, type Plan } from './plan-read';
 
 /**
@@ -22,7 +24,7 @@ import { block, blocks, edited, readPlan, section, table, testsOf, type Edit, ty
  *    and `twitter:card` only when the page is given a picture. G.2 worked the picture out for the home page alone,
  *    and a download always has one (Task 4.11). So a link to a legal page showed no picture.
  *
- * Measured before the change, on `main` at 9304072, by the readings below: K.1 has no row for any of the four codes,
+ * Measured before the change, on `main` at 2dbea24, by the readings below: K.1 has no row for any of the four codes,
  * and no fault of Task 1.12 or Task 1.15 reported one; with the name "Northside Home Services and Repairs" (35
  * characters) the Accessibility statement's title is 61 characters, and with the longest name a site may carry (60)
  * the four titles are 77, 75, 76 and 86 characters; with a picture drawn, `legalPages` is handed no picture and each
@@ -33,6 +35,11 @@ import { block, blocks, edited, readPlan, section, table, testsOf, type Edit, ty
  * fits in 60 characters; otherwise the page's name, a bar and as many whole words of the name as fit, with a word
  * that only joins left off; and the page's name alone when not one word fits. G.2 works `og` out once and hands it to
  * `legalPages` in its second argument, and every legal page is given it.
+ *
+ * While this was being made, #94 was merged (main at fff4fc0). It gives the test of the head of Task 1.11 the four
+ * legal pages, and wrote them as pages with no picture and with a title laid end to end. Neither is true any more,
+ * so Task 1.15 lists them as the generator writes them: `legalTitle` is exported for it, and each page carries the
+ * alt of the picture.
  *
  * The plan is read as `link-preview-picture.test.ts` reads the generator: from the file when the repository has it,
  * and until then from its block. The code is run as the plan writes it, with stand-ins for everything it reads that
@@ -46,6 +53,9 @@ import { block, blocks, edited, readPlan, section, table, testsOf, type Edit, ty
  * - The faults of the four rules, run as the plan writes them with the `edit` and `add` of Task 1.12. Each is planted
  *   into a site put together from what the plan's code gives `renderDocument`, and the site is read by the four rules
  *   as the rows of K.1 say them. The site and the check stand in for `generateProject` and `checkStructure`.
+ * - The line of Task 1.15 that gives the test of the head of Task 1.11 its legal pages, run with the plan's own
+ *   `LEGAL_PAGES` and `legalTitle`, and read against what `legalPages` gives `renderDocument`. The business name of
+ *   the special wording of B.5 comes from the plan's own fixture builder, with the schema of the repository.
  *
  * A section of the plan is found by its heading and a block by the line above it, never by line number. What follows
  * the readings proves that each can fail, as vision.md asks of every check: one fault at a time is put into a scratch
@@ -71,17 +81,18 @@ const SITE = { businessName: 'Northside Home Services' };
 
 /**
  * A module of the client site's generator as the repository has it: the file the task that makes it copies from the
- * plan, and until the file is there its block of the plan. The block is the ts one that holds a line `holds`.
+ * plan, and until the file is there its block of the plan. The block is the ts one that holds a line `holds`. A
+ * scratch copy of the plan may be given in `plan`.
  */
-function moduleOf(heading: RegExp, file: string, holds: RegExp): string {
+function moduleOf(heading: RegExp, file: string, holds: RegExp, plan: Plan = PLAN): string {
   if (existsSync(join(ROOT, file))) return readFileSync(join(ROOT, file), 'utf8').replaceAll('\r\n', '\n');
-  const found = blocks(section(PLAN, heading)).find((one) => one.lang === 'ts' && one.body.some((line) => holds.test(line)));
+  const found = blocks(section(plan, heading)).find((one) => one.lang === 'ts' && one.body.some((line) => holds.test(line)));
   if (!found) throw new Error(`plan.md gives no ${file} under ${heading}: no ts block there holds a line that matches ${holds}.`);
   return `${found.body.join('\n')}\n`;
 }
 
-const pagesSource = (): string => moduleOf(/^### N\.2 /, PAGES_FILE, /^export function legalPages\(/);
-const indexSource = (): string => moduleOf(/^### N\.1 /, INDEX_FILE, /^export const LEGAL_PAGES\b/);
+const pagesSource = (plan: Plan = PLAN): string => moduleOf(/^### N\.2 /, PAGES_FILE, /^export function legalPages\(/, plan);
+const indexSource = (plan: Plan = PLAN): string => moduleOf(/^### N\.1 /, INDEX_FILE, /^export const LEGAL_PAGES\b/, plan);
 const generatorSource = (): string => moduleOf(/^### G\.2 /, PROJECT_FILE, /^export async function generateProject\(/);
 
 /** TypeScript as JavaScript, with nothing else changed. */
@@ -116,22 +127,22 @@ interface PageSpec {
   [key: string]: unknown;
 }
 
+/** What N.2 exports that this test calls: the four pages as N.1 lists them, and the title of a legal page. */
+interface LegalModule {
+  LEGAL_PAGES: LegalPage[];
+  legalTitle: (pageTitle: string, businessName: string) => string;
+}
+
 /** The four legal pages as N.1 lists them, run from the plan's own list: a title is never copied into this test. */
 function legalPagesOf(index: string): LegalPage[] {
-  const { LEGAL_PAGES } = runModule(index, INDEX_FILE, { './pages': { legalPages: (): [] => [] } });
+  const { LEGAL_PAGES } = runModule(index, INDEX_FILE, { './pages': { legalPages: (): [] => [], legalTitle: (): string => '' } });
   if (!Array.isArray(LEGAL_PAGES)) throw new Error(`${INDEX_FILE} exports no list as LEGAL_PAGES.`);
   return LEGAL_PAGES as LegalPage[];
 }
 
-/**
- * Runs `legalPages` as the plan writes it, and returns what it gives `renderDocument`: one spec a page, in the order
- * of `LEGAL_PAGES`. Everything it reads is a stand-in. No tool is on, the form is empty and the four templates are
- * empty, so a run comes to the title and the picture and to nothing else that is not looked for here.
- */
-function legalSpecs(pages: string, index: string, site: { businessName: string }, picture?: { drawn: Uint8Array; og: unknown }): PageSpec[] {
-  const LEGAL_PAGES = legalPagesOf(index);
-  const specs: PageSpec[] = [];
-  const standIns: Record<string, unknown> = {
+/** What `legalPages` imports, as stand-ins. `renderDocument` keeps each spec it is given in `specs`. */
+function standInsFor(list: unknown, specs: PageSpec[]): Record<string, unknown> {
+  return {
     '../../icons/LICENSE?raw': 'NOTICE',
     '../../consent/banner': { consentBanner: (): string => 'BANNER' },
     '../../tokens/presets': { resolveColourSet: (): { roles: { bg: string } } => ({ roles: { bg: '#ffffff' } }) },
@@ -146,13 +157,34 @@ function legalSpecs(pages: string, index: string, site: { businessName: string }
     },
     '../scripts': { INLINE_CLASS_SCRIPT: 'INLINE_CLASS_SCRIPT' },
     './fields': { formFieldsOf: (): [] => [] },
-    './index': { LEGAL_PAGES },
+    './index': { LEGAL_PAGES: list },
     './accessibility.html?raw': '',
     './cookies.html?raw': '',
     './privacy.html?raw': '',
     './terms.html?raw': '',
   };
-  const { legalPages } = runModule(pages, PAGES_FILE, standIns);
+}
+
+/**
+ * N.1 and N.2 as the plan writes them, N.2 run first because N.1 re-exports from it. It stops when N.1 does not export
+ * `LEGAL_PAGES` and `legalTitle`, as the test of the head of Task 1.11 needs both.
+ */
+function legalModule(pages: string, index: string): LegalModule {
+  const written = runModule(pages, PAGES_FILE, standInsFor(legalPagesOf(index), []));
+  const { LEGAL_PAGES, legalTitle } = runModule(index, INDEX_FILE, { './pages': written });
+  if (!Array.isArray(LEGAL_PAGES) || typeof legalTitle !== 'function') throw new Error(`${INDEX_FILE} does not export LEGAL_PAGES and legalTitle, as the test of the head of Task 1.11 imports them.`);
+  return { LEGAL_PAGES: LEGAL_PAGES as LegalPage[], legalTitle: legalTitle as (pageTitle: string, businessName: string) => string };
+}
+
+/**
+ * Runs `legalPages` as the plan writes it, and returns what it gives `renderDocument`: one spec a page, in the order
+ * of `LEGAL_PAGES`. Everything it reads is a stand-in. No tool is on, the form is empty and the four templates are
+ * empty, so a run comes to the title and the picture and to nothing else that is not looked for here.
+ */
+function legalSpecs(pages: string, index: string, site: { businessName: string }, picture?: { drawn: Uint8Array; og: unknown }): PageSpec[] {
+  const LEGAL_PAGES = legalPagesOf(index);
+  const specs: PageSpec[] = [];
+  const { legalPages } = runModule(pages, PAGES_FILE, standInsFor(LEGAL_PAGES, specs));
   const input = {
     design: { theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [] },
     content: { site: { businessName: site.businessName, email: 'hello@northside.example' }, sections: {} },
@@ -164,6 +196,25 @@ function legalSpecs(pages: string, index: string, site: { businessName: string }
   const home = { body: '', tools: [], today: '2026-11-24', og: picture?.og };
   (legalPages as (input: unknown, home: unknown, remember: () => void) => unknown[])(input, home, () => {});
   return specs;
+}
+
+/** The design of the seed of Task 1.8: header, hero, FAQ, contact and footer, each named after its type. */
+const SEED: Design = {
+  v: 1,
+  theme: 'sunlit',
+  colours: { preset: 'teal-sun' },
+  sections: (['header', 'hero', 'faq', 'contact', 'footer'] as const).map((type) => ({ id: type, type, layout: 1 })),
+};
+
+/**
+ * The business name of the special wording of B.5, run from the plan's own fixture builder with the schema of the
+ * repository. It is 60 characters, the most a name may be, and it holds a line break, a quote, "<b>" and "</script>":
+ * the characters that end a tag and an attribute.
+ */
+function specialName(): string {
+  const file = 'src/site/spec/fixtures.ts';
+  const { buildFixtureContent } = runModule(moduleOf(/^### B\.5 /, file, /FixtureSize/), file, { './schema': schema });
+  return (buildFixtureContent as (design: Design, size: string) => { site: { businessName: string } })(SEED, 'special').site.businessName;
 }
 
 /**
@@ -684,6 +735,73 @@ function testProblems(plan: Plan): string[] {
   return wrong;
 }
 
+// ---------- The test of the head of Task 1.11, which Task 1.15 gives the legal pages ----------
+
+/** One page as the test of the head of Task 1.11 lists it: where it is, and the typed values its head holds. */
+interface Head {
+  path: string;
+  title: string;
+  description: string;
+  alt?: string;
+}
+
+/** The lines of Task 1.15 that add the legal pages to the test of the head of Task 1.11, the one #94 gave it. */
+const headLines = (plan: Plan): string[] =>
+  section(plan, /^### Task 1\.15: /).lines.filter((line) => line.includes('LEGAL_PAGES.map(') && line.includes('index.html'));
+
+/** What is wrong with what N.2 and N.1 export for that test, as a report says it. Nothing wrong gives an empty list. */
+function exportProblems(pages: string, index: string): string[] {
+  const wrong: string[] = [];
+  const written = runModule(pages, PAGES_FILE, standInsFor([], []));
+  const fromIndex = runModule(index, INDEX_FILE, { './pages': written }).legalTitle;
+  if (typeof written.legalTitle !== 'function') {
+    wrong.push('N.2 does not export legalTitle, so the test of the head of Task 1.11 cannot know the title of a legal page as the generator writes it.');
+  }
+  if (fromIndex !== written.legalTitle) wrong.push("The index of the legal pages (N.1) does not re-export legalTitle from './pages'.");
+  return wrong;
+}
+
+/**
+ * What is wrong with the pages Task 1.15 gives the test of the head of Task 1.11, as a report says it. The line is run
+ * with the plan's own `LEGAL_PAGES` and `legalTitle`, and what it lists is read against what `legalPages` gives
+ * `renderDocument` for a download with a picture. Nothing wrong gives an empty list.
+ */
+function headProblems(pages: string, index: string, plan: Plan, names: string[]): string[] {
+  const wrong: string[] = [];
+  const lines = headLines(plan);
+  if (lines.length !== 1) return [`Task 1.15 has ${lines.length} lines that add the legal pages to the test of the head of Task 1.11, and it has one.`];
+  for (const businessName of names) {
+    const { LEGAL_PAGES, legalTitle } = legalModule(pages, index);
+    const given: Head[] = [];
+    try {
+      new Function('LEGAL_PAGES', 'legalTitle', 'site', 'pages', transpile(lines[0]!))(LEGAL_PAGES, legalTitle, { businessName }, given);
+    } catch (error) {
+      wrong.push(`With the business name ${show(businessName)}, the line of Task 1.15 does not run: ${String(error)}`);
+      continue;
+    }
+    const specs = legalSpecs(pages, index, { businessName }, { drawn: BYTES, og: pictureOf(businessName) });
+    LEGAL_PAGES.forEach((page, at) => {
+      const head = given.find((one) => one.path === `public/${page.slug}/index.html`);
+      if (!head) {
+        wrong.push(`With the business name ${show(businessName)}, the test of the head is not given the ${page.slug} page.`);
+        return;
+      }
+      const spec = specs[at]!;
+      const alt = typeof spec.og === 'object' && spec.og !== null ? (spec.og as { alt?: string }).alt : undefined;
+      if (head.title !== spec.title) {
+        wrong.push(`With the business name ${show(businessName)}, the test of the head expects the title of the ${page.slug} page to be ${show(head.title)}, and the generator writes ${show(spec.title)}.`);
+      }
+      if (head.alt !== alt) {
+        wrong.push(`With the business name ${show(businessName)}, the test of the head expects the alt of the picture of the ${page.slug} page to be ${show(head.alt)}, and the generator writes ${show(alt)}.`);
+      }
+      if (head.description !== page.description) {
+        wrong.push(`With the business name ${show(businessName)}, the test of the head expects the description of the ${page.slug} page to be ${show(head.description)}, and the generator writes ${show(page.description)}.`);
+      }
+    });
+  }
+  return wrong;
+}
+
 // ---------- The readings, on the plan as it is ----------
 
 describe('the four rules of the search check that a client site had no row for, in Appendix K.1', () => {
@@ -756,6 +874,28 @@ describe('the title of a legal page, on the lines of N.2 and G.2', () => {
 
   it('the names it tries are as long as they say, and no longer than a business name may be', () => {
     for (const { length, name } of NAMES) expect([name.length, name.length <= NAME_MAX], name).toEqual([length, true]);
+  });
+
+  it(`is at most ${TITLE_MAX} characters, cut between words, and one of five that differ, for the special wording of B.5`, () => {
+    const name = specialName();
+    // The name of that wording is as long as a name may be, and holds what ends a tag and an attribute.
+    expect(name.length).toBe(NAME_MAX);
+    for (const character of ['\n', '"', '<b>', '</script>']) expect(name, character).toContain(character);
+    expect(titleProblems(pagesSource(), indexSource(), generatorSource(), [{ length: name.length, name }])).toEqual([]);
+  });
+});
+
+describe("the test of the head of Task 1.11, which Task 1.15 gives the legal pages", () => {
+  // Since #94 that test reads the head of every page. Since this issue a legal page has the picture and a title that
+  // is cut, so what Task 1.15 lists for it has to be what the generator writes.
+  const names = (): string[] => [SITE.businessName, specialName()];
+
+  it('legalTitle is exported by N.2, and again by the index of the legal pages', () => {
+    expect(exportProblems(pagesSource(), indexSource())).toEqual([]);
+  });
+
+  it('every legal page is listed with the title and the alt of the picture that the generator gives it', () => {
+    expect(headProblems(pagesSource(), indexSource(), PLAN, names())).toEqual([]);
   });
 });
 
@@ -977,5 +1117,49 @@ describe('the link-preview picture of a legal page, on a scratch copy with a fau
     expect(legalPictureProblems(always(pagesSource()), indexSource())).toEqual(
       legal.map((page) => `With no picture drawn, the ${page.slug} page is given ${show(pictureOf(SITE.businessName))} as its link-preview picture.`),
     );
+  });
+});
+
+// The test of the head of Task 1.11.
+
+describe('the test of the head of Task 1.11, on a scratch copy with a fault put in', () => {
+  // The line of Task 1.15 as #94 wrote it, before a legal page had the picture (this issue) or a title that is cut.
+  const AS_94_WROTE_IT: Edit = {
+    from: 'pages.push(...LEGAL_PAGES.map(',
+    to: '    pages.push(...LEGAL_PAGES.map((page) => ({ path: `public/${page.slug}/index.html`, title: `${page.title} | ${site.businessName}`, description: page.description })));',
+  };
+
+  it('report the title as issue #95 found it, on the special wording of B.5: over 60 on all four pages', () => {
+    const name = specialName();
+    expect(titleProblems(reEdited(pagesSource(), TITLE_AS_FOUND), indexSource(), generatorSource(), [{ length: name.length, name }])).toEqual(
+      legal.map((page) => tooLong(name.length, page.slug, `${page.title} | ${name}`)),
+    );
+  });
+
+  it('report N.2 that keeps legalTitle to itself', () => {
+    const keptIn: Edit[] = [{ from: /^export function legalTitle\(/, to: (line: string) => line.replace('export function', 'function') }];
+    expect(exportProblems(reEdited(pagesSource(), keptIn), indexSource())).toEqual([
+      'N.2 does not export legalTitle, so the test of the head of Task 1.11 cannot know the title of a legal page as the generator writes it.',
+    ]);
+  });
+
+  it("report N.1 that does not hand legalTitle on", () => {
+    const plan = edited(PLAN, [{ from: /^export \{ legalPages, legalTitle \};$/, to: 'export { legalPages };' }]);
+    expect(exportProblems(pagesSource(plan), indexSource(plan))).toEqual(["The index of the legal pages (N.1) does not re-export legalTitle from './pages'."]);
+  });
+
+  it('report the line of Task 1.15 as #94 wrote it: a legal page with no alt, and a title laid end to end', () => {
+    const [ordinary, special] = [SITE.businessName, specialName()];
+    const { legalTitle } = legalModule(pagesSource(), indexSource());
+    expect(headProblems(pagesSource(), indexSource(), edited(PLAN, [AS_94_WROTE_IT]), [ordinary, special])).toEqual([
+      ...legal.map(
+        (page) =>
+          `With the business name ${show(ordinary)}, the test of the head expects the alt of the picture of the ${page.slug} page to be undefined, and the generator writes ${show(ordinary)}.`,
+      ),
+      ...legal.flatMap((page) => [
+        `With the business name ${show(special)}, the test of the head expects the title of the ${page.slug} page to be ${show(`${page.title} | ${special}`)}, and the generator writes ${show(legalTitle(page.title, special))}.`,
+        `With the business name ${show(special)}, the test of the head expects the alt of the picture of the ${page.slug} page to be undefined, and the generator writes ${show(special)}.`,
+      ]),
+    ]);
   });
 });

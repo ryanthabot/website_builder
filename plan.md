@@ -3681,7 +3681,7 @@ git commit -m "Task 1.14: the Bold theme"
 - Test: `tests/generated/legal.test.ts`, `tests/sweep/legal.spec.ts`
 
 **Needs:** Task 1.14.
-**Produces:** `LEGAL_PAGES`, `formFieldsOf(body)`, `legalPages(input, home, remember)`, `prioritiseHero(body)`, `relativeTo(from, target)`, `appendLegalLinks(design, content, href)`, `renderSubPage(input, article)`, `GenerateInput.legal`.
+**Produces:** `LEGAL_PAGES`, `legalTitle(pageTitle, businessName)`, `formFieldsOf(body)`, `legalPages(input, home, remember)`, `prioritiseHero(body)`, `relativeTo(from, target)`, `appendLegalLinks(design, content, href)`, `renderSubPage(input, article)`, `GenerateInput.legal`.
 
 What this adds, and the rules it keeps:
 
@@ -3952,11 +3952,11 @@ export function projectInputWithFittingWording(size: 'default' | 'long' | 'min' 
 }
 ```
 
-- `tests/generated/project.test.ts`: the list of files that "writes exactly the files of Appendix G.1" expects gains the four legal pages. In sorted order they are `public/accessibility/index.html` and `public/cookies/index.html`, then, after the images, `public/privacy/index.html` and `public/terms/index.html`. The test "writes what the visitor typed into the head of a page as text, never as markup" reads the head of the four pages as well. The file gains `import { LEGAL_PAGES } from '../../src/site/generator/legal';`, and the test gains one line after `pages` is made. A legal page is given no picture, so on each of the four the test expects no `og:image` tag:
+- `tests/generated/project.test.ts`: the list of files that "writes exactly the files of Appendix G.1" expects gains the four legal pages. In sorted order they are `public/accessibility/index.html` and `public/cookies/index.html`, then, after the images, `public/privacy/index.html` and `public/terms/index.html`. The test "writes what the visitor typed into the head of a page as text, never as markup" reads the head of the four pages as well. The file gains `import { LEGAL_PAGES, legalTitle } from '../../src/site/generator/legal';`, and the test gains one line after `pages` is made. A legal page is given the picture the home page was given (N.2), so each of the four has the typed name in the alt of the picture too. Its title is what `legalTitle` makes of the page's name and the business name, which is not the two laid end to end once that is over 60 characters:
 
 ```ts
-    // The legal pages of Task 1.15. Each has the typed name in its title and in the name of its site, and no picture.
-    pages.push(...LEGAL_PAGES.map((page) => ({ path: `public/${page.slug}/index.html`, title: `${page.title} | ${site.businessName}`, description: page.description })));
+    // The legal pages of Task 1.15. Each has the typed name in its title, cut to 60 characters, in the name of its site and in the alt of its picture.
+    pages.push(...LEGAL_PAGES.map((page) => ({ path: `public/${page.slug}/index.html`, title: legalTitle(page.title, site.businessName), description: page.description, alt: site.businessName })));
 ```
 - `tests/helpers/serve.ts`: a path that ends in `/` is a page. Serve `<path>index.html` for it.
 - The guides: Appendix G.5 gains a section in each of the three.
@@ -13013,7 +13013,7 @@ The wording is a draft everywhere. Whether a page is legally enough is a lawyer'
 `src/site/generator/legal/index.ts`:
 
 ```ts
-import { legalPages } from './pages';
+import { legalPages, legalTitle } from './pages';
 
 export interface LegalPage {
   /** The folder and the address: "privacy" is at /privacy/. */
@@ -13033,7 +13033,7 @@ export const LEGAL_PAGES: readonly LegalPage[] = [
   { slug: 'accessibility', title: 'Accessibility statement', navLabel: 'Accessibility', description: 'What this website does to be easy for everyone to use, and how to ask for help if it is not.' },
 ];
 
-export { legalPages };
+export { legalPages, legalTitle };
 ```
 
 `src/site/generator/legal/fields.ts`:
@@ -13135,9 +13135,10 @@ const JOINER = /^(and|or|nor|for|of|the|at|in|on|to|by|from|with|en|et|de|du|des
  * `TITLE_TOO_LONG` is an error and a business name may be 60 characters on its own. It is the page's name, a bar and
  * the business's name while the whole fits. Otherwise it is the page's name, a bar and as many whole words of the
  * business's name as fit, and a last word that only joins two others is left off: "Northside Home Services and" is
- * not a name. When not one word of the name fits, it is the page's name alone.
+ * not a name. When not one word of the name fits, it is the page's name alone. It is exported for the test of
+ * Task 1.11 that reads the head of the legal pages, which needs the title as the generator writes it.
  */
-function legalTitle(pageTitle: string, businessName: string): string {
+export function legalTitle(pageTitle: string, businessName: string): string {
   const whole = `${pageTitle} | ${businessName}`;
   if (whole.length <= 60) return whole;
   const room = 60 - pageTitle.length - 3;
