@@ -1,0 +1,4 @@
+legal/fields.ts is on disk: true
+require("./legal/pages") from "src/site/generator/render.tsx" -> base "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\fbec3b0e\\artifacts\\issue-116-nested-nB8o9i\\src\\site\\generator\\legal\\pages"
+require("./fields") from "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\fbec3b0e\\artifacts\\issue-116-nested-nB8o9i\\src\\site\\generator\\legal\\pages.ts" -> base "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\fbec3b0e\\artifacts\\issue-116-nested-nB8o9i\\C:\\Users\\ourde\\.codeden\\wt\\website-builder\\fbec3b0e\\artifacts\\issue-116-nested-nB8o9i\\src\\site\\generator\\legal\\fields"
+Error: <project>\src\site\generator\legal\pages.ts asks for ./fields, and it is not under <project>.

@@ -1,0 +1,5 @@
+placed 13 files: src\site\fonts\sources\fraunces.json, src\site\fonts\sources\inter.json, src\site\icons\index.ts, src\site\themes\tokens.ts, src\site\themes\types.ts, src\site\themes\index.ts, src\site\themes\sunlit.ts, src\site\themes\styles\sunlit.css, src\site\fonts\index.ts, src\site\icons\LICENSE, src\site\icons\symbols\phone.svg, src\site\generator\render.tsx, src\site\spec\fixtures.ts
+after, tests/unit/typed-text-in-the-head.test.ts, tasks 1.6, 1.8: 35 passed | 0 failed | 2 skipped (37) in 1 files; vitest exit 0
+every placed file is removed, and every file of the branch is as it was
+git status --porcelain after the run:
+(clean)

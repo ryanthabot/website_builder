@@ -1,0 +1,158 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/fbec3b0e
+
+stderr | tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > NOT RUN: the renderDocument of src/site/generator/render.tsx, because the repository has none yet
+NOT RUN: renderDocument of src/site/generator/render.tsx. The note of F.4 and the reference are what is read.
+
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > what a visitor typed in the head of a page of a client site > nothing stops a visitor from typing it, and nothing may 4ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the plan is held to it, until renderDocument is built > F.4 says that a value a visitor typed is written into the head as text, by one escape for all six places 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the plan is held to it, until renderDocument is built > the plan's project.test.ts tests it on the special wording, and Task 1.15 gives it a legal page 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > the reference, written by hand from the skeleton of F.4, writes the six places as text 19ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > the reference leaves out what a page was not given, as the skeleton of F.4 says: a description, a picture and a block of JSON 11ms
+ Γåô tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > the renderDocument of src/site/generator/render.tsx writes the six places as text
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > NOT RUN: the renderDocument of src/site/generator/render.tsx, because the repository has none yet 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the head as issue #94 found F.4 leaving it to a builder, on the special wording of B.5: every place holds the value as it was typed 8ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports it on the name of the issue: the quote ends the content of three attributes, and the title is not as entities 9ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports it on a name written to put markup into the head: its tag stands in the head, where it was typed 28ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the title written as typed, where the other five places are as entities 8ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the description written as typed, where the other five places are as entities 11ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the name of the site written as typed, where the other five places are as entities 8ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the title in og:title written as typed, where the other five places are as entities 8ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the description in og:description written as typed, where the other five places are as entities 7ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the alt of the picture written as typed, where the other five places are as entities 6ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports an escape that leaves the quote out: the content of every attribute is cut at the quote of the issue 6ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reads the escape from another file of the project, as the real file may: it passes as the note asks, and is reported as typed 26ms
+ ├ù tests/unit/typed-text-in-the-head.test.ts > what the file of Task 1.8 imports, as the real render.tsx does > runs the icons, the fonts and the themes of Task 1.6, each a module built with import.meta.glob 50ms
+   ΓåÆ Cannot use 'import.meta' outside a module
+ ├ù tests/unit/typed-text-in-the-head.test.ts > what the file of Task 1.8 imports, as the real render.tsx does > runs a `?raw` import of a file of any ending, as the legal pages of Task 1.15 read their texts and the licence of the icons 41ms
+   ΓåÆ C:\Users\ourde\.codeden\wt\website-builder\fbec3b0e\artifacts\typed-text-in-the-head-Odzppi\src\site\generator\legal\pages.ts asks for ./accessibility.html?raw, and it is not under C:\Users\ourde\.codeden\wt\website-builder\fbec3b0e\artifacts\typed-text-in-the-head-Odzppi.
+ ├ù tests/unit/typed-text-in-the-head.test.ts > what the file of Task 1.8 imports, as the real render.tsx does > runs the same file as Task 1.15 leaves it, with the legal pages as the plan gives them 53ms
+   ΓåÆ Cannot use 'import.meta' outside a module
+ ├ù tests/unit/typed-text-in-the-head.test.ts > what the file of Task 1.8 imports, as the real render.tsx does > reports the head as issue #94 found it, on a scratch copy of the file as Task 1.15 leaves it with the fault put in 47ms
+   ΓåÆ Cannot use 'import.meta' outside a module
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports F.4 as issue #94 found it: no note on typed text in the head 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that leaves the alt of the picture out of the places 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that gives each place an escape of its own 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that lets something else write them 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that does not say where 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that leaves the quote out of the four characters 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that lets the test of Task 1.11 run on the ordinary wording alone 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports the plan's project.test.ts as issue #94 found it: no test of the head 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with the ordinary wording 2ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no picture 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no check for "<b>" 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no count of the scripts 2ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no check for "<" in the title 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no reading of og:image:alt 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports Task 1.15 when it leaves the legal pages out of the test of the head 2ms
+stdout | tests/unit/generator-files-on-disk.test.ts > the two files on the files the tasks put under src/site, as the plan gives them > pass: every test of tests/unit/typed-text-in-the-head.test.ts and of tests/unit/client-site-search-rules.test.ts
+In the scratch copy: 94 passed, 6 failed, 2 skipped (102). Stood in: 21 files.
+
+ ├ù tests/unit/generator-files-on-disk.test.ts > the two files on the files the tasks put under src/site, as the plan gives them > pass: every test of tests/unit/typed-text-in-the-head.test.ts and of tests/unit/client-site-search-rules.test.ts 3488ms
+   ΓåÆ expected [ ΓÇª(6) ] to deeply equal []
+ Γåô tests/unit/generator-files-on-disk.test.ts > the two files on the files the tasks put under src/site, as the plan gives them > NOT RUN: the two files on the files the tasks make, because the repository has each of them
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 5 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/unit/generator-files-on-disk.test.ts > the two files on the files the tasks put under src/site, as the plan gives them > pass: every test of tests/unit/typed-text-in-the-head.test.ts and of tests/unit/client-site-search-rules.test.ts
+AssertionError: expected [ ΓÇª(6) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "tests/unit/client-site-search-rules.test.ts: \"the test of the head of Task 1.11, on a scratch copy with a fault put in > report N.1 that does not hand legalTitle on\": AssertionError: expected [] to deeply equal [ Array(1) ]",
++   "tests/unit/typed-text-in-the-head.test.ts: \"renderDocument, where it is written > the renderDocument of src/site/generator/render.tsx writes the six places as text\": SyntaxError: Cannot use 'import.meta' outside a module",
++   "tests/unit/typed-text-in-the-head.test.ts: \"what the file of Task 1.8 imports, as the real render.tsx does > runs the icons, the fonts and the themes of Task 1.6, each a module built with import.meta.glob\": SyntaxError: Cannot use 'import.meta' outside a module",
++   "tests/unit/typed-text-in-the-head.test.ts: \"what the file of Task 1.8 imports, as the real render.tsx does > runs a `?raw` import of a file of any ending, as the legal pages of Task 1.15 read their texts and the licence of the icons\": Error: C:\\Users\\ourde\\.codeden\\wt\\website-builder\\fbec3b0e\\artifacts\\generator-files-on-disk\\tree-fVLtiL\\artifacts\\typed-text-in-the-head-Vk2aEU\\src\\site\\generator\\legal\\pages.ts asks for ./accessibility.html?raw, and it is not under C:\\Users\\ourde\\.codeden\\wt\\website-builder\\fbec3b0e\\artifacts\\generator-files-on-disk\\tree-fVLtiL\\artifacts\\typed-text-in-the-head-Vk2aEU.",
++   "tests/unit/typed-text-in-the-head.test.ts: \"what the file of Task 1.8 imports, as the real render.tsx does > runs the same file as Task 1.15 leaves it, with the legal pages as the plan gives them\": SyntaxError: Cannot use 'import.meta' outside a module",
++   "tests/unit/typed-text-in-the-head.test.ts: \"what the file of Task 1.8 imports, as the real render.tsx does > reports the head as issue #94 found it, on a scratch copy of the file as Task 1.15 leaves it with the fault put in\": SyntaxError: Cannot use 'import.meta' outside a module",
++ ]
+
+ Γ¥» tests/unit/generator-files-on-disk.test.ts:189:40
+    187|     const count = (status: Said['status']): number => said.filter((oneΓÇª
+    188|     console.log(`In the scratch copy: ${count('passed')} passed, ${couΓÇª
+    189|     expect(failures(said).map(failed)).toEqual([]);
+       |                                        ^
+    190|   }, A_RUN);
+    191|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/5]ΓÄ»
+
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > what the file of Task 1.8 imports, as the real render.tsx does > runs the icons, the fonts and the themes of Task 1.6, each a module built with import.meta.glob
+SyntaxError: Cannot use 'import.meta' outside a module
+ Γ¥» run tests/unit/typed-text-in-the-head.test.ts:120:3
+    118| function run(source: string, file: string, root = ROOT): Record<stringΓÇª
+    119|   const module = { exports: {} as Record<string, unknown> };
+    120|   new Function('exports', 'require', transpile(source))(module.exportsΓÇª
+       |   ^
+    121|     if (id in STAND_INS) return STAND_INS[id];
+    122|     if (!id.startsWith('.')) return REQUIRE(id);
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:131:25
+ Γ¥» eval tests/unit/typed-text-in-the-head.test.ts:120:3
+ Γ¥» run tests/unit/typed-text-in-the-head.test.ts:120:56
+ Γ¥» renderDocumentOf tests/unit/typed-text-in-the-head.test.ts:252:73
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:506:29
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[2/5]ΓÄ»
+
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > what the file of Task 1.8 imports, as the real render.tsx does > runs a `?raw` import of a file of any ending, as the legal pages of Task 1.15 read their texts and the licence of the icons
+Error: C:\Users\ourde\.codeden\wt\website-builder\fbec3b0e\artifacts\typed-text-in-the-head-Odzppi\src\site\generator\legal\pages.ts asks for ./accessibility.html?raw, and it is not under C:\Users\ourde\.codeden\wt\website-builder\fbec3b0e\artifacts\typed-text-in-the-head-Odzppi.
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:125:22
+    123|     const base = join(root, dirname(file), id.replace(/\?raw$/, ''));
+    124|     const path = [`${base}.ts`, `${base}.tsx`, `${base}.js`, join(baseΓÇª
+    125|     if (!path) throw new Error(`${file} asks for ${id}, and it is not ΓÇª
+       |                      ^
+    126|     if (id.endsWith('?raw')) return readFileSync(path, 'utf8');
+    127|     const loaded = ON_DISK.get(path);
+ Γ¥» eval tests/unit/typed-text-in-the-head.test.ts:120:3
+ Γ¥» run tests/unit/typed-text-in-the-head.test.ts:120:56
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:131:25
+ Γ¥» eval tests/unit/typed-text-in-the-head.test.ts:120:3
+ Γ¥» run tests/unit/typed-text-in-the-head.test.ts:120:56
+ Γ¥» renderDocumentOf tests/unit/typed-text-in-the-head.test.ts:252:73
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:529:29
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[3/5]ΓÄ»
+
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > what the file of Task 1.8 imports, as the real render.tsx does > runs the same file as Task 1.15 leaves it, with the legal pages as the plan gives them
+SyntaxError: Cannot use 'import.meta' outside a module
+ Γ¥» run tests/unit/typed-text-in-the-head.test.ts:120:3
+    118| function run(source: string, file: string, root = ROOT): Record<stringΓÇª
+    119|   const module = { exports: {} as Record<string, unknown> };
+    120|   new Function('exports', 'require', transpile(source))(module.exportsΓÇª
+       |   ^
+    121|     if (id in STAND_INS) return STAND_INS[id];
+    122|     if (!id.startsWith('.')) return REQUIRE(id);
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:131:25
+ Γ¥» eval tests/unit/typed-text-in-the-head.test.ts:120:3
+ Γ¥» run tests/unit/typed-text-in-the-head.test.ts:120:56
+ Γ¥» renderDocumentOf tests/unit/typed-text-in-the-head.test.ts:252:73
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:533:29
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[4/5]ΓÄ»
+
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > what the file of Task 1.8 imports, as the real render.tsx does > reports the head as issue #94 found it, on a scratch copy of the file as Task 1.15 leaves it with the fault put in
+SyntaxError: Cannot use 'import.meta' outside a module
+ Γ¥» run tests/unit/typed-text-in-the-head.test.ts:120:3
+    118| function run(source: string, file: string, root = ROOT): Record<stringΓÇª
+    119|   const module = { exports: {} as Record<string, unknown> };
+    120|   new Function('exports', 'require', transpile(source))(module.exportsΓÇª
+       |   ^
+    121|     if (id in STAND_INS) return STAND_INS[id];
+    122|     if (!id.startsWith('.')) return REQUIRE(id);
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:131:25
+ Γ¥» eval tests/unit/typed-text-in-the-head.test.ts:120:3
+ Γ¥» run tests/unit/typed-text-in-the-head.test.ts:120:56
+ Γ¥» renderDocumentOf tests/unit/typed-text-in-the-head.test.ts:252:73
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:539:36
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[5/5]ΓÄ»
+
+
+ Test Files  2 failed (2)
+      Tests  5 failed | 32 passed | 2 skipped (39)
+   Start at  17:04:54
+   Duration  3.81s (tests 88%, import 8%, transform 4%)
+
