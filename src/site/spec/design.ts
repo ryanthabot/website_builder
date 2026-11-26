@@ -95,8 +95,8 @@ export function validateDesign(input: unknown, catalog: Catalog): DesignResult {
       errors.push(fail('BAD_LAYOUT', `${path}.layout`, `"${type}" has no layout ${String(layout)}.`));
       return;
     }
-    if (navLabel !== undefined && (typeof navLabel !== 'string' || navLabel.length > 24)) {
-      errors.push(fail('BAD_ID', `${path}.navLabel`, 'A navigation label is text of at most 24 characters.'));
+    if (navLabel !== undefined && (typeof navLabel !== 'string' || !navLabel.trim() || navLabel.length > 24)) {
+      errors.push(fail('BAD_ID', `${path}.navLabel`, 'A navigation label is 1 to 24 characters.'));
       return;
     }
     const clean: SectionInstance = { id: id as string, type: type as SectionType, layout: layout as number };

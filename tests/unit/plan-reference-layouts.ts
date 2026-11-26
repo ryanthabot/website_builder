@@ -3,7 +3,7 @@
  * and the table of Appendix E.5, each with the three files and the shape of Appendix E.4.
  *
  * The plan gives no code for them, because writing them is that task's own work. A test of the plan needs them all
- * the same. Without them the contract test of Task 1.9 has one layout to look at, and cannot reach the 49 tests the
+ * the same. Without them the contract test of Task 1.9 has one layout to look at, and cannot reach the 51 tests the
  * plan promises.
  *
  * They are kept as text and not as files, because they import parts that exist only in a copy of the plan. A test
@@ -55,14 +55,14 @@ export default function Header1(props: LayoutProps) {
           {site.logo ? <Photo ctx={ctx} photo={site.logo} shape="avatar" class="s-header-1-logo" /> : site.businessName}
         </p>
         <nav class="s-header-1-nav" aria-label="Primary">
-          <NavLinks design={design.sections} />
+          <NavLinks design={design.sections} ctx={ctx} />
         </nav>
         {href && header.button ? <Button href={href}>{header.button.label}</Button> : null}
         <button type="button" class="s-header-1-toggle" data-nav-toggle="" aria-expanded="false" aria-controls={menuId}>
           Menu
         </button>
         <div class="s-header-1-panel" id={menuId} data-nav-panel="">
-          <NavLinks design={design.sections} />
+          <NavLinks design={design.sections} ctx={ctx} />
         </div>
       </Container>
     </Section>
@@ -518,7 +518,7 @@ export default function Footer1({ design, section, content, site, ctx }: LayoutP
               ))}
             </ul>
           ) : (
-            <NavLinks design={design.sections} class="s-footer-1-list" />
+            <NavLinks design={design.sections} ctx={ctx} class="s-footer-1-list" />
           )}
         </nav>
         <div class="s-footer-1-contact">

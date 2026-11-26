@@ -38,10 +38,17 @@ function findNpm(): string | undefined {
 // - the files pass the type check and the lint;
 // - the catalog gives a layout the stylesheet that is on disk;
 // - the stylesheet check accepts the class names the plan tells layouts to use, and still refuses what it must;
-// - a layout is given the whole design, so a header can list the sections that have a navigation label.
+// - a layout is given the whole design, so a header can list the sections that have a navigation label;
+// - the links of the reference layouts go to a section through the context. Written for a page in a folder, as a
+//   legal page is written, none of them is a bare `href="#section"`, which goes nowhere there (Task 1.15);
+// - a section whose navigation label is empty is named by the default for its type, and never left as a link with
+//   no text.
 //
 // Last, the same is run once more on a copy with faults planted in it. Each fault is one the issue found in the plan,
 // and the check that owns it must report it. So no check can pass by looking at nothing.
+//
+// On the plan as it is, as its last step, the two faults of the links that issue #38 found are put back, and nothing
+// else: the checks on the links must report them, and the plan's own contract test must report the first.
 //
 // The blocks are found by their headings and by the line that names them, not by line number, so that editing the
 // plan does not break this.
@@ -264,6 +271,8 @@ type Said = {
   lint: Reported;
   stylesheet?: LintSaid[];
   rendered?: RenderSaid[];
+  /** Only on the plan as it is, as its last step: the two faults of the links put back, and what the runs said then. */
+  oldLinks?: { contract: TestFile[]; rendered: RenderSaid[] };
   /** A step that could not be run, and why. What comes after it is not run either. */
   stopped: string[];
 };
@@ -281,7 +290,9 @@ type Check =
   | 'stylesheet refuses other layouts'
   | 'stylesheet refuses colours and fonts'
   | 'stylesheet on disk'
-  | 'header links';
+  | 'header links'
+  | 'links from a folder'
+  | 'empty navigation label';
 
 /** Where a file of a copy came from. */
 type Origin = 'plan' | 'stand-in' | 'probe';
@@ -728,16 +739,33 @@ const REFERENCE = [
     .map((file) => file.slice('src/site/sections/'.length, -'/style.css'.length)),
 ];
 
+/**
+ * The plan's own `relativeTo` (Appendix G.2), line for line as the plan gives it. Task 1.15 makes it. The probe for
+ * links takes it from the plan, so that a page in a folder asks for an address the way a legal page will.
+ */
+const RELATIVE_TO = (() => {
+  const block = blocks(section(/^### G\.2 /)).find((one) => one.body.some((line) => line.startsWith('export function relativeTo(')));
+  if (!block) throw new Error('plan.md gives no relativeTo under Appendix G.2.');
+  const signature = block.body.findIndex((line) => line.startsWith('export function relativeTo('));
+  const close = block.body.findIndex((line, at) => at > signature && line === '}');
+  if (close === -1) throw new Error('plan.md does not close relativeTo under Appendix G.2.');
+  // The line above the signature is its comment, when it has one.
+  return block.body.slice(block.body[signature - 1]?.startsWith('/**') ? signature - 1 : signature, close + 1);
+})();
+
 // The probe for the catalog and the renderer. It asks three things and prints what came out.
 //
 // - Whether the catalog gives each layout the stylesheet that is on disk. A stylesheet that comes out empty lets
 //   the contract test of Task 1.9 pass without looking at one rule, and hides a check that refuses every layout.
 // - Whether a header can list the sections of a page, and link to its first contact section. It can only do that
 //   when the renderer tells it what the other sections are.
+// - Where the links of a header and a footer go when they are written for a page in a folder, as a legal page is
+//   written (Appendix F.1), and what a section with no navigation label of its own is called there.
 const RENDER_PROBE = [
   "import { readFileSync } from 'node:fs';",
   "import { describe, it } from 'vitest';",
   "import { getLayout } from '../../src/site/contract/catalog';",
+  "import { DEFAULT_NAV_LABELS } from '../../src/site/contract/section';",
   "import { renderSection } from '../../src/site/generator/render';",
   "import { buildFixtureContent } from '../../src/site/spec/fixtures';",
   "import type { Design, SectionInstance, SectionType } from '../../src/site/spec/design';",
@@ -762,6 +790,23 @@ const RENDER_PROBE = [
   "  return { html: renderSection({ design, content: buildFixtureContent(design), mode: 'export', ctx }, header) };",
   '}',
   '',
+  // The plan's relativeTo, without its export, which a test file does not need.
+  ...RELATIVE_TO.map((line) => line.replace(/^export /, '')),
+  '',
+  'const section = (id: string, type: SectionType): SectionInstance => ({ id, type, layout: 1 });',
+  '/** The sections of the page of the seed (Task 1.8) that come after the header: a hero, an FAQ, a contact section and the footer, each named after its type. `label` is what the FAQ is called in the navigation. */',
+  'function theRest(label?: string): SectionInstance[] {',
+  "  return [section('hero', 'hero'), { ...section('faq', 'faq'), navLabel: label }, section('contact', 'contact'), section('footer', 'footer')];",
+  '}',
+  '/** One section of that page, written with the context given. A footer with no links of its own lists the sections, so it takes the smallest wording. */',
+  "function written(sections: SectionInstance[], context: typeof ctx, of: SectionInstance, size: 'default' | 'min' = 'default'): string {",
+  '  const design = page([header, ...sections]);',
+  "  return renderSection({ design, content: buildFixtureContent(design, size), mode: 'export', ctx: context }, of);",
+  '}',
+  '',
+  '/** The context of a page that sits in a folder, such as `privacy/`. Its links are worked out from its folder, as the plan does it for a legal page. */',
+  "const folder = { ...ctx, href: (target: string) => relativeTo('privacy/', target) };",
+  '',
   "describe('the catalog and the renderer, as the plan gives them', () => {",
   "  it('gives each layout its stylesheet as it is on disk', () => say('stylesheets', () => ({",
   '    differ: REFERENCE.filter((key) => {',
@@ -776,12 +821,52 @@ const RENDER_PROBE = [
   "  it('links its button to the first contact section', () => say('button', () => headerOf([",
   "    { id: 'ask', type: 'contact', layout: 1 }, { id: 'write', type: 'contact', layout: 1 }, { id: 'footer', type: 'footer', layout: 1 },",
   '  ])));',
+  "  it('gives the address of a link from the home page, and from a page in a folder', () => say('address', () => ({",
+  "    home: relativeTo('', '#faq'), folder: relativeTo('privacy/', '#faq'),",
+  '  })));',
+  "  it('calls an FAQ by its default name in the navigation', () => say('default name', () => ({ faq: DEFAULT_NAV_LABELS.faq })));",
+  "  it('writes the header and the footer of a page in a folder', () => say('folder', () => ({",
+  '    header: written(theRest(), folder, header),',
+  "    footer: written(theRest(), folder, section('footer', 'footer'), 'min'),",
+  '  })));',
+  "  it('names a section whose navigation label is empty', () => say('empty label', () => ({ html: written(theRest(''), ctx, header) })));",
+  "  it('names a section whose navigation label is only spaces', () => say('spaces label', () => ({ html: written(theRest('   '), ctx, header) })));",
   '});',
   '',
 ].join('\n');
 
 function checkCatalogAndRenderer(): void {
   copy.said.rendered = probe<RenderSaid>('tests/unit/plan-render-probe.test.ts', RENDER_PROBE, 'PLAN-RENDER ');
+}
+
+/**
+ * The two faults of `NavLinks` that issue #38 found, and the lines of the plan that replaced them. They are put back
+ * into the plan as it is, as its last step, to show that the checks on the links can fail and that the plan's own
+ * contract test of Task 1.9 reports the first. They are not planted in the copy with every other fault: there a
+ * layout is no longer given the design, which stops the header and the footer from being written at all, and that
+ * would hide both of these.
+ */
+const OLD_LINKS = [
+  { good: "<a href={ctx.href('#' + section.id)}>", fault: "<a href={'#' + section.id}>" },
+  { good: '{navLabelOf(section)}</a>', fault: '{section.navLabel ?? DEFAULT_NAV_LABELS[section.type]}</a>' },
+];
+
+/** The last step on the plan as it is: the two faults of the links are put back, then the probe and the plan's own contract test are run once more. */
+function putTheOldLinksBack(): void {
+  const file = join(copy.folder, 'src/site/parts/index.tsx');
+  const fixed = readFileSync(file, 'utf8');
+  for (const fault of OLD_LINKS) {
+    if (!fixed.includes(fault.good)) throw new Error(`NavLinks of the plan no longer has ${fault.good}, the line this step puts back.`);
+  }
+  writeFileSync(file, OLD_LINKS.reduce((text, fault) => text.replace(fault.good, fault.fault), fixed));
+  try {
+    copy.said.oldLinks = {
+      contract: runTests(['tests/unit/contract.test.ts']).files,
+      rendered: probe<RenderSaid>('tests/unit/plan-render-probe.test.ts', RENDER_PROBE, 'PLAN-RENDER '),
+    };
+  } finally {
+    writeFileSync(file, fixed);
+  }
 }
 
 const STEPS: [string, () => void][] = [
@@ -805,10 +890,10 @@ const STEPS: [string, () => void][] = [
   ['the catalog and the renderer', checkCatalogAndRenderer],
 ];
 
-/** Copies the plan into a new scratch folder, with the faults planted in it, and runs every step on it. */
-function runThePlan(faults: Fault[]): Copy {
+/** Copies the plan into a new scratch folder, with the faults planted in it, runs every step on it, and then the last steps given. */
+function runThePlan(faults: Fault[], last: [string, () => void][] = []): Copy {
   const made = newCopy(faults);
-  for (const [what, step] of STEPS) {
+  for (const [what, step] of [...STEPS, ...last]) {
     try {
       step();
     } catch (error) {
@@ -871,6 +956,74 @@ const HEADERS = {
   links: { menu: ['offers', 'faq'], button: [], marked: true },
   button: { menu: ['ask', 'write'], button: ['ask'], marked: true },
 };
+
+/** Every link in rendered markup: where it goes, and what it says. */
+const linksIn = (html: unknown): [href: string, text: string][] =>
+  typeof html === 'string'
+    ? [...html.matchAll(/<a\b[^>]*?\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => [m[1]!, m[2]!])
+    : [];
+/** Whether a link goes to a section of the home page: "#faq" there, and "../#faq" from a page in a folder. */
+const toASection = ([href]: [string, string]): boolean => /^(?:\.\.\/)?#[\w-]+$/.test(href);
+
+/**
+ * Where the links to a section of a header and of a footer must go when they are written for a page in a folder:
+ * to each section of the seed's page that has a navigation label, on the home page. That is the FAQ and the contact
+ * section. The header's button goes to the contact section too.
+ */
+const FROM_A_FOLDER = ['../#contact', '../#faq'];
+
+/**
+ * What is wrong with the links to a section in a header and in a footer that were written for a page in a folder.
+ * Task 1.15: "the reference layouts, rendered for a page in a folder, hold no bare `href="#section"`". A link goes
+ * through the context there, which gives "../#section". A bare one points at an id that is not on the page.
+ */
+function linksFromFolder(said: Said): string[] {
+  const page = answered(said, 'folder');
+  if ('said' in page || 'nothing' in page) return [`The header and the footer were not written for a page in a folder: ${JSON.stringify(page)}`];
+  const address = answered(said, 'address');
+  const asThePlanWorksIt = 'said' in address || 'nothing' in address
+    ? 'relativeTo did not run.'
+    : `Appendix G.2 gives "${String(address['folder'])}" for "${String(address['home'])}" there.`;
+  return (['header', 'footer'] as const).flatMap((part) => {
+    const found = linksIn(page[part]).filter(toASection);
+    const to = [...new Set(found.map(([href]) => href))].sort();
+    const bare = found.filter(([href]) => !href.startsWith('../#'));
+    return [
+      ...(found.length === 0 ? [`${part}: no link to a section was found, so nothing was checked.`] : []),
+      ...(bare.length === 0
+        ? []
+        : [
+            `${part}: ${bare.length} of ${found.length} links to a section are bare, written without ctx.href: ${JSON.stringify([...new Set(bare.map(([href]) => href))])}. ${asThePlanWorksIt}`,
+          ]),
+      ...(JSON.stringify(to) === JSON.stringify(FROM_A_FOLDER) ? [] : [`${part}: its links go to ${JSON.stringify(to)}, and not to ${JSON.stringify(FROM_A_FOLDER)}.`]),
+    ];
+  });
+}
+
+/** The two ways a section can be left with no navigation label of its own, and how each is written. */
+const NO_LABEL = [['empty label', '""'], ['spaces label', '"   "']] as const;
+
+/**
+ * What is wrong with the links to the FAQ when its own navigation label is empty or only spaces. A design that
+ * reaches the renderer with such a label must get the default name for its type, never a link without text.
+ */
+function namelessLinks(said: Said): string[] {
+  const named = answered(said, 'default name');
+  if ('said' in named || 'nothing' in named) return [`The default navigation label of an FAQ was not read: ${JSON.stringify(named)}`];
+  const defaultName = String(named['faq']);
+  return NO_LABEL.flatMap(([name, label]) => {
+    const one = answered(said, name);
+    if ('said' in one || 'nothing' in one) return [`The header was not written for a section whose navigation label is ${label}: ${JSON.stringify(one)}`];
+    const toFaq = linksIn(one['html']).filter(([href]) => /^(?:\.\.\/)?#faq$/.test(href));
+    if (toFaq.length === 0) return [`With its navigation label ${label}, the FAQ has no link in the navigation. It should be named "${defaultName}".`];
+    const wrong = toFaq.filter(([, text]) => text !== defaultName);
+    return wrong.length === 0
+      ? []
+      : [
+          `${wrong.length} of ${toFaq.length} links to the FAQ are not named "${defaultName}" when its navigation label is ${label}: ${JSON.stringify(wrong[0])}.`,
+        ];
+  });
+}
 
 /** What is wrong with the fonts and the icons Step 3 of Task 1.6 brought in. */
 function fontsWrong(said: Said): string[] {
@@ -950,6 +1103,8 @@ function findings(said: Said): Record<Check, string[]> {
         : [JSON.stringify(disk)]),
     ],
     'header links': [...stopped, ...(JSON.stringify(headers) === JSON.stringify(HEADERS) ? [] : [`The headers came out as ${JSON.stringify(headers)}.`])],
+    'links from a folder': [...stopped, ...linksFromFolder(said)],
+    'empty navigation label': [...stopped, ...namelessLinks(said)],
   };
 }
 
@@ -985,9 +1140,23 @@ const elsewhere = (reported: Reported): string =>
     ? ` In the files of earlier tasks, which this test only reports: ${reported.ofEarlierTasks.length}: ${reported.ofEarlierTasks.join(' | ')}`
     : '';
 
+/** The numbers of the last step on the plan as it is, with the two faults of the links put back. */
+function oldLinksSummary(said: Said): string {
+  const old = said.oldLinks;
+  if (!old) return 'Not run.';
+  const withTheFaults: Said = { ...said, rendered: old.rendered };
+  return [
+    `The plan's own contract test of Task 1.9: ${passedIn(old.contract)} of ${totalIn(old.contract)} tests pass.`,
+    ...failingIn(old.contract),
+    ...linksFromFolder(withTheFaults),
+    ...namelessLinks(withTheFaults),
+  ].join('\n');
+}
+
 beforeAll(() => {
-  clean = runThePlan([]);
+  clean = runThePlan([], [['the two faults of the links, put back', putTheOldLinksBack]]);
   console.log(`The plan as it is:\n${summary(clean.said)}`);
+  console.log(`The same with the two faults of the links put back, and nothing else:\n${oldLinksSummary(clean.said)}`);
   faulty = runThePlan(FAULTS);
   console.log(`The same with ${FAULTS.length} faults planted in it:\n${summary(faulty.said)}`);
 }, 300_000);
@@ -1053,6 +1222,55 @@ describe('the catalog and the renderer of the plan', () => {
 
   it('let a header list the sections that have a navigation label, and link its button to the first contact section', () => {
     expect(found('header links'), summary(clean.said)).toEqual([]);
+  });
+});
+
+describe('the links of the reference layouts: for a page in a folder, and for a section with no navigation label', () => {
+  it('go to a section through the context: none is a bare href="#section", which goes nowhere there', () => {
+    expect(found('links from a folder'), summary(clean.said)).toEqual([]);
+  });
+
+  it('name a section whose navigation label is empty, or only spaces, by the default for its type and never by a link with no text', () => {
+    expect(found('empty navigation label'), summary(clean.said)).toEqual([]);
+  });
+});
+
+// What follows proves that the two checks above can fail, as vision.md asks of every check, and that the plan's own
+// contract test of Task 1.9 reports a link written by hand. The two faults of the links that issue #38 found are put
+// back into the plan as it is, as its last step, and nothing else is changed there.
+describe('the two faults of the links, put back into the plan as it is', () => {
+  /** What the runs said once the two faults were put back: the probe's answers as they were then, and the plan's own contract test. */
+  const asBefore = (): { said: Said; contract: TestFile[] } | undefined => {
+    const old = clean.said.oldLinks;
+    return old && { said: { ...clean.said, rendered: old.rendered }, contract: old.contract };
+  };
+  const notRun = ['Not run: the two faults of the links were not put back.'];
+
+  it('report a link whose address is written by hand, in the header and in the footer', () => {
+    const before = asBefore();
+    const lines = before ? linksFromFolder(before.said) : notRun;
+    for (const shows of [
+      /^header: 4 of 5 links to a section are bare, written without ctx\.href: \["#faq","#contact"\]/,
+      /^footer: 2 of 2 links to a section are bare, written without ctx\.href: \["#faq","#contact"\]/,
+    ]) {
+      expect(lines.find((line) => shows.test(line)), summary(clean.said)).toBeDefined();
+    }
+  });
+
+  it('report a link left without text, for a label that is empty and for one that is only spaces', () => {
+    const before = asBefore();
+    const lines = before ? namelessLinks(before.said) : notRun;
+    for (const label of ['""', '"   "']) {
+      const said = `2 of 2 links to the FAQ are not named "FAQ" when its navigation label is ${label}: ["#faq",${label}].`;
+      expect(lines.includes(said), summary(clean.said)).toBe(true);
+    }
+  });
+
+  it("and the plan's own contract test of Task 1.9 reports the link written by hand", () => {
+    const contract = asBefore()?.contract.find((file) => file.file === 'tests/unit/contract.test.ts');
+    const byHand = contract?.failures.filter((failure) => /writes no link to a section by hand/.test(failure.test)) ?? [];
+    expect(byHand.length, summary(clean.said)).toBe(1);
+    expect(byHand[0]?.reason, summary(clean.said)).toContain('href="#');
   });
 });
 
