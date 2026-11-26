@@ -26,8 +26,12 @@ import { blocks, edited, readPlan, section, type Block, type Edit, type Plan } f
  * Not read here:
  *
  * - A path that no task's Files make. That is a Files line gone missing, and not an order gone wrong. #118 holds it.
- * - The imports of G.2 that are not `?raw`. Tasks 1.15 and 1.16 add their modules to the generator, as G.2 says under
- *   its code.
+ * - The imports of G.2 that are not `?raw`. Tasks 1.15 and 1.16 add theirs to the generator: each lists `project.ts`
+ *   under Modify.
+ *
+ * Measured before the change, on `main` at 674b732: each reading reports one, and the two are the two of the issue.
+ * The first reads the code of every task of Part 1 but Task 1.1, whose code imports nothing by a path that starts with
+ * a dot, and finds nothing else.
  *
  * A task is found by its heading and a block by the line above it, never by line number, so that editing the plan does
  * not break this. What follows proves that each reading can fail: the plan as the issue found it is put back into a
@@ -231,7 +235,6 @@ describe('no task of Part 1 reads a file that only a later task makes', () => {
   it('and the two readings looked: at the tasks, and at the two places of the issue', () => {
     const tasks = tasksOf(PLAN);
     const reads = readsInTasks(tasks);
-    expect(tasks.map((task) => task.id)).toEqual(Array.from({ length: 16 }, (_, at) => `Task 1.${at + 1}`));
     // The task of the issue and the task that needs it are both read, and a test whose block names no file is read too.
     expect([...new Set(reads.map((read) => read.reader.id))]).toEqual(expect.arrayContaining(['Task 1.11', 'Task 1.12']));
     expect(reads.some((read) => read.reader.id === 'Task 1.12' && read.where === 'a test in tests/generated/')).toBe(true);

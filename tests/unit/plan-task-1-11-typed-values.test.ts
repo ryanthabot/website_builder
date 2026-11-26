@@ -703,7 +703,7 @@ const TASK_1_11_FILES = ['tests/fixtures/input.ts', 'tests/helpers/project.ts', 
  * A scratch tree with the code of Task 1.11 as a builder makes it: its test files, its fixture and its helper, the
  * seed of Task 1.8, the fixture builder of B.5 beside the spec files on disk, and what G.2 declares before
  * `generateProject`, with its two imports of the spec as the plan has them. What the plan gives no code for is a
- * stand-in with a signature alone: `generateProject` and `checkStructure`.
+ * stand-in with a signature alone: `generateProject`.
  */
 function task1_11Tree(): string {
   const folder = scratch();
@@ -720,13 +720,6 @@ function task1_11Tree(): string {
 /** A stand-in: the plan gives no generator that can run here. Only its name and its types are needed. */
 export async function generateProject(input: GenerateInput): Promise<ProjectFile[]> {
   throw new Error('The generator is not built.');
-}
-`);
-  put(folder, 'src/site/check/structure.ts', `/** A stand-in: Task 1.12 gives the structure check. Only what its test reads is needed. */
-import type { ProjectFile } from '../generator/project';
-
-export function checkStructure(files: ProjectFile[]): { errors: { code: string }[]; mustFix: { kind: string }[] } {
-  throw new Error('The structure check is not built.');
 }
 `);
   put(folder, 'tsconfig.json', readFileSync(join(ROOT, 'tsconfig.json'), 'utf8'));

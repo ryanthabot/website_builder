@@ -91,7 +91,7 @@ function thePort(plan: Plan): Text[] {
 /** Where the plan gives a script: its path, and a function that reads its text where the plan gives it. */
 type Given = { path: string; texts: () => Text[] };
 
-/** Where the plan gives each script: those of Task 1.1 and Task 1.11, and the one of K.2, which Task 1.12 creates and the generator of Task 1.11 reads as text, so it is there before Task 1.11 is done. In the order of their paths. */
+/** Where the plan gives each script: those of Task 1.1 and Task 1.11, and the one of K.2, which Task 1.11 writes and the generator reads as text. In the order of their paths. */
 function whereThePlanGives(plan: Plan): Given[] {
   return [
     { path: 'scripts/kit-manifest.mjs', texts: () => [{ text: givenAs(plan, /^### Task 1\.1: /, ['`scripts/kit-manifest.mjs`']), from: 'the plan' }] },
