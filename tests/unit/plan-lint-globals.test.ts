@@ -11,9 +11,9 @@ import { block, blocks, edited, readPlan, section, type Edit, type Plan } from '
  * Issue #113. `npm run lint` is `eslint .`, and it reads every file that is plain JavaScript as code. A flat config
  * assumes no global, so each such script fails with `no-undef` until the config names the globals of its runtime that
  * it uses. The repository's config named two, `console` and `process`, for the `.mjs` files of `scripts/` alone, and
- * the config the plan gives named none. So Task 1.11 could not pass `npm run check` on the day it made its files, and
- * it could not get out by the plan's own rules: `eslint.config.js` was not in its Files (0.3.2), and a check is never
- * weakened (0.3.7).
+ * the block the plan gave for the config named none. So Task 1.11 could not pass `npm run check` on the day it made
+ * its files, and it could not get out by the plan's own rules: `eslint.config.js` was not in its Files (0.3.2), and a
+ * check is never weakened (0.3.7).
  *
  * Measured before the change, under the repository's `eslint.config.js`, each text at the path the plan names it:
  *
@@ -25,9 +25,13 @@ import { block, blocks, edited, readPlan, section, type Edit, type Plan } from '
  * - `scripts/make-placeholders.mjs`, which Task 1.11 creates too: 2, `no-undef`, `document` and `Image`, which it uses
  *   inside the browser page it draws in. The issue does not name it. It fails the same way, so it is held here too.
  *
- * Three readings, each under two configs: the repository's own file, and the block the plan gives, the
- * `eslint.config.js` of Task 1.1, which names no global at all. A script is read from its file when the repository has
- * it, and until then from where the plan gives it.
+ * Under the block the plan gave for `eslint.config.js` (Task 1.1), which named no global at all, the same 15 and 4 more
+ * in the two scripts of `scripts/` (`console`, `process`): 19.
+ *
+ * Three readings, each under two configs, on the scripts of plain JavaScript that Task 1.1 and Task 1.11 give and on
+ * the one K.2 gives. Under the repository's own file, each script is read from its file when the repository has it,
+ * and until then from where the plan gives it. Under the block the plan gives, each script is read from the plan
+ * alone: Task 1.11 may finish the list for its port in the file, and the plan keeps what it gave.
  *
  * - The lint. Each script, at its path, gives no problem.
  * - The names. Each global a script uses is given to it, and each is given `readonly`. And a name is given only where
@@ -35,12 +39,15 @@ import { block, blocks, edited, readPlan, section, type Edit, type Plan } from '
  *   gives no code for the port of `inquiry.js`: its names are what the kit's file and the reference endpoint use between
  *   them.
  * - The lint still reads each script, with `no-undef` on. A `debugger` statement, a name it is not given, and a write
- *   to a name it is given are each reported. An ignore, or a rule switched off, would pass the first reading on nothing.
+ *   to each name it is given are each reported. An ignore, or a rule switched off, would pass the first reading on
+ *   nothing.
  *
- * And Task 1.11 may change `eslint.config.js`: the port is written in that task, and if it uses a global of a Worker
- * that the list does not name, the task adds it. By rule 0.3.2 it may touch only the paths its Files list.
+ * And Task 1.11 may change `eslint.config.js`: the port is written in that task, so the list for it is the task's to
+ * finish. A global of a Worker that the port uses and the list does not name is added, and one it does not use is taken
+ * out. By rule 0.3.2 it may touch only the paths its Files list.
  *
- * The interaction files of Task 1.10 (`src/site/behaviours/*.js`) fail the same way. They are issue #26's.
+ * The interaction files of Task 1.10 (`src/site/behaviours/*.js`) fail the same way, and so does the consent script of
+ * M.3 that Task 1.16 gives. They are not read here: the first are issue #26's.
  */
 
 const ROOT = process.cwd();
@@ -67,7 +74,8 @@ const INQUIRY = 'src/site/generator/worker/inquiry.js';
 
 /**
  * The port of the kit's form endpoint. Appendix H says it starts as a copy of the kit's `starter/src/inquiry.js` and
- * gives no code for it, so the kit's file and the reference endpoint stand in, until the repository has the port.
+ * gives no code for it, so two texts stand in for it: the kit's file, as the port starts, and the reference endpoint,
+ * which is written from the table of Appendix H.
  */
 function thePort(plan: Plan): Text[] {
   const copy = section(plan, /^## Appendix H: /).lines.find((line) => line.includes(`\`${INQUIRY}\``) && line.includes('`starter/src/inquiry.js`'));
@@ -80,22 +88,28 @@ function thePort(plan: Plan): Text[] {
   ];
 }
 
-/**
- * Every script of plain JavaScript the plan has given by the end of Task 1.11, in the order of their paths. The last
- * is Task 1.12's to create, and the generator of Task 1.11 reads it as text, so it is there before Task 1.11 is done.
- */
-function scripts(plan: Plan): Script[] {
-  const one = (path: string, given: () => Text[]): Script => {
-    const file = onDisk(path);
-    return { path, texts: file === null ? given() : [{ text: file, from: 'the file' }] };
-  };
+/** Where the plan gives a script: its path, and a function that reads its text where the plan gives it. */
+type Given = { path: string; texts: () => Text[] };
+
+/** Where the plan gives each script: those of Task 1.1 and Task 1.11, and the one of K.2, which Task 1.12 creates and the generator of Task 1.11 reads as text, so it is there before Task 1.11 is done. In the order of their paths. */
+function whereThePlanGives(plan: Plan): Given[] {
   return [
-    one('scripts/kit-manifest.mjs', () => [{ text: givenAs(plan, /^### Task 1\.1: /, ['`scripts/kit-manifest.mjs`']), from: 'the plan' }]),
-    one('scripts/make-placeholders.mjs', () => [{ text: givenAs(plan, /^### Task 1\.11: /, ['`scripts/make-placeholders.mjs`:']), from: 'the plan' }]),
-    one('src/site/generator/check-site.mjs', () => [{ text: givenAs(plan, /^### K\.2 /, ['`src/site/generator/check-site.mjs`']), from: 'the plan' }]),
-    one(INQUIRY, () => thePort(plan)),
+    { path: 'scripts/kit-manifest.mjs', texts: () => [{ text: givenAs(plan, /^### Task 1\.1: /, ['`scripts/kit-manifest.mjs`']), from: 'the plan' }] },
+    { path: 'scripts/make-placeholders.mjs', texts: () => [{ text: givenAs(plan, /^### Task 1\.11: /, ['`scripts/make-placeholders.mjs`:']), from: 'the plan' }] },
+    { path: 'src/site/generator/check-site.mjs', texts: () => [{ text: givenAs(plan, /^### K\.2 /, ['`src/site/generator/check-site.mjs`']), from: 'the plan' }] },
+    { path: INQUIRY, texts: () => thePort(plan) },
   ];
 }
+
+/** Each script as the plan has given it by the end of Task 1.11: read from its file when the repository has it, and until then from where the plan gives it. */
+const scripts = (plan: Plan): Script[] =>
+  whereThePlanGives(plan).map(({ path, texts }) => {
+    const file = onDisk(path);
+    return { path, texts: file === null ? texts() : [{ text: file, from: 'the file' }] };
+  });
+
+/** The same scripts, read from the plan alone: what the plan gives reads the same before a task is built and after it. */
+const givenOnly = (plan: Plan): Script[] => whereThePlanGives(plan).map(({ path, texts }) => ({ path, texts: texts() }));
 
 // ---------- The lint, under one config ----------
 
@@ -116,7 +130,6 @@ const ofThePlan = (plan: Plan): ESLint.Options => ({ cwd: ROOT, overrideConfigFi
 const REPOSITORY: Config = { name: 'the repository’s eslint.config.js', options: { cwd: ROOT }, lint: new ESLint({ cwd: ROOT }) };
 const PLAN_OPTIONS = ofThePlan(PLAN);
 const OF_THE_PLAN: Config = { name: 'the eslint.config.js the plan gives', options: PLAN_OPTIONS, lint: new ESLint(PLAN_OPTIONS) };
-const CONFIGS = [REPOSITORY, OF_THE_PLAN] as const;
 
 /** A lint of `config` with `more` on top of its config. It changes nothing on disk. */
 function plus(config: Config, more: Linter.Config[]): ESLint {
@@ -163,8 +176,9 @@ async function clean(config: Config, all: Script[]): Promise<string[]> {
  */
 async function names(config: Config, all: Script[]): Promise<string[]> {
   const bare = await namesOff(config, all);
+  // Each script, and the names it is given.
   const given = new Map<string, string[]>();
-  /** Each name, and the scripts that use it. */
+  // Each name, and the scripts that use it.
   const usedBy = new Map<string, string[]>();
   const wrong: string[] = [];
   for (const one of all) {
@@ -182,7 +196,7 @@ async function names(config: Config, all: Script[]): Promise<string[]> {
   for (const [name, paths] of usedBy) {
     for (const path of paths) if (!given.get(path)?.includes(name)) wrong.push(`${config.name} does not give ${name} to ${path}, which uses it.`);
   }
-  /** Each name, and the scripts it is given to. */
+  // Each name, and the scripts it is given to.
   const givenTo = new Map<string, string[]>();
   for (const [path, names] of given) for (const name of names) givenTo.set(name, [...(givenTo.get(name) ?? []), path]);
   for (const [name, paths] of givenTo) {
@@ -203,6 +217,7 @@ const STRAY = 'nosuchglobal';
 async function stillReads(config: Config, all: Script[]): Promise<string[]> {
   const wrong: string[] = [];
   for (const one of all) {
+    // The first text stands for the script: the lint either reads the file or leaves it alone.
     const text = one.texts[0]!.text;
     const planted = async (more: string): Promise<string[]> => problemsIn(config.lint, `${text}\n${more}`, one.path);
     if (!(await planted(FAULT)).some((problem) => problem.includes('no-debugger: '))) {
@@ -213,9 +228,10 @@ async function stillReads(config: Config, all: Script[]): Promise<string[]> {
       wrong.push(`no-undef is off for ${one.path} in ${config.name}: a name that no config gives it is not reported.`);
       continue;
     }
-    const named = Object.keys(await globalsFor(config, one.path))[0];
-    if (named !== undefined && !(await planted(`${named} = 1;\n`)).some((problem) => problem.includes(`no-global-assign: Read-only global '${named}'`))) {
-      wrong.push(`${config.name} lets ${one.path} write ${named}. It is not given readonly, or the lint no longer reports a write to a global.`);
+    for (const named of Object.keys(await globalsFor(config, one.path))) {
+      if (!(await planted(`${named} = 1;\n`)).some((problem) => problem.includes(`no-global-assign: Read-only global '${named}'`))) {
+        wrong.push(`${config.name} lets ${one.path} write ${named}. It is not given readonly, or the lint no longer reports a write to a global.`);
+      }
     }
   }
   return wrong;
@@ -242,14 +258,22 @@ function mayChange(plan: Plan): string[] {
 
 // ---------- The readings, on the plan and the config as they are ----------
 
-describe('the scripts the lint reads as code, and the globals each is given', () => {
-  const all = scripts(PLAN);
+/**
+ * Each config with the scripts it is read against. The repository's config is what `npm run lint` runs, so it is read
+ * against the scripts as the repository has them. The plan's config is read against the scripts as the plan gives them:
+ * Task 1.11 may finish the list for its port in the file, and the plan keeps what it gave for the port to read.
+ */
+const READINGS = [
+  { config: REPOSITORY, all: scripts(PLAN) },
+  { config: OF_THE_PLAN, all: givenOnly(PLAN) },
+] as const;
 
+describe('the scripts the lint reads as code, and the globals each is given', () => {
   it('Task 1.11 may change eslint.config.js, and the plan says why', () => {
     expect(mayChange(PLAN)).toEqual([]);
   });
 
-  describe.each(CONFIGS)('$name', (config) => {
+  describe.each(READINGS)('$config.name', ({ config, all }) => {
     it('gives each script no problem, at its path', async () => {
       expect(await clean(config, all)).toEqual([]);
     });
@@ -286,14 +310,14 @@ const USES: Record<string, RegExp> = {
 /** The number of times `name` is used in `text`, as `USES` reads it. */
 const usesOf = (text: string, name: string): number => [...text.matchAll(USES[name] ?? /$^/g)].length;
 
-/** One text of one script, how the lint `of` names it, and how many times the lint reports each name in it as not defined. */
-type Undefined = { of: string; text: string; counts: Record<string, number> };
+/** One text of one script, how a report names it, and how many times the lint reports each name in it as not defined. */
+type NotDefined = { of: string; text: string; counts: Record<string, number> };
 
 const total = (counts: Record<string, number>): number => Object.values(counts).reduce((sum, times) => sum + times, 0);
 
 /** For each text of each script, how many times the lint reports each name as not defined. */
-async function undefinedNames(lint: ESLint, all: Script[]): Promise<Undefined[]> {
-  const found: Undefined[] = [];
+async function undefinedNames(lint: ESLint, all: Script[]): Promise<NotDefined[]> {
+  const found: NotDefined[] = [];
   for (const one of all) {
     for (const a of one.texts) {
       const counts: Record<string, number> = {};
@@ -323,27 +347,38 @@ describe('the same readings, on the config and the plan as issue #113 found it',
   const all = scripts(PLAN);
 
   it('report the two scripts of the issue with no global named: 7 no-undef, 4 and 3, and the port and the other scripts the same way', async () => {
-    // The repository's config with every name it gives switched off, which is what a flat config assumes.
-    const found = await undefinedNames(await namesOff(REPOSITORY, all), all);
+    // The texts as the plan gives them, so that this holds the same after Task 1.11 is built, under the repository's
+    // config with every name it gives switched off, which is what a flat config assumes.
+    const given = givenOnly(PLAN);
+    const found = await undefinedNames(await namesOff(REPOSITORY, given), given);
+    const count = (of: string): number => total(found.find((one) => one.of === of)?.counts ?? {});
     // Each name is reported as many times as its script uses it, as the script's own text shows.
     for (const one of found) for (const [name, times] of Object.entries(one.counts)) expect(times, `${one.of}: ${name}`).toBe(usesOf(one.text, name));
     // The issue's seven.
-    expect(total(found.find((one) => one.of === CHECK_SITE)!.counts)).toBe(4);
-    expect(total(found.find((one) => one.of === `${INQUIRY} (the kit’s file)`)!.counts)).toBe(3);
+    expect(count(CHECK_SITE)).toBe(4);
+    expect(count(`${INQUIRY} (the kit’s file)`)).toBe(3);
+    expect(count(CHECK_SITE) + count(`${INQUIRY} (the kit’s file)`)).toBe(7);
     // Found with them.
-    expect(total(found.find((one) => one.of === `${INQUIRY} (the reference endpoint)`)!.counts)).toBe(6);
-    expect(total(found.find((one) => one.of === MAKE_PLACEHOLDERS)!.counts)).toBe(3);
-    expect(total(found.find((one) => one.of === KIT_MANIFEST)!.counts)).toBe(3);
+    expect(count(`${INQUIRY} (the reference endpoint)`)).toBe(6);
+    expect(count(MAKE_PLACEHOLDERS)).toBe(3);
+    expect(count(KIT_MANIFEST)).toBe(3);
+    expect(found).toHaveLength(5);
   });
 
   it('report the plan as the issue found it: its config names no global of a script, and Task 1.11 may not change the config', async () => {
     // `edited` throws when a line to change is not there, so a fault is never passed over as planted.
     const asFound = edited(PLAN, AS_THE_ISSUE_FOUND_IT);
     expect(mayChange(asFound)).toEqual([NOT_LISTED]);
-    const found = await undefinedNames(new ESLint(ofThePlan(asFound)), scripts(asFound));
-    // Every script fails.
-    for (const one of found) expect(total(one.counts), one.of).toBeGreaterThan(0);
-    expect(found).toHaveLength(5);
+    const given = givenOnly(asFound);
+    const found = await undefinedNames(new ESLint(ofThePlan(asFound)), given);
+    const count = (of: string): number => total(found.find((one) => one.of === of)?.counts ?? {});
+    // The plan's block named no global at all, so every script fails.
+    expect(count(KIT_MANIFEST)).toBe(3);
+    expect(count(MAKE_PLACEHOLDERS)).toBe(3);
+    expect(count(CHECK_SITE)).toBe(4);
+    expect(count(`${INQUIRY} (the kit’s file)`)).toBe(3);
+    expect(count(`${INQUIRY} (the reference endpoint)`)).toBe(6);
+    expect(found.reduce((sum, one) => sum + total(one.counts), 0)).toBe(19);
   });
 
   it('report an ignore that silences the scripts', async () => {

@@ -385,6 +385,23 @@ export default tseslint.config(
   { ignores: ['dist/**', '.wrangler/**', 'Website Redesign Kit/**', 'artifacts/**', 'gallery-out/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  // `eslint .` reads every plain script as code, and a flat config assumes no globals. So each script is given the
+  // globals of its runtime that it uses, and only those: no-undef stays on, and a mistyped name is still reported.
+  // These run with Node.
+  {
+    files: ['scripts/**/*.mjs', 'src/site/generator/check-site.mjs'],
+    languageOptions: { globals: { console: 'readonly', process: 'readonly' } },
+  },
+  // This one also draws in a browser page, where it uses two more.
+  {
+    files: ['scripts/make-placeholders.mjs'],
+    languageOptions: { globals: { document: 'readonly', Image: 'readonly' } },
+  },
+  // The port of the kit's form endpoint runs on a Worker.
+  {
+    files: ['src/site/generator/worker/inquiry.js'],
+    languageOptions: { globals: { fetch: 'readonly', Response: 'readonly', TextDecoder: 'readonly', URL: 'readonly', URLSearchParams: 'readonly' } },
+  },
   {
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
@@ -2478,6 +2495,7 @@ git commit -m "Task 1.10: the interactions and the client-site script"
 - Create: `src/site/generator/guides/README.md`, `SETUP-GUIDE.md`, `HANDOFF.md`
 - Create: `src/site/placeholders/index.ts`, `src/site/placeholders/placeholders.json`, `public/placeholders/*`, `scripts/make-placeholders.mjs`
 - Create: `tests/fixtures/input.ts`, `tests/helpers/project.ts`
+- Modify: `eslint.config.js` (the list of globals for `src/site/generator/worker/inquiry.js`, only as Step 5 says)
 - Test: `tests/generated/project.test.ts`, `tests/generated/worker.test.ts`
 
 **Needs:** Task 1.10.
@@ -3282,6 +3300,8 @@ Expected: `Recorded 16 placeholders.`
 - [ ] **Step 5: Write the generator and port the Worker**
 
 Start by reading the kit's starter code, which this task builds on: `Website Redesign Kit/starter/src/index.js`, `inquiry.js`, `emails.js`, `public/pricing.js` and `public/script.js`. The generator is in Appendix G. The Worker port is in Appendix H, which lists every change from the kit.
+
+**The lint reads three scripts that this task needs as code.** `npm run lint` is `eslint .`, and a flat config assumes no global, so a plain script fails with `no-undef` until the config names the globals of its runtime that it uses. `eslint.config.js` (Task 1.1, Step 4) names them for `scripts/make-placeholders.mjs`, for `src/site/generator/worker/inquiry.js` and for `check-site.mjs`, which Task 1.12 creates and the generator reads as text. Each name is `readonly`, and a script is given only the names it uses: `no-undef` stays on, and a mistyped name is still reported. **The list for `inquiry.js` is this task's to finish.** The port is written here and Appendix H gives no code for it. The plan names what the kit's file uses and what a port written from Appendix H uses. Add a global of a Worker that the port uses and the list does not name, and take out one it does not use. The report names each. Never make the lint pass by ignoring a script or by switching `no-undef` off.
 
 - [ ] **Step 6: Run and see them pass**
 
