@@ -48,6 +48,13 @@ import { REFERENCE_LAYOUTS } from './plan-reference-layouts';
  *   `.ui-band-dark .ui-card :focus-visible` is, would still reach 3:1 everywhere, and only this holds it.
  * - The same things in a card on the page band are held the same way, so that the dark band alone is at fault.
  *
+ * Every control of a field is read, in a field and in a field in error. On `main` D.3 gives a ring to the input alone,
+ * so a select and a text area in a card take the ring of the card, as a link does. Pull request #77 gives the text area
+ * and the select a ring of their own too, and a red one in a field in error (issue #71). Which controls have a ring of
+ * their own is read from the stylesheet of the shared parts, so that each thing is held to the ring the stylesheet
+ * gives it, and not to the one it gave when this file was written (issue #112): a rule of a field is never read for
+ * nothing, and what took the ring of the band before the fix is what has no ring of its own.
+ *
  * It stops on anything it cannot read, so it cannot pass by overlooking a line: a ring whose colour is not a role, a
  * rule that changes a ring, or a fill behind one, under a state this check does not read or inside an at-rule, a
  * thing that shows no ring under focus, a ring whose offset is not a plain length of 0 or more (because then it is
@@ -117,6 +124,23 @@ const partsCss = (): string => fileOrPlan(...PARTS);
 
 /** The stylesheet of contact-1: the file Task 1.9 makes, and until then the reference layout of E.5. */
 const contactCss = (): string => (existsSync(join(ROOT, CONTACT)) ? readFileSync(join(ROOT, CONTACT), 'utf8') : REFERENCE_LAYOUTS[CONTACT] ?? '');
+
+/**
+ * The controls a rule of the shared parts gives a ring of their own, under focus, in the order the rule names them. D.3
+ * on `main` reaches the input alone; pull request #77 joins the text area and the select (issue #71). It stops when the
+ * stylesheet gives no ring to an input, which is no stylesheet of a field.
+ */
+const OWN_RING: readonly string[] = (() => {
+  const found: string[] = [];
+  postcss.parse(partsCss()).walkRules((rule) => {
+    for (const text of rule.selector.split(',')) {
+      const control = /^\.ui-field (input|textarea|select):focus-visible$/.exec(text.trim())?.[1];
+      if (control && !found.includes(control)) found.push(control);
+    }
+  });
+  if (!found.includes('input')) throw new Error('This check cannot read the rings a field sets for itself: the stylesheet of the shared parts gives no ring to an input.');
+  return found;
+})();
 
 // ---------- Every theme that can be read ----------
 
@@ -213,23 +237,29 @@ interface Focusable {
   within?: keyof typeof WITHIN;
 }
 
-/** What a `.ui-card` can hold, as the shared parts write it. A field's own ring is read with it, and in error. */
+/** The three controls of a field, and how a report names what a visitor does with each. */
+const CONTROLS: { tag: string; name: string }[] = [
+  { tag: 'input', name: 'what a visitor types in a field' },
+  { tag: 'select', name: 'a choice offered in a field' },
+  { tag: 'textarea', name: 'a message typed in a field' },
+];
+
+/** The controls of a field, as things that take the focus: in a field, or in a field in error. */
+const inAField = (within: keyof typeof WITHIN): Focusable[] =>
+  CONTROLS.map(({ tag, name }): Focusable => ({ name: within === 'a field in error' ? `${name} in error` : name, tags: [tag], classes: [], within }));
+
+/** What a `.ui-card` can hold, as the shared parts write it: every control of a field, in a field and in a field in error. */
 const IN_A_CARD: readonly Focusable[] = [
   { name: 'a link', tags: ['a'], classes: ['ui-link'] },
   { name: 'a primary button', tags: ['a', 'button'], classes: ['ui-btn', 'ui-btn-primary'] },
   { name: 'a secondary button', tags: ['a', 'button'], classes: ['ui-btn', 'ui-btn-secondary'] },
   { name: 'a ghost button', tags: ['a', 'button'], classes: ['ui-btn', 'ui-btn-ghost'] },
-  { name: 'what a visitor types in a field', tags: ['input'], classes: [], within: 'a field' },
-  { name: 'what a visitor types in a field in error', tags: ['input'], classes: [], within: 'a field in error' },
+  ...inAField('a field'),
+  ...inAField('a field in error'),
 ];
 
-/** What the form of E.6 holds that can take the focus. The rule of a field reaches only the input: the select and the text area have no ring of their own, and take the ring of what they stand in. */
-const IN_THE_FORM: readonly Focusable[] = [
-  { name: 'what a visitor types in a field', tags: ['input'], classes: [], within: 'a field' },
-  { name: 'a choice offered in a field', tags: ['select'], classes: [], within: 'a field' },
-  { name: 'a message typed in a field', tags: ['textarea'], classes: [], within: 'a field' },
-  { name: 'a primary button', tags: ['button'], classes: ['ui-btn', 'ui-btn-primary'] },
-];
+/** What the form of E.6 holds that can take the focus: the three controls of its fields, and its button. */
+const IN_THE_FORM: readonly Focusable[] = [...inAField('a field'), { name: 'a primary button', tags: ['button'], classes: ['ui-btn', 'ui-btn-primary'] }];
 
 /** A thing as it stands where it is put, with the tag it is read as: in a field when it is one, and there in what holds it. */
 function thingIn(thing: Focusable, tag: string, el: El): El {
@@ -872,6 +902,9 @@ function thingNamed(place: Place, name: string): Focusable {
   return thing;
 }
 
+/** Whether a thing has a ring of its own: a rule of a field gives one to each tag it is read as. A link and a button never have one. */
+const hasItsOwnRing = (thing: Focusable): boolean => thing.tags.every((tag) => OWN_RING.includes(tag));
+
 /** One line of a report: the ring of one thing in one place is not held, once for each tag the thing is read as. */
 const unheld = (theme: string, place: Place, thing: Focusable, ring: Role, ground: Role): string[] =>
   thing.tags.map(() =>
@@ -888,10 +921,13 @@ function runOf(found: Reading[], theme: string, place: Place, pair: string): Run
 
 // The fault is the stylesheet before the fix: the rule of the ring taken out of a scratch copy of the shared parts.
 describe('the same check on a scratch copy of the shared parts with the rule of the ring taken out', () => {
-  /** What had the ring of the dark band on a light card before the fix, in each place. A field keeps its own ring in both. */
+  /**
+   * What had the ring of the dark band on a light card before the fix, in each place: everything that has no ring of its
+   * own. On `main` a field gives a ring to its input alone, so in the form card the select, the text area and the button.
+   */
   const WITH_THE_RING_OF_THE_BAND: Record<string, readonly string[]> = {
-    [ON_THE_DARK_BAND.name]: ['a link', 'a primary button', 'a secondary button', 'a ghost button'],
-    [IN_THE_FORM_CARD.name]: ['a choice offered in a field', 'a message typed in a field', 'a primary button'],
+    [ON_THE_DARK_BAND.name]: ON_THE_DARK_BAND.things.filter((thing) => !hasItsOwnRing(thing)).map((thing) => thing.name),
+    [IN_THE_FORM_CARD.name]: IN_THE_FORM_CARD.things.filter((thing) => !hasItsOwnRing(thing)).map((thing) => thing.name),
   };
 
   it('fails as it did before the fix, naming the theme, the place and the roles, and measures it under 3:1', () => {
@@ -904,15 +940,20 @@ describe('the same check on a scratch copy of the shared parts with the rule of 
         )
       )
     );
-    // What the card draws otherwise than a card on the page band of its fill: the ring of a link and of the three
-    // buttons, seven readings under each theme. A field's own ring was already the ring of a page band.
+    // What the card draws otherwise than a card on the page band of its fill: the ring of everything in it that has no
+    // ring of its own. On `main` that is the link, the three buttons, and a select and a text area in a field and in a
+    // field in error, where no rule of a field reaches them. A control a rule of a field gives a ring already draws the
+    // ring of a page band.
     const drawn = allDifferences(before);
-    expect(drawn).toHaveLength(14);
-    expect(drawn).toContain(
-      'Under "sunlit", the ring of a link in a card on the dark band is --action-light on --surface, and the ring of a link in a card on the surface band is --ink on --surface'
-    );
-    expect(drawn).toContain(
-      'Under "bold", the ring of a ghost button in a card on the dark band is --action-light on --surface, and the ring of a ghost button in a card on the surface band is --ink on --surface'
+    expect(drawn).toEqual(
+      themes().flatMap(({ id }) =>
+        WITH_THE_RING_OF_THE_BAND[ON_THE_DARK_BAND.name]!.flatMap((name) => {
+          const thing = thingNamed(ON_THE_DARK_BAND, name);
+          return thing.tags.map(
+            () => `Under "${id}", the ring of ${thing.name} in a card on the dark band is --action-light on --surface, and the ring of ${thing.name} in a card on the surface band is --ink on --surface`
+          );
+        })
+      )
     );
     // Measured under Sunlit, as the issue measured it: on a light base every colour set is under 3:1, Teal and sun at
     // 1.49:1 and a white brand colour at 1.00:1, in the card and in the form card alike.
@@ -942,7 +983,8 @@ describe('the same check on a scratch copy of the shared parts with the rule of 
     // In the card every ring is held and is the ring of a page band.
     expect(ringProblems(ringsIn(ON_THE_DARK_BAND, scratch))).toEqual([]);
     expect(allDifferences(scratch)).toEqual([]);
-    // In the form card the select, the text area and the button have the ring of the dark band.
+    // In the form card what has no ring of its own has the ring of the dark band: on `main` the select, the text area and
+    // the button. A control a rule of a field gives a ring keeps it.
     const found = ringsIn(IN_THE_FORM_CARD, scratch);
     expect(ringProblems(found)).toEqual(
       ['bold', 'sunlit'].flatMap((theme) =>
@@ -951,7 +993,7 @@ describe('the same check on a scratch copy of the shared parts with the rule of 
         )
       )
     );
-    // One pair for the input, which keeps its own ring, and one for the other three, under each theme.
+    // One pair for the controls that keep their own ring, and one for what takes the ring of the band, under each theme.
     expect(runs(found).map((run) => `${run.ring} on ${run.ground}`)).toEqual(['action-text on surface', 'action-light on surface', 'action-text on surface', 'action-light on surface']);
     expect(problems(runOf(found, 'sunlit', IN_THE_FORM_CARD, 'action-light on surface'), colourSets('light'))).toContain('  the brand colour #ffffff: 1.00');
   });
@@ -967,12 +1009,15 @@ describe('the same check on a scratch copy of the shared parts with the rule of 
     expect(ringProblems(onTheDarkBand(scratch))).toEqual([]);
     expect(presetProblems(onTheDarkBand(scratch))).toEqual([]);
     // Only the comparison with a page band holds it. Both rules of a field weigh less than such a rule, so in the card
-    // a field loses the accent ring the kit gives it, and a field in error loses its red ring.
+    // each control a field gives a ring loses it: the accent ring, and the red ring in error.
     expect(allDifferences(scratch)).toEqual(
-      ['bold', 'sunlit'].flatMap((theme) => [
-        `Under "${theme}", the ring of what a visitor types in a field in a card on the dark band is --ink on --surface, and the ring of what a visitor types in a field in a card on the surface band is --action-text on --surface`,
-        `Under "${theme}", the ring of what a visitor types in a field in error in a card on the dark band is --ink on --surface, and the ring of what a visitor types in a field in error in a card on the surface band is --error on --surface`,
-      ])
+      ['bold', 'sunlit'].flatMap((theme) =>
+        IN_A_CARD.filter(hasItsOwnRing).map(
+          (thing) =>
+            `Under "${theme}", the ring of ${thing.name} in a card on the dark band is --ink on --surface, and the ring of ${thing.name} in a card on the surface band is `
+            + `${thing.within === 'a field in error' ? '--error' : '--action-text'} on --surface`
+        )
+      )
     );
   });
 });
@@ -1043,7 +1088,8 @@ describe("the same check on a scratch copy of a theme's stylesheet that fills th
     const found = ringsIn(ON_THE_DARK_BAND, {}, [withCardBg('sunlit', '--deeper')]);
     expect([...new Set(found.map((one) => one.ground))]).toEqual(['deeper']);
     const notHeld = ringProblems(found);
-    expect(notHeld).toHaveLength(9);
+    // Every ring is drawn on --deeper there, and the verifier holds no pair on it.
+    expect(notHeld).toHaveLength(found.length);
     expect(notHeld).toContain(
       'Under "sunlit", the ring of a link in a card on the dark band is --ink on --deeper, the fill behind it, and the verifier holds no pair for --ink on --deeper at 3:1'
     );
