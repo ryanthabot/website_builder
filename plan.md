@@ -2574,6 +2574,24 @@ describe('generateProject', () => {
     ].sort());
   });
 
+  it('names the link-preview picture in the page, and ships it, only when one was drawn', async () => {
+    const tags = [
+      '<meta property="og:image" content="https://northside.example/og.jpg" />',
+      '<meta property="og:image:width" content="1200" />',
+      '<meta property="og:image:height" content="630" />',
+      '<meta property="og:image:alt" content="Northside Home Services" />',
+      '<meta name="twitter:card" content="summary_large_image" />',
+    ];
+    // A few bytes stand in for the picture the owner's browser draws.
+    const drawn = await generateProject({ ...projectInput(), ogImage: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]) });
+    expect(paths(drawn)).toContain('public/og.jpg');
+    for (const tag of tags) expect(text(drawn, 'public/index.html')).toContain(tag);
+    // No picture drawn: no file, and none of the tags.
+    const bare = await generateProject(projectInput());
+    expect(paths(bare)).not.toContain('public/og.jpg');
+    for (const tag of tags) expect(text(bare, 'public/index.html')).not.toContain(tag);
+  });
+
   it('uses a grey placeholder for a photo slot the client left empty', async () => {
     const bare = await generateProject({ ...projectInput('min'), renditions: [] });
     const images = paths(bare).filter((p) => p.startsWith('public/images/'));
@@ -3130,7 +3148,7 @@ Start by reading the kit's starter code, which this task builds on: `Website Red
 - [ ] **Step 6: Run and see them pass**
 
 Run: `npx vitest run tests/generated`
-Expected: PASS, 17 tests in `project.test.ts` and 21 in `worker.test.ts`.
+Expected: PASS, 18 tests in `project.test.ts` and 21 in `worker.test.ts`.
 
 - [ ] **Step 7: Commit**
 
@@ -11185,7 +11203,7 @@ import { legalPages } from './legal';
 import { prioritiseHero, relativeTo } from './head';
 import { renderBody, renderDocument } from './render';
 import { buildClientScript, INLINE_CLASS_SCRIPT } from './scripts';
-import { buildExportStyles, rolesAsStyle } from './styles';
+import { buildExportStyles } from './styles';
 // The templates, each as text.
 import checkSite from './check-site.mjs?raw';
 import siteConfig from './config/site.config.js?raw';
@@ -11246,7 +11264,6 @@ export interface GenerateInput {
 
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const escapeXml = (text: string): string => text.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]!);
-const escapeJsonForHtml = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\u003c');
 
 /** A stable number from the slug, so each site has its own rate-limit counter. */
 function namespaceOf(slug: string): string {
@@ -11415,6 +11432,7 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
     icons,
     inlineScript: INLINE_CLASS_SCRIPT,
     script: 'script.js',
+    og,
     preloadImage,
     bodyStart: tools.length ? consentBanner(tools, { policyUrl: 'cookies/' }) : undefined,
     heldScripts: heldScripts(tools) || undefined,
