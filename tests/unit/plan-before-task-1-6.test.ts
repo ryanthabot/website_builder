@@ -8,9 +8,9 @@ import { COLOUR_ROLES, alphaSteps } from '../../src/site/tokens/roles';
  * from the plan, this holds it to three corrections that issue #36 asked for and that running the plan's code does not
  * show:
  *
- * - Every see-through step that a stylesheet of the plan leans on is made by `alphaSteps()`. The steps below 10 are
- *   written with two digits, `--ink-05` and `--ink-08`, as the stylesheets write them. Appendix C.2 and
- *   `src/site/tokens/roles.ts` are one text.
+ * - Every see-through step that a stylesheet of the plan leans on, in any code block of the plan, is made by
+ *   `alphaSteps()`. The steps below 10 are written with two digits, `--ink-05` and `--ink-08`, as the stylesheets
+ *   write them. Appendix C.2 and `src/site/tokens/roles.ts` are one text.
  * - Task 1.15 changes only files that were made before it. The `NavLinks` part is in `src/site/parts/index.tsx`.
  * - Task 1.15 adds nothing to `RenderContext`: `href` is in the contract from Task 1.6 on.
  *
@@ -97,26 +97,36 @@ function stepsUsed(lines: string[]): { line: number; name: string }[] {
 const notMade = (used: { line: number; name: string }[], defined: Set<string>): string[] =>
   used.filter((step) => !defined.has(step.name)).map((step) => `plan.md line ${step.line}: var(${step.name})`);
 
-/** Every stylesheet of the plan: the lines inside one block of CSS, and the line of plan.md its first line is on, counted from 1. */
-function stylesheets(): { at: number; lines: string[] }[] {
+/**
+ * A line of a test that pairs a stylesheet with the message the stylesheet check must refuse it with: a known-bad
+ * example. Such a line may name a step that nothing makes, because it says that the step must be refused (issue #44).
+ */
+const isKnownBad = (line: string): boolean => /\[\s*(['"`])[^'"`]*\1\s*,\s*\/[^\n]*?\/[a-z]*\s*\]/.test(line);
+
+/** Every code block of the plan, of any language: the lines inside it, and the line its first line is on, counted from 1. */
+function codeBlocks(lines: string[] = PLAN): { at: number; lines: string[] }[] {
   const out: { at: number; lines: string[] }[] = [];
-  for (let at = 0; at < PLAN.length; at++) {
-    const open = /^(`{3,}|~{3,})css\s*$/.exec(PLAN[at]!);
+  for (let at = 0; at < lines.length; at++) {
+    const open = /^(`{3,}|~{3,})\S*\s*$/.exec(lines[at]!);
     if (!open) continue;
-    const end = PLAN.findIndex((line, i) => i > at && line.startsWith(open[1]!));
-    if (end === -1) throw new Error(`A stylesheet of plan.md is not closed: ${PLAN[at]}.`);
-    out.push({ at: at + 2, lines: PLAN.slice(at + 1, end) });
+    const end = lines.findIndex((line, i) => i > at && line.startsWith(open[1]!));
+    if (end === -1) throw new Error(`A code block of plan.md is not closed: ${lines[at]}.`);
+    out.push({ at: at + 2, lines: lines.slice(at + 1, end) });
     at = end;
   }
   return out;
 }
 
 /**
- * Every see-through step that a stylesheet of the plan leans on, with its line in plan.md. Only the blocks of CSS are
- * read: a test may name a step that nothing makes, as the known-bad examples of the stylesheet check do (issue #44).
+ * Every see-through step that the plan leans on, with its line in plan.md. Every code block is read, a block of CSS, a
+ * TSX string and a block of HTML alike. Only a known-bad example of a test is left out (issue #44, issue #59).
  */
-function stepsLeanedOn(): { line: number; name: string }[] {
-  return stylesheets().flatMap((sheet) => stepsUsed(sheet.lines).map((step) => ({ ...step, line: sheet.at + step.line - 1 })));
+function stepsLeanedOn(lines: string[] = PLAN): { line: number; name: string }[] {
+  return codeBlocks(lines).flatMap((block) =>
+    stepsUsed(block.lines)
+      .filter((step) => !isKnownBad(block.lines[step.line - 1]!))
+      .map((step) => ({ ...step, line: block.at + step.line - 1 })),
+  );
 }
 
 const DEFINED = new Set(Object.keys(alphaSteps()));
@@ -171,7 +181,7 @@ const notMadeBefore = (task: string[], made: string[]): string[] =>
 const speaksOfRenderContext = (task: string[]): string[] => task.filter((line) => line.includes('RenderContext'));
 
 describe('the see-through steps of the plan', () => {
-  it('are made by alphaSteps() for every step its stylesheets lean on', () => {
+  it('are made by alphaSteps() for every step its code blocks lean on', () => {
     const leanedOn = stepsLeanedOn();
     expect(notMade(leanedOn, DEFINED)).toEqual([]);
     // Each one is found where it is in plan.md, so a report says the line.
@@ -238,5 +248,32 @@ describe('the same checks on the faults of issue #36', () => {
   it('report a line of Task 1.15 that says RenderContext gains a field', () => {
     const line = '- Modify: `src/site/contract/section.ts` (`RenderContext` gains `href`)';
     expect(speaksOfRenderContext([line])).toEqual([line]);
+  });
+});
+
+// The reading of the steps reads every code block of the plan, and not the blocks of CSS only (issue #59). What follows
+// proves it on a scratch copy, and proves that it can fail.
+
+describe('the see-through steps of the plan, in every code block', () => {
+  it('report a step that nothing makes, written in a TSX string and in a block of HTML, and leave out only a known-bad example of a test', () => {
+    // A scratch copy of plan.md with a layout, a page and a line of a test added at its end. The line of the test pairs
+    // a stylesheet with the message it must be refused with, which makes it a known-bad example.
+    const first = PLAN.length + 1;
+    const scratch = [
+      ...PLAN,
+      '```tsx',
+      '<p class="ui-note" style="color:var(--ink-5)">Open late</p>',
+      '```',
+      '```html',
+      '<span style="color: var(--ink-07)"></span>',
+      '```',
+      '```ts',
+      "      ['.s-faq-1 { color: var(--ink-99); }', /unknown token/],",
+      '```',
+    ];
+    expect(notMade(stepsLeanedOn(scratch), DEFINED)).toEqual([
+      `plan.md line ${first + 1}: var(--ink-5)`,
+      `plan.md line ${first + 4}: var(--ink-07)`,
+    ]);
   });
 });

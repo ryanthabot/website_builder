@@ -1785,6 +1785,79 @@ describe('lintLayoutCss', () => {
       ['.s-faq-1 { color: color-mix(in srgb, var(--ink) 80%, red); }', /raw colour/],
     ]);
   });
+
+  // What follows is what a property written in another case, an at-rule, a quoted string, a variable that is not the
+  // layout's own and the fallback of attr() let through. Beside every known-bad line is a known-good one, which must
+  // still pass.
+
+  it('reads a property without its case, so under FONT it refuses what it refuses under font, and still accepts a font written with tokens', () => {
+    eachRefused([
+      ['.s-faq-1 { FONT: 1rem Arial; }', /hard-coded font/],
+      ['.s-faq-1 { FONT-FAMILY: Georgia; }', /hard-coded font/],
+      ['.s-faq-1 { FONT-FAMILY: system-ui; }', /hard-coded font/],
+      ['.s-faq-1 { Font: caption; }', /font of the system/],
+      ['.s-faq-1 { FONT: small-caption; }', /font of the system/],
+      ['.s-faq-1 { font-Family: "Comic Sans MS"; }', /hard-coded font/],
+    ]);
+    expect(lint('.s-faq-1 { FONT: var(--text-2xl)/1.2 var(--font-body); }')).toEqual([]);
+    expect(lint('.s-faq-1-title { Font-Family: var(--font-display); }')).toEqual([]);
+  });
+
+  it('refuses every at-rule but @media, @supports, @container and @keyframes, whatever their case, and reads what the four hold', () => {
+    eachRefused([
+      ['@import url(./x.css);', /@import/],
+      ['@import "https://x.test/a.css";', /@import/],
+      ['@media (min-width: 600px) { @import url(./x.css); }', /@import/],
+      ['@IMPORT url(./x.css);', /@import/],
+      ['@Font-Face { src: local(Arial); }', /@font-face/],
+      ['@namespace url(http://www.w3.org/1999/xhtml);', /@namespace/],
+      ['@charset "utf-8";', /@charset/],
+      ['@layer s-faq-1 { .s-faq-1 { color: var(--ink); } }', /@layer/],
+      // What an allowed one holds is read like the rest.
+      ['@media (min-width: 600px) { .s-faq-1 { color: red; } }', /raw colour/],
+      ['@supports (display: grid) { .s-faq-1-title { font-family: Georgia; } }', /hard-coded font/],
+      ['@container (min-width: 400px) { .s-faq-1 { mask-image: url(./arrow.svg); } }', /url\(\) is not allowed/],
+      ['@keyframes s-faq-1-spin { from { color: #fff; } }', /raw colour/],
+    ]);
+    expect(lint('@MEDIA (min-width: 600px) { .s-faq-1 { color: var(--ink) } }')).toEqual([]);
+    expect(lint('@supports (display: grid) { .s-faq-1 { display: grid; } }')).toEqual([]);
+    expect(lint('@container (min-width: 400px) { .s-faq-1 { gap: var(--space-gap); } }')).toEqual([]);
+    expect(lint('@-webkit-keyframes s-faq-1-spin { to { rotate: 90deg; } }')).toEqual([]);
+  });
+
+  it('refuses a quoted string where CSS reads it as a file, and accepts it where CSS reads it as text', () => {
+    eachRefused([
+      ['.s-faq-1 { background-image: image-set("./arrow.svg" 2x); }', /quoted string/],
+      ['.s-faq-1 { background-image: -webkit-image-set("a.png" 1x, "b.png" 2x); }', /quoted string/],
+      ['.s-faq-1 { background-image: image("./a.svg"); }', /quoted string/],
+      ['.s-faq-1 { background-image: cross-fade("a.png", "b.png", 50%); }', /quoted string/],
+    ]);
+    // CSS reads a quoted string as text here, and so does the check: nothing inside it is read.
+    expect(lint('.s-faq-1-item::before { content: "→" }')).toEqual([]);
+    expect(lint('.s-faq-1-item::after { content: "var(x, red)"; }')).toEqual([]);
+    expect(lint('.s-faq-1 { display: grid; grid-template-areas: "a b" "a c"; }')).toEqual([]);
+    expect(lint('.s-faq-1 { grid: "a" 1fr "b" 2fr / 1fr; }')).toEqual([]);
+    expect(lint('.s-faq-1-item { grid-area: "a"; }')).toEqual([]);
+    expect(lint('.s-faq-1 { grid-template: "a" 1fr / 1fr; }')).toEqual([]);
+  });
+
+  it('refuses a variable that is not the layout’s own, and accepts the layout’s own', () => {
+    eachRefused([
+      ['.s-faq-1 { --font-body: Arial; font-family: var(--font-body); }', /--font-body/],
+      ['.s-faq-1 { --font-display: "Comic Sans MS"; }', /--font-display/],
+      ['.s-faq-1-inner { --font-display: "Comic Sans MS"; }', /--font-display/],
+      ['.s-faq-1 { --s-faq-1-f: Arial; --font-body: var(--s-faq-1-f); }', /--font-body/],
+      ['.s-faq-1 { --ink: var(--action); }', /--ink/],
+      ['.s-faq-1 { --text-body: 8px; }', /--text-body/],
+      ['.s-faq-1 { --tap-min: 20px; }', /--tap-min/],
+    ]);
+    expect(lint('.s-faq-1 { --s-faq-1-gap: 4px }')).toEqual([]);
+  });
+
+  it('reads what attr() falls back to, as it reads what var() falls back to', () => {
+    eachRefused([['.s-faq-1 { color: attr(data-tone type(<color>), red); }', /raw colour/]]);
+    expect(lint('.s-faq-1 { color: attr(data-tone type(<color>), var(--ink)); }')).toEqual([]);
+  });
 });
 ```
 
@@ -1819,7 +1892,7 @@ The code is Appendix E.2 for `lint.ts` and `bands.ts`, and E.3 for `catalog.ts`.
 - [ ] **Step 4: Run and see them pass**
 
 Run: `npx vitest run tests/unit/lint.test.ts tests/unit/bands.test.ts`
-Expected: PASS, 20 tests. Eighteen are the stylesheet check: two for what it accepts, the seven it refused from the start, and nine kinds of known-bad example it now refuses as well.
+Expected: PASS, 25 tests. Twenty-three are the stylesheet check: two for what it accepts, the seven it refused from the start, and fourteen kinds of known-bad example it refuses as well, five of them beside the lines that must still pass.
 
 - [ ] **Step 5: Commit**
 
@@ -9564,6 +9637,28 @@ const FONT_WORDS = new Set([
 /** The six system fonts of the `font` shorthand. Each sets the size, the weight and the family to those of the system. */
 const SYSTEM_FONTS = new Set(['caption', 'icon', 'menu', 'message-box', 'small-caption', 'status-bar']);
 
+/**
+ * The at-rules a layout writes, each read without its case: conditions on the width and on what a browser supports, and
+ * an animation, with or without a prefix. Every other at-rule is refused by its name.
+ */
+const AT_RULES_ALLOWED = new Set(['media', 'supports', 'container', 'keyframes']);
+
+/** What the at-rules do that a layout is most tempted to write. Every other at-rule is refused without a reason of its own. */
+const WHAT_IT_DOES: Record<string, string> = {
+  import: 'brings in a stylesheet from another file, which may be on another server',
+  'font-face': 'loads a font, and fonts belong to themes',
+  namespace: "names an address, and a layout's stylesheet holds none",
+};
+
+/**
+ * The properties whose value CSS reads as text. A quoted string is refused in every other property: this check takes
+ * one out of a value before it reads the words, and CSS reads it as a file in `image()`, `image-set()` and `cross-fade()`.
+ */
+const TEXT_PROPERTIES = new Set(['content', 'grid', 'grid-area', 'grid-template', 'grid-template-areas']);
+
+/** The property of a declaration as CSS reads a property, without its case: `FONT` is `font`. A variable is not read this way: its name keeps its case. */
+const propertyOf = (decl: Declaration): string => decl.prop.toLowerCase();
+
 /** Functions whose words are names, such as a counter, and not values. `url` is not here: a layout's stylesheet holds no address. */
 const NAME_FUNCTIONS = new Set(['attr', 'counter', 'counters', 'string', 'env']);
 
@@ -9621,16 +9716,27 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
   const STEPS = new Set(COLOUR_ROLES.flatMap((role) => ALPHA_STEPS.map((step) => `${role}-${String(step).padStart(2, '0')}`)));
   const lineOf = (node: { source?: { start?: { line: number } } }): number | undefined => node.source?.start?.line;
 
-  sheet.walkAtRules('font-face', (rule) => {
-    errors.push({ line: lineOf(rule), message: 'A layout does not load fonts with @font-face. Fonts belong to themes.' });
+  // An at-rule is read without its case, as CSS reads it: "@IMPORT" is "@import". What an allowed one holds is read
+  // below, like the rest: every declaration is read wherever it stands.
+  sheet.walkAtRules((rule) => {
+    const name = rule.name.toLowerCase();
+    if (AT_RULES_ALLOWED.has(name) || name.endsWith('-keyframes')) return;
+    const does = WHAT_IT_DOES[name];
+    errors.push({
+      line: lineOf(rule),
+      message: does
+        ? `A layout does not write @${name} in its stylesheet: @${name} ${does}.`
+        : `A layout does not write @${name} in its stylesheet. This check knows what @media, @supports, @container and @keyframes do with the rules they hold, and of no other at-rule.`,
+    });
   });
 
   /**
-   * Takes every `var()` out of a value, from the outside in, and hands each one to `found` with its token and, when
-   * it has one, what it falls back to. A `var()` that is never closed is left alone, as a browser leaves it.
+   * Takes every `var()`, or every `attr()`, out of a value, from the outside in, and hands each one to `found` with its
+   * first argument and, when it has one, what it falls back to. A call that is never closed is left alone, as a browser
+   * leaves it. The first argument of `attr()` is a name and not a value, so it is handed over as nothing.
    */
-  const withoutVars = (value: string, found: (token: string, fallback: string | undefined) => void): string => {
-    const open = /\bvar\(/i.exec(value);
+  const without = (name: 'var' | 'attr', value: string, found: (first: string, fallback: string | undefined) => void): string => {
+    const open = new RegExp(`\\b${name}\\(`, 'i').exec(value);
     if (!open) return value;
     const from = open.index;
     let depth = 0;
@@ -9651,11 +9757,11 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     const inside = value.slice(from + open[0].length, end);
     const cut = comma === -1 ? inside.length : comma - from - open[0].length;
     // A token is named without its dashes, as everywhere in this file: "--ink" is looked up as "ink".
-    found(inside.slice(0, cut).trim().replace(/^--/, ''), comma === -1 ? undefined : inside.slice(cut + 1).trim());
-    return withoutVars(`${value.slice(0, from)} ${value.slice(end + 1)}`, found);
+    found(name === 'var' ? inside.slice(0, cut).trim().replace(/^--/, '') : '', comma === -1 ? undefined : inside.slice(cut + 1).trim());
+    return without(name, `${value.slice(0, from)} ${value.slice(end + 1)}`, found);
   };
 
-  /** The first raw colour in a value whose `var()` is taken out: a colour written as a number, or one named with a word. */
+  /** The first raw colour in a value whose `var()` and `attr()` are taken out: a colour written as a number, or one named with a word. */
   const rawColour = (value: string): string | undefined => {
     for (const { name, inside, isFunction } of words(value)) {
       if (name.startsWith('#')) return name;
@@ -9665,9 +9771,14 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     return undefined;
   };
 
+  /** Reads what a `var()` or an `attr()` falls back to, when it falls back to anything. */
+  const readFallback = (decl: Declaration, fallback: string | undefined): void => {
+    if (fallback !== undefined) readValue(decl, fallback);
+  };
+
   /**
    * Reads a value for what this check cannot read, for a token that does not exist and for a raw colour: in the value,
-   * in the value of a variable the layout sets and in what each `var()` falls back to.
+   * in the value of a variable the layout sets and in what each `var()` and each `attr()` falls back to.
    */
   const readValue = (decl: Declaration, value: string): void => {
     // A backslash spells a word another way, such as `\72 ed` for "red". Nothing after it is read.
@@ -9678,11 +9789,15 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
       });
       return;
     }
-    const rest = withoutVars(value, (token, fallback) => {
+    // Where CSS reads a quoted string as text, this check reads it as text too: nothing inside it is read.
+    const text = TEXT_PROPERTIES.has(propertyOf(decl)) ? value.replace(WITHOUT_TEXT, ' ') : value;
+    // What `attr()` falls back to is read as what `var()` falls back to: "attr(data-tone type(<color>), red)" holds a raw colour.
+    const noAttr = without('attr', text, (_name, fallback) => readFallback(decl, fallback));
+    const rest = without('var', noAttr, (token, fallback) => {
       if (!known.has(token) && !STEPS.has(token)) {
         errors.push({ line: lineOf(decl), message: `An unknown token (--${token}) in "${decl.prop}".` });
       }
-      if (fallback !== undefined) readValue(decl, fallback);
+      readFallback(decl, fallback);
     });
     // Inside an address this check would read nothing, so a colour could hide there.
     if (words(rest).some((word) => word.isFunction && word.name === 'url')) {
@@ -9698,10 +9813,12 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
   };
 
   /**
-   * Reads `font` and `font-family`. A family is one of the two font tokens, or a variable of the layout that holds
-   * one. In `font`, a style token, a number and the words of style, weight and size go beside it.
+   * Reads `font` and `font-family`, whatever their case. A family is one of the two font tokens, or a variable of the
+   * layout that holds one. In `font`, a style token, a number and the words of style, weight and size go beside it.
    */
   const readFont = (decl: Declaration, value: string, depth: number): void => {
+    // The shorthand is read without its case, as CSS reads a property: "FONT" is "font".
+    const shorthand = propertyOf(decl) === 'font';
     const say = (what: string, kind = 'A hard-coded font'): void => {
       errors.push({
         line: lineOf(decl),
@@ -9710,27 +9827,50 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     };
     const quoted = QUOTED.exec(value.replace(WITHOUT_COMMENT, ' '))?.[0];
     if (quoted) say(quoted);
-    const rest = withoutVars(value, (token, fallback) => {
+    const rest = without('var', value, (token, fallback) => {
       if (fallback !== undefined && depth < 8) readFont(decl, fallback, depth + 1);
       if (FONT_TOKENS.has(token) || CSS_WIDE.has(token) || !known.has(token)) return;
       // In `font` a style token is the weight, the size or the line height. It names no family.
-      if (decl.prop === 'font' && STYLE.has(token)) return;
+      if (shorthand && STYLE.has(token)) return;
       const mine = own.get(token);
       if (mine !== undefined && depth < 8) readFont(decl, mine, depth + 1);
       else say(`--${token}, which does not hold a font`);
     });
     for (const { name } of words(rest)) {
-      if (CSS_WIDE.has(name) || (decl.prop === 'font' && FONT_WORDS.has(name))) continue;
+      if (CSS_WIDE.has(name) || (shorthand && FONT_WORDS.has(name))) continue;
       // A system font is refused as what it is: each of them sets the family to one of the system's own.
-      const system = decl.prop === 'font' && SYSTEM_FONTS.has(name);
+      const system = shorthand && SYSTEM_FONTS.has(name);
       say(system ? name : `"${name}"`, system ? 'A font of the system' : undefined);
     }
   };
 
-  // Every value is read, and so is the value of a variable the layout sets: a raw colour is one wherever it is written.
+  // Every declaration is read for a variable that is not the layout's own and for a quoted string, and every value is
+  // read, with the value of a variable the layout sets: a raw colour is one wherever it is written. A property is read
+  // without its case, as CSS reads it, so under FONT a font is read as under font.
   sheet.walkDecls((decl) => {
+    const property = propertyOf(decl);
+    // A layout sets no variable but its own, whose name starts with "--s-faq-1-". A font of the theme, a colour role or
+    // a style token set in a rule of the layout would be drawn inside that rule, and nowhere else.
+    if (decl.prop.startsWith('--') && !decl.prop.startsWith(`--${root}-`)) {
+      const font = FONT_TOKENS.has(decl.prop.slice(2));
+      errors.push({
+        line: lineOf(decl),
+        message: font
+          ? `A layout does not set ${decl.prop}: it is a font of the theme. Use var(${decl.prop}) where the layout needs it.`
+          : `A layout does not set ${decl.prop}: a layout sets no variable but its own, and the ones it sets start with "--${root}-", as "--${root}-gap" does.`,
+      });
+    }
+    // A quoted string is taken out of a value before its words are read, so nothing in it is read, and CSS reads one as
+    // a file in image(), image-set() and cross-fade(). Where CSS reads it as text, it is allowed.
+    const quoted = QUOTED.exec(decl.value.replace(WITHOUT_COMMENT, ' '))?.[0];
+    if (quoted && !TEXT_PROPERTIES.has(property)) {
+      errors.push({
+        line: lineOf(decl),
+        message: `A quoted string (${quoted}) is not allowed in "${decl.prop}". This check takes a quoted string out of a value before it reads its words, and CSS reads one as a file in image(), image-set() and cross-fade(). It is allowed in content, in grid, in grid-area, in grid-template and in grid-template-areas, where CSS reads it as text.`,
+      });
+    }
     readValue(decl, decl.value);
-    if (decl.prop === 'font' || decl.prop === 'font-family') readFont(decl, decl.value, 0);
+    if (property === 'font' || property === 'font-family') readFont(decl, decl.value, 0);
   });
 
   /**
@@ -9775,11 +9915,12 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
 }
 ```
 
-**What the check reads.** It holds a layout's stylesheet to four rules. It reads every value, and also the value of a variable the layout sets and what a `var()` falls back to.
+**What the check reads.** It holds a layout's stylesheet to five rules. It reads every value, and also the value of a variable the layout sets and what a `var()` or an `attr()` falls back to. A property and the name of an at-rule are read without their case, as CSS reads them: `FONT` is `font`, and `@MEDIA` is `@media`.
 
 - **Tokens only.** A colour is a colour role (`--ink`), or a see-through step of one (`--ink-15`). A step is one of the eleven of `ALPHA_STEPS`, written with two digits as `alphaSteps()` names it, so `--ink-5` and `--ink-99` are unknown tokens. A font is `--font-display` or `--font-body`. Everything else is a style token of D.2, `--tap-min`, or a variable the layout set itself under its own class (`--s-faq-1-gap`). `color-mix()` of tokens is allowed.
+- **No variable but its own.** A layout sets no variable but its own: one whose name starts with `--s-<type>-<n>-`, as `--s-faq-1-gap` does. Refused: any other declaration whose property starts with `--`, in any rule of the layout, on its root class or on an inner one: a font token (`--font-body`, `--font-display`), a colour role (`--ink`) or a style token (`--text-body`, `--tap-min`). Inside that rule a browser would draw the layout's value and not the theme's, and a layout could lower the smallest touch target. The message for a font token says to use `var(--font-body)` or `var(--font-display)`.
 - **No colour and no font of its own.** Refused: a colour written as a number (`#fff`, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, `color()`), every colour CSS can name with a word, and a family named in `font` or in `font-family`, the six system fonts included (`caption`, `icon`, `menu`, `message-box`, `small-caption`, `status-bar`), because each of them sets the family to one of the system's own. In `font`, a style token and a number go beside the font: `font: var(--weight-display) var(--text-2xl)/var(--leading-tight) var(--font-display)`. `transparent`, `currentColor` and the CSS-wide keywords name nothing of their own, so they pass.
-- **Nothing this check cannot read.** Refused: every `url()`, because a colour inside an address would hide from a check that reads words, and because a file linked from a layout's stylesheet would have no address that moves with a generated site; and a backslash in a value or in a selector, because it can spell a colour or a class another way. No stylesheet of this plan holds either.
+- **Nothing this check cannot read.** Refused: every `url()`, because a colour inside an address would hide from a check that reads words, and because a file linked from a layout's stylesheet would have no address that moves with a generated site; every at-rule but `@media`, `@supports`, `@container` and `@keyframes`, with or without a prefix, because this check knows what those four do with the rules they hold and of no other at-rule: `@import` brings in a stylesheet from another file, which may be on another server, `@font-face` loads a font, which belongs to a theme, and `@namespace` names an address. What the four hold is read like the rest, so a colour, a font or a `url()` inside one is refused. A quoted string is refused in every value but those of `content`, `grid`, `grid-area`, `grid-template` and `grid-template-areas`, where CSS reads it as text: elsewhere this check would take it out of the value before reading its words, and CSS reads it as a file in `image()`, `image-set()` and `cross-fade()`. A backslash in a value or in a selector is refused, because it can spell a colour or a class another way. No stylesheet of a layout in this plan holds any of them.
 - **Its own root class.** The selector of every rule holds the layout's class, alone or followed by a hyphen and a name: `.s-faq-1`, `.s-faq-1-inner`, `.js .s-faq-1-item`. The class of another layout, and of the same layout with another number, is refused, also when the rule holds this layout's class too. After the number comes a hyphen and a letter, never a digit, so that no class of layout 1 reads like a class of layout 11.
 
 `src/site/contract/bands.ts`:
