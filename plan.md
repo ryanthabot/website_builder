@@ -3433,6 +3433,30 @@ describe('check-site.mjs', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it('lists a line for the address typed by hand, and a file with no line for it', async () => {
+    const run = async (plant: (files: ProjectFile[]) => void) => {
+      const files = await generateProject({ ...projectInput(), examples: undefined });
+      plant(files);
+      const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-check-')), files);
+      const out = spawnSync(process.execPath, ['check-site.mjs'], { cwd: dir, encoding: 'utf8' });
+      rmSync(dir, { recursive: true, force: true });
+      return out;
+    };
+    // The generator writes the value in double quotes, with a comma. Both of these were typed by hand after that.
+    for (const typed of ["email: 'jo@example',", 'email: "jo@example", // the owner']) {
+      const out = await run((f) => edit(f, 'site.config.js', / {4}email: "[^"]*",/, `    ${typed}`));
+      expect(out.status, typed).toBe(1);
+      expect(out.stdout, typed).toMatch(/email address that is not an address\n\s+site\.config\.js:\d+/);
+    }
+    // The line for the address, deleted.
+    const gone = await run((f) => edit(f, 'site.config.js', / {4}email: "[^"]*",\n/, ''));
+    expect(gone.status).toBe(1);
+    expect(gone.stdout).toMatch(/business detail that is not set/);
+    // A line in single quotes with a real address is read, and passes.
+    const real = await run((f) => edit(f, 'site.config.js', / {4}email: "[^"]*",/, "    email: 'hello@northside.example',"));
+    expect(real.status).toBe(0);
+  });
+
   it('passes once they are gone', async () => {
     const files = await generateProject({ ...projectInput(), examples: undefined });
     const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-check-')), files);
@@ -3457,7 +3481,7 @@ The kit's check reads the page's script for file names, and once reported `res.j
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/generated/checks.test.ts`
-Expected: PASS, 24 tests, or 23 when Python is missing and the "NOT RUN" test reports it.
+Expected: PASS, 25 tests, or 24 when Python is missing and the "NOT RUN" test reports it.
 
 - [ ] **Step 5: Commit**
 
@@ -8326,8 +8350,12 @@ const NOT_IN_A_LINK_RE = /["<>`\\]/;
  * address), and no second address hides in the field.
  * `site.email` is the address every enquiry of a client site is sent to, so a typo there fails every enquiry. It is
  * held to more than the `mailto:` target of a button, which only has to be safe to write into a link.
+ * An address also holds no colon, so `mailto:` in front of one is not taken for one, and no character a reader cannot
+ * see (the set `INVISIBLE_RE` of design.ts names), before it, inside it or after it: `\s` is none of them. A value
+ * made of nothing else counts as nothing, by `isBlank`, before the rule is asked. The pattern is written once more in
+ * `check-site.mjs` of the plan (K.2), and a test reads both and holds them equal.
  */
-const EMAIL_RE = /^[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)*@[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)+$/;
+const EMAIL_RE = /^(?!.*[:\p{Cf}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}])[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)*@[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)+$/u;
 
 /**
  * A web address: it starts with http:// or https://, names a host, and has no spaces in it and none of the characters
@@ -9800,7 +9828,7 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 
 .ui-card {
   background: var(--card-bg);
-  border: var(--border-w) var(--border-style) solid var(--card-border);
+  border: var(--border-w) var(--border-style) var(--card-border);
   border-radius: var(--card-radius);
   padding: var(--pad-card);
   box-shadow: var(--shadow-card);
@@ -9827,7 +9855,7 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
   gap: 0.4em;
   min-height: var(--tap-min);
   padding: 0.35rem 0.85rem;
-  border: var(--border-w) var(--border-style) solid var(--chip-border);
+  border: var(--border-w) var(--border-style) var(--chip-border);
   border-radius: var(--chip-radius);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
@@ -9857,7 +9885,7 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
   width: 100%;
   min-height: var(--tap-min);
   padding: var(--field-pad);
-  border: var(--border-w) var(--border-style) solid var(--input-border);
+  border: var(--border-w) var(--border-style) var(--input-border);
   border-radius: var(--field-radius);
   background: var(--field);
   color: var(--ink);
@@ -9879,6 +9907,8 @@ A card is drawn on `--card-bg`, which Sunlit and Bold fill with `--surface`, one
 The eyebrow is small text on whatever band a section has. On the dark band it takes `--action-light`, the accent colour of that band, because `--eyebrow-color` is held to 4.5:1 on the three light bands only. A card is drawn on `--card-bg`, so in a card on the dark band the eyebrow keeps `--eyebrow-color`. `tests/unit/eyebrow-colour.test.ts` reads both colours from these stylesheets and holds them to the pairs of the verifier.
 
 The intro and a figure's label are small text on whatever band a section has, in `--body` and in `--muted`. The verifier holds those two roles to 4.5:1 on the three light bands only, so on the dark band both take `--on-dark-soft`, the soft colour of that band. A card is drawn on `--card-bg`, so in a card on the dark band they keep `--body` and `--muted`. `tests/unit/intro-figure-label-colour.test.ts` reads both colours from these stylesheets and holds them to the pairs of the verifier.
+
+A card, a chip and the control of a field are drawn with the edge the theme gives them: `--border-w` wide, in the line style of `--border-style`, in the colour the rules give the edge of that thing. A border takes one width, one line style and one colour, so a stylesheet writes the line style once, as the token, and never again as a word. Written again as the word `solid`, as these rules had it until issue #97, a browser drops the whole declaration and not only the word: the card, the chip or the field then has no border at all. `tests/unit/border-declaration.test.ts` reads every border the stylesheets of a client site declare, with the tokens of each theme put in, and holds that a browser keeps each. It also draws a card, a chip and a field in Chromium from these stylesheets, and holds that each has the edge the theme and these rules mean.
 
 A form card on a dark band is a light card. It sets its own text colours, as the kit learned the hard way: `.s-contact-1 .ui-form-card { background: var(--surface); color: var(--body); }` in the layout that uses it, under the layout's own root class as the stylesheet check of E.2 requires.
 
@@ -10631,8 +10661,8 @@ export { meta };
 
 ```css
 .s-faq-1-inner { display: grid; gap: var(--space-content); }
-.s-faq-1-list { border-top: var(--border-w) var(--border-style) solid var(--line); }
-.s-faq-1-item { border-bottom: var(--border-w) var(--border-style) solid var(--line); }
+.s-faq-1-list { border-top: var(--border-w) var(--border-style) var(--line); }
+.s-faq-1-item { border-bottom: var(--border-w) var(--border-style) var(--line); }
 .s-faq-1-question {
   display: flex;
   align-items: center;
@@ -11715,7 +11745,7 @@ The template, `src/site/generator/config/site.config.js`. `fillSiteConfig` (G.2)
 ```js
 // Generated by Website Creator. Only the Worker (src/) reads this file. The page is a static file, and its script
 // takes what the form needs from the form's own data- attributes.
-// Change anything marked SAMPLE before the website goes live.
+// Change every line this file marks before the website goes live.
 
 export default {
   business: {
@@ -12221,14 +12251,30 @@ for (const [path, what] of [['site.config.js', 'a business detail that is not se
 }
 // The address enquiries are sent to. It is read as text and never run. It must be one email address: the builder
 // accepts one address only, so an address that is not one was typed by hand, and a typo here fails every enquiry.
-// An address that is not set is not listed here: its SAMPLE marker is on the line above it.
-const ADDRESS = /^[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)*@[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)+$/;
-read('site.config.js').split('\n').forEach((line, index) => {
-  const email = /^\s*email:\s*"(.*)",?\s*$/.exec(line);
-  if (email && email[1] !== '' && !ADDRESS.test(email[1])) {
+// The line is read whatever quote the value is in, with a comma or not, and with a // comment after the value or not.
+// A line whose value is not one string is listed as an address that is not an address: the file is never run.
+// An address that is empty is listed as not set when the line above it is no SAMPLE marker. With the marker there,
+// the marker lists it, once. A file with no line for the address at all is listed as not set the same way.
+const ADDRESS = /^(?!.*[:\p{Cf}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}])[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)*@[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)+$/u;
+const configLines = read('site.config.js').split('\n');
+let addressFound = false;
+configLines.forEach((line, index) => {
+  if (!/^\s*email:\s*/.test(line)) return;
+  addressFound = true;
+  // The value stands between two quotes of a kind. After it come a comma or not, and a // comment or not.
+  const value = /^\s*email:\s*(["'])(.*?)\1\s*,?\s*(?:\/\/.*)?$/.exec(line);
+  if (value !== null && value[2] === '') {
+    // Not set. Its SAMPLE marker is on the line above it when it is there: then the marker lists it, and not this.
+    if (index === 0 || !/SAMPLE/.test(configLines[index - 1])) {
+      rows.push(['a business detail that is not set', `site.config.js:${index + 1}`, line.trim()]);
+    }
+  } else if (value === null || !ADDRESS.test(value[2])) {
     rows.push(['an email address that is not an address', `site.config.js:${index + 1}`, line.trim()]);
   }
 });
+if (!addressFound) {
+  rows.push(['a business detail that is not set', 'site.config.js', 'email: no line for the address enquiries are sent to']);
+}
 for (const file of filesUnder('public/images')) {
   if (file.includes('placeholder-')) rows.push(['a placeholder photo', file, 'Replace it with a real photo of the same size, keeping the file name']);
 }
@@ -12244,7 +12290,7 @@ process.exit(rows.length === 0 ? 0 : 1);
 
 The regex `/<([a-z0-9]+)([^>]*\sdata-sample…)([^>]*)>([\s\S]*?)<\/\1>/g` on `<h2 id="a" class="b" data-sample>Text</h2>` matches: group 1 `h2`, group 2 ` id="a" class="b" data-sample`, group 3 ``, group 4 `Text` ✓. On an element containing a child with the same tag name (`<div data-sample><div>x</div>text</div>`) it stops at the first closing tag ✓.
 
-The address is read from the line of `email:` as text: what stands between the line's first quote and its last. The file is never run, so a value that is not a string at all is listed too. The rule is the one `validateContent` holds `site.email` to (B.3), and it is written once more here because the script runs with Node and nothing else: when one changes, the other changes with it.
+The address is read from the line of `email:` as text, whatever quote the value is in, with a comma or not, and with a `//` comment after the value or not. The file is never run. A line whose value is not one string is listed too, as an address that is not an address. An address that is empty is listed here as a business detail that is not set when the line above it is no `SAMPLE` marker; with the marker there, the marker lists it, once. A file with no line for `email` is listed the same way. The rule is the one `validateContent` holds `site.email` to (B.3), and it is written once more here because the script runs with Node and nothing else: when one changes, the other changes with it, and a test reads both and holds them equal.
 
 ### K.3 The sweep harness, the gallery and the sheets
 
