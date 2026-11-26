@@ -50,11 +50,14 @@ const NOT_IN_A_LINK_RE = /["<>`\\]/;
  * `site.email` is the address every enquiry of a client site is sent to, so a typo there fails every enquiry. It is
  * held to more than the `mailto:` target of a button, which only has to be safe to write into a link.
  * An address also holds no colon, so `mailto:` in front of one is not taken for one, and no character a reader cannot
- * see (the set `INVISIBLE_RE` of design.ts names), before it, inside it or after it: `\s` is none of them. A value
- * made of nothing else counts as nothing, by `isBlank`, before the rule is asked. The pattern is written once more in
- * `check-site.mjs` of the plan (K.2), and a test reads both and holds them equal.
+ * see, before it, inside it or after it. `\s` is not enough for that: it names five C0 controls and no C1 control. So
+ * the rule refuses, wherever one stands: the set `INVISIBLE_RE` of design.ts names (a zero-width space, a soft hyphen, a
+ * variation selector and the others); every C0 or C1 control (U+0000 to U+001F, U+007F to U+009F); and U+034F, the
+ * Hangul fillers U+115F, U+1160, U+3164 and U+FFA0 and the blank Braille pattern U+2800. `isBlank` counts the
+ * characters of `INVISIBLE_RE` as nothing, and none of the others, before the rule is asked. The pattern is written
+ * once more in `check-site.mjs` of the plan (K.2), and a test reads both and holds them equal.
  */
-const EMAIL_RE = /^(?!.*[:\p{Cf}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}])[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)*@[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)+$/u;
+const EMAIL_RE = /^(?!.*[:\p{Cc}\p{Cf}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}\u034F\u115F\u1160\u3164\uFFA0\u2800])[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)*@[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)+$/u;
 
 /**
  * A web address: it starts with http:// or https://, names a host, and has no spaces in it and none of the characters

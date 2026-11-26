@@ -174,12 +174,17 @@ describe('what the rule let through: a `mailto:`, and a character a reader canno
     let asked = 0;
     for (const point of CONTROLS) {
       const control = String.fromCodePoint(point);
-      for (const address of [`${control}hello@northside.example`, `hello@northside${control}.example`, `hello@northside.example${control}`]) {
+      // The five that are whitespace (tab, line break, vertical tab, form feed, carriage return) are trimmed before
+      // the address and after it, as a space is. Every other one is refused wherever it stands, and those five inside it.
+      const places = /\s/u.test(control)
+        ? [`hello@northside${control}.example`]
+        : [`${control}hello@northside.example`, `hello@northside${control}.example`, `hello@northside.example${control}`];
+      for (const address of places) {
         asked += 1;
         expect(validateContent(withEmail(address), design), shown(address)).toEqual([REFUSED]);
       }
     }
-    expect(asked).toBe(65 * 3);
+    expect(asked).toBe(65 * 3 - 5 * 2);
   });
 
   it('still refuses the Hangul fillers when they are the whole address with a visible letter: isBlank is not what refuses them', () => {
@@ -206,7 +211,8 @@ describe('the rule stops there', () => {
   });
 
   it('accepts a real address, so sending is not blocked', () => {
-    // Capitals, digits, an underscore, a plus, a hyphen and an apostrophe are all part of real addresses.
+    // Capitals, digits, an underscore, a plus, a hyphen and an apostrophe are all part of real addresses. A name with an
+    // accented letter is accepted in both of its forms, composed and decomposed: #117 named it next to the twelve.
     const real = [
       'hello@northside.example',
       'jo+tag@example.co.uk',
@@ -215,6 +221,8 @@ describe('the rule stops there', () => {
       'jo_smith@northside.example',
       'jo.smith+enquiries@northside-home.example',
       "o'brien@northside.example",
+      'j\u00e9@northside.example',
+      'je\u0301@northside.example',
     ];
     for (const good of real) {
       const content = withEmail(good);

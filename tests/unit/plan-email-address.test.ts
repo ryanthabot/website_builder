@@ -523,11 +523,11 @@ function theLineEndings(plan: Plan): string[] {
 }
 
 /**
- * Issue #117. K.2: the word `SAMPLE` inside a value a visitor typed is no marker. A marker is a comment that holds the
- * word, as G.3 writes it. Nothing holds a business back from a name "SAMPLE Studio", from a tagline that offers a free
- * sample, or from a closing line that says so, and each is written into its file as it was typed. A check that lists
- * every line with the word lists a real site for ever, and the README's step 3 says the check must print `OK` before
- * anything else is done.
+ * Issue #117. K.2: the word `SAMPLE` inside a value a visitor typed is no marker. A marker is a `//` comment that
+ * holds the word, as G.3 writes it. Nothing holds a business back from a name "SAMPLE Studio", from a tagline that
+ * offers a free sample, or from a closing line that says so, and each is written into its file as it was typed. A
+ * check that lists every line with the word lists a real site for ever, and the README's step 3 says the check must
+ * print `OK` before anything else is done.
  */
 function theWordInsideAValue(plan: Plan): string[] {
   const wrong: string[] = [];
@@ -580,15 +580,14 @@ function theMarkerAlone(plan: Plan): string[] {
 function theFileWithCrLf(plan: Plan): string[] {
   const wrong: string[] = [];
   const real = '    email: "hello@northside.example",';
-  const asWindowsWritesIt = withCrLf;
   mustPass(plan, wrong, withCrLf(siteConfig(plan, real)), 'a real address in a file with CR LF');
   mustPass(plan, wrong, withCrLf(siteConfig(plan, `${real} // the owner`)), 'a real address with a comment after it, in a file with CR LF');
   mustPass(plan, wrong, withCrLf(siteConfig(plan, real, '    ', { businessName: '"SAMPLE Studio"' })), 'a name that holds SAMPLE, in a file with CR LF');
   mustPass(plan, wrong, withCrLf(siteConfig(plan, real)), 'a closing line that holds SAMPLE, in a file with CR LF', {
     emails: withCrLf(emailsWith('Thanks! Your free SAMPLE is on its way.')),
   });
-  mustList(plan, wrong, '    email: "jo@example", // the owner', 'an address that is not one, with a comment after it, in a file with CR LF', { written: asWindowsWritesIt });
-  mustList(plan, wrong, "    email: 'jo@example',", 'an address that is not one, in single quotes, in a file with CR LF', { written: asWindowsWritesIt });
+  mustList(plan, wrong, '    email: "jo@example", // the owner', 'an address that is not one, with a comment after it, in a file with CR LF', { written: withCrLf });
+  mustList(plan, wrong, "    email: 'jo@example',", 'an address that is not one, in single quotes, in a file with CR LF', { written: withCrLf });
   // The marker, in a file with CR LF, is listed once.
   const notSet = checkSiteOn(plan, withCrLf(siteConfig(plan, '    email: "",', MARKER)));
   if (notSet.status !== 1 || listed(notSet).join() !== `- ${NOT_SET}`) {
@@ -848,7 +847,7 @@ function theWordsOfAMarker(plan: Plan): string[] {
   const sentence = (need: RegExp, missing: string): void => {
     if (!need.test(after)) wrong.push(`K.2 does not say ${missing}, in the lines after its script.`);
   };
-  sentence(/`SAMPLE` stands in a comment/, 'that a line is listed when SAMPLE stands in a comment of it');
+  sentence(/`SAMPLE` stands in a `\/\/` comment/, 'that a line is listed when SAMPLE stands in a `//` comment of it');
   sentence(/not listed when the word stands inside a value/, 'that a line is not listed when the word stands inside a value');
   sentence(/file with CR LF is read as one with LF/, 'that a file with CR LF is read as one with LF');
   return wrong;
@@ -878,7 +877,7 @@ const READINGS: [string, (plan: Plan) => string[]][] = [
   ['is a `SAMPLE` comment, as the rows sample and config of K.1 and the lines after the script of K.2 say; and K.2 says a file with CR LF is read as one with LF', theWordsOfAMarker],
 ];
 
-// What follows proves that each reading can fail. Each fault is the plan as issue #76 or issue #93 found it, put back
+// What follows proves that each reading can fail. Each fault is the plan as issue #76, #93 or #117 found it, put back
 // into a scratch copy of the plan's lines one finding at a time, and the reading that owns it must report it.
 
 /** What the plan said at 72603e5, where a line is put back whole. */
@@ -912,8 +911,8 @@ const PUT_BACK_THE_WORD: Edit[] = [
 /** The paragraph after the script of K.2 with its three sentences of #117 taken out: the word again, and nothing of a value or of CR LF. */
 const WITHOUT_THE_SENTENCES = (line: string): string =>
   line
-    .replace('`SAMPLE` stands in a comment of the line', '`SAMPLE` stands in the line')
-    .replace('It is not listed when the word stands inside a value, in quotes. ', '')
+    .replace('`SAMPLE` stands in a `//` comment of it', '`SAMPLE` stands in it')
+    .replace('and is not listed when the word stands inside a value, in quotes.', 'and that is all.')
     .replace('a file with CR LF is read as one with LF', 'a file is read');
 
 /**
@@ -1014,7 +1013,7 @@ const FAULTS: Fault[] = [
     reading: theCheckAsItIs,
     edits: [
       // The row for an address that is not set, although its marker is on the line above; and every other address too.
-      { from: 'if (index === 0 || !/SAMPLE/.test(configLines[index - 1])) {', to: 'if (true) {' },
+      { from: 'if (index === 0 || !isMarker(configLines[index - 1])) {', to: 'if (true) {' },
       { from: '} else if (value === null || !ADDRESS.test(value[2])) {', to: '} else {' },
     ],
     reports: [/On a real address, check-site\.mjs of K\.2 exits 1/, /On an address that is not set, check-site\.mjs of K\.2 exits 1 and lists \["- a business detail that is not set","- a business detail that is not set"\]/],
@@ -1025,6 +1024,8 @@ const FAULTS: Fault[] = [
     edits: [
       { from: "it('lists an email address that is not an address, with the line it is on', async () => {", until: '});', to: '' },
       { from: "it('lists a line for the address typed by hand, and a file with no line for it', async () => {", until: '});', to: '' },
+      // Since #117 the test of a file with CR LF plants a wrong address too, and would be taken for one that is gone.
+      { from: "it('reads a file written with CR LF as one with LF, with a comment after the address and without', async () => {", until: '});', to: '' },
     ],
     reports: [/has no test of check-site\.mjs that plants a wrong address/],
   },
@@ -1134,7 +1135,7 @@ const FAULTS: Fault[] = [
     reports: [
       /On a name that holds SAMPLE, check-site\.mjs of K\.2 exits 1 and prints "Fix these 1 things[^\n]*- a business detail that is not set\\n {4}site\.config\.js:\d+\\n {4}name: /,
       /On a tagline that holds SAMPLE, check-site\.mjs of K\.2 exits 1/,
-      /On a closing line that holds SAMPLE, check-site\.mjs of K\.2 exits 1 and prints "Fix these 1 things[^\n]*- email wording that is still an example\\n {4}src\/emails\.js:\d+\\n {4}const SUCCESS_TEXT: /,
+      /On a closing line that holds SAMPLE, check-site\.mjs of K\.2 exits 1 and prints "Fix these 1 things[^\n]*- email wording that is still an example\\n {4}src\/emails\.js:\d+\\n {4}const SUCCESS_TEXT = /,
       /On values of src\/emails\.js that hold SAMPLE after a quote, a \/\/ or a web address, check-site\.mjs of K\.2 exits 1 and prints "Fix these 3 things/,
     ],
   },
@@ -1182,12 +1183,12 @@ const FAULTS: Fault[] = [
     edits: [
       { from: /^\| `sample` \| mustFix \| /, to: (line) => line.replace('`SAMPLE` comment', '`SAMPLE` marker') },
       { from: /^\| `config` \| mustFix \| A `SAMPLE` comment/, to: (line) => line.replace('`SAMPLE` comment', '`SAMPLE` marker') },
-      { from: /^Every line of `site\.config\.js` and of `src\/emails\.js` that is listed holds a marker/, to: WITHOUT_THE_SENTENCES },
+      { from: /^A line of `site\.config\.js` or of `src\/emails\.js` is listed when /, to: WITHOUT_THE_SENTENCES },
     ],
     reports: [
       /The sample row of K\.1 does not say a `SAMPLE` comment/,
       /The config row of K\.1 does not say a `SAMPLE` comment/,
-      /K\.2 does not say that a line is listed when SAMPLE stands in a comment of it/,
+      /K\.2 does not say that a line is listed when SAMPLE stands in a `\/\/` comment of it/,
       /K\.2 does not say that a line is not listed when the word stands inside a value/,
       /K\.2 does not say that a file with CR LF is read as one with LF/,
     ],
@@ -1215,7 +1216,7 @@ describe('the address of a client site in plan.md, as issue #76 asked for it', (
   }
 });
 
-describe('the same readings, on copies of the plan with the faults of issues #76 and #93 put back', () => {
+describe('the same readings, on copies of the plan with the faults of issues #76, #93 and #117 put back', () => {
   for (const fault of FAULTS) {
     it(`report ${fault.name}`, () => {
       // `edited` throws when a line to change is not there, so a fault is never passed over as planted.

@@ -3478,6 +3478,54 @@ describe('check-site.mjs', () => {
     expect(real.status).toBe(0);
   });
 
+  it('prints OK for a site whose typed name, tagline and closing line hold SAMPLE, and lists the marker alone', async () => {
+    // A marker is a // comment that holds the word SAMPLE (K.2). A visitor may type the word as well, and nothing holds a
+    // business back from it: the name is the name. The generator writes each typed value into its file as it was typed.
+    const typed = projectInput();
+    typed.content.site.businessName = 'SAMPLE Studio';
+    typed.content.site.tagline = 'CALL TODAY FOR A FREE SAMPLE';
+    (typed.content.sections['contact'] as { successText?: string }).successText = 'Thanks! Your free SAMPLE is on its way.';
+    const run = async (email: string) => {
+      const files = await generateProject({ ...typed, examples: undefined, content: { ...typed.content, site: { ...typed.content.site, email } } });
+      const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-check-')), files);
+      const out = spawnSync(process.execPath, ['check-site.mjs'], { cwd: dir, encoding: 'utf8' });
+      rmSync(dir, { recursive: true, force: true });
+      return out;
+    };
+    const ok = await run('hello@northside.example');
+    expect(ok.status).toBe(0);
+    expect(ok.stdout).toBe('OK. Nothing is left to fix before launch.\n');
+    // The address is not set. Its marker is on the line above it, and it is the one thing the check lists.
+    const notSet = await run('');
+    expect(notSet.status).toBe(1);
+    expect(notSet.stdout).toMatch(/^Fix these 1 things before this website goes live:\n\n- a business detail that is not set\n {4}site\.config\.js:\d+\n {4}\/\/ SAMPLE: not set\./);
+  });
+
+  it('reads a file written with CR LF as one with LF, with a comment after the address and without', async () => {
+    // Git for Windows writes CR LF into a checkout by default (core.autocrlf=true), and both ways to go live go through a
+    // Git repository. With nothing after the value the CR was read as whitespace. After a // comment it was not, and a
+    // real address was listed as one that is not an address.
+    const run = async (email: string) => {
+      const files = await generateProject({ ...projectInput(), examples: undefined });
+      edit(files, 'site.config.js', / {4}email: "[^"]*",/, `    email: ${email}`);
+      // Every line of the file ends in CR LF, as a checkout writes it.
+      const config = files.find((f) => f.path === 'site.config.js')!;
+      config.data = (config.data as string).replaceAll('\n', '\r\n');
+      const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-check-')), files);
+      const out = spawnSync(process.execPath, ['check-site.mjs'], { cwd: dir, encoding: 'utf8' });
+      rmSync(dir, { recursive: true, force: true });
+      return out;
+    };
+    for (const email of ['"hello@northside.example",', '"hello@northside.example", // the owner']) {
+      const out = await run(email);
+      expect(out.status).toBe(0);
+      expect(out.stdout).toBe('OK. Nothing is left to fix before launch.\n');
+    }
+    const typed = await run('"jo@example", // the owner');
+    expect(typed.status).toBe(1);
+    expect(typed.stdout).toMatch(/email address that is not an address\n\s+site\.config\.js:\d+/);
+  });
+
   it('passes once they are gone', async () => {
     const files = await generateProject({ ...projectInput(), examples: undefined });
     const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-check-')), files);
@@ -3502,7 +3550,7 @@ The kit's check reads the page's script for file names, and once reported `res.j
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/generated/checks.test.ts`
-Expected: PASS, 26 tests, or 25 when Python is missing and the "NOT RUN" test reports it.
+Expected: PASS, 28 tests, or 27 when Python is missing and the "NOT RUN" test reports it.
 
 - [ ] **Step 5: Commit**
 
@@ -8426,11 +8474,14 @@ const NOT_IN_A_LINK_RE = /["<>`\\]/;
  * `site.email` is the address every enquiry of a client site is sent to, so a typo there fails every enquiry. It is
  * held to more than the `mailto:` target of a button, which only has to be safe to write into a link.
  * An address also holds no colon, so `mailto:` in front of one is not taken for one, and no character a reader cannot
- * see (the set `INVISIBLE_RE` of design.ts names), before it, inside it or after it: `\s` is none of them. A value
- * made of nothing else counts as nothing, by `isBlank`, before the rule is asked. The pattern is written once more in
- * `check-site.mjs` of the plan (K.2), and a test reads both and holds them equal.
+ * see, before it, inside it or after it. `\s` is not enough for that: it names five C0 controls and no C1 control. So
+ * the rule refuses, wherever one stands: the set `INVISIBLE_RE` of design.ts names (a zero-width space, a soft hyphen, a
+ * variation selector and the others); every C0 or C1 control (U+0000 to U+001F, U+007F to U+009F); and U+034F, the
+ * Hangul fillers U+115F, U+1160, U+3164 and U+FFA0 and the blank Braille pattern U+2800. `isBlank` counts the
+ * characters of `INVISIBLE_RE` as nothing, and none of the others, before the rule is asked. The pattern is written
+ * once more in `check-site.mjs` of the plan (K.2), and a test reads both and holds them equal.
  */
-const EMAIL_RE = /^(?!.*[:\p{Cf}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}])[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)*@[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)+$/u;
+const EMAIL_RE = /^(?!.*[:\p{Cc}\p{Cf}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}\u034F\u115F\u1160\u3164\uFFA0\u2800])[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)*@[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)+$/u;
 
 /**
  * A web address: it starts with http:// or https://, names a host, and has no spaces in it and none of the characters
@@ -12288,9 +12339,9 @@ The check works page by page (Task 1.15). A page is `public/index.html` or `publ
 | `SHARE_TAGS` | error | (Task 1.15) A page with no `og:title` or no `og:url`, and no `og:description` while it has a description. When the download ships `public/og.jpg`: a page with no `og:image`, `og:image:width`, `og:image:height`, `og:image:alt` or `twitter:card` | no |
 | `HERO_IMAGE_LAZY` | error | The first image of the first hero is loaded late, has no `fetchpriority="high"`, or has no preload in the head | no |
 | `TOOL_NOT_HELD` | error | (Task 1.16) A script from another server that the browser would run | no |
-| `sample` | mustFix | An element with `data-sample` and no `data-blank`, and a `SAMPLE` marker in `src/emails.js` | no |
+| `sample` | mustFix | An element with `data-sample` and no `data-blank`, and a `SAMPLE` comment in `src/emails.js` | no |
 | `placeholder` | mustFix | A file named `placeholder-*` under `public/images/` | yes, by the photo's hash, for the shapes the kit has |
-| `config` | mustFix | A `SAMPLE` marker in `site.config.js`, and an email address that is not an address | no |
+| `config` | mustFix | A `SAMPLE` comment in `site.config.js`, and an email address that is not an address | no |
 | `legal` | mustFix | An element with `data-blank` in a legal page: a detail only the client can supply | no |
 | `description` | mustFix | No line of 70 to 160 characters was found for the page's description. The client writes one, or the owner shortens one | no |
 
@@ -12333,9 +12384,28 @@ for (const page of pages) {
     rows.push([blank ? 'a detail in a legal page that is not set' : 'still example wording', page, asText(match[4]).slice(0, 70)]);
   }
 }
+// A marker is a line comment that holds the word SAMPLE, as the generator writes it: "// SAMPLE: not set." and what
+// to type. A visitor may type the word as well, in a name, a tagline or the closing line of an email. A typed value is
+// written as a string of JavaScript, so the word inside it stands inside quotes and never in a comment: it is no marker.
+const commentOf = (line) => {
+  let quote = '';
+  for (let at = 0; at < line.length; at += 1) {
+    const char = line[at];
+    if (quote) {
+      if (char === '\\') at += 1;
+      else if (char === quote) quote = '';
+    } else if (char === '"' || char === "'" || char === '`') quote = char;
+    else if (char === '/' && line[at + 1] === '/') return line.slice(at + 2);
+  }
+  return '';
+};
+const isMarker = (line) => /SAMPLE/.test(commentOf(line));
+// A file is read by its lines whether a line ends in LF or in CR LF, as a checkout by Git for Windows writes it. So a
+// file with CR LF is read as one with LF.
+const linesOf = (text) => text.split(/\r?\n/);
 for (const [path, what] of [['site.config.js', 'a business detail that is not set'], ['src/emails.js', 'email wording that is still an example']]) {
-  read(path).split('\n').forEach((line, index) => {
-    if (/SAMPLE/.test(line)) rows.push([what, `${path}:${index + 1}`, line.trim()]);
+  linesOf(read(path)).forEach((line, index) => {
+    if (isMarker(line)) rows.push([what, `${path}:${index + 1}`, line.trim()]);
   });
 }
 // The address enquiries are sent to. It is read as text and never run. It must be one email address: the builder
@@ -12344,8 +12414,8 @@ for (const [path, what] of [['site.config.js', 'a business detail that is not se
 // A line whose value is not one string is listed as an address that is not an address: the file is never run.
 // An address that is empty is listed as not set when the line above it is no SAMPLE marker. With the marker there,
 // the marker lists it, once. A file with no line for the address at all is listed as not set the same way.
-const ADDRESS = /^(?!.*[:\p{Cf}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}])[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)*@[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)+$/u;
-const configLines = read('site.config.js').split('\n');
+const ADDRESS = /^(?!.*[:\p{Cc}\p{Cf}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}\u034F\u115F\u1160\u3164\uFFA0\u2800])[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)*@[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)+$/u;
+const configLines = linesOf(read('site.config.js'));
 let addressFound = false;
 configLines.forEach((line, index) => {
   if (!/^\s*email:\s*/.test(line)) return;
@@ -12354,7 +12424,7 @@ configLines.forEach((line, index) => {
   const value = /^\s*email:\s*(["'])(.*?)\1\s*,?\s*(?:\/\/.*)?$/.exec(line);
   if (value !== null && value[2] === '') {
     // Not set. Its SAMPLE marker is on the line above it when it is there: then the marker lists it, and not this.
-    if (index === 0 || !/SAMPLE/.test(configLines[index - 1])) {
+    if (index === 0 || !isMarker(configLines[index - 1])) {
       rows.push(['a business detail that is not set', `site.config.js:${index + 1}`, line.trim()]);
     }
   } else if (value === null || !ADDRESS.test(value[2])) {
@@ -12380,6 +12450,8 @@ process.exit(rows.length === 0 ? 0 : 1);
 The regex `/<([a-z0-9]+)([^>]*\sdata-sample…)([^>]*)>([\s\S]*?)<\/\1>/g` on `<h2 id="a" class="b" data-sample>Text</h2>` matches: group 1 `h2`, group 2 ` id="a" class="b" data-sample`, group 3 ``, group 4 `Text` ✓. On an element containing a child with the same tag name (`<div data-sample><div>x</div>text</div>`) it stops at the first closing tag ✓.
 
 The address is read from the line of `email:` as text, whatever quote the value is in, with a comma or not, and with a `//` comment after the value or not. The file is never run. A line whose value is not one string is listed too, as an address that is not an address. An address that is empty is listed here as a business detail that is not set when the line above it is no `SAMPLE` marker; with the marker there, the marker lists it, once. A file with no line for `email` is listed the same way. The rule is the one `validateContent` holds `site.email` to (B.3), and it is written once more here because the script runs with Node and nothing else: when one changes, the other changes with it, and a test reads both and holds them equal.
+
+A line of `site.config.js` or of `src/emails.js` is listed when `SAMPLE` stands in a `//` comment of it, as G.3 writes the marker (`// SAMPLE: not set. Type the email address enquiries should go to.`), and is not listed when the word stands inside a value, in quotes. Nothing holds a business back from a name such as `SAMPLE Studio`, from a tagline that offers a free sample or from a closing line that says so: each is written into its file as it was typed, and the check passes on it. The same reading of a marker decides whether the line above an empty address is one. Both files are read by their lines whether a line ends in LF or in CR LF, as a checkout by Git for Windows writes it: a file with CR LF is read as one with LF, with a comment after the address and without.
 
 ### K.3 The sweep harness, the gallery and the sheets
 
