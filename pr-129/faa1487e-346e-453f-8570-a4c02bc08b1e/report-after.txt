@@ -1,0 +1,69 @@
+Built 154 files in C:\Users\ourde\.codeden\wt\website-builder\faa1487e\artifacts\plan-1-1-to-1-16-RxPghO.
+NOT RUN: scripts/make-placeholders.mjs did not finish:
+file:///C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-RxPghO/scripts/make-placeholders.mjs:52
+  files.push({ shape: /^placeholder-(.+)-\d+\.webp$/.exec(file)[1], width, height, file, sha256: createHash('sha256').update(data).digest('hex') });
+                                                               ^
+
+TypeError: Cannot read properties of null (reading '1')
+    at file:///C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-RxPghO/scripts/make-placeholders.mjs:52:64
+
+Node.js v24.21.0
+
+NOT RUN: Appendix F.1 and F.4 give no code for renderDocument and renderSubPage. They stand in as text, written from the skeleton of F.4.
+MENDED IN THE COPY, not at issue here: src/site/generator/project.ts (G.2, Task 1.11): "data: buildExportStyles(design, theme.id) }" was mended to "data: buildExportStyles(design, theme.id).join('\n') }", because styles.css is written as an array of strings, and a file of a download holds text or bytes.
+MENDED IN THE COPY, not at issue here: src/site/generator/project.ts (G.2, Task 1.11): "imagePaths.filter(" was mended to "[...imagePaths].filter(", because imagePaths is a Set, which has no filter.
+MENDED IN THE COPY, not at issue here: src/site/generator/project.ts (G.2, Task 1.11): "fill="${roles.onAction}"" was mended to "fill="${roles['on-action']}"", because a role is named as the stylesheet names it, with a hyphen.
+MENDED IN THE COPY, not at issue here: scripts/make-placeholders.mjs (Task 1.11): it stops on a name of the kit that has two words before its width, so its files were renamed to what the generator asks for.
+npx tsc --noEmit: exit 2
+tests/helpers/page.ts(16,30): error TS2740: Type 'Response' is missing the following properties from type 'APIResponse<any>': dispose, headersArray, securityDetails, serverAddr, and 2 more.
+npx vitest run tests/generated/legal.test.ts: exit 1
+tests/generated/legal.test.ts: failed, 11 tests
+  [passed] the legal pages of a client site has the four pages, each with one h1, its own title of at most 60 characters, its own description, its own address and the picture
+  [passed] the legal pages of a client site gives every legal page a description a search engine can show
+  [passed] the legal pages of a client site links all four pages from the footer of every page, with relative addresses
+  [passed] the legal pages of a client site points every link to a section on a legal page at the home page, and keeps it inside the home page
+  [passed] the legal pages of a client site says what the form really asks for, read from the page itself
+  [failed] the legal pages of a client site marks what only the client can know, and the check lists every mark
+AssertionError: expected [ …(41) ] to deeply equal []
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-RxPghO/tests/generated/legal.test.ts:126:20
+    at file:///C:/Users/ourde/.codeden/wt/website-builder/faa1487e/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:1695:35
+    at file:///C:/Users/ourde/.codeden/wt/website-builder/faa1487e/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:26
+    at file:///C:/Users/ourde/.codeden/wt/website-builder/faa1487e/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3402:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///C:/Users/ourde/.codeden/wt/website-builder/faa1487e/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3397:10)
+    at file:///C:/Users/ourde/.codeden/wt/website-builder/faa1487e/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3381:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///C:/Users/ourde/.codeden/wt/website-builder/faa1487e/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3339:10)
+    at file:///C:/Users/ourde/.codeden/wt/website-builder/faa1487e/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3989:64
+  [passed] the legal pages of a client site can be switched off, and then there are no legal pages and no legal links
+  [passed] the legal pages of a client site fetches the hero photo first and never late
+  [passed] the legal pages of a client site keeps the title within 60 characters, and finds a description of 70 to 160
+  [passed] the legal pages of a client site leaves the description out rather than use one that is too long, and says so
+  [passed] the legal pages of a client site lists every page in the sitemap, once
+npx vitest run tests/unit/consent.test.ts: exit 0
+tests/unit/consent.test.ts: passed, 4 tests
+  [passed] the cookie banner names the tool and gives Accept and Reject the same markup apart from their names
+  [passed] the cookie banner is open on the Cookie policy page, and needs no link to itself
+  [passed] the cookie banner holds a tool as a script the browser will not run
+  [passed] the cookie banner refuses a tool that is not on the list
+npx vitest run tests/generated/engine.test.ts: exit 1
+tests/generated/engine.test.ts: failed, 4 tests
+  [passed] the engine has a light theme and a dark one
+  [failed] the engine turns a design into a complete site on every theme
+AssertionError: sunlit: expected [ …(41) ] to deeply equal []
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-RxPghO/tests/generated/engine.test.ts:18:92
+    at async file:///C:/Users/ourde/.codeden/wt/website-builder/faa1487e/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20
+  [failed] the engine the dark theme ships its own font and a colour set that passes on its base
+AssertionError: expected '@font-face {\n  font-family: "Archivo…' to contain 'fonts/archivo/'
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-RxPghO/tests/generated/engine.test.ts:24:38
+    at file:///C:/Users/ourde/.codeden/wt/website-builder/faa1487e/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:1695:35
+    at file:///C:/Users/ourde/.codeden/wt/website-builder/faa1487e/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:26
+    at file:///C:/Users/ourde/.codeden/wt/website-builder/faa1487e/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3402:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///C:/Users/ourde/.codeden/wt/website-builder/faa1487e/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3397:10)
+    at file:///C:/Users/ourde/.codeden/wt/website-builder/faa1487e/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3381:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///C:/Users/ourde/.codeden/wt/website-builder/faa1487e/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3339:10)
+    at file:///C:/Users/ourde/.codeden/wt/website-builder/faa1487e/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3989:64
+  [passed] the engine has the six reference layouts
+npx playwright test --project=sweep tests/sweep/legal.spec.ts (and consent.spec.ts): NOT RUN in this pass. In the first pass both stopped before any test: Playwright cannot load the specs, because the generator and scripts.ts import templates with "?raw" (SyntaxError on src/site/icons/LICENSE).
