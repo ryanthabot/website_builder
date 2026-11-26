@@ -1,0 +1,24 @@
+$ npx playwright test --project=tools tests/tools/axe-probe.spec.ts   (cwd: artifacts/i49/scratch)
+exit: 0   signal: -   seconds: 13.9
+
+
+Running 1 test using 1 worker
+
+
+header-1 at 390px: bypass is incomplete; landmarks: header=1 nav=1 main=0 aside=0 footer=0 form=0 skip-link=0; violations: none
+header-1 at 1280px: bypass is incomplete; landmarks: header=1 nav=1 main=0 aside=0 footer=0 form=0 skip-link=0; violations: none
+hero-1 at 390px: bypass is passes; landmarks: header=0 nav=0 main=1 aside=0 footer=0 form=0 skip-link=0; violations: none
+hero-1 at 1280px: bypass is passes; landmarks: header=0 nav=0 main=1 aside=0 footer=0 form=0 skip-link=0; violations: none
+faq-1 at 390px: bypass is inapplicable; landmarks: header=0 nav=0 main=1 aside=0 footer=0 form=0 skip-link=0; violations: none
+faq-1 at 1280px: bypass is inapplicable; landmarks: header=0 nav=0 main=1 aside=0 footer=0 form=0 skip-link=0; violations: none
+faq-2 at 390px: bypass is inapplicable; landmarks: header=0 nav=0 main=1 aside=0 footer=0 form=0 skip-link=0; violations: none
+faq-2 at 1280px: bypass is inapplicable; landmarks: header=0 nav=0 main=1 aside=0 footer=0 form=0 skip-link=0; violations: none
+contact-1 at 390px: bypass is passes; landmarks: header=0 nav=0 main=1 aside=0 footer=0 form=1 skip-link=0; violations: none
+contact-1 at 1280px: bypass is passes; landmarks: header=0 nav=0 main=1 aside=0 footer=0 form=1 skip-link=0; violations: none
+footer-1 at 390px: bypass is passes; landmarks: header=0 nav=1 main=0 aside=0 footer=1 form=0 skip-link=0; violations: none
+footer-1 at 1280px: bypass is passes; landmarks: header=0 nav=1 main=0 aside=0 footer=1 form=0 skip-link=0; violations: none
+
+  ok 1 [tools] › tests\tools\axe-probe.spec.ts:15:1 › probe: axe bypass on every layout page of the sweep (5.7s)
+
+  1 passed (11.4s)
+

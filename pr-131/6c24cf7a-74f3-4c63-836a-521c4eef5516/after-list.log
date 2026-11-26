@@ -1,0 +1,56 @@
+$ npx playwright test --project=sweep --list   (cwd: artifacts/i49/scratch)
+exit: 0   signal: -   seconds: 2.7
+
+Listing tests:
+  [sweep] › sweep\behaviours.spec.ts:6:1 › the menu opens, closes on Escape and gives focus back to its button
+  [sweep] › sweep\behaviours.spec.ts:20:1 › the header knows when it is scrolled and which link is current
+  [sweep] › sweep\behaviours.spec.ts:30:1 › the page does not scroll behind an open menu
+  [sweep] › sweep\behaviours.spec.ts:36:1 › reveal shows what is in view, and everything at once under reduced motion
+  [sweep] › sweep\behaviours.spec.ts:48:1 › the carousel moves one item at a time and skips what is off screen
+  [sweep] › sweep\behaviours.spec.ts:59:1 › the form names a missing field and sends nothing
+  [sweep] › sweep\behaviours.spec.ts:70:1 › the form promises a copy only when the server sent one
+  [sweep] › sweep\behaviours.spec.ts:87:1 › the form falls back to the email program when sending fails, and can be used again
+  [sweep] › sweep\behaviours.spec.ts:96:1 › the note offers no call when the business gave no phone number
+  [sweep] › sweep\behaviours.spec.ts:105:1 › the note gives the phone number when the business has one
+  [sweep] › sweep\behaviours.spec.ts:114:1 › the action bar appears after the main button and hides at the form
+  [sweep] › sweep\layouts.spec.ts:21:7 › header-1 on sunlit, default wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:21:7 › header-1 on sunlit, long wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:21:7 › header-1 on sunlit, min wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:21:7 › header-1 on sunlit, many wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:33:7 › header-1 on sunlit at 390px: no accessibility violations
+  [sweep] › sweep\layouts.spec.ts:33:7 › header-1 on sunlit at 1280px: no accessibility violations
+  [sweep] › sweep\layouts.spec.ts:21:7 › hero-1 on sunlit, default wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:21:7 › hero-1 on sunlit, long wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:21:7 › hero-1 on sunlit, min wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:21:7 › hero-1 on sunlit, many wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:33:7 › hero-1 on sunlit at 390px: no accessibility violations
+  [sweep] › sweep\layouts.spec.ts:33:7 › hero-1 on sunlit at 1280px: no accessibility violations
+  [sweep] › sweep\layouts.spec.ts:21:7 › faq-1 on sunlit, default wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:21:7 › faq-1 on sunlit, long wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:21:7 › faq-1 on sunlit, min wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:21:7 › faq-1 on sunlit, many wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:33:7 › faq-1 on sunlit at 390px: no accessibility violations
+  [sweep] › sweep\layouts.spec.ts:33:7 › faq-1 on sunlit at 1280px: no accessibility violations
+  [sweep] › sweep\layouts.spec.ts:21:7 › faq-2 on sunlit, default wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:21:7 › faq-2 on sunlit, long wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:21:7 › faq-2 on sunlit, min wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:21:7 › faq-2 on sunlit, many wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:33:7 › faq-2 on sunlit at 390px: no accessibility violations
+  [sweep] › sweep\layouts.spec.ts:33:7 › faq-2 on sunlit at 1280px: no accessibility violations
+  [sweep] › sweep\layouts.spec.ts:21:7 › contact-1 on sunlit, default wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:21:7 › contact-1 on sunlit, long wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:21:7 › contact-1 on sunlit, min wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:21:7 › contact-1 on sunlit, many wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:33:7 › contact-1 on sunlit at 390px: no accessibility violations
+  [sweep] › sweep\layouts.spec.ts:33:7 › contact-1 on sunlit at 1280px: no accessibility violations
+  [sweep] › sweep\layouts.spec.ts:21:7 › footer-1 on sunlit, default wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:21:7 › footer-1 on sunlit, long wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:21:7 › footer-1 on sunlit, min wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:21:7 › footer-1 on sunlit, many wording: no sideways scroll at 13 widths
+  [sweep] › sweep\layouts.spec.ts:33:7 › footer-1 on sunlit at 390px: no accessibility violations
+  [sweep] › sweep\layouts.spec.ts:33:7 › footer-1 on sunlit at 1280px: no accessibility violations
+  [sweep] › sweep\layouts.spec.ts:44:1 › the sweep itself reports a layout known to overflow
+  [sweep] › sweep\smoke.spec.ts:7:1 › the sweep measures a page that is known to overflow
+  [sweep] › sweep\smoke.spec.ts:13:1 › the sweep measures a page that fits
+Total: 50 tests in 3 files
+

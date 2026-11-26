@@ -1,0 +1,29 @@
+$ npm run typecheck   (cwd: artifacts/i49/scratch)
+exit: 2   signal: -   seconds: 7.4
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+src/site/generator/project.ts(10,61): error TS2307: Cannot find module '../consent/banner' or its corresponding type declarations.
+src/site/generator/project.ts(11,31): error TS2307: Cannot find module '../consent/tools' or its corresponding type declarations.
+src/site/generator/project.ts(12,28): error TS2307: Cannot find module './legal' or its corresponding type declarations.
+src/site/generator/project.ts(13,44): error TS2307: Cannot find module './head' or its corresponding type declarations.
+src/site/generator/project.ts(30,24): error TS2307: Cannot find module '../emails/emails' or its corresponding type declarations.
+src/site/generator/project.ts(263,43): error TS2322: Type 'string[]' is not assignable to type 'string | Uint8Array<ArrayBufferLike>'.
+  Type 'string[]' is missing the following properties from type 'Uint8Array<ArrayBufferLike>': BYTES_PER_ELEMENT, buffer, byteLength, byteOffset, and 3 more.
+src/site/generator/project.ts(280,328): error TS2551: Property 'onAction' does not exist on type 'Roles'. Did you mean 'on-action'?
+src/site/generator/project.ts(283,89): error TS2552: Cannot find name 'originsOf'. Did you mean 'origin'?
+src/site/generator/project.ts(283,143): error TS2552: Cannot find name 'originsOf'. Did you mean 'origin'?
+src/site/generator/project.ts(287,35): error TS7006: Parameter 'file' implicitly has an 'any' type.
+src/site/generator/project.ts(301,42): error TS2304: Cannot find name 'fillHandoff'.
+src/site/generator/project.ts(301,95): error TS2339: Property 'filter' does not exist on type 'Set<string>'.
+src/site/generator/project.ts(301,103): error TS7006: Parameter 'p' implicitly has an 'any' type.
+tests/generated/checks.test.ts(61,50): error TS2554: Expected 0 arguments, but got 1.
+tests/generated/checks.test.ts(62,58): error TS2339: Property 'code' does not exist on type 'string'.
+tests/generated/checks.test.ts(68,27): error TS2554: Expected 0 arguments, but got 1.
+tests/generated/checks.test.ts(72,48): error TS2554: Expected 0 arguments, but got 1.
+tests/generated/checks.test.ts(74,41): error TS2339: Property 'kind' does not exist on type 'string'.
+tests/helpers/page.ts(16,30): error TS2740: Type 'Response' is missing the following properties from type 'APIResponse<any>': dispose, headersArray, securityDetails, serverAddr, and 2 more.
+tests/sweep/sweep.ts(32,5): error TS2741: Property 'href' is missing in type '{ mode: "preview"; photoSrc: (_id: string, shape: string, width: number) => string; placeholderSrc: (shape: string, width: number) => string; }' but required in type 'RenderContext'.
+

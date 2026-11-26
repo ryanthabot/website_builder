@@ -1,0 +1,21 @@
+$ npx playwright test --project=sweep --list   (cwd: artifacts/i49/scratch)
+exit: 1   signal: -   seconds: 2.1
+
+Listing tests:
+Total: 0 tests in 0 files
+
+
+SyntaxError: The requested module '../behaviours/action-bar.js?raw' does not provide an export named 'default'
+
+TypeError: (intermediate value).glob is not a function
+
+   at ..\src\site\fonts\index.ts:10
+
+   8 | }
+   9 |
+> 10 | const sources = import.meta.glob('./sources/*.json', { eager: true }) as Record<string, Font>;
+     |                             ^
+  11 |
+  12 | export const FONTS: Record<string, Font> = Object.fromEntries(Object.values(sources).map((font) => [font.id, font]));
+  13 |
+    at C:\Users\ourde\.codeden\wt\website-builder\6c24cf7a\artifacts\i49\scratch\src\site\fonts\index.ts:10:29

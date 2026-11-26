@@ -1,0 +1,381 @@
+$ npm run sheets   (cwd: artifacts/i49/scratch)
+exit: 1   signal: -   seconds: 40.8
+
+
+> website-creator@0.0.0 sheets
+> playwright test --project=tools tests/tools/sheets.spec.ts
+
+
+Running 15 tests using 4 workers
+
+  ok  2 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit header (603ms)
+  ok  4 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit hero (603ms)
+  x   1 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit offers (5.5s)
+  x   3 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit trust (5.4s)
+  x   5 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit about (5.2s)
+  x   6 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit process (5.2s)
+  x   7 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit features (5.3s)
+  x   8 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit gallery (5.3s)
+  x   9 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit pricing (5.3s)
+  ok 12 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit faq (575ms)
+  ok 13 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit contact (461ms)
+  x  10 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit reviews (5.3s)
+  ok 15 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit footer (436ms)
+  x  11 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit location (5.2s)
+  x  14 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit cta (5.2s)
+
+
+  1) [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit trust ───────────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('iframe').first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('iframe').first() with timeout 5000ms
+      - waiting for locator('iframe').first()
+
+
+      22 |         await page.setViewportSize({ width, height: 800 });
+      23 |         await page.goto(`http://site.test/__sheet/${theme.id}/${type}`);
+    > 24 |         await expect(page.locator('iframe').first()).toBeVisible();
+         |                                                      ^
+      25 |         mkdirSync(`artifacts/sheets/${theme.id}`, { recursive: true });
+      26 |         await page.screenshot({ path: `artifacts/sheets/${theme.id}/${type}-${width}.png`, fullPage: true });
+      27 |       }
+        at C:\Users\ourde\.codeden\wt\website-builder\6c24cf7a\artifacts\i49\scratch\tests\tools\sheets.spec.ts:24:54
+
+    Error Context: test-results\tools-sheets-sheet-sunlit-trust-tools\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\tools-sheets-sheet-sunlit-trust-tools\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\tools-sheets-sheet-sunlit-trust-tools\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit offers ──────────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('iframe').first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('iframe').first() with timeout 5000ms
+      - waiting for locator('iframe').first()
+
+
+      22 |         await page.setViewportSize({ width, height: 800 });
+      23 |         await page.goto(`http://site.test/__sheet/${theme.id}/${type}`);
+    > 24 |         await expect(page.locator('iframe').first()).toBeVisible();
+         |                                                      ^
+      25 |         mkdirSync(`artifacts/sheets/${theme.id}`, { recursive: true });
+      26 |         await page.screenshot({ path: `artifacts/sheets/${theme.id}/${type}-${width}.png`, fullPage: true });
+      27 |       }
+        at C:\Users\ourde\.codeden\wt\website-builder\6c24cf7a\artifacts\i49\scratch\tests\tools\sheets.spec.ts:24:54
+
+    Error Context: test-results\tools-sheets-sheet-sunlit-offers-tools\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\tools-sheets-sheet-sunlit-offers-tools\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\tools-sheets-sheet-sunlit-offers-tools\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit about ───────────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('iframe').first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('iframe').first() with timeout 5000ms
+      - waiting for locator('iframe').first()
+
+
+      22 |         await page.setViewportSize({ width, height: 800 });
+      23 |         await page.goto(`http://site.test/__sheet/${theme.id}/${type}`);
+    > 24 |         await expect(page.locator('iframe').first()).toBeVisible();
+         |                                                      ^
+      25 |         mkdirSync(`artifacts/sheets/${theme.id}`, { recursive: true });
+      26 |         await page.screenshot({ path: `artifacts/sheets/${theme.id}/${type}-${width}.png`, fullPage: true });
+      27 |       }
+        at C:\Users\ourde\.codeden\wt\website-builder\6c24cf7a\artifacts\i49\scratch\tests\tools\sheets.spec.ts:24:54
+
+    Error Context: test-results\tools-sheets-sheet-sunlit-about-tools\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\tools-sheets-sheet-sunlit-about-tools\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\tools-sheets-sheet-sunlit-about-tools\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit process ─────────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('iframe').first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('iframe').first() with timeout 5000ms
+      - waiting for locator('iframe').first()
+
+
+      22 |         await page.setViewportSize({ width, height: 800 });
+      23 |         await page.goto(`http://site.test/__sheet/${theme.id}/${type}`);
+    > 24 |         await expect(page.locator('iframe').first()).toBeVisible();
+         |                                                      ^
+      25 |         mkdirSync(`artifacts/sheets/${theme.id}`, { recursive: true });
+      26 |         await page.screenshot({ path: `artifacts/sheets/${theme.id}/${type}-${width}.png`, fullPage: true });
+      27 |       }
+        at C:\Users\ourde\.codeden\wt\website-builder\6c24cf7a\artifacts\i49\scratch\tests\tools\sheets.spec.ts:24:54
+
+    Error Context: test-results\tools-sheets-sheet-sunlit-process-tools\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\tools-sheets-sheet-sunlit-process-tools\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\tools-sheets-sheet-sunlit-process-tools\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit features ────────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('iframe').first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('iframe').first() with timeout 5000ms
+      - waiting for locator('iframe').first()
+
+
+      22 |         await page.setViewportSize({ width, height: 800 });
+      23 |         await page.goto(`http://site.test/__sheet/${theme.id}/${type}`);
+    > 24 |         await expect(page.locator('iframe').first()).toBeVisible();
+         |                                                      ^
+      25 |         mkdirSync(`artifacts/sheets/${theme.id}`, { recursive: true });
+      26 |         await page.screenshot({ path: `artifacts/sheets/${theme.id}/${type}-${width}.png`, fullPage: true });
+      27 |       }
+        at C:\Users\ourde\.codeden\wt\website-builder\6c24cf7a\artifacts\i49\scratch\tests\tools\sheets.spec.ts:24:54
+
+    Error Context: test-results\tools-sheets-sheet-sunlit-features-tools\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\tools-sheets-sheet-sunlit-features-tools\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\tools-sheets-sheet-sunlit-features-tools\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit gallery ─────────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('iframe').first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('iframe').first() with timeout 5000ms
+      - waiting for locator('iframe').first()
+
+
+      22 |         await page.setViewportSize({ width, height: 800 });
+      23 |         await page.goto(`http://site.test/__sheet/${theme.id}/${type}`);
+    > 24 |         await expect(page.locator('iframe').first()).toBeVisible();
+         |                                                      ^
+      25 |         mkdirSync(`artifacts/sheets/${theme.id}`, { recursive: true });
+      26 |         await page.screenshot({ path: `artifacts/sheets/${theme.id}/${type}-${width}.png`, fullPage: true });
+      27 |       }
+        at C:\Users\ourde\.codeden\wt\website-builder\6c24cf7a\artifacts\i49\scratch\tests\tools\sheets.spec.ts:24:54
+
+    Error Context: test-results\tools-sheets-sheet-sunlit-gallery-tools\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\tools-sheets-sheet-sunlit-gallery-tools\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\tools-sheets-sheet-sunlit-gallery-tools\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  7) [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit pricing ─────────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('iframe').first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('iframe').first() with timeout 5000ms
+      - waiting for locator('iframe').first()
+
+
+      22 |         await page.setViewportSize({ width, height: 800 });
+      23 |         await page.goto(`http://site.test/__sheet/${theme.id}/${type}`);
+    > 24 |         await expect(page.locator('iframe').first()).toBeVisible();
+         |                                                      ^
+      25 |         mkdirSync(`artifacts/sheets/${theme.id}`, { recursive: true });
+      26 |         await page.screenshot({ path: `artifacts/sheets/${theme.id}/${type}-${width}.png`, fullPage: true });
+      27 |       }
+        at C:\Users\ourde\.codeden\wt\website-builder\6c24cf7a\artifacts\i49\scratch\tests\tools\sheets.spec.ts:24:54
+
+    Error Context: test-results\tools-sheets-sheet-sunlit-pricing-tools\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\tools-sheets-sheet-sunlit-pricing-tools\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\tools-sheets-sheet-sunlit-pricing-tools\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8) [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit reviews ─────────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('iframe').first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('iframe').first() with timeout 5000ms
+      - waiting for locator('iframe').first()
+
+
+      22 |         await page.setViewportSize({ width, height: 800 });
+      23 |         await page.goto(`http://site.test/__sheet/${theme.id}/${type}`);
+    > 24 |         await expect(page.locator('iframe').first()).toBeVisible();
+         |                                                      ^
+      25 |         mkdirSync(`artifacts/sheets/${theme.id}`, { recursive: true });
+      26 |         await page.screenshot({ path: `artifacts/sheets/${theme.id}/${type}-${width}.png`, fullPage: true });
+      27 |       }
+        at C:\Users\ourde\.codeden\wt\website-builder\6c24cf7a\artifacts\i49\scratch\tests\tools\sheets.spec.ts:24:54
+
+    Error Context: test-results\tools-sheets-sheet-sunlit-reviews-tools\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\tools-sheets-sheet-sunlit-reviews-tools\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\tools-sheets-sheet-sunlit-reviews-tools\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  9) [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit location ────────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('iframe').first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('iframe').first() with timeout 5000ms
+      - waiting for locator('iframe').first()
+
+
+      22 |         await page.setViewportSize({ width, height: 800 });
+      23 |         await page.goto(`http://site.test/__sheet/${theme.id}/${type}`);
+    > 24 |         await expect(page.locator('iframe').first()).toBeVisible();
+         |                                                      ^
+      25 |         mkdirSync(`artifacts/sheets/${theme.id}`, { recursive: true });
+      26 |         await page.screenshot({ path: `artifacts/sheets/${theme.id}/${type}-${width}.png`, fullPage: true });
+      27 |       }
+        at C:\Users\ourde\.codeden\wt\website-builder\6c24cf7a\artifacts\i49\scratch\tests\tools\sheets.spec.ts:24:54
+
+    Error Context: test-results\tools-sheets-sheet-sunlit-location-tools\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\tools-sheets-sheet-sunlit-location-tools\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\tools-sheets-sheet-sunlit-location-tools\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  10) [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit cta ────────────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('iframe').first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('iframe').first() with timeout 5000ms
+      - waiting for locator('iframe').first()
+
+
+      22 |         await page.setViewportSize({ width, height: 800 });
+      23 |         await page.goto(`http://site.test/__sheet/${theme.id}/${type}`);
+    > 24 |         await expect(page.locator('iframe').first()).toBeVisible();
+         |                                                      ^
+      25 |         mkdirSync(`artifacts/sheets/${theme.id}`, { recursive: true });
+      26 |         await page.screenshot({ path: `artifacts/sheets/${theme.id}/${type}-${width}.png`, fullPage: true });
+      27 |       }
+        at C:\Users\ourde\.codeden\wt\website-builder\6c24cf7a\artifacts\i49\scratch\tests\tools\sheets.spec.ts:24:54
+
+    Error Context: test-results\tools-sheets-sheet-sunlit-cta-tools\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\tools-sheets-sheet-sunlit-cta-tools\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\tools-sheets-sheet-sunlit-cta-tools\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  10 failed
+    [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit trust ────────────────────────────────
+    [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit offers ───────────────────────────────
+    [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit about ────────────────────────────────
+    [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit process ──────────────────────────────
+    [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit features ─────────────────────────────
+    [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit gallery ──────────────────────────────
+    [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit pricing ──────────────────────────────
+    [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit reviews ──────────────────────────────
+    [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit location ─────────────────────────────
+    [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit cta ──────────────────────────────────
+  5 passed (39.5s)
+
+WebSocket server error: Port 24678 is already in use
+WebSocket server error: Port 24678 is already in use
+WebSocket server error: Port 24678 is already in use
+WebSocket server error: Port 24678 is already in use
+WebSocket server error: Port 24678 is already in use
+WebSocket server error: Port 24678 is already in use
+WebSocket server error: Port 24678 is already in use
+WebSocket server error: Port 24678 is already in use
+WebSocket server error: Port 24678 is already in use
+WebSocket server error: Port 24678 is already in use
+WebSocket server error: Port 24678 is already in use
