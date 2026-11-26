@@ -158,6 +158,18 @@ describe('colour roles', () => {
     }
   });
 
+  it('reports a ground it cannot read as failing, with a ratio of 0 and never NaN', () => {
+    // The same values, now as the fill of a field. Every pair drawn on the field fill fails, and no other: typed
+    // text, the border of the field and an error message. Each side of a pair is read on its own, so a check that
+    // reads only the text colour is caught here: it gives NaN for "red", and reads "2ec4b6" as if it had the "#".
+    const onTheField = ['ink on field at 4.5', 'input-border on field at 3', 'error on field at 4.5'];
+    for (const value of ['red', '#fff', '2ec4b6', '#2ec4b6ff', ' #2ec4b6', '', 255, null, undefined, true, {}]) {
+      const failed = failures({ ...good, field: value });
+      expect(failed.map((r) => r.ratio), String(value)).toEqual([0, 0, 0]);
+      expect(failed.map((r) => `${r.fg} on ${r.bg} at ${r.min}`), String(value)).toEqual(onTheField);
+    }
+  });
+
   it('reports a role whose value is not a string as failing, and does not throw', () => {
     for (const value of [255, null, undefined, true, {}]) {
       const failed = failures({ ...good, error: value });
