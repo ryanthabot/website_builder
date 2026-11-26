@@ -92,11 +92,14 @@ const MATH = new Set(['calc', 'min', 'max', 'clamp']);
  */
 const AT_RULES_ALLOWED = new Set(['media', 'supports', 'container', 'keyframes']);
 
-/** What the at-rules do that a layout is most tempted to write. Every other at-rule is refused without a reason of its own. */
-const WHAT_IT_DOES: Record<string, string> = {
-  import: 'brings in a stylesheet from another file, which may be on another server',
-  'font-face': 'loads a font, and fonts belong to themes',
-  namespace: "names an address, and a layout's stylesheet holds none",
+/**
+ * What the at-rules do that a stylesheet is most tempted to write. `stylesheet` is "a layout's stylesheet" for a
+ * layout and "this stylesheet" for any other. Every other at-rule is refused without a reason of its own.
+ */
+const WHAT_IT_DOES: Record<string, (stylesheet: string) => string> = {
+  import: () => 'brings in a stylesheet from another file, which may be on another server',
+  'font-face': () => 'loads a font, and fonts belong to themes',
+  namespace: (stylesheet) => `names an address, and ${stylesheet} holds none`,
 };
 
 /**
@@ -107,6 +110,9 @@ const TEXT_PROPERTIES = new Set(['content', 'grid', 'grid-area', 'grid-template'
 
 /** The property of a declaration as CSS reads a property, without its case: `FONT` is `font`. A variable is not read this way: its name keeps its case. */
 const propertyOf = (decl: Declaration): string => decl.prop.toLowerCase();
+
+/** Whether a declaration sets one of the two font tokens. A variable keeps its case, so `--Font-Display` is not one. */
+const setsAFont = (decl: Declaration): boolean => decl.prop.startsWith('--') && FONT_TOKENS.has(decl.prop.slice(2));
 
 /** Functions whose words are names, such as a counter, and not values. `url` is not here: a layout's stylesheet holds no address. */
 const NAME_FUNCTIONS = new Set(['attr', 'counter', 'counters', 'string', 'env']);
@@ -142,10 +148,24 @@ function words(value: string): Word[] {
   return out;
 }
 
-/** Reads a layout's stylesheet and refuses anything that is not a token under the layout's own root class. */
-export function lintLayoutCss(css: string, type: SectionType, layout: number): LintError[] {
+/**
+ * What a stylesheet is to the check. A layout's is read with the class its rules are written under, "s-faq-1". One
+ * that is no layout's is read without a class, and `theme` says whether it is a theme's: only there may a font be set.
+ */
+type Sheet = { layout: true; root: string } | { layout: false; theme: boolean };
+
+/**
+ * Reads a stylesheet and refuses anything that is not a token. Two rules belong to a layout alone: every rule of its
+ * stylesheet is written under its own root class, and it sets no variable but its own. A stylesheet that is no layout's
+ * is held to every other rule here. `theme` says whether it is a theme's stylesheet, which alone may set a font.
+ */
+function lintSheet(css: string, whose: Sheet): LintError[] {
   const errors: LintError[] = [];
-  const root = `s-${type}-${layout}`;
+  const layout = whose.layout;
+  // The class a layout's rules are written under: "s-faq-1". A stylesheet that is no layout's has none.
+  const root = whose.layout ? whose.root : undefined;
+  // Whether a theme's stylesheet is read: only there may a font family be named.
+  const theme = !whose.layout && whose.theme;
   let sheet: postcss.Root;
   try {
     sheet = postcss.parse(css);
@@ -153,11 +173,14 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     return [{ line: undefined, message: `The stylesheet cannot be read: ${(error as Error).message}` }];
   }
 
-  // The layout's own variables, by name without the dashes: "--s-faq-1-gap: 4px" is kept as "s-faq-1-gap". Every value
-  // of a name is kept, because a layout may set one in more than one rule, and a browser draws the first.
+  // The variables the stylesheet sets itself, by name without the dashes: "--s-faq-1-gap: 4px" is kept as
+  // "s-faq-1-gap". A layout sets its own only, whose name starts with "--s-faq-1-"; any other stylesheet sets what it
+  // needs. Every value of a name is kept, because a stylesheet may set one in more than one rule, and a browser draws
+  // the first.
   const own = new Map<string, string[]>();
   sheet.walkDecls(/^--/, (decl) => {
-    if (decl.prop.startsWith(`--${root}-`)) own.set(decl.prop.slice(2), [...(own.get(decl.prop.slice(2)) ?? []), decl.value]);
+    if (layout && !decl.prop.startsWith(`--${root}-`)) return;
+    own.set(decl.prop.slice(2), [...(own.get(decl.prop.slice(2)) ?? []), decl.value]);
   });
   const STYLE = new Set<string>(STYLE_TOKENS);
   const known = new Set<string>([...COLOUR_ROLES, ...STYLE, ...LAYOUT_TOKENS, ...own.keys()]);
@@ -182,19 +205,22 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     }
     // A name of @keyframes is one for the whole page, whatever file writes it: the last rule of a name wins. So a
     // layout names each of its animations with its own prefix, as it names its variables, and no two share a name.
-    if (name.endsWith('keyframes') && !rule.params.trim().startsWith(`${root}-`)) {
+    // A stylesheet that is no layout's has no prefix of its own, and is not held for the name of its animations.
+    if (layout && name.endsWith('keyframes') && !rule.params.trim().startsWith(`${root}-`)) {
       errors.push({
         line: lineOf(rule),
         message: `The animation "${rule.params.trim()}" is not named after the layout. A name of @keyframes is one for the whole page, whatever file writes it: start it with "${root}-", as "${root}-spin" does.`,
       });
     }
     if (AT_RULES_ALLOWED.has(name) || name.endsWith('-keyframes')) return;
-    const does = WHAT_IT_DOES[name];
+    // The reason names the stylesheet it is about: "a layout's stylesheet" for a layout, and "this stylesheet" for any other.
+    const does = WHAT_IT_DOES[name]?.(layout ? "a layout's stylesheet" : 'this stylesheet');
+    const why = does
+      ? `: @${name} ${does}`
+      : '. This check knows what @media, @supports, @container and @keyframes do with the rules they hold, and of no other at-rule';
     errors.push({
       line: lineOf(rule),
-      message: does
-        ? `A layout does not write @${name} in its stylesheet: @${name} ${does}.`
-        : `A layout does not write @${name} in its stylesheet. This check knows what @media, @supports, @container and @keyframes do with the rules they hold, and of no other at-rule.`,
+      message: layout ? `A layout does not write @${name} in its stylesheet${why}.` : `This stylesheet does not write @${name}${why}.`,
     });
   });
 
@@ -251,7 +277,7 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
 
   /**
    * Reads a value for what this check cannot read, for a token that does not exist and for a raw colour: in the value,
-   * in the value of a variable the layout sets and in what each `var()`, each `attr()` and each `env()` falls back to.
+   * in the value of a variable the stylesheet sets and in what each `var()`, each `attr()` and each `env()` falls back to.
    */
   const readValue = (decl: Declaration, value: string): void => {
     // A backslash spells a word another way, such as `\72 ed` for "red". Nothing after it is read.
@@ -278,7 +304,7 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     if (words(rest).some((word) => word.isFunction && word.name === 'url')) {
       errors.push({
         line: lineOf(decl),
-        message: `A url() is not allowed in "${decl.prop}". A layout's stylesheet holds no address: a file it linked would have no address that moves with a generated site.`,
+        message: `A url() is not allowed in "${decl.prop}". ${layout ? "A layout's stylesheet" : 'This stylesheet'} holds no address: a file it linked would have no address that moves with a generated site.`,
       });
     }
     // In `font` and in `font-family` a word is a family or a word of the shorthand, and never a colour.
@@ -290,8 +316,9 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
   };
 
   /**
-   * Reads `font` and `font-family`, whatever their case. A family is one of the two font tokens, or a variable of the
-   * layout that holds one. In `font`, a style token, a number and the words of style, weight and size go beside it.
+   * Reads `font` and `font-family`, whatever their case. A family is one of the two font tokens, or a variable the
+   * stylesheet sets that holds one. In `font`, a style token, a number and the words of style, weight and size go
+   * beside it.
    */
   const readFont = (decl: Declaration, value: string, depth: number): void => {
     // The shorthand is read without its case, as CSS reads a property: "FONT" is "font".
@@ -328,9 +355,9 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     }
   };
 
-  // Every declaration is read for a variable that is not the layout's own and for a quoted string, and every value is
-  // read, with the value of a variable the layout sets: a raw colour is one wherever it is written. A property is read
-  // without its case, as CSS reads it, so under FONT a font is read as under font.
+  // Every declaration is read for a variable it may not set and for a quoted string, and every value is read, with the
+  // value of a variable the stylesheet sets: a raw colour is one wherever it is written. A property is read without its
+  // case, as CSS reads it, so under FONT a font is read as under font.
   sheet.walkDecls((decl) => {
     const property = propertyOf(decl);
     // A backslash spells a property another way, such as "\66 ont" for "font". This check reads none of it.
@@ -340,20 +367,29 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
         message: `The property "${decl.prop}" is written with a backslash, which this check does not read. Write the property as CSS names it.`,
       });
     }
-    // A layout sets no variable but its own, whose name starts with "--s-faq-1-". A font of the theme, a colour role or
-    // a style token set in a rule of the layout would be drawn inside that rule, and nowhere else.
-    if (decl.prop.startsWith('--') && !decl.prop.startsWith(`--${root}-`)) {
-      const font = FONT_TOKENS.has(decl.prop.slice(2));
+    if (layout) {
+      // A layout sets no variable but its own, whose name starts with "--s-faq-1-". A font of the theme, a colour role
+      // or a style token set in a rule of the layout would be drawn inside that rule, and nowhere else.
+      if (decl.prop.startsWith('--') && !decl.prop.startsWith(`--${root}-`)) {
+        const font = FONT_TOKENS.has(decl.prop.slice(2));
+        errors.push({
+          line: lineOf(decl),
+          message: font
+            ? `A layout does not set ${decl.prop}: it is a font of the theme. Use var(${decl.prop}) where the layout needs it.`
+            : `A layout does not set ${decl.prop}: a layout sets no variable but its own, and the ones it sets start with "--${root}-", as "--${root}-gap" does.`,
+        });
+      }
+    } else if (!theme && setsAFont(decl)) {
+      // A stylesheet that is no theme's does not set a font: a font is a theme's to choose.
       errors.push({
         line: lineOf(decl),
-        message: font
-          ? `A layout does not set ${decl.prop}: it is a font of the theme. Use var(${decl.prop}) where the layout needs it.`
-          : `A layout does not set ${decl.prop}: a layout sets no variable but its own, and the ones it sets start with "--${root}-", as "--${root}-gap" does.`,
+        message: `This stylesheet does not set ${decl.prop}: a font belongs to a theme. Set it in a theme's stylesheet, where a family may be named.`,
       });
     }
     // A quoted string is taken out of a value before its words are read, so nothing in it is read, and CSS reads one as
-    // a file in image(), image-set() and cross-fade(). Where CSS reads it as text, it is allowed.
-    const quoted = QUOTED.exec(decl.value.replace(WITHOUT_COMMENT, ' '))?.[0];
+    // a file in image(), image-set() and cross-fade(). Where CSS reads it as text, it is allowed. A theme names its two
+    // fonts in their definitions, and nowhere else: there, and only there, no quoted string is looked for.
+    const quoted = theme && setsAFont(decl) ? undefined : QUOTED.exec(decl.value.replace(WITHOUT_COMMENT, ' '))?.[0];
     if (quoted && !TEXT_PROPERTIES.has(property)) {
       errors.push({
         line: lineOf(decl),
@@ -367,6 +403,7 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
   /**
    * The layout's own class, and each class that starts with it, a hyphen and a letter: ".s-faq-1" and ".s-faq-1-inner".
    * After the number comes a letter and never a digit, so no class of layout 1 reads like a class of layout 11.
+   * A stylesheet that is no layout's has no class of its own, and every class is allowed in it.
    */
   const ownClass = new RegExp(`^${root}(?:-[a-z][a-z0-9-]*)?$`);
   const otherLayout = /^s-[a-z]+-\d+/;
@@ -382,6 +419,7 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
       });
       return;
     }
+    if (!layout) return;
     for (const selector of rule.selectors) {
       const classes = [...selector.matchAll(/\.([\w-]+)/g)].map((m) => m[1]!);
       // A class of another layout is refused even when the rule holds this layout's class too: a layout never styles another.
@@ -403,4 +441,19 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
   });
 
   return errors;
+}
+
+/** Reads a layout's stylesheet and refuses anything that is not a token under the layout's own root class. */
+export function lintLayoutCss(css: string, type: SectionType, layout: number): LintError[] {
+  return lintSheet(css, { layout: true, root: `s-${type}-${layout}` });
+}
+
+/**
+ * Reads a stylesheet that is no layout's: the base, the shared parts, or a theme's. It is held to every rule a layout's
+ * is held to but two, its own root class and its own variables. A stylesheet that is no theme's does not set the two
+ * font tokens. In a theme's stylesheet, where `theme` is `true`, a font family may be named in their definitions and
+ * nowhere else. The name of an animation is not held: a stylesheet that is no layout's has no prefix of its own.
+ */
+export function lintSheetCss(css: string, theme = false): LintError[] {
+  return lintSheet(css, { layout: false, theme });
 }

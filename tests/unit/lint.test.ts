@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { lintLayoutCss, NAMED_COLOURS } from '../../src/site/contract/lint';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, join, sep } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { lintLayoutCss, lintSheetCss, NAMED_COLOURS } from '../../src/site/contract/lint';
+import { THEMES } from '../../src/site/themes';
 import { ALPHA_STEPS, alphaSteps } from '../../src/site/tokens/roles';
 
 const lint = (css: string) => lintLayoutCss(css, 'faq', 1).map((e) => e.message);
@@ -23,9 +26,10 @@ const eachRefused = (stylesheets: [string, RegExp][]): void => {
 /**
  * A fault that a run found the check passing before this task closed it. `refused` holds its known-bad lines, each
  * with a message of its own rule, and `accepted` the lines beside them that must still pass. A comment on issue #63
- * names the first two and issue #69 the rest. The second way into the check, `lintSheetCss`, is held to the same lines.
+ * names the first two and issue #69 the rest. The second way into the check, `lintSheetCss`, is held to the same lines
+ * but those of a fault marked `notOfASheet`, which belong to a layout alone.
  */
-type Fault = { name: string; refused: [string, RegExp][]; accepted: string[] };
+type Fault = { name: string; refused: [string, RegExp][]; accepted: string[]; notOfASheet?: true };
 const CLOSED: Fault[] = [
   {
     name: 'a backslash in a property name and in what follows the name of an at-rule',
@@ -112,6 +116,8 @@ const CLOSED: Fault[] = [
   },
   {
     name: 'an animation that is not named after the layout',
+    // A stylesheet that is no layout's has no prefix of its own, so its animations are not held for their names.
+    notOfASheet: true,
     refused: [['.s-faq-1 { animation: fade 1s var(--ease-out); }\n@keyframes fade { to { rotate: 90deg; } }', /The animation "fade" is not named after the layout/]],
     accepted: ['@keyframes s-faq-1-fade { to { rotate: 90deg; } }', '@-webkit-keyframes s-faq-1-spin { to { rotate: 90deg; } }'],
   },
@@ -346,5 +352,145 @@ describe('lintLayoutCss', () => {
     }
     // In `font` a word is a font and not also a colour, although "menu" names a system colour in any other property.
     expect(lint('.s-faq-1 { font: 1rem menu; }')).toEqual(['A font of the system (menu) is not allowed in "font". Use var(--font-display) or var(--font-body).']);
+  });
+});
+
+/** The second way into the check, as the first is written above: what it says to one stylesheet. */
+const sheet = (css: string, theme = false): string[] => lintSheetCss(css, theme).map((e) => e.message);
+
+/** A stylesheet no layout writes, as it is on the disk: where it is, its text, and whether it is a theme's. */
+type OnDisk = { file: string; css: string; theme: boolean };
+
+/**
+ * Every `.css` under the two folders that hold what no layout writes, read from the disk. A stylesheet is a theme's
+ * when a theme has its name: `sunlit.css` is Sunlit's, and `base.css` is no theme's.
+ */
+function onDisk(): OnDisk[] {
+  const themes = new Set(THEMES.map((theme) => theme.id));
+  const found = (folder: string): string[] =>
+    readdirSync(folder, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? found(join(folder, entry.name)) : [join(folder, entry.name)]));
+  return ['src/site/themes/styles', 'src/site/parts']
+    .flatMap(found)
+    .filter((path) => path.endsWith('.css'))
+    .sort()
+    .map((path) => ({ file: path.split(sep).join('/'), css: readFileSync(path, 'utf8'), theme: themes.has(basename(path, '.css')) }));
+}
+
+/** Where the known-bad copies are written: a new folder under artifacts/, which git ignores. It is removed after the tests. */
+const ROOT = process.cwd();
+let COPIES = '';
+
+/** A known-bad copy of a stylesheet: its text and the line that breaks a rule, written under artifacts/ and read back. */
+function knownBadCopy(file: string, css: string, line: string): string {
+  const copy = join(COPIES, `${file.replaceAll('/', '__')}.css`);
+  writeFileSync(copy, `${css.trimEnd()}\n${line}\n`);
+  return readFileSync(copy, 'utf8');
+}
+
+/** A rule of the second way, and the line that breaks it in any stylesheet. `says` is what one of its errors must say. */
+type Rule = { what: string; line: string; says: RegExp };
+const SHEET_RULES: Rule[] = [
+  { what: 'a raw colour', line: '.ui-x { color: #c0ffee; }', says: /A raw colour \("#c0ffee"\)/ },
+  { what: 'a colour a browser names with a word', line: '.ui-x { background: Mark; }', says: /A raw colour \("mark"\)/ },
+  { what: 'a word with a prefix that names a colour', line: '.ui-x { outline-color: -webkit-focus-ring-color; }', says: /A raw colour \("-webkit-focus-ring-color"\)/ },
+  { what: 'a url()', line: '.ui-x { mask-image: url(./arrow.svg); }', says: /url\(\) is not allowed/ },
+  { what: 'a backslash in a value', line: '.ui-x { color: r\\65 d; }', says: /A backslash is not allowed/ },
+  { what: 'a backslash in a selector', line: '.ui-x .it\\65 m { margin: 0; }', says: /selector "[^"]*" is written with a backslash/ },
+  { what: 'a backslash in a property name', line: '.ui-x { \\66 ont: Arial; }', says: /The property "\\66 ont" is written with a backslash/ },
+  {
+    what: 'a backslash in what follows the name of an at-rule',
+    line: '@media (min-width: \\360 0px) { .ui-x { color: var(--ink); } }',
+    says: /The at-rule @media is written with a backslash/,
+  },
+  { what: 'an unknown token', line: '.ui-x { color: var(--nope); }', says: /An unknown token \(--nope\)/ },
+  { what: 'an at-rule outside the allow-list', line: '@import url(./x.css);', says: /This stylesheet does not write @import/ },
+  {
+    what: 'an at-rule outside the allow-list that carries a prefix',
+    line: '@-webkit-media (min-width: 600px) { .ui-x { color: var(--ink); } }',
+    says: /This stylesheet does not write @-webkit-media/,
+  },
+  {
+    what: 'a quoted string where CSS reads it as a file',
+    line: '.ui-x { background-image: image-set("./arrow.svg" 2x); }',
+    says: /A quoted string \("\.\/arrow\.svg"\)/,
+  },
+  { what: 'a family named in font-family', line: '.ui-x { font-family: Georgia, serif; }', says: /A hard-coded font \("georgia"\)/ },
+  { what: 'a font of the system', line: '.ui-x { font: caption; }', says: /A font of the system \(caption\)/ },
+  { what: 'what env() falls back to', line: '.ui-x { color: env(x, red); }', says: /A raw colour \("red"\)/ },
+  {
+    what: 'a variable set to a family in one rule and to a token in another',
+    line: '.ui-x { --ui-face: Arial; font-family: var(--ui-face); }\n.ui-x .title { --ui-face: var(--font-body); font-family: var(--ui-face); }',
+    says: /A hard-coded font \("arial"\)/,
+  },
+];
+
+describe('lintSheetCss', () => {
+  beforeAll(() => {
+    mkdirSync(join(ROOT, 'artifacts'), { recursive: true });
+    COPIES = mkdtempSync(join(ROOT, 'artifacts', 'lint-sheet-'));
+  });
+
+  afterAll(() => {
+    rmSync(COPIES, { recursive: true, force: true });
+  });
+
+  it('reads every stylesheet under the themes and the parts from the disk, and reports nothing', () => {
+    const found = onDisk();
+    // The premise: the three the task names were read, so the check cannot pass on an empty folder. Sunlit's is a theme's.
+    expect(found.map((one) => one.file)).toEqual(
+      expect.arrayContaining(['src/site/themes/styles/base.css', 'src/site/themes/styles/sunlit.css', 'src/site/parts/parts.css']),
+    );
+    expect(found.find((one) => one.file === 'src/site/themes/styles/sunlit.css')?.theme).toBe(true);
+    for (const { file, css, theme } of found) expect(lintSheetCss(css, theme), file).toEqual([]);
+  });
+
+  // Each rule of the second way is one test. It breaks the rule in a copy of every stylesheet on the disk, theme or not.
+  for (const { what, line, says } of SHEET_RULES) {
+    it(`refuses, in a known-bad copy of every stylesheet on the disk, ${what}`, () => {
+      for (const { file, css, theme } of onDisk()) {
+        const messages = sheet(knownBadCopy(file, css, line), theme);
+        expect(messages.some((m) => says.test(m)), `${file} with "${line}" got ${JSON.stringify(messages)}`).toBe(true);
+      }
+    });
+  }
+
+  it('refuses a font set outside a theme, in a known-bad copy of every stylesheet that is no theme’s', () => {
+    for (const { file, css } of onDisk().filter((one) => !one.theme)) {
+      for (const line of ['--font-display: "Comic Sans MS", serif;', '.ui-x { --font-body: Arial; }']) {
+        const messages = sheet(knownBadCopy(file, css, line));
+        expect(messages.some((m) => /This stylesheet does not set --font-(?:display|body)/.test(m)), `${file} with "${line}" got ${JSON.stringify(messages)}`).toBe(true);
+      }
+    }
+  });
+
+  it('names a font family only in the two definitions of a theme’s stylesheet, and nowhere else', () => {
+    const definitions = '[data-theme="sunlit"] { --font-display: "Fraunces", Georgia, serif; --font-body: "Inter", system-ui, sans-serif; }';
+    // In a theme's stylesheet the two definitions may name a family, quoted or not.
+    expect(sheet(definitions, true)).toEqual([]);
+    // In any other stylesheet the same lines set a font, and are refused whatever their value.
+    const refused = sheet(definitions);
+    expect(refused.filter((m) => /This stylesheet does not set --font-(?:display|body)/.test(m))).toHaveLength(2);
+    expect(refused.filter((m) => /A quoted string/.test(m))).toHaveLength(2);
+    // Nowhere else in a theme's stylesheet: not in a rule, not through another variable, and not for a file or a colour.
+    for (const [css, message] of [
+      ['.ui-x { font-family: Georgia, serif; }', /A hard-coded font \("georgia"\)/],
+      ['.ui-x { font-family: "Georgia"; }', /A hard-coded font \("Georgia"\)/],
+      ['.ui-x { --ui-face: Arial; font-family: var(--ui-face); }', /A hard-coded font \("arial"\)/],
+      ['--ui-face: "Georgia";\n.ui-x { font-family: var(--ui-face); }', /A quoted string \("Georgia"\) is not allowed in "--ui-face"/],
+      ['--font-display: url(./fraunces.woff2);', /url\(\) is not allowed/],
+      ['--font-display: #fff, serif;', /A raw colour \("#fff"\)/],
+      ['--font-display: var(--nope), serif;', /An unknown token \(--nope\)/],
+    ] as [string, RegExp][]) {
+      expect(sheet(css, true).some((m) => message.test(m)), css).toBe(true);
+    }
+  });
+
+  it('refuses, in a stylesheet that is no layout’s, every line a layout’s is refused for', () => {
+    for (const { notOfASheet, refused, accepted } of CLOSED) {
+      // The name of an animation is a layout's alone: a stylesheet that is no layout's has no prefix of its own.
+      if (notOfASheet) continue;
+      for (const [css, message] of refused) expect(sheet(css).some((m) => message.test(m)), css).toBe(true);
+      for (const css of accepted) expect(sheet(css), css).toEqual([]);
+    }
   });
 });
