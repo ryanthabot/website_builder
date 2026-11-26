@@ -6,38 +6,45 @@ import type { ColourChoice } from '../../src/site/spec/design';
 import { contrast, fromLch } from '../../src/site/tokens/colour';
 import { COLOUR_PRESETS, resolveColourSet } from '../../src/site/tokens/presets';
 import { COLOUR_ROLES, REQUIRED_PAIRS, type Role } from '../../src/site/tokens/roles';
+import { REFERENCE_LAYOUTS } from './plan-reference-layouts';
 
 /**
  * Issue #96. D.1 draws a ring around whatever has the keyboard focus, `:focus-visible { outline: 3px solid
  * var(--ink); outline-offset: 3px; }`, and on the dark band the ring takes the accent colour of that band:
- * `.ui-band-dark :focus-visible { outline-color: var(--action-light); }`. That rule reaches into a card on the dark
- * band. A card is drawn on `--card-bg`, which both themes the plan gives a stylesheet for fill with `--surface`, so
- * under a light-base theme the card is light, and a ring on it is `--action-light` on `--surface`. The verifier
- * holds `--action-light` to 4.5:1 on the two dark bands only, so no pair holds the ring there.
+ * `.ui-band-dark :focus-visible { outline-color: var(--action-light); }`. That rule reached into a card on the dark
+ * band. A card is drawn on `--card-bg`, which both themes the plan gives a stylesheet for fill with `--surface`, and
+ * a ring is drawn outside the thing that has the focus, on what is behind it. So under a light-base theme the ring in
+ * a card was `--action-light` on `--surface`, and the verifier holds `--action-light` to 4.5:1 on the two dark bands
+ * only.
  *
  * Measured by this file before the change, in a card on the dark band. The ring of a link and of each of the three
- * buttons is `--action-light` on `--surface`, under Sunlit and under Bold. Under Sunlit, a light base, it is under
- * 3:1 for 18 of 18 presets and brand colours: Teal and sun at 1.49:1, and a white brand colour at 1.00:1. It is
- * under it for 10,000 of 10,000 random brand colours, the lowest at 1.28:1. Under Bold, a dark base, the card is
- * dark and most colour sets pass by measurement, but Teal and sun is under it, and no pair of the verifier holds the
- * ring there either. The ring a field sets for itself is held: `--action-text` on `--surface`, and in a field in
- * error `--error` on `--surface`. The same card on the surface band passes every check of this file.
+ * buttons was `--action-light` on `--surface`. Under Sunlit, a light base, it was under 3:1 for 18 of 18 presets and
+ * brand colours, Teal and sun at 1.49:1 and a white brand colour at 1.00:1, and for 10,000 of 10,000 random brand
+ * colours, the lowest at 1.28:1. Under Bold, a dark base, Teal and sun alone was under it. The form card of E.6 had
+ * the same ring on its select, its text area and its button: it is a light card too, which the contact layout fills,
+ * and it is no `.ui-card`. Chromium drew the same from the plan's own blocks, with real Tab presses.
  *
  * The kit's baseline asks for a visible focus ring on every interactive element. Issue #55, whose fourth item this
  * is, holds the ring in a card on the dark band to 3:1 or more against what it sits on. 3:1 is the least that WCAG
  * 2.2 asks of a focus indicator, in 1.4.11 Non-text Contrast and in 2.4.11 Focus Appearance.
  *
- * A ring is drawn outside the border of the thing that has the focus. D.1 puts it 3px out, and D.3 puts the ring of
- * a field 2px out. So a ring is drawn on what is behind the thing, and in a card that is the card's fill.
+ * D.3 now gives a card and the form card the ring of a page band: `.ui-card :focus-visible, .ui-form-card
+ * :focus-visible { outline-color: var(--ink); }`. The rule has the weight of the base's rule for the dark band and
+ * comes after it in the stack of F.5, so it wins there. It is no heavier than that, so the ring a field sets for
+ * itself, and the ring of a field in error, still win in a card. After the change the lowest ring on the dark band
+ * measures 5.14:1, the ring of a field, over the 10,000 random brand colours.
  *
- * The check reads the stylesheets of a page, as F.5 stacks them, and works out through the cascade the colour of the
- * ring of each thing the base and the shared parts can put in a card, that a visitor can move the keyboard focus to,
- * and which role fills what is behind it. It holds four things:
- * - Every rule of the base and of the shared parts that draws, moves or takes away a ring is read for something here.
- * - The ring of each thing is in a role the verifier holds to 3:1 on the fill behind it.
+ * The check reads the stylesheets of a page, as F.5 stacks them, and works out through the cascade the ring of each
+ * thing that can take focus in three places: in a card on the dark band, in the form card of contact-1 on the dark
+ * band, and in a card on the page band of its fill. It holds five things:
+ * - Every rule that draws, moves or takes away a ring, in a theme, in the base, in the shared parts or in contact-1,
+ *   is read for something here.
+ * - The ring of each thing on the dark band is in a role the verifier holds to 3:1 on the fill behind it.
  * - Each of those pairs reaches 3:1 for every colour set.
- * - The same things in a card on the page band of its fill are held the same way, so that the dark band alone is at
- *   fault.
+ * - A card on the dark band draws each ring as a card on the page band of its fill does, so that nothing of the dark
+ *   band reaches into the card. A rule heavy enough to cover the rings a field sets for itself, as
+ *   `.ui-band-dark .ui-card :focus-visible` is, would still reach 3:1 everywhere, and only this holds it.
+ * - The same things in a card on the page band are held the same way, so that the dark band alone is at fault.
  *
  * It stops on anything it cannot read, so it cannot pass by overlooking a line: a ring whose colour is not a role, a
  * rule that changes a ring, or a fill behind one, under a state this check does not read or inside an at-rule, a
@@ -45,8 +52,7 @@ import { COLOUR_ROLES, REQUIRED_PAIRS, type Role } from '../../src/site/tokens/r
  * drawn on the thing itself), and a card filled with a role no page band has. A section of the plan is found by its
  * heading and a stylesheet by its file, never by line number.
  *
- * Not read here: the form card of E.6, which a contact layout fills with a rule of its own, and a field that stands
- * directly on the dark band with no card around it.
+ * Not read here: a field that stands directly on the dark band with no card around it.
  */
 
 const ROOT = process.cwd();
@@ -56,6 +62,9 @@ const STYLES = 'src/site/themes/styles';
 /** The stylesheets that draw a ring and what is behind it, each with the heading of the plan that gives it until a task makes it. */
 const BASE: readonly [file: string, heading: RegExp] = ['src/site/themes/styles/base.css', /^### D\.1 /];
 const PARTS: readonly [file: string, heading: RegExp] = ['src/site/parts/parts.css', /^### D\.3 /];
+
+/** The stylesheet of contact-1, which holds the form card of E.6. Task 1.9 makes it; until then the reference layouts of E.5 give it. */
+const CONTACT = 'src/site/sections/contact/1/style.css';
 
 /** The least contrast of a focus ring against what it is drawn on. */
 const RING_MIN = 3;
@@ -104,6 +113,9 @@ const baseCss = (): string => fileOrPlan(...BASE);
 /** The stylesheet of the shared parts: the file Task 1.6 makes, and until then the block of D.3. */
 const partsCss = (): string => fileOrPlan(...PARTS);
 
+/** The stylesheet of contact-1: the file Task 1.9 makes, and until then the reference layout of E.5. */
+const contactCss = (): string => (existsSync(join(ROOT, CONTACT)) ? readFileSync(join(ROOT, CONTACT), 'utf8') : REFERENCE_LAYOUTS[CONTACT] ?? '');
+
 // ---------- Every theme that can be read ----------
 
 type Base = 'light' | 'dark';
@@ -151,22 +163,37 @@ function themes(): Theme[] {
   return out;
 }
 
-// ---------- What can take focus in a card ----------
+// ---------- The page, as a selector sees it ----------
+
+type Band = 'page' | 'surface' | 'tint' | 'dark';
 
 /** An element of a page as a selector sees it: its tag, its classes, its attributes and the element above it. */
 type El = { tag: string; classes: string[]; attrs?: Record<string, string>; parent?: El };
 
-type Band = 'page' | 'surface' | 'tint' | 'dark';
-
-/** A card in a section on a band: the card, with the page above it as a selector sees it. */
-function cardIn(theme: Theme, band: Band): El {
+/** `<main>` of a page whose `<html>` carries the theme. */
+function mainOf(theme: Theme): El {
   const html: El = { tag: 'html', classes: [], attrs: { 'data-theme': theme.id } };
   const body: El = { tag: 'body', classes: [], parent: html };
-  const main: El = { tag: 'main', classes: [], parent: body };
-  const section: El = { tag: 'section', classes: [`ui-band-${band}`], attrs: { 'data-band': band }, parent: main };
-  const container: El = { tag: 'div', classes: ['ui-container'], parent: section };
-  return { tag: 'div', classes: ['ui-card'], parent: container };
+  return { tag: 'main', classes: [], parent: body };
 }
+
+/** The container of a section on a band, as the `Section` and `Container` parts write them. `own` is the class of the layout on the root. */
+function containerOn(theme: Theme, band: Band, own: string[] = []): El {
+  const section: El = { tag: 'section', classes: [...own, `ui-band-${band}`], attrs: { 'data-band': band }, parent: mainOf(theme) };
+  return { tag: 'div', classes: ['ui-container'], parent: section };
+}
+
+/** A card, as the `Card` part writes it, in a section on a band. */
+const cardIn = (theme: Theme, band: Band): El => ({ tag: 'div', classes: ['ui-card'], parent: containerOn(theme, band) });
+
+/** The form card of E.6 in contact-1, on the dark band, as the reference layout of E.5 writes it. */
+function formCardIn(theme: Theme): El {
+  const grid: El = { ...containerOn(theme, 'dark', ['s-contact-1']), classes: ['ui-container', 's-contact-1-grid'] };
+  const card: El = { tag: 'div', classes: ['s-contact-1-card'], parent: grid };
+  return { tag: 'form', classes: ['ui-form', 'ui-form-card'], parent: card };
+}
+
+// ---------- What can take focus ----------
 
 /** What stands between the card and a thing, when something does. */
 const WITHIN: Record<string, string[]> = {
@@ -174,20 +201,18 @@ const WITHIN: Record<string, string[]> = {
   'a field in error': ['ui-field', 'ui-field-error'],
 };
 
-/**
- * One thing the base and the shared parts can put in a card, that a visitor can move the keyboard focus to. `Button`
- * renders an `a` or a `button`, so a button is read as each. A field's own ring is read with it, and in error.
- */
+/** One thing that a visitor can move the keyboard focus to. `Button` renders an `a` or a `button`, so a button is read as each. */
 interface Focusable {
   /** How a report names it: "the ring of a link in a card on the dark band". */
   name: string;
-  /** The tags the part renders it as. Each is read. */
+  /** The tags it is written as. Each is read. */
   tags: string[];
   classes: string[];
   within?: keyof typeof WITHIN;
 }
 
-const FOCUSABLE: readonly Focusable[] = [
+/** What a `.ui-card` can hold, as the shared parts write it. A field's own ring is read with it, and in error. */
+const IN_A_CARD: readonly Focusable[] = [
   { name: 'a link', tags: ['a'], classes: ['ui-link'] },
   { name: 'a primary button', tags: ['a', 'button'], classes: ['ui-btn', 'ui-btn-primary'] },
   { name: 'a secondary button', tags: ['a', 'button'], classes: ['ui-btn', 'ui-btn-secondary'] },
@@ -196,9 +221,17 @@ const FOCUSABLE: readonly Focusable[] = [
   { name: 'what a visitor types in a field in error', tags: ['input'], classes: [], within: 'a field in error' },
 ];
 
-/** A thing as it stands in a card, with the tag it is read as. */
-function thingIn(thing: Focusable, tag: string, card: El): El {
-  const above = thing.within ? ({ tag: 'div', classes: WITHIN[thing.within]!, parent: card } satisfies El) : card;
+/** What the form of E.6 holds that can take the focus. The rule of a field reaches only the input: the select and the text area have no ring of their own, and take the ring of what they stand in. */
+const IN_THE_FORM: readonly Focusable[] = [
+  { name: 'what a visitor types in a field', tags: ['input'], classes: [], within: 'a field' },
+  { name: 'a choice offered in a field', tags: ['select'], classes: [], within: 'a field' },
+  { name: 'a message typed in a field', tags: ['textarea'], classes: [], within: 'a field' },
+  { name: 'a primary button', tags: ['button'], classes: ['ui-btn', 'ui-btn-primary'] },
+];
+
+/** A thing as it stands where it is put, with the tag it is read as: in a field when it is one, and there in what holds it. */
+function thingIn(thing: Focusable, tag: string, el: El): El {
+  const above = thing.within ? ({ tag: 'div', classes: WITHIN[thing.within]!, parent: el } satisfies El) : el;
   return { tag, classes: thing.classes, parent: above };
 }
 
@@ -220,9 +253,10 @@ interface Compound {
 const PART_OF = /(\*|[a-zA-Z][\w-]*)|\.([\w-]+)|\[([\w-]+)(?:="([^"]*)")?\]|::([\w-]+)|:([\w-]+)/y;
 
 /**
- * One selector as its compounds, from left to right. The stylesheets of a theme, of the base and of the shared parts
- * write a selector with a tag, a class, an attribute, a pseudo-class, and a space or ">" between compounds. Anything
- * else stops the check, so a selector it cannot read is never passed over as one that does not match.
+ * One selector as its compounds, from left to right. The stylesheets of a theme, of the base, of the shared parts and
+ * of contact-1 write a selector with a tag, a class, an attribute, a pseudo-class, and a space or ">" between
+ * compounds. Anything else stops the check, so a selector it cannot read is never passed over as one that does not
+ * match.
  */
 function selectorOf(selector: string): Compound[] {
   const text = selector.trim();
@@ -409,38 +443,26 @@ function splitOutline(value: string): Record<RingPart, string> {
   return out;
 }
 
-/**
- * The stylesheets that draw a ring and what is behind it, parsed, in the order F.5 stacks them: the theme, the base
- * and the shared parts. No stylesheet of a layout is among them, so a card is read as the base and the shared parts
- * alone draw it. The base and the shared parts are given as text, so that a scratch copy can be read in their place.
- */
-function sheetsOf(theme: Theme, base: string, parts: string): Root[] {
-  return [postcss.parse(theme.css), postcss.parse(base), postcss.parse(parts)];
-}
-
-// ---------- The ring of one thing ----------
-
-/** What the stylesheets say of the ring of one thing that has the focus: the role of the ring, and of the fill behind it. */
-interface Reading {
-  theme: Theme;
-  thing: Focusable;
-  tag: string;
-  /** The band of the section the card stands in. */
-  band: Band;
-  ring: Role;
-  /** The role that fills what is behind the ring. */
-  ground: Role;
-}
-
 /** A stylesheet, or a scratch copy of one, as the check takes it. */
 interface Styles {
   base?: string;
   parts?: string;
+  contact?: string;
 }
 
-/** Where the check stops on a thing that shows no ring under focus. */
-const noRing = (theme: Theme, thing: Focusable, band: Band, said: string): Error =>
-  new Error(`Under "${theme.id}", ${thing.name} in a card on the ${band} band shows no ring under focus: ${said}.`);
+/**
+ * The stylesheets that draw a ring and what is behind it, parsed, in the order F.5 stacks them: the theme, the base,
+ * the shared parts and the stylesheet of contact-1, which holds the form card. The base, the shared parts and
+ * contact-1 are given as text, so that a scratch copy can be read in their place.
+ */
+function sheetsOf(theme: Theme, styles: Styles = {}): Root[] {
+  return [
+    postcss.parse(theme.css),
+    postcss.parse(styles.base ?? baseCss()),
+    postcss.parse(styles.parts ?? partsCss()),
+    postcss.parse(styles.contact ?? contactCss()),
+  ];
+}
 
 /** The colour of the nearest fill from an element up: its own, or the nearest one behind it. A rule it cannot read on the way stops the check. */
 function fillFrom(sheets: Root[], el: El | undefined, missing: string): string {
@@ -452,44 +474,129 @@ function fillFrom(sheets: Root[], el: El | undefined, missing: string): string {
   throw new Error(missing);
 }
 
+// ---------- Where rings are read ----------
+
+/** One place where rings are read: what can take focus there, and where it stands. */
+interface Place {
+  /** How a report names the place in a list: "the form card of contact-1". */
+  name: string;
+  /** How a report names the place on a band: "a card on the dark band". */
+  named: (band: Band) => string;
+  things: readonly Focusable[];
+  /** The band of the section the place stands in, and the element the things stand in, directly or in a field. */
+  where: (theme: Theme, styles: Styles) => { band: Band; el: El };
+}
+
+/** A card on the dark band: where the issue was measured. */
+const ON_THE_DARK_BAND: Place = {
+  name: 'a card on the dark band',
+  named: () => 'a card on the dark band',
+  things: IN_A_CARD,
+  where: (theme) => ({ band: 'dark', el: cardIn(theme, 'dark') }),
+};
+
+/** The form card of E.6 in contact-1, which stands on the dark band: the kit's own case, and no `.ui-card`. */
+const IN_THE_FORM_CARD: Place = {
+  name: 'the form card of contact-1',
+  named: () => 'the form card of contact-1 on the dark band',
+  things: IN_THE_FORM,
+  where: (theme) => ({ band: 'dark', el: formCardIn(theme) }),
+};
+
+/** The page band that each of the three roles of D.1 fills. */
+const PAGE_BANDS: Partial<Record<Role, Band>> = { bg: 'page', surface: 'surface', tint: 'tint' };
+
 /**
- * One theme's card on one band, and the ring of one thing in it. The ring is the element's own, so a rule it cannot
- * read there stops the check. The ring is drawn outside the element, on what is behind it: the nearest fill from the
+ * The page band of a card's fill: the band that is filled with the role the theme fills the card with. It stops on
+ * a card filled with a role no page band has.
+ */
+function pageBandOf(theme: Theme, styles: Styles = {}): Band {
+  const fill = roleOf(
+    theme,
+    fillFrom(sheetsOf(theme, styles), cardIn(theme, 'dark'), `This check cannot read what a card is drawn on, under "${theme.id}": nothing behind it has a fill.`)
+  );
+  const band = PAGE_BANDS[fill];
+  if (!band) throw new Error(`This check cannot compare a card filled with --${fill}, under "${theme.id}": no page band has that fill.`);
+  return band;
+}
+
+/** The same card as on the dark band, with nothing of the dark band around it: on the page band that its fill comes from. */
+const ON_ITS_PAGE_BAND: Place = {
+  name: 'a card on the page band of its fill',
+  named: (band) => `a card on the ${band} band`,
+  things: IN_A_CARD,
+  where: (theme, styles) => {
+    const band = pageBandOf(theme, styles);
+    return { band, el: cardIn(theme, band) };
+  },
+};
+
+/** Every place, each once. */
+const PLACES: readonly Place[] = [ON_THE_DARK_BAND, IN_THE_FORM_CARD, ON_ITS_PAGE_BAND];
+
+// ---------- The ring of one thing ----------
+
+/** What the stylesheets say of the ring of one thing that has the focus: the role of the ring, and of the fill behind it. */
+interface Reading {
+  theme: Theme;
+  place: Place;
+  thing: Focusable;
+  tag: string;
+  band: Band;
+  ring: Role;
+  /** The role that fills what is behind the ring. */
+  ground: Role;
+}
+
+/** Where the check stops on something that shows no ring under focus: `where` names the thing and its place. */
+const noRing = (theme: Theme, where: string, said: string): Error =>
+  new Error(`Under "${theme.id}", ${where} shows no ring under focus: ${said}.`);
+
+/**
+ * One theme, one place, and in it the ring of one thing. The ring is the element's own, so a rule it cannot read
+ * there stops the check. The ring is drawn outside the element, on what is behind it: the nearest fill from the
  * element above it.
  */
-function readRing(theme: Theme, thing: Focusable, tag: string, band: Band, styles: Styles = {}): Reading {
-  const sheets = sheetsOf(theme, styles.base ?? baseCss(), styles.parts ?? partsCss());
-  const el = thingIn(thing, tag, cardIn(theme, band));
-  refuseWhatItCannotRead(sheets, el, RING_LIKE);
+function readRing(theme: Theme, place: Place, thing: Focusable, tag: string, styles: Styles = {}): Reading {
+  const sheets = sheetsOf(theme, styles);
+  const { band, el } = place.where(theme, styles);
+  const focusable = thingIn(thing, tag, el);
+  const where = `${thing.name} in ${place.named(band)}`;
+  refuseWhatItCannotRead(sheets, focusable, RING_LIKE);
   // One part of the ring, as the cascade settles it: the shorthand "outline" sets each part, and a longhand sets its own.
   const part = (one: RingPart): string | undefined => {
-    const own = winner(rulesFor(sheets, el, FOCUS), [`outline-${one}`, 'outline']);
+    const own = winner(rulesFor(sheets, focusable, FOCUS), [`outline-${one}`, 'outline']);
     if (!own) return undefined;
     return own.prop === 'outline' ? splitOutline(own.value)[one] || undefined : own.value.trim();
   };
   const width = part('width');
   const style = part('style');
   const color = part('color');
-  if (!style || /^(none|hidden)$/i.test(style)) throw noRing(theme, thing, band, `its outline-style is ${style ?? 'not set'}`);
-  if (width !== undefined && parseFloat(width) === 0) throw noRing(theme, thing, band, `its outline-width is ${width}`);
-  if (!color) throw noRing(theme, thing, band, 'nothing sets the color of its outline');
-  const offset = winner(rulesFor(sheets, el, FOCUS), ['outline-offset'])?.value.trim();
+  if (!style || /^(none|hidden)$/i.test(style)) throw noRing(theme, where, `its outline-style is ${style ?? 'not set'}`);
+  if (width !== undefined && parseFloat(width) === 0) throw noRing(theme, where, `its outline-width is ${width}`);
+  if (!color) throw noRing(theme, where, 'nothing sets the color of its outline');
+  const offset = winner(rulesFor(sheets, focusable, FOCUS), ['outline-offset'])?.value.trim();
   if (offset && !/^(?:\d*\.)?\d+(?:px|rem|em)?$/.test(offset)) {
-    throw new Error(`This check cannot read where the ring of ${thing.name}, under "${theme.id}", is drawn: its outline-offset is ${offset}.`);
+    throw new Error(`This check cannot read where the ring of ${where}, under "${theme.id}", is drawn: its outline-offset is ${offset}.`);
   }
-  const ground = fillFrom(sheets, el.parent, `This check cannot read what is behind the ring of ${thing.name}, under "${theme.id}": nothing behind it has a fill.`);
-  return { theme, thing, tag, band, ring: roleOf(theme, color), ground: roleOf(theme, ground) };
+  const ground = fillFrom(sheets, focusable.parent, `This check cannot read what is behind the ring of ${where}, under "${theme.id}": nothing behind it has a fill.`);
+  return { theme, place, thing, tag, band, ring: roleOf(theme, color), ground: roleOf(theme, ground) };
 }
 
-/** Every theme's card on one band, and in it every thing that can take focus. */
-const ringsOn = (band: Band, styles: Styles = {}, of: Theme[] = themes()): Reading[] =>
-  of.flatMap((theme) => FOCUSABLE.flatMap((thing) => thing.tags.map((tag) => readRing(theme, thing, tag, band, styles))));
+/** Every theme, and in one place every thing that can take focus there. */
+const ringsIn = (place: Place, styles: Styles = {}, of: Theme[] = themes()): Reading[] =>
+  of.flatMap((theme) => place.things.flatMap((thing) => thing.tags.map((tag) => readRing(theme, place, thing, tag, styles))));
 
-/** The page band that each of the three roles of D.1 fills. */
-const PAGE_BANDS: Partial<Record<Role, Band>> = { bg: 'page', surface: 'surface', tint: 'tint' };
+/** The two places on the dark band: a card, and the form card of contact-1. */
+const onTheDarkBand = (styles: Styles = {}, of: Theme[] = themes()): Reading[] =>
+  [ON_THE_DARK_BAND, IN_THE_FORM_CARD].flatMap((place) => ringsIn(place, styles, of));
 
-/** How a report names where a thing stands: in a card on a band. */
-const stands = (one: Reading): string => `${one.thing.name} in a card on the ${one.band} band`;
+/** How a report names where a thing stands: in its place, on its band. */
+const stands = (one: Reading): string => `${one.thing.name} in ${one.place.named(one.band)}`;
+
+/** What a reading is, as a report prints it: the thing, the tag it is read as, the place, and the two roles. */
+const said = (one: Reading): string =>
+  `Under "${one.theme.id}", the ring of ${stands(one)}, as ${'aeiou'.includes(one.tag[0]!) ? 'an' : 'a'} <${one.tag}>: --${one.ring} on --${one.ground}.`;
 
 /** Whether the verifier holds a role to the least contrast of a ring on a fill. */
 const held = (ring: Role, ground: Role): boolean => REQUIRED_PAIRS.some((rule) => rule.fg === ring && rule.bg === ground && rule.min >= RING_MIN);
@@ -506,39 +613,49 @@ function ringProblems(found: Reading[]): string[] {
 }
 
 /**
- * The page band of a card's fill: the band that is filled with the role the theme fills the card with. It stops on
- * a card filled with a role no page band has.
+ * Where a card on the dark band draws a ring otherwise than a card on the page band of its fill. Empty when the two
+ * agree. A difference is said once, in both places.
  */
-function pageBandOf(theme: Theme, styles: Styles = {}): Band {
-  const sheets = sheetsOf(theme, styles.base ?? baseCss(), styles.parts ?? partsCss());
-  const fill = roleOf(theme, fillFrom(sheets, cardIn(theme, 'dark'), `This check cannot read what a card is drawn on, under "${theme.id}": nothing behind it has a fill.`));
-  const band = PAGE_BANDS[fill];
-  if (!band) throw new Error(`This check cannot compare a card filled with --${fill}, under "${theme.id}": no page band has that fill.`);
-  return band;
+function differences(theme: Theme, styles: Styles = {}): string[] {
+  const out: string[] = [];
+  for (const thing of ON_THE_DARK_BAND.things) {
+    for (const tag of thing.tags) {
+      const dark = readRing(theme, ON_THE_DARK_BAND, thing, tag, styles);
+      const page = readRing(theme, ON_ITS_PAGE_BAND, thing, tag, styles);
+      if (dark.ring === page.ring && dark.ground === page.ground) continue;
+      out.push(
+        `Under "${theme.id}", the ring of ${stands(dark)} is --${dark.ring} on --${dark.ground}, and the ring of ${stands(page)} is --${page.ring} on --${page.ground}`
+      );
+    }
+  }
+  return out;
 }
 
-/** The readings in a card on the page band of its fill: the same card, with nothing of the dark band around it. */
-const onPageBand = (styles: Styles = {}, of: Theme[] = themes()): Reading[] =>
-  of.flatMap((theme) => ringsOn(pageBandOf(theme, styles), styles, [theme]));
+/** Where a card on the dark band draws a ring otherwise than a card on a page band, in every theme. */
+const allDifferences = (styles: Styles = {}, of: Theme[] = themes()): string[] => of.flatMap((theme) => differences(theme, styles));
 
 // ---------- Every rule that draws a ring is read ----------
 
 /**
- * The rules of the base and of the shared parts that draw, move or take away a ring for something no thing here
- * stands for, so that this check would never read their ring. Empty when all is well. A rule is read when it selects
- * something here, in a card on the dark band or on the band of its fill, under focus. A rule for a pseudo-element
- * selects no element.
+ * The rules that draw, move or take away a ring for something no thing here stands for, so that this check would
+ * never read their ring. Empty when all is well. A rule is read when it selects something here, in any place, under
+ * focus. A rule for a pseudo-element selects no element.
  */
 function unreadRings(styles: Styles = {}): string[] {
   const read: El[] = themes().flatMap((theme) =>
-    FOCUSABLE.flatMap((thing) =>
-      thing.tags.flatMap((tag) =>
-        (['dark', pageBandOf(theme, styles)] as Band[]).map((band) => thingIn(thing, tag, cardIn(theme, band)))
-      )
-    )
+    PLACES.flatMap((place) => {
+      const { el } = place.where(theme, styles);
+      return place.things.flatMap((thing) => thing.tags.map((tag) => thingIn(thing, tag, el)));
+    })
   );
+  const sheets: [file: string, css: string][] = [
+    ...themes().map((theme): [string, string] => [`${STYLES}/${theme.id}.css`, theme.css]),
+    [BASE[0], styles.base ?? baseCss()],
+    [PARTS[0], styles.parts ?? partsCss()],
+    [CONTACT, styles.contact ?? contactCss()],
+  ];
   const out: string[] = [];
-  for (const [file, css] of [[BASE[0], styles.base ?? baseCss()], [PARTS[0], styles.parts ?? partsCss()]] as const) {
+  for (const [file, css] of sheets) {
     postcss.parse(css).walkRules((rule) => {
       if (!rule.nodes.some((node) => node.type === 'decl' && RING_LIKE.test(node.prop))) return;
       for (const text of rule.selector.split(',')) {
@@ -628,12 +745,12 @@ interface Run {
   ground: Role;
 }
 
-/** The pairs of some readings, each once: by theme, by band, and by the two roles. */
+/** The pairs of some readings, each once: by theme, by place and band, and by the two roles. */
 function runs(found: Reading[]): Run[] {
-  const groups = new Map<string, { theme: Theme; band: Band; ring: Role; ground: Role; things: string[] }>();
+  const groups = new Map<string, { theme: Theme; where: string; ring: Role; ground: Role; things: string[] }>();
   for (const one of found) {
-    const key = `${one.theme.id}|${one.band}|${one.ring}|${one.ground}`;
-    const group = groups.get(key) ?? { theme: one.theme, band: one.band, ring: one.ring, ground: one.ground, things: [] };
+    const key = `${one.theme.id}|${one.place.named(one.band)}|${one.ring}|${one.ground}`;
+    const group = groups.get(key) ?? { theme: one.theme, where: one.place.named(one.band), ring: one.ring, ground: one.ground, things: [] };
     if (!group.things.includes(one.thing.name)) group.things.push(one.thing.name);
     groups.set(key, group);
   }
@@ -641,7 +758,7 @@ function runs(found: Reading[]): Run[] {
     base: group.theme.base,
     ring: group.ring,
     ground: group.ground,
-    label: `The ring in a card on the ${group.band} band, under "${group.theme.id}", of ${group.things.join(', ')}, which is --${group.ring} on --${group.ground}`,
+    label: `The ring in ${group.where}, under "${group.theme.id}", of ${group.things.join(', ')}, which is --${group.ring} on --${group.ground}`,
   }));
 }
 
@@ -669,11 +786,6 @@ function problems(run: Run, sets: ColourSet[]): string[] {
   ];
 }
 
-/** What a reading is, as a report prints it: the thing, the tag it is read as, the place, and the two roles. */
-const said = (one: Reading): string =>
-  `Under "${one.theme.id}", the ring of ${one.thing.name} as ${'aeiou'.includes(one.tag[0]!) ? 'an' : 'a'} <${one.tag}> in a card on the ${one.band} band: `
-  + `--${one.ring} on --${one.ground}.`;
-
 /** Where a pair of some readings is under 3:1 for a preset or for a common brand colour, on the base of each theme. Empty when all is well. */
 function presetProblems(found: Reading[]): string[] {
   return runs(found).flatMap((run) => {
@@ -695,33 +807,35 @@ function randomProblems(found: Reading[]): string[] {
   });
 }
 
-// The three tests below fail on plan.md D.1 and D.3 as they are, by design until the fix. They pass when a ring in a
-// card on the dark band is held to 3:1 on the fill behind it, for every colour set.
 describe('the focus ring in a card on the dark band', () => {
-  it('reads every rule of the base and of the shared parts that draws, moves or takes away a ring, for something in a card', () => {
+  it('reads every rule that draws, moves or takes away a ring, in a theme, in the base, in the shared parts and in contact-1, for something in a card or in the form card', () => {
     expect(unreadRings()).toEqual([]);
   });
 
-  it('is drawn in a role the verifier holds to 3:1 on the fill behind it, for everything in the card that can take focus, in every theme', () => {
-    const found = ringsOn('dark');
+  it('is drawn in a role the verifier holds to 3:1 on the fill behind it, for everything in the card and in the form card of contact-1 that can take focus, in every theme', () => {
+    const found = onTheDarkBand();
     for (const one of found) console.log(said(one));
     expect(ringProblems(found)).toEqual([]);
   });
 
   it('reaches 3:1 there for every preset and common brand colour, on the base of each theme', () => {
-    expect(presetProblems(ringsOn('dark'))).toEqual([]);
+    expect(presetProblems(onTheDarkBand())).toEqual([]);
   });
 
   it('reaches 3:1 there for 10,000 random brand colours, on the base of each theme', () => {
-    expect(randomProblems(ringsOn('dark'))).toEqual([]);
+    expect(randomProblems(onTheDarkBand())).toEqual([]);
+  });
+
+  it('draws each ring as a card on the page band of its fill does, so that nothing of the dark band reaches into the card, in every theme', () => {
+    expect(allDifferences()).toEqual([]);
   });
 });
 
-// The same card with nothing of the dark band around it. This passes before the fix: the ring there is held and
-// reaches 3:1, so the fault is the dark band's alone, and not the reader's.
+// The same card with nothing of the dark band around it. The ring there was held and reached 3:1 before the fix too,
+// so the fault was the dark band's alone, and not the reader's.
 describe('the focus ring in a card on the page band of its fill', () => {
-  it('is held to 3:1 on the fill behind it, and reaches it for every colour set, as the dark band does not', () => {
-    const found = onPageBand();
+  it('is held to 3:1 on the fill behind it, and reaches it for every colour set, as the dark band did not', () => {
+    const found = ringsIn(ON_ITS_PAGE_BAND);
     for (const one of found) console.log(said(one));
     expect(ringProblems(found)).toEqual([]);
     expect(presetProblems(found)).toEqual([]);
@@ -739,18 +853,131 @@ function withoutTheRule(css: string, rule: RegExp): string {
   return out;
 }
 
+/** The rule D.3 gives a card and the form card, one line, as the stylesheet of the shared parts has it. */
+const RULE_OF_THE_RING = /^\.ui-card :focus-visible, \.ui-form-card :focus-visible \{ outline-color: var\(--ink\); \}/;
+
+/** The stylesheet of the shared parts with the rule of the ring written otherwise, from its first token. It stops when nothing was changed. */
+function withTheRingRuleStartedOtherwise(css: string, start: string): string {
+  const out = css.replace(new RegExp(RULE_OF_THE_RING.source, 'm'), start);
+  if (out === css) throw new Error(`Nothing was changed: the stylesheet has no rule that matches ${RULE_OF_THE_RING}.`);
+  return out;
+}
+
+/** The thing a reports names. It stops when this check reads none by that name, so a name is never passed off as a thing. */
+function thingNamed(place: Place, name: string): Focusable {
+  const thing = place.things.find((one) => one.name === name);
+  if (!thing) throw new Error(`This check reads no thing called "${name}" in ${place.name}.`);
+  return thing;
+}
+
+/** One line of a report: the ring of one thing in one place is not held, once for each tag the thing is read as. */
+const unheld = (theme: string, place: Place, thing: Focusable, ring: Role, ground: Role): string[] =>
+  thing.tags.map(() =>
+    `Under "${theme}", the ring of ${thing.name} in ${place.named('dark')} is --${ring} on --${ground}, the fill behind it, `
+    + `and the verifier holds no pair for --${ring} on --${ground} at ${RING_MIN}:1`
+  );
+
+/** One run of some readings: the pair of a place under a theme. It stops when no reading matches. */
+function runOf(found: Reading[], theme: string, place: Place, pair: string): Run {
+  const run = runs(found).find((one) => one.label.includes(`under "${theme}"`) && one.label.includes(`in ${place.named('dark')},`) && `${one.ring} on ${one.ground}` === pair);
+  if (!run) throw new Error(`Nothing in ${place.name}, under "${theme}", was drawn in ${pair}.`);
+  return run;
+}
+
+// The fault is the stylesheet before the fix: the rule of the ring taken out of a scratch copy of the shared parts.
+describe('the same check on a scratch copy of the shared parts with the rule of the ring taken out', () => {
+  /** What had the ring of the dark band on a light card before the fix, in each place. A field keeps its own ring in both. */
+  const WITH_THE_RING_OF_THE_BAND: Record<string, readonly string[]> = {
+    [ON_THE_DARK_BAND.name]: ['a link', 'a primary button', 'a secondary button', 'a ghost button'],
+    [IN_THE_FORM_CARD.name]: ['a choice offered in a field', 'a message typed in a field', 'a primary button'],
+  };
+
+  it('fails as it did before the fix, naming the theme, the place and the roles, and measures it under 3:1', () => {
+    const before = { parts: withoutTheRule(partsCss(), RULE_OF_THE_RING) };
+    const found = onTheDarkBand(before);
+    expect(ringProblems(found)).toEqual(
+      [ON_THE_DARK_BAND, IN_THE_FORM_CARD].flatMap((place) =>
+        ['bold', 'sunlit'].flatMap((theme) =>
+          WITH_THE_RING_OF_THE_BAND[place.name]!.flatMap((name) => unheld(theme, place, thingNamed(place, name), 'action-light', 'surface'))
+        )
+      )
+    );
+    // What the card draws otherwise than a card on the page band of its fill: the ring of a link and of the three
+    // buttons, seven readings under each theme. A field's own ring was already the ring of a page band.
+    const drawn = allDifferences(before);
+    expect(drawn).toHaveLength(14);
+    expect(drawn).toContain(
+      'Under "sunlit", the ring of a link in a card on the dark band is --action-light on --surface, and the ring of a link in a card on the surface band is --ink on --surface'
+    );
+    expect(drawn).toContain(
+      'Under "bold", the ring of a ghost button in a card on the dark band is --action-light on --surface, and the ring of a ghost button in a card on the surface band is --ink on --surface'
+    );
+    // Measured under Sunlit, as the issue measured it: on a light base every colour set is under 3:1, Teal and sun at
+    // 1.49:1 and a white brand colour at 1.00:1, in the card and in the form card alike. On a dark base only Teal and
+    // sun is under it.
+    const light = colourSets('light');
+    const dark = colourSets('dark');
+    for (const place of [ON_THE_DARK_BAND, IN_THE_FORM_CARD] as const) {
+      const run = runOf(found, 'sunlit', place, 'action-light on surface');
+      expect(measure(light, run.ring, run.ground).under, place.name).toBe(light.length);
+      expect(problems(run, light), place.name).toContain('  the preset Teal and sun: 1.49');
+      expect(problems(run, light), place.name).toContain('  the brand colour #ffffff: 1.00');
+      expect(measure(dark, run.ring, run.ground).under, place.name).toBe(1);
+    }
+    expect(measure(randomOn('light'), 'action-light', 'surface').under).toBe(10_000);
+    expect(measure(randomOn('dark'), 'action-light', 'surface').under).toBe(0);
+  });
+
+  it('fails for the form card alone when only ".ui-form-card" is taken out of the rule', () => {
+    const scratch = { parts: withTheRingRuleStartedOtherwise(partsCss(), '.ui-card :focus-visible { outline-color: var(--ink); }') };
+    // In the card every ring is held and is the ring of a page band.
+    expect(ringProblems(ringsIn(ON_THE_DARK_BAND, scratch))).toEqual([]);
+    expect(allDifferences(scratch)).toEqual([]);
+    // In the form card the select, the text area and the button have the ring of the dark band.
+    const found = ringsIn(IN_THE_FORM_CARD, scratch);
+    expect(ringProblems(found)).toEqual(
+      ['bold', 'sunlit'].flatMap((theme) =>
+        WITH_THE_RING_OF_THE_BAND[IN_THE_FORM_CARD.name]!.flatMap((name) =>
+          unheld(theme, IN_THE_FORM_CARD, thingNamed(IN_THE_FORM_CARD, name), 'action-light', 'surface')
+        )
+      )
+    );
+    // One pair for the input, which keeps its own ring, and one for the other three, under each theme.
+    expect(runs(found).map((run) => `${run.ring} on ${run.ground}`)).toEqual(['action-text on surface', 'action-light on surface', 'action-text on surface', 'action-light on surface']);
+    expect(problems(runOf(found, 'sunlit', IN_THE_FORM_CARD, 'action-light on surface'), colourSets('light'))).toContain('  the brand colour #ffffff: 1.00');
+  });
+
+  it('fails for a rule heavy enough to cover the rings a field sets for itself, although every ring still reaches 3:1', () => {
+    const scratch = {
+      parts: withTheRingRuleStartedOtherwise(
+        partsCss(),
+        '.ui-band-dark .ui-card :focus-visible, .ui-band-dark .ui-form-card :focus-visible { outline-color: var(--ink); }'
+      ),
+    };
+    // Such a rule passes every check of contrast, in both places.
+    expect(ringProblems(onTheDarkBand(scratch))).toEqual([]);
+    expect(presetProblems(onTheDarkBand(scratch))).toEqual([]);
+    // Only the comparison with a page band holds it. Both rules of a field weigh less than such a rule, so in the card
+    // a field loses the accent ring the kit gives it, and a field in error loses its red ring.
+    expect(allDifferences(scratch)).toEqual(
+      ['bold', 'sunlit'].flatMap((theme) => [
+        `Under "${theme}", the ring of what a visitor types in a field in a card on the dark band is --ink on --surface, and the ring of what a visitor types in a field in a card on the surface band is --action-text on --surface`,
+        `Under "${theme}", the ring of what a visitor types in a field in error in a card on the dark band is --ink on --surface, and the ring of what a visitor types in a field in error in a card on the surface band is --error on --surface`,
+      ])
+    );
+  });
+});
+
 describe('the same check on a scratch copy of a stylesheet that it cannot read', () => {
   it('stops on a ring whose colour is not a role', () => {
-    const base = baseCss().replace('outline-color: var(--action-light);', 'outline-color: #6ee7db;');
-    // The fault is in the copy, and nowhere else.
-    expect(base).not.toBe(baseCss());
-    expect(() => ringsOn('dark', { base })).toThrow('This check cannot read "#6ee7db" as a colour role.');
+    const parts = withTheRingRuleStartedOtherwise(partsCss(), '.ui-card :focus-visible, .ui-form-card :focus-visible { outline-color: #6ee7db; }');
+    expect(() => ringsIn(ON_THE_DARK_BAND, { parts })).toThrow('This check cannot read "#6ee7db" as a colour role.');
   });
 
   it('stops on a rule that changes a ring under a state it does not read', () => {
     const parts = `${partsCss()}.ui-band-dark .ui-card .ui-btn:hover:focus-visible { outline-color: var(--error); }\n`;
     expect(parts).not.toBe(partsCss());
-    expect(() => ringsOn('dark', { parts })).toThrow(
+    expect(() => ringsIn(ON_THE_DARK_BAND, { parts })).toThrow(
       'This check cannot read ".ui-band-dark .ui-card .ui-btn:hover:focus-visible", which changes outline-color.'
     );
   });
@@ -758,26 +985,26 @@ describe('the same check on a scratch copy of a stylesheet that it cannot read',
   it('stops on a rule that changes a ring inside an at-rule', () => {
     const base = `${baseCss()}@media (forced-colors: active) {\n  :focus-visible { outline-color: var(--ink); }\n}\n`;
     expect(base).not.toBe(baseCss());
-    expect(() => ringsOn('dark', { base })).toThrow('This check cannot read "@media (forced-colors: active) :focus-visible", which changes outline-color.');
+    expect(() => ringsIn(ON_THE_DARK_BAND, { base })).toThrow('This check cannot read "@media (forced-colors: active) :focus-visible", which changes outline-color.');
   });
 
   it('stops on a rule that changes the fill behind a ring under a state it does not read', () => {
     const parts = `${partsCss()}.ui-band-dark .ui-card:hover { background: var(--tint); }\n`;
     expect(parts).not.toBe(partsCss());
-    expect(() => ringsOn('dark', { parts })).toThrow('This check cannot read ".ui-band-dark .ui-card:hover", which changes background.');
+    expect(() => ringsIn(ON_THE_DARK_BAND, { parts })).toThrow('This check cannot read ".ui-band-dark .ui-card:hover", which changes background.');
   });
 
   it('stops on a ring drawn on the thing itself, which it cannot read', () => {
     const parts = `${partsCss()}.ui-band-dark .ui-card .ui-btn:focus-visible { outline-offset: -3px; }\n`;
     expect(parts).not.toBe(partsCss());
-    expect(() => ringsOn('dark', { parts })).toThrow(
-      'This check cannot read where the ring of a primary button, under "bold", is drawn: its outline-offset is -3px.'
+    expect(() => ringsIn(ON_THE_DARK_BAND, { parts })).toThrow(
+      'This check cannot read where the ring of a primary button in a card on the dark band, under "bold", is drawn: its outline-offset is -3px.'
     );
   });
 
   it('stops on a thing that shows no ring under focus', () => {
     const base = withoutTheRule(baseCss(), /^:focus-visible \{ outline: 3px solid var\(--ink\); outline-offset: 3px; \}/);
-    expect(() => ringsOn('dark', { base })).toThrow(
+    expect(() => ringsIn(ON_THE_DARK_BAND, { base })).toThrow(
       'Under "bold", a link in a card on the dark band shows no ring under focus: its outline-style is not set.'
     );
   });
@@ -803,19 +1030,21 @@ describe("the same check on a scratch copy of a theme's stylesheet that fills th
     return { ...theme, css };
   };
 
-  it('reads the fill from the theme: on --deeper the ring of the dark band is held, and the ring a field sets is not', () => {
-    const found = ringsOn('dark', {}, [withCardBg('sunlit', '--deeper')]);
+  it('reads the fill from the theme, so a card filled with a dark role draws every ring on that role, where the verifier holds none of them', () => {
+    const found = ringsIn(ON_THE_DARK_BAND, {}, [withCardBg('sunlit', '--deeper')]);
     expect([...new Set(found.map((one) => one.ground))]).toEqual(['deeper']);
-    const unheld = ringProblems(found);
-    expect(unheld).toHaveLength(2);
-    expect(unheld).toContain(
+    const notHeld = ringProblems(found);
+    expect(notHeld).toHaveLength(9);
+    expect(notHeld).toContain(
+      'Under "sunlit", the ring of a link in a card on the dark band is --ink on --deeper, the fill behind it, and the verifier holds no pair for --ink on --deeper at 3:1'
+    );
+    expect(notHeld).toContain(
       'Under "sunlit", the ring of what a visitor types in a field in a card on the dark band is --action-text on --deeper, the fill behind it, and the verifier holds no pair for --action-text on --deeper at 3:1'
     );
   });
 
   it('stops on a card filled with a role that no page band has, when it compares that card with a page band', () => {
-    const theme = withCardBg('sunlit', '--deeper');
-    expect(() => onPageBand({}, [theme])).toThrow(
+    expect(() => ringsIn(ON_ITS_PAGE_BAND, {}, [withCardBg('sunlit', '--deeper')])).toThrow(
       'This check cannot compare a card filled with --deeper, under "sunlit": no page band has that fill.'
     );
   });
