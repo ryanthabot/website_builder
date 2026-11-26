@@ -9,3 +9,12 @@ special  email: "hello@northside.example"   issues: none
 a value written to be code (102 characters) in the email address: validateContent says BAD_FORMAT Email is one email address.
 a value written to be code (76 characters) in the tagline: validateContent says nothing
 the same value (102 characters) in the closing line of the visitor's email: validateContent says nothing
+
+each of the seven, put into the email address as a<it>b@northside.example, on the wording of the default size:
+   a double quote validateContent refuses it: BAD_FORMAT Email is one email address.
+   a backslash    validateContent refuses it: BAD_FORMAT Email is one email address.
+   a line break   validateContent refuses it: BAD_FORMAT Email is one email address.
+   a backtick     validateContent refuses it: BAD_FORMAT Email is one email address.
+   "${"           validateContent passes it
+   "<b>"          validateContent refuses it: BAD_FORMAT Email is one email address.
+   "</script>"    validateContent refuses it: BAD_FORMAT Email is one email address.

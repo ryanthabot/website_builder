@@ -1,0 +1,89 @@
+$ node node_modules\vitest\vitest.mjs run tests/unit/plan-task-1-11-typed-values.test.ts tests/unit/plan-appendix-b.test.ts tests/unit/plan-appendix-h.test.ts tests/unit/plan-appendix-h-worker.test.ts tests/unit/link-preview-picture.test.ts --reporter=verbose
+(exit 0)
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/a883d37d
+ ✓ tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issue #72 asked for it > is right about the order of the checks, the cap and a missing setting 7ms
+ ✓ tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issue #72 asked for it > is right about the bot check 6ms
+ ✓ tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issue #72 asked for it > is right about the settings block of the home page 6ms
+ ✓ tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issue #72 asked for it > is right about the headers on what the Worker builds 4ms
+ ✓ tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issue #72 asked for it > is right about what the client typed, on the page for a form post 4ms
+ ✓ tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issue #72 asked for it > is right about the note of the form when sending fails 4ms
+ ✓ tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as issue #72 found it > report the checks of another site and of the limit after the body is read 6ms
+ ✓ tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as issue #72 found it > report a table of answers with no 413 4ms
+ ✓ tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as issue #72 found it > report a missing limiter binding that lets the request through 6ms
+ ✓ tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as issue #72 found it > report the bot check, in every place the plan had it 11ms
+ ✓ tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as issue #72 found it > report a settings block in the home page that nothing reads 8ms
+ ✓ tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as issue #72 found it > report answers from the Worker with no security header 5ms
+ ✓ tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as issue #72 found it > report a page for a form post with no rule for typed text 7ms
+ ✓ tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as issue #72 found it > report a note that offers a call where there is no phone number 6ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > nothing stops a visitor from typing any of it, and nothing may > validateContent passes each of the seven characters in a text field, and a tagline written to be code 4ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > nothing stops a visitor from typing any of it, and nothing may > and passes it in the closing line of the visitor’s email, the one typed value the generator writes into src/emails.js 39ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > nothing stops a visitor from typing any of it, and nothing may > but holds the email address to one address since #85, and refuses it there. So the tagline and the closing line are the fields a visitor can still type it into 0ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > is a script for an ordinary wording, and gives each value back as it was typed 177ms
+stdout | tests/unit/plan-appendix-b.test.ts
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > passes in full on the endpoint as Appendix H says, and has the number of tests the plan promises 1243ms
+ ✓ tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > the generator passes the lint, under the settings of the repository 1240ms
+ ✓ tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > the page is given the picture, and the download ships it, only when one was drawn 2ms
+ ✓ tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > the plan's project.test.ts holds the generator to it 1ms
+ ✓ tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > that file gives the number of tests Task 1.11 says it gives 1ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report the generator as issue #82 found it: three names that nothing uses, and a page that is given no picture 65ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a call that does not give the page the picture: the lint names `og`, and nothing else 47ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a generator that no longer works the picture out, where the lint says nothing 63ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report the import of rolesAsStyle again, and nothing else 34ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report escapeJsonForHtml put back, and nothing else 35ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a page that is given a picture when none was drawn, where the lint says nothing 38ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a download that ships other bytes than the picture that was drawn, where the lint says nothing 46ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a download that ships a picture when none was drawn, where the lint says nothing 36ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report the plan's project.test.ts with no test of the picture 2ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report the list of the files of Appendix G.1 with the picture in it 1ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a test of the picture that holds one tag fewer, and does not read that a download with no picture names none 2ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a number of tests that is not the number the file gives 2ms
+ ✓ tests/unit/plan-appendix-b.test.ts > Appendix B of plan.md gives the files the repository has > and B.2 has no helper that nothing calls 7ms
+ ✓ tests/unit/plan-appendix-b.test.ts > the wording B.5 builds, on the plan’s own code > has nothing wrong with it in any size, for a site with every section type and for each type alone 0ms
+ ✓ tests/unit/plan-appendix-b.test.ts > the wording B.5 builds, on the plan’s own code > reports no issue in any size, on a site with every section type and on each type alone 0ms
+ ✓ tests/unit/plan-appendix-b.test.ts > the same checks on copies with the faults of issue #27 put back > report the button helper when it is put back into B.2 6ms
+ ✓ tests/unit/plan-appendix-b.test.ts > the same checks on copies with the faults of issue #27 put back > are refused by the validation of B.3 when a fact is too long again, with the five values and the numbers the issue reports 1082ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > is a script when the name, the tagline or the phone holds any of the seven characters 1759ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > gives back each typed value as it was typed, with all seven characters in it 98ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > runs nothing when a value is written to be code, and the sending key stays where only the sending service reads it 198ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > writes a value that was never given as an empty string, with its SAMPLE marker, and never as the word "undefined" 333ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > ships with no blank left in it 1ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > is a script for any business name; the Worker loads, shows the name as text, and still answers the form 1400ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > has no blank left by the kit’s own check, unchanged 189ms
+ ↓ tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > NOT RUN: the kit’s check, because Python is missing on this machine
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > what the plan says > G.2 and G.3 give one rule for a value a visitor typed in site.config.js: JSON.stringify, in place of the template’s own quotes, and never replaceAll 2ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > what the plan says > G.6 gives the same rule for src/emails.js, whose code the plan does not give 1ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > what the plan says > Appendix H joins the 404 page from pieces, and G.2 writes the name into it as text 1ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the wording of the plan’s own tests > B.5 has a size whose every text holds the seven characters, each within the limit of its rule 20ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the wording of the plan’s own tests > Task 1.11 gives its tests that wording 1ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the wording of the plan’s own tests > and the plan’s own code writes that wording as it was typed: into site.config.js as text, and into the 404 page as text 311ms
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > has a test file that passes the type check and the lint, with the stand-ins 4181ms
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the body read and understood before the caller is checked 1252ms
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on no cap on the body, by its Content-Length header 1182ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the plan’s own test code for Task 1.11 > G.6, the type of what was sent, and the Worker tests say one thing about the text version of an email 1ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the plan’s own test code for Task 1.11 > passes the type check and the lint, on every line, as a builder will write it 3197ms
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on no cap on the body, when its bytes are counted 1208ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the plan’s own test code for Task 1.11 > the type check reports a line that does not type-check, so the test above cannot pass by looking at nothing 1312ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the checks on site.config.js report the plan as the issue found it: replaceAll, and the template’s own quotes 583ms
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a missing limiter binding that lets the request through 1184ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the blank check reports the two blanks of the kit’s file, and the backtick and "${" that filling them as text cannot hold 374ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the kit’s own check reports a blank that is still there 189ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the checks on what is typed report a wording that holds none of the seven, and one that is past its limit 0ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the check on the word "undefined" reports a value that JSON.stringify was given without 0ms
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a rate limit that refuses nobody 1226ms
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on no check of the site the request comes from 1441ms
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the bot check, switched on by a secret left on the Worker 3607ms
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on answers with no security header 1889ms
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on typed markup shown as markup on the page 1495ms
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a link made from what a link may not hold 1570ms
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a security policy of its own, and not the one of _headers 1427ms
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line left out of the visitor’s email 1328ms
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line’s line break flattened in the text version 1165ms
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line’s line break flattened in the HTML 1206ms
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the tests of the interactions the plan gives (Task 1.10), on the pages as the plan gives them > pass, those about the form when sending fails, with the form script of F.2 and the helper that opens a fixture 2186ms
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the tests of the interactions the plan gives (Task 1.10), on the pages as the plan gives them > fail as they must on the note that offers a call with no phone number 12740ms
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the tests of the interactions the plan gives (Task 1.10), on the pages as the plan gives them > have a test file and a helper that pass the lint, with the stand-ins 2246ms
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > what these runs copied from the plan > is the five interaction files of F.2, the five fixture pages of F.3, and two functions of the generator 0ms
+ Test Files  5 passed (5)
+      Tests  80 passed | 1 skipped (81)
+   Start at  11:07:52
+   Duration  45.32s (tests 98%, import 1%)

@@ -1,4 +1,4 @@
-The plan of origin/main (2d0e6a9).
+The plan of 76fc32d (76fc32d).
 Node v24.21.0.
 $ node artifacts/typed-values/run.mjs
 (exit 0)
@@ -32,4 +32,4 @@ Node v24.21.0. plan.md on disk at "C:\Users\ourde\.codeden\wt\website-builder\a8
    the email written to be code       [{"sectionId":"site","path":"email","code":"BAD_FORMAT","message":"Email is one email address."}]
    a name with a backtick and "${"    []
 
-Everything this run wrote is in C:\Users\ourde\.codeden\wt\website-builder\a883d37d\artifacts\typed-values\out-T79LDP
+Everything this run wrote is in C:\Users\ourde\.codeden\wt\website-builder\a883d37d\artifacts\typed-values\out-kJ2g9P

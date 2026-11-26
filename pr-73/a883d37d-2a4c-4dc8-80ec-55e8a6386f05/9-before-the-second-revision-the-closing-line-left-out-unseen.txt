@@ -1,31 +1,54 @@
-The reproduction of the second review's item, as it was printed when it was run.
+The reproduction of the second review’s item, run again.
+The harness and the reference endpoint: the branch at 508e52c, as it is on disk. Its FAULTS list holds "the closing line left
+  out of the visitor’s email", and its reference emails carry the kit’s footer, with the business’s email address.
+The plan’s Worker test: the one at 87a83ea, before the fix, put on disk for this one run and put back in a `finally`.
+  At 87a83ea that test proves the closing line by the tail it holds past the business name, and under the special wording the
+  business’s email address is cut from the same sample, so the kit’s footer supplies that tail whether or not the line is there.
 
-When: 2026-11-26 10:13:03, before the plan's test was changed.
-On what: the branch at 87a83ea, with two things changed by hand and nothing else:
-  - in tests/unit/plan-appendix-h-worker.test.ts, the fault "the closing line left out of the visitor’s email" added to FAULTS;
-  - in tests/unit/plan-appendix-h-worker.ts, the reference emails given the kit's footer, with the business's name, tagline,
-    phone, email address and site address.
-The plan's Worker test is the one at 87a83ea, which proves the closing line by the tail it holds past the business name.
+$ node node_modules/vitest/vitest.mjs run tests/unit/plan-appendix-h-worker.test.ts --reporter=verbose -t "closing line"
+(exit 1)
 
-Why the footer: without it, the reference's visitor email does not print the business's email address, so the tail can only
-come from the closing line, and the fault is seen. The kit's own visitor email prints that address in its footer
-(Website Redesign Kit/starter/src/emails.js, lines 191 and 285), and G.6 says the port starts from that file. With the
-footer, the fault goes unseen. That is the finding of the review.
-
-Run, from the repository root:
-  node node_modules/vitest/vitest.mjs run tests/unit/plan-appendix-h-worker.test.ts --reporter=verbose -t "closing line"
-
-The output, with the lines of the tests that were skipped by the filter:
 
  RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/a883d37d
 
- × tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line left out of the visitor’s email 1045ms
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > passes in full on the endpoint as Appendix H says, and has the number of tests the plan promises
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > has a test file that passes the type check and the lint, with the stand-ins
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the body read and understood before the caller is checked
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on no cap on the body, by its Content-Length header
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on no cap on the body, when its bytes are counted
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a missing limiter binding that lets the request through
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a rate limit that refuses nobody
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on no check of the site the request comes from
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the bot check, switched on by a secret left on the Worker
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on answers with no security header
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on typed markup shown as markup on the page
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a link made from what a link may not hold
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a security policy of its own, and not the one of _headers
+ × tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line left out of the visitor’s email 1102ms
    → Failed: none
 : expected [] to deeply equal [ Array(1) ]
+ × tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line’s line break flattened in the text version 1045ms
+   → Failed: none
+: expected [] to deeply equal [ Array(1) ]
+ × tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line’s line break flattened in the HTML 1037ms
+   → Failed: none
+: expected [] to deeply equal [ Array(1) ]
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the tests of the interactions the plan gives (Task 1.10), on the pages as the plan gives them > pass, those about the form when sending fails, with the form script of F.2 and the helper that opens a fixture
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the tests of the interactions the plan gives (Task 1.10), on the pages as the plan gives them > fail as they must on the note that offers a call with no phone number
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the tests of the interactions the plan gives (Task 1.10), on the pages as the plan gives them > have a test file and a helper that pass the lint, with the stand-ins
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > what these runs copied from the plan > is the five interaction files of F.2, the five fixture pages of F.3, and two functions of the generator
 
-⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯
+ Test Files  1 failed (1)
+      Tests  3 failed | 17 skipped (20)
+   Start at  11:11:24
+   Duration  3.58s (tests 99%, import 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
 
  FAIL  tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line left out of the visitor’s email
+ FAIL  tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line’s line break flattened in the text version
+ FAIL  tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line’s line break flattened in the HTML
 AssertionError: Failed: none
 : expected [] to deeply equal [ Array(1) ]
 
@@ -37,44 +60,15 @@ AssertionError: Failed: none
 - ]
 + []
 
- ❯ tests/unit/plan-appendix-h-worker.test.ts:499:39
-    497│       const dir = planted(`worker-${at + 1}`, fault);
-    498│       const { failed, why } = await vitestIn(dir);
-    499│       expect([...failed].sort(), why).toEqual([...owners].sort());
-       │                                       ^
-    500│     });
-    501│   }
+ ❯ tests/unit/plan-appendix-h-worker.test.ts:511:39
+    509|       const dir = planted(`worker-${at + 1}`, fault);
+    510|       const { failed, why } = await vitestIn(dir);
+    511|       expect([...failed].sort(), why).toEqual([...owners].sort());
+       |                                       ^
+    512|     });
+    513|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
 
+The plan on disk is back: yes, byte for byte.
 
- Test Files  1 failed (1)
-      Tests  1 failed | 17 skipped (18)
-   Start at  10:13:03
-   Duration  1.32s (tests 95%, transform 2%, import 2%, worker 1%)
-
-Exit code 1
-
-"Failed: none" is what the plan's whole Worker test said inside the scratch copy: all 21 passed with the closing line taken out of both versions of the visitor's email.
-
-For comparison, the same command a minute earlier, with the fault added and the reference as it was, without the kit's footer (10:12:37):
-
- ✓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line left out of the visitor’s email 1059ms
-
- Test Files  1 passed (1)
-      Tests  1 passed | 17 skipped (18)
-   Start at  10:12:37
-   Duration  1.34s (tests 94%, transform 4%, import 2%, worker 1%)
-
-So with the reference as it was, the harness could not show the weakness.
-
-After the fix, the same command (10:13:58):
-
- ✓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line left out of the visitor’s email 1248ms
-
- Test Files  1 passed (1)
-      Tests  1 passed | 17 skipped (18)
-   Start at  10:13:58
-   Duration  1.54s (tests 97%, transform 2%, import 1%)
-
-The fix at that moment was the plan's test alone: the closing line given words that no other value holds.

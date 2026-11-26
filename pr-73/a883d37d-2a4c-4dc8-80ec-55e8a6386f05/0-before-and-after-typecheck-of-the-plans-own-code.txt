@@ -12,10 +12,10 @@ The plan at 32d61e6.
 2. eslint on the plan's test files and the fixture builder, with the repository's config (exit 0): 0 problem(s).
 
 1 on lines this pull request added.
-The scratch tree is in C:\Users\ourde\.codeden\wt\website-builder\a883d37d\artifacts\typed-values\typecheck-5V9xXv
+The scratch tree is in C:\Users\ourde\.codeden\wt\website-builder\a883d37d\artifacts\typed-values\typecheck-70eQ3T
 
 
-=== After: the plan on disk, at the head of the branch (dd0e32b) ===
+=== After: the plan on disk, at the head of the branch (508e52c) ===
 
 $ node artifacts/typed-values/typecheck-plan.mjs
 (exit 0)
@@ -25,4 +25,4 @@ The plan on disk.
 2. eslint on the plan's test files and the fixture builder, with the repository's config (exit 0): 0 problem(s).
 
 No error and no lint problem on a line this pull request added.
-The scratch tree is in C:\Users\ourde\.codeden\wt\website-builder\a883d37d\artifacts\typed-values\typecheck-uZlXDh
+The scratch tree is in C:\Users\ourde\.codeden\wt\website-builder\a883d37d\artifacts\typed-values\typecheck-aoYeqF
