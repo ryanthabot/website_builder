@@ -2898,6 +2898,11 @@ function headersOfEveryPath(): [string, string][] {
   }
   return out;
 }
+/** Replaces `console.log` for one test, and gives what it was told: one line per call. */
+function spyLog(): { lines: () => string[]; restore: () => void } {
+  const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+  return { lines: () => log.mock.calls.map((call) => call.join(' ')), restore: () => log.mockRestore() };
+}
 
 beforeEach(async () => {
   files = await generateProject(projectInput());
@@ -3205,6 +3210,106 @@ describe('the client-site form endpoint', () => {
       expect(kept(), 'the sending key was read').toBeUndefined();
     }
   });
+
+  it('shows the four choices in both emails, and gives no line to one not given', async () => {
+    // Each has the shape its field of E.6 gives (Appendix H, row 2). The service holds markup, so the HTML is told from the text.
+    const choices = { service: 'Paint a <b>front</b> door', date: '2026-12-01', time: '10:30', party: '17' };
+    await post({ ...good(), ...choices });
+    expect(sends).toHaveLength(2);
+    const escaped = (value: string): string => value.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+    for (const send of sends) {
+      for (const value of Object.values(choices)) {
+        expect(send.body.text, value).toContain(value);
+        expect(send.body.html, value).toContain(escaped(value));
+      }
+      expect(send.body.html).not.toContain('<b>');
+    }
+    /** Posts `body`, and gives the lines of the text of each email it sent. */
+    const linesOf = async (body: unknown): Promise<string[][]> => {
+      sends = [];
+      expect((await post(body)).status).toBe(200);
+      return sends.map((send) => send.body.text.split('\n'));
+    };
+    const withChoices = sends.map((send) => send.body.text.split('\n'));
+    const bare = await linesOf(good());
+    // A choice not given has no line: each email has four lines fewer, and every line it still has is the same.
+    expect(withChoices.map((lines, at) => lines.length - bare[at]!.length)).toEqual([4, 4]);
+    expect(bare.every((lines, at) => lines.every((line) => withChoices[at]!.includes(line)))).toBe(true);
+    // A value of another shape is not a choice either: one bad value of each gives no line.
+    const other = { service: 'x'.repeat(61), date: 'tomorrow', time: '10', party: '1.5' };
+    expect(await linesOf({ ...good(), ...other })).toEqual(bare);
+  });
+
+  it('quotes the sender’s name, with taken out of it what would end the quotes, break the header or open an address', async () => {
+    // The special wording (B.5): the business's name holds a double quote, a backslash, a line break, "<b>" and "</script>".
+    const { businessName } = projectInput('special').content.site;
+    for (const character of ['"', '\\', '\n', '<']) expect(businessName, JSON.stringify(character)).toContain(character);
+    worker = await loadWorker(await generateProject(projectInput('special')));
+    expect((await post(good())).status).toBe(200);
+    expect(sends).toHaveLength(2);
+    // The name in double quotes, then the address in angle brackets (Appendix H, row 4). A real fetch refuses a header
+    // value with a line break.
+    for (const send of sends) expect(send.body.from).toMatch(/^"[^"\\\r\n<]*" <[^<>\s]+>$/);
+  });
+
+  it('logs one line per request: the method, the path and the status', async () => {
+    // Appendix H, row 8.
+    const log = spyLog();
+    expect((await post(good())).status).toBe(200);
+    expect((await post(good(), { origin: 'http://evil.test' })).status).toBe(403);
+    expect((await worker.fetch(new Request(SITE + '/api/inquiry'), env())).status).toBe(405);
+    expect((await worker.fetch(new Request('http://site.test/nope'), env())).status).toBe(404);
+    // One line for each request, and no more for a request that sent two emails.
+    expect(log.lines()).toEqual(['POST /api/inquiry 200', 'POST /api/inquiry 403', 'GET /api/inquiry 405', 'GET /nope 404']);
+    log.restore();
+  });
+
+  it('logs a send the service refuses with its status and error code, and never what the visitor typed', async () => {
+    // Appendix H, row 5. The stub answers 422 validation_error to a send that fails.
+    const log = spyLog();
+    failFirst = true;
+    const typed = { name: 'Jo Smith', email: 'jo@example.com', message: 'A quiet knock at the back door' };
+    expect((await post({ ...good(), ...typed })).status).toBe(502);
+    expect(log.lines().filter((line) => /\b422\b/.test(line) && /\bvalidation_error\b/.test(line))).toHaveLength(1);
+    for (const text of Object.values(typed)) expect(log.lines().join('\n'), text).not.toContain(text);
+    log.restore();
+  });
+
+  it('takes the colours of the page for an address that is not there, and of the emails, from the colour set', async () => {
+    // Appendix H, row 6. The page puts the colour set on <html>: its page background and its text colour are read from
+    // there, for the kit's own set and for one unlike it. The kit's page holds the kit's colours by hand, and must not
+    // keep them.
+    const colours = (project: ProjectFile[]): [string, string] => {
+      const style = /<html[^>]* style="([^"]*)"/.exec(textOf(project.find((f) => f.path === 'public/index.html')!.data))![1]!;
+      return [/--bg:(#[0-9a-f]{6})/.exec(style)![1]!, /--ink:(#[0-9a-f]{6})/.exec(style)![1]!];
+    };
+    const sets: [string, string][] = [];
+    for (const preset of ['teal-sun', 'plum']) {
+      const project = await generateProject({ ...projectInput(), design: { ...projectInput().design, colours: { preset } } });
+      const [bg, ink] = colours(project);
+      sets.push([bg, ink]);
+      worker = await loadWorker(project);
+      const page = await (await worker.fetch(new Request('http://site.test/nope'), env())).text();
+      expect(page, `${preset}: the page background`).toContain(bg);
+      expect(page, `${preset}: the text colour`).toContain(ink);
+      if (preset !== 'teal-sun') expect(page, 'a colour of the kit’s page, kept').not.toMatch(/#fbfaf7|#0a3a3e/i);
+      // The emails take their colours from the set too (G.6): the file that builds them holds it.
+      const emails = textOf(project.find((f) => f.path === 'src/emails.js')!.data);
+      expect(emails, `${preset}: the emails, the page background`).toContain(bg);
+      expect(emails, `${preset}: the emails, the text colour`).toContain(ink);
+    }
+    // The check looked: the two sets do not give the same two colours.
+    expect(sets[0]).not.toEqual(sets[1]);
+  });
+
+  it('refuses a request whose Origin header is empty, as one whose Origin is not a web address', async () => {
+    // Appendix H, check 4: an empty header is not a web address either. A body that is not JSON would answer 400 if
+    // it were read first.
+    const empty = await worker.fetch(request('not json', { origin: '' }, true), env());
+    expect(empty.status).toBe(403);
+    expect(await empty.json()).toMatchObject({ ok: false, error: 'cross-origin' });
+    expect(sends).toHaveLength(0);
+  });
 });
 ```
 
@@ -3286,7 +3391,7 @@ Start by reading the kit's starter code, which this task builds on: `Website Red
 - [ ] **Step 6: Run and see them pass**
 
 Run: `npx vitest run tests/generated`
-Expected: PASS, 19 tests in `project.test.ts` and 24 in `worker.test.ts`.
+Expected: PASS, 19 tests in `project.test.ts` and 30 in `worker.test.ts`.
 
 - [ ] **Step 7: Commit**
 
@@ -6025,7 +6130,7 @@ Three rules hold for the whole server:
 **Produces:** `route(method, path, handler)`, `handle(request, env, ctx)`, `json(data, status?, headers?)`, `error(status, code, extra?)`, `readJson(request, maxBytes)`, `sameOrigin(request)`, `clientIp(request)`, `timingSafeEqual(a, b)`, `randomToken()`, `tokenHash(token)`, `appPage(request, env)`.
 
 - `router.ts` matches `:name` segments. A path that exists with another method answers 405. An unknown `/api/` path answers 404 as JSON.
-- `security.ts`: `json` always adds `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. `readJson` counts the bytes as it reads and throws a 413 over the limit. `sameOrigin` refuses a request whose `Sec-Fetch-Site` is set to anything but `same-origin` or `none`, or whose `Origin` is set to another host, or to something that is not a web address, such as `null`. A request that carries neither header did not come from a browser page, so it is allowed.
+- `security.ts`: `json` always adds `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. `readJson` counts the bytes as it reads and throws a 413 over the limit. `sameOrigin` refuses a request whose `Sec-Fetch-Site` is set to anything but `same-origin` or `none`, or whose `Origin` is set to another host, or to something that is not a web address, such as `null`, or that is empty. A request that carries neither header did not come from a browser page, so it is allowed.
 - `db.ts` wraps `env.DB` with `one(sql, ...params)` and `all(sql, ...params)`. `tokenHash` is SHA-256 in hex, so the database never holds a usable private link.
 - The migration is Appendix I. Apply it locally with `npm run db:migrate:local`.
 - **Three kinds of path.** `/api/*` goes to the router. `/d/*` and `/admin/*` are the app's own pages: `appPage` sends the page of `/index.html` for them, never cached and with `X-Robots-Tag: noindex`. So a private link or an admin page is kept out of search engines even if its address leaks. Everything else is a file or a page in `public/`, and an address that matches nothing answers 404 with `public/404.html`.
@@ -6062,7 +6167,8 @@ test('an unknown API path answers 404 as JSON, and a wrong method 405', async ({
 
 test('a state-changing request from another site is refused', async ({ request }) => {
   // `null` is the Origin of a page that has no origin of its own, such as a sandboxed frame or a file opened from disk.
-  for (const origin of ['http://evil.test', 'null']) {
+  // An empty Origin is not a web address either.
+  for (const origin of ['http://evil.test', 'null', '']) {
     const res = await request.post('/api/designs', { data: {}, headers: { origin } });
     expect(res.status(), origin).toBe(403);
     expect(await res.json(), origin).toEqual({ ok: false, error: 'cross-origin' });
@@ -11599,6 +11705,15 @@ function headersForTheWorker(policy: string): string {
   return JSON.stringify(JSON.stringify(headers)).slice(1, -1);
 }
 
+/**
+ * The five colours of the page for an address that is not there, as the values of its blanks in `src/index.js`
+ * (Appendix H, row 6): each colour the kit's page uses, from the role it is in the colour set. A colour is worked
+ * out and never typed, so `replaceAll` may fill these.
+ */
+function notFoundColours(roles: Record<string, string>): Record<string, string> {
+  return { bg: roles.bg!, ink: roles.ink!, body: roles.body!, action: roles.action!, onAction: roles['on-action']! };
+}
+
 /** SHA-256 as base64, the form a security header names a script by. */
 async function sha256Base64(text: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -11745,8 +11860,9 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
   files.push({ path: 'wrangler.jsonc', data: replaceAll(wrangler, { workerName: input.slug, rateLimitNamespace: namespaceOf(input.slug) }) });
   files.push({ path: 'check-site.mjs', data: checkSite });
   // The 404 page holds the business's name. It goes in as text, as Appendix H says: escaped for a page, then made a
-  // string of JavaScript. A backtick or "${" in the name would end the page or run inside it.
-  files.push({ path: 'src/index.js', data: replaceAll(workerIndex, { securityHeaders: headersForTheWorker(policy), businessName: JSON.stringify(escapeXml(site.businessName)) }) });
+  // string of JavaScript. A backtick or "${" in the name would end the page or run inside it. It holds the five colours
+  // of the kit's page as blanks too (Appendix H, row 6): filled from the colour set, which no visitor typed.
+  files.push({ path: 'src/index.js', data: replaceAll(workerIndex, { securityHeaders: headersForTheWorker(policy), ...notFoundColours(roles), businessName: JSON.stringify(escapeXml(site.businessName)) }) });
   files.push({ path: 'src/inquiry.js', data: workerInquiry });
   files.push({ path: 'src/emails.js', data: emails({ roles, content, samples }) });
   files.push({ path: 'site.config.js', data: fillSiteConfig(siteConfig, site, input) });
@@ -11799,7 +11915,8 @@ const originsOf = (tools: ActiveTool[], field: 'scriptOrigin' | 'connectOrigin')
 - `sha256Base64` is WebCrypto's `digest` in Node and in the browser alike.
 - `emails({ roles, content, samples })` in `src/site/emails/emails.ts` writes `src/emails.js` with the colour set and the email wording inside it.
 - `fillSiteConfig` and `fillHandoff` fill their templates from Appendix G.3 and G.5.
-- **A value a visitor typed is never put into a file the Worker runs as it was typed.** `site.config.js` and `src/emails.js` are JavaScript, and JavaScript reads a double quote, a backslash, a line break, a backtick and `${` in what it is given. `We sell 24" pizzas` put between the quotes of a template makes `site.config.js` no script at all, so the Worker does not load: the form answers nothing. A value written to be code runs when the Worker loads, where it can replace `fetch` and read the sending key from the header that carries it. So there is one rule: a typed value goes in through `JSON.stringify`, which makes it a string of JavaScript, and it stands in place of the template's own quotes. The template holds none around the blank (`fillSiteConfig` above, and G.6). `replaceAll` puts a value in as it is given, so it is never given a value a visitor typed as it was typed. It fills `src/index.js` with the name of the 404 page after `escapeXml` and `JSON.stringify` (Appendix H). It is for the templates that take no value a visitor typed: `_headers`, `robots.txt`, `sitemap.xml` and `wrangler.jsonc`. It is for the three guides of G.5 too, which are documents and not scripts. It is wrong for `site.config.js` and `src/emails.js`, and it is not used on them. Nothing is forbidden to a visitor to make this pass: a business may use a quote, and `validateContent` keeps passing one.
+- `notFoundColours(roles)` gives `src/index.js` the five colours of the page for an address that is not there, one for each colour the kit's page uses (Appendix H, row 6).
+- **A value a visitor typed is never put into a file the Worker runs as it was typed.** `site.config.js` and `src/emails.js` are JavaScript, and JavaScript reads a double quote, a backslash, a line break, a backtick and `${` in what it is given. `We sell 24" pizzas` put between the quotes of a template makes `site.config.js` no script at all, so the Worker does not load: the form answers nothing. A value written to be code runs when the Worker loads, where it can replace `fetch` and read the sending key from the header that carries it. So there is one rule: a typed value goes in through `JSON.stringify`, which makes it a string of JavaScript, and it stands in place of the template's own quotes. The template holds none around the blank (`fillSiteConfig` above, and G.6). `replaceAll` puts a value in as it is given, so it is never given a value a visitor typed as it was typed. It fills `src/index.js` with the name of the 404 page after `escapeXml` and `JSON.stringify` (Appendix H), and with the five colours of that page, which no visitor typed (Appendix H, row 6). It is for the templates that take no value a visitor typed: `_headers`, `robots.txt`, `sitemap.xml` and `wrangler.jsonc`. It is for the three guides of G.5 too, which are documents and not scripts. It is wrong for `site.config.js` and `src/emails.js`, and it is not used on them. Nothing is forbidden to a visitor to make this pass: a business may use a quote, and `validateContent` keeps passing one.
 - `imagePaths` is the set the callbacks filled, in the order the page first asked for them.
 - A path sorted once, at the end, is what makes the same design give the same files.
 
@@ -11939,7 +12056,7 @@ They are written in the kit's voice: plain words, one action per line, a thing t
 
 `src/site/emails/emails.ts` fills the template `src/site/emails/emails.js.template`, read as text, and so writes `src/emails.js`. The template starts from the kit's `Website Redesign Kit/starter/src/emails.js` and keeps what the kit does well: tables and inline styles, a text version of each email, every typed value escaped, and nothing loaded from outside. It changes three things:
 
-- There is no estimated price. Where the kit showed the price panel, the email shows what the visitor chose: the service, the date, the time and the number of people, each only when given.
+- There is no estimated price. Where the kit showed the price panel, each of the two emails shows what the visitor chose: the service, the date, the time and the number of people, each on a line of its own and only when given (Appendix H, row 2).
 - The colours are the site's own. `emails({ roles })` writes the colour set into the file as constants.
 - The wording is the content's. The closing line of the visitor's email is the content's `successText`. **Each typed value is written into the file through `JSON.stringify`, as G.2 says for `site.config.js`, in place of the template's own quotes.** The kit's blanks stand inside quotes (`const SIZE_LABEL = "{{size_label}}";`) and inside template literals (`}. {{confirmation_next}}`), which is right for a person who fills in `FILL-IN.json` and wrong for what a visitor typed: there `We sell 24" pizzas` makes the file no script, and a backtick or `${` would end a template literal or run inside it. So `replaceAll` is not used on this file either, and no typed value stands inside a template literal. `emails()` escapes nothing for a page: the Worker escapes each value when it puts it into an email, as the kit does.
 
@@ -11952,7 +12069,7 @@ Only the HTML of the two emails is escaped. Their text version holds what was ty
 1. The method. Anything but `POST` answers 405 `method`.
 2. The sending key and the binding `INQUIRY_LIMITER`. Either one missing answers 500 `not-configured`. A missing setting never makes the route open.
 3. The size of the body. Over 512 KB answers 413 `too-large`. That is the cap of the builder's own server (J.1). The size is read from the `Content-Length` header. A request with no header has its bytes counted as it is read, and is refused as soon as the count passes the cap.
-4. The site the request comes from. Another site answers 403 `cross-origin`. An `Origin` header that is not a web address, such as `null`, is from another site too. A request with no `Origin` header is allowed.
+4. The site the request comes from. Another site answers 403 `cross-origin`. An `Origin` header that is not a web address, such as `null`, or that is empty, is from another site too. A request with no `Origin` header is allowed.
 5. The rate limit. Over the limit answers 429 `too-many`.
 
 The body is read only after all five. Then come the spam field, the fields and the sending, as in the kit.
@@ -11964,13 +12081,13 @@ The changes from the kit:
 | # | Change | Why |
 |---|---|---|
 | 1 | The settings come from `site.config.js` at the folder's root, not from a price file | There is no price file. The recipient email lives where the owner asked for it |
-| 2 | Fields: `name`, `email` and `message` as in the kit. `phone` up to 30. `service`, `date`, `time` and `party` are optional and unknown values become empty | The form can ask for more than a message |
+| 2 | Fields: `name`, `email` and `message` as in the kit. `phone` up to 30. `service`, `date`, `time` and `party` are optional. Each is kept only when it has the shape its field in E.6 gives: a service name of at most 60 characters, a date `YYYY-MM-DD`, a time `HH:MM` and a whole number from 1 to 99. Any other value becomes empty, and the emails leave its line out | The form can ask for more than a message |
 | 3 | A body that is a form post, not JSON, is accepted too | A visitor without JavaScript gets a real answer instead of the address bar |
-| 4 | The sender's name is quoted, with `"` and `\` removed | The kit's unquoted name can make the sending service refuse a business name with a comma |
-| 5 | The sending key goes in the `Authorization` header, as the kit does. A refusal is logged with its status and error code, never the visitor's text | The kit swallowed the reason |
-| 6 | The 404 page and the emails take their colours from the colour set | They follow the theme |
+| 4 | The sender's name is in double quotes, and `"`, `\`, a line break and `<` are taken out of it. Then comes the address in angle brackets | The kit's unquoted name can make the sending service refuse a business name with a comma. Inside the quotes, `"` and `\` would end them or escape what follows. A line break is not allowed in a header, so every send would fail. And `<` could be read as the start of the address |
+| 5 | The sending key goes in the `Authorization` header, as the kit does. A refusal is logged with its status and error code, never the visitor's text. The status is the one the sending service answered, and the error code is the `name` in its answer, such as `validation_error`. Its `message` may quote what the visitor typed, so it is not logged | The kit swallowed the reason |
+| 6 | The 404 page and the emails take their colours from the colour set. Each colour the kit's 404 page holds becomes the blank of its role, and the generator fills the five blanks as it fills the name of that page (below, and G.2) | They follow the theme |
 | 7 | Every answer the Worker builds carries the five headers that `_headers` sets on every file (G.4), and an HTML answer also `Cache-Control: no-store`. `_headers` cannot do it: Cloudflare applies that file to the files it serves, never to what a Worker answers. The policy is written once: the generator fills `_headers` and the Worker from the same text (G.2). `src/index.js` holds `JSON.parse("{{securityHeaders}}")`, and one function makes every answer, with those headers | Security headers are present on every page and file (`vision.md`) |
-| 8 | `console.log` one line per request: the method, the path and the status | The owner can see that the form is being used |
+| 8 | `console.log` one line per request, whichever request the Worker answers: the method, the path and the status, as `POST /api/inquiry 200` | The owner can see that the form is being used |
 | 9 | The 404 page is joined from three pieces of the kit's own text, with the business's name between them as text, as G.2 wrote it. The kit's two `{{business_name}}` blanks are gone | A backtick or `${` in a name would end the page's template literal or run inside it, a `<` in it would be markup, and the kit's check reports a blank that is still there |
 
 **The 404 page of `src/index.js`.** The kit's file holds the page in one template literal, with the business's name in two places. The generator fills the name (G.2) with `JSON.stringify(escapeXml(site.businessName))`: a string of JavaScript that holds the name, with `<`, `>`, `&`, `'` and `"` escaped for a page. The port puts it in as text, and never inside a template literal. In place of the kit's `const NOT_FOUND_PAGE`, to the end of the file:
@@ -11985,6 +12102,18 @@ const NOT_FOUND_PAGE = NOT_FOUND_HEAD + BUSINESS_NAME + NOT_FOUND_BODY + BUSINES
 ```
 
 `NOT_FOUND_HEAD`, `NOT_FOUND_BODY` and `NOT_FOUND_FOOT` are the kit's own text of that literal, cut where its two blanks stand and with the blanks left out: the text before the first blank, the text between the two, and the text after the second. Row 6 changes the colours inside them.
+
+**The colours of the 404 page (row 6).** The kit's page holds four colours, written by hand (`starter/src/index.js`, lines 34 and 38). Each becomes the blank of its role in the colour set, in the place where the kit's page has it, and G.2 fills the five blanks as it fills the name of the page. A colour is worked out and never typed, so `replaceAll` may fill these.
+
+| The kit’s colour | Where the kit’s page uses it | The role | The blank |
+|---|---|---|---|
+| `#FBFAF7` | the background of `body` | `--bg` | `{{bg}}` |
+| `#0A3A3E` | the text of `body` | `--ink` | `{{ink}}` |
+| `#2C5B5A` | the text of `p` | `--body` | `{{body}}` |
+| `#2EC4B6` | the background of `a` | `--action` | `{{action}}` |
+| `#0A3A3E` | the text of `a` | `--on-action` | `{{onAction}}` |
+
+The page holds no other colour. Under a theme whose base is dark the set gives a dark `--bg` and a light `--ink`, and the page follows.
 
 Every answer:
 

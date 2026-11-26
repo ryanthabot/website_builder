@@ -448,17 +448,19 @@ function theLogLines(plan: Plan): string[] {
   const { changes, workerTest } = pieces(plan);
   const wrong: string[] = [];
   const perRequest = change(changes, '8');
-  if (!/one line per request: the method, the path and the status, as `POST \/api\/inquiry 200`/.test(perRequest)) {
+  if (!/one line per request.*the method, the path and the status, as `POST \/api\/inquiry 200`/.test(perRequest)) {
     wrong.push(`Appendix H, row 8, does not say the line as "POST /api/inquiry 200": ${perRequest}`);
   }
   const refusal = change(changes, '5');
   [/logged with its status and error code/, /never the visitor's text/, /validation_error/].filter((need) => !need.test(refusal)).forEach((need) => wrong.push(`Appendix H, row 5, does not say ${need}: ${refusal}`));
+  // The console is read through `console.log`, by the file's own helper or in the test itself.
+  if (!workerTest.body.some((one) => /vi\.spyOn\(console, 'log'\)/.test(one))) wrong.push('tests/generated/worker.test.ts never replaces console.log, so no test of it can read the console.');
   const line = testNamed(workerTest, /one line per request/);
   if (!line) wrong.push('tests/generated/worker.test.ts has no test of one line per request.');
   else {
     const needs: [string, (RegExp | string)[]][] = [
-      ['the console', [/console/]],
-      ['a 200, a 403 and a 405', [String.raw`'POST \/api\/inquiry 200'`, String.raw`'POST \/api\/inquiry 403'`, String.raw`'GET \/api\/inquiry 405'`]],
+      ['the console', [/spyLog\(\)|console/]],
+      ['a 200, a 403 and a 405', ["'POST /api/inquiry 200'", "'POST /api/inquiry 403'", "'GET /api/inquiry 405'"]],
       ['that a request has one line and no more', [/toEqual\(\['POST/]],
     ];
     unread(line.lines.join('\n'), needs).forEach((what) => wrong.push(`The test of the line per request does not read ${what}.`));
@@ -467,7 +469,7 @@ function theLogLines(plan: Plan): string[] {
   if (!log) wrong.push('tests/generated/worker.test.ts has no test of what is logged when the sending service refuses a send.');
   else {
     const needs: [string, (RegExp | string)[]][] = [
-      ['the console', [/console/]],
+      ['the console', [/spyLog\(\)|console/]],
       ['a send that the service refuses', [/failFirst = true/]],
       ['the status of its answer and its error code', [/422/, /validation_error/]],
       ['that no line holds what the visitor typed', [/not\.toContain\(text\)/]],
@@ -487,7 +489,7 @@ function theColours(plan: Plan): string[] {
   // paragraph, and the background and the text of the link. A table that is not there gives no blank, and is reported below.
   const blanks = ((): string[] => {
     try {
-      return table(h, /^\| The kit’s colour \| Where the kit’s page uses it \| The role \| The blank \|/).map((one) => one[3] ?? '');
+      return table(h, /^\| The kit’s colour \| Where the kit’s page uses it \| The role \| The blank \|/).map((one) => (one[3] ?? '').replaceAll('`', ''));
     } catch {
       return [];
     }
@@ -498,10 +500,11 @@ function theColours(plan: Plan): string[] {
   if (!code) wrong.push('G.2 has no headersForTheWorker.');
   else {
     const text = code.body.join('\n');
-    if (!/function notFoundColours\(roles: Record<string, string>\): Record<string, string> \{\n {2}return \{ bg: roles\.bg!, ink: roles\.ink!, body: roles\.body!, action: roles\.action!, onAction: roles\['on-action'\]! \};\n\}/.test(text)) {
+    const given = ['bg: roles.bg', 'ink: roles.ink', 'body: roles.body', 'action: roles.action', "onAction: roles['on-action']"];
+    if (!text.includes('function notFoundColours(roles: Record<string, string>): Record<string, string> {') || given.some((one) => !text.includes(one))) {
       wrong.push("G.2 does not give src/index.js the five colours of its 404 page, one for each role the kit's page uses.");
     }
-    if (!/path: 'src\/index\.js', data: replaceAll\(workerIndex, \{ securityHeaders: headersForTheWorker\(policy\), \.\.\.notFoundColours\(roles\), businessName: /.test(text)) {
+    if (!/path: 'src\/index\.js', data: replaceAll\(workerIndex, \{[^}]*\.\.\.notFoundColours\(roles\)[^}]*\}\)/.test(text)) {
       wrong.push('G.2 does not fill the blanks of the 404 page of src/index.js from the colour set, in the line that fills its name.');
     }
   }
@@ -510,7 +513,7 @@ function theColours(plan: Plan): string[] {
   else {
     const needs: [string, (RegExp | string)[]][] = [
       ['the page background and the text colour of the set, as the page puts them on <html>', [/public\/index\.html/, /--bg:/, /--ink:/]],
-      ['the kit’s own set, and one unlike it', [String.raw`'teal-sun'`, String.raw`'plum'`]],
+      ['the kit’s own set, and one unlike it', ["'teal-sun'", "'plum'"]],
       ['the page for an address that is not there', [/site\.test\/nope/]],
       ['that the kit’s colours are not kept', [/#fbfaf7/]],
       ['src/emails.js', [/src\/emails\.js/]],
@@ -547,8 +550,8 @@ function anEmptyOrigin(plan: Plan): string[] {
   if (!server) wrong.push("Task 4.1's test has no test that a state-changing request from another site is refused.");
   else {
     const needs: [string, (RegExp | string)[]][] = [
-      ['`null` as the Origin', [String.raw`'null'`]],
-      ['an empty Origin', [String.raw`'null', ''`]],
+      ['`null` as the Origin', ["'null'"]],
+      ['an empty Origin', ["'null', ''"]],
       ['403 for each', [/toBe\(403\)/]],
     ];
     unread(server.lines.join('\n'), needs).forEach((what) => wrong.push(`The test of Task 4.1 on a request from another site does not read ${what}.`));
@@ -606,8 +609,8 @@ const OLD = {
   row8: '| 8 | The 404 page and the emails take their colours from the colour set | They follow the theme |',
   /** What 5dca7d9 had: the kit's file pushed as it was, with no security headers and with the two blanks of its 404 page. Kept as the record of what the issue found. */
   workerAsItWas: "  files.push({ path: 'src/index.js', data: workerIndex });",
-  /** The plan's line with the fault of this finding and nothing of another: no security headers, and the name of the 404 page kept (#70). */
-  workerWithNoHeaders: "  files.push({ path: 'src/index.js', data: replaceAll(workerIndex, { businessName: JSON.stringify(escapeXml(site.businessName)) }) });",
+  /** The plan's line with the fault of this finding and nothing of another: no security headers, the name of the 404 page kept (#70), and its colours kept (issue #105). */
+  workerWithNoHeaders: "  files.push({ path: 'src/index.js', data: replaceAll(workerIndex, { ...notFoundColours(roles), businessName: JSON.stringify(escapeXml(site.businessName)) }) });",
   formPost: "A form post answers with a page: `Request received` on success, and otherwise a short page with a `mailto:` link and the business's phone number.",
   note: "        say('Sending failed just now, so we opened your email program with the message filled in. You can also call us.');",
 };
@@ -620,6 +623,22 @@ const BEFORE_83 = {
   sameOriginClause: ', or to something that is not a web address, such as `null`',
   serverTest:
     "test('a state-changing request from another site is refused', async ({ request }) => {\n  const res = await request.post('/api/designs', { data: {}, headers: { origin: 'http://evil.test' } });\n  expect(res.status()).toBe(403);\n  expect(await res.json()).toEqual({ ok: false, error: 'cross-origin' });\n});",
+};
+
+/** What the plan said before issue #105, at fff4fc0. */
+const BEFORE_105 = {
+  row2: '| 2 | Fields: `name`, `email` and `message` as in the kit. `phone` up to 30. `service`, `date`, `time` and `party` are optional and unknown values become empty | The form can ask for more than a message |',
+  shown: '- There is no estimated price. Where the kit showed the price panel, the email shows what the visitor chose: the service, the date, the time and the number of people, each only when given.',
+  row4: "| 4 | The sender's name is quoted, with `\"` and `\\` removed | The kit's unquoted name can make the sending service refuse a business name with a comma |",
+  row5: "| 5 | The sending key goes in the `Authorization` header, as the kit does. A refusal is logged with its status and error code, never the visitor's text | The kit swallowed the reason |",
+  row6: '| 6 | The 404 page and the emails take their colours from the colour set | They follow the theme |',
+  row8: '| 8 | `console.log` one line per request: the method, the path and the status | The owner can see that the form is being used |',
+  check4: '4. The site the request comes from. Another site answers 403 `cross-origin`. An `Origin` header that is not a web address, such as `null`, is from another site too. A request with no `Origin` header is allowed.',
+  /** The words the sentence on `sameOrigin` gains for the empty header. The rest of its line is not changed. */
+  emptyClause: ', or that is empty',
+  indexLine: "  files.push({ path: 'src/index.js', data: replaceAll(workerIndex, { securityHeaders: headersForTheWorker(policy), businessName: JSON.stringify(escapeXml(site.businessName)) }) });",
+  /** What the only reading of `from` in the Worker test was: the end of the address. */
+  fromAtItsEnd: "    expect(send.body.from).toMatch(/@northside\\.example>$/);",
 };
 
 /** A fault put back into the plan: what is changed, and what the reading must then say. */
@@ -689,7 +708,7 @@ const FAULTS: Fault[] = [
     check: theHeadersOnAnswers,
     edits: [
       { from: '| 7 | Every answer the Worker builds carries', to: OLD.row8 },
-      { from: "files.push({ path: 'src/index.js', data: replaceAll(workerIndex, { securityHeaders: headersForTheWorker(policy), businessName: JSON.stringify(escapeXml(site.businessName)) }) });", to: OLD.workerWithNoHeaders },
+      { from: "files.push({ path: 'src/index.js', data: replaceAll(workerIndex, { securityHeaders: headersForTheWorker(policy), ...notFoundColours(roles), businessName: JSON.stringify(escapeXml(site.businessName)) }) });", to: OLD.workerWithNoHeaders },
       { from: "it('carries the headers of _headers on every answer it builds", until: '});', to: '' },
     ],
     reports: [/does not say that every answer the Worker builds carries/, /does not fill the Worker's securityHeaders/, /no test of the headers on the answers/],
@@ -767,6 +786,80 @@ const FAULTS: Fault[] = [
       },
     ],
     reports: [/does not read a streamed body of 300,000 é/, /does not read 413 for it/],
+  },
+
+  // Issue #105: the plan as it stood, with a row that says too little and no Worker test that reads it.
+  {
+    name: 'four choices of which the plan says not what is known, and which no Worker test reads',
+    check: theFourChoices,
+    edits: [
+      { from: '| 2 | Fields:', to: BEFORE_105.row2 },
+      { from: '- There is no estimated price.', to: BEFORE_105.shown },
+      { from: "it('shows the four choices in both emails", until: '});', to: '' },
+    ],
+    reports: [
+      /Appendix H, row 2, does not say that a service is a name of at most 60 characters/,
+      /Appendix H, row 2, does not say that any other value becomes empty/,
+      /G\.6 does not say that each of the two emails shows them/,
+      /G\.6 does not say that each is on a line of its own/,
+      /has no test of the four choices/,
+    ],
+  },
+  {
+    name: 'a sender’s name of which the plan names two characters, and which no Worker test reads',
+    check: theSenderName,
+    edits: [
+      { from: '| 4 | The sender', to: BEFORE_105.row4 },
+      { from: "it('quotes the sender’s name", until: '});', to: '' },
+    ],
+    reports: [/row 4, does not say that the name is in double quotes/, /does not say that a line break is taken out of it/, /does not say that `<` is taken out of it/, /has no test of the sender’s name/],
+  },
+  {
+    // The reading the plan had: the end of the address, which a port passes that flattens the line break and does neither of the other two.
+    name: 'a sender’s name that the Worker test reads only at the end of the address',
+    check: theSenderName,
+    edits: [{ from: String.raw`expect(send.body.from).toMatch(/^"[^"\\\r\n<]*" <[^<>\s]+>$/);`, to: BEFORE_105.fromAtItsEnd }],
+    reports: [/does not read `from`, as the name in double quotes/],
+  },
+  {
+    name: 'two lines for the console of which the plan says too little, and which no Worker test reads',
+    check: theLogLines,
+    edits: [
+      { from: '| 8 | `console.log`', to: BEFORE_105.row8 },
+      { from: '| 5 | The sending key', to: BEFORE_105.row5 },
+      { from: "it('logs one line per request", until: '});', to: '' },
+      { from: "it('logs a send the service refuses", until: '});', to: '' },
+    ],
+    reports: [/row 8, does not say the line as "POST \/api\/inquiry 200"/, /row 5, does not say \/validation_error\//, /has no test of one line per request/, /has no test of what is logged when the sending service refuses a send/],
+  },
+  {
+    name: 'a 404 page of which the plan names no role for a colour, and gives the Worker none',
+    check: theColours,
+    edits: [
+      { from: '| 6 | The 404 page', to: BEFORE_105.row6 },
+      { from: /^\| The kit’s colour \| Where the kit’s page uses it \| The role \| The blank \|$/, until: '| `#0A3A3E` | the text of `a` | `--on-action` | `{{onAction}}` |', to: '' },
+      { from: /^function notFoundColours\(/, until: '}', to: '' },
+      { from: "files.push({ path: 'src/index.js', data: replaceAll(workerIndex, { securityHeaders: headersForTheWorker(policy), ...notFoundColours(roles),", to: BEFORE_105.indexLine },
+      { from: "it('takes the colours of the page for an address that is not there", until: '});', to: '' },
+    ],
+    reports: [/Appendix H does not give each colour of the kit's page its blank/, /G\.2 does not give src\/index\.js the five colours of its 404 page/, /G\.2 does not fill the blanks of the 404 page of src\/index\.js/, /has no test of the colours of the page for an address that is not there/],
+  },
+  {
+    name: 'an empty Origin header, which nothing in the plan refuses',
+    check: anEmptyOrigin,
+    edits: [
+      { from: '4. The site the request comes from.', to: BEFORE_105.check4 },
+      { from: "it('refuses a request whose Origin header is empty", until: '});', to: '' },
+      { from: 'or whose `Origin` is set to another host, or to something', to: (line) => line.replace(BEFORE_105.emptyClause, '') },
+      { from: '  // An empty Origin is not a web address either.', to: '' },
+      { from: "for (const origin of ['http://evil.test', 'null', '']) {", to: "  for (const origin of ['http://evil.test', 'null']) {" },
+    ],
+    reports: [
+      /Step 4 of the checks in Appendix H \(the site the request comes from\) does not say that an empty Origin header is from another site/,
+      /has no test of an empty Origin header/,
+      /The sentence of Task 4\.1 on `sameOrigin` does not say that an empty Origin is refused/,
+      /The test of Task 4\.1 on a request from another site does not read an empty Origin/,
+    ],
   },
 ];
 
