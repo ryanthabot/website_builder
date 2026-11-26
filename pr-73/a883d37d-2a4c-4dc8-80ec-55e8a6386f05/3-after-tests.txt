@@ -1,0 +1,42 @@
+$ node node_modules\vitest\vitest.mjs run tests/unit/plan-task-1-11-typed-values.test.ts tests/unit/plan-appendix-b.test.ts --reporter=verbose
+(exit 0)
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/a883d37d
+
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > nothing stops a visitor from typing any of it, and nothing may > validateContent passes each of the seven characters in a text field, and the email address written to be code 4ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > is a script for an ordinary wording, and gives each value back as it was typed 158ms
+stdout | tests/unit/plan-appendix-b.test.ts
+Issues from the validation of B.3 on a site with every section type (default/long/min/many/special): 0/0/0/0/0.
+Tests in tests/unit/fixtures-valid.test.ts, on the plan's files: 80 of 80 pass.
+
+ ✓ tests/unit/plan-appendix-b.test.ts > Appendix B of plan.md gives the files the repository has > and B.2 has no helper that nothing calls 6ms
+ ✓ tests/unit/plan-appendix-b.test.ts > the wording B.5 builds, on the plan’s own code > has nothing wrong with it in any size, for a site with every section type and for each type alone 1ms
+ ✓ tests/unit/plan-appendix-b.test.ts > the wording B.5 builds, on the plan’s own code > reports no issue in any size, on a site with every section type and on each type alone 0ms
+ ✓ tests/unit/plan-appendix-b.test.ts > the same checks on copies with the faults of issue #27 put back > report the button helper when it is put back into B.2 8ms
+ ✓ tests/unit/plan-appendix-b.test.ts > the same checks on copies with the faults of issue #27 put back > are refused by the validation of B.3 when a fact is too long again, with the five values and the numbers the issue reports 864ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > is a script when the name, the tagline or the phone holds any of the seven characters 1392ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > gives back each typed value as it was typed, with all seven characters in it 88ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > runs nothing when an email address is written to be code, and the sending key stays where only the sending service reads it 90ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > writes a value that was never given as an empty string, with its SAMPLE marker, and never as the word "undefined" 296ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > ships with no blank left in it 0ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > is a script for any business name; the Worker loads, shows the name as text, and still answers the form 1244ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > has no blank left by the kit’s own check, unchanged 159ms
+ ↓ tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > NOT RUN: the kit’s check, because Python is missing on this machine
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > what the plan says > G.2 and G.3 give one rule for a value a visitor typed in site.config.js: JSON.stringify, in place of the template’s own quotes, and never replaceAll 2ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > what the plan says > G.6 gives the same rule for src/emails.js, whose code the plan does not give 0ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > what the plan says > Appendix H joins the 404 page from pieces, and G.2 writes the name into it as text 1ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the wording of the plan’s own tests > B.5 has a size whose every text holds the seven characters, each within the limit of its rule 44ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the wording of the plan’s own tests > Task 1.11 gives its tests that wording 1ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > the wording of the plan’s own tests > and the plan’s own code writes that wording as it was typed: into site.config.js as text, and into the 404 page as text 282ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the checks on site.config.js report the plan as the issue found it: replaceAll, and the template’s own quotes 454ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the blank check reports the two blanks of the kit’s file, and the backtick and "${" that filling them as text cannot hold 299ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the kit’s own check reports a blank that is still there 161ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the checks on what is typed report a wording that holds none of the seven, and one that is past its limit 1ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the check on the word "undefined" reports a value that JSON.stringify was given without 0ms
+
+ Test Files  2 passed (2)
+      Tests  25 passed | 1 skipped (26)
+   Start at  07:59:05
+   Duration  5.41s (tests 92%, import 6%, transform 1%)
+

@@ -1,0 +1,47 @@
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/a883d37d
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > nothing stops a visitor from typing any of it, and nothing may > validateContent passes each of the seven characters in a text field, and the email address written to be code 4ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > is a script for an ordinary wording, and gives each value back as it was typed 168ms
+ × tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > is a script when the name, the tagline or the phone holds any of the seven characters 69ms
+   → a double quote ("We sell 24\" pizzas") in businessName: expected 'SyntaxError: Unexpected identifier \'…' to be null
+ × tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > gives back each typed value as it was typed, with all seven characters in it 99ms
+   → expected 'Invalid or unexpected token' to be null
+ × tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > runs nothing when an email address is written to be code, and the sending key stays where only the sending service reads it 96ms
+   → the sending key was read: expected 'Bearer test-not-a-real-key' to be null
+ × tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > writes a value that was never given as an empty string, with its SAMPLE marker, and never as the word "undefined" 2ms
+   → a marker for the email, the address and the time zone: Target cannot be null or undefined.
+ × tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > ships with no blank left in it 3ms
+   → 404 page: the kit’s page: expected [ 'business_name', 'business_name' ] to deeply equal []
+ × tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > is a script for any business name; the Worker loads, shows the name as text, and still answers the form 184ms
+   → a double quote: the name as text, in the title and in the link: expected 1 to be 3 // Object.is equality
+ ✓ tests/unit/plan-appendix-b.test.ts > Appendix B of plan.md gives the files the repository has > and B.2 has no helper that nothing calls 9ms
+ ✓ tests/unit/plan-appendix-b.test.ts > the wording B.5 builds, on the plan’s own code > has nothing wrong with it in any size, for a site with every section type and for each type alone 0ms
+ ✓ tests/unit/plan-appendix-b.test.ts > the wording B.5 builds, on the plan’s own code > reports no issue in any size, on a site with every section type and on each type alone 0ms
+ ✓ tests/unit/plan-appendix-b.test.ts > the same checks on copies with the faults of issue #27 put back > report the button helper when it is put back into B.2 7ms
+ × tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > has no blank left by the kit’s own check, unchanged 172ms
+   → expected 'PROBLEMS (1): - 1 blanks still to fil…' to be 'OK' // Object.is equality
+ ↓ tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > NOT RUN: the kit’s check, because Python is missing on this machine
+ × tests/unit/plan-task-1-11-typed-values.test.ts > what the plan says > G.2 and G.3 give one rule for a value a visitor typed in site.config.js: JSON.stringify, in place of the template’s own quotes, and never replaceAll 1ms
+   → G.2 does not say replaceAll: expected '' to contain 'replaceAll'
+ × tests/unit/plan-task-1-11-typed-values.test.ts > what the plan says > G.6 gives the same rule for src/emails.js, whose code the plan does not give 1ms
+   → expected '' to contain 'successText'
+ × tests/unit/plan-task-1-11-typed-values.test.ts > what the plan says > Appendix H joins the 404 page from pieces, and G.2 writes the name into it as text 0ms
+   → expected '' to match /\+ BUSINESS_NAME \+/
+ × tests/unit/plan-task-1-11-typed-values.test.ts > the wording of the plan’s own tests > B.5 has a size whose every text holds the seven characters, each within the limit of its rule 47ms
+   → site:businessName: expected [] to deeply equal [ '"', '\', '\n', '`', '${', …(2) ]
+ × tests/unit/plan-task-1-11-typed-values.test.ts > the wording of the plan’s own tests > Task 1.11 gives its tests that wording 1ms
+   → expected 'import { readFileSync } from \'node:f…' to match /'special'/
+ × tests/unit/plan-task-1-11-typed-values.test.ts > the wording of the plan’s own tests > and the plan’s own code writes that wording as it was typed: into site.config.js as text, and into the 404 page as text 12ms
+   → a value that reaches site.config.js: expected [] to deeply equal [ '"', '\', '\n', '`', '${', …(2) ]
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the checks on site.config.js report the plan as the issue found it: replaceAll, and the template’s own quotes 480ms
+ × tests/unit/plan-appendix-b.test.ts > the same checks on copies with the faults of issue #27 put back > are refused by the validation of B.3 when a fact is too long again, with the five values and the numbers the issue reports 916ms
+   → Issues from the validation of B.3 on a site with every section type (default/long/min/many/special): 11/0/0/13/13.
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the blank check reports the two blanks of the kit’s file, and the backtick and "${" that filling them as text cannot hold 294ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the kit’s own check reports a blank that is still there 156ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the checks on what is typed report a wording that holds none of the seven, and one that is past its limit 0ms
+ ✓ tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the check on the word "undefined" reports a value that JSON.stringify was given without 0ms
+ Test Files  2 failed (2)
+      Tests  14 failed | 11 passed | 1 skipped (26)
+   Start at  07:59:02
+   Duration  2.47s (tests 87%, import 11%, transform 2%)
+AssertionError: expected 'PROBLEMS (1): - 1 blanks still to fil…' to be 'OK' // Object.is equality
+Received: "PROBLEMS (1): - 1 blanks still to fill in, in 2 places. Fill in FILL-IN.json and run scripts/fill_in.py. Blanks: business_name (2)"

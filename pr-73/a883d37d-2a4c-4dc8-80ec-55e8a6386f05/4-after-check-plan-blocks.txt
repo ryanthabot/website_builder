@@ -1,0 +1,34 @@
+Node v24.21.0.
+$ node artifacts/typed-values/check-plan.mjs
+(exit 0)
+
+Node v24.21.0, TypeScript 6.0.3. A syntax check on the blocks of plan.md the fix changed.
+   Appendix B.5, src/site/spec/fixtures.ts              parses
+   Appendix G.2, src/site/generator/project.ts          parses
+   Task 1.11, tests/fixtures/input.ts                   parses
+   Task 1.11, tests/generated/project.test.ts           parses
+   Task 1.11, tests/generated/worker.test.ts            parses
+   Appendix H, the 404 page of src/index.js             parses
+   Appendix G.3, site.config.js, filled                 parses
+
+   The Node command the plan’s test adds, run as it is written (exit 0): {"name":"Northside Home Services","tagline":"We sell 24\" pizzas"}
+
+Every block parses, and the command works.
+
+Task 1.11 of the plan promises 16 tests in project.test.ts and 17 in worker.test.ts.
+   The files it gives hold 16 and 17. They were not run: the generator is not built.
+
+The fifth wording of B.5 (special), as the plan builds it, with the limit of each rule:
+   validateContent on it, with every section type: nothing wrong
+   business name  60 of 60 characters: "\"<b>\n`\\${</script> and the words go on from here, one word a"
+   tagline        80 of 80 characters: "\"<b>\n`\\${</script> and the words go on from here, one word after another, as lon"
+   phone          30 of 30 characters: "\"<b>\n`\\${</script> and the wor"
+   email         100 of 120 characters: "\"<b>\n`\\${</script> and the words go on from here, one word after another, as long as the rule allows"
+   successText   100 of 200 characters: "\"<b>\n`\\${</script> and the words go on from here, one word after another, as long as the rule allows"
+
+Seen on the way. The plan's check-site.mjs (K.2) on a site.config.js from the template of G.3 with every value given (exit 1):
+     Fix these 1 things before this website goes live:
+     
+     - a business detail that is not set
+         site.config.js:2
+         // Change anything marked SAMPLE before the website goes live.
