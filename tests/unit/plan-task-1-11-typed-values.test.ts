@@ -187,10 +187,13 @@ function lineWriting(path: string): string {
   return line;
 }
 
-/** The line of G.2 that writes one file, as a function among G.2's helpers. Its parameters are named as the plan names them. */
-const writeFunction = (path: string, name: string, template: string): string[] => [
+/**
+ * The line of G.2 that writes one file, as a function among G.2's helpers. Its parameters are named as the plan
+ * names them, and `more` names what else that line reads.
+ */
+const writeFunction = (path: string, name: string, template: string, more = ''): string[] => [
   `/** The line of G.2 that writes ${path}, run as the plan runs it. */`,
-  `export function ${name}(${template}: string, site: GenerateInput['content']['site'], input: GenerateInput): string {`,
+  `export function ${name}(${template}: string, site: GenerateInput['content']['site'], input: GenerateInput${more}): string {`,
   '  const files: ProjectFile[] = [];',
   lineWriting(path),
   '  return String(files[0]!.data);',
@@ -199,16 +202,34 @@ const writeFunction = (path: string, name: string, template: string): string[] =
 
 type Generator = {
   writeSiteConfig(template: string, site: SiteContent, given: Given): string;
-  writeWorkerIndex(template: string, site: SiteContent, given: Given): string;
+  writeWorkerIndex(template: string, site: SiteContent, given: Given, policy: string): string;
 };
 
 /** The plan's code that writes a Worker file of the client site: G.2 as given, then one function for each of the two files. */
 function generator(g2: string): Generator {
   return run(
-    [...g2.split('\n'), ...writeFunction('site.config.js', 'writeSiteConfig', 'siteConfig'), ...writeFunction('src/index.js', 'writeWorkerIndex', 'workerIndex')].join('\n'),
+    [
+      ...g2.split('\n'),
+      ...writeFunction('site.config.js', 'writeSiteConfig', 'siteConfig'),
+      ...writeFunction('src/index.js', 'writeWorkerIndex', 'workerIndex', ', policy: string'),
+    ].join('\n'),
     G2_FILE,
   ) as unknown as Generator;
 }
+
+/**
+ * The security policy of `_headers` as the generator writes it when no tool is on: the template of G.4 with its three
+ * blanks filled as G.2 fills them. G.2's line for `src/index.js` reads it, as `policy`.
+ */
+const POLICY = (() => {
+  const block = blocks(section(/^### G\.4 /)).find((one) => one.lang === '' && one.body[0] === '/*');
+  if (!block) throw new Error('plan.md gives no _headers under Appendix G.4.');
+  return block.body
+    .join('\n')
+    .replaceAll('{{inlineScriptHash}}', 'sha256-AAAA')
+    .replaceAll('{{toolScriptOrigins}}', '')
+    .replaceAll('{{toolConnectOrigins}}', '');
+})();
 
 /**
  * G.2 with the filling of `site.config.js` as issue #70 found it: `replaceAll` is the one filler, which puts each value
@@ -262,17 +283,19 @@ const NOT_FOUND_PAGE = blocks(section(/^## Appendix H: /)).find((one) => one.lan
  * What the plan gives for `src/index.js` of a client site. Appendix H says the port starts as a copy of the kit's
  * file, so that is what the plan gives when it says nothing more about its 404 page.
  *
- * When Appendix H gives the page in pieces, the kit's template literal is cut where its two blanks stand, as the plan
- * says to cut it, and the plan's lines take the place of the kit's. The kit's text is never changed: the copy is in a
- * scratch folder.
+ * Appendix H also says the port holds `JSON.parse("{{securityHeaders}}")` for the headers of every answer, so the
+ * copy holds that line, as G.2 fills it. When Appendix H gives the 404 page in pieces, the kit's template literal is
+ * cut where its two blanks stand, as the plan says to cut it, and the plan's lines take the place of the kit's. The
+ * kit's text is never changed: the copy is in a scratch folder.
  */
 function workerIndexTemplate(): { text: string; page: 'the kit’s page' | 'the plan’s pieces' } {
-  if (!NOT_FOUND_PAGE) return { text: KIT_INDEX, page: 'the kit’s page' };
+  const headers = 'const SECURITY_HEADERS = JSON.parse("{{securityHeaders}}");';
+  if (!NOT_FOUND_PAGE) return { text: `${KIT_INDEX}\n${headers}\n`, page: 'the kit’s page' };
   const at = KIT_INDEX.indexOf(KIT_PAGE);
   const pieces = KIT_INDEX.slice(at + KIT_PAGE.length, KIT_INDEX.lastIndexOf('`;')).split(KIT_BLANK);
   if (at === -1 || pieces.length !== 3) throw new Error('The kit’s src/index.js no longer holds its 404 page in one template literal with two blanks.');
   const literals = ['NOT_FOUND_HEAD', 'NOT_FOUND_BODY', 'NOT_FOUND_FOOT'].map((name, at) => `const ${name} = \`${pieces[at]}\`;`).join('\n');
-  return { text: `${KIT_INDEX.slice(0, at)}${literals}\n${NOT_FOUND_PAGE.body.join('\n')}\n`, page: 'the plan’s pieces' };
+  return { text: `${KIT_INDEX.slice(0, at)}${headers}\n${literals}\n${NOT_FOUND_PAGE.body.join('\n')}\n`, page: 'the plan’s pieces' };
 }
 
 /** Every blank a text still holds, by name. The kit's blank is `{{business_name}}`; the plan's are `{{businessName}}`. */
@@ -491,12 +514,12 @@ describe('the 404 page of src/index.js, as the plan ships it', () => {
   const { text: template, page } = workerIndexTemplate();
 
   it('ships with no blank left in it', () => {
-    expect(blanksIn(plan.writeWorkerIndex(template, ORDINARY, GIVEN)), `404 page: ${page}`).toEqual([]);
+    expect(blanksIn(plan.writeWorkerIndex(template, ORDINARY, GIVEN, POLICY)), `404 page: ${page}`).toEqual([]);
   });
 
   it('is a script for any business name; the Worker loads, shows the name as text, and still answers the form', () => {
     for (const [what, value] of AWKWARD) {
-      const folder = workerFolder(plan.writeWorkerIndex(template, { ...ORDINARY, businessName: value }, GIVEN));
+      const folder = workerFolder(plan.writeWorkerIndex(template, { ...ORDINARY, businessName: value }, GIVEN, POLICY));
       expect(notAScript(join(folder, 'src', 'index.js')), `${what}: as a script`).toBeNull();
       const said = loadWorker(folder);
       expect(said.error, `${what}: the Worker loads`).toBeNull();
@@ -518,7 +541,7 @@ describe('the 404 page of src/index.js, as the plan ships it', () => {
     const folder = scratch();
     put(folder, 'public/index.html', '<!doctype html>\n<html lang="en"><head><title>Starter</title></head><body><h1>Starter</h1></body></html>\n');
     put(folder, 'wrangler.jsonc', '{ "name": "northside-home-services", "main": "src/index.js", "assets": { "directory": "./public" } }\n');
-    put(folder, 'src/index.js', plan.writeWorkerIndex(template, ORDINARY, GIVEN));
+    put(folder, 'src/index.js', plan.writeWorkerIndex(template, ORDINARY, GIVEN, POLICY));
     put(folder, 'src/inquiry.js', 'export async function handleInquiry() { return new Response("{}"); }\n');
     expect(kitCheck(folder)).toBe('OK');
   });
@@ -629,7 +652,7 @@ describe('the wording of the plan’s own tests', () => {
       config: { business: { name: site.businessName, tagline: site.tagline, phone: site.phone, email: site.email } },
     });
     const { text } = workerIndexTemplate();
-    const said = loadWorker(workerFolder(plan.writeWorkerIndex(text, site, GIVEN)));
+    const said = loadWorker(workerFolder(plan.writeWorkerIndex(text, site, GIVEN, POLICY)));
     expect(said.error).toBeNull();
     expect(said.status).toBe(404);
     expect(shownBy(said.html ?? '').split(site.businessName).length, 'the name as text, in the title and in the link').toBe(3);
@@ -712,18 +735,10 @@ describe('the plan’s own test code for Task 1.11', () => {
     expect(worker, 'a Worker test reads the text version').toMatch(/body\.text\b/);
   });
 
-  it('passes the type check on every line but two that are in the plan on main, and the lint on all of it', () => {
+  it('passes the type check and the lint, on every line, as a builder will write it', () => {
     const folder = task1_11Tree();
-    // The check looked: the type check ran over the Worker tests.
-    const errors = typeErrorsIn(folder);
-    expect(errors.some((error) => error.startsWith('tests/generated/worker.test.ts:'))).toBe(true);
-    // The two lines the plan has from before. They are for #24, which corrects the Worker tests of Task 1.11.
-    expect(errors.sort()).toEqual(
-      [
-        "tests/generated/worker.test.ts: const res = await post(good(), {}, { ...env(), RESEND_API_KEY: undefined });",
-        "tests/generated/worker.test.ts: const res = await post(good(), {}, { ...env(), TURNSTILE_SECRET_KEY: 'turn-secret' });",
-      ].sort(),
-    );
+    // Nothing is left out and no line is excused: the plan's code for Task 1.11 is a builder's, and `npm run check` runs on it.
+    expect(typeErrorsIn(folder)).toEqual([]);
     // The lint runs on the files the plan gives whole. The two stand-ins are left out: a signature alone has names nothing uses.
     const lint = spawnSync(process.execPath, [ESLINT, '--no-ignore', 'tests', 'src/site/spec/fixtures.ts'], { cwd: folder, encoding: 'utf8' });
     expect(lint.status, `${lint.stdout}${lint.stderr}`).toBe(0);

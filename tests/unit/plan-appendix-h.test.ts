@@ -1,0 +1,393 @@
+import { describe, expect, it } from 'vitest';
+import { block, blocks, codeOf, edited, inBlock, inPart, readPlan, section, table, testsOf, type Block, type Edit, type Part, type Plan } from './plan-read';
+
+/**
+ * Issue #72. Appendix H of plan.md says what the form endpoint of a client site does. The endpoint is not in the
+ * repository yet (Task 1.11 makes it), so what the plan says is checked where it is written. Each finding of the issue
+ * is one reading of the plan, and each reading is shown to fail on the plan as the issue found it: the lines the issue
+ * named are put back into a scratch copy, and the reading must report them.
+ *
+ * What the plan's own tests do when they are run is in plan-appendix-h-worker.test.ts.
+ */
+
+const PLAN = readPlan();
+
+// What the plan gives, by heading.
+
+type Pieces = {
+  h: Part;
+  /** The changes from the kit, and the table of answers, both of Appendix H. */
+  changes: string[][];
+  answers: string[][];
+  workerTest: Block;
+  projectTest: Block;
+  behaviours: Block;
+  /** The form markup of E.6, and the form script of F.2. */
+  form: Block;
+  formJs: Block;
+  f4: Part;
+  g2: Part;
+  siteConfig: Block;
+  g4: Part;
+  headers: Block;
+  k1: Part;
+  task112: Part;
+};
+
+function pieces(plan: Plan): Pieces {
+  const h = section(plan, /^## Appendix H: /);
+  return {
+    h,
+    changes: table(h, /^\| # \| Change \| Why \|/),
+    answers: table(h, /^\| Request \| Answer \|/),
+    workerTest: block(plan, /^### Task 1\.11: /, /^`tests\/generated\/worker\.test\.ts`:/),
+    projectTest: block(plan, /^### Task 1\.11: /, /^`tests\/generated\/project\.test\.ts`:/),
+    behaviours: block(plan, /^### Task 1\.10: /, /^`tests\/sweep\/behaviours\.spec\.ts`:/),
+    form: blocks(section(plan, /^### E\.6 /)).find((one) => one.lang === 'html')!,
+    formJs: block(plan, /^### F\.2 /, /^`form\.js`:/),
+    f4: section(plan, /^### F\.4 /),
+    g2: section(plan, /^### G\.2 /),
+    siteConfig: block(plan, /^### G\.3 /, /`src\/site\/generator\/config\/site\.config\.js`/),
+    headers: block(plan, /^### G\.4 /, /`src\/site\/generator\/worker\/_headers`/),
+    g4: section(plan, /^### G\.4 /),
+    k1: section(plan, /^### K\.1 /),
+    task112: section(plan, /^### Task 1\.12: /),
+  };
+}
+
+/** The names of the headers a rule of `_headers` sets, in order. */
+function headersOf(headers: Block, rule: string): string[] {
+  const at = headers.body.indexOf(rule);
+  if (at === -1) throw new Error(`The _headers of the plan has no rule ${rule}.`);
+  const names: string[] = [];
+  for (const line of headers.body.slice(at + 1)) {
+    if (!/^\s+\S/.test(line)) break;
+    names.push(line.split(':')[0]!.trim());
+  }
+  return names;
+}
+
+/** A test of a test file the plan gives, by a pattern read against its first line, or undefined. */
+const testNamed = (file: Block, name: RegExp): { name: string; lines: string[] } | undefined => testsOf(file).find((one) => name.test(one.name));
+
+// The readings. Each returns what is wrong, as a report says it. Nothing wrong gives an empty list.
+
+/** Findings 1 and 2: the order of the checks, the cap, and what a missing setting answers. */
+function theOrderOfChecks(plan: Plan): string[] {
+  const { h, answers } = pieces(plan);
+  const wrong: string[] = [];
+  const steps: [string, RegExp[]][] = [
+    ['the method', [/\b405\b/, /`method`/]],
+    ['the sending key and the limiter binding', [/sending key/, /INQUIRY_LIMITER/, /`not-configured`/]],
+    ['the size of the body', [/512 KB/, /\b413\b/, /`too-large`/, /Content-Length/]],
+    ['the site the request comes from', [/\b403\b/, /`cross-origin`/]],
+    ['the rate limit', [/\b429\b/, /`too-many`/]],
+  ];
+  const list = h.lines.filter((line) => /^\d+\. /.test(line));
+  steps.forEach(([name, needs], at) => {
+    const step = list[at];
+    if (!step) wrong.push(`Step ${at + 1} of the checks in Appendix H, ${name}, is not there.`);
+    else needs.filter((need) => !need.test(step)).forEach((need) => wrong.push(`Step ${at + 1} of the checks in Appendix H (${name}) does not say ${need}: ${step.trim()}`));
+  });
+  if (!h.lines.some((line) => /body is read only after all/i.test(line))) wrong.push('Appendix H does not say the body is read only after every check.');
+  const codes = answers.map((row) => codeOf(row[1]));
+  const place = codes.indexOf('too-large');
+  if (place === -1) wrong.push(`Appendix H's table of answers has no 413 too-large. Its codes, in order: ${codes.join(', ')}.`);
+  else if ([codes.indexOf('cross-origin'), codes.indexOf('too-many'), codes.indexOf('bad-request')].some((after) => place > after)) {
+    wrong.push(`too-large comes after a check it must come before: ${codes.join(', ')}.`);
+  }
+  const notConfigured = answers.find((row) => codeOf(row[1]) === 'not-configured')?.[0] ?? '';
+  if (!/INQUIRY_LIMITER/.test(notConfigured)) wrong.push(`Appendix H's table of answers does not give not-configured for a missing INQUIRY_LIMITER binding: ${notConfigured}`);
+  h.lines.forEach((line, at) => {
+    if (/goes ahead|is the body readable/i.test(line)) wrong.push(inPart(h, at, line));
+  });
+  return wrong;
+}
+
+/** Finding 3: no bot check in a client site, and the tests that hold it there. */
+function theBotCheck(plan: Plan): string[] {
+  const { h, changes, answers, siteConfig, headers, g4, k1, workerTest, projectTest } = pieces(plan);
+  const left: string[] = [];
+  changes.forEach((row) => {
+    if (/turnstile/i.test(row[1] ?? '')) left.push(`Appendix H, row ${row[0]}: ${row[1]}`);
+  });
+  answers.forEach((row) => {
+    if (codeOf(row[1]) === 'bot') left.push(`Appendix H's table of answers: ${row.join(' | ')}`);
+  });
+  siteConfig.body.forEach((line, at) => {
+    if (/turnstile/i.test(line)) left.push(`site.config.js, ${inBlock(siteConfig, at)}`);
+  });
+  headers.body.forEach((line, at) => {
+    if (/challenges\.cloudflare\.com/i.test(line)) left.push(`_headers, ${inBlock(headers, at)}`);
+  });
+  g4.lines.forEach((line, at) => {
+    if (/bot check/i.test(line)) left.push(inPart(g4, at, line));
+  });
+  k1.lines.forEach((line, at) => {
+    if (/^\| `TOOL_NOT_HELD`/.test(line) && /bot check/i.test(line)) left.push(inPart(k1, at, line));
+  });
+  workerTest.body.forEach((line, at) => {
+    if (/challenges\.cloudflare\.com/.test(line)) left.push(`tests/generated/worker.test.ts, ${inBlock(workerTest, at)}`);
+  });
+  if (!h.lines.some((line) => /reads no `TURNSTILE_SECRET_KEY` and no token/.test(line))) {
+    left.push('Appendix H does not say the Worker reads no secret and no token.');
+  }
+  const leftAlone = testNamed(workerTest, /secret left on the Worker/);
+  if (!leftAlone) left.push('tests/generated/worker.test.ts has no test of a bot-check secret left on the Worker.');
+  else if (!leftAlone.lines.some((line) => /\.toBe\(200\)/.test(line))) left.push('The test of a bot-check secret left on the Worker does not expect a good submission to be answered 200.');
+  const reads = testNamed(projectTest, /no bot check/);
+  if (!reads) left.push('tests/generated/project.test.ts has no test that reads every text file of a download for a bot check.');
+  else if (!reads.lines.some((line) => /turnstile|challenges\\.cloudflare\\.com/i.test(line))) {
+    left.push('The test of the files of a download does not look for Turnstile or challenges.cloudflare.com.');
+  }
+  return left;
+}
+
+/** Finding 4: the home page has no settings block, and the fault for BAD_JSON goes for the structured data. */
+function theSettingsBlock(plan: Plan): string[] {
+  const { f4, g2, k1, task112, siteConfig } = pieces(plan);
+  const wrong: string[] = [];  [f4, g2].forEach((part) => {
+    part.lines.forEach((line, at) => {
+      // The generator's own import of the `site.config.js` template is not the block: that is the file of G.3.
+      if (/site-config|siteConfig/.test(line) && !/site\.config\.js/.test(line)) wrong.push(inPart(part, at, line));
+    });
+  });
+  const plant = task112.lines.find((line) => /code: 'BAD_JSON'/.test(line));
+  if (!plant) wrong.push('Task 1.12 plants no fault for BAD_JSON.');
+  else {
+    if (!/ld\\\+json/.test(plant)) wrong.push(`The fault for BAD_JSON is not planted in the structured data: ${plant.trim()}`);
+    if (!/kit: true/.test(plant)) wrong.push(`The fault for BAD_JSON is not one the kit's own check is asked about: ${plant.trim()}`);
+  }
+  const row = k1.lines.find((line) => /^\| `BAD_JSON`/.test(line)) ?? '';
+  if (!/\|\s*yes\s*\|$/.test(row)) wrong.push(`The row of K.1 for BAD_JSON does not say the kit's check sees it: ${row.trim()}`);
+  // The header of site.config.js says what reads the file. The page is a static file, and its script reads only the form.
+  const header = siteConfig.body.filter((line) => line.startsWith('//')).join(' ');
+  if (/page's script/.test(header)) wrong.push(`The header of site.config.js says the page's script reads the file, which it cannot: ${header}`);
+  return wrong;
+}
+
+/** Finding 5: every answer the Worker builds carries the headers of `_headers`, which is written once. */
+function theHeadersOnAnswers(plan: Plan): string[] {
+  const { h, g2, headers, workerTest } = pieces(plan);
+  const wrong: string[] = [];
+  const line = h.lines.find((one) => /Every answer the Worker builds carries/.test(one));
+  if (!line) wrong.push('Appendix H does not say that every answer the Worker builds carries the headers of _headers.');
+  else [/no-store/, /same text/, /Content-Security-Policy|five headers/].filter((need) => !need.test(line)).forEach((need) => wrong.push(`Appendix H's line on the headers of the answers does not say ${need}.`));
+  const code = blocks(g2).find((one) => one.lang === 'ts' && one.body.some((text) => text.includes('function headersForTheWorker(')));
+  if (!code) wrong.push('G.2 has no headersForTheWorker.');
+  else {
+    const text = code.body.join('\n');
+    if (!/const policy = replaceAll\(headers, \{/.test(text)) wrong.push('G.2 does not keep the filled policy in one place.');
+    if (!/path: 'public\/_headers', data: policy \}/.test(text)) wrong.push('G.2 does not write that same text to _headers.');
+    // The Worker's security headers come from that one text. The same line may fill other blanks of the Worker: the name of its 404 page (#70).
+    if (!/path: 'src\/index\.js', data: replaceAll\(workerIndex, \{ securityHeaders: headersForTheWorker\(policy\)[^}]*\}\)/.test(text)) {
+      wrong.push("G.2 does not fill the Worker's securityHeaders from the same text as _headers.");
+    }
+  }
+  const test = testNamed(workerTest, /carries the headers of _headers/);
+  if (!test) wrong.push('tests/generated/worker.test.ts has no test of the headers on the answers the Worker builds.');
+  else {
+    const body = test.lines.join('\n');
+    const needs: [string, RegExp][] = [
+      ['each header of the rule for every path', /headersOfEveryPath\(\)/],
+      ['the 404 page', /the 404 page/],
+      ['the page for a form post', /form post/],
+      ['no-store on a page', /no-store/],
+    ];
+    needs.filter(([, need]) => !need.test(body)).forEach(([what]) => wrong.push(`The test of the headers does not read ${what}.`));
+  }
+  if (headersOf(headers, '/*').length !== 5) wrong.push(`The rule for every path of _headers no longer sets five headers: ${headersOf(headers, '/*').join(', ')}`);
+  return wrong;
+}
+
+/** Finding 6: the page for a form post shows what the client typed as text. */
+function typedTextOnThePage(plan: Plan): string[] {
+  const { h, workerTest } = pieces(plan);
+  const wrong: string[] = [];
+  const line = h.lines.find((one) => /^A form post answers with a page/.test(one));
+  if (!line) wrong.push('Appendix H does not say what a form post answers with.');
+  else [/as text/, /never as markup/, /a link may hold/].filter((need) => !need.test(line)).forEach((need) => wrong.push(`Appendix H's sentence on the page for a form post does not say ${need}.`));
+  const test = testNamed(workerTest, /typed markup as text on the page for a form post/);
+  if (!test) wrong.push('tests/generated/worker.test.ts has no test of typed markup on the page for a form post.');
+  else {
+    const body = test.lines.join('\n');
+    const needs: [string, RegExp][] = [
+      ['markup typed in the business name', /businessName: '[^']*<b>/],
+      ['markup typed in the phone number', /phone: '[^']*<b>/],
+      ['the markup read back as text', /readAloud\(page\)/],
+      ['that no tag was made of it', /not\.toContain\('<b>'\)/],
+      ['that a link is made only from what a link may hold', /tel:/],
+    ];
+    needs.filter(([, need]) => !need.test(body)).forEach(([what]) => wrong.push(`The test of typed markup on the page does not show ${what}.`));
+  }
+  return wrong;
+}
+
+/** Finding 7: the note of the form offers a call only when the business gave a phone number. */
+function theFormNote(plan: Plan): string[] {
+  const { formJs, form, behaviours } = pieces(plan);
+  const wrong: string[] = [];
+  formJs.body.forEach((line, at) => {
+    if (/call us/.test(line) && !/phone \?/.test(line)) wrong.push(`form.js, ${inBlock(formJs, at)}`);
+  });
+  if (!formJs.body.some((line) => /form\.dataset\.phone/.test(line))) wrong.push("form.js does not read the phone number the form carries.");
+  if (!/<form\b[^>]*data-phone="/s.test(form.body.join('\n'))) wrong.push('The form of E.6 carries no data-phone attribute.');
+  if (!testNamed(behaviours, /offers no call when the business gave no phone number/)) {
+    wrong.push('behaviours.spec.ts has no test that the note offers no call when the business gave no phone number.');
+  }
+  return wrong;
+}
+
+const CHECKS: [string, (plan: Plan) => string[]][] = [
+  ['the order of the checks, the cap and a missing setting', theOrderOfChecks],
+  ['the bot check', theBotCheck],
+  ['the settings block of the home page', theSettingsBlock],
+  ['the headers on what the Worker builds', theHeadersOnAnswers],
+  ['what the client typed, on the page for a form post', typedTextOnThePage],
+  ['the note of the form when sending fails', theFormNote],
+];
+
+describe('Appendix H of the plan, as issue #72 asked for it', () => {
+  for (const [name, check] of CHECKS) {
+    it(`is right about ${name}`, () => {
+      expect(check(PLAN)).toEqual([]);
+    });
+  }
+});
+
+// What follows proves that each reading can fail. Each fault is the plan as issue #72 found it, put back into a
+// scratch copy one finding at a time, and the reading that owns it must report it.
+
+/** What the plan said at 5dca7d9. */
+const OLD = {
+  afterTheBody: '3. After "is the key set" and "is the body readable", the request comes from the site\'s own pages (403), and it is under the rate limit (429).',
+  goesAhead: 'When the binding `INQUIRY_LIMITER` is absent, which happens only outside Cloudflare, the request goes ahead. The kit\'s form had no limit.',
+  notConfigured: '| No sending key on the Worker | 500, `{ ok: false, error: "not-configured" }`, and the page says so |',
+  row3: '| 3 | When `TURNSTILE_SECRET_KEY` is set on the Worker, the token in the body\'s `turnstileToken` is verified (403 when it fails). When no secret is set, this step is skipped | The bot check is off until the owner switches it on |',
+  botAnswer: '| Bot check on, and the token missing or refused | 403, `{ ok: false, error: "bot" }` |',
+  siteConfigHeader: "// Generated by Website Creator. The page's script and the Worker both read this file.",
+  siteConfigForm: '  form: {\n    // The public key of a Cloudflare Turnstile widget, or "" to keep the bot check off.\n    // To switch it on, put a key here and add TURNSTILE_SECRET_KEY to the Worker in the Cloudflare dashboard.\n    turnstileSiteKey: "",\n  },',
+  policy: "  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-{{inlineScriptHash}}' https://challenges.cloudflare.com{{toolScriptOrigins}}; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com{{toolConnectOrigins}}; frame-src https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  policySentence: "The policy allows exactly one inline script: the line that adds the class `js`, by its hash. It allows Cloudflare's bot check only so that the owner can switch it on without touching the file. It allows the servers of the statistics tools the owner chose, and no others (Task 1.16). Both tokens are empty when no tool is on.",
+  toolNotHeld: '| `TOOL_NOT_HELD` | error | (Task 1.16) A script from another server that the browser would run. The bot check is the one exception | no |',
+  botTest: "  it('checks the bot token when a Turnstile secret is set', async () => {\n    const res = await post(good(), {}, { ...env(), TURNSTILE_SECRET_KEY: 'turn-secret' });\n    expect(res.status).toBe(403);\n    expect(sends.some((s) => s.url.includes('challenges.cloudflare.com'))).toBe(true);\n  });",
+  pageField: '  siteConfig?: object;',
+  pageBlock: '  <script type="application/json" id="site-config">{…}</script>          (the home page of a download only)',
+  generator: "    siteConfig: { phone: site.phone ?? '', email: site.email ?? '', inquiryPath: '/api/inquiry', turnstileSiteKey: '' },",
+  plant: "{ name: 'a broken settings block', code: 'BAD_JSON', plant: (f) => edit(f, 'public/index.html', /(<script type=\"application\\/json\" id=\"site-config\">)[^<]*/, '$1{ not json') },",
+  badJson: '| `BAD_JSON` | error | A JSON block in the page that does not parse | no |',
+  row8: '| 8 | The 404 page and the emails take their colours from the colour set | They follow the theme |',
+  /** What 5dca7d9 had: the kit's file pushed as it was, with no security headers and with the two blanks of its 404 page. Kept as the record of what the issue found. */
+  workerAsItWas: "  files.push({ path: 'src/index.js', data: workerIndex });",
+  /** The plan's line with the fault of this finding and nothing of another: no security headers, and the name of the 404 page kept (#70). */
+  workerWithNoHeaders: "  files.push({ path: 'src/index.js', data: replaceAll(workerIndex, { businessName: JSON.stringify(escapeXml(site.businessName)) }) });",
+  formPost: "A form post answers with a page: `Request received` on success, and otherwise a short page with a `mailto:` link and the business's phone number.",
+  note: "        say('Sending failed just now, so we opened your email program with the message filled in. You can also call us.');",
+};
+
+/** A fault put back into the plan: what is changed, and what the reading must then say. */
+type Fault = { name: string; check: (plan: Plan) => string[]; edits: Edit[]; reports: RegExp[] };
+
+const FAULTS: Fault[] = [
+  {
+    name: 'the checks of another site and of the limit after the body is read',
+    check: theOrderOfChecks,
+    edits: [{ from: '3. The size of the body.', to: OLD.afterTheBody }],
+    reports: [/is the body readable/, /does not say \/512 KB/, /does not say \/`too-large`/],
+  },
+  {
+    name: 'a table of answers with no 413',
+    check: theOrderOfChecks,
+    edits: [{ from: '| A body over 512 KB |', to: '' }],
+    reports: [/has no 413 too-large/],
+  },
+  {
+    name: 'a missing limiter binding that lets the request through',
+    check: theOrderOfChecks,
+    edits: [
+      { from: '| No sending key on the Worker, or no `INQUIRY_LIMITER` binding |', to: OLD.notConfigured },
+      { from: 'A form post answers with a page', to: (line) => `${line}\n\n${OLD.goesAhead}` },
+    ],
+    reports: [/does not give not-configured for a missing INQUIRY_LIMITER/, /the request goes ahead/],
+  },
+  {
+    name: 'the bot check, in every place the plan had it',
+    check: theBotCheck,
+    edits: [
+      { from: '| 2 | Fields:', to: (line) => `${OLD.row3}\n${line}` },
+      { from: '| The spam field filled |', to: (line) => `${OLD.botAnswer}\n${line}` },
+      { from: '    currency: "$",', to: (line) => `${line}\n  },\n${OLD.siteConfigForm}` },
+      { from: "script-src 'self' 'sha256-{{inlineScriptHash}}'{{toolScriptOrigins}};", to: OLD.policy },
+      { from: /^The policy allows exactly one inline script: the line that adds the class `js`, by its hash\. It allows the servers/, to: OLD.policySentence },
+      { from: /^\| `TOOL_NOT_HELD` \| error \| \(Task 1\.16\) A script from another server that the browser would run \| no \|$/, to: OLD.toolNotHeld },
+      { from: "it('is not changed by a bot-check secret left on the Worker'", until: '});', to: OLD.botTest },
+      { from: "it('names no bot check in any file", until: '});', to: '' },
+    ],
+    reports: [
+      /Appendix H, row 3/,
+      /table of answers: Bot check/,
+      /site\.config\.js, plan\.md line \d+: \/\/ The public key of a Cloudflare Turnstile/,
+      /_headers, plan\.md line \d+: Content-Security-Policy/,
+      /It allows Cloudflare's bot check only so that/,
+      /TOOL_NOT_HELD/,
+      /worker\.test\.ts, plan\.md line \d+: .*challenges\.cloudflare\.com/,
+      /no test that reads every text file of a download/,
+    ],
+  },
+  {
+    name: 'a settings block in the home page that nothing reads',
+    check: theSettingsBlock,
+    edits: [
+      { from: '// Generated by Website Creator. Only the Worker', to: OLD.siteConfigHeader },
+      { from: '  inlineScript: string;', to: (line) => `${line}\n${OLD.pageField}` },
+      { from: /^ {2}…bodyStart…/, to: (line) => `${OLD.pageBlock}\n${line}` },
+      { from: /^ {4}inlineScript: INLINE_CLASS_SCRIPT,$/, to: (line) => `${line}\n${OLD.generator}` },
+      { from: "{ name: 'broken structured data', code: 'BAD_JSON'", to: OLD.plant },
+      { from: /^\| `BAD_JSON` \| error \| Structured data in the page/, to: OLD.badJson },
+    ],
+    reports: [/says the page's script reads the file/, /siteConfig\?: object;/, /id="site-config"/, /siteConfig: \{ phone:/, /not planted in the structured data/, /does not say the kit's check sees it/],
+  },
+  {
+    name: 'answers from the Worker with no security header',
+    check: theHeadersOnAnswers,
+    edits: [
+      { from: '| 7 | Every answer the Worker builds carries', to: OLD.row8 },
+      { from: "files.push({ path: 'src/index.js', data: replaceAll(workerIndex, { securityHeaders: headersForTheWorker(policy), businessName: JSON.stringify(escapeXml(site.businessName)) }) });", to: OLD.workerWithNoHeaders },
+      { from: "it('carries the headers of _headers on every answer it builds", until: '});', to: '' },
+    ],
+    reports: [/does not say that every answer the Worker builds carries/, /does not fill the Worker's securityHeaders/, /no test of the headers on the answers/],
+  },
+  {
+    name: 'a page for a form post with no rule for typed text',
+    check: typedTextOnThePage,
+    edits: [
+      { from: 'A form post answers with a page', to: OLD.formPost },
+      { from: "it('shows typed markup as text on the page for a form post", until: '});', to: '' },
+    ],
+    reports: [/does not say \/as text\//, /no test of typed markup on the page/],
+  },
+  {
+    name: 'a note that offers a call where there is no phone number',
+    check: theFormNote,
+    edits: [
+      { from: "say('Sending failed just now, so we opened your email program with the message filled in.' + (phone ?", to: OLD.note },
+      { from: 'const phone = form.dataset.phone;', to: '' },
+      { from: ' data-phone="416 555 0134"', to: (line) => line.replace(' data-phone="416 555 0134"', '') },
+      { from: "test('the note offers no call when the business gave no phone number'", until: '});', to: '' },
+    ],
+    reports: [/form\.js, plan\.md line \d+: say\(/, /does not read the phone number/, /carries no data-phone/, /has no test that the note offers no call/],
+  },
+];
+
+describe('the same readings, on the plan as issue #72 found it', () => {
+  for (const fault of FAULTS) {
+    it(`report ${fault.name}`, () => {
+      // `edited` throws when a line to change is not there, so a fault is never passed over as planted.
+      const found = fault.check(edited(PLAN, fault.edits));
+      expect(found.length, 'nothing was reported').toBeGreaterThan(0);
+      fault.reports.forEach((report) => {
+        expect(found.some((one) => report.test(one)), `nothing reported matches ${report}`).toBe(true);
+      });
+    });
+  }
+});
