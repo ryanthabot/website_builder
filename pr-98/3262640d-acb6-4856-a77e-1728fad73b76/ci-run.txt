@@ -1,0 +1,5 @@
+command:  gh run view 45873398419 --repo ryanthabot/website_builder --json headSha,headBranch,status,conclusion,createdAt,updatedAt,name,event --jq '{name, event, headBranch, headSha, status, conclusion, createdAt, updatedAt}'; gh pr view 98 --repo ryanthabot/website_builder --json headRefOid,state,mergeable,baseRefName --jq '{state, mergeable, baseRefName, headRefOid}' 
+local HEAD: a6f7e7cc03f23aa4e56a752e65216ca2c2e641d1
+exit code: 0
+{"conclusion":"success","createdAt":"2026-11-26T18:07:36Z","event":"pull_request","headBranch":"codeden/a-colour-set-with-roles-3262","headSha":"a6f7e7cc03f23aa4e56a752e65216ca2c2e641d1","name":"CI","status":"completed","updatedAt":"2026-11-26T18:11:00Z"}
+{"baseRefName":"main","headRefOid":"a6f7e7cc03f23aa4e56a752e65216ca2c2e641d1","mergeable":"MERGEABLE","state":"OPEN"}

@@ -1,0 +1,50 @@
+command:  gh pr checks 98 --repo ryanthabot/website_builder --watch 
+gh pr checks 98 --watch, read after the pull request opened
+exit code: 0
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+check	pending	0	https://github.com/ryanthabot/website_builder/actions/runs/45873398419/job/140094275216	
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+check	pending	0	https://github.com/ryanthabot/website_builder/actions/runs/45873398419/job/140094275216	
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+check	pending	0	https://github.com/ryanthabot/website_builder/actions/runs/45873398419/job/140094275216	
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+check	pending	0	https://github.com/ryanthabot/website_builder/actions/runs/45873398419/job/140094275216	
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+check	pending	0	https://github.com/ryanthabot/website_builder/actions/runs/45873398419/job/140094275216	
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+check	pending	0	https://github.com/ryanthabot/website_builder/actions/runs/45873398419/job/140094275216	
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+check	pending	0	https://github.com/ryanthabot/website_builder/actions/runs/45873398419/job/140094275216	
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+check	pending	0	https://github.com/ryanthabot/website_builder/actions/runs/45873398419/job/140094275216	
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+check	pending	0	https://github.com/ryanthabot/website_builder/actions/runs/45873398419/job/140094275216	
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+check	pending	0	https://github.com/ryanthabot/website_builder/actions/runs/45873398419/job/140094275216	
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+check	pending	0	https://github.com/ryanthabot/website_builder/actions/runs/45873398419/job/140094275216	
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+check	pending	0	https://github.com/ryanthabot/website_builder/actions/runs/45873398419/job/140094275216	
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+check	pending	0	https://github.com/ryanthabot/website_builder/actions/runs/45873398419/job/140094275216	
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+check	pending	0	https://github.com/ryanthabot/website_builder/actions/runs/45873398419/job/140094275216	
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+check	pending	0	https://github.com/ryanthabot/website_builder/actions/runs/45873398419/job/140094275216	
+check	pass	3m20s	https://github.com/ryanthabot/website_builder/actions/runs/45873398419/job/140094275216	
+check	pass	3m20s	https://github.com/ryanthabot/website_builder/actions/runs/45873398419/job/140094275216	
