@@ -1,0 +1,471 @@
+import { createRequire } from 'node:module';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import ts from 'typescript';
+import { afterAll, describe, expect, it } from 'vitest';
+import type { Content } from '../../src/site/spec/content';
+import type { Design } from '../../src/site/spec/design';
+import { validateContent } from '../../src/site/spec/validate';
+import { block, blocks, edited, readPlan, section, testsOf, type Edit, type Plan } from './plan-read';
+import { RENDER_DOCUMENT } from './plan-reference-render-document';
+
+/**
+ * Issue #94. The head of a page of a client site is written by hand in `renderDocument`, from the skeleton of
+ * Appendix F.4. Six places of it hold what a visitor typed: `<title>`, and the `content` of `description`,
+ * `og:site_name`, `og:title`, `og:description` and `og:image:alt`. F.4 had a rule for one place in the head only, the
+ * block of JSON, and said nothing of these six. So nothing held a builder back from writing a value as it was typed:
+ * `We sell 24" pizzas` ends the `content` of `og:site_name` at its quote, and `">` followed by a tag puts a visitor's
+ * own markup into the head of every page of the site. vision.md says that typed text is shown as text.
+ *
+ * The body is drawn by preact, which writes text as text, and needs no rule.
+ *
+ * Task 1.11 is not built yet, so the plan is what is held to it. Three readings, and each stops on anything it cannot
+ * read, so none can pass by looking at nothing:
+ *
+ * - **The note of F.4.** It says that a value a visitor typed is written into the head as text, by one escape for all
+ *   six places, and names the four characters it writes as entities.
+ * - **The plan's own test.** `tests/generated/project.test.ts` of Task 1.11 holds a test that gives the generator the
+ *   special wording of B.5 with a picture, and reads the six places of the head of the home page. Task 1.15, which
+ *   makes the legal pages, gives that test a legal page to read.
+ * - **`renderDocument`.** It is run where it is written: the file `src/site/generator/render.tsx` when the repository
+ *   has it, and until then the reference of plan-reference-render-document.ts, written by hand from F.4's skeleton,
+ *   as plan-appendix-h-worker.test.ts runs the plan's Worker test against a reference Worker. Three wordings are
+ *   written into the head and read back with the readings the plan's own test uses.
+ *
+ * A section of the plan is found by its heading and a block by the line above it, never by line number.
+ */
+
+const ROOT = process.cwd();
+const PLAN = readPlan();
+const FILE = 'src/site/generator/render.tsx';
+
+/** Whether the repository has `renderDocument`: the file Task 1.8 makes, holding it. Until then the note of F.4 is what is read. */
+const HAS_RENDER_DOCUMENT = existsSync(join(ROOT, FILE)) && readFileSync(join(ROOT, FILE), 'utf8').includes('function renderDocument(');
+
+// ---------- What a visitor may type, and how a page writes it as text ----------
+
+/** As the builder's own pages escape a value (O.5), and as F.4 says the head does: the four characters of a tag and of an attribute. */
+const escaped = (value: string): string => value.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const show = (value: string): string => JSON.stringify(value);
+
+/**
+ * A name written to put markup into the head. As it is typed, it closes the `content` of the tag it is written in
+ * and opens a tag of its own: a refresh to another address, in the head of every page. The address is one that never
+ * answers. It is 57 characters, where the rule of B.3 allows 60.
+ */
+const CRAFTED = '"><meta http-equiv=refresh content=0;url=//example.invalid>';
+
+/** The design of the seed of Task 1.8: header, hero, middle, contact, footer, each named after its type. */
+const SEED: Design = {
+  v: 1,
+  theme: 'sunlit',
+  colours: { preset: 'teal-sun' },
+  sections: (['header', 'hero', 'faq', 'contact', 'footer'] as const).map((type) => ({ id: type, type, layout: 1 })),
+};
+
+/** A wording with nothing in it that ends a tag: the page that shows how many scripts a page holds. */
+const ORDINARY = ['Northside Home Services', 'Done well, every time.'] as const;
+
+// ---------- Running a file of the plan, or of the repository, as the file it is ----------
+
+const REQUIRE = createRequire(join(ROOT, 'package.json'));
+
+/** TypeScript as JavaScript, as the file it is: TSX through preact's runtime. */
+const transpile = (source: string): string =>
+  ts.transpileModule(source, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, jsxImportSource: 'preact', esModuleInterop: true },
+  }).outputText;
+
+/**
+ * The three modules F.1 imports to draw the body. They are stand-ins here, because this reads the head: every
+ * layout renders nothing, so none of the library has to exist for `renderDocument` to run.
+ */
+const STAND_INS: Record<string, unknown> = {
+  '../contract/bands': { resolveBands: (bands: string[]): string[] => bands },
+  '../contract/catalog': { getLayout: (): unknown => ({ default: (): null => null, meta: { band: 'page' } }) },
+  '../parts': { BandContext: (REQUIRE('preact') as { createContext: (value: string) => unknown }).createContext('page') },
+};
+
+const ON_DISK = new Map<string, Record<string, unknown>>();
+
+// The scratch folders. Each is removed after the test.
+const FOLDERS: string[] = [];
+afterAll(() => {
+  for (const folder of FOLDERS) rmSync(folder, { recursive: true, force: true });
+});
+
+/** A scratch copy of the project, in a new folder under `artifacts/`, which is ignored by git and by the lint. */
+function scratchProject(): string {
+  mkdirSync(join(ROOT, 'artifacts'), { recursive: true });
+  const folder = mkdtempSync(join(ROOT, 'artifacts', 'typed-text-in-the-head-'));
+  FOLDERS.push(folder);
+  return folder;
+}
+
+/** A file of a scratch project, written from its text. */
+const put = (folder: string, path: string, text: string): string => {
+  mkdirSync(dirname(join(folder, path)), { recursive: true });
+  writeFileSync(join(folder, path), text);
+  return join(folder, path);
+};
+
+/**
+ * Runs a module as the file it is, under `root`, and returns what it exports. A file it imports that starts with a
+ * dot is the project's own: its code is read from the disk under `root`, once. A bare name is a package, from the
+ * repository's `node_modules`. Anything else it asks for is said out loud.
+ */
+function run(source: string, file: string, root = ROOT): Record<string, unknown> {
+  const module = { exports: {} as Record<string, unknown> };
+  new Function('exports', 'require', transpile(source))(module.exports, (id: string) => {
+    if (id in STAND_INS) return STAND_INS[id];
+    if (!id.startsWith('.')) return REQUIRE(id);
+    const base = join(root, dirname(file), id.replace(/\?raw$/, ''));
+    const path = [`${base}.ts`, `${base}.tsx`, `${base}.js`, join(base, 'index.ts'), join(base, 'index.tsx')].find((one) => existsSync(one));
+    if (!path) throw new Error(`${file} asks for ${id}, and it is not under ${root}.`);
+    if (id.endsWith('?raw')) return readFileSync(path, 'utf8');
+    const loaded = ON_DISK.get(path);
+    if (loaded) return loaded;
+    const held = { exports: {} as Record<string, unknown> };
+    ON_DISK.set(path, held);
+    Object.assign(held, run(readFileSync(path, 'utf8'), path, root));
+    return held;
+  });
+  return module.exports;
+}
+
+type Module = Record<string, unknown>;
+
+/** What `renderDocument` is given: the design, the wording of the site, and where its addresses come from. */
+const renderWith = (name: string): Module => ({
+  design: SEED,
+  content: { site: { businessName: name }, sections: {} },
+  mode: 'export',
+  ctx: { mode: 'export', href: (target: string) => target, photoSrc: () => '', placeholderSrc: () => '' },
+});
+
+/** The spec of a page with a picture, as G.2 gives the home page: its title, its description and the alt of its picture hold what is given. */
+const pageWith = (name: string, title: string, description: string): Module => ({
+  title,
+  description,
+  url: 'https://northside.example/',
+  themeColor: '#ffffff',
+  styles: ['styles.css'],
+  // The block of JSON holds the name too.
+  structuredData: { '@context': 'https://schema.org', '@type': 'LocalBusiness', name },
+  iconNotice: 'NOTICE',
+  icons: [],
+  inlineScript: "document.documentElement.classList.add('js');",
+  script: 'script.js',
+  og: { url: 'https://northside.example/og.jpg', width: 1200, height: 630, alt: name },
+});
+
+type RenderDocument = (render: Module, page: Module) => string;
+
+/** The page a `renderDocument` writes for a wording. The name is the title and the alt of the picture too. */
+const pageFrom = (renderDocument: RenderDocument, name: string, title: string, description: string): string =>
+  renderDocument(renderWith(name), pageWith(name, title, description));
+
+// ---------- Reading the head of a page ----------
+
+/** What a visitor typed, as the head of a page with a picture holds it. */
+interface Typed {
+  title: string;
+  description: string;
+  name: string;
+  alt: string;
+}
+
+/** The value of the content of a tag of the head, between its quotes, or undefined when the head holds no such tag. */
+const contentOf = (html: string, attribute: string): string | undefined =>
+  new RegExp(`\\s${attribute.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} content="([^"]*)"`).exec(html)?.[1];
+
+/**
+ * What is wrong with the head of a page about what a visitor typed, as a report says it. Nothing wrong gives an empty
+ * list. `scripts` is how many "</script>" the same page holds when none of its values holds one of the characters.
+ */
+function headProblems(html: string, typed: Typed, scripts: number): string[] {
+  const wrong: string[] = [];
+  if (html.includes('<b>')) wrong.push('The page holds a "<b>" tag: a visitor typed it, and it is markup.');
+  const count = html.match(/<\/script>/g)?.length ?? 0;
+  if (count !== scripts) wrong.push(`The page holds ${count} "</script>", and the same page holds ${scripts} when nothing typed has one.`);
+  const shown = /<title>([\s\S]*?)<\/title>/.exec(html)?.[1];
+  if (shown === undefined) wrong.push('The page has no title.');
+  else if (shown.includes('<')) wrong.push(`The title holds "<": ${show(shown)}.`);
+  else if (shown !== escaped(typed.title)) wrong.push(`The title is ${show(shown)}, and not the title as entities: ${show(escaped(typed.title))}.`);
+  const attributes: [attribute: string, value: string, what: string][] = [
+    ['name="description"', typed.description, 'the description'],
+    ['property="og:site_name"', typed.name, 'the name of the site'],
+    ['property="og:title"', typed.title, 'the title'],
+    ['property="og:description"', typed.description, 'the description'],
+    ['property="og:image:alt"', typed.alt, 'the alt of the picture'],
+  ];
+  for (const [attribute, value, what] of attributes) {
+    const found = contentOf(html, attribute);
+    if (found === undefined) wrong.push(`The head does not hold ${attribute} content="…".`);
+    else if (found !== escaped(value)) wrong.push(`The content of ${what} is ${show(found)}, and not ${what} as entities: ${show(escaped(value))}.`);
+  }
+  return wrong;
+}
+
+type Wording = readonly [what: string, name: string, description: string];
+
+/** What is wrong with a `renderDocument` about typed text: each wording is written into the head, and read back. */
+function documentProblems(renderDocument: RenderDocument, wordings: readonly Wording[]): string[] {
+  // How many scripts the page holds when nothing typed has one of the characters.
+  const scripts = pageFrom(renderDocument, ORDINARY[0], ORDINARY[0], ORDINARY[1]).match(/<\/script>/g)?.length ?? 0;
+  return wordings.flatMap(([what, name, description]) =>
+    headProblems(pageFrom(renderDocument, name, name, description), { title: name, description, name, alt: name }, scripts).map((one) => `${what}: ${one}`),
+  );
+}
+
+// ---------- The plan's own wording, and where renderDocument is written ----------
+
+/** The plan's fixture builder (Appendix B.5), run here. It reads its rules from the schema, which is B.2 and is on disk. */
+function fixtureBuilder(): { buildFixtureContent(design: Design, size: string): Content } {
+  const builder = blocks(section(PLAN, /^### B\.5 /)).find((one) => one.lang === 'ts' && one.body.some((line) => line.includes('FixtureSize')));
+  if (!builder) throw new Error('plan.md gives no fixture builder under Appendix B.5.');
+  return run(builder.body.join('\n'), 'src/site/spec/fixtures.ts') as unknown as { buildFixtureContent(design: Design, size: string): Content };
+}
+
+/** The special wording of B.5, on the seed of Task 1.8: every text holds the characters that end a tag and an attribute. */
+const SPECIAL = fixtureBuilder().buildFixtureContent(SEED, 'special');
+const [SPECIAL_NAME, SPECIAL_LINE] = [SPECIAL.site.businessName, SPECIAL.site.tagline ?? ''];
+
+/** Three wordings: [what they are, the name of the business, the description]. */
+const WORDINGS: Wording[] = [
+  ['the special wording of B.5', SPECIAL_NAME, SPECIAL_LINE],
+  ['the name of the issue', 'We sell 24" pizzas', 'Fresh every day.'],
+  ['a name written to put markup into the head', CRAFTED, 'Fresh every day.'],
+];
+
+/** The file of F.1 and F.4 as the plan gives it, with `renderDocument` written by hand from the skeleton: the text of the reference. */
+const REFERENCE = (() => {
+  const f1 = block(PLAN, /^### F\.1 /, /^`src\/site\/generator\/render\.tsx`:/);
+  const spec = blocks(section(PLAN, /^### F\.4 /)).find((one) => one.lang === 'ts' && one.body[0] === 'export interface PageSpec {');
+  if (!spec) throw new Error('plan.md gives no PageSpec under Appendix F.4.');
+  return [...f1.body, '', ...spec.body, RENDER_DOCUMENT].join('\n');
+})();
+
+/** `renderDocument` of a text, run as `src/site/generator/render.tsx` is. */
+const renderDocumentOf = (code: string, root = ROOT): RenderDocument => run(code, FILE, root).renderDocument as RenderDocument;
+
+// ---------- The note of F.4 ----------
+
+/** What the note of F.4 must say, and what a report names when it does not. */
+const NEEDS_OF_THE_NOTE: [what: string, need: RegExp][] = [
+  ['that a value a visitor typed is written as text, and never as markup', /value a visitor typed is written into the head as text, never as markup/],
+  ['`<title>` among the places', /`<title>`/],
+  ['`description` among the places', /`description`/],
+  ['`og:site_name` among the places', /`og:site_name`/],
+  ['`og:title` among the places', /`og:title`/],
+  ['`og:description` among the places', /`og:description`/],
+  ['`og:image:alt` among the places', /`og:image:alt`/],
+  ['that one escape writes all six places', /writes all six through one escape/],
+  ['that nothing else writes them', /nothing else writes them/],
+  ['where: in `<title>` and in the `content` of an attribute', /in `<title>` and in the `content` of an attribute/],
+  ['that `&`, `<`, `>` and `"` are written as entities', /`&`, `<`, `>` and `"` are written as entities/],
+  ['that the test of Task 1.11 runs on the special wording of B.5', /test of Task 1\.11[\s\S]*special wording/],
+];
+
+/** What is wrong with what F.4 says of a value a visitor typed in the head, as a report says it. */
+function noteProblems(f4: string[]): string[] {
+  const notes = f4.filter((line) => line.startsWith('- '));
+  const found = notes.filter((line) => /value a visitor typed/.test(line) && /head/.test(line));
+  if (found.length === 0) return [`Appendix F.4 has no note on how a value a visitor typed is written into the head: none of its ${notes.length} notes speaks of one.`];
+  if (found.length > 1) return [`Appendix F.4 has ${found.length} notes on how a value a visitor typed is written into the head, and this check reads one.`];
+  return NEEDS_OF_THE_NOTE.filter(([, need]) => !need.test(found[0]!)).map(([what]) => `The note of F.4 on typed text in the head does not say ${what}.`);
+}
+
+// ---------- The plan's own test ----------
+
+const PROJECT_TEST = /^`tests\/generated\/project\.test\.ts`:/;
+/** The test of the head, by words of its name that no other test of the file has. */
+const HEAD_TEST = /typed into the head/;
+/** The five attributes of the head whose content holds what a visitor typed. */
+const ATTRIBUTES = ['name="description"', 'property="og:site_name"', 'property="og:title"', 'property="og:description"', 'property="og:image:alt"'];
+
+/** What is wrong with what the plan says of the head of a page in its own test of Task 1.11, and in Task 1.15, as a report says it. */
+function testProblems(plan: Plan): string[] {
+  const wrong: string[] = [];
+  const tests = testsOf(block(plan, /^### Task 1\.11: /, PROJECT_TEST));
+  const test = tests.find((one) => HEAD_TEST.test(one.name));
+  if (!test) {
+    wrong.push(`tests/generated/project.test.ts has no test of what a visitor typed into the head: none of its ${tests.length} tests is named for it.`);
+  } else {
+    const body = test.lines.join('\n');
+    const needs: [what: string, need: RegExp][] = [
+      ['the special wording of B.5', /projectInput\('special'\)/],
+      ['a picture, so that the alt of the picture is written', /\bogImage:/],
+      ['the head of the home page', /'public\/index\.html'/],
+      ['that the page holds no tag a visitor typed', /not\.toContain\('<b>'\)/],
+      ['as many scripts as the page holds on the ordinary wording', /<\/script>[\s\S]*text\(files,/],
+      ['the title between its tags', /<title>\([\s\S]*?<\\\/title>/],
+      ['that the title holds no "<"', /not\.toContain\('<'\)/],
+    ];
+    for (const [what, need] of needs) if (!need.test(body)) wrong.push(`The test of the head does not read ${what}: ${test.name}`);
+    for (const attribute of ATTRIBUTES) {
+      if (!body.includes(attribute)) wrong.push(`The test of the head does not read the content of ${attribute}: ${test.name}`);
+    }
+  }
+  // Task 1.15 makes the legal pages, and gives the test of the head the head of each.
+  const task = section(plan, /^### Task 1\.15: /);
+  const adds = task.lines.filter((line) => line.includes('LEGAL_PAGES.map(') && line.includes('index.html'));
+  const names = task.lines.some((line) => line.startsWith('- ') && HEAD_TEST.test(line));
+  if (adds.length !== 1 || !names) {
+    wrong.push('Task 1.15 does not give the test of the head the legal pages to read: it does not add the pages of LEGAL_PAGES to the test it names.');
+  }
+  return wrong;
+}
+
+// ---------- The checks ----------
+
+describe('what a visitor typed in the head of a page of a client site', () => {
+  it('nothing stops a visitor from typing it, and nothing may', () => {
+    expect(validateContent(SPECIAL, SEED)).toEqual([]);
+    // The check looked: the special name holds the characters that end a tag and an attribute.
+    for (const character of ['"', '<b>', '</script>']) expect(SPECIAL_NAME, character).toContain(character);
+    for (const [, name] of WORDINGS) {
+      expect(name.length, 'within the 60 characters of its rule').toBeLessThanOrEqual(60);
+      expect(validateContent({ ...SPECIAL, site: { ...SPECIAL.site, businessName: name } }, SEED), name).toEqual([]);
+    }
+  });
+});
+
+describe('the plan is held to it, until renderDocument is built', () => {
+  it.skipIf(HAS_RENDER_DOCUMENT)('F.4 says that a value a visitor typed is written into the head as text, by one escape for all six places', () => {
+    expect(noteProblems(section(PLAN, /^### F\.4 /).lines)).toEqual([]);
+  });
+
+  it("the plan's project.test.ts tests it on the special wording, and Task 1.15 gives it a legal page", () => {
+    expect(testProblems(PLAN)).toEqual([]);
+  });
+});
+
+describe('renderDocument, where it is written', () => {
+  it('the reference, written by hand from the skeleton of F.4, writes the six places as text', () => {
+    expect(documentProblems(renderDocumentOf(REFERENCE), WORDINGS)).toEqual([]);
+  });
+
+  it.skipIf(!HAS_RENDER_DOCUMENT)('the renderDocument of src/site/generator/render.tsx writes the six places as text', () => {
+    expect(documentProblems(renderDocumentOf(readFileSync(join(ROOT, FILE), 'utf8')), WORDINGS)).toEqual([]);
+  });
+
+  it.runIf(!HAS_RENDER_DOCUMENT)('NOT RUN: the renderDocument of src/site/generator/render.tsx, because the repository has none yet', () => {
+    console.warn('NOT RUN: renderDocument of src/site/generator/render.tsx. The note of F.4 and the reference are what is read.');
+  });
+});
+
+// What follows proves that each reading of a page can fail, as vision.md asks of every check. Each fault is put into
+// a scratch copy of the reference, so nothing committed is touched. The first is the head as issue #94 leaves it to a
+// builder: F.4 gives no rule, so the value goes in as it was typed. The others put one fault at a time into the
+// reference as it is, to show that the reading sees each of the six places on its own.
+
+/** A scratch copy of the reference with edits applied, as `edited` applies them: a line is found by what it includes, and must be the only one. */
+const referenceWith = (edits: Edit[]): string => edited(REFERENCE.split('\n'), edits).join('\n');
+
+/** What `renderDocument` does to a typed value when F.4 gives no rule. */
+const AS_TYPED: Edit = { from: /^const written = /, to: 'const written = (value: string): string => value;' };
+
+/** The name of the issue, written as typed into a head whose description has nothing to escape. */
+const PIZZAS_AS_TYPED = [
+  'the name of the issue: The title is "We sell 24\\" pizzas", and not the title as entities: "We sell 24&quot; pizzas".',
+  'the name of the issue: The content of the name of the site is "We sell 24", and not the name of the site as entities: "We sell 24&quot; pizzas".',
+  'the name of the issue: The content of the title is "We sell 24", and not the title as entities: "We sell 24&quot; pizzas".',
+  'the name of the issue: The content of the alt of the picture is "We sell 24", and not the alt of the picture as entities: "We sell 24&quot; pizzas".',
+];
+
+describe('the same reading on a scratch copy of the reference with a fault put in', () => {
+  it('reports the head as issue #94 leaves it to a builder, on the special wording of B.5: every place holds the value as it was typed', () => {
+    const found = documentProblems(renderDocumentOf(referenceWith([AS_TYPED])), [WORDINGS[0]!]);
+    expect(found).toEqual([
+      'the special wording of B.5: The page holds a "<b>" tag: a visitor typed it, and it is markup.',
+      'the special wording of B.5: The page holds 9 "</script>", and the same page holds 3 when nothing typed has one.',
+      `the special wording of B.5: The title holds "<": ${show(SPECIAL_NAME)}.`,
+      `the special wording of B.5: The content of the description is "", and not the description as entities: ${show(escaped(SPECIAL_LINE))}.`,
+      `the special wording of B.5: The content of the name of the site is "", and not the name of the site as entities: ${show(escaped(SPECIAL_NAME))}.`,
+      `the special wording of B.5: The content of the title is "", and not the title as entities: ${show(escaped(SPECIAL_NAME))}.`,
+      `the special wording of B.5: The content of the description is "", and not the description as entities: ${show(escaped(SPECIAL_LINE))}.`,
+      `the special wording of B.5: The content of the alt of the picture is "", and not the alt of the picture as entities: ${show(escaped(SPECIAL_NAME))}.`,
+    ]);
+  });
+
+  it('reports it on the name of the issue: the quote ends the content of three attributes, and the title is not as entities', () => {
+    expect(documentProblems(renderDocumentOf(referenceWith([AS_TYPED])), [WORDINGS[1]!])).toEqual(PIZZAS_AS_TYPED);
+  });
+
+  it('reports it on a name written to put markup into the head: its tag stands in the head, where it was typed', () => {
+    const found = documentProblems(renderDocumentOf(referenceWith([AS_TYPED])), [WORDINGS[2]!]);
+    const what = 'a name written to put markup into the head';
+    expect(found).toEqual([
+      `${what}: The title holds "<": ${show(CRAFTED)}.`,
+      `${what}: The content of the name of the site is "", and not the name of the site as entities: ${show(escaped(CRAFTED))}.`,
+      `${what}: The content of the title is "", and not the title as entities: ${show(escaped(CRAFTED))}.`,
+      `${what}: The content of the alt of the picture is "", and not the alt of the picture as entities: ${show(escaped(CRAFTED))}.`,
+    ]);
+    // The check looked: the tag the visitor typed is in the head of the page, as a tag.
+    expect(pageFrom(renderDocumentOf(referenceWith([AS_TYPED])), CRAFTED, CRAFTED, 'Fresh every day.')).toContain('<meta http-equiv=refresh ');
+    expect(pageFrom(renderDocumentOf(REFERENCE), CRAFTED, CRAFTED, 'Fresh every day.')).not.toContain('<meta http-equiv=');
+  });
+
+  // One place at a time from here. The special wording holds "<b>" and "</script>" in its name and in its tagline, so
+  // wherever one of them is written as typed the page holds a tag and one script more: two lines are reported for
+  // it, and one line for each of the other two wordings.
+  const AS_MARKUP = [
+    'the special wording of B.5: The page holds a "<b>" tag: a visitor typed it, and it is markup.',
+    'the special wording of B.5: The page holds 4 "</script>", and the same page holds 3 when nothing typed has one.',
+  ];
+
+  it('reports the title written as typed, where the other five places are as entities', () => {
+    const found = documentProblems(renderDocumentOf(referenceWith([{ from: "'  <title>' + written(page.title) + '</title>',", to: "'  <title>' + page.title + '</title>'," }])), WORDINGS);
+    expect(found).toEqual([
+      ...AS_MARKUP,
+      `the special wording of B.5: The title holds "<": ${show(SPECIAL_NAME)}.`,
+      'the name of the issue: The title is "We sell 24\\" pizzas", and not the title as entities: "We sell 24&quot; pizzas".',
+      `a name written to put markup into the head: The title holds "<": ${show(CRAFTED)}.`,
+    ]);
+  });
+
+  /** What is reported when `what` alone, of the five places that hold the name or the title, is written as typed. */
+  const notEntities = (what: string): string[] => [
+    ...AS_MARKUP,
+    `the special wording of B.5: The content of ${what} is "", and not ${what} as entities: ${show(escaped(SPECIAL_NAME))}.`,
+    `the name of the issue: The content of ${what} is "We sell 24", and not ${what} as entities: "We sell 24&quot; pizzas".`,
+    `a name written to put markup into the head: The content of ${what} is "", and not ${what} as entities: ${show(escaped(CRAFTED))}.`,
+  ];
+  const descriptionAsTyped = (what: string): string[] => [
+    ...AS_MARKUP,
+    `the special wording of B.5: The content of ${what} is "", and not ${what} as entities: ${show(escaped(SPECIAL_LINE))}.`,
+  ];
+  const onePlace: [fault: Edit, what: string, reported: string[]][] = [
+    [{ from: "page.description ? tag('name=\"description\"', written(page.description)) : '',", to: "page.description ? tag('name=\"description\"', page.description) : ''," }, 'the description', descriptionAsTyped('the description')],
+    [{ from: "tag('property=\"og:site_name\"', written(name)),", to: "tag('property=\"og:site_name\"', name)," }, 'the name of the site', notEntities('the name of the site')],
+    [{ from: "tag('property=\"og:title\"', written(page.title)),", to: "tag('property=\"og:title\"', page.title)," }, 'the title in og:title', notEntities('the title')],
+    [{ from: "page.description ? tag('property=\"og:description\"', written(page.description)) : '',", to: "page.description ? tag('property=\"og:description\"', page.description) : ''," }, 'the description in og:description', descriptionAsTyped('the description')],
+    [{ from: "page.og ? tag('property=\"og:image:alt\"', written(page.og.alt)) : '',", to: "page.og ? tag('property=\"og:image:alt\"', page.og.alt) : ''," }, 'the alt of the picture', notEntities('the alt of the picture')],
+  ];
+  for (const [fault, what, reported] of onePlace) {
+    it(`reports ${what} written as typed, where the other five places are as entities`, () => {
+      expect(documentProblems(renderDocumentOf(referenceWith([fault])), WORDINGS)).toEqual(reported);
+    });
+  }
+
+  it('reports an escape that leaves the quote out: the content of every attribute is cut at the quote of the issue', () => {
+    expect(documentProblems(renderDocumentOf(referenceWith([{ from: /^const written = /, to: (line: string) => line.replace('/[&<>"]/g', '/[&<>]/g') }])), [WORDINGS[1]!])).toEqual(PIZZAS_AS_TYPED);
+  });
+
+  it('reads the escape from another file of the project, as the real file may: it passes as the note asks, and is reported as typed', () => {
+    // The file Task 1.11 makes imports the project's own files. `head.ts` is one the plan gives it (Task 1.15), so the
+    // escape may live there: a copy of the project imports it from `./head`.
+    const importing = (escape: string): (() => RenderDocument) => {
+      const project = scratchProject();
+      const render = put(project, 'src/site/generator/render.tsx', referenceWith([{ from: /^const written = /, to: "import { written } from './head';" }]));
+      put(project, 'src/site/generator/head.ts', `export const written = ${escape};\n`);
+      return (): RenderDocument => renderDocumentOf(readFileSync(render, 'utf8'), project);
+    };
+    const asTheNoteAsks = importing(
+      '(value: string): string => value.replace(/[&<>"]/g, (c) => ({ \'&\': \'&amp;\', \'<\': \'&lt;\', \'>\': \'&gt;\', \'"\': \'&quot;\' })[c]!)',
+    );
+    expect(documentProblems(asTheNoteAsks(), WORDINGS)).toEqual([]);
+    expect(documentProblems(importing('(value: string): string => value')(), [WORDINGS[1]!])).toEqual(PIZZAS_AS_TYPED);
+  });
+});
