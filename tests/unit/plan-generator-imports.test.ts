@@ -605,12 +605,21 @@ describe('the same readings, on a scratch copy of the plan with one fault put in
   });
 
   it('report a file that only a later task makes, when that task does not list the generator under "Modify"', () => {
-    // Task 1.15 creates src/site/generator/legal/index.ts. With the generator taken off its "Modify" line, Task 1.15 may not add the import of './legal'.
+    // Task 1.15 creates src/site/consent/banner.ts, src/site/consent/tools.ts (since #25: N.2's pages.ts imports them) and
+    // src/site/generator/legal/index.ts. With the generator taken off its "Modify" line, Task 1.15 may not add those imports.
     const scratch = edited(PLAN, [{ from: /^- Modify: `src\/site\/generator\/project\.ts`, `render\.tsx`/, to: '- Modify: `src/site/generator/render.tsx`,' }]);
-    const line = importsOfGenerator(PLAN).imports.find((one) => one.specifier === './legal')!.line;
+    const imports = importsOfGenerator(PLAN).imports;
+    const said = (specifier: string, file: string): string => {
+      const line = imports.find((one) => one.specifier === specifier)!.line;
+      return (
+        `plan.md line ${line}: G.2's generator imports '${specifier}', the file ${file}. Only Task 1.15 creates that file. ` +
+        'It comes after Task 1.11 and it does not list src/site/generator/project.ts under "Modify", so it is not a task that adds this import. The file is not there when the tests of Task 1.11 run.'
+      );
+    };
     expect(notMadeInTime(scratch)).toEqual([
-      `plan.md line ${line}: G.2's generator imports './legal', the file src/site/generator/legal/index.ts. Only Task 1.15 creates that file. ` +
-        'It comes after Task 1.11 and it does not list src/site/generator/project.ts under "Modify", so it is not a task that adds this import. The file is not there when the tests of Task 1.11 run.',
+      said('../consent/banner', 'src/site/consent/banner.ts'),
+      said('../consent/tools', 'src/site/consent/tools.ts'),
+      said('./legal', 'src/site/generator/legal/index.ts'),
     ]);
   });
 
