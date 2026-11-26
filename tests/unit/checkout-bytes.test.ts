@@ -33,7 +33,7 @@ function lineEndings(): { path: string; committed: string; onDisk: string }[] {
 // The rest runs in small scratch repositories in the temp folder. Each is used the way a machine is
 // used whose git turns LF into CRLF (core.autocrlf=true, the default on Windows), whoever runs the
 // test. A scratch repository reads no git setting of this machine or of its user, and no git attributes
-// file of the user's.
+// file of the machine's or of the user's.
 const LAB = { root: '', env: {} as NodeJS.ProcessEnv };
 const IDENTITY = ['-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false'];
 const CRLF_MACHINE = ['-c', 'core.autocrlf=true', ...IDENTITY];
@@ -49,12 +49,19 @@ function asGitPath(path: string): string {
 beforeAll(() => {
   LAB.root = mkdtempSync(join(tmpdir(), 'website-creator-checkout-'));
   // Git reads a global attributes file besides its config files, so an empty config still leaves the user's
-  // attributes file to be read. The lab's config names an empty one in its place.
+  // attributes file to be read. The lab's config names an empty one in its place. GIT_CONFIG_NOSYSTEM skips
+  // the machine's config file, not its attributes file, so GIT_ATTR_NOSYSTEM is set too.
   const noSettings = join(LAB.root, 'no-settings.gitconfig');
   const noAttributes = join(LAB.root, 'no-attributes');
   writeFileSync(noAttributes, '');
   writeFileSync(noSettings, `[core]\n\tattributesFile = "${asGitPath(noAttributes)}"\n`);
-  LAB.env = { ...process.env, GIT_CONFIG_GLOBAL: noSettings, GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0' };
+  LAB.env = {
+    ...process.env,
+    GIT_CONFIG_GLOBAL: noSettings,
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_ATTR_NOSYSTEM: '1',
+    GIT_TERMINAL_PROMPT: '0',
+  };
 });
 
 afterAll(() => {
@@ -143,10 +150,10 @@ describe('a checkout', () => {
     const origin = join(LAB.root, 'origin-fresh');
     firstCommit(origin);
 
-    // Git reads a global attributes file besides its config, and a user's can hold any rule. With "* -text"
-    // there, the same checkout keeps the committed bytes, and the check below would fail without saying why. So
-    // the lab's config points git at an empty file. Here the rule is given through the lab's own settings; a
-    // user's file is never touched.
+    // Git reads attributes files of the machine's and of the user's besides its own, and a user's can hold
+    // any rule. With "* -text" there, the same checkout keeps the committed bytes, and the check below would
+    // fail without saying why. So the lab's settings keep both out. Here the rule is given through the lab's
+    // own settings; no file of the machine's or of the user's is touched.
     const rule = join(LAB.root, 'no-text-attributes');
     writeFileSync(rule, '* -text\n');
     const withRule = join(LAB.root, 'fresh-with-rule');
