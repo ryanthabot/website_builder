@@ -37,6 +37,21 @@ import {
  * What follows the readings proves that each can fail, as vision.md asks of every check. Each fault is the plan as
  * issue #76 found it, put back into a scratch copy of the plan's lines one finding at a time, and the reading that
  * owns it must report it. The plan's own text and files are never touched.
+ *
+ * Issue #93 found three faults left around that change. They are read here in the same way.
+ *
+ * The template of G.3 carried the word `SAMPLE` in its own header, on the line that tells the owner what to change,
+ * and the check lists every line with that word as a business detail that is not set. So it never printed `OK` on a
+ * file written from the template with every value set: it exited 1 and listed `site.config.js:3`. Every download holds
+ * that line. So `siteConfig` below begins with the template's header, as the block of G.3 gives it. Until #93 it left
+ * the line out, on purpose, and so could not see this.
+ *
+ * The rule of the address let through a `mailto:` in front of it and a character a reader cannot see, here as in
+ * validateContent (content-email-address.test.ts). K.2 wrote the same pattern once more, so it let them through too.
+ *
+ * And the reader of K.2 wanted `email: "…"` in double quotes, then a comma or the end of the line. So it printed `OK`
+ * for a line typed by hand in single quotes, for a line with a comment after the value, for an empty address whose
+ * marker was gone, and for a file with no line for `email` at all.
  */
 
 const ROOT = process.cwd();
@@ -83,7 +98,10 @@ function pieces(plan: Plan): Pieces {
   };
 }
 
-/** The six values issue #76 ran through validateContent, which are not an address, and what is wrong with each. */
+/**
+ * The values that are not an address: the six issue #76 ran through validateContent, and the five of issue #93 that
+ * the rule let through (a `mailto:` in front, and a character a reader cannot see). What is wrong with each.
+ */
 const TYPOS: [what: string, address: string][] = [
   ['no dot after the @', 'jo@example'],
   ['a dot typed twice', 'hello@northside..com'],
@@ -91,7 +109,16 @@ const TYPOS: [what: string, address: string][] = [
   ['two addresses', 'a@b.com, c@d.com'],
   ['no @ at all', 'northside.example'],
   ['the crafted value of #70', '" + (globalThis.x = 1, "") + "'],
+  ['a `mailto:` before the address', 'mailto:hello@northside.example'],
+  ['a zero-width space inside the domain', 'hello@northside\u200b.example'],
+  ['a soft hyphen inside the domain', 'hello@northside\u00adexample.com'],
+  ['a zero-width space after the address', 'hello@northside.example\u200b'],
+  ['a right-to-left mark before the address', '\u200fhello@northside.example'],
 ];
+
+/** A text as a report shows it: as JSON, with each character a reader cannot see written as its code. */
+const shown = (text: string): string =>
+  JSON.stringify(text).replace(/[\p{Cf}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}]/gu, (unseen) => `\\u{${unseen.codePointAt(0)!.toString(16).toUpperCase()}}`);
 
 /** The words the plan uses for such an address, wherever it says it: the check, its tests, the README and K.1. */
 const NOT_AN_ADDRESS = /address that is not an address/;
@@ -253,29 +280,31 @@ function theControl(plan: Plan): string[] {
 
 // K.2: `check-site.mjs`.
 
+/** The template of `site.config.js`, as G.3 gives it: the block whose line above names the template's file. */
+const templateOfSiteConfig = (plan: Plan): Block => block(plan, /^### G\.3 /, /`src\/site\/generator\/config\/site\.config\.js`/);
+
 /**
  * `site.config.js` as the template of G.3 writes it, with the given line for the address and the given line above it.
+ * With `undefined` for the line, the file has no line for the address at all.
  *
- * The template's third line of header is left out, on purpose. It says "Change anything marked SAMPLE", and
- * `check-site.mjs` lists every line with that word. A run of the plan's check on the template's header, with every
- * value set, listed that line, `site.config.js:3`, and exited 1: the check never prints `OK` on a file written from
- * the template. That is a fault of Tasks 1.11 and 1.12 and not of the address. It is not fixed here, and whether it
- * is one of the three checks #24 says can never pass was not checked. Leaving the line out lets this file ask about
- * the address alone.
+ * The file begins with the template's own header: the comment lines G.3 puts above `export default {`. Every download
+ * does, and the check reads the whole file. Until #93 the third line of the header was left out here, on purpose: it
+ * carried the word `SAMPLE`, and the check lists every line with that word. So the check could not print `OK` on a
+ * file written from the template with every value set, and leaving the line out kept this file from seeing it.
  */
-function siteConfig(emailLine: string, lineAbove = '    '): string {
+function siteConfig(plan: Plan, emailLine: string | undefined, lineAbove = '    '): string {
+  const template = templateOfSiteConfig(plan).body;
+  const body = template.findIndex((line) => line === 'export default {');
+  if (body === -1) throw new Error('The template of G.3 has no line "export default {".');
   return [
-    '// Generated by Website Creator. Only the Worker (src/) reads this file. The page is a static file, and its script',
-    "// takes what the form needs from the form's own data- attributes.",
-    '',
+    ...template.slice(0, body),
     'export default {',
     '  business: {',
     '    name: "Northside",',
     '    tagline: "",',
     '    phone: "",',
     '    // Enquiries are sent to this address.',
-    lineAbove,
-    emailLine,
+    ...(emailLine === undefined ? [] : [lineAbove, emailLine]),
     '    website: "https://northside.example/",',
     '    timeZone: "America/Toronto",',
     '    currency: "$",',
@@ -291,6 +320,16 @@ const lineOf = (text: string, part: string): number => text.slice(0, text.indexO
 /** The faults a run of `check-site.mjs` lists, as its "- …" lines. */
 const listed = (ran: Ran): string[] => ran.stdout.split('\n').filter((line) => line.startsWith('- '));
 
+/** A row `check-site.mjs` lists: what is wrong, where it is, and the line or the file it names. */
+type Row = { what: string; where: string; detail: string };
+
+/** The rows a run lists. The check prints each on three lines: "- what", then where, then the detail, indented. */
+const rowsOf = (ran: Ran): Row[] =>
+  [...ran.stdout.matchAll(/^- (.+)\n {4}(.+)\n {4}(.*)$/gm)].map(([, what, where, detail]) => ({ what: what!, where: where!, detail: detail! }));
+
+/** The words a `SAMPLE` marker in `site.config.js` is listed under. */
+const NOT_SET = 'a business detail that is not set';
+
 /** Runs the plan's `check-site.mjs` on a folder that holds the given `site.config.js` and nothing else. */
 function checkSiteOn(plan: Plan, config: string): Ran {
   const { checkSite } = pieces(plan);
@@ -300,35 +339,107 @@ function checkSiteOn(plan: Plan, config: string): Ran {
   return run(['check-site.mjs'], folder);
 }
 
+/** K.2: the check lists the address on this line of `site.config.js` as an address that is not an address, names the line it is on, and exits 1 while it remains. */
+function mustList(plan: Plan, wrong: string[], emailLine: string, what: string): void {
+  const config = siteConfig(plan, emailLine);
+  const where = `site.config.js:${lineOf(config, emailLine)}`;
+  const ran = checkSiteOn(plan, config);
+  // It is listed under the words every list of faults uses, and on the line it is on: a row somewhere else is not it.
+  const isListed = ran.status === 1 && rowsOf(ran).some((row) => row.where === where && NOT_AN_ADDRESS.test(row.what));
+  if (!isListed) {
+    wrong.push(`${where}, ${shown(emailLine.trim())} (${what}): check-site.mjs of K.2 exits ${ran.status} and prints ${JSON.stringify(ran.stdout.trim())}.`);
+  }
+}
+
+/** K.2: the check passes on this `site.config.js`: it prints `OK` and exits 0. */
+function mustPass(plan: Plan, wrong: string[], config: string, what: string): void {
+  const ran = checkSiteOn(plan, config);
+  if (ran.status !== 0 || !ran.stdout.startsWith('OK.')) {
+    wrong.push(`On ${what}, check-site.mjs of K.2 exits ${ran.status} and prints ${JSON.stringify(ran.stdout.trim())}. It must print OK and exit 0.`);
+  }
+}
+
+/**
+ * K.2: the check lists the address once as "a business detail that is not set", and exits 1. `onTheRow` says which row
+ * is the address's, so that another row with the same words is not taken for it.
+ */
+function mustListNotSet(plan: Plan, wrong: string[], config: string, what: string, onTheRow: (row: Row) => boolean): void {
+  const ran = checkSiteOn(plan, config);
+  const rows = rowsOf(ran).filter((row) => row.what === NOT_SET);
+  const isListed = ran.status === 1 && rows.length === 1 && onTheRow(rows[0]!);
+  if (!isListed) {
+    wrong.push(
+      `On ${what}, check-site.mjs of K.2 exits ${ran.status} and lists ${JSON.stringify(rowsOf(ran))}. `
+        + `It must list it once, as "${NOT_SET}", on the row that names the address, and exit 1.`,
+    );
+  }
+}
+
 /** K.2: `check-site.mjs` lists an address that is not an address, with the line it is on, and exits 1 while it remains. */
 function theCheckOfTheDownload(plan: Plan): string[] {
   const wrong: string[] = [];
-  const mustList = (emailLine: string, what: string): void => {
-    const config = siteConfig(emailLine);
-    const where = `site.config.js:${lineOf(config, emailLine)}`;
-    const ran = checkSiteOn(plan, config);
-    // It is listed under the words every list of faults uses, and the line it is on is named.
-    const isListed = ran.status === 1 && ran.stdout.includes(where) && NOT_AN_ADDRESS.test(ran.stdout);
-    if (!isListed) {
-      wrong.push(`${where}, ${JSON.stringify(emailLine.trim())} (${what}): check-site.mjs of K.2 exits ${ran.status} and prints ${JSON.stringify(ran.stdout.trim())}.`);
-    }
-  };
-  for (const [what, address] of TYPOS) mustList(`    email: ${JSON.stringify(address)},`, what);
+  for (const [what, address] of TYPOS) mustList(plan, wrong, `    email: ${JSON.stringify(address)},`, what);
   // The crafted value of #70 in the file, as the template writes a value today, and as #70 asks for it to be written.
-  mustList('    email: "" + (globalThis.x = 1, "") + "",', 'the crafted value of #70, written as it was typed');
-  mustList(`    email: ${JSON.stringify('" + (globalThis.x = 1, "") + "')},`, 'the crafted value of #70, written with JSON.stringify');
+  mustList(plan, wrong, '    email: "" + (globalThis.x = 1, "") + "",', 'the crafted value of #70, written as it was typed');
+  mustList(plan, wrong, `    email: ${JSON.stringify('" + (globalThis.x = 1, "") + "')},`, 'the crafted value of #70, written with JSON.stringify');
+  return wrong;
+}
+
+/**
+ * K.2: the line of `email:` is read whatever quote its value is in. A reader that wants double quotes prints `OK` for
+ * a line typed by hand in single quotes, whatever stands in it.
+ */
+function theLineInSingleQuotes(plan: Plan): string[] {
+  const wrong: string[] = [];
+  mustList(plan, wrong, "    email: 'jo@example',", 'in single quotes');
+  mustPass(plan, wrong, siteConfig(plan, "    email: 'hello@northside.example',"), 'a real address in single quotes');
+  return wrong;
+}
+
+/**
+ * K.2: the line of `email:` is read with a comma or not, and with a comment after the value or not. A reader that wants
+ * a double quote and then a comma or the end of the line prints `OK` for a comment after a value that is wrong.
+ */
+function theCommaAndTheComment(plan: Plan): string[] {
+  const wrong: string[] = [];
+  mustList(plan, wrong, '    email: "jo@example",', 'with a comma');
+  mustList(plan, wrong, '    email: "jo@example"', 'with no comma');
+  mustList(plan, wrong, '    email: "jo@example", // the owner', 'with a comment after the value');
+  mustPass(plan, wrong, siteConfig(plan, '    email: "hello@northside.example", // the owner'), 'a real address with a comment after it');
+  return wrong;
+}
+
+/**
+ * K.2: an address that is empty is listed as "a business detail that is not set" when no `SAMPLE` marker is on the line
+ * above it. As the plan writes the file, the marker is what lists it. With the marker gone, nothing else did.
+ */
+function theEmptyAddressWithNoMarker(plan: Plan): string[] {
+  const wrong: string[] = [];
+  for (const emailLine of ['    email: "",', "    email: '',"]) {
+    const config = siteConfig(plan, emailLine, '    ');
+    const where = `site.config.js:${lineOf(config, emailLine)}`;
+    mustListNotSet(plan, wrong, config, `an empty address with no marker above it, ${emailLine.trim()}`, (row) => row.where === where);
+  }
+  return wrong;
+}
+
+/** K.2: a file with no line for `email` is listed the same way. The address is not set, and nothing else in the file says so. */
+function noLineForTheAddress(plan: Plan): string[] {
+  const wrong: string[] = [];
+  mustListNotSet(plan, wrong, siteConfig(plan, undefined), 'a file with no line for `email`', (row) => /\bemail\b/.test(`${row.where} ${row.detail}`));
   return wrong;
 }
 
 /** What `check-site.mjs` must keep doing: a real address is `OK`, and an address that is not set is listed once. */
 function theCheckAsItIs(plan: Plan): string[] {
   const wrong: string[] = [];
-  const ok = checkSiteOn(plan, siteConfig('    email: "hello@northside.example",'));
+  // The file holds the header of the template, as every download does. So this asks too that the check lists nothing in that header.
+  const ok = checkSiteOn(plan, siteConfig(plan, '    email: "hello@northside.example",'));
   if (ok.status !== 0 || !ok.stdout.startsWith('OK.')) {
     wrong.push(`On a real address, check-site.mjs of K.2 exits ${ok.status} and prints ${JSON.stringify(ok.stdout.trim())}. It must print OK and exit 0.`);
   }
   const marker = '    // SAMPLE: not set. Type the email address enquiries should go to.';
-  const notSet = checkSiteOn(plan, siteConfig('    email: "",', marker));
+  const notSet = checkSiteOn(plan, siteConfig(plan, '    email: "",', marker));
   if (notSet.status !== 1 || listed(notSet).join() !== '- a business detail that is not set') {
     wrong.push(
       `On an address that is not set, check-site.mjs of K.2 exits ${notSet.status} and lists ${JSON.stringify(listed(notSet))}. `
@@ -423,6 +534,10 @@ const READINGS: [string, (plan: Plan) => string[]][] = [
   ['is a real address at every size in the wording B.5 builds', theWordingOfB5],
   ['has a control in the table of Task 3.4', theControl],
   ['is listed by check-site.mjs of K.2 when it is not an address, with the line it is on', theCheckOfTheDownload],
+  ['is read from the line of `email:` whatever quote its value is in, so that a line typed by hand in single quotes is checked', theLineInSingleQuotes],
+  ['is read from the line of `email:` with a comma or not, and with a comment after the value or not', theCommaAndTheComment],
+  ['is listed by check-site.mjs of K.2 as a business detail that is not set when it is empty and no marker is above it', theEmptyAddressWithNoMarker],
+  ['is listed by check-site.mjs of K.2 as a business detail that is not set when the file has no line for `email`', noLineForTheAddress],
   ['has that fault planted in the test of check-site.mjs that Task 1.12 gives', theTestOfTheCheck],
   ['is one of the faults Task 1.12 plants into a good site, for the structure check', thePlantedFault],
   ['is said to be listed by step 3 of the README and by the config row of K.1', theWordsOfTheGuides],

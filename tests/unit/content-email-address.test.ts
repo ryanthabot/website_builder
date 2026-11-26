@@ -20,6 +20,12 @@ import { isBlocking, validateContent } from '../../src/site/spec/validate';
 // One thing more is in the rule than the issue words in its four conditions. The issue's own table holds
 // `hello@northside..com` as a typo, and those four let it through: there is a dot after the `@`. So a dot also never
 // stands next to another dot, next to `@`, or at either end. An address has no empty part.
+//
+// Issue #93 found two more things that pass all of that and are not an address. A `mailto:` in front of it, because
+// `:` is an allowed character. And a character a reader cannot see, the set `INVISIBLE_RE` of design.ts names (a
+// zero-width space, a soft hyphen, a right-to-left mark), because `\s` is not one of them: it can stand before the
+// address, inside it or after it. `trim()` removes none of them, and `isBlank` does not count them as nothing when
+// something a reader can see is left. So the rule itself must refuse them, under the same message.
 
 /** The type of a field has "email". This line is not compiled until it does. */
 const EMAIL: FieldType = 'email';
@@ -68,6 +74,19 @@ const ASKED: [what: string, address: string][] = [
   ['no empty part: two dots in a row', 'jo..smith@northside.example'],
 ];
 
+/** The five values issue #93 ran, which the rule let through: each passes every thing the rule asks above. */
+const LET_THROUGH: [what: string, address: string][] = [
+  ['a `mailto:` before the address', 'mailto:hello@northside.example'],
+  ['a zero-width space inside the domain', 'hello@northside\u200b.example'],
+  ['a soft hyphen inside the domain', 'hello@northside\u00adexample.com'],
+  ['a zero-width space after the address', 'hello@northside.example\u200b'],
+  ['a right-to-left mark before the address', '\u200fhello@northside.example'],
+];
+
+/** A text as a report shows it: as JSON, with each character a reader cannot see written as its code. */
+const shown = (text: string): string =>
+  JSON.stringify(text).replace(/[\p{Cf}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}]/gu, (unseen) => `\\u{${unseen.codePointAt(0)!.toString(16).toUpperCase()}}`);
+
 describe('site.email that is not an address', () => {
   for (const [what, address] of NAMED) {
     it(`refuses ${what}, ${JSON.stringify(address)}: it is reported at site:email, and that blocks sending`, () => {
@@ -81,6 +100,18 @@ describe('site.email that is not an address', () => {
 describe('one value for each thing the rule asks of an address', () => {
   for (const [what, address] of ASKED) {
     it(`refuses ${what}, ${JSON.stringify(address)}: it is reported at site:email, and that blocks sending`, () => {
+      const content = withEmail(address);
+      expect(validateContent(content, design)).toEqual([REFUSED]);
+      expect(isBlocking(validateContent(content, design))).toBe(true);
+    });
+  }
+});
+
+// Issue #93. The five values above were run through validateContent and each came back with nothing wrong: the rule
+// let it through, so it was written into `site.config.js`, and every enquiry of the client site then fails.
+describe('what the rule let through: a `mailto:`, and a character a reader cannot see', () => {
+  for (const [what, address] of LET_THROUGH) {
+    it(`refuses ${what}, ${shown(address)}: it is reported at site:email, and that blocks sending`, () => {
       const content = withEmail(address);
       expect(validateContent(content, design)).toEqual([REFUSED]);
       expect(isBlocking(validateContent(content, design))).toBe(true);
