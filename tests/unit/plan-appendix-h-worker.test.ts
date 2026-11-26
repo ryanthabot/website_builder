@@ -439,6 +439,27 @@ const FAULTS: Fault[] = [
     edits: [['src/site/generator/project.ts', 'securityHeaders: headersForTheWorker(policy)', "securityHeaders: JSON.stringify(JSON.stringify({ 'X-Content-Type-Options': 'nosniff' })).slice(1, -1)"]],
     reports: [/carries the headers of _headers on every answer it builds/],
   },
+  {
+    // The closing line of the visitor's email is the content's successText (G.6): the one typed value that the generator writes into src/emails.js. It is taken out of both versions.
+    name: 'the closing line left out of the visitor’s email',
+    edits: [
+      ['src/emails.js', ' + "<p>" + escapeXml(SUCCESS_TEXT) + "</p>"', ''],
+      ['src/emails.js', ' + "\\n\\n" + SUCCESS_TEXT', ''],
+    ],
+    reports: [/shows the content’s own wording as text in both emails/],
+  },
+  {
+    // The line is there, but its line break is a space: the text version no longer holds what was typed.
+    name: 'the closing line’s line break flattened in the text version',
+    edits: [['src/emails.js', ' + "\\n\\n" + SUCCESS_TEXT + signOffText()', ' + "\\n\\n" + SUCCESS_TEXT.replace(/\\n/g, " ") + signOffText()']],
+    reports: [/shows the content’s own wording as text in both emails/],
+  },
+  {
+    // The same in the HTML, where a line break may stay a line break or become the kit's <br>, but may not be lost.
+    name: 'the closing line’s line break flattened in the HTML',
+    edits: [['src/emails.js', ' + "<p>" + escapeXml(SUCCESS_TEXT) + "</p>"', ' + "<p>" + escapeXml(SUCCESS_TEXT).replace(/\\n/g, " ") + "</p>"']],
+    reports: [/shows the content’s own wording as text in both emails/],
+  },
 ];
 
 /** Puts a fault into a scratch copy. Throws when the text to change is not there, so a fault is never passed over as planted. */

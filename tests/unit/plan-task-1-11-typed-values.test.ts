@@ -751,7 +751,9 @@ describe('the plan’s own test code for Task 1.11', () => {
     const fault = worker.replace('; html: string; text: string }', '; html: string }');
     expect(fault).not.toBe(worker);
     put(folder, 'tests/generated/worker.test.ts', `${fault}\n`);
-    expect(typeErrorsIn(folder)).toContain('tests/generated/worker.test.ts: expect(sends[1]!.body.text).toContain(own);');
+    // Every line of the Worker test that reads the text version is then an error, each named with its line of code.
+    const reported = typeErrorsIn(folder).filter((error) => error.startsWith('tests/generated/worker.test.ts: ') && /\.body\.text\b/.test(error));
+    expect(reported.length).toBeGreaterThan(0);
   });
 });
 

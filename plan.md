@@ -2980,18 +2980,18 @@ describe('the client-site form endpoint', () => {
   });
 
   it('shows the content’s own wording as text in both emails, for the special wording', async () => {
-    const { site, sections } = projectInput('special').content;
-    const success = (sections['contact'] as { successText?: string }).successText ?? '';
-    // The check looked: the closing line and the business name hold a double quote, a line break and "<b>".
-    expect(success).toContain('"');
-    expect(success).toContain('\n');
-    expect(success).toContain('<b>');
+    const typed = projectInput('special');
+    // Under the special wording the business's email address and the closing line are cut from one text, and the kit's
+    // visitor email prints that address in its footer. So the closing line is given words that no other value holds.
+    const closing = 'Closing "<b>\n`\\${</script> line, held by no other value';
+    (typed.content.sections['contact'] as { successText?: string }).successText = closing;
+    const { site } = typed.content;
+    // The check looked: the business name holds "<b>". The closing line holds a double quote, a backslash, a line
+    // break, a backtick, "${", "<b>" and "</script>", and is within the 200 characters its rule allows.
     expect(site.businessName).toContain('<b>');
-    // Both are cut from one wording, so what the closing line holds past the name is the closing line's own: its last words.
-    expect(success.startsWith(site.businessName)).toBe(true);
-    const own = success.slice(success.indexOf(' ', site.businessName.length) + 1);
-    expect(own.length).toBeGreaterThan(0);
-    worker = await loadWorker(await generateProject(projectInput('special')));
+    for (const character of ['"', '\\', '\n', '`', '${', '<b>', '</script>']) expect(closing, character).toContain(character);
+    expect(closing.length).toBeLessThanOrEqual(200);
+    worker = await loadWorker(await generateProject(typed));
     expect((await post(good())).status).toBe(200);
     expect(sends).toHaveLength(2);
     // Both emails name the business in their footer. In both, the HTML is escaped: no tag of the wording is markup there.
@@ -2999,10 +2999,14 @@ describe('the client-site form endpoint', () => {
       expect(send.body.html).not.toMatch(/<\/?(?:b|script)\b/);
       expect(send.body.html).toContain('&lt;b&gt;');
     }
-    // The visitor's email carries the content's own wording as it was typed in its text version: the business name, and the closing line, which is the successText. The closing line is in its HTML too.
+    // The visitor's email carries the business's name as it was typed in its text version.
     expect(sends[1]!.body.text).toContain(site.businessName);
-    expect(sends[1]!.body.text).toContain(own);
-    expect(sends[1]!.body.html).toContain(own);
+    // Its closing line is the content's own wording. In the text version it is as it was typed, line break and all.
+    expect(sends[1]!.body.text).toContain(closing);
+    // In the HTML it is escaped, and its line break is kept: as a line break, or as the kit's <br>.
+    const asHtml = (text: string): string => text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+    const kept = [asHtml(closing), asHtml(closing).replaceAll('\n', '<br>')];
+    expect(kept.some((line) => sends[1]!.body.html.includes(line)), 'the closing line in the HTML, escaped and with its line break').toBe(true);
   });
 
   it('shows the business’s name as text on the page for an address that is not there, whatever the name holds', async () => {

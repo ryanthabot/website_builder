@@ -246,8 +246,13 @@ const escapeXml = (text) => String(text).replace(/[<>&'"]/g, (c) => ({ "<": "&lt
 const line = (label, value) => (value ? "<p><strong>" + label + ":</strong> " + escapeXml(value) + "</p>" : "");
 // The generator writes the successText in as a string of JavaScript, in place of quotes of its own. So this line holds none (G.2, G.6).
 const SUCCESS_TEXT = {{successText}};
-const signOffHtml = () => "<p>" + escapeXml(BUSINESS.name) + "</p>";
-const signOffText = () => "\n\n" + BUSINESS.name;
+// The kit's footer (Website Redesign Kit/starter/src/emails.js, lines 189 to 191 and 283 to 285): the business's name, its tagline when it has one, and its phone number, email address and site address on one line.
+const signOffHtml = () =>
+  "<p>" + escapeXml(BUSINESS.name) + "</p>" +
+  (BUSINESS.tagline ? "<p>" + escapeXml(BUSINESS.tagline) + "</p>" : "") +
+  "<p>" + escapeXml(BUSINESS.phone) + " &middot; " + escapeXml(BUSINESS.email) + " &middot; " + escapeXml(BUSINESS.website) + "</p>";
+const signOffText = () =>
+  "\n\n" + BUSINESS.name + (BUSINESS.tagline ? "\n" + BUSINESS.tagline : "") + "\n" + BUSINESS.phone + " | " + BUSINESS.email + " | " + BUSINESS.website;
 
 export function businessEmail(details) {
   return {
