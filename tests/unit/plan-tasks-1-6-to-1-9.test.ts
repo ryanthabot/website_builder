@@ -44,8 +44,8 @@ function findNpm(): string | undefined {
 // - the Photo part writes on the <source> of a photo at two shapes only what belongs there (issue #44);
 // - the links of the reference layouts go to a section through the context. Written for a page in a folder, as a
 //   legal page is written, none of them is a bare `href="#section"`, which goes nowhere there (Task 1.15);
-// - a section whose navigation label is empty is named by the default for its type, and never left as a link with
-//   no text.
+// - a section whose navigation label is empty, only spaces, or made only of characters a reader cannot see is named by
+//   the default for its type (issue #50), and never left as a link with no text.
 //
 // Last, the same is run once more on a copy with faults planted in it. Each fault is one the issue found in the plan,
 // and the check that owns it must report it. So no check can pass by looking at nothing.
@@ -279,6 +279,8 @@ type Said = {
   /** Only on the plan as it is, as its last steps: the faults put back on their own, and what the runs said then. */
   oldLinks?: { contract: TestFile[]; rendered: RenderSaid[] };
   oldFontReading?: LintSaid[];
+  /** The same for the old rule of a navigation label, which issue #50 replaced: what the probe answered then. */
+  oldLabelRule?: RenderSaid[];
   /** A step that could not be run, and why. What comes after it is not run either. */
   stopped: string[];
 };
@@ -905,6 +907,7 @@ const RENDER_PROBE = [
   '  })));',
   "  it('names a section whose navigation label is empty', () => say('empty label', () => ({ html: written(theRest(''), ctx, header) })));",
   "  it('names a section whose navigation label is only spaces', () => say('spaces label', () => ({ html: written(theRest('   '), ctx, header) })));",
+  "  it('names a section whose navigation label is made only of characters a reader cannot see', () => say('invisible label', () => ({ html: written(theRest('\\u200B'), ctx, header) })));",
   '});',
   '',
 ].join('\n');
@@ -973,6 +976,25 @@ const OLD_FONT_READING = [
 function putTheOldFontReadingBack(): void {
   withTheOldLines('src/site/contract/lint.ts', OLD_FONT_READING, () => {
     copy.said.oldFontReading = probe<LintSaid>('tests/unit/plan-lint-probe.test.ts', LINT_PROBE, 'PLAN-LINT ');
+  });
+}
+
+/**
+ * The old rule of a navigation label, which issue #50 replaced: `trim()` decided, and it keeps a zero-width space, so
+ * a section with such a label got a link with no visible text. The line is put back on its own, for the same reason as
+ * the two faults of the links: in the copy with every other fault, the header cannot be written at all.
+ */
+const OLD_LABEL_RULE = [
+  {
+    good: 'return own !== undefined && !isBlank(own) ? own : DEFAULT_NAV_LABELS[section.type];',
+    fault: 'return own?.trim() ? own : DEFAULT_NAV_LABELS[section.type];',
+  },
+];
+
+/** The last step on the plan as it is: the old rule of a navigation label is put back, then the probe is run once more. */
+function putTheOldLabelRuleBack(): void {
+  withTheOldLines('src/site/parts/index.tsx', OLD_LABEL_RULE, () => {
+    copy.said.oldLabelRule = probe<RenderSaid>('tests/unit/plan-render-probe.test.ts', RENDER_PROBE, 'PLAN-RENDER ');
   });
 }
 
@@ -1111,12 +1133,13 @@ function linksFromFolder(said: Said): string[] {
   });
 }
 
-/** The two ways a section can be left with no navigation label of its own, and how each is written. */
-const NO_LABEL = [['empty label', '""'], ['spaces label', '"   "']] as const;
+/** The ways a section can be left with no navigation label of its own, and how each is written. The last is a zero-width space. */
+const NO_LABEL = [['empty label', '""'], ['spaces label', '"   "'], ['invisible label', '"\\u200B"']] as const;
 
 /**
- * What is wrong with the links to the FAQ when its own navigation label is empty or only spaces. A design that
- * reaches the renderer with such a label must get the default name for its type, never a link without text.
+ * What is wrong with the links to the FAQ when its own navigation label is empty, only spaces, or made only of
+ * characters a reader cannot see. A design that reaches the renderer with such a label must get the default name for
+ * its type, never a link without text. The parts ask `isBlank` (Appendix A), as `validateDesign` does (issue #50).
  */
 function namelessLinks(said: Said): string[] {
   const named = answered(said, 'default name');
@@ -1323,14 +1346,24 @@ function oldFontReadingSummary(said: Said): string {
   ].join('\n');
 }
 
+/** What was wrong with the links once the old rule of a navigation label was put back (issue #50). */
+function oldLabelRuleSummary(said: Said): string {
+  const old = said.oldLabelRule;
+  if (!old) return 'Not run.';
+  const wrong = namelessLinks({ ...said, rendered: old });
+  return wrong.length > 0 ? wrong.join('\n') : 'Nothing is wrong with the links.';
+}
+
 beforeAll(() => {
   clean = runThePlan([], [
     ['the two faults of the links, put back', putTheOldLinksBack],
     ['the two faults inside the reading of font, put back', putTheOldFontReadingBack],
+    ['the old rule of a navigation label, put back', putTheOldLabelRuleBack],
   ]);
   console.log(`The plan as it is:\n${summary(clean.said)}`);
   console.log(`The same with the two faults of the links put back, and nothing else:\n${oldLinksSummary(clean.said)}`);
   console.log(`The same with the two faults inside the reading of font put back, and nothing else:\n${oldFontReadingSummary(clean.said)}`);
+  console.log(`The same with the old rule of a navigation label put back, and nothing else:\n${oldLabelRuleSummary(clean.said)}`);
   faulty = runThePlan(FAULTS);
   console.log(`The same with ${FAULTS.length} faults planted in it:\n${summary(faulty.said)}`);
 }, 300_000);
@@ -1495,8 +1528,23 @@ describe('the links of the reference layouts: for a page in a folder, and for a 
     expect(found('links from a folder'), summary(clean.said)).toEqual([]);
   });
 
-  it('name a section whose navigation label is empty, or only spaces, by the default for its type and never by a link with no text', () => {
+  it('name a section whose navigation label is empty, only spaces, or made only of characters a reader cannot see, by the default for its type and never by a link with no text', () => {
     expect(found('empty navigation label'), summary(clean.said)).toEqual([]);
+  });
+});
+
+// The same for the old rule of a navigation label that issue #50 replaced. It is put back into the plan as it is, as
+// its last step, and nothing else is changed there: the parts then name a section by a label nobody can read.
+describe('the old rule of a navigation label, put back into the plan as it is', () => {
+  const asBefore = (): string[] => {
+    const old = clean.said.oldLabelRule;
+    return old ? namelessLinks({ ...clean.said, rendered: old }) : ['Not run: the old rule was not put back.'];
+  };
+
+  it('leaves a link with no visible text for a label made only of a zero-width space, and nothing else is wrong', () => {
+    expect(asBefore(), summary(clean.said)).toEqual([
+      `2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "\\u200B": ${JSON.stringify(['#faq', '\u200B'])}.`,
+    ]);
   });
 });
 
