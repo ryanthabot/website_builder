@@ -1,0 +1,19 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/ae4b561d
+
+stdout | tests/unit/border-declaration.test.ts > a border that the stylesheets of a client site declare > is one a browser keeps, under every theme
+Under "bold", 17 border declarations are read, and the reader says a browser drops 0 of them.
+Under "sunlit", 17 border declarations are read, and the reader says a browser drops 0 of them.
+
+stdout | tests/unit/border-declaration.test.ts > a border that the stylesheets of a client site declare > is read as Chromium reads it: for every declaration of the plan, and for values written to be kept and to be dropped, Chromium draws from the shorthand what it draws from the three longhands the reader says it holds
+Chromium 159.0.8154.6. Of the 34 readings of the plan's own declarations, the reader says a browser drops 0, and Chromium draws the line style "none" and a width of "0px" from 0 of those. Of the 26 readings of the values written for this check, the reader says a browser drops 10, and Chromium draws the line style "none" and a width of "0px" from 10 of those.
+
+stdout | tests/unit/border-declaration.test.ts > a card, a chip and a field, drawn by Chromium from the plan's own stylesheets > are drawn with the edge D.3 means: the width and the line style of the theme, in the colour the plan names for that thing on that band, under every theme
+Chromium draws 42 things from the plan's own stylesheets, and 0 of them otherwise than with the edge D.3 means.
+
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  13:19:29
+   Duration  1.16s (tests 56%, import 36%, transform 7%, worker 1%)
+

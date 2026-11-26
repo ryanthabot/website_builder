@@ -1,0 +1,165 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/ae4b561d
+
+stdout | tests/unit/border-declaration.test.ts > a border that the stylesheets of a client site declare > is one a browser keeps, under every theme
+Under "bold", 17 border declarations are read, and the reader says a browser drops 10 of them.
+Under "sunlit", 17 border declarations are read, and the reader says a browser drops 10 of them.
+
+stdout | tests/unit/border-declaration.test.ts > a border that the stylesheets of a client site declare > is read as Chromium reads it: for every declaration of the plan, and for values written to be kept and to be dropped, Chromium draws from the shorthand what it draws from the three longhands the reader says it holds
+Chromium 159.0.8154.6. Of the 34 readings of the plan's own declarations, the reader says a browser drops 20, and Chromium draws the line style "none" and a width of "0px" from 20 of those. Of the 26 readings of the values written for this check, the reader says a browser drops 10, and Chromium draws the line style "none" and a width of "0px" from 10 of those.
+
+stdout | tests/unit/border-declaration.test.ts > a card, a chip and a field, drawn by Chromium from the plan's own stylesheets > are drawn with the edge D.3 means: the width and the line style of the theme, in the colour the plan names for that thing on that band, under every theme
+Chromium draws 42 things from the plan's own stylesheets, and 42 of them otherwise than with the edge D.3 means.
+
+ Γ¥» tests/unit/border-declaration.test.ts (8 tests | 4 failed) 441ms
+   Γ¥» a border that the stylesheets of a client site declare (3)
+     ├ù is one a browser keeps, under every theme 38ms
+   Γ¥» a card, a chip and a field, drawn by Chromium from the plan's own stylesheets (1)
+     ├ù are drawn with the edge D.3 means: the width and the line style of the theme, in the colour the plan names for that thing on that band, under every theme 68ms
+   Γ¥» the same checks on scratch copies of the stylesheets with the line style written twice, as the plan had it before the fix (4)
+     ├ù the reader reports the ten declarations under each theme, as it did before the fix 14ms
+     ├ù fail for one declaration with the fault alone, naming that thing and nothing else 14ms
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 4 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/unit/border-declaration.test.ts > a border that the stylesheets of a client site declare > is one a browser keeps, under every theme
+AssertionError: expected [ ΓÇª(20) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "src/site/parts/parts.css, plan.md under D.3, line 9713: \".ui-card\" declares \"border: var(--border-w) var(--border-style) solid var(--card-border)\". Under \"bold\" it comes to \"border: 2px solid solid var(--line-strong)\", and a browser drops it, because it takes the line style twice: \"solid\" from var(--border-style) and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn.",
++   "src/site/parts/parts.css, plan.md under D.3, line 9713: \".ui-card\" declares \"border: var(--border-w) var(--border-style) solid var(--card-border)\". Under \"sunlit\" it comes to \"border: 1px solid solid var(--line)\", and a browser drops it, because it takes the line style twice: \"solid\" from var(--border-style) and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn.",
++   "src/site/parts/parts.css, plan.md under D.3, line 9740: \".ui-chip\" declares \"border: var(--border-w) var(--border-style) solid var(--chip-border)\". Under \"bold\" it comes to \"border: 2px solid solid var(--line-strong)\", and a browser drops it, because it takes the line style twice: \"solid\" from var(--border-style) and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn.",
++   "src/site/parts/parts.css, plan.md under D.3, line 9740: \".ui-chip\" declares \"border: var(--border-w) var(--border-style) solid var(--chip-border)\". Under \"sunlit\" it comes to \"border: 1px solid solid var(--line-strong)\", and a browser drops it, because it takes the line style twice: \"solid\" from var(--border-style) and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn.",
++   "src/site/parts/parts.css, plan.md under D.3, line 9770: \".ui-field input, .ui-field textarea\" declares \"border: var(--border-w) var(--border-style) solid var(--input-border)\". Under \"bold\" it comes to \"border: 2px solid solid var(--input-border)\", and a browser drops it, because it takes the line style twice: \"solid\" from var(--border-style) and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn.",
++   "src/site/parts/parts.css, plan.md under D.3, line 9770: \".ui-field input, .ui-field textarea\" declares \"border: var(--border-w) var(--border-style) solid var(--input-border)\". Under \"sunlit\" it comes to \"border: 1px solid solid var(--input-border)\", and a browser drops it, because it takes the line style twice: \"solid\" from var(--border-style) and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn.",
++   "src/site/sections/faq/1/style.css, plan.md under E.4, line 10544: \".s-faq-1-list\" declares \"border-top: var(--border-w) var(--border-style) solid var(--line)\". Under \"bold\" it comes to \"border-top: 2px solid solid var(--line)\", and a browser drops it, because it takes the line style twice: \"solid\" from var(--border-style) and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn.",
++   "src/site/sections/faq/1/style.css, plan.md under E.4, line 10544: \".s-faq-1-list\" declares \"border-top: var(--border-w) var(--border-style) solid var(--line)\". Under \"sunlit\" it comes to \"border-top: 1px solid solid var(--line)\", and a browser drops it, because it takes the line style twice: \"solid\" from var(--border-style) and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn.",
++   "src/site/sections/faq/1/style.css, plan.md under E.4, line 10545: \".s-faq-1-item\" declares \"border-bottom: var(--border-w) var(--border-style) solid var(--line)\". Under \"bold\" it comes to \"border-bottom: 2px solid solid var(--line)\", and a browser drops it, because it takes the line style twice: \"solid\" from var(--border-style) and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn.",
++   "src/site/sections/faq/1/style.css, plan.md under E.4, line 10545: \".s-faq-1-item\" declares \"border-bottom: var(--border-w) var(--border-style) solid var(--line)\". Under \"sunlit\" it comes to \"border-bottom: 1px solid solid var(--line)\", and a browser drops it, because it takes the line style twice: \"solid\" from var(--border-style) and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn.",
++   "src/site/sections/header/1/style.css, the reference layouts of E.5, line 43: \".s-header-1.ui-nav-open .s-header-1-panel\", inside @media (max-width: 879px) declares \"border-bottom: var(--border-w) var(--border-style) solid var(--line)\". Under \"bold\" it comes to \"border-bottom: 2px solid solid var(--line)\", and a browser drops it, because it takes the line style twice: \"solid\" from var(--border-style) and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn.",
++   "src/site/sections/header/1/style.css, the reference layouts of E.5, line 43: \".s-header-1.ui-nav-open .s-header-1-panel\", inside @media (max-width: 879px) declares \"border-bottom: var(--border-w) var(--border-style) solid var(--line)\". Under \"sunlit\" it comes to \"border-bottom: 1px solid solid var(--line)\", and a browser drops it, because it takes the line style twice: \"solid\" from var(--border-style) and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn.",
++   "src/site/sections/faq/2/style.css, the reference layouts of E.5, line 2: \".s-faq-2-list\" declares \"border-top: var(--border-w) var(--border-style) solid var(--line)\". Under \"bold\" it comes to \"border-top: 2px solid solid var(--line)\", and a browser drops it, because it takes the line style twice: \"solid\" from var(--border-style) and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn.",
++   "src/site/sections/faq/2/style.css, the reference layouts of E.5, line 2: \".s-faq-2-list\" declares \"border-top: var(--border-w) var(--border-style) solid var(--line)\". Under \"sunlit\" it comes to \"border-top: 1px solid solid var(--line)\", and a browser drops it, because it takes the line style twice: \"solid\" from var(--border-style) and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn.",
++   "src/site/sections/faq/2/style.css, the reference layouts of E.5, line 3: \".s-faq-2-item\" declares \"border-bottom: var(--border-w) var(--border-style) solid var(--line)\". Under \"bold\" it comes to \"border-bottom: 2px solid solid var(--line)\", and a browser drops it, because it takes the line style twice: \"solid\" from var(--border-style) and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn.",
++   "src/site/sections/faq/2/style.css, the reference layouts of E.5, line 3: \".s-faq-2-item\" declares \"border-bottom: var(--border-w) var(--border-style) solid var(--line)\". Under \"sunlit\" it comes to \"border-bottom: 1px solid solid var(--line)\", and a browser drops it, because it takes the line style twice: \"solid\" from var(--border-style) and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn.",
++   "src/site/sections/contact/1/style.css, the reference layouts of E.5, line 31: \".s-contact-1 select, .s-contact-1 textarea\" declares \"border: var(--border-w) var(--border-style) solid var(--input-border)\". Under \"bold\" it comes to \"border: 2px solid solid var(--input-border)\", and a browser drops it, because it takes the line style twice: \"solid\" from var(--border-style) and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn.",
++   "src/site/sections/contact/1/style.css, the reference layouts of E.5, line 31: \".s-contact-1 select, .s-contact-1 textarea\" declares \"border: var(--border-w) var(--border-style) solid var(--input-border)\". Under \"sunlit\" it comes to \"border: 1px solid solid var(--input-border)\", and a browser drops it, because it takes the line style twice: \"solid\" from var(--border-style) and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn.",
++   "src/site/sections/footer/1/style.css, the reference layouts of E.5, line 17: \".s-footer-1-copy\" declares \"border-top: var(--border-w) var(--border-style) solid var(--on-dark-15)\". Under \"bold\" it comes to \"border-top: 2px solid solid var(--on-dark-15)\", and a browser drops it, because it takes the line style twice: \"solid\" from var(--border-style) and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn.",
++   "src/site/sections/footer/1/style.css, the reference layouts of E.5, line 17: \".s-footer-1-copy\" declares \"border-top: var(--border-w) var(--border-style) solid var(--on-dark-15)\". Under \"sunlit\" it comes to \"border-top: 1px solid solid var(--on-dark-15)\", and a browser drops it, because it takes the line style twice: \"solid\" from var(--border-style) and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn.",
++ ]
+
+ Γ¥» tests/unit/border-declaration.test.ts:508:36
+    506|       console.log(`Under "${theme.id}", ${mine.length} border declaratΓÇª
+    507|     }
+    508|     expect(droppedProblems(found)).toEqual([]);
+       |                                    ^
+    509|   });
+    510|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/4]ΓÄ»
+
+ FAIL  tests/unit/border-declaration.test.ts > a card, a chip and a field, drawn by Chromium from the plan's own stylesheets > are drawn with the edge D.3 means: the width and the line style of the theme, in the colour the plan names for that thing on that band, under every theme
+AssertionError: expected [ ΓÇª(42) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "Under \"bold\", a card on the page band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(222, 213, 211)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"rgb(87, 68, 63)\".",
++   "Under \"bold\", a chip on the page band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(252, 243, 240)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"rgb(87, 68, 63)\".",
++   "Under \"bold\", the input of a field on the page band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(252, 243, 240)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"rgb(183, 175, 173)\".",
++   "Under \"bold\", the text area of a field on the page band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(252, 243, 240)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"rgb(183, 175, 173)\".",
++   "Under \"bold\", the input of a field in error on the page band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(255, 113, 107)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"rgb(255, 113, 107)\".",
++   "Under \"bold\", a card on the surface band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(222, 213, 211)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"rgb(87, 68, 63)\".",
++   "Under \"bold\", a chip on the surface band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(252, 243, 240)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"rgb(87, 68, 63)\".",
++   "Under \"bold\", the input of a field on the surface band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(252, 243, 240)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"rgb(183, 175, 173)\".",
++   "Under \"bold\", the text area of a field on the surface band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(252, 243, 240)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"rgb(183, 175, 173)\".",
++   "Under \"bold\", the input of a field in error on the surface band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(255, 113, 107)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"rgb(255, 113, 107)\".",
++   "Under \"bold\", a card on the tint band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(222, 213, 211)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"rgb(87, 68, 63)\".",
++   "Under \"bold\", a chip on the tint band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(252, 243, 240)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"rgb(87, 68, 63)\".",
++   "Under \"bold\", the input of a field on the tint band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(252, 243, 240)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"rgb(183, 175, 173)\".",
++   "Under \"bold\", the text area of a field on the tint band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(252, 243, 240)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"rgb(183, 175, 173)\".",
++   "Under \"bold\", the input of a field in error on the tint band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(255, 113, 107)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"rgb(255, 113, 107)\".",
++   "Under \"bold\", a card on the dark band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(222, 213, 211)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"rgb(87, 68, 63)\".",
++   "Under \"bold\", a chip on the dark band is drawn with the line style \"none\", a width of \"0px\", the colour \"color(srgb 0.972549 0.941176 0.929412 / 0.3)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"color(srgb 0.972549 0.941176 0.929412 / 0.3)\".",
++   "Under \"bold\", the input of a field on the dark band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(252, 243, 240)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"rgb(183, 175, 173)\".",
++   "Under \"bold\", the text area of a field on the dark band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(252, 243, 240)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"rgb(183, 175, 173)\".",
++   "Under \"bold\", the input of a field in error on the dark band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(255, 113, 107)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"rgb(255, 113, 107)\".",
++   "Under \"bold\", a chip in a card on the dark band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(87, 68, 63)\". D.3 means it to be drawn with the line style \"solid\", a width of \"2px\", the colour \"rgb(87, 68, 63)\".",
++   "Under \"sunlit\", a card on the page band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(44, 91, 90)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"rgb(225, 232, 229)\".",
++   "Under \"sunlit\", a chip on the page band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(10, 58, 62)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"rgb(203, 216, 212)\".",
++   "Under \"sunlit\", the input of a field on the page band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(10, 58, 62)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"rgb(118, 144, 138)\".",
++   "Under \"sunlit\", the text area of a field on the page band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(10, 58, 62)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"rgb(118, 144, 138)\".",
++   "Under \"sunlit\", the input of a field in error on the page band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(179, 38, 30)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"rgb(179, 38, 30)\".",
++   "Under \"sunlit\", a card on the surface band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(44, 91, 90)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"rgb(225, 232, 229)\".",
++   "Under \"sunlit\", a chip on the surface band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(10, 58, 62)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"rgb(203, 216, 212)\".",
++   "Under \"sunlit\", the input of a field on the surface band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(10, 58, 62)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"rgb(118, 144, 138)\".",
++   "Under \"sunlit\", the text area of a field on the surface band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(10, 58, 62)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"rgb(118, 144, 138)\".",
++   "Under \"sunlit\", the input of a field in error on the surface band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(179, 38, 30)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"rgb(179, 38, 30)\".",
++   "Under \"sunlit\", a card on the tint band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(44, 91, 90)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"rgb(225, 232, 229)\".",
++   "Under \"sunlit\", a chip on the tint band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(10, 58, 62)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"rgb(203, 216, 212)\".",
++   "Under \"sunlit\", the input of a field on the tint band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(10, 58, 62)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"rgb(118, 144, 138)\".",
++   "Under \"sunlit\", the text area of a field on the tint band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(10, 58, 62)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"rgb(118, 144, 138)\".",
++   "Under \"sunlit\", the input of a field in error on the tint band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(179, 38, 30)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"rgb(179, 38, 30)\".",
++   "Under \"sunlit\", a card on the dark band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(44, 91, 90)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"rgb(225, 232, 229)\".",
++   "Under \"sunlit\", a chip on the dark band is drawn with the line style \"none\", a width of \"0px\", the colour \"color(srgb 1 1 1 / 0.3)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"color(srgb 1 1 1 / 0.3)\".",
++   "Under \"sunlit\", the input of a field on the dark band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(10, 58, 62)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"rgb(118, 144, 138)\".",
++   "Under \"sunlit\", the text area of a field on the dark band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(10, 58, 62)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"rgb(118, 144, 138)\".",
++   "Under \"sunlit\", the input of a field in error on the dark band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(179, 38, 30)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"rgb(179, 38, 30)\".",
++   "Under \"sunlit\", a chip in a card on the dark band is drawn with the line style \"none\", a width of \"0px\", the colour \"rgb(203, 216, 212)\". D.3 means it to be drawn with the line style \"solid\", a width of \"1px\", the colour \"rgb(203, 216, 212)\".",
++ ]
+
+ Γ¥» tests/unit/border-declaration.test.ts:633:24
+    631|       const problems = await edgesDrawnIn(page);
+    632|       console.log(`Chromium draws ${THEMES.length * THINGS.length} thiΓÇª
+    633|       expect(problems).toEqual([]);
+       |                        ^
+    634|     } finally {
+    635|       await page.close();
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[2/4]ΓÄ»
+
+ FAIL  tests/unit/border-declaration.test.ts > the same checks on scratch copies of the stylesheets with the line style written twice, as the plan had it before the fix > the reader reports the ten declarations under each theme, as it did before the fix
+AssertionError: expected 'src/site/parts/parts.css, plan.md undΓÇª' to match /^src\/site\/parts\/parts\.css, (ΓÇª/site\
+
+- Expected:
+/^src\/site\/parts\/parts\.css, (?:the file|plan\.md under D\.3), line \d+: "\.ui-card" declares "border: var\(--border-w\) var\(--border-style\) solid var\(--card-border\)"\. Under "bold" it comes to "border: 2px solid solid var\(--line-strong\)", and a browser drops it, because it takes the line style twice: "solid" from var\(--border-style\) and "solid"\. A border takes one width, one line style and one colour, so nothing of it is drawn\.$/
+
++ Received:
+"src/site/parts/parts.css, plan.md under D.3, line 9713: \".ui-card\" declares \"border: var(--border-w) var(--border-style) solid solid var(--card-border)\". Under \"bold\" it comes to \"border: 2px solid solid solid var(--line-strong)\", and a browser drops it, because it takes the line style 3 times: \"solid\" from var(--border-style) and \"solid\" and \"solid\". A border takes one width, one line style and one colour, so nothing of it is drawn."
+
+ Γ¥» tests/unit/border-declaration.test.ts:704:25
+
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[3/4]ΓÄ»
+
+ FAIL  tests/unit/border-declaration.test.ts > the same checks on scratch copies of the stylesheets with the line style written twice, as the plan had it before the fix > fail for one declaration with the fault alone, naming that thing and nothing else
+AssertionError: expected [ ΓÇª(20) ] to have a length of 2 but got 20
+
+- Expected
++ Received
+
+- 2
++ 20
+
+ Γ¥» tests/unit/border-declaration.test.ts:726:22
+    724|     const chip = BEFORE_THE_FIX[1]!;
+    725|     const problems = droppedProblems(everyReading(withTheLineStyleTwicΓÇª
+    726|     expect(problems).toHaveLength(THEMES.length);
+       |                      ^
+    727|     expect(problems.filter((one) => !one.includes('".ui-chip" declaresΓÇª
+    728|     const page = await open();
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[4/4]ΓÄ»
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 4 passed (8)
+   Start at  13:21:12
+   Duration  1.00s (tests 51%, import 40%, transform 8%, worker 1%)
+
