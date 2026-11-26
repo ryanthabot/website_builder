@@ -224,7 +224,7 @@ Paths (globs in backticks) and topics that always need a human. The factory neve
 - `vision.md`
 - `.dev.vars*` and `.env*`: local secrets, which are never committed
 - `content/site.ts` and `content/blog/**`: the owner's own details and the owner's published words
-- payments and licensing
+- payments, and the project's own licence terms: the `LICENSE` file at the root of the repository. A third-party licence notice copied unchanged from its package (for example under `public/fonts/**` or `src/site/icons/**`) is not protected.
 - deleting or overwriting the owner's files, submissions or photos
 - real deploys, real emails, DNS, domain verification, Cloudflare secrets, and pushing a client's site to GitHub
 - publishing or announcing the builder
