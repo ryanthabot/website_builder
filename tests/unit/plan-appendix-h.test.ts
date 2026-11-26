@@ -379,7 +379,7 @@ describe('Appendix H of the plan, as issues #72 and #83 asked for it', () => {
   }
 });
 
-// What follows proves that each reading can fail. Each fault is the plan as issue #72 found it, put back into a
+// What follows proves that each reading can fail. Each fault is the plan as its issue found it, put back into a
 // scratch copy one finding at a time, and the reading that owns it must report it.
 
 /** What the plan said at 5dca7d9. */
