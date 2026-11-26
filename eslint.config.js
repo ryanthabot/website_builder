@@ -5,11 +5,22 @@ export default tseslint.config(
   { ignores: ['dist/**', '.wrangler/**', 'Website Redesign Kit/**', 'artifacts/**', 'gallery-out/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
-  // The scripts run in Node, and a flat config assumes no globals. Only the two the scripts
-  // use are named here, so no-undef stays on and a mistyped name is still reported.
+  // `eslint .` reads every plain script as code, and a flat config assumes no globals. So each script is given the
+  // globals of its runtime that it uses, and only those: no-undef stays on, and a mistyped name is still reported.
+  // These run with Node.
   {
-    files: ['scripts/**/*.mjs'],
+    files: ['scripts/**/*.mjs', 'src/site/generator/check-site.mjs'],
     languageOptions: { globals: { console: 'readonly', process: 'readonly' } },
+  },
+  // This one also draws in a browser page, where it uses two more.
+  {
+    files: ['scripts/make-placeholders.mjs'],
+    languageOptions: { globals: { document: 'readonly', Image: 'readonly' } },
+  },
+  // The port of the kit's form endpoint runs on a Worker.
+  {
+    files: ['src/site/generator/worker/inquiry.js'],
+    languageOptions: { globals: { fetch: 'readonly', Response: 'readonly', TextDecoder: 'readonly', URL: 'readonly', URLSearchParams: 'readonly' } },
   },
   {
     rules: {

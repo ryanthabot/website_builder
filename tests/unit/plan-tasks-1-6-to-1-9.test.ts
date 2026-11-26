@@ -640,8 +640,8 @@ function probe<T>(file: string, source: string, mark: string): T[] {
 function start(): void {
   write('tsconfig.json', text(TSCONFIG), 'plan', TSCONFIG.line);
   write('vitest.config.ts', text(VITEST_CONFIG), 'plan', VITEST_CONFIG.line);
-  // The lint settings are the repository's own file. Task 1.1 merged it with one block the plan does not have,
-  // which names the two globals a script uses (#2), so this is what `npm run lint` runs.
+  // The lint settings are the repository's own file, which is what `npm run lint` runs. It names each script the
+  // globals it uses (#2, #113).
   writeFileSync(join(copy.folder, 'eslint.config.js'), readFileSync(join(ROOT, 'eslint.config.js'), 'utf8'));
   for (const file of filesOfTasks1_2To1_5()) write(file.file, text(file), 'plan', file.line);
 }
