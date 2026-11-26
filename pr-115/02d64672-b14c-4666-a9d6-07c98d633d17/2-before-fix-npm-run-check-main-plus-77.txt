@@ -1,0 +1,165 @@
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/02d64672
+
+ ❯ tests/unit/border-declaration.test.ts (8 tests | 2 failed) 3598ms
+   ❯ the same checks on scratch copies of the stylesheets with the line style written twice, as the plan had it before the fix (4)
+     × the reader reports the ten declarations under each theme, as it did before the fix 17ms
+     × Chromium draws no border from a card, a chip or a field on a page whose shared parts have the fault, as it did before the fix 94ms
+ ❯ tests/unit/focus-ring-colour.test.ts (18 tests | 4 failed) 9199ms
+   ❯ the focus ring in a card on the dark band (5)
+     × reads every rule that draws, moves or takes away a ring, in a theme, in the base, in the shared parts and in contact-1, for something in a card or in the form card 95ms
+   ❯ the same check on a scratch copy of the shared parts with the rule of the ring taken out (3)
+     × fails as it did before the fix, naming the theme, the place and the roles, and measures it under 3:1 341ms
+     × fails for the form card alone when only ".ui-form-card" is taken out of the rule 594ms
+   ❯ the same check on a scratch copy of a stylesheet that it cannot read (7)
+     × reports a rule that draws a ring for something no thing here stands for, so that it is never read past 41ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/border-declaration.test.ts > the same checks on scratch copies of the stylesheets with the line style written twice, as the plan had it before the fix > the reader reports the ten declarations under each theme, as it did before the fix
+Error: Nothing was planted in .ui-field input, .ui-field textarea: no stylesheet has that rule with a border in the line style of the theme.
+ ❯ withTheLineStyleTwice tests/unit/border-declaration.test.ts:687:11
+    685|   const missing = rules.filter((one) => !planted.has(one));
+    686|   if (missing.length) {
+    687|     throw new Error(`Nothing was planted in ${missing.join(', ')}: no …
+       |           ^
+    688|   }
+    689|   return out;
+ ❯ tests/unit/border-declaration.test.ts:694:51
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  tests/unit/border-declaration.test.ts > the same checks on scratch copies of the stylesheets with the line style written twice, as the plan had it before the fix > Chromium draws no border from a card, a chip or a field on a page whose shared parts have the fault, as it did before the fix
+Error: Nothing was planted in .ui-field input, .ui-field textarea: no stylesheet has that rule with a border in the line style of the theme.
+ ❯ withTheLineStyleTwice tests/unit/border-declaration.test.ts:687:11
+    685|   const missing = rules.filter((one) => !planted.has(one));
+    686|   if (missing.length) {
+    687|     throw new Error(`Nothing was planted in ${missing.join(', ')}: no …
+       |           ^
+    688|   }
+    689|   return out;
+ ❯ tests/unit/border-declaration.test.ts:712:49
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  tests/unit/focus-ring-colour.test.ts > the focus ring in a card on the dark band > reads every rule that draws, moves or takes away a ring, in a theme, in the base, in the shared parts and in contact-1, for something in a card or in the form card
+AssertionError: expected [ …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "\".ui-field-error textarea:focus-visible\" in src/site/parts/parts.css draws, moves or takes away a ring, and this check reads no \"textarea\" in a card.",
++   "\".ui-field-error select:focus-visible\" in src/site/parts/parts.css draws, moves or takes away a ring, and this check reads no \"select\" in a card.",
++ ]
+
+ ❯ tests/unit/focus-ring-colour.test.ts:814:27
+    812| describe('the focus ring in a card on the dark band', () => {
+    813|   it('reads every rule that draws, moves or takes away a ring, in a th…
+    814|     expect(unreadRings()).toEqual([]);
+       |                           ^
+    815|   });
+    816|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of the shared parts with the rule of the ring taken out > fails as it did before the fix, naming the theme, the place and the roles, and measures it under 3:1
+AssertionError: expected [ …(16) ] to deeply equal [ …(20) ]
+
+- Expected
++ Received
+
+@@ -11,12 +11,8 @@
+    "Under \"sunlit\", the ring of a primary button in a card on the dark band is --action-light on --surface, the fill behind it, and the verifier holds no pair for --action-light on --surface at 3:1",
+    "Under \"sunlit\", the ring of a secondary button in a card on the dark band is --action-light on --surface, the fill behind it, and the verifier holds no pair for --action-light on --surface at 3:1",
+    "Under \"sunlit\", the ring of a secondary button in a card on the dark band is --action-light on --surface, the fill behind it, and the verifier holds no pair for --action-light on --surface at 3:1",
+    "Under \"sunlit\", the ring of a ghost button in a card on the dark band is --action-light on --surface, the fill behind it, and the verifier holds no pair for --action-light on --surface at 3:1",
+    "Under \"sunlit\", the ring of a ghost button in a card on the dark band is --action-light on --surface, the fill behind it, and the verifier holds no pair for --action-light on --surface at 3:1",
+-   "Under \"bold\", the ring of a choice offered in a field in the form card of contact-1 on the dark band is --action-light on --surface, the fill behind it, and the verifier holds no pair for --action-light on --surface at 3:1",
+-   "Under \"bold\", the ring of a message typed in a field in the form card of contact-1 on the dark band is --action-light on --surface, the fill behind it, and the verifier holds no pair for --action-light on --surface at 3:1",
+    "Under \"bold\", the ring of a primary button in the form card of contact-1 on the dark band is --action-light on --surface, the fill behind it, and the verifier holds no pair for --action-light on --surface at 3:1",
+-   "Under \"sunlit\", the ring of a choice offered in a field in the form card of contact-1 on the dark band is --action-light on --surface, the fill behind it, and the verifier holds no pair for --action-light on --surface at 3:1",
+-   "Under \"sunlit\", the ring of a message typed in a field in the form card of contact-1 on the dark band is --action-light on --surface, the fill behind it, and the verifier holds no pair for --action-light on --surface at 3:1",
+    "Under \"sunlit\", the ring of a primary button in the form card of contact-1 on the dark band is --action-light on --surface, the fill behind it, and the verifier holds no pair for --action-light on --surface at 3:1",
+  ]
+
+ ❯ tests/unit/focus-ring-colour.test.ts:900:33
+    898|     const before = { parts: withoutTheRule(partsCss(), RULE_OF_THE_RIN…
+    899|     const found = onTheDarkBand(before);
+    900|     expect(ringProblems(found)).toEqual(
+       |                                 ^
+    901|       [ON_THE_DARK_BAND, IN_THE_FORM_CARD].flatMap((place) =>
+    902|         ['bold', 'sunlit'].flatMap((theme) =>
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of the shared parts with the rule of the ring taken out > fails for the form card alone when only ".ui-form-card" is taken out of the rule
+AssertionError: expected [ …(2) ] to deeply equal [ …(6) ]
+
+- Expected
++ Received
+
+  [
+-   "Under \"bold\", the ring of a choice offered in a field in the form card of contact-1 on the dark band is --action-light on --surface, the fill behind it, and the verifier holds no pair for --action-light on --surface at 3:1",
+-   "Under \"bold\", the ring of a message typed in a field in the form card of contact-1 on the dark band is --action-light on --surface, the fill behind it, and the verifier holds no pair for --action-light on --surface at 3:1",
+    "Under \"bold\", the ring of a primary button in the form card of contact-1 on the dark band is --action-light on --surface, the fill behind it, and the verifier holds no pair for --action-light on --surface at 3:1",
+-   "Under \"sunlit\", the ring of a choice offered in a field in the form card of contact-1 on the dark band is --action-light on --surface, the fill behind it, and the verifier holds no pair for --action-light on --surface at 3:1",
+-   "Under \"sunlit\", the ring of a message typed in a field in the form card of contact-1 on the dark band is --action-light on --surface, the fill behind it, and the verifier holds no pair for --action-light on --surface at 3:1",
+    "Under \"sunlit\", the ring of a primary button in the form card of contact-1 on the dark band is --action-light on --surface, the fill behind it, and the verifier holds no pair for --action-light on --surface at 3:1",
+  ]
+
+ ❯ tests/unit/focus-ring-colour.test.ts:947:33
+    945|     // In the form card the select, the text area and the button have …
+    946|     const found = ringsIn(IN_THE_FORM_CARD, scratch);
+    947|     expect(ringProblems(found)).toEqual(
+       |                                 ^
+    948|       ['bold', 'sunlit'].flatMap((theme) =>
+    949|         WITH_THE_RING_OF_THE_BAND[IN_THE_FORM_CARD.name]!.flatMap((nam…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of a stylesheet that it cannot read > reports a rule that draws a ring for something no thing here stands for, so that it is never read past
+AssertionError: expected [ …(3) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
++   "\".ui-field-error textarea:focus-visible\" in src/site/parts/parts.css draws, moves or takes away a ring, and this check reads no \"textarea\" in a card.",
++   "\".ui-field-error select:focus-visible\" in src/site/parts/parts.css draws, moves or takes away a ring, and this check reads no \"select\" in a card.",
+    "\".ui-band-dark .ui-badge:focus-visible\" in src/site/parts/parts.css draws, moves or takes away a ring, and this check reads no \"ui-badge\" in a card.",
+  ]
+
+ ❯ tests/unit/focus-ring-colour.test.ts:1024:36
+    1022|     const parts = `${partsCss()}.ui-band-dark .ui-badge:focus-visible …
+    1023|     expect(parts).not.toBe(partsCss());
+    1024|     expect(unreadRings({ parts })).toEqual([
+       |                                    ^
+    1025|       '".ui-band-dark .ui-badge:focus-visible" in src/site/parts/parts…
+    1026|     ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  2 failed | 44 passed (46)
+      Tests  6 failed | 815 passed | 3 skipped (824)
+   Start at  15:53:15
+   Duration  66.31s (tests 94%, import 3%, transform 2%)
+

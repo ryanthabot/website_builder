@@ -1,0 +1,44 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/02d64672
+
+stdout | tests/unit/select-in-the-rules-of-a-field.test.ts > the tests of a border and of a focus ring on the stylesheet of the shared parts as pull request #77 writes it > pass: every test of tests/unit/border-declaration.test.ts and of tests/unit/focus-ring-colour.test.ts
+In the scratch copy, 20 of 26 tests pass.
+
+ ❯ tests/unit/select-in-the-rules-of-a-field.test.ts (3 tests | 1 failed | 1 skipped) 4066ms
+   ❯ the tests of a border and of a focus ring on the stylesheet of the shared parts as pull request #77 writes it (2)
+     × pass: every test of tests/unit/border-declaration.test.ts and of tests/unit/focus-ring-colour.test.ts 4028ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/select-in-the-rules-of-a-field.test.ts > the tests of a border and of a focus ring on the stylesheet of the shared parts as pull request #77 writes it > pass: every test of tests/unit/border-declaration.test.ts and of tests/unit/focus-ring-colour.test.ts
+AssertionError: expected [ …(6) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "tests/unit/border-declaration.test.ts: \"the same checks on scratch copies of the stylesheets with the line style written twice, as the plan had it before the fix > the reader reports the ten declarations under each theme, as it did before the fix\": Error: Nothing was planted in .ui-field input, .ui-field textarea: no stylesheet has that rule with a border in the line style of the theme.",
++   "tests/unit/border-declaration.test.ts: \"the same checks on scratch copies of the stylesheets with the line style written twice, as the plan had it before the fix > Chromium draws no border from a card, a chip or a field on a page whose shared parts have the fault, as it did before the fix\": Error: Nothing was planted in .ui-field input, .ui-field textarea: no stylesheet has that rule with a border in the line style of the theme.",
++   "tests/unit/focus-ring-colour.test.ts: \"the focus ring in a card on the dark band > reads every rule that draws, moves or takes away a ring, in a theme, in the base, in the shared parts and in contact-1, for something in a card or in the form card\": AssertionError: expected [ …(2) ] to deeply equal []",
++   "tests/unit/focus-ring-colour.test.ts: \"the same check on a scratch copy of the shared parts with the rule of the ring taken out > fails as it did before the fix, naming the theme, the place and the roles, and measures it under 3:1\": AssertionError: expected [ …(16) ] to deeply equal [ …(20) ]",
++   "tests/unit/focus-ring-colour.test.ts: \"the same check on a scratch copy of the shared parts with the rule of the ring taken out > fails for the form card alone when only \".ui-form-card\" is taken out of the rule\": AssertionError: expected [ …(2) ] to deeply equal [ …(6) ]",
++   "tests/unit/focus-ring-colour.test.ts: \"the same check on a scratch copy of a stylesheet that it cannot read > reports a rule that draws a ring for something no thing here stands for, so that it is never read past\": AssertionError: expected [ …(3) ] to deeply equal [ Array(1) ]",
++ ]
+
+ ❯ tests/unit/select-in-the-rules-of-a-field.test.ts:254:59
+    252|     const said = testsIn(scratchTree(JOINED.css));
+    253|     console.log(`In the scratch copy, ${said.filter((one) => one.passe…
+    254|     expect(said.filter((one) => !one.passed).map(failed)).toEqual([]);
+       |                                                           ^
+    255|   });
+    256|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed | 1 skipped (3)
+   Start at  15:52:08
+   Duration  4.34s (tests 98%, import 2%, transform 1%)
+

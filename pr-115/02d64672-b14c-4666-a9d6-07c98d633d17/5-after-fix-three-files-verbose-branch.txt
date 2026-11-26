@@ -1,0 +1,169 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/02d64672
+
+stdout | tests/unit/select-in-the-rules-of-a-field.test.ts > the join of every control of a field to every rule of a field > reaches the four rules of a field, so that the scratch copy is the stylesheet of pull request #77 and not the tree as it is
+".ui-field input, .ui-field textarea" gained ".ui-field select".
+".ui-field input:focus-visible" gained ".ui-field textarea:focus-visible", ".ui-field select:focus-visible".
+".ui-field-error input" gained ".ui-field-error textarea", ".ui-field-error select".
+".ui-field-error input:focus-visible" gained ".ui-field-error textarea:focus-visible", ".ui-field-error select:focus-visible".
+4 rules of a field gained a control.
+
+stdout | tests/unit/focus-ring-colour.test.ts > the focus ring in a card on the dark band > is drawn in a role the verifier holds to 3:1 on the fill behind it, for everything in the card and in the form card of contact-1 that can take focus, in every theme
+Under "bold", the ring of a link in a card on the dark band, as an <a>: --ink on --surface.
+Under "bold", the ring of a primary button in a card on the dark band, as an <a>: --ink on --surface.
+Under "bold", the ring of a primary button in a card on the dark band, as a <button>: --ink on --surface.
+Under "bold", the ring of a secondary button in a card on the dark band, as an <a>: --ink on --surface.
+Under "bold", the ring of a secondary button in a card on the dark band, as a <button>: --ink on --surface.
+Under "bold", the ring of a ghost button in a card on the dark band, as an <a>: --ink on --surface.
+Under "bold", the ring of a ghost button in a card on the dark band, as a <button>: --ink on --surface.
+Under "bold", the ring of what a visitor types in a field in a card on the dark band, as an <input>: --action-text on --surface.
+Under "bold", the ring of a choice offered in a field in a card on the dark band, as a <select>: --ink on --surface.
+Under "bold", the ring of a message typed in a field in a card on the dark band, as a <textarea>: --ink on --surface.
+Under "bold", the ring of what a visitor types in a field in error in a card on the dark band, as an <input>: --error on --surface.
+Under "bold", the ring of a choice offered in a field in error in a card on the dark band, as a <select>: --ink on --surface.
+Under "bold", the ring of a message typed in a field in error in a card on the dark band, as a <textarea>: --ink on --surface.
+Under "sunlit", the ring of a link in a card on the dark band, as an <a>: --ink on --surface.
+Under "sunlit", the ring of a primary button in a card on the dark band, as an <a>: --ink on --surface.
+Under "sunlit", the ring of a primary button in a card on the dark band, as a <button>: --ink on --surface.
+Under "sunlit", the ring of a secondary button in a card on the dark band, as an <a>: --ink on --surface.
+Under "sunlit", the ring of a secondary button in a card on the dark band, as a <button>: --ink on --surface.
+Under "sunlit", the ring of a ghost button in a card on the dark band, as an <a>: --ink on --surface.
+Under "sunlit", the ring of a ghost button in a card on the dark band, as a <button>: --ink on --surface.
+Under "sunlit", the ring of what a visitor types in a field in a card on the dark band, as an <input>: --action-text on --surface.
+Under "sunlit", the ring of a choice offered in a field in a card on the dark band, as a <select>: --ink on --surface.
+Under "sunlit", the ring of a message typed in a field in a card on the dark band, as a <textarea>: --ink on --surface.
+Under "sunlit", the ring of what a visitor types in a field in error in a card on the dark band, as an <input>: --error on --surface.
+Under "sunlit", the ring of a choice offered in a field in error in a card on the dark band, as a <select>: --ink on --surface.
+Under "sunlit", the ring of a message typed in a field in error in a card on the dark band, as a <textarea>: --ink on --surface.
+Under "bold", the ring of what a visitor types in a field in the form card of contact-1 on the dark band, as an <input>: --action-text on --surface.
+Under "bold", the ring of a choice offered in a field in the form card of contact-1 on the dark band, as a <select>: --ink on --surface.
+Under "bold", the ring of a message typed in a field in the form card of contact-1 on the dark band, as a <textarea>: --ink on --surface.
+Under "bold", the ring of a primary button in the form card of contact-1 on the dark band, as a <button>: --ink on --surface.
+Under "sunlit", the ring of what a visitor types in a field in the form card of contact-1 on the dark band, as an <input>: --action-text on --surface.
+Under "sunlit", the ring of a choice offered in a field in the form card of contact-1 on the dark band, as a <select>: --ink on --surface.
+Under "sunlit", the ring of a message typed in a field in the form card of contact-1 on the dark band, as a <textarea>: --ink on --surface.
+Under "sunlit", the ring of a primary button in the form card of contact-1 on the dark band, as a <button>: --ink on --surface.
+
+ ✓ tests/unit/focus-ring-colour.test.ts > the focus ring in a card on the dark band > reads every rule that draws, moves or takes away a ring, in a theme, in the base, in the shared parts and in contact-1, for something in a card or in the form card 21ms
+ ✓ tests/unit/focus-ring-colour.test.ts > the focus ring in a card on the dark band > is drawn in a role the verifier holds to 3:1 on the fill behind it, for everything in the card and in the form card of contact-1 that can take focus, in every theme 104ms
+stdout | tests/unit/focus-ring-colour.test.ts > the focus ring in a card on the dark band > reaches 3:1 there for every preset and common brand colour, on the base of each theme
+The ring in a card on the dark band, under "bold", of a link, a primary button, a secondary button, a ghost button, a choice offered in a field, a message typed in a field, a choice offered in a field in error, a message typed in a field in error, which is --ink on --surface. On a dark base, over 18 presets and brand colours: 0 under 3:1. The lowest is 14.92:1 (the preset Forest).
+The ring in a card on the dark band, under "bold", of what a visitor types in a field, which is --action-text on --surface. On a dark base, over 18 presets and brand colours: 0 under 3:1. The lowest is 5.30:1 (the preset Ink).
+The ring in a card on the dark band, under "bold", of what a visitor types in a field in error, which is --error on --surface. On a dark base, over 18 presets and brand colours: 0 under 3:1. The lowest is 6.05:1 (the preset Forest).
+The ring in a card on the dark band, under "sunlit", of a link, a primary button, a secondary button, a ghost button, a choice offered in a field, a message typed in a field, a choice offered in a field in error, a message typed in a field in error, which is --ink on --surface. On a light base, over 18 presets and brand colours: 0 under 3:1. The lowest is 12.44:1 (the preset Teal and sun).
+The ring in a card on the dark band, under "sunlit", of what a visitor types in a field, which is --action-text on --surface. On a light base, over 18 presets and brand colours: 0 under 3:1. The lowest is 5.22:1 (the preset Teal and sun).
+The ring in a card on the dark band, under "sunlit", of what a visitor types in a field in error, which is --error on --surface. On a light base, over 18 presets and brand colours: 0 under 3:1. The lowest is 6.54:1 (the preset Teal and sun).
+The ring in the form card of contact-1 on the dark band, under "bold", of what a visitor types in a field, which is --action-text on --surface. On a dark base, over 18 presets and brand colours: 0 under 3:1. The lowest is 5.30:1 (the preset Ink).
+The ring in the form card of contact-1 on the dark band, under "bold", of a choice offered in a field, a message typed in a field, a primary button, which is --ink on --surface. On a dark base, over 18 presets and brand colours: 0 under 3:1. The lowest is 14.92:1 (the preset Forest).
+The ring in the form card of contact-1 on the dark band, under "sunlit", of what a visitor types in a field, which is --action-text on --surface. On a light base, over 18 presets and brand colours: 0 under 3:1. The lowest is 5.22:1 (the preset Teal and sun).
+The ring in the form card of contact-1 on the dark band, under "sunlit", of a choice offered in a field, a message typed in a field, a primary button, which is --ink on --surface. On a light base, over 18 presets and brand colours: 0 under 3:1. The lowest is 12.44:1 (the preset Teal and sun).
+
+ ✓ tests/unit/focus-ring-colour.test.ts > the focus ring in a card on the dark band > reaches 3:1 there for every preset and common brand colour, on the base of each theme 161ms
+stdout | tests/unit/border-declaration.test.ts > a border that the stylesheets of a client site declare > is one a browser keeps, under every theme
+Under "bold", 17 border declarations are read, and the reader says a browser drops 0 of them.
+Under "sunlit", 17 border declarations are read, and the reader says a browser drops 0 of them.
+
+ ✓ tests/unit/border-declaration.test.ts > a border that the stylesheets of a client site declare > is one a browser keeps, under every theme 42ms
+stdout | tests/unit/border-declaration.test.ts > a border that the stylesheets of a client site declare > is read as Chromium reads it: for every declaration of the plan, and for values written to be kept and to be dropped, Chromium draws from the shorthand what it draws from the three longhands the reader says it holds
+Chromium 159.0.8154.6. Of the 34 readings of the plan's own declarations, the reader says a browser drops 0, and Chromium draws the line style "none" and a width of "0px" from 0 of those. Of the 26 readings of the values written for this check, the reader says a browser drops 10, and Chromium draws the line style "none" and a width of "0px" from 10 of those.
+
+ ✓ tests/unit/border-declaration.test.ts > a border that the stylesheets of a client site declare > is read as Chromium reads it: for every declaration of the plan, and for values written to be kept and to be dropped, Chromium draws from the shorthand what it draws from the three longhands the reader says it holds 202ms
+ ✓ tests/unit/border-declaration.test.ts > a border that the stylesheets of a client site declare > stops on a declaration it cannot read, so that it is never read past 2ms
+stdout | tests/unit/border-declaration.test.ts > a card, a chip and a field, drawn by Chromium from the plan's own stylesheets > are drawn with the edge D.3 means: the width and the line style of the theme, in the colour the plan names for that thing on that band, under every theme
+Chromium draws 42 things from the plan's own stylesheets, and 0 of them otherwise than with the edge D.3 means.
+The rules of a field name the input and the text area for the edge, in ".ui-field input, .ui-field textarea", and the input for the red edge of a field in error, in ".ui-field-error input".
+The edge of the select of a field, the text area of a field in error and the select of a field in error is not read: no rule of D.3 gives it one.
+
+ ✓ tests/unit/border-declaration.test.ts > a card, a chip and a field, drawn by Chromium from the plan's own stylesheets > are drawn with the edge D.3 means: the width and the line style of the theme, in the colour the plan names for that thing on that band, under every theme 106ms
+ ✓ tests/unit/border-declaration.test.ts > the same checks on scratch copies of the stylesheets with the line style written twice, as the plan had it before the fix > the reader reports the ten declarations under each theme, as it did before the fix 23ms
+ ✓ tests/unit/border-declaration.test.ts > the same checks on scratch copies of the stylesheets with the line style written twice, as the plan had it before the fix > Chromium draws no border from a card, a chip or a field on a page whose shared parts have the fault, as it did before the fix 95ms
+ ✓ tests/unit/border-declaration.test.ts > the same checks on scratch copies of the stylesheets with the line style written twice, as the plan had it before the fix > fail for one declaration with the fault alone, naming that thing and nothing else 123ms
+ ✓ tests/unit/border-declaration.test.ts > the same checks on scratch copies of the stylesheets with the line style written twice, as the plan had it before the fix > stops when a rule to plant the fault in is not in the stylesheets, so a fault that was not planted is never passed off as one 7ms
+stdout | tests/unit/focus-ring-colour.test.ts > the focus ring in a card on the dark band > reaches 3:1 there for 10,000 random brand colours, on the base of each theme
+The ring in a card on the dark band, under "bold", of a link, a primary button, a secondary button, a ghost button, a choice offered in a field, a message typed in a field, a choice offered in a field in error, a message typed in a field in error, which is --ink on --surface. On a dark base, over 10,000 random brand colours: 0 under 3:1. The lowest is 14.87:1 (#009f45).
+The ring in a card on the dark band, under "bold", of what a visitor types in a field, which is --action-text on --surface. On a dark base, over 10,000 random brand colours: 0 under 3:1. The lowest is 5.14:1 (#7e5276).
+The ring in a card on the dark band, under "bold", of what a visitor types in a field in error, which is --error on --surface. On a dark base, over 10,000 random brand colours: 0 under 3:1. The lowest is 6.02:1 (#009f45).
+The ring in a card on the dark band, under "sunlit", of a link, a primary button, a secondary button, a ghost button, a choice offered in a field, a message typed in a field, a choice offered in a field in error, a message typed in a field in error, which is --ink on --surface. On a light base, over 10,000 random brand colours: 0 under 3:1. The lowest is 14.57:1 (#3bf64c).
+The ring in a card on the dark band, under "sunlit", of what a visitor types in a field, which is --action-text on --surface. On a light base, over 10,000 random brand colours: 0 under 3:1. The lowest is 5.14:1 (#009c94).
+The ring in a card on the dark band, under "sunlit", of what a visitor types in a field in error, which is --error on --surface. On a light base, over 10,000 random brand colours: 0 under 3:1. The lowest is 6.63:1 (#00526d).
+The ring in the form card of contact-1 on the dark band, under "bold", of what a visitor types in a field, which is --action-text on --surface. On a dark base, over 10,000 random brand colours: 0 under 3:1. The lowest is 5.14:1 (#7e5276).
+The ring in the form card of contact-1 on the dark band, under "bold", of a choice offered in a field, a message typed in a field, a primary button, which is --ink on --surface. On a dark base, over 10,000 random brand colours: 0 under 3:1. The lowest is 14.87:1 (#009f45).
+The ring in the form card of contact-1 on the dark band, under "sunlit", of what a visitor types in a field, which is --action-text on --surface. On a light base, over 10,000 random brand colours: 0 under 3:1. The lowest is 5.14:1 (#009c94).
+The ring in the form card of contact-1 on the dark band, under "sunlit", of a choice offered in a field, a message typed in a field, a primary button, which is --ink on --surface. On a light base, over 10,000 random brand colours: 0 under 3:1. The lowest is 14.57:1 (#3bf64c).
+
+ ✓ tests/unit/focus-ring-colour.test.ts > the focus ring in a card on the dark band > reaches 3:1 there for 10,000 random brand colours, on the base of each theme 2338ms
+ ✓ tests/unit/focus-ring-colour.test.ts > the focus ring in a card on the dark band > draws each ring as a card on the page band of its fill does, so that nothing of the dark band reaches into the card, in every theme 184ms
+stdout | tests/unit/focus-ring-colour.test.ts > the focus ring in a card on the page band of its fill > is held to 3:1 on the fill behind it, and reaches it for every colour set, as the dark band did not
+Under "bold", the ring of a link in a card on the surface band, as an <a>: --ink on --surface.
+Under "bold", the ring of a primary button in a card on the surface band, as an <a>: --ink on --surface.
+Under "bold", the ring of a primary button in a card on the surface band, as a <button>: --ink on --surface.
+Under "bold", the ring of a secondary button in a card on the surface band, as an <a>: --ink on --surface.
+Under "bold", the ring of a secondary button in a card on the surface band, as a <button>: --ink on --surface.
+Under "bold", the ring of a ghost button in a card on the surface band, as an <a>: --ink on --surface.
+Under "bold", the ring of a ghost button in a card on the surface band, as a <button>: --ink on --surface.
+Under "bold", the ring of what a visitor types in a field in a card on the surface band, as an <input>: --action-text on --surface.
+Under "bold", the ring of a choice offered in a field in a card on the surface band, as a <select>: --ink on --surface.
+Under "bold", the ring of a message typed in a field in a card on the surface band, as a <textarea>: --ink on --surface.
+Under "bold", the ring of what a visitor types in a field in error in a card on the surface band, as an <input>: --error on --surface.
+Under "bold", the ring of a choice offered in a field in error in a card on the surface band, as a <select>: --ink on --surface.
+Under "bold", the ring of a message typed in a field in error in a card on the surface band, as a <textarea>: --ink on --surface.
+Under "sunlit", the ring of a link in a card on the surface band, as an <a>: --ink on --surface.
+Under "sunlit", the ring of a primary button in a card on the surface band, as an <a>: --ink on --surface.
+Under "sunlit", the ring of a primary button in a card on the surface band, as a <button>: --ink on --surface.
+Under "sunlit", the ring of a secondary button in a card on the surface band, as an <a>: --ink on --surface.
+Under "sunlit", the ring of a secondary button in a card on the surface band, as a <button>: --ink on --surface.
+Under "sunlit", the ring of a ghost button in a card on the surface band, as an <a>: --ink on --surface.
+Under "sunlit", the ring of a ghost button in a card on the surface band, as a <button>: --ink on --surface.
+Under "sunlit", the ring of what a visitor types in a field in a card on the surface band, as an <input>: --action-text on --surface.
+Under "sunlit", the ring of a choice offered in a field in a card on the surface band, as a <select>: --ink on --surface.
+Under "sunlit", the ring of a message typed in a field in a card on the surface band, as a <textarea>: --ink on --surface.
+Under "sunlit", the ring of what a visitor types in a field in error in a card on the surface band, as an <input>: --error on --surface.
+Under "sunlit", the ring of a choice offered in a field in error in a card on the surface band, as a <select>: --ink on --surface.
+Under "sunlit", the ring of a message typed in a field in error in a card on the surface band, as a <textarea>: --ink on --surface.
+The ring in a card on the surface band, under "bold", of a link, a primary button, a secondary button, a ghost button, a choice offered in a field, a message typed in a field, a choice offered in a field in error, a message typed in a field in error, which is --ink on --surface. On a dark base, over 18 presets and brand colours: 0 under 3:1. The lowest is 14.92:1 (the preset Forest).
+The ring in a card on the surface band, under "bold", of what a visitor types in a field, which is --action-text on --surface. On a dark base, over 18 presets and brand colours: 0 under 3:1. The lowest is 5.30:1 (the preset Ink).
+The ring in a card on the surface band, under "bold", of what a visitor types in a field in error, which is --error on --surface. On a dark base, over 18 presets and brand colours: 0 under 3:1. The lowest is 6.05:1 (the preset Forest).
+The ring in a card on the surface band, under "sunlit", of a link, a primary button, a secondary button, a ghost button, a choice offered in a field, a message typed in a field, a choice offered in a field in error, a message typed in a field in error, which is --ink on --surface. On a light base, over 18 presets and brand colours: 0 under 3:1. The lowest is 12.44:1 (the preset Teal and sun).
+The ring in a card on the surface band, under "sunlit", of what a visitor types in a field, which is --action-text on --surface. On a light base, over 18 presets and brand colours: 0 under 3:1. The lowest is 5.22:1 (the preset Teal and sun).
+The ring in a card on the surface band, under "sunlit", of what a visitor types in a field in error, which is --error on --surface. On a light base, over 18 presets and brand colours: 0 under 3:1. The lowest is 6.54:1 (the preset Teal and sun).
+The ring in a card on the surface band, under "bold", of a link, a primary button, a secondary button, a ghost button, a choice offered in a field, a message typed in a field, a choice offered in a field in error, a message typed in a field in error, which is --ink on --surface. On a dark base, over 10,000 random brand colours: 0 under 3:1. The lowest is 14.87:1 (#009f45).
+The ring in a card on the surface band, under "bold", of what a visitor types in a field, which is --action-text on --surface. On a dark base, over 10,000 random brand colours: 0 under 3:1. The lowest is 5.14:1 (#7e5276).
+The ring in a card on the surface band, under "bold", of what a visitor types in a field in error, which is --error on --surface. On a dark base, over 10,000 random brand colours: 0 under 3:1. The lowest is 6.02:1 (#009f45).
+The ring in a card on the surface band, under "sunlit", of a link, a primary button, a secondary button, a ghost button, a choice offered in a field, a message typed in a field, a choice offered in a field in error, a message typed in a field in error, which is --ink on --surface. On a light base, over 10,000 random brand colours: 0 under 3:1. The lowest is 14.57:1 (#3bf64c).
+The ring in a card on the surface band, under "sunlit", of what a visitor types in a field, which is --action-text on --surface. On a light base, over 10,000 random brand colours: 0 under 3:1. The lowest is 5.14:1 (#009c94).
+The ring in a card on the surface band, under "sunlit", of what a visitor types in a field in error, which is --error on --surface. On a light base, over 10,000 random brand colours: 0 under 3:1. The lowest is 6.63:1 (#00526d).
+
+ ✓ tests/unit/focus-ring-colour.test.ts > the focus ring in a card on the page band of its fill > is held to 3:1 on the fill behind it, and reaches it for every colour set, as the dark band did not 149ms
+ ✓ tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of the shared parts with the rule of the ring taken out > fails as it did before the fix, naming the theme, the place and the roles, and measures it under 3:1 198ms
+ ✓ tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of the shared parts with the rule of the ring taken out > fails for the form card alone when only ".ui-form-card" is taken out of the rule 185ms
+stdout | tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of the shared parts with the rule of the ring taken out > fails for a rule heavy enough to cover the rings a field sets for itself, although every ring still reaches 3:1
+The ring in a card on the dark band, under "bold", of a link, a primary button, a secondary button, a ghost button, what a visitor types in a field, a choice offered in a field, a message typed in a field, what a visitor types in a field in error, a choice offered in a field in error, a message typed in a field in error, which is --ink on --surface. On a dark base, over 18 presets and brand colours: 0 under 3:1. The lowest is 14.92:1 (the preset Forest).
+The ring in a card on the dark band, under "sunlit", of a link, a primary button, a secondary button, a ghost button, what a visitor types in a field, a choice offered in a field, a message typed in a field, what a visitor types in a field in error, a choice offered in a field in error, a message typed in a field in error, which is --ink on --surface. On a light base, over 18 presets and brand colours: 0 under 3:1. The lowest is 12.44:1 (the preset Teal and sun).
+The ring in the form card of contact-1 on the dark band, under "bold", of what a visitor types in a field, a choice offered in a field, a message typed in a field, a primary button, which is --ink on --surface. On a dark base, over 18 presets and brand colours: 0 under 3:1. The lowest is 14.92:1 (the preset Forest).
+The ring in the form card of contact-1 on the dark band, under "sunlit", of what a visitor types in a field, a choice offered in a field, a message typed in a field, a primary button, which is --ink on --surface. On a light base, over 18 presets and brand colours: 0 under 3:1. The lowest is 12.44:1 (the preset Teal and sun).
+
+ ✓ tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of the shared parts with the rule of the ring taken out > fails for a rule heavy enough to cover the rings a field sets for itself, although every ring still reaches 3:1 249ms
+ ✓ tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of a stylesheet that it cannot read > stops on a ring whose colour is not a role 5ms
+ ✓ tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of a stylesheet that it cannot read > stops on a rule that changes a ring under a state it does not read 5ms
+ ✓ tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of a stylesheet that it cannot read > stops on a rule that changes a ring inside an at-rule 3ms
+ ✓ tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of a stylesheet that it cannot read > stops on a rule that changes the fill behind a ring under a state it does not read 5ms
+ ✓ tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of a stylesheet that it cannot read > stops on a ring drawn on the thing itself, which it cannot read 5ms
+ ✓ tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of a stylesheet that it cannot read > stops on a thing that shows no ring under focus 3ms
+ ✓ tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of a stylesheet that it cannot read > reports a rule that draws a ring for something no thing here stands for, so that it is never read past 7ms
+ ✓ tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of a theme's stylesheet that fills the card with another role > reads the fill from the theme, so a card filled with a dark role draws every ring on that role, where the verifier holds none of them 29ms
+ ✓ tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of a theme's stylesheet that fills the card with another role > stops on a card filled with a role that no page band has, when it compares that card with a page band 4ms
+stdout | tests/unit/select-in-the-rules-of-a-field.test.ts > the tests of a border and of a focus ring on the stylesheet of the shared parts as pull request #77 writes it > pass: every test of tests/unit/border-declaration.test.ts and of tests/unit/focus-ring-colour.test.ts
+In the scratch copy, 26 of 26 tests pass.
+
+ ✓ tests/unit/select-in-the-rules-of-a-field.test.ts > the join of every control of a field to every rule of a field > reaches the four rules of a field, so that the scratch copy is the stylesheet of pull request #77 and not the tree as it is 8ms
+ ✓ tests/unit/select-in-the-rules-of-a-field.test.ts > the same reading of the join on a scratch copy of the stylesheet with a fault put in > reports a rule that still leaves the select out, instead of passing over it 3ms
+ ✓ tests/unit/select-in-the-rules-of-a-field.test.ts > the same reading of the join on a scratch copy of the stylesheet with a fault put in > stops when a rule of a field is not there, so that the two files are never run on a stylesheet the join did not complete 6ms
+ ✓ tests/unit/select-in-the-rules-of-a-field.test.ts > the tests of a border and of a focus ring on the stylesheet of the shared parts as pull request #77 writes it > pass: every test of tests/unit/border-declaration.test.ts and of tests/unit/focus-ring-colour.test.ts 4545ms
+ ↓ tests/unit/select-in-the-rules-of-a-field.test.ts > the tests of a border and of a focus ring on the stylesheet of the shared parts as pull request #77 writes it > NOT RUN: the two files on a joined stylesheet, because the stylesheet of the shared parts already joins every control to every rule
+ ✓ tests/unit/select-in-the-rules-of-a-field.test.ts > the same run with the fault of the issue put back into the two files > fails on the four tests that own a select in no rule they read, each saying what it said before the fix, and on no other 3643ms
+
+ Test Files  3 passed (3)
+      Tests  31 passed | 1 skipped (32)
+   Start at  16:06:54
+   Duration  8.58s (tests 93%, import 5%, transform 2%)
+
