@@ -8738,7 +8738,7 @@ export default {
 
 ### D.1 The base stylesheet
 
-`src/site/themes/styles/base.css`. The reset, the bands, the type, focus, reveal and motion. It holds no colour except through tokens.
+`src/site/themes/styles/base.css`. The reset, the bands, the type, focus, reveal and motion. It holds no colour except through tokens. Under reduced motion it holds the kit's four lines, in print it shows what reveal hid as the kit does, and `[hidden]` wins over any `display` a rule gives an element: a line the kit does not need, because each element it hides guards itself, and a page needs, because a layout may give a shut panel a display.
 
 ```css
 /* Base: reset, bands, type, focus, reveal and motion. Every colour is a token set by the colour set. */
@@ -8824,12 +8824,23 @@ footer.ui-band-dark { background: var(--deeper); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .js [data-reveal] { opacity: 1; translate: none; transition: none; }
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  /* The kit's four lines (the starter's styles.css, 1260 to 1265). An animation that loops runs once, and a transition waits for nothing. */
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
 }
 
+/* In print, what reveal hid is on the page, as the kit shows it: a page is printed from the top, and reveal has not reached what the visitor never scrolled to. */
 @media print {
   .ui-skip-link, [data-nav-toggle], [data-action-bar] { display: none !important; }
+  .js [data-reveal] { opacity: 1 !important; translate: none !important; }
 }
+
+/* The attribute hidden wins over any display a rule gives an element, such as the shut panel of a menu. A browser's own rule for hidden loses to any rule of a stylesheet. The kit has no such line: it guards each element that hides itself. */
+[hidden] { display: none !important; }
 ```
 
 ### D.2 Style tokens, fonts and the Sunlit theme

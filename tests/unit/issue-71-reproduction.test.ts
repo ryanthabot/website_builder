@@ -403,7 +403,10 @@ describe('base.css holds the kit’s lines for motion, for print and for hidden'
 
   it('Chromium: in print, what reveal has not shown yet is on the page', async () => {
     const page = await open(pageOf(stacked(text(BASE), text(PARTS_CSS), MOTION_CSS), MOTION_PAGE));
+    // Changing the media starts the fade that .js [data-reveal] puts on its opacity (--reveal-time). A page is printed
+    // at the end of every transition, so the style is read once the fade is over.
     await page.emulateMedia({ media: 'print' });
+    await page.waitForTimeout(800);
     const measured = { 'not yet revealed': (await computed(page, '#reveal', ['opacity'])).opacity ?? '', revealed: (await computed(page, '#revealed', ['opacity'])).opacity ?? '' };
     await page.close();
     expect(measured).toEqual({ 'not yet revealed': '1', revealed: '1' });
