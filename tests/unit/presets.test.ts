@@ -25,3 +25,27 @@ describe('colour presets', () => {
     expect(getPreset('nope')).toBeUndefined();
   });
 });
+
+// What follows proves the check above can fail, as vision.md asks of every check. The tests above are the plan's,
+// as the plan gives them.
+describe('a preset on a known-bad example', () => {
+  it('reports the one pair that a hand-tuned role makes fail, with that pair named', () => {
+    // A hand-tuned highlight that is almost the colour of the text on it. No other pair has the highlight in it, so
+    // one pair fails. The preset is in the list for this test only.
+    const knownBad: (typeof COLOUR_PRESETS)[number] = {
+      id: 'known-bad', name: 'Known bad', brand: '#2ec4b6', highlight: '#f9d45c', roles: { highlight: '#0a3a3e' },
+    };
+    COLOUR_PRESETS.push(knownBad);
+    try {
+      const set = resolveColourSet({ preset: 'known-bad' }, 'light');
+      expect(set.roles.highlight).toBe('#0a3a3e');
+      const failing = set.pairs.filter((p) => !p.pass);
+      expect(failing).toHaveLength(1);
+      expect(failing[0]).toMatchObject({ fg: 'on-highlight', bg: 'highlight', min: 4.5, pass: false });
+      expect(failing[0]!.ratio).toBeLessThan(4.5);
+    } finally {
+      COLOUR_PRESETS.splice(COLOUR_PRESETS.indexOf(knownBad), 1);
+    }
+    expect(getPreset('known-bad')).toBeUndefined();
+  });
+});

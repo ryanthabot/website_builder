@@ -71,3 +71,22 @@ describe('deriveColourSet on random colours', () => {
     console.log(`Fallbacks across 20,000 colour sets: ${fallbacks}`);
   });
 });
+
+// What follows proves the check above can fail, as vision.md asks of every check. The tests above are the plan's,
+// as the plan gives them.
+describe('deriveColourSet on a known-bad example', () => {
+  it('names every role that falls back to a neutral, and still returns no failing pair', () => {
+    // Black is a brand colour that cannot be stepped from. The first step up from it lies below the floor of 0.03,
+    // so an accent colour that must step to pass cannot get there, and falls back to a neutral. Each one is named.
+    const light = deriveColourSet({ brand: '#000000', base: 'light' });
+    expect(light.fallbacks).toEqual(['action-light']);
+    expect(light.roles['action-light']).toBe(light.roles['on-dark']);
+    expect(light.pairs.filter((p) => !p.pass)).toEqual([]);
+
+    const dark = deriveColourSet({ brand: '#000000', base: 'dark' });
+    expect(dark.fallbacks).toEqual(['action-text', 'action-light']);
+    expect(dark.roles['action-text']).toBe(dark.roles.ink);
+    expect(dark.roles['action-light']).toBe(dark.roles['on-dark']);
+    expect(dark.pairs.filter((p) => !p.pass)).toEqual([]);
+  });
+});
