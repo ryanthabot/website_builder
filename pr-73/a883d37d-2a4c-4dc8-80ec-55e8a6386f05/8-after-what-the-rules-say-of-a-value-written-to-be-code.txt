@@ -1,0 +1,11 @@
+$ node artifacts/typed-values/email-in-fixtures.mjs
+(exit 0)
+
+default  email: "hello@northside.example"   issues: none
+long     email: "word0-word1-word2-word3-word4-word5-word6-word7-word8-word9-word10-word11-word12-word13-word14-word15-@northside.example"   issues: none
+min      email: undefined   issues: none
+many     email: "hello@northside.example"   issues: none
+special  email: "hello@northside.example"   issues: none
+a value written to be code (102 characters) in the email address: validateContent says BAD_FORMAT Email is one email address.
+a value written to be code (76 characters) in the tagline: validateContent says nothing
+the same value (102 characters) in the closing line of the visitor's email: validateContent says nothing

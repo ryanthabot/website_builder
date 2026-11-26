@@ -23,7 +23,7 @@ The fifth wording of B.5 (special), as the plan builds it, with the limit of eac
    business name  60 of 60 characters: "\"<b>\n`\\${</script> and the words go on from here, one word a"
    tagline        80 of 80 characters: "\"<b>\n`\\${</script> and the words go on from here, one word after another, as lon"
    phone          30 of 30 characters: "\"<b>\n`\\${</script> and the wor"
-   email         100 of 120 characters: "\"<b>\n`\\${</script> and the words go on from here, one word after another, as long as the rule allows"
+   email          23 of 120 characters: "hello@northside.example"
    successText   100 of 200 characters: "\"<b>\n`\\${</script> and the words go on from here, one word after another, as long as the rule allows"
 
 Seen on the way. The plan's check-site.mjs (K.2) on a site.config.js from the template of G.3 with every value given (exit 1):

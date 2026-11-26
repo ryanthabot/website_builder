@@ -1,0 +1,80 @@
+The reproduction of the second review's item, as it was printed when it was run.
+
+When: 2026-11-26 10:13:03, before the plan's test was changed.
+On what: the branch at 87a83ea, with two things changed by hand and nothing else:
+  - in tests/unit/plan-appendix-h-worker.test.ts, the fault "the closing line left out of the visitor’s email" added to FAULTS;
+  - in tests/unit/plan-appendix-h-worker.ts, the reference emails given the kit's footer, with the business's name, tagline,
+    phone, email address and site address.
+The plan's Worker test is the one at 87a83ea, which proves the closing line by the tail it holds past the business name.
+
+Why the footer: without it, the reference's visitor email does not print the business's email address, so the tail can only
+come from the closing line, and the fault is seen. The kit's own visitor email prints that address in its footer
+(Website Redesign Kit/starter/src/emails.js, lines 191 and 285), and G.6 says the port starts from that file. With the
+footer, the fault goes unseen. That is the finding of the review.
+
+Run, from the repository root:
+  node node_modules/vitest/vitest.mjs run tests/unit/plan-appendix-h-worker.test.ts --reporter=verbose -t "closing line"
+
+The output, with the lines of the tests that were skipped by the filter:
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/a883d37d
+
+ × tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line left out of the visitor’s email 1045ms
+   → Failed: none
+: expected [] to deeply equal [ Array(1) ]
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line left out of the visitor’s email
+AssertionError: Failed: none
+: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "shows the content’s own wording as text in both emails, for the special wording",
+- ]
++ []
+
+ ❯ tests/unit/plan-appendix-h-worker.test.ts:499:39
+    497│       const dir = planted(`worker-${at + 1}`, fault);
+    498│       const { failed, why } = await vitestIn(dir);
+    499│       expect([...failed].sort(), why).toEqual([...owners].sort());
+       │                                       ^
+    500│     });
+    501│   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 17 skipped (18)
+   Start at  10:13:03
+   Duration  1.32s (tests 95%, transform 2%, import 2%, worker 1%)
+
+Exit code 1
+
+"Failed: none" is what the plan's whole Worker test said inside the scratch copy: all 21 passed with the closing line taken out of both versions of the visitor's email.
+
+For comparison, the same command a minute earlier, with the fault added and the reference as it was, without the kit's footer (10:12:37):
+
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line left out of the visitor’s email 1059ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 17 skipped (18)
+   Start at  10:12:37
+   Duration  1.34s (tests 94%, transform 4%, import 2%, worker 1%)
+
+So with the reference as it was, the harness could not show the weakness.
+
+After the fix, the same command (10:13:58):
+
+ ✓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line left out of the visitor’s email 1248ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 17 skipped (18)
+   Start at  10:13:58
+   Duration  1.54s (tests 97%, transform 2%, import 1%)
+
+The fix at that moment was the plan's test alone: the closing line given words that no other value holds.

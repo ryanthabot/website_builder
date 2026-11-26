@@ -9,4 +9,4 @@ $ node artifacts/typed-values/seen-on-the-way.mjs
    an ordinary name               exit 0. OK: tags, ids, links, labels, files, fonts, structured data, leftover notes, no blanks left, no placeholder photos, Worker config and imports
    a name that looks like a blank exit 1. - 1 blanks still to fill in, in 2 places. Fill in FILL-IN.json and run scripts/fill_in.py. Blanks: northside (2)
 
-Files are in C:\Users\ourde\.codeden\wt\website-builder\a883d37d\artifacts\typed-values\seen-Jwv2gx
+Files are in C:\Users\ourde\.codeden\wt\website-builder\a883d37d\artifacts\typed-values\seen-L3h7Cj
