@@ -5226,14 +5226,49 @@ git commit -m "Task 4.2: rate limits, bot check, email and cleanup"
 ### Task 4.3: Creating, reading, saving and sending a design
 
 **Files:**
-- Create: `src/server/routes/designs.ts`, `tests/helpers/server.ts`
+- Create: `src/server/routes/designs.ts`, `src/server/catalog.ts`, `tests/helpers/server.ts`
 - Modify: `src/server/router.ts`
-- Test: `tests/e2e/api/designs.spec.ts`
+- Test: `tests/e2e/api/designs.spec.ts`, `tests/unit/server-catalog.test.ts`
 
 **Needs:** Task 4.2.
-**Produces:** the routes `POST /api/designs`, `GET /api/designs/:token`, `PUT /api/designs/:token`, `POST /api/designs/:token/submit` of Appendix J.1, and the test helpers `createDesign`, `sentDesign`, `postJson`.
+**Produces:** the routes `POST /api/designs`, `GET /api/designs/:token`, `PUT /api/designs/:token`, `POST /api/designs/:token/submit` of Appendix J.1; `checkBody(body)` and `shapeIssues(content, design)`; the server's `catalog`; and the test helpers `createDesign`, `sentDesign`, `postJson`.
 
 `submit` stores the contact details together with the time the visitor agreed to the terms (`agreedAt`) and whether they asked for news (`marketingOptIn`, which is `false` unless the body says `true`). A body without `agreed: true` answers 400 `not-agreed`. The panel shows the second (Task 4.10), so nobody is written news by mistake. All of it lives in the design's `contact_json`, so the migration does not change.
+
+**The server runs the page's own checks.** `POST` and `PUT` both call `checkBody(body)` before they store anything. It runs `validateDesign` and `validateContent` (Appendix A and B.3), the same code the builder page runs, so the server never trusts a check that only the browser made. It answers with the first of these that applies:
+
+- A design that does not validate: 400 `invalid-design` with `errors`.
+- Wording of the wrong shape: 400 `invalid-content` with `issues`.
+- Wording with an issue that is not about something missing: 400 `invalid-content` with those `issues`. The codes are `BAD_FORMAT`, `TOO_LONG`, `TOO_MANY` and `EXAMPLE_FACT`.
+- Anything else is stored. A draft may still miss things, so `REQUIRED` and `TOO_FEW` are not a refusal here. `submit` is where they stop a design (400 `wording-incomplete`).
+
+**The shape.** `validateContent` reads the wording's shape and does not check it: on a wording with no `sections` it throws, and where a list should be it reports nothing. So `checkBody` reads the shape first, with `shapeIssues(content, design)`, which gives one issue of the code `BAD_FORMAT` for each of these:
+
+- `content` is missing or is not an object, or `content.site` is not an object. The issue is at `site`.
+- `content.sections` is not an object (the issue is at `site`, with the path `sections`), or a value in it is not an object (the issue is at that section).
+- Where a rule reads a field through a name (`address.line1`, `source.url`), the name holds something that is not an object. The path of the issue is the name.
+- Where a rule names a list (`items`, `plans.*.features`), it holds something that is not a list, or an item of it is not an object. The path of the issue is the list: `items`, `plans.2.features`.
+
+Nothing else is read. A value that is there but of the wrong kind is left to `validateContent`, as it is on the page.
+
+**The server's catalog.** `validateDesign` needs the catalog. The one of Appendix E.3 is built from every layout's component and stylesheet, which the server has no use for. So `src/server/catalog.ts` builds the same three lists without them: the layout numbers from the layouts' `meta.ts` files (`import.meta.glob('/src/site/sections/*/*/meta.ts')`), the themes from `THEMES` and the colour sets from `COLOUR_PRESETS`. A test holds it to the catalog of E.3, so the two cannot drift.
+
+`tests/unit/server-catalog.test.ts`:
+
+```ts
+import { expect, test } from 'vitest';
+import { catalog } from '../../src/site/contract/catalog';
+import { catalog as onTheServer } from '../../src/server/catalog';
+import { SECTION_TYPES } from '../../src/site/spec/design';
+
+test("the server's catalog is the catalog", () => {
+  for (const type of SECTION_TYPES) expect(onTheServer.layouts.layoutsOf(type), type).toEqual(catalog.layouts.layoutsOf(type));
+  expect([...onTheServer.themeIds]).toEqual([...catalog.themeIds]);
+  expect([...onTheServer.presetIds]).toEqual([...catalog.presetIds]);
+});
+```
+
+**A body that cannot be read.** `readJson` throws on a body that is not JSON, and gives back whatever else JSON allows, such as a list or `null`. The two routes answer 400 `invalid-json` to both, before they read the bot token out of the body, so no body makes them answer 500. A refusal stores nothing, so a `GET` after it reads as it did before.
 
 - [ ] **Step 1: Write the helpers and the failing test**
 
@@ -5361,6 +5396,64 @@ test('a sent design does not show its contact details on the private link', asyn
   const state = await (await request.get(`/api/designs/${token}`)).json();
   expect(JSON.stringify(state)).not.toContain('jo@example.com');
 });
+
+test('what is saved is checked: a link to a script address is refused, and the design reads as it did before', async ({ request }) => {
+  const { token } = await createDesign(request);
+  const before = await (await request.get(`/api/designs/${token}`)).json();
+  const body = sentDesign();
+  body.content.sections.footer = { links: [{ label: 'Contact', target: 'javascript:alert(1)' }] };
+  const res = await request.put(`/api/designs/${token}`, { data: body, headers: testKey() });
+  expect(res.status()).toBe(400);
+  expect(await res.json()).toMatchObject({ ok: false, error: 'invalid-content', issues: [{ code: 'BAD_FORMAT', sectionId: 'footer', path: 'links.0.target' }] });
+  expect(await (await request.get(`/api/designs/${token}`)).json()).toEqual(before);
+});
+
+test('what is saved is checked: a design with no header is refused', async ({ request }) => {
+  const { token } = await createDesign(request);
+  const body = sentDesign();
+  body.design = { ...body.design, sections: body.design.sections.filter((s) => s.type !== 'header') };
+  const res = await request.put(`/api/designs/${token}`, { data: body, headers: testKey() });
+  expect(res.status()).toBe(400);
+  expect(await res.json()).toMatchObject({ ok: false, error: 'invalid-design', errors: [{ code: 'MISSING_HEADER' }] });
+});
+
+test('what is saved is checked: a text over its limit is refused', async ({ request }) => {
+  const { token } = await createDesign(request);
+  const body = sentDesign();
+  body.content.site.businessName = 'N'.repeat(61);
+  const res = await request.put(`/api/designs/${token}`, { data: body, headers: testKey() });
+  expect(res.status()).toBe(400);
+  expect(await res.json()).toMatchObject({ ok: false, error: 'invalid-content', issues: [{ code: 'TOO_LONG', sectionId: 'site', path: 'businessName' }] });
+});
+
+test('what is sent is checked: a script address where a web address is asked for is refused', async ({ request }) => {
+  const body = sentDesign();
+  body.content.site.social = [{ label: 'Instagram', url: 'javascript:alert(1)' }];
+  const res = await postJson(request, '/api/designs', body);
+  expect(res.status()).toBe(400);
+  expect(await res.json()).toMatchObject({ ok: false, error: 'invalid-content', issues: [{ code: 'BAD_FORMAT', sectionId: 'site', path: 'social.0.url' }] });
+});
+
+test('what is saved is checked: wording of the wrong shape is refused, and the design reads as it did before', async ({ request }) => {
+  const { token } = await createDesign(request);
+  const before = await (await request.get(`/api/designs/${token}`)).json();
+  const content = { site: {}, sections: { footer: { links: ['javascript:alert(1)'] } } };
+  const res = await request.put(`/api/designs/${token}`, { data: { design: sentDesign().design, content }, headers: testKey() });
+  expect(res.status()).toBe(400);
+  expect(await res.json()).toMatchObject({ ok: false, error: 'invalid-content', issues: [{ code: 'BAD_FORMAT', sectionId: 'footer', path: 'links' }] });
+  expect(await (await request.get(`/api/designs/${token}`)).json()).toEqual(before);
+});
+
+test('a body that is not JSON, or not an object, is refused, and the design reads as it did before', async ({ request }) => {
+  const { token } = await createDesign(request);
+  const before = await (await request.get(`/api/designs/${token}`)).json();
+  for (const data of ['{ "design":', '[]', 'null']) {
+    const res = await request.put(`/api/designs/${token}`, { data, headers: { 'content-type': 'application/json', ...testKey() } });
+    expect(res.status(), data).toBe(400);
+    expect(await res.json(), data).toMatchObject({ ok: false, error: 'invalid-json' });
+  }
+  expect(await (await request.get(`/api/designs/${token}`)).json()).toEqual(before);
+});
 ```
 
 - [ ] **Step 2: Run and see them fail**
@@ -5370,10 +5463,21 @@ Expected: FAIL, `/api/designs` answers 404.
 
 - [ ] **Step 3: Write the routes, then run again**
 
-Run: `npm run test:e2e -- tests/e2e/api/designs.spec.ts`
-Expected: PASS, 8 tests.
+Run: `npm run test:e2e -- tests/e2e/api/designs.spec.ts` and `npx vitest run tests/unit/server-catalog.test.ts`
+Expected: PASS, 14 tests and 1 test.
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 4: Prove that each refusal can fail**
+
+Each test of a refusal must fail without the check that makes it. Take the checks out one at a time and run the spec after each:
+
+- `validateDesign`: the two tests of a design with no header fail.
+- The wording check in `checkBody`: the script address in a footer link, the text over its limit and the script address as a web address fail.
+- `shapeIssues`: the wording of the wrong shape fails.
+- The answer to a body that cannot be read: that test fails.
+
+A refusal whose test still passes is not made by its check. Find out why before going on, and put each check back before you take out the next.
+
+- [ ] **Step 5: Commit**
 
 ```bash
 git add src/server tests
@@ -10325,12 +10429,14 @@ Every answer is JSON with `ok`. A failure is `{ ok: false, error: "<code>" }` wi
 
 `POST /api/designs`, `PUT /api/designs/:token` and `POST /api/designs/:token/submit` check, in this order: the body is under 512 KB (413 `too-large`), the request is from the builder's own pages (403 `cross-origin`), the rate limit (429 `too-many`), the bot token (403 `bot`), then the content.
 
+`POST` and `PUT` check the content on the server with the page's own checks, `validateDesign` and `validateContent`: the same code the builder page runs, so the server never trusts a check that only the browser made (Task 4.3). A body that is not JSON, or not an object, answers 400 `invalid-json`. A refusal stores nothing, so a `GET` after it reads as it did before. When a save is refused, the builder page shows each error and issue at its own field and keeps everything the visitor typed.
+
 | Method and path | Body | Answer | Notes |
 |---|---|---|---|
 | `GET /api/config` | none | `{ ok, libraryVersion, turnstileSiteKey, maxPhotos: 30 }` | |
-| `POST /api/designs` | `{ design, content, starterId, industry, turnstileToken }` | 201 `{ ok, id, token }` | The design must validate (400 `invalid-design` with `errors`). Creates a draft and its version 1 |
+| `POST /api/designs` | `{ design, content, starterId, industry, turnstileToken }` | 201 `{ ok, id, token }` | The design must validate: the server runs `validateDesign` (400 `invalid-design` with `errors`). The wording is checked by `validateContent`: an issue that is not about something missing answers 400 `invalid-content` with `issues`. A draft may still miss things (`REQUIRED`, `TOO_FEW`). Creates a draft and its version 1 |
 | `GET /api/designs/:token` | none | `{ ok, design, versions, current, messages, photos }` | `messages` holds only what the client may see. `design` is `{ id, status, currentVersion, approvedVersion, approvedAt, createdAt, updatedAt, submittedAt, industry }`. The contact details are never in this answer |
-| `PUT /api/designs/:token` | `{ design, content, note? }` | `{ ok, version }` | On a draft it changes version 1 in place. On a sent design it makes the next version, by `client`. After an approval it sets the status to `changes_requested`. A note becomes a message |
+| `PUT /api/designs/:token` | `{ design, content, note? }` | `{ ok, version }` | The server runs the same checks as for `POST`: `validateDesign` answers 400 `invalid-design` with `errors`, and `validateContent` answers 400 `invalid-content` with `issues` for an issue that is not about something missing. A draft may still miss things (`REQUIRED`, `TOO_FEW`). Nothing is stored on a refusal. On a draft it changes version 1 in place. On a sent design it makes the next version, by `client`. After an approval it sets the status to `changes_requested`. A note becomes a message |
 | `POST /api/designs/:token/submit` | `{ contact: { name, email, phone?, businessName?, town?, about?, marketingOptIn? }, agreed: true, turnstileToken }` | `{ ok }` | The wording must be complete (400 `wording-incomplete` with `issues`). Without `agreed: true` it answers 400 `not-agreed`. Sets `new` and the time. Stores the contact details, the time of the agreement (`agreedAt`) and `marketingOptIn` |
 | `PUT /api/designs/:token/photos/:photoId?kind=master\|thumb&width=…&height=…` | the file's bytes | 201 `{ ok, id, kind, width, height, bytes }` | 415 `wrong-type` when the bytes are not a WebP or a JPEG. 413 over 4 MB. 409 `too-many` at the 31st photo |
 | `GET /api/photos/:photoId/:kind` | none | the file | Public by its unguessable id. Cached for a year |
@@ -10362,7 +10468,7 @@ A wrong or unknown token answers 404 `not-found`, the same as a missing route, s
 | `GET /api/admin/designs/:id` | none | `{ ok, design, contact, versions, current, messages, photos, token }` | `messages` holds the internal notes too. `token` is the client's link |
 | `GET /api/admin/designs/:id?version=N` | none | the same, with that version as `current` | |
 | `PATCH /api/admin/designs/:id` | `{ status?, paidStatus? }` | `{ ok }` | `status` to `approved` is refused (400 `not-by-admin`) |
-| `PUT /api/admin/designs/:id/content` | `{ design, content, note }` | `{ ok, version }` | By `admin`. The note, 1 to 500 characters, becomes "We suggested a change: <note>" |
+| `PUT /api/admin/designs/:id/content` | `{ design, content, note }` | `{ ok, version }` | By `admin`. The server runs the same checks as for `PUT /api/designs/:token` (`validateDesign`, `validateContent` and the shape): 400 `invalid-design` or 400 `invalid-content`, and nothing is stored. The note, 1 to 500 characters, becomes "We suggested a change: <note>" |
 | `POST /api/admin/designs/:id/messages` | `{ body, sectionId?, visibility: 'client' \| 'internal' }` | 201 `{ ok, id, createdAt }` | |
 | `POST /api/admin/designs/:id/downloads` | `{ version }` | `{ ok }` | Adds one to the count, and records the version and the time |
 | `GET /api/admin/designs/:id/photos/:photoId/master` | none | the file | |

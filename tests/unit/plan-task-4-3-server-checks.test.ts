@@ -336,7 +336,9 @@ function listsThatAreNot(root: unknown, path: string[], where: string, out: stri
 type Faults = {
   /** What stops the design: the errors of `validateDesign`. */
   design: DesignError[];
-  /** A body the checks cannot read: they would throw, or report nothing. */
+  /** The body itself is not JSON or not an object, so there is nothing to check. */
+  body: boolean;
+  /** Wording the checks cannot read: they would throw, or report nothing. */
   shape: string[];
   /** What is wrong with the wording: the issues of `validateContent`. */
   issues: ContentIssue[];
@@ -346,11 +348,11 @@ type Faults = {
   types: Record<string, SectionType>;
 };
 
-const NO_FAULTS = (design: DesignError[] = []): Faults => ({ design, shape: [], issues: [], values: {}, types: {} });
+const NO_FAULTS = (design: DesignError[] = []): Faults => ({ design, body: false, shape: [], issues: [], values: {}, types: {} });
 
 /** What the page's own checks say about a body of `{ design, content }`. */
 function faultsOf(data: unknown): Faults {
-  if (!isObject(data)) return NO_FAULTS();
+  if (!isObject(data)) return { ...NO_FAULTS(), body: true, shape: ['the body is not JSON or not an object'] };
   const checked = validateDesign(data.design, CATALOG);
   if (!checked.ok) return NO_FAULTS(checked.errors);
   const { design } = checked;
@@ -509,7 +511,8 @@ const NAME = {
   tooLong: 'refuse a PUT with a text over its limit',
   lenient: 'still store a PUT whose wording only misses things',
   scriptAddress: 'refuse a POST with a script address where a web address is asked for',
-  shapeBody: 'refuse a PUT or a POST whose body is not of the shape the checks read',
+  shapeBody: 'refuse a PUT or a POST whose wording is not of the shape the checks read',
+  notJson: 'refuse a PUT or a POST whose body is not JSON, or not an object',
   putRow: 'J.1: the row of PUT says what is refused, and with which code',
   postRow: 'J.1: the row of POST says what is refused, and with which code',
   adminRow: "J.2: the row of the admin's own route says it runs the same checks",
@@ -593,13 +596,22 @@ const ON_THE_TESTS: Check[] = [
   },
   {
     // validateContent reads a body's shape and does not check it: it throws on some, and reports nothing on most.
-    // So a body of the wrong shape needs a test of its own, or nothing shows the server refuses it.
+    // So wording of the wrong shape needs a test of its own, or nothing shows the server refuses it.
     name: NAME.shapeBody,
     problems: (read) => {
-      const sent = read.storing.filter((one) => one.must === 'a 400');
+      const sent = read.storing.filter((one) => one.must === 'a 400' && !one.faults.body);
       return sent.length && sent.some((one) => one.verdict === 'refused' && one.hoped.status === 400)
         ? []
-        : ['No test of Task 4.3 sends a PUT or a POST, hoped to answer 400, with a body that is not of the shape the checks read.'];
+        : ['No test of Task 4.3 sends a PUT or a POST, hoped to answer 400, with wording that is not of the shape the checks read.'];
+    },
+  },
+  {
+    name: NAME.notJson,
+    problems: (read) => {
+      const sent = read.storing.filter((one) => one.faults.body);
+      return sent.length && sent.some((one) => one.verdict === 'refused' && one.hoped.status === 400)
+        ? []
+        : ['No test of Task 4.3 sends a PUT or a POST, hoped to answer 400, with a body that is not JSON or not an object.'];
     },
   },
 ];
