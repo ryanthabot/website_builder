@@ -1,0 +1,20 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/f0a5ef37
+
+ ✓ tests/unit/plan-protected-areas.test.ts > the "Protected" part of a line of plan.md > names only paths that the Protected areas of vision.md name in backticks 5ms
+ ✓ tests/unit/plan-protected-areas.test.ts > the "Protected" part of a line of plan.md > keeps naming the paths the vision still protects, in the three tasks that are about one 1ms
+ ✓ tests/unit/plan-protected-areas.test.ts > the "Protected" part of a line of plan.md > reads every path of that list as a path 0ms
+ ✓ tests/unit/plan-protected-areas.test.ts > the "Protected" part of a line of plan.md > reads a path by its spelling, so that a header may say other words in backticks 0ms
+ ✓ tests/unit/plan-protected-areas.test.ts > the first check on the task headers of issue #74 > reports every path of the header of Task 1.11, each with the line it is on 0ms
+ ✓ tests/unit/plan-protected-areas.test.ts > the first check on the task headers of issue #74 > reports a path the vision does not name beside one it names, and leaves the named one alone 0ms
+ ✓ tests/unit/plan-protected-areas.test.ts > the first check on the task headers of issue #74 > reports a header again when the owner takes its path out of the vision 0ms
+ ✓ tests/unit/plan-protected-areas.test.ts > the first check on the task headers of issue #74 > takes a path as named only when the vision names it as it is written 0ms
+ ✓ tests/unit/plan-protected-areas.test.ts > the first check on the task headers of issue #74 > reads only the part after the words, and only paths in it 0ms
+ ✓ tests/unit/plan-protected-areas.test.ts > copies of plan.md, each with one fault > are reported by the first check when Task 1.6 has its old "Protected" part again, by the line it is on 3ms
+ ✓ tests/unit/plan-protected-areas.test.ts > copies of plan.md, each with one fault > are reported by the second check when Task 3.10 has lost the part that says the blog is the owner's 3ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  08:59:57
+   Duration  222ms (import 36%, tests 32%, transform 18%, worker 14%)
+

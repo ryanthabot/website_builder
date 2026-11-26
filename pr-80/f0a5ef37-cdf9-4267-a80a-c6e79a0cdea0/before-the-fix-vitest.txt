@@ -1,0 +1,100 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/f0a5ef37
+
+ × tests/unit/plan-protected-areas.test.ts > the "Protected" part of a line of plan.md > names only paths that the Protected areas of vision.md name in backticks 12ms
+   → plan.md calls these paths protected, and the Protected areas of vision.md do not name them. The owner cut that list down on 2026-11-25: the factory merges everything else on its own review, CI and tests, so a line of the plan must not send that work to the owner's inbox.: expected [ …(36) ] to deeply equal []
+ ✓ tests/unit/plan-protected-areas.test.ts > the "Protected" part of a line of plan.md > keeps naming the paths the vision still protects, in the three tasks that are about one 2ms
+ ✓ tests/unit/plan-protected-areas.test.ts > the "Protected" part of a line of plan.md > reads every path of that list as a path 1ms
+ ✓ tests/unit/plan-protected-areas.test.ts > the "Protected" part of a line of plan.md > reads a path by its spelling, so that a header may say other words in backticks 0ms
+ ✓ tests/unit/plan-protected-areas.test.ts > the first check on the task headers of issue #74 > reports every path of the header of Task 1.11, each with the line it is on 0ms
+ ✓ tests/unit/plan-protected-areas.test.ts > the first check on the task headers of issue #74 > reports a path the vision does not name beside one it names, and leaves the named one alone 0ms
+ ✓ tests/unit/plan-protected-areas.test.ts > the first check on the task headers of issue #74 > reports a header again when the owner takes its path out of the vision 0ms
+ ✓ tests/unit/plan-protected-areas.test.ts > the first check on the task headers of issue #74 > takes a path as named only when the vision names it as it is written 0ms
+ ✓ tests/unit/plan-protected-areas.test.ts > the first check on the task headers of issue #74 > reads only the part after the words, and only paths in it 0ms
+ × tests/unit/plan-protected-areas.test.ts > copies of plan.md, each with one fault > are reported by the first check when Task 1.6 has its old "Protected" part again, by the line it is on 2ms
+   → expected true to be false // Object.is equality
+ ✓ tests/unit/plan-protected-areas.test.ts > copies of plan.md, each with one fault > are reported by the second check when Task 3.10 has lost the part that says the blog is the owner's 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/plan-protected-areas.test.ts > the "Protected" part of a line of plan.md > names only paths that the Protected areas of vision.md name in backticks
+AssertionError: plan.md calls these paths protected, and the Protected areas of vision.md do not name them. The owner cut that list down on 2026-11-25: the factory merges everything else on its own review, CI and tests, so a line of the plan must not send that work to the owner's inbox.: expected [ …(36) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "plan.md line 202: `package.json`",
++   "plan.md line 202: `wrangler.jsonc`",
++   "plan.md line 202: `.github/workflows/ci.yml`",
++   "plan.md line 1365: `public/fonts/**`",
++   "plan.md line 2454: `src/site/generator/worker/**`",
++   "plan.md line 2454: `src/site/generator/config/**`",
++   "plan.md line 2454: `src/site/emails/**`",
++   "plan.md line 2454: `src/site/generator/guides/**`",
++   "plan.md line 2454: `src/site/placeholders/**`",
++   "plan.md line 2454: `public/placeholders/**`",
++   "plan.md line 3288: `public/fonts/**`",
++   "plan.md line 3288: `src/site/tokens/**`",
++   "plan.md line 3385: `src/site/generator/guides/**`",
++   "plan.md line 3385: `src/site/generator/legal/**`",
++   "plan.md line 3385: `src/site/check/**`",
++   "plan.md line 3385: `src/site/generator/check-site.mjs`",
++   "plan.md line 3668: `src/site/contract/**`",
++   "plan.md line 3668: `src/site/behaviours/consent.js`",
++   "plan.md line 3668: `src/site/consent/**`",
++   "plan.md line 3668: `src/site/check/**`",
++   "plan.md line 3668: `src/site/generator/guides/**`",
++   "plan.md line 3668: `src/site/generator/worker/_headers`",
++   "plan.md line 3927: `public/fonts/**`",
++   "plan.md line 3927: `src/site/tokens/**`",
++   "plan.md line 5149: `package.json`",
++   "plan.md line 5149: `src/pages/seo.ts`",
++   "plan.md line 5149: `src/pages/templates/_headers`",
++   "plan.md line 5405: `src/pages/seo.ts`",
++   "plan.md line 5504: `content/legal/**`",
++   "plan.md line 5504: `src/site/consent/**`",
++   "plan.md line 5666: `**/migrations/**`",
++   "plan.md line 5666: `src/server/security.ts`",
++   "plan.md line 5666: `wrangler.jsonc`",
++   "plan.md line 6377: `**/auth/**`",
++   "plan.md line 6377: `src/shared/cookies.ts`",
++   "plan.md line 6658: `src/admin/auth/**`",
++ ]
+
+ ❯ tests/unit/plan-protected-areas.test.ts:124:7
+    122|         + 'that list down on 2026-11-25: the factory merges everything…
+    123|         + 'of the plan must not send that work to the owner\'s inbox.',
+    124|     ).toEqual([]);
+       |       ^
+    125|   });
+    126|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/unit/plan-protected-areas.test.ts > copies of plan.md, each with one fault > are reported by the first check when Task 1.6 has its old "Protected" part again, by the line it is on
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/unit/plan-protected-areas.test.ts:247:32
+    245|     // The copy holds the old line, and the plan does not have it any …
+    246|     expect(copy.includes(old)).toBe(true);
+    247|     expect(PLAN.includes(old)).toBe(false);
+       |                                ^
+    248|     expect(notNamed(copy, VISION)).toEqual([`plan.md line ${copy.index…
+    249|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 9 passed (11)
+   Start at  08:59:44
+   Duration  241ms (tests 39%, import 34%, transform 16%, worker 11%)
+
