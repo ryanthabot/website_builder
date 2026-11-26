@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import ts from 'typescript';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Content } from '../../src/site/spec/content';
@@ -77,14 +77,116 @@ const transpile = (source: string): string =>
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, jsxImportSource: 'preact', esModuleInterop: true },
   }).outputText;
 
+/** The name `import.meta.glob` is given in the JavaScript a module runs as: a parameter `run` hands the module. */
+const GLOB = '__viteGlob';
+
 /**
- * The three modules F.1 imports to draw the body. They are stand-ins here, because this reads the head: every
- * layout renders nothing, so none of the library has to exist for `renderDocument` to run.
+ * The JavaScript of a module with each `import.meta.glob` named as `GLOB`. Vite gives a module `import.meta`, and a
+ * script may not hold one: `run` gives a module a script's body, so the first module of the library stopped it with
+ * "Cannot use 'import.meta' outside a module". It is found as code: the words inside a string are left as they are.
+ * Anything else a module reads from `import.meta` is left too, and stops the run with that error of its own.
+ */
+function asScript(source: string): string {
+  const js = transpile(source);
+  const parsed = ts.createSourceFile('module.js', js, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+  const found: [from: number, to: number][] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isPropertyAccessExpression(node) && ts.isMetaProperty(node.expression) && node.name.text === 'glob') found.push([node.getStart(parsed), node.getEnd()]);
+    node.forEachChild(visit);
+  };
+  visit(parsed);
+  // From the last one back, so that each place is still where it was found.
+  return found.sort((a, b) => b[0] - a[0]).reduce((text, [from, to]) => text.slice(0, from) + GLOB + text.slice(to), js);
+}
+
+/** What `import.meta.glob` may be given, as the library gives it. */
+interface GlobOptions {
+  eager?: boolean;
+  import?: string;
+  query?: string;
+}
+
+/**
+ * A pattern of `import.meta.glob` as a regular expression over a path with "/" between its folders: "*" is anything
+ * but a slash and "**" is anything, and the rest is as it is written.
+ */
+const patternOf = (pattern: string): RegExp =>
+  new RegExp(`^${pattern.split('**').map((part) => part.split('*').map((piece) => piece.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')).join('.*')}$`);
+
+/**
+ * Every file under `folder`, in alphabetical order, each named from `folder` on with "/" between its folders. As
+ * Vite's glob, nothing under `node_modules`. Nothing when there is no such folder.
+ */
+function filesUnder(folder: string): string[] {
+  if (!existsSync(folder)) return [];
+  return readdirSync(folder, { withFileTypes: true })
+    .filter((entry) => entry.name !== 'node_modules')
+    .flatMap((entry) => (entry.isDirectory() ? filesUnder(join(folder, entry.name)).map((under) => `${entry.name}/${under}`) : [entry.name]))
+    .sort();
+}
+
+/** Whether there is a file at `path`, and not a folder. */
+const isFile = (path: string): boolean => existsSync(path) && statSync(path).isFile();
+
+/**
+ * `import.meta.glob` for the module at `at`, as Vite gives it for what the library asks of it: a pattern or a list of
+ * them, all in one folder, whose later ones may start with "!" to leave files out. Each file that matches is read
+ * from the disk under `root`: with `?raw` as its text, a JSON file as its `default`, and any other through `load`, as
+ * the module it is. `eager` gives the value, and without it a function that gives a promise of it. `import: 'default'`
+ * gives the `default` alone. A pattern with "{", patterns in more than one folder and any other option are said out
+ * loud, so a module is never given something else in their place.
+ */
+function globOf(at: string, root: string, load: (path: string) => Record<string, unknown>): (patterns: string | string[], options?: GlobOptions) => Record<string, unknown> {
+  return (patterns, options = {}) => {
+    const list = (Array.isArray(patterns) ? patterns : [patterns]).map((pattern) => ({ pattern, except: pattern.startsWith('!') }));
+    const first = list.find((one) => !one.except)?.pattern;
+    // The folder the patterns name: up to the last "/" before the first "*". What follows it there tells the files.
+    const cut = first?.indexOf('*') ?? -1;
+    const base = first && cut !== -1 && first.lastIndexOf('/', cut) !== -1 ? first.slice(0, first.lastIndexOf('/', cut) + 1) : './';
+    const inTheFolder = (pattern: string): boolean => pattern.replace(/^\.\//, '').startsWith(base.replace(/^\.\//, ''));
+    const known: Record<string, true> = { eager: true, import: true, query: true };
+    if (
+      !first ||
+      list.some((one) => /[{]/.test(one.pattern)) ||
+      list.some((one) => !one.except && !inTheFolder(one.pattern)) ||
+      Object.keys(options).some((name) => !(name in known)) ||
+      (options.import !== undefined && options.import !== '*' && options.import !== 'default')
+    ) {
+      throw new Error(`${at} asks import.meta.glob for ${JSON.stringify(patterns)} with ${JSON.stringify(options)}, and this run has no stand-in for it.`);
+    }
+    const folder = base.startsWith('/') ? resolve(root, `.${base}`) : resolve(dirname(at), base);
+    const text = (options.query ?? '').includes('raw');
+    const out: Record<string, unknown> = {};
+    for (const key of filesUnder(folder)) {
+      const whole = base + key;
+      if (!list.some((one) => !one.except && patternOf(one.pattern).test(whole))) continue;
+      if (list.some((one) => one.except && patternOf(one.pattern.slice(1)).test(whole))) continue;
+      const path = join(folder, key);
+      let value: unknown = text ? readFileSync(path, 'utf8') : key.endsWith('.json') ? { default: JSON.parse(readFileSync(path, 'utf8')) } : load(path);
+      // With `?raw` the default is the text itself: `import: 'default'` names it, and does not reach into the text again.
+      if (options.import === 'default' && !text) value = (value as Record<string, unknown>).default;
+      out[whole] = options.eager ? value : (): Promise<unknown> => Promise.resolve(value);
+    }
+    return out;
+  };
+}
+
+/**
+ * The modules that stand in here, because this reads the head and they draw the body or write a page:
+ *
+ * - The three F.1 has `render.tsx` import to draw the body. Every layout renders nothing, so none of the library has
+ *   to exist for `renderDocument` to run.
+ * - The three N.2 has `legal/pages` import that other tasks make, as N.2 names them from where it stands: the banner
+ *   (Task 1.16), the addresses relative to a page (Task 1.15, in `head.ts`) and the one line of the page's script
+ *   (Task 1.10). No value a visitor typed reaches the head through them.
  */
 const STAND_INS: Record<string, unknown> = {
   '../contract/bands': { resolveBands: (bands: string[]): string[] => bands },
   '../contract/catalog': { getLayout: (): unknown => ({ default: (): null => null, meta: { band: 'page' } }) },
   '../parts': { BandContext: (REQUIRE('preact') as { createContext: (value: string) => unknown }).createContext('page') },
+  '../../consent/banner': { consentBanner: (): string => '' },
+  '../head': { relativeTo: (from: string, target: string): string => (from ? `../${target.replace(/^\//, '')}` : target.replace(/^\//, '')) },
+  '../scripts': { INLINE_CLASS_SCRIPT: '' },
 };
 
 const ON_DISK = new Map<string, Record<string, unknown>>();
@@ -111,26 +213,38 @@ const put = (folder: string, path: string, text: string): string => {
 };
 
 /**
+ * The exports of the file at `path` under `root`, read from the disk once. A module that is still being read, as one
+ * that imports what imports it, is given as it is and has the rest by the time it is used.
+ */
+function loaded(path: string, root: string): Record<string, unknown> {
+  const read = ON_DISK.get(path);
+  if (read) return read;
+  const held = { exports: {} as Record<string, unknown> };
+  ON_DISK.set(path, held);
+  Object.assign(held, run(readFileSync(path, 'utf8'), path, root));
+  return held;
+}
+
+/**
  * Runs a module as the file it is, under `root`, and returns what it exports. A file it imports that starts with a
- * dot is the project's own: its code is read from the disk under `root`, once. A bare name is a package, from the
- * repository's `node_modules`. Anything else it asks for is said out loud.
+ * dot is the project's own: its code is read from the disk under `root`, once, and looked for from the folder of the
+ * file that asks for it. With `?raw` it is read as text, whatever its ending or with none. A module built with
+ * `import.meta.glob` is given the files it names, under `root`. A bare name is a package, from the repository's
+ * `node_modules`. Anything else it asks for is said out loud.
  */
 function run(source: string, file: string, root = ROOT): Record<string, unknown> {
+  // Where the file is: a module it imports is looked for from its own folder.
+  const at = resolve(root, file);
   const module = { exports: {} as Record<string, unknown> };
-  new Function('exports', 'require', transpile(source))(module.exports, (id: string) => {
+  new Function('exports', 'require', GLOB, asScript(source))(module.exports, (id: string) => {
     if (id in STAND_INS) return STAND_INS[id];
     if (!id.startsWith('.')) return REQUIRE(id);
-    const base = join(root, dirname(file), id.replace(/\?raw$/, ''));
-    const path = [`${base}.ts`, `${base}.tsx`, `${base}.js`, join(base, 'index.ts'), join(base, 'index.tsx')].find((one) => existsSync(one));
+    const text = id.endsWith('?raw');
+    const base = resolve(dirname(at), id.replace(/\?raw$/, ''));
+    const path = [base, `${base}.ts`, `${base}.tsx`, `${base}.js`, join(base, 'index.ts'), join(base, 'index.tsx')].find(isFile);
     if (!path) throw new Error(`${file} asks for ${id}, and it is not under ${root}.`);
-    if (id.endsWith('?raw')) return readFileSync(path, 'utf8');
-    const loaded = ON_DISK.get(path);
-    if (loaded) return loaded;
-    const held = { exports: {} as Record<string, unknown> };
-    ON_DISK.set(path, held);
-    Object.assign(held, run(readFileSync(path, 'utf8'), path, root));
-    return held;
-  });
+    return text ? readFileSync(path, 'utf8') : loaded(path, root);
+  }, globOf(at, root, (path) => loaded(path, root)));
   return module.exports;
 }
 

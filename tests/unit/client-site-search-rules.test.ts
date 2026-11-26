@@ -88,11 +88,15 @@ const SITE = { businessName: 'Northside Home Services' };
 
 /**
  * A module of the client site's generator as the repository has it: the file the task that makes it copies from the
- * plan, and until the file is there its block of the plan. The block is the ts one that holds a line `holds`. A
- * scratch copy of the plan may be given in `plan`.
+ * plan, and until the file is there its block of the plan. The block is the ts one that holds a line `holds`.
+ * A scratch copy of the plan may be given in `plan`.
+ *
+ * The file is read for the plan as it is alone. A scratch copy is read for what it says, whether or not the file is
+ * on disk (#116): a proof that a reading can fail puts its fault into the copy, and the file on disk has no fault in
+ * it. So from the day Task 1.15 put `legal/index.ts` on disk, that proof read the file and saw nothing.
  */
 function moduleOf(heading: RegExp, file: string, holds: RegExp, plan: Plan = PLAN): string {
-  if (existsSync(join(ROOT, file))) return readFileSync(join(ROOT, file), 'utf8').replaceAll('\r\n', '\n');
+  if (plan === PLAN && existsSync(join(ROOT, file))) return readFileSync(join(ROOT, file), 'utf8').replaceAll('\r\n', '\n');
   const found = blocks(section(plan, heading)).find((one) => one.lang === 'ts' && one.body.some((line) => holds.test(line)));
   if (!found) throw new Error(`plan.md gives no ${file} under ${heading}: no ts block there holds a line that matches ${holds}.`);
   return `${found.body.join('\n')}\n`;

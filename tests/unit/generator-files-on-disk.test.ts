@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { asThePlanGives, legalPageFiles, libraryFiles, put, renderFile } from './plan-files-under-src-site';
+import { edited, type Edit } from './plan-read';
 
 /**
  * Issue #116. Two files of tests came to `main` from #108 and #109, before the files they read were built. Each reads
@@ -25,14 +26,22 @@ import { asThePlanGives, legalPageFiles, libraryFiles, put, renderFile } from '.
  * files there. What it holds:
  *
  * - The two files pass there, every test of each, and each ran tests.
+ * - The reading of the file of Task 1.8 can fail. With the fault of #94 put into the stand-in for that file, the run
+ *   fails on the one test that reads it, and on no other.
+ * - This run can fail. With the loader of the first file as it was before the fix, the run fails on the five tests
+ *   that own that fault; with the reader of the second file as it was, on the one. Each says what it said before the
+ *   fix, and no other test fails.
  *
- * Once the tasks have merged there is nothing left to stand in, and the run is then reported as not run, because the
- * scratch copy would be the tree as it is, and the two files read those files where they stand.
+ * For a file the repository has, no stand-in is written: the scratch copy then holds the real file, as the two files
+ * read it where they stand. A check that needs the stand-in is reported as not run then. Once the tasks have merged
+ * nothing is left to stand in, and the run itself is reported as not run, because the scratch copy would be the tree
+ * as it is.
  *
  * The scratch copies go inside the repository, under `artifacts/`, which git and the lint ignore, so that they find
  * the installed packages. Each is a new folder, and each is removed after the tests. The plan's own text and the two
- * files are never touched. What stands in is written by plan-files-under-src-site.ts and read from the plan by a
- * heading and by the line above a block, never by a line number.
+ * files are never touched: a fault is put into the copy of a file in the scratch folder alone. What stands in is
+ * written by plan-files-under-src-site.ts and read from the plan by a heading and by the line above a block, never by
+ * a line number.
  */
 
 const ROOT = process.cwd();
@@ -49,6 +58,9 @@ const FILES = ['tests/unit/typed-text-in-the-head.test.ts', 'tests/unit/client-s
 
 /** The file of Task 1.8 that the first of the two runs where it is written. */
 const RENDER = 'src/site/generator/render.tsx';
+
+/** The index of the legal pages of Task 1.15, which the second of the two reads where it stands. */
+const LEGAL_INDEX = 'src/site/generator/legal/index.ts';
 
 /** A file a task puts under `src/site/`, which the two files read: the task that makes it, where it stands, and its text as the plan gives it. */
 interface StoodIn {
@@ -173,6 +185,16 @@ const failed = (one: Said): string => `${one.file}: "${one.name}": ${one.why}`;
 /** The tests of a run that failed. A test the file skipped of its own is not one: the two files skip what cannot run yet. */
 const failures = (said: Said[]): Said[] => said.filter((one) => one.status === 'failed');
 
+/**
+ * A scratch copy of the tree with a fault put into one of the two files, as `edited` puts it: a line is found by what
+ * it includes and must be the only one, so a fault that was not planted is reported and never passed over.
+ */
+function scratchTreeReadingAsItDid(file: string, faults: Edit[]): string {
+  const { folder } = scratchTree();
+  writeFileSync(join(folder, file), edited(readFileSync(join(ROOT, file), 'utf8').split(/\r?\n/), faults).join('\n'));
+  return folder;
+}
+
 /** How long a test that runs the two files in a scratch copy may take. */
 const A_RUN = 120_000;
 
@@ -188,8 +210,95 @@ describe('the two files on the files the tasks put under src/site, as the plan g
     console.log(`In the scratch copy: ${count('passed')} passed, ${count('failed')} failed, ${count('skipped')} skipped (${said.length}). Stood in: ${stoodIn.length} files.`);
     expect(failures(said).map(failed)).toEqual([]);
   }, A_RUN);
+});
 
-  it.runIf(MISSING.length === 0)('NOT RUN: the two files on the files the tasks make, because the repository has each of them', () => {
-    console.warn('NOT RUN: tests/unit/typed-text-in-the-head.test.ts and tests/unit/client-site-search-rules.test.ts on the files the tasks put under src/site, because the repository has each of them. The two files read them where they stand.');
+// ---------- The fault of #94 in the stand-in for the file of Task 1.8 ----------
+
+/** The test of the first file that reads the file of Task 1.8 where it is written. */
+const READS_THE_FILE = 'renderDocument, where it is written > the renderDocument of src/site/generator/render.tsx writes the six places as text';
+
+/** The fault of #94 in the file of Task 1.8, as typed-text-in-the-head.test.ts puts it into the reference: every place of the head holds the value as it was typed. */
+const AS_TYPED: Edit[] = [{ from: /^const written = /, to: 'const written = (value: string): string => value;' }];
+
+/** What the reading says of a head written as typed: Vitest's first line of what it found, against the empty list it needs. */
+const NOT_AS_ENTITIES = /^AssertionError: expected \[ …\(\d+\) \] to deeply equal \[\]$/;
+
+describe('the same run with the fault of #94 put into the stand-in for the file of Task 1.8', () => {
+  it.runIf(MISSING.includes(RENDER))('fails on the one test that reads that file, and on no other', () => {
+    const { folder } = scratchTree(edited(renderFile('1.15').split('\n'), AS_TYPED).join('\n'));
+    const notPassed = failures(testsIn(folder));
+    expect(notPassed.map((one) => `${one.file}: "${one.name}"`)).toEqual([`${FILES[0]}: "${READS_THE_FILE}"`]);
+    expect(notPassed[0]!.why).toMatch(NOT_AS_ENTITIES);
+  }, A_RUN);
+});
+
+// ---------- The fault of the issue, put back into the two files ----------
+
+/** The loader of the first file as it was before the fix: no module built with `import.meta.glob` runs, and a `?raw` import finds a script alone. */
+const LOADER_AS_IT_WAS: Edit[] = [
+  { from: 'new Function(\'exports\', \'require\', GLOB, asScript(source))', to: (line: string) => line.replace('asScript(source)', 'transpile(source)') },
+  { from: 'const path = [base, `${base}.ts`', to: (line: string) => line.replace('const path = [base, ', 'const path = [') },
+];
+
+/** What the loader said of a module built with `import.meta.glob`, before the fix. */
+const IMPORT_META = "SyntaxError: Cannot use 'import.meta' outside a module";
+
+/** What the loader said of a `?raw` import of a file that is not a script, before the fix. The folder is the scratch copy's own. */
+const NOT_FOUND = /^Error: .*legal\\pages\.ts asks for \.\/accessibility\.html\?raw, and it is not under .*$/;
+
+/** The tests that own the loader's fault, and the first line of what each said of it before the fix. */
+const LOADER_OWNED: [name: string, said: string | RegExp][] = [
+  [READS_THE_FILE, IMPORT_META],
+  ['what the file of Task 1.8 imports, as the real render.tsx does > runs the icons, the fonts and the themes of Task 1.6, each a module built with import.meta.glob', IMPORT_META],
+  ['what the file of Task 1.8 imports, as the real render.tsx does > runs a `?raw` import of a file of any ending, as the legal pages of Task 1.15 read their texts and the licence of the icons', NOT_FOUND],
+  ['what the file of Task 1.8 imports, as the real render.tsx does > runs the same file as Task 1.15 leaves it, with the legal pages as the plan gives them', IMPORT_META],
+  [
+    'what the file of Task 1.8 imports, as the real render.tsx does > reports the head as issue #94 found it, on a scratch copy of the file as Task 1.15 leaves it with the fault put in',
+    IMPORT_META,
+  ],
+];
+
+describe('the same run with the loader of the first file as it was before the fix', () => {
+  it.runIf(MISSING.includes(RENDER))('fails on the five tests that own it, each saying what it said before the fix, and on no other', () => {
+    const notPassed = failures(testsIn(scratchTreeReadingAsItDid(FILES[0], LOADER_AS_IT_WAS)));
+    expect(notPassed.map((one) => `${one.file}: "${one.name}"`)).toEqual(LOADER_OWNED.map(([name]) => `${FILES[0]}: "${name}"`));
+    for (const [name, said] of LOADER_OWNED) {
+      const one = notPassed.find((test) => test.name === name);
+      if (said instanceof RegExp) expect(one?.why, name).toMatch(said);
+      else expect(one?.why, name).toBe(said);
+    }
+  }, A_RUN);
+});
+
+/** The reader of the second file as it was before the fix: the file on disk in place of the scratch copy of the plan. */
+const READER_AS_IT_WAS: Edit[] = [{ from: 'if (plan === PLAN && existsSync(join(ROOT, file)))', to: (line: string) => line.replace('plan === PLAN && ', '') }];
+
+/** The one test that owns the reader's fault, and the first line of what it said of it before the fix. */
+const READER_OWNED: [name: string, said: string] = [
+  'the test of the head of Task 1.11, on a scratch copy with a fault put in > report N.1 that does not hand legalTitle on',
+  'AssertionError: expected [] to deeply equal [ Array(1) ]',
+];
+
+describe('the same run with the reader of the second file as it was before the fix', () => {
+  it.runIf(MISSING.includes(LEGAL_INDEX))('fails on the one test that owns it, saying what it said before the fix, and on no other', () => {
+    const notPassed = failures(testsIn(scratchTreeReadingAsItDid(FILES[1], READER_AS_IT_WAS)));
+    const [name, said] = READER_OWNED;
+    expect(notPassed.map((one) => `${one.file}: "${one.name}"`)).toEqual([`${FILES[1]}: "${name}"`]);
+    expect(notPassed[0]!.why).toBe(said);
+  }, A_RUN);
+});
+
+// ---------- What is not run, and why ----------
+
+/** What cannot be run here, each with why: a check that needs a stand-in the repository gives no reason to write. */
+const NOT_RUN: string[] = [
+  ...(MISSING.length === 0 ? ['the two files on the files the tasks put under src/site, because the repository has each of them'] : []),
+  ...(!MISSING.includes(RENDER) ? ['the fault of #94 and the loader as it was in the stand-in for src/site/generator/render.tsx, because the repository has that file'] : []),
+  ...(!MISSING.includes(LEGAL_INDEX) ? ['the reader as it was with src/site/generator/legal/index.ts on disk, because the repository has that file'] : []),
+];
+
+describe('what is not run', () => {
+  it.runIf(NOT_RUN.length > 0)('NOT RUN: what needs a file the repository has not, because the repository has it', () => {
+    console.warn(`NOT RUN: ${NOT_RUN.join('; ')}. What is there is read where it stands.`);
   });
 });

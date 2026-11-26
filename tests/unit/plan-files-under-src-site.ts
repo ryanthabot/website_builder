@@ -74,11 +74,11 @@ const LIBRARY: [heading: RegExp, path: string][] = [
  */
 const DRAWING = '<circle cx="12" cy="12" r="10" />\n';
 
-/** The licence of the icons as a stand-in gives it, for a scratch folder that holds the library of Task 1.6 in part. */
-export const LICENCE = 'The licence of the icons, which Task 1.6 copies beside their drawings.\n';
+/** The notice of the licence of the icons, which Task 1.6 copies out of the same package. A stand-in. */
+const LICENCE = 'The licence of the icons, which Task 1.6 copies beside their drawings.\n';
 
 /** What the library reads and the repository already has, the spec of Task 1.4 and the tokens of Task 1.5: a scratch folder takes them from the repository. */
-export const ON_DISK = ['src/site/spec', 'src/site/tokens'] as const;
+const ON_DISK = ['src/site/spec', 'src/site/tokens'] as const;
 
 /** The library of Task 1.6 as the plan gives it, and the two stand-ins: each file and its text. */
 export function libraryFiles(): [path: string, text: string][] {
@@ -137,22 +137,25 @@ const IMPORTS = [
 ];
 
 /** What Task 1.15 adds to the imports of the file, as F.1 says it does. */
-export const LEGAL_LINKS = "import { appendLegalLinks } from './legal/pages';";
+const LEGAL_LINKS = "import { appendLegalLinks } from './legal/pages';";
 
 /** The last line of the imports of F.1, after which the file's other imports stand. */
-export const LAST_IMPORT = "import { BandContext } from '../parts';";
+const LAST_IMPORT = "import { BandContext } from '../parts';";
 
-/** The reference as Task 1.15 leaves the file, and nothing more: it imports the legal links, and `renderBody` gives the footer its links first (F.1). */
-export const WITH_LEGAL_LINKS: Edit[] = [
-  { from: LAST_IMPORT, to: (line: string) => lines(line, LEGAL_LINKS) },
-  {
-    from: 'export function renderBody(input: RenderInput): string {',
-    to: lines(
-      'export function renderBody(given: RenderInput): string {',
-      '  const input = { ...given, content: appendLegalLinks(given.design, given.content, given.ctx.href) };',
-    ),
-  },
-];
+/** The import Task 1.15 adds to the file (F.1). */
+const LEGAL_IMPORT: Edit = { from: LAST_IMPORT, to: (line: string) => lines(line, LEGAL_LINKS) };
+
+/** What Task 1.15 changes in `renderBody` (F.1): the footer is given its legal links first, and is rendered from what that returns. */
+const LEGAL_BODY: Edit = {
+  from: 'export function renderBody(input: RenderInput): string {',
+  to: lines(
+    'export function renderBody(given: RenderInput): string {',
+    '  const input = { ...given, content: appendLegalLinks(given.design, given.content, given.ctx.href) };',
+  ),
+};
+
+/** The reference as Task 1.15 leaves the file, and nothing more: what F.1 says Task 1.15 adds to it. */
+export const WITH_LEGAL_LINKS: Edit[] = [LEGAL_IMPORT, LEGAL_BODY];
 
 /**
  * What `renderDocument` gains over the reference, as F.4 says the real one is. Each edit lands on one line of the
@@ -216,7 +219,7 @@ export function renderFile(step: Step): string {
   const imports = step === '1.15' ? [...IMPORTS, LEGAL_LINKS] : IMPORTS;
   const head = edited(f1.body, [
     { from: LAST_IMPORT, to: (line: string) => lines(line, ...imports) },
-    ...(step === '1.15' ? WITH_LEGAL_LINKS.slice(1) : []),
+    ...(step === '1.15' ? [LEGAL_BODY] : []),
   ]);
   const renderDocument = edited(RENDER_DOCUMENT.split('\n'), OF_F4);
   return [...head, '', ...spec.body, ...renderDocument].join('\n');
