@@ -43,6 +43,20 @@ const MONEY_RE = /^\d{1,6}(\.\d{2})?$/;
 const NOT_IN_A_LINK_RE = /["<>`\\]/;
 
 /**
+ * An email address: one address, and no more. A local part, one `@`, and a domain of at least two parts.
+ * A part holds no whitespace, no dot, and none of the characters no link can hold, nor a comma or a semicolon, which
+ * separate the addresses in a list. So there is one `@` and a dot after it, no part is empty ("northside..com" is no
+ * address), and no second address hides in the field.
+ * `site.email` is the address every enquiry of a client site is sent to, so a typo there fails every enquiry. It is
+ * held to more than the `mailto:` target of a button, which only has to be safe to write into a link.
+ * An address also holds no colon, so `mailto:` in front of one is not taken for one, and no character a reader cannot
+ * see (the set `INVISIBLE_RE` of design.ts names), before it, inside it or after it: `\s` is none of them. A value
+ * made of nothing else counts as nothing, by `isBlank`, before the rule is asked. The pattern is written once more in
+ * `check-site.mjs` of the plan (K.2), and a test reads both and holds them equal.
+ */
+const EMAIL_RE = /^(?!.*[:\p{Cf}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}])[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)*@[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)+$/u;
+
+/**
  * A web address: it starts with http:// or https://, names a host, and has no spaces in it and none of the characters
  * no link can hold.
  * A link is written with the address as it is, so only this may pass. A browser drops tabs and line breaks before it
@@ -138,9 +152,9 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
         break;
 
       default: {
-        // text, long, url and target. Trimmed first, so that a value of only spaces counts as nothing. A value of only
-        // characters a reader cannot see counts as nothing too: isBlank decides. From here on the text is as it was
-        // typed, with the spaces around it gone.
+        // text, long, url, target and email. Trimmed first, so that a value of only spaces counts as nothing. A value
+        // of only characters a reader cannot see counts as nothing too: isBlank decides. From here on the text is as it
+        // was typed, with the spaces around it gone.
         const text = typeof value === 'string' ? value.trim() : value;
         if (empty(text) || (typeof text === 'string' && isBlank(text))) {
           if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
@@ -157,6 +171,8 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
           out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is a full web address, starting with http:// or https://.`));
         } else if (rule.type === 'target' && !TARGET_RE.test(text)) {
           out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} can point to a section, a phone number, an email address or a web address.`));
+        } else if (rule.type === 'email' && !EMAIL_RE.test(text)) {
+          out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is one email address.`));
         }
       }
     }

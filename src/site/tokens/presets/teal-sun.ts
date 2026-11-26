@@ -5,6 +5,7 @@ export default {
   name: 'Teal and sun',
   brand: '#2ec4b6',
   highlight: '#f9d45c',
+  base: 'light',
   // The kit's own scheme, with a field border that is darker than the kit's.
   roles: {
     bg: '#fbfaf7', surface: '#ffffff', tint: '#e6f4f0', ink: '#0a3a3e', body: '#2c5b5a', muted: '#556c6b',

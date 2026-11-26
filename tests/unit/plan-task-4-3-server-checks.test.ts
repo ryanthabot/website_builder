@@ -98,6 +98,9 @@ const valueFor = (rule: FieldRule, at: number): unknown => {
       return { label: 'Go', target: '#contact' };
     case 'url':
       return `https://example.com/${at}`;
+    case 'email':
+      // One address, as the rule of an email field asks (issue #76).
+      return `hello${at}@example.com`;
     case 'target':
       return '#contact';
     case 'icon':
