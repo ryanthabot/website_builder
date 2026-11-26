@@ -1,0 +1,83 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/9ba1a922
+
+stdout | tests/unit/zz-measure.test.ts > prints what Chromium draws from the real files
+MEASURE-71 {
+ "chromium": "159.0.8154.6",
+ "playwright": "1.65.1",
+ "borders": {
+  "#card": {
+   "border-top-width": "1px",
+   "border-top-style": "solid",
+   "border-top-color": "rgb(225, 232, 229)",
+   "border-radius": "28px",
+   "min-height": "0px",
+   "height": "69.1875px",
+   "background-color": "rgb(255, 255, 255)"
+  },
+  "#chip": {
+   "border-top-width": "1px",
+   "border-top-style": "solid",
+   "border-top-color": "rgb(203, 216, 212)",
+   "border-radius": "999px",
+   "min-height": "44px",
+   "height": "44px",
+   "background-color": "rgba(0, 0, 0, 0)"
+  },
+  "#contact-name": {
+   "border-top-width": "1px",
+   "border-top-style": "solid",
+   "border-top-color": "rgb(118, 144, 138)",
+   "border-radius": "20px",
+   "min-height": "44px",
+   "height": "56.375px",
+   "background-color": "rgb(255, 255, 255)"
+  },
+  "#contact-service": {
+   "border-top-width": "1px",
+   "border-top-style": "solid",
+   "border-top-color": "rgb(118, 144, 138)",
+   "border-radius": "20px",
+   "min-height": "44px",
+   "height": "53.1875px",
+   "background-color": "rgb(255, 255, 255)"
+  },
+  "#contact-message": {
+   "border-top-width": "1px",
+   "border-top-style": "solid",
+   "border-top-color": "rgb(118, 144, 138)",
+   "border-radius": "20px",
+   "min-height": "44px",
+   "height": "110.75px",
+   "background-color": "rgb(255, 255, 255)"
+  }
+ },
+ "theme": {
+  "border-w": "1px",
+  "border-style": "solid"
+ },
+ "reducedMotion": {
+  "spin": {
+   "animation-duration": "1e-05s",
+   "animation-iteration-count": "1"
+  },
+  "delayed": {
+   "transition-duration": "1e-05s",
+   "transition-delay": "0s"
+  }
+ },
+ "hidden": {
+  "panel": "none",
+  "plain": "none"
+ },
+ "print": {
+  "reveal": "1"
+ }
+}
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  08:12:28
+   Duration  1.68s (tests 72%, import 23%, transform 5%)
+

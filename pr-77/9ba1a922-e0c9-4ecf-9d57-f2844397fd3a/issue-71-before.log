@@ -1,0 +1,401 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/9ba1a922
+
+ ├ù tests/unit/issue-71-reproduction.test.ts > a border names its line style once > in every stylesheet of the plan 16ms
+   ΓåÆ 5 declarations:
+  plan.md:9314: border: var(--border-w) var(--border-style) solid var(--card-border)
+  plan.md:9328: border: var(--border-w) var(--border-style) solid var(--chip-border)
+  plan.md:9356: border: var(--border-w) var(--border-style) solid var(--input-border)
+  plan.md:10120: border-top: var(--border-w) var(--border-style) solid var(--line)
+  plan.md:10121: border-bottom: var(--border-w) var(--border-style) solid var(--line): expected [ ΓÇª(5) ] to deeply equal []
+ ├ù tests/unit/issue-71-reproduction.test.ts > a border names its line style once > in the five layouts of E.5 4ms
+   ΓåÆ 5 declarations:
+  tests/unit/plan-reference-layouts.ts:117: border-bottom: var(--border-w) var(--border-style) solid var(--line)
+  tests/unit/plan-reference-layouts.ts:265: border-top: var(--border-w) var(--border-style) solid var(--line)
+  tests/unit/plan-reference-layouts.ts:266: border-bottom: var(--border-w) var(--border-style) solid var(--line)
+  tests/unit/plan-reference-layouts.ts:461: border: var(--border-w) var(--border-style) solid var(--input-border)
+  tests/unit/plan-reference-layouts.ts:582: border-top: var(--border-w) var(--border-style) solid var(--on-dark-15): expected [ ΓÇª(5) ] to deeply equal []
+ ├ù tests/unit/issue-71-reproduction.test.ts > a border names its line style once > in the base stylesheet, the theme and the parts of a page 6ms
+   ΓåÆ 3 declarations:
+  src/site/parts/parts.css:39: border: var(--border-w) var(--border-style) solid var(--card-border)
+  src/site/parts/parts.css:53: border: var(--border-w) var(--border-style) solid var(--chip-border)
+  src/site/parts/parts.css:81: border: var(--border-w) var(--border-style) solid var(--input-border): expected [ ΓÇª(3) ] to deeply equal []
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > a border names its line style once > and the check reports the line as it was written, and not the lines that are right 1ms
+ ├ù tests/unit/issue-71-reproduction.test.ts > a border names its line style once > Chromium draws the border of a card, a chip and the three controls of a field: a width above 0, the style of the theme, the colour of a role 229ms
+   ΓåÆ card: 0px none: expected 0 to be greater than 0
+ ├ù tests/unit/issue-71-reproduction.test.ts > every rule of a field reaches the select > in parts.css, beside every selector that reads the input of a field there is one that reads a select 4ms
+   ΓåÆ 4 selectors read the input with no select beside them:
+  .ui-field input
+  .ui-field input:focus-visible
+  .ui-field-error input
+  .ui-field-error input:focus-visible: expected [ '.ui-field input', ΓÇª(3) ] to deeply equal []
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > every rule of a field reaches the select > and the check reports the rules as they were written 1ms
+ ├ù tests/unit/issue-71-reproduction.test.ts > every rule of a field reaches the select > Chromium draws a select in a field as a field: at least 44px high, filled with the field, with its radius and its border 263ms
+   ΓåÆ the select is 26px high: expected 26 to be greater than or equal to 44
+ ├ù tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > under reduced motion, every element runs an animation once and waits for no transition 3ms
+   ΓåÆ lines the kit has for reduced motion: expected [ ΓÇª(2) ] to deeply equal []
+ ├ù tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > in print, what reveal hid is shown 3ms
+   ΓåÆ expected [ Array(1) ] to deeply equal []
+ ├ù tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > an element with the attribute hidden is hidden by a stylesheet 2ms
+   ΓåÆ expected [ Array(1) ] to deeply equal []
+ ├ù tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > and the check reports each line taken out 2ms
+   ΓåÆ animation-duration: 0.01ms !important;: expected [ ΓÇª(5) ] to deeply equal [ Array(1) ]
+ ├ù tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > Chromium: under reduced motion, an endless animation runs once and no transition waits 155ms
+   ΓåÆ expected { ΓÇª(2) } to deeply equal { ΓÇª(2) }
+ ├ù tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > Chromium: an element with the attribute hidden, that a rule gives a display, is not shown 172ms
+   ΓåÆ expected { ΓÇª(2) } to deeply equal { ΓÇª(2) }
+ ├ù tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > Chromium: in print, what reveal has not shown yet is on the page 147ms
+   ΓåÆ expected { 'not yet revealed': '0', ΓÇª(1) } to deeply equal { 'not yet revealed': '1', ΓÇª(1) }
+ ├ù tests/unit/issue-71-reproduction.test.ts > the shared parts that hold a marketing line carry the mark > Eyebrow, Chip and Figure put a mark given to them on the element that holds the text, and nowhere else 3ms
+   ΓåÆ expected { ΓÇª(3) } to deeply equal { ΓÇª(3) }
+ ├ù tests/unit/issue-71-reproduction.test.ts > the plan and the files of Task 1.6 > the contract test of Task 1.9 asks sampleMarks for the lines of a layout, so no path is skipped 2ms
+   ΓåÆ the test of the mark in the contract test of Task 1.9: expected 'it(\'marks every marketing line that ΓÇª' to match /sampleMarks\(/
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > the plan and the files of Task 1.6 > the base stylesheet, the theme, the parts and the test of the parts are the text of plan.md 7ms
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 15 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/unit/issue-71-reproduction.test.ts > a border names its line style once > in every stylesheet of the plan
+AssertionError: 5 declarations:
+  plan.md:9314: border: var(--border-w) var(--border-style) solid var(--card-border)
+  plan.md:9328: border: var(--border-w) var(--border-style) solid var(--chip-border)
+  plan.md:9356: border: var(--border-w) var(--border-style) solid var(--input-border)
+  plan.md:10120: border-top: var(--border-w) var(--border-style) solid var(--line)
+  plan.md:10121: border-bottom: var(--border-w) var(--border-style) solid var(--line): expected [ ΓÇª(5) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "plan.md:9314: border: var(--border-w) var(--border-style) solid var(--card-border)",
++   "plan.md:9328: border: var(--border-w) var(--border-style) solid var(--chip-border)",
++   "plan.md:9356: border: var(--border-w) var(--border-style) solid var(--input-border)",
++   "plan.md:10120: border-top: var(--border-w) var(--border-style) solid var(--line)",
++   "plan.md:10121: border-bottom: var(--border-w) var(--border-style) solid var(--line)",
++ ]
+
+ Γ¥» tests/unit/issue-71-reproduction.test.ts:279:98
+    277|   it('in every stylesheet of the plan', () => {
+    278|     const found = planSheets.flatMap((sheet) => bordersNamedTwice(sheeΓÇª
+    279|     expect(found, `${found.length} declarations:\n${found.map((one) =>ΓÇª
+       |                                                                                                  ^
+    280|   });
+    281|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/15]ΓÄ»
+
+ FAIL  tests/unit/issue-71-reproduction.test.ts > a border names its line style once > in the five layouts of E.5
+AssertionError: 5 declarations:
+  tests/unit/plan-reference-layouts.ts:117: border-bottom: var(--border-w) var(--border-style) solid var(--line)
+  tests/unit/plan-reference-layouts.ts:265: border-top: var(--border-w) var(--border-style) solid var(--line)
+  tests/unit/plan-reference-layouts.ts:266: border-bottom: var(--border-w) var(--border-style) solid var(--line)
+  tests/unit/plan-reference-layouts.ts:461: border: var(--border-w) var(--border-style) solid var(--input-border)
+  tests/unit/plan-reference-layouts.ts:582: border-top: var(--border-w) var(--border-style) solid var(--on-dark-15): expected [ ΓÇª(5) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "tests/unit/plan-reference-layouts.ts:117: border-bottom: var(--border-w) var(--border-style) solid var(--line)",
++   "tests/unit/plan-reference-layouts.ts:265: border-top: var(--border-w) var(--border-style) solid var(--line)",
++   "tests/unit/plan-reference-layouts.ts:266: border-bottom: var(--border-w) var(--border-style) solid var(--line)",
++   "tests/unit/plan-reference-layouts.ts:461: border: var(--border-w) var(--border-style) solid var(--input-border)",
++   "tests/unit/plan-reference-layouts.ts:582: border-top: var(--border-w) var(--border-style) solid var(--on-dark-15)",
++ ]
+
+ Γ¥» tests/unit/issue-71-reproduction.test.ts:284:98
+    282|   it('in the five layouts of E.5', () => {
+    283|     const found = referenceSheets.flatMap((sheet) => bordersNamedTwiceΓÇª
+    284|     expect(found, `${found.length} declarations:\n${found.map((one) =>ΓÇª
+       |                                                                                                  ^
+    285|   });
+    286|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[2/15]ΓÄ»
+
+ FAIL  tests/unit/issue-71-reproduction.test.ts > a border names its line style once > in the base stylesheet, the theme and the parts of a page
+AssertionError: 3 declarations:
+  src/site/parts/parts.css:39: border: var(--border-w) var(--border-style) solid var(--card-border)
+  src/site/parts/parts.css:53: border: var(--border-w) var(--border-style) solid var(--chip-border)
+  src/site/parts/parts.css:81: border: var(--border-w) var(--border-style) solid var(--input-border): expected [ ΓÇª(3) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "src/site/parts/parts.css:39: border: var(--border-w) var(--border-style) solid var(--card-border)",
++   "src/site/parts/parts.css:53: border: var(--border-w) var(--border-style) solid var(--chip-border)",
++   "src/site/parts/parts.css:81: border: var(--border-w) var(--border-style) solid var(--input-border)",
++ ]
+
+ Γ¥» tests/unit/issue-71-reproduction.test.ts:289:98
+    287|   it('in the base stylesheet, the theme and the parts of a page', () =ΓÇª
+    288|     const found = [BASE, SUNLIT, PARTS_CSS].flatMap((file) => bordersNΓÇª
+    289|     expect(found, `${found.length} declarations:\n${found.map((one) =>ΓÇª
+       |                                                                                                  ^
+    290|   });
+    291|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[3/15]ΓÄ»
+
+ FAIL  tests/unit/issue-71-reproduction.test.ts > a border names its line style once > Chromium draws the border of a card, a chip and the three controls of a field: a width above 0, the style of the theme, the colour of a role
+AssertionError: card: 0px none: expected 0 to be greater than 0
+ Γ¥» tests/unit/issue-71-reproduction.test.ts:308:153
+
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[4/15]ΓÄ»
+
+ FAIL  tests/unit/issue-71-reproduction.test.ts > every rule of a field reaches the select > in parts.css, beside every selector that reads the input of a field there is one that reads a select
+AssertionError: 4 selectors read the input with no select beside them:
+  .ui-field input
+  .ui-field input:focus-visible
+  .ui-field-error input
+  .ui-field-error input:focus-visible: expected [ '.ui-field input', ΓÇª(3) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   ".ui-field input",
++   ".ui-field input:focus-visible",
++   ".ui-field-error input",
++   ".ui-field-error input:focus-visible",
++ ]
+
+ Γ¥» tests/unit/issue-71-reproduction.test.ts:334:143
+    332|   it('in parts.css, beside every selector that reads the input of a fiΓÇª
+    333|     const missing = fieldRulesWithoutSelect(text(PARTS_CSS));
+    334|     expect(missing, `${missing.length} selectors read the input with nΓÇª
+       |                                                                                                                                               ^
+    335|   });
+    336|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[5/15]ΓÄ»
+
+ FAIL  tests/unit/issue-71-reproduction.test.ts > every rule of a field reaches the select > Chromium draws a select in a field as a field: at least 44px high, filled with the field, with its radius and its border
+AssertionError: the select is 26px high: expected 26 to be greater than or equal to 44
+ Γ¥» tests/unit/issue-71-reproduction.test.ts:356:100
+
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[6/15]ΓÄ»
+
+ FAIL  tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > under reduced motion, every element runs an animation once and waits for no transition
+AssertionError: lines the kit has for reduced motion: expected [ ΓÇª(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "animation-iteration-count: 1 !important;",
++   "transition-delay: 0ms !important;",
++ ]
+
+ Γ¥» tests/unit/issue-71-reproduction.test.ts:368:127
+    366|   it('under reduced motion, every element runs an animation once and wΓÇª
+    367|     const lacking = lackingFromBase(base());
+    368|     expect(lacking.filter((line) => (KIT_LINES as readonly string[]).iΓÇª
+       |                                                                                                                               ^
+    369|   });
+    370|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[7/15]ΓÄ»
+
+ FAIL  tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > in print, what reveal hid is shown
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "in print, a rule that shows what reveal hid",
++ ]
+
+ Γ¥» tests/unit/issue-71-reproduction.test.ts:372:77
+    370|
+    371|   it('in print, what reveal hid is shown', () => {
+    372|     expect(lackingFromBase(base()).filter((line) => line === PRINT_REVΓÇª
+       |                                                                             ^
+    373|   });
+    374|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[8/15]ΓÄ»
+
+ FAIL  tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > an element with the attribute hidden is hidden by a stylesheet
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "[hidden] { display: none !important; }",
++ ]
+
+ Γ¥» tests/unit/issue-71-reproduction.test.ts:376:76
+    374|
+    375|   it('an element with the attribute hidden is hidden by a stylesheet',ΓÇª
+    376|     expect(lackingFromBase(base()).filter((line) => line === HIDDEN_RUΓÇª
+       |                                                                            ^
+    377|   });
+    378|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[9/15]ΓÄ»
+
+ FAIL  tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > and the check reports each line taken out
+AssertionError: animation-duration: 0.01ms !important;: expected [ ΓÇª(5) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
+    "animation-duration: 0.01ms !important;",
++   "animation-iteration-count: 1 !important;",
++   "transition-delay: 0ms !important;",
++   "in print, a rule that shows what reveal hid",
++   "[hidden] { display: none !important; }",
+  ]
+
+ Γ¥» tests/unit/issue-71-reproduction.test.ts:381:90
+    379|   it('and the check reports each line taken out', () => {
+    380|     const whole = base();
+    381|     for (const line of KIT_LINES) expect(lackingFromBase(whole.replaceΓÇª
+       |                                                                                          ^
+    382|     const withoutPrint = whole.split('\n').filter((line) => !/\[data-rΓÇª
+    383|     expect(lackingFromBase(withoutPrint)).toEqual([PRINT_REVEAL]);
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[10/15]ΓÄ»
+
+ FAIL  tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > Chromium: under reduced motion, an endless animation runs once and no transition waits
+AssertionError: expected { ΓÇª(2) } to deeply equal { ΓÇª(2) }
+
+- Expected
++ Received
+
+  {
+-   "animation-iteration-count": "1",
+-   "transition-delay": "0s",
++   "animation-iteration-count": "infinite",
++   "transition-delay": "0.2s",
+  }
+
+ Γ¥» tests/unit/issue-71-reproduction.test.ts:394:129
+    392|     const delayed = await computed(page, '#delayed', ['transition-delaΓÇª
+    393|     await page.close();
+    394|     expect({ 'animation-iteration-count': spin['animation-iteration-coΓÇª
+       |                                                                                                                                 ^
+    395|   });
+    396|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[11/15]ΓÄ»
+
+ FAIL  tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > Chromium: an element with the attribute hidden, that a rule gives a display, is not shown
+AssertionError: expected { ΓÇª(2) } to deeply equal { ΓÇª(2) }
+
+- Expected
++ Received
+
+  {
+-   "with a rule of a layout": "none",
++   "with a rule of a layout": "grid",
+    "with no rule of its own": "none",
+  }
+
+ Γ¥» tests/unit/issue-71-reproduction.test.ts:401:22
+    399|     const measured = { 'with a rule of a layout': (await computed(pageΓÇª
+    400|     await page.close();
+    401|     expect(measured).toEqual({ 'with a rule of a layout': 'none', 'witΓÇª
+       |                      ^
+    402|   });
+    403|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[12/15]ΓÄ»
+
+ FAIL  tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > Chromium: in print, what reveal has not shown yet is on the page
+AssertionError: expected { 'not yet revealed': '0', ΓÇª(1) } to deeply equal { 'not yet revealed': '1', ΓÇª(1) }
+
+- Expected
++ Received
+
+  {
+-   "not yet revealed": "1",
++   "not yet revealed": "0",
+    "revealed": "1",
+  }
+
+ Γ¥» tests/unit/issue-71-reproduction.test.ts:409:22
+    407|     const measured = { 'not yet revealed': (await computed(page, '#revΓÇª
+    408|     await page.close();
+    409|     expect(measured).toEqual({ 'not yet revealed': '1', revealed: '1' ΓÇª
+       |                      ^
+    410|   });
+    411| });
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[13/15]ΓÄ»
+
+ FAIL  tests/unit/issue-71-reproduction.test.ts > the shared parts that hold a marketing line carry the mark > Eyebrow, Chip and Figure put a mark given to them on the element that holds the text, and nowhere else
+AssertionError: expected { ΓÇª(3) } to deeply equal { ΓÇª(3) }
+
+- Expected
++ Received
+
+  {
+-   "Chip": "<span class=\"ui-chip\" data-sample=\"\">Starting price</span>",
+-   "Eyebrow": "<p class=\"ui-eyebrow\" data-sample=\"\">Family run since 2012</p>",
+-   "Figure": "<div class=\"ui-figure\"><span class=\"ui-figure-value\">┬ú100</span><span class=\"ui-figure-label\" data-sample=\"\">Starting price</span></div>",
++   "Chip": "<span class=\"ui-chip\">Starting price</span>",
++   "Eyebrow": "<p class=\"ui-eyebrow\">Family run since 2012</p>",
++   "Figure": "<div class=\"ui-figure\"><span class=\"ui-figure-value\">┬ú100</span><span class=\"ui-figure-label\">Starting price</span></div>",
+  }
+
+ Γ¥» tests/unit/issue-71-reproduction.test.ts:428:17
+    426|       Figure: drawn(PARTS.Figure, { value: '┬ú100', label: 'Starting prΓÇª
+    427|     };
+    428|     expect(got).toEqual({
+       |                 ^
+    429|       Eyebrow: '<p class="ui-eyebrow" data-sample="">Family run since ΓÇª
+    430|       Chip: '<span class="ui-chip" data-sample="">Starting price</spanΓÇª
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[14/15]ΓÄ»
+
+ FAIL  tests/unit/issue-71-reproduction.test.ts > the plan and the files of Task 1.6 > the contract test of Task 1.9 asks sampleMarks for the lines of a layout, so no path is skipped
+AssertionError: the test of the mark in the contract test of Task 1.9: expected 'it(\'marks every marketing line that ΓÇª' to match /sampleMarks\(/
+
+- Expected:
+/sampleMarks\(/
+
++ Received:
+"it('marks every marketing line that still shows its example', () => {
+        const html = render1(type, n, 'default', true);
+        const examples = buildFixtureContent({ v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: type, type, layout: n }] }, 'default');
+        const content = examples.sections[type] as Record<string, unknown>;
+        for (const field of SECTION_RULES[type].fields) {
+          if (field.kind !== 'marketing' || field.path.includes('*') || field.path.includes('.')) continue;
+          const value = content[field.path];
+          if (typeof value === 'string' && value) {
+            expect(html, field.path).toMatch(new RegExp(` data-sample[^>]*>${escapeRegExp(value)}`));
+          }
+        }
+      });"
+
+ Γ¥» tests/unit/issue-71-reproduction.test.ts:443:76
+    441|     const test = sectionBlocks(taskHeading('1.9')).find((block) => filΓÇª
+    442|     const marks = /it\('marks every marketing line[^']*', \(\) => \{[\ΓÇª
+    443|     expect(marks, 'the test of the mark in the contract test of Task 1ΓÇª
+       |                                                                            ^
+    444|     expect(marks).not.toMatch(/includes\('\*'\)|includes\('\.'\)/);
+    445|   });
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[15/15]ΓÄ»
+
+
+ Test Files  1 failed (1)
+      Tests  15 failed | 3 passed (18)
+   Start at  07:52:18
+   Duration  2.41s (tests 77%, import 18%, transform 5%)
+
+

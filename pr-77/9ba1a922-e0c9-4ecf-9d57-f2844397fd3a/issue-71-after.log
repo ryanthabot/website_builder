@@ -1,0 +1,27 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/9ba1a922
+
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > a border names its line style once > in every stylesheet of the plan 11ms
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > a border names its line style once > in the five layouts of E.5 3ms
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > a border names its line style once > in the base stylesheet, the theme and the parts of a page 3ms
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > a border names its line style once > and the check reports the line as it was written, and not the lines that are right 1ms
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > a border names its line style once > Chromium draws the border of a card, a chip and the three controls of a field: a width above 0, the style of the theme, the colour of a role 115ms
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > every rule of a field reaches the select > in parts.css, beside every selector that reads the input of a field there is one that reads a select 2ms
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > every rule of a field reaches the select > and the check reports the rules as they were written 0ms
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > every rule of a field reaches the select > Chromium draws a select in a field as a field: at least 44px high, filled with the field, with its radius and its border 83ms
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > under reduced motion, every element runs an animation once and waits for no transition 1ms
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > in print, what reveal hid is shown 1ms
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > an element with the attribute hidden is hidden by a stylesheet 1ms
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > and the check reports each line taken out 3ms
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > Chromium: under reduced motion, an endless animation runs once and no transition waits 73ms
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > Chromium: an element with the attribute hidden, that a rule gives a display, is not shown 72ms
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > base.css holds the kitΓÇÖs lines for motion, for print and for hidden > Chromium: in print, what reveal has not shown yet is on the page 893ms
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > the shared parts that hold a marketing line carry the mark > Eyebrow, Chip and Figure put a mark given to them on the element that holds the text, and nowhere else 1ms
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > the plan and the files of Task 1.6 > the contract test of Task 1.9 asks sampleMarks for the lines of a layout, so no path is skipped 1ms
+ Γ£ô tests/unit/issue-71-reproduction.test.ts > the plan and the files of Task 1.6 > the base stylesheet, the theme, the parts and the test of the parts are the text of plan.md 3ms
+
+ Test Files  1 passed (1)
+      Tests  18 passed (18)
+   Start at  08:17:06
+   Duration  2.02s (tests 75%, import 20%, transform 4%)
+

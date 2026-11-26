@@ -1,0 +1,55 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/9ba1a922
+
+stdout | tests/unit/plan-tasks-1-6-to-1-9.test.ts
+The plan as it is:
+Task 1.6, at the end of the task: 20 of 20 tests pass. The plan promises 20.
+Task 1.7, at the end of the task: 26 of 26 tests pass. The plan promises 26.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 154 of 154 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.
+Stylesheets written for the check: 109 held up to the stylesheet check, 109 judged as they should be.
+Stylesheets on disk: 6 held up to the stylesheet check, 6 with no error.
+The same with the two faults of the links put back, and nothing else:
+The plan's own contract test of Task 1.9: 50 of 51 tests pass.
+tests/unit/contract.test.ts > the reference set writes no link to a section by hand: for a page in a folder, every layout goes through the context: AssertionError: expected 'header-1, default: href="#faq"' to be undefined (tests/unit/contract.test.ts, plan.md line 2271)
+header: 4 of 5 links to a section are bare, written without ctx.href: ["#faq","#contact"]. Appendix G.2 gives "../#faq" for "#faq" there.
+header: its links go to ["#contact","#faq","../#contact"], and not to ["../#contact","../#faq"].
+footer: 2 of 2 links to a section are bare, written without ctx.href: ["#faq","#contact"]. Appendix G.2 gives "../#faq" for "#faq" there.
+footer: its links go to ["#contact","#faq"], and not to ["../#contact","../#faq"].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "": ["#faq",""].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "   ": ["#faq","   "].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "\u200B": ["#faq","ΓÇï"].
+The same with the two faults inside the reading of font put back, and nothing else:
+System fonts the check passed: 7 of 7.
+Fonts written with tokens the check refused: 4 of 4.
+Other stylesheets it judged wrongly: 0.
+The same with the old rule of a navigation label put back, and nothing else:
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "\u200B": ["#faq","ΓÇï"].
+The same with the mark of the label of a figure taken off hero-1, and nothing else:
+50 of 51 tests pass. The test of the mark fails for: AssertionError: hero.facts.0.label: 3 of 3 times on the page without the mark: expected +0 to be 3 // Object.is equality (tests/unit/contract.test.ts, plan.md line 2210).
+The same with 26 faults planted in it:
+Task 1.6, at the end of the task: 16 of 20 tests pass. The plan promises 20.
+Task 1.7, at the end of the task: 7 of 26 tests pass. The plan promises 26.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 41 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 120 of 154 tests pass.
+Fonts and icons: 2 font lines, then "Copied 43 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 1 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 1 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 3 errors in the files of Tasks 1.6 to 1.9.
+Lint: 3 problems in the files of Tasks 1.6 to 1.9.
+Stylesheets written for the check: 109 held up to the stylesheet check, 36 judged as they should be.
+Stylesheets on disk: 6 held up to the stylesheet check, 1 with no error.
+
+
+ Test Files  1 passed (1)
+      Tests  39 passed (39)
+   Start at  08:10:15
+   Duration  60.45s (tests 100%)
+
