@@ -1,0 +1,28 @@
+CI of pull request #43: GitHub Actions, run 45735788361, job "check", ubuntu-latest, Node 24. It ran on the merge of this branch with main at cdbe3a2 (#41 and #40 were merged after the commit the branch starts from).
+Every line below is copied from the log of that run.
+
+Task 1.6, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 125 of 125 tests pass.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.
+The same with the two faults of the links put back, and nothing else:
+The plan's own contract test of Task 1.9: 50 of 51 tests pass.
+Task 1.6, at the end of the task: 14 of 15 tests pass. The plan promises 15.
+Task 1.7, at the end of the task: 7 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 41 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 105 of 125 tests pass.
+Type check: 3 errors in the files of Tasks 1.6 to 1.9.
+Lint: 2 problems in the files of Tasks 1.6 to 1.9.
+Task 1.2: 12 of 12 tests pass. The plan promises 12.
+Task 1.3: 9 of 9 tests pass. The plan promises 9.
+Task 1.4: 7 of 7 tests pass. The plan promises 7.
+Task 1.5: 11 of 11 tests pass. The plan promises 11.
+Type check: 0 errors.
+ Test Files  18 passed (18)
+      Tests  283 passed (283)
+Running 2 tests using 1 worker
+  2 passed (3.0s)
