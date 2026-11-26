@@ -9361,9 +9361,11 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 .ui-field label { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--ink); }
 /* Every control of a field has the fill of the field and the colour of the typed text, on every band. A text area
    too: a browser fills a text area with white unless a stylesheet fills it, that white is no role, and a hint in
-   --muted cannot be read on it on a dark base. */
+   --muted cannot be read on it on a dark base. A select too: with no rule of its own a browser draws it with its
+   own border, square corners and no least height (issue #71). */
 .ui-field input,
-.ui-field textarea {
+.ui-field textarea,
+.ui-field select {
   width: 100%;
   min-height: var(--tap-min);
   padding: var(--field-pad);
@@ -9378,9 +9380,15 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 .ui-field input::placeholder,
 .ui-field textarea::placeholder { color: var(--muted); opacity: 1; }
 .ui-band-dark .ui-field label { color: var(--ink); }
-.ui-field input:focus-visible { outline: 3px solid var(--action-text); outline-offset: 2px; }
-.ui-field-error input { border-color: var(--error); }
-.ui-field-error input:focus-visible { outline-color: var(--error); }
+.ui-field input:focus-visible,
+.ui-field textarea:focus-visible,
+.ui-field select:focus-visible { outline: 3px solid var(--action-text); outline-offset: 2px; }
+.ui-field-error input,
+.ui-field-error textarea,
+.ui-field-error select { border-color: var(--error); }
+.ui-field-error input:focus-visible,
+.ui-field-error textarea:focus-visible,
+.ui-field-error select:focus-visible { outline-color: var(--error); }
 .ui-field-message { font-size: var(--text-sm); color: var(--error); }
 ```
 
