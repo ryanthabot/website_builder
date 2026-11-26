@@ -50,8 +50,10 @@ function findNpm(): string | undefined {
 // Last, the same is run once more on a copy with faults planted in it. Each fault is one the issue found in the plan,
 // and the check that owns it must report it. So no check can pass by looking at nothing.
 //
-// On the plan as it is, as its last step, the two faults of the links that issue #38 found are put back, and nothing
-// else: the checks on the links must report them, and the plan's own contract test must report the first.
+// On the plan as it is, as its last steps, faults that another fault would hide are put back on their own, and
+// nothing else. The two faults of the links that issue #38 found: the checks on the links must report them, and the
+// plan's own contract test must report the first. The two faults inside the reading of `font` that issue #44 found:
+// the stylesheet check must report each.
 //
 // The blocks are found by their headings and by the line that names them, not by line number, so that editing the
 // plan does not break this.
@@ -274,8 +276,9 @@ type Said = {
   lint: Reported;
   stylesheet?: LintSaid[];
   rendered?: RenderSaid[];
-  /** Only on the plan as it is, as its last step: the two faults of the links put back, and what the runs said then. */
+  /** Only on the plan as it is, as its last steps: the faults put back on their own, and what the runs said then. */
   oldLinks?: { contract: TestFile[]; rendered: RenderSaid[] };
+  oldFontReading?: LintSaid[];
   /** A step that could not be run, and why. What comes after it is not run either. */
   stopped: string[];
 };
@@ -745,36 +748,6 @@ const LINT_CASES: LintCase[] = [
   { group: 'escape', what: 'a class written with an escape in a selector', css: '.s-faq-1 .it\\65 m { margin: 0; }' },
 ];
 
-/** The probe for the stylesheet check. It gives the plan's own check each stylesheet and prints what the check said. */
-const LINT_PROBE = [
-  "import { readFileSync } from 'node:fs';",
-  "import { describe, it } from 'vitest';",
-  "import { lintLayoutCss } from '../../src/site/contract/lint';",
-  '',
-  "type Case = { group: string; what: string; css: string; expect: 'accept' | 'refuse' };",
-  `const CASES: Case[] = ${JSON.stringify(LINT_CASES.map((c) => ({ ...c, expect: c.group === 'accept' ? 'accept' : 'refuse' })))};`,
-  "const OWN: Case = { group: 'accept', what: 'the stylesheet of the plan’s own faq/1', css: readFileSync('src/site/sections/faq/1/style.css', 'utf8'), expect: 'accept' };",
-  '',
-  'function say(c: Case): void {',
-  '  let errors: string[] | string;',
-  '  try {',
-  "    errors = lintLayoutCss(c.css, 'faq', 1).map((e) => e.message);",
-  '  } catch (error) {',
-  "    errors = 'the check threw: ' + String((error as Error).message);",
-  '  }',
-  "  console.log('PLAN-LINT ' + JSON.stringify({ ...c, errors }));",
-  '}',
-  '',
-  "describe('the stylesheet check, as the plan gives it', () => {",
-  '  for (const c of [...CASES, OWN]) it(c.what, () => say(c));',
-  '});',
-  '',
-].join('\n');
-
-function checkStylesheets(): void {
-  copy.said.stylesheet = probe<LintSaid>('tests/unit/plan-lint-probe.test.ts', LINT_PROBE, 'PLAN-LINT ');
-}
-
 // Every reference layout of Task 1.9, as "type/number": the plan's own faq/1 and the five stand-ins.
 const REFERENCE = [
   'faq/1',
@@ -782,6 +755,46 @@ const REFERENCE = [
     .filter((file) => file.endsWith('/style.css'))
     .map((file) => file.slice('src/site/sections/'.length, -'/style.css'.length)),
 ];
+
+/**
+ * The probe for the stylesheet check. It gives the plan's own check each stylesheet and prints what the check said.
+ * Last, it reads the stylesheet of every reference layout from the disk of the copy, as the catalog does, and holds
+ * that up too.
+ */
+const LINT_PROBE = [
+  "import { readFileSync } from 'node:fs';",
+  "import { describe, it } from 'vitest';",
+  "import { lintLayoutCss } from '../../src/site/contract/lint';",
+  "import type { SectionType } from '../../src/site/spec/design';",
+  '',
+  '/** One stylesheet held up to the check. `key` names a layout whose stylesheet is read from the disk of the copy, as "faq/1". */',
+  "type Case = { group: string; what: string; css: string; expect: 'accept' | 'refuse'; key?: string };",
+  `const CASES: Case[] = ${JSON.stringify(LINT_CASES.map((c) => ({ ...c, expect: c.group === 'accept' ? 'accept' : 'refuse' })))};`,
+  `const ON_DISK: Case[] = ${JSON.stringify(
+    REFERENCE.map((key) => ({ group: 'accept', what: `the stylesheet on disk of ${key}`, css: '', key, expect: 'accept' })),
+  )};`,
+  '',
+  'function say(c: Case): void {',
+  '  let errors: string[] | string;',
+  '  try {',
+  "    const [type, n] = (c.key ?? 'faq/1').split('/');",
+  "    const css = c.key ? readFileSync('src/site/sections/' + c.key + '/style.css', 'utf8') : c.css;",
+  "    errors = lintLayoutCss(css, type as SectionType, Number(n)).map((e) => e.message);",
+  '  } catch (error) {',
+  "    errors = 'the check threw: ' + String((error as Error).message);",
+  '  }',
+  "  console.log('PLAN-LINT ' + JSON.stringify({ ...c, css: c.key ? '(read from disk)' : c.css, errors }));",
+  '}',
+  '',
+  "describe('the stylesheet check, as the plan gives it', () => {",
+  '  for (const c of [...CASES, ...ON_DISK]) it(c.what, () => say(c));',
+  '});',
+  '',
+].join('\n');
+
+function checkStylesheets(): void {
+  copy.said.stylesheet = probe<LintSaid>('tests/unit/plan-lint-probe.test.ts', LINT_PROBE, 'PLAN-LINT ');
+}
 
 /**
  * The plan's own `relativeTo` (Appendix G.2), line for line as the plan gives it. Task 1.15 makes it. The probe for
@@ -912,22 +925,55 @@ const OLD_LINKS = [
   { good: '{navLabelOf(section)}</a>', fault: '{section.navLabel ?? DEFAULT_NAV_LABELS[section.type]}</a>' },
 ];
 
+/**
+ * Two lines of one file of the plan as it is: the one the plan has now, and the fault it replaced. The fault is put
+ * back only for the steps given, and the file gets its lines back afterwards. The faults are not planted in the copy
+ * with every other fault: there another one would hide them.
+ */
+function withTheOldLines(file: string, old: { good: string; fault: string }[], then: () => void): void {
+  const path = join(copy.folder, file);
+  const fixed = readFileSync(path, 'utf8');
+  for (const line of old) {
+    if (!fixed.includes(line.good)) throw new Error(`${file} of the plan no longer has ${line.good}, the line this step puts back.`);
+  }
+  writeFileSync(path, old.reduce((text, line) => text.replace(line.good, line.fault), fixed));
+  try {
+    then();
+  } finally {
+    writeFileSync(path, fixed);
+  }
+}
+
 /** The last step on the plan as it is: the two faults of the links are put back, then the probe and the plan's own contract test are run once more. */
 function putTheOldLinksBack(): void {
-  const file = join(copy.folder, 'src/site/parts/index.tsx');
-  const fixed = readFileSync(file, 'utf8');
-  for (const fault of OLD_LINKS) {
-    if (!fixed.includes(fault.good)) throw new Error(`NavLinks of the plan no longer has ${fault.good}, the line this step puts back.`);
-  }
-  writeFileSync(file, OLD_LINKS.reduce((text, fault) => text.replace(fault.good, fault.fault), fixed));
-  try {
+  withTheOldLines('src/site/parts/index.tsx', OLD_LINKS, () => {
     copy.said.oldLinks = {
       contract: runTests(['tests/unit/contract.test.ts']).files,
       rendered: probe<RenderSaid>('tests/unit/plan-render-probe.test.ts', RENDER_PROBE, 'PLAN-RENDER '),
     };
-  } finally {
-    writeFileSync(file, fixed);
-  }
+  });
+}
+
+/**
+ * The two faults inside the reading of `font` that issue #44 found, and the lines of the plan that replaced them:
+ * the six system fonts among the words `font` may hold, and a style token refused beside the font. They are put back
+ * the same way, and for the same reason: in the copy with every other fault, `font` and `font-family` are not read
+ * at all, and that would hide both of these.
+ */
+const OLD_FONT_READING = [
+  {
+    good: "'xx-small', 'x-small', 'small', 'medium', 'large', 'x-large', 'xx-large', 'xxx-large', 'smaller', 'larger',\n]);",
+    fault:
+      "'xx-small', 'x-small', 'small', 'medium', 'large', 'x-large', 'xx-large', 'xxx-large', 'smaller', 'larger',\n  'caption', 'icon', 'menu', 'message-box', 'small-caption', 'status-bar',\n]);",
+  },
+  { good: "if (decl.prop === 'font' && STYLE.has(token)) return;", fault: '' },
+];
+
+/** The last step on the plan as it is: the two faults inside the reading of `font` are put back, then the stylesheet check is run once more. */
+function putTheOldFontReadingBack(): void {
+  withTheOldLines('src/site/contract/lint.ts', OLD_FONT_READING, () => {
+    copy.said.oldFontReading = probe<LintSaid>('tests/unit/plan-lint-probe.test.ts', LINT_PROBE, 'PLAN-LINT ');
+  });
 }
 
 const STEPS: [string, () => void][] = [
@@ -975,8 +1021,12 @@ const passedIn = (files: TestFile[]): number => files.reduce((sum, file) => sum 
 const failingIn = (files: TestFile[]): string[] =>
   files.flatMap((file) => file.failures.map((f) => `${file.file} > ${f.test}: ${f.reason}`));
 
-/** How many stylesheets the probe held up to the check for a group. The plan's own faq/1 stylesheet is one more. */
-const heldUp = (group: LintCase['group']): number => LINT_CASES.filter((c) => c.group === group).length + (group === 'accept' ? 1 : 0);
+/**
+ * How many stylesheets the probe held up to the check for a group. For what it accepts, the stylesheet of every
+ * reference layout, read from the disk of the copy, is more.
+ */
+const heldUp = (group: LintCase['group']): number =>
+  LINT_CASES.filter((c) => c.group === group).length + (group === 'accept' ? REFERENCE.length : 0);
 
 /** Whether the check judged one stylesheet as it should, and a line that says what it judged and how. */
 function judged(said: LintSaid): { ok: boolean; line: string } {
@@ -1205,6 +1255,9 @@ function findings(said: Said): Record<Check, string[]> {
   };
 }
 
+/** The stylesheets of the reference layouts, read from the disk of the copy and held up to the stylesheet check. */
+const onDisk = (said: Said): LintSaid[] => (said.stylesheet ?? []).filter((one) => one.what.startsWith('the stylesheet on disk of '));
+
 /** The numbers of the runs on a copy. They are the report, and they go with every failure. */
 function summary(said: Said): string {
   const count = (what: string, files: TestFile[], run?: Run): string =>
@@ -1227,6 +1280,9 @@ function summary(said: Said): string {
     `Names: ${TASKS.map((task) => `Task ${task} does not define ${said.notDefined[task]?.length ?? '?'} of the names it says it produces`).join('; ')}.`,
     `Type check: ${said.typeErrors.ofTheseTasks.length} errors in the files of Tasks 1.6 to 1.9.${elsewhere(said.typeErrors)}`,
     `Lint: ${said.lint.ofTheseTasks.length} problems in the files of Tasks 1.6 to 1.9.${elsewhere(said.lint)}`,
+    `Stylesheets on disk: ${onDisk(said).length} held up to the stylesheet check, ${
+      onDisk(said).filter((one) => Array.isArray(one.errors) && one.errors.length === 0).length
+    } with no error.`,
     ...said.stopped.map((whyStopped) => `NOT RUN, ${whyStopped}`),
   ].join('\n');
 }
@@ -1250,10 +1306,31 @@ function oldLinksSummary(said: Said): string {
   ].join('\n');
 }
 
+/** The numbers of the last step on the plan as it is, with the two faults inside the reading of `font` put back. */
+function oldFontReadingSummary(said: Said): string {
+  const old = said.oldFontReading;
+  if (!old) return 'Not run.';
+  const wrong = findings({ ...said, stylesheet: old });
+  const isSystemFont = /^refuse: (a system font|the system font)/;
+  const isTokenFont = /^accept: a font/;
+  const other = [...wrong['stylesheet refuses colours and fonts'], ...wrong['stylesheet accepts']].filter(
+    (line) => !isSystemFont.test(line) && !isTokenFont.test(line),
+  );
+  return [
+    `System fonts the check passed: ${wrong['stylesheet refuses colours and fonts'].filter((line) => isSystemFont.test(line)).length} of 7.`,
+    `Fonts written with tokens the check refused: ${wrong['stylesheet accepts'].filter((line) => isTokenFont.test(line)).length} of 3.`,
+    `Other stylesheets it judged wrongly: ${other.length}.`,
+  ].join('\n');
+}
+
 beforeAll(() => {
-  clean = runThePlan([], [['the two faults of the links, put back', putTheOldLinksBack]]);
+  clean = runThePlan([], [
+    ['the two faults of the links, put back', putTheOldLinksBack],
+    ['the two faults inside the reading of font, put back', putTheOldFontReadingBack],
+  ]);
   console.log(`The plan as it is:\n${summary(clean.said)}`);
   console.log(`The same with the two faults of the links put back, and nothing else:\n${oldLinksSummary(clean.said)}`);
+  console.log(`The same with the two faults inside the reading of font put back, and nothing else:\n${oldFontReadingSummary(clean.said)}`);
   faulty = runThePlan(FAULTS);
   console.log(`The same with ${FAULTS.length} faults planted in it:\n${summary(faulty.said)}`);
 }, 300_000);
@@ -1299,7 +1376,7 @@ describe('plan.md Tasks 1.6 to 1.9, copied as the tasks say', () => {
 });
 
 describe('the stylesheet check of the plan', () => {
-  it('accepts the class names the plan tells layouts to use, a font written with tokens and a see-through step, and its own faq/1 stylesheet without an error', () => {
+  it('accepts the class names the plan tells layouts to use, a font written with tokens and a see-through step, and the stylesheet of faq/1 and of every reference layout without an error', () => {
     expect(found('stylesheet accepts'), summary(clean.said)).toEqual([]);
   });
 
@@ -1462,6 +1539,29 @@ describe('the two faults of the links, put back into the plan as it is', () => {
   });
 });
 
+// The same for the two faults inside the reading of `font` that issue #44 found. In the copy with every other fault,
+// `font` and `font-family` are not read at all, which would hide both.
+describe('the two faults inside the reading of font, put back into the plan as it is', () => {
+  /** The copy as it is, with what the stylesheet check said once the two faults were put back. */
+  const asBefore = (): Said | undefined =>
+    clean.said.oldFontReading ? { ...clean.said, stylesheet: clean.said.oldFontReading } : undefined;
+  const notRun = ['Not run: the two faults inside the reading of font were not put back.'];
+
+  it('report every system font that passes again', () => {
+    const before = asBefore();
+    const lines = before ? findings(before)['stylesheet refuses colours and fonts'] : notRun;
+    // The six system fonts: one alone, and each after a size.
+    expect(lines.filter((line) => /^refuse: (a system font|the system font)/.test(line)).length, summary(clean.said)).toBe(7);
+  });
+
+  it('report every font written with tokens that is refused again', () => {
+    const before = asBefore();
+    const lines = before ? findings(before)['stylesheet accepts'] : notRun;
+    // A token for the weight, the size or the line height in `font`: the three ways the cases write one.
+    expect(lines.filter((line) => /^accept: a font/.test(line)).length, summary(clean.said)).toBe(3);
+  });
+});
+
 // What follows proves that the checks above can fail, as vision.md asks of every check. The faults are planted in a
 // second copy, so the plan's own files are never touched. Each fault is one the issue found in plan.md, or the kind
 // of fault that a correction could bring back. Each one must be reported by the check that owns it.
@@ -1564,6 +1664,55 @@ const FAULTS: Fault[] = [
     fault: 'const props = { section,',
     check: 'header links',
     shows: /Cannot read properties of undefined/,
+  },
+  // Any name that starts like a role taken for a step again, so that `--ink-5` passes (issue #44).
+  {
+    file: 'src/site/contract/lint.ts',
+    good: 'if (!known.has(token) && !STEPS.has(token)) {',
+    fault: "if (!known.has(token) && !COLOUR_ROLES.some((role) => token.startsWith(`${role}-`))) {",
+    check: 'stylesheet refuses an unknown step',
+    shows: /refuse: a step written with one digit/,
+  },
+  // url() no longer looked for (issue #44).
+  {
+    file: 'src/site/contract/lint.ts',
+    good: "if (words(rest).some((word) => word.isFunction && word.name === 'url')) {",
+    fault: "if (rest.includes('no address is written this way')) {",
+    check: 'stylesheet refuses an address',
+    shows: /refuse: a colour inside an address/,
+  },
+  // A backslash no longer looked for, in a value and then in a selector (issue #44).
+  {
+    file: 'src/site/contract/lint.ts',
+    good: "if (value.replace(WITHOUT_COMMENT, ' ').includes('\\\\')) {",
+    fault: "if (value.includes('no backslash is written this way')) {",
+    check: 'stylesheet refuses an escape',
+    shows: /refuse: a colour written with an escape/,
+  },
+  {
+    file: 'src/site/contract/lint.ts',
+    good: "if (rule.selector.includes('\\\\')) {",
+    fault: "if (rule.selector.includes('no backslash is written this way')) {",
+    check: 'stylesheet refuses an escape',
+    shows: /refuse: the class of another layout, written with an escape in a selector/,
+  },
+  // The <source> of a photo at two shapes given what belongs to the <img> again (issue #44).
+  {
+    file: 'src/site/parts/index.tsx',
+    good: '<source media={narrow.media} {...sourceProps(ctx, photo, narrow.shape, narrow.sizes)} />',
+    fault:
+      '<source media={narrow.media} {...(photo ? imageProps(ctx, photo, narrow.shape, narrow.sizes) : sourceProps(ctx, photo, narrow.shape, narrow.sizes))} />',
+    check: 'photo part',
+    shows: /The <source> of a photo carries src, which is not allowed there/,
+  },
+  // The narrow <source> of a missing photo that names no file again, as before issue #44.
+  {
+    file: 'src/site/parts/index.tsx',
+    good: 'return { srcset: candidates(fileOf(ctx, photo, shapeId), shape), sizes, width: shape.width, height: shape.height };',
+    fault:
+      'return { srcset: photo ? candidates(fileOf(ctx, photo, shapeId), shape) : undefined, sizes, width: shape.width, height: shape.height };',
+    check: 'photo part',
+    shows: /The <source> of a missing photo names no file of the narrow shape/,
   },
 ];
 
