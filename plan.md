@@ -2622,6 +2622,57 @@ describe('generateProject', () => {
     for (const tag of tags) expect(text(bare, 'public/index.html')).not.toContain(tag);
   });
 
+  it('writes what the visitor typed into the head of a page as text, never as markup', async () => {
+    // The special wording (B.5) holds a double quote, "<b>" and "</script>" in every text, and so in the business
+    // name: the title, the name of the site and the alt of the picture. Written as it was typed, a quote ends the
+    // content of an attribute and what follows is markup. Each is written as an entity. (Appendix F.4)
+    const escaped = (value: string): string => value.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+    /** The value of the content of a tag of the head, between its quotes. */
+    const content = (html: string, attribute: string): string => {
+      const found = new RegExp(`\\s${attribute} content="([^"]*)"`).exec(html);
+      if (!found) throw new Error(`The head of the page does not hold ${attribute} content="…".`);
+      return found[1]!;
+    };
+    /** A page of the download, and the typed values its head holds. A page with no picture has no alt. */
+    type Head = { path: string; title: string; description: string; alt?: string };
+    const input = projectInput('special');
+    const { site } = input.content;
+    // The check looked: the name holds the characters that end an attribute and open a tag.
+    for (const character of ['"', '<b>', '</script>']) expect(site.businessName, character).toContain(character);
+    // G.2 on this wording: no offer is named, and the name with the tagline is over 60 characters, so the title is
+    // the name. The description is the hero's sentence, the first line that is 70 to 160 characters.
+    const hero = input.design.sections.find((section) => section.type === 'hero')!;
+    const sentence = (input.content.sections[hero.id] as { subheadline?: string }).subheadline!;
+    expect(`${site.businessName} — ${site.tagline}`.length).toBeGreaterThan(60);
+    expect(sentence.length).toBeGreaterThanOrEqual(70);
+    expect(sentence.length).toBeLessThanOrEqual(160);
+    // Task 1.15 adds the four legal pages to this list.
+    const pages: Head[] = [{ path: 'public/index.html', title: site.businessName, description: sentence, alt: site.businessName }];
+    // A few bytes stand in for the picture the owner's browser draws, so the alt of the picture is written.
+    const special = await generateProject({ ...input, ogImage: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]) });
+    for (const { path, title, description, alt } of pages) {
+      const html = text(special, path);
+      expect(html, `${path}: a tag a visitor typed`).not.toContain('<b>');
+      // A "</script>" a visitor typed ends a script unless it is an entity, so the page would hold one more.
+      expect(html.match(/<\/script>/g), `${path}: the scripts the page holds`).toHaveLength(text(files, path).match(/<\/script>/g)!.length);
+      // The title is text between tags: it holds no "<", and each "<" and each quote of the value is an entity.
+      const shown = /<title>([\s\S]*?)<\/title>/.exec(html)![1]!;
+      expect(shown, `${path}: the title`).not.toContain('<');
+      expect(shown, `${path}: the title`).toBe(escaped(title));
+      // Each typed value of the head, with the attribute that holds it.
+      const typed: [attribute: string, value: string][] = [
+        ['name="description"', description],
+        ['property="og:site_name"', site.businessName],
+        ['property="og:title"', title],
+        ['property="og:description"', description],
+      ];
+      if (alt) typed.push(['property="og:image:alt"', alt]);
+      for (const [attribute, value] of typed) expect(content(html, attribute), `${path}: ${attribute}`).toBe(escaped(value));
+      // Only a page that is given a picture names one.
+      if (!alt) expect(html, `${path}: a picture`).not.toContain('og:image');
+    }
+  });
+
   it('uses a grey placeholder for a photo slot the client left empty', async () => {
     const bare = await generateProject({ ...projectInput('min'), renditions: [] });
     const images = paths(bare).filter((p) => p.startsWith('public/images/'));
@@ -3235,7 +3286,7 @@ Start by reading the kit's starter code, which this task builds on: `Website Red
 - [ ] **Step 6: Run and see them pass**
 
 Run: `npx vitest run tests/generated`
-Expected: PASS, 18 tests in `project.test.ts` and 24 in `worker.test.ts`.
+Expected: PASS, 19 tests in `project.test.ts` and 24 in `worker.test.ts`.
 
 - [ ] **Step 7: Commit**
 
@@ -3834,7 +3885,12 @@ export function projectInputWithFittingWording(size: 'default' | 'long' | 'min' 
 }
 ```
 
-- `tests/generated/project.test.ts`: the list of files that "writes exactly the files of Appendix G.1" expects gains the four legal pages. In sorted order they are `public/accessibility/index.html` and `public/cookies/index.html`, then, after the images, `public/privacy/index.html` and `public/terms/index.html`.
+- `tests/generated/project.test.ts`: the list of files that "writes exactly the files of Appendix G.1" expects gains the four legal pages. In sorted order they are `public/accessibility/index.html` and `public/cookies/index.html`, then, after the images, `public/privacy/index.html` and `public/terms/index.html`. The test "writes what the visitor typed into the head of a page as text, never as markup" reads the head of the four pages as well. The file gains `import { LEGAL_PAGES } from '../../src/site/generator/legal';`, and the test gains one line after `pages` is made. A legal page is given no picture, so on each of the four the test expects no `og:image` tag:
+
+```ts
+    // The legal pages of Task 1.15. Each has the typed name in its title and in the name of its site, and no picture.
+    pages.push(...LEGAL_PAGES.map((page) => ({ path: `public/${page.slug}/index.html`, title: `${page.title} | ${site.businessName}`, description: page.description })));
+```
 - `tests/helpers/serve.ts`: a path that ends in `/` is a page. Serve `<path>index.html` for it.
 - The guides: Appendix G.5 gains a section in each of the three.
 
@@ -11210,6 +11266,7 @@ export interface PageSpec {
 - The title and the description follow the rules in Appendix G.2.
 - The structured data of the home page says only what the client typed. It is a `@graph` of three linked descriptions: `LocalBusiness`, `WebSite` and `WebPage` (the shape is in G.2). A legal page has none.
 - Text in the JSON block is escaped so that `</script>` typed by a visitor cannot end it.
+- **Every value a visitor typed is written into the head as text, never as markup.** Six places hold one: `<title>`, and the `content` of `description`, `og:site_name`, `og:title`, `og:description` and `og:image:alt`. `renderDocument` writes all six through one escape, and nothing else writes them: in `<title>` and in the `content` of an attribute, `&`, `<`, `>` and `"` are written as entities (`&amp;`, `&lt;`, `&gt;` and `&quot;`), the four the builder's own pages escape (O.5). Written as it was typed, `We sell 24" pizzas` ends the `content` of `og:site_name` at its quote, and `">` followed by a tag puts a visitor's own markup into the head of every page of the site. The body needs no rule: preact shows typed text as text. The test of Task 1.11 that reads the head runs on the special wording of B.5 as well as on the ordinary one.
 - The icon notice is the licence text that ships with the icons.
 - Every address in the body is relative, as the kit's Step 7 asks. Only what other sites read is absolute: the canonical address, the link-preview picture and the structured data.
 - On a legal page, the favicon, the stylesheet, the script and every image start with `../`, and a link to a section of the home page is `../#contact`.

@@ -229,7 +229,8 @@ function fixtureBuilder(): { buildFixtureContent(design: Design, size: string): 
 
 /** The special wording of B.5, on the seed of Task 1.8: every text holds the characters that end a tag and an attribute. */
 const SPECIAL = fixtureBuilder().buildFixtureContent(SEED, 'special');
-const [SPECIAL_NAME, SPECIAL_LINE] = [SPECIAL.site.businessName, SPECIAL.site.tagline ?? ''];
+/** The special name, and the hero's sentence of the special wording: at 100 characters, it is the description G.2 gives on that wording. */
+const [SPECIAL_NAME, SPECIAL_LINE] = [SPECIAL.site.businessName, (SPECIAL.sections['hero'] as { subheadline?: string }).subheadline ?? ''];
 
 /** Three wordings: [what they are, the name of the business, the description]. */
 const WORDINGS: Wording[] = [
@@ -298,7 +299,7 @@ function testProblems(plan: Plan): string[] {
       ['a picture, so that the alt of the picture is written', /\bogImage:/],
       ['the head of the home page', /'public\/index\.html'/],
       ['that the page holds no tag a visitor typed', /not\.toContain\('<b>'\)/],
-      ['as many scripts as the page holds on the ordinary wording', /<\/script>[\s\S]*text\(files,/],
+      ['as many scripts as the page holds on the ordinary wording', /html\.match\(\/<\\\/script>\/g\)[^\n]*text\(files,/],
       ['the title between its tags', /<title>\([\s\S]*?<\\\/title>/],
       ['that the title holds no "<"', /not\.toContain\('<'\)/],
     ];
@@ -346,6 +347,13 @@ describe('renderDocument, where it is written', () => {
     expect(documentProblems(renderDocumentOf(REFERENCE), WORDINGS)).toEqual([]);
   });
 
+  it('the reference leaves out what a page was not given, as the skeleton of F.4 says: a description, a picture and a block of JSON', () => {
+    // A legal page is given none of the three (N.2). Each is written only when there is one.
+    const page = { ...pageWith(ORDINARY[0], ORDINARY[0], ORDINARY[1]), description: '', og: undefined, structuredData: undefined };
+    const bare = renderDocumentOf(REFERENCE)(renderWith(ORDINARY[0]), page);
+    for (const tag of ['name="description"', 'og:description', 'og:image', 'application/ld+json']) expect(bare).not.toContain(tag);
+  });
+
   it.skipIf(!HAS_RENDER_DOCUMENT)('the renderDocument of src/site/generator/render.tsx writes the six places as text', () => {
     expect(documentProblems(renderDocumentOf(readFileSync(join(ROOT, FILE), 'utf8')), WORDINGS)).toEqual([]);
   });
@@ -356,14 +364,14 @@ describe('renderDocument, where it is written', () => {
 });
 
 // What follows proves that each reading of a page can fail, as vision.md asks of every check. Each fault is put into
-// a scratch copy of the reference, so nothing committed is touched. The first is the head as issue #94 leaves it to a
-// builder: F.4 gives no rule, so the value goes in as it was typed. The others put one fault at a time into the
-// reference as it is, to show that the reading sees each of the six places on its own.
+// a scratch copy of the reference, so nothing committed is touched. The first is the head as issue #94 found F.4
+// leaving it to a builder: F.4 gave no rule, so a value went in as it was typed. The others put one fault at a time
+// into the reference as it is, to show that the reading sees each of the six places on its own.
 
 /** A scratch copy of the reference with edits applied, as `edited` applies them: a line is found by what it includes, and must be the only one. */
 const referenceWith = (edits: Edit[]): string => edited(REFERENCE.split('\n'), edits).join('\n');
 
-/** What `renderDocument` does to a typed value when F.4 gives no rule. */
+/** What `renderDocument` did to a typed value while F.4 gave no rule. */
 const AS_TYPED: Edit = { from: /^const written = /, to: 'const written = (value: string): string => value;' };
 
 /** The name of the issue, written as typed into a head whose description has nothing to escape. */
@@ -375,7 +383,7 @@ const PIZZAS_AS_TYPED = [
 ];
 
 describe('the same reading on a scratch copy of the reference with a fault put in', () => {
-  it('reports the head as issue #94 leaves it to a builder, on the special wording of B.5: every place holds the value as it was typed', () => {
+  it('reports the head as issue #94 found F.4 leaving it to a builder, on the special wording of B.5: every place holds the value as it was typed', () => {
     const found = documentProblems(renderDocumentOf(referenceWith([AS_TYPED])), [WORDINGS[0]!]);
     expect(found).toEqual([
       'the special wording of B.5: The page holds a "<b>" tag: a visitor typed it, and it is markup.',
@@ -467,5 +475,107 @@ describe('the same reading on a scratch copy of the reference with a fault put i
     );
     expect(documentProblems(asTheNoteAsks(), WORDINGS)).toEqual([]);
     expect(documentProblems(importing('(value: string): string => value')(), [WORDINGS[1]!])).toEqual(PIZZAS_AS_TYPED);
+  });
+});
+
+// What follows proves that each reading of the plan can fail. Each fault is put into a scratch copy of the plan with
+// `edited` from tests/unit/plan-read.ts, which refuses a line that is not there exactly once. The plan's own text is
+// never touched. The first of each list is the plan as issue #94 found it, on `main` at 2906f04.
+
+/** The note of F.4, by the words `edited` finds its line by. */
+const NOTE = '- **Every value a visitor typed is written into the head as text, never as markup.**';
+/** The test of the head in the plan's project.test.ts: its first line, by which `edited` finds it, up to the line `});`. */
+const HEAD = "it('writes what the visitor typed into the head of a page as text, never as markup', async () => {";
+
+/** The notes of F.4 in a scratch copy of the plan. */
+const notesOf = (copy: Plan): string[] => section(copy, /^### F\.4 /).lines;
+
+describe('the same reading of F.4 on a scratch copy of the plan with a fault put in', () => {
+  it('reports F.4 as issue #94 found it: no note on typed text in the head', () => {
+    expect(noteProblems(notesOf(edited(PLAN, [{ from: NOTE, to: '' }])))).toEqual([
+      'Appendix F.4 has no note on how a value a visitor typed is written into the head: none of its 7 notes speaks of one.',
+    ]);
+  });
+
+  const faults: [fault: Edit, what: string, reported: string][] = [
+    [
+      { from: NOTE, to: (line) => line.replace('`og:description` and `og:image:alt`', '`og:description` and `og:image:url`') },
+      'a note that leaves the alt of the picture out of the places',
+      'The note of F.4 on typed text in the head does not say `og:image:alt` among the places.',
+    ],
+    [
+      { from: NOTE, to: (line) => line.replace('writes all six through one escape', 'writes each through an escape of its own') },
+      'a note that gives each place an escape of its own',
+      'The note of F.4 on typed text in the head does not say that one escape writes all six places.',
+    ],
+    [
+      { from: NOTE, to: (line) => line.replace('one escape, and nothing else writes them', 'one escape') },
+      'a note that lets something else write them',
+      'The note of F.4 on typed text in the head does not say that nothing else writes them.',
+    ],
+    [
+      { from: NOTE, to: (line) => line.replace('in `<title>` and in the `content` of an attribute, ', '') },
+      'a note that does not say where',
+      'The note of F.4 on typed text in the head does not say where: in `<title>` and in the `content` of an attribute.',
+    ],
+    [
+      { from: NOTE, to: (line) => line.replace('`&`, `<`, `>` and `"` are written as entities', '`&`, `<` and `>` are written as entities') },
+      'a note that leaves the quote out of the four characters',
+      'The note of F.4 on typed text in the head does not say that `&`, `<`, `>` and `"` are written as entities.',
+    ],
+    [
+      { from: NOTE, to: (line) => line.replace(' The test of Task 1.11 that reads the head runs on the special wording of B.5 as well as on the ordinary one.', '') },
+      'a note that lets the test of Task 1.11 run on the ordinary wording alone',
+      'The note of F.4 on typed text in the head does not say that the test of Task 1.11 runs on the special wording of B.5.',
+    ],
+  ];
+  for (const [fault, what, reported] of faults) {
+    it(`reports ${what}`, () => {
+      // The fault is a change of the note, so the note is still found, and one thing alone is not said.
+      expect(noteProblems(notesOf(edited(PLAN, [fault])))).toEqual([reported]);
+    });
+  }
+});
+
+describe("the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in", () => {
+  it("reports the plan's project.test.ts as issue #94 found it: no test of the head", () => {
+    expect(testProblems(edited(PLAN, [{ from: HEAD, until: '});', to: '' }]))).toEqual([
+      'tests/generated/project.test.ts has no test of what a visitor typed into the head: none of its 18 tests is named for it.',
+    ]);
+  });
+
+  // Each fault takes one reading out of the test of the head. One line is reported, and nothing else.
+  const doesNotRead = (what: string): string => `The test of the head does not read ${what}: ${HEAD}`;
+  const faults: [fault: Edit, what: string, reported: string][] = [
+    [{ from: "const input = projectInput('special');", to: 'const input = projectInput();' }, 'the ordinary wording', doesNotRead('the special wording of B.5')],
+    [
+      { from: 'generateProject({ ...input, ogImage: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]) })', to: 'generateProject(input)' },
+      'no picture',
+      doesNotRead('a picture, so that the alt of the picture is written'),
+    ],
+    [{ from: "expect(html, `${path}: a tag a visitor typed`).not.toContain('<b>');", to: '' }, 'no check for "<b>"', doesNotRead('that the page holds no tag a visitor typed')],
+    [{ from: /expect\(html\.match\(\/<\\\/script>\/g\), /, to: '' }, 'no count of the scripts', doesNotRead('as many scripts as the page holds on the ordinary wording')],
+    [{ from: "expect(shown, `${path}: the title`).not.toContain('<');", to: '' }, 'no check for "<" in the title', doesNotRead('that the title holds no "<"')],
+    [
+      { from: "if (alt) typed.push(['property=\"og:image:alt\"', alt]);", to: '' },
+      'no reading of og:image:alt',
+      'The test of the head does not read the content of property="og:image:alt": ' + HEAD,
+    ],
+  ];
+  for (const [fault, what, reported] of faults) {
+    it(`reports a test of the head with ${what}`, () => {
+      expect(testProblems(edited(PLAN, [fault]))).toEqual([reported]);
+    });
+  }
+
+  it('reports Task 1.15 when it leaves the legal pages out of the test of the head', () => {
+    const added = ' The test "writes what the visitor typed into the head';
+    const found = testProblems(
+      edited(PLAN, [
+        { from: new RegExp(added), to: (line) => line.slice(0, line.indexOf(added)) },
+        { from: 'pages.push(...LEGAL_PAGES.map(', to: '' },
+      ]),
+    );
+    expect(found).toEqual(['Task 1.15 does not give the test of the head the legal pages to read: it does not add the pages of LEGAL_PAGES to the test it names.']);
   });
 });

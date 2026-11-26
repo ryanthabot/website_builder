@@ -30,8 +30,11 @@ const tag = (attribute: string, value: string): string => '  <meta ' + attribute
 export function renderDocument(input: RenderInput, page: PageSpec): string {
   // The name of the site is in the head of every page (F.4), and PageSpec has no field for it.
   const name = input.content.site.businessName;
-  // What a visitor typed in the block of JSON is escaped, so that "</script>" cannot end it (F.4).
-  const json = JSON.stringify(page.structuredData).replace(/</g, '\\u003c');
+  // The block of JSON is written only when there is one. What a visitor typed in it is escaped, so that "</script>"
+  // cannot end it (F.4).
+  const json = page.structuredData
+    ? '  <script type="application/ld+json">' + JSON.stringify(page.structuredData).replace(/</g, '\\u003c') + '</script>'
+    : '';
   return [
     '<!doctype html>',
     '<html lang="en" data-theme="' + input.design.theme + '">',
@@ -55,7 +58,7 @@ export function renderDocument(input: RenderInput, page: PageSpec): string {
     page.og ? '  <meta name="twitter:card" content="summary_large_image" />' : '',
     ...page.styles.map((href) => '  <link rel="stylesheet" href="' + href + '" />'),
     '  <script>' + page.inlineScript + '</script>',
-    page.structuredData ? '  <script type="application/ld+json">' + json + '</script>' : '',
+    json,
     '</head>',
     '<body>',
     renderBody(input),
