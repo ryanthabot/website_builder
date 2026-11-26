@@ -2573,6 +2573,24 @@ describe('generateProject', () => {
     ].sort());
   });
 
+  it('names the link-preview picture in the page, and ships it, only when one was drawn', async () => {
+    const tags = [
+      '<meta property="og:image" content="https://northside.example/og.jpg" />',
+      '<meta property="og:image:width" content="1200" />',
+      '<meta property="og:image:height" content="630" />',
+      '<meta property="og:image:alt" content="Northside Home Services" />',
+      '<meta name="twitter:card" content="summary_large_image" />',
+    ];
+    // A few bytes stand in for the picture the owner's browser draws.
+    const drawn = await generateProject({ ...projectInput(), ogImage: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]) });
+    expect(paths(drawn)).toContain('public/og.jpg');
+    for (const tag of tags) expect(text(drawn, 'public/index.html')).toContain(tag);
+    // No picture drawn: no file, and none of the tags.
+    const bare = await generateProject(projectInput());
+    expect(paths(bare)).not.toContain('public/og.jpg');
+    for (const tag of tags) expect(text(bare, 'public/index.html')).not.toContain(tag);
+  });
+
   it('uses a grey placeholder for a photo slot the client left empty', async () => {
     const bare = await generateProject({ ...projectInput('min'), renditions: [] });
     const images = paths(bare).filter((p) => p.startsWith('public/images/'));
@@ -3083,7 +3101,7 @@ Start by reading the kit's starter code, which this task builds on: `Website Red
 - [ ] **Step 6: Run and see them pass**
 
 Run: `npx vitest run tests/generated`
-Expected: PASS, 16 tests in `project.test.ts` and 20 in `worker.test.ts`.
+Expected: PASS, 17 tests in `project.test.ts` and 20 in `worker.test.ts`.
 
 - [ ] **Step 7: Commit**
 
@@ -9533,6 +9551,10 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
   text-transform: var(--eyebrow-transform);
   color: var(--eyebrow-color);
 }
+/* --eyebrow-color names a role that the verifier holds to 4.5:1 on the three light bands only, so on the dark band the
+   eyebrow takes the accent colour of that band. A card is drawn on --card-bg, so in a card it keeps --eyebrow-color. */
+.ui-band-dark .ui-eyebrow { color: var(--action-light); }
+.ui-band-dark .ui-card .ui-eyebrow { color: var(--eyebrow-color); }
 
 .ui-btn {
   display: inline-flex;
@@ -9618,6 +9640,8 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 .ui-field-error input:focus-visible { outline-color: var(--error); }
 .ui-field-message { font-size: var(--text-sm); color: var(--error); }
 ```
+
+The eyebrow is small text on whatever band a section has. On the dark band it takes `--action-light`, the accent colour of that band, because `--eyebrow-color` is held to 4.5:1 on the three light bands only. A card is drawn on `--card-bg`, so in a card on the dark band the eyebrow keeps `--eyebrow-color`. `tests/unit/eyebrow-colour.test.ts` reads both colours from these stylesheets and holds them to the pairs of the verifier.
 
 A form card on a dark band is a light card. It sets its own text colours, as the kit learned the hard way: `.s-contact-1 .ui-form-card { background: var(--surface); color: var(--body); }` in the layout that uses it, under the layout's own root class as the stylesheet check of E.2 requires.
 
@@ -9742,7 +9766,7 @@ export default {
 
 Each theme follows Sunlit's and Bold's shape exactly: one TypeScript file, one stylesheet, one or two font source files, and its own preset file where it does not exist yet. The font pairings are suggestions under the SIL Open Font Licence, all in Fontsource. If a package will not install, pick another open-licensed pairing and say so in your report.
 
-A theme gives `--eyebrow-color` a role that the verifier holds to 4.5:1 on the three light bands, because the eyebrow is small text on whatever band a section has. `--action-text` is one. `--action-light` is not one: C.2 gives it to the dark bands, and the verifier holds it to 4.5:1 there only. `tests/unit/eyebrow-colour.test.ts` reads the token of every theme and holds it to this.
+A theme gives `--eyebrow-color` a role that the verifier holds to 4.5:1 on the three light bands, because the eyebrow is small text on whatever band a section has. `--action-text` is one. `--action-light` is not one: C.2 gives it to the dark bands, and the verifier holds it to 4.5:1 there only. A theme does nothing else for the eyebrow: on the dark band D.3 gives it `--action-light`, whatever the theme. `tests/unit/eyebrow-colour.test.ts` reads the token of every theme and holds it to this, and reads the colour of the dark band from the stylesheets of the shared parts.
 
 | id | Name | Base | Heading font and body font | Corners, depth, motion, headings | The look, in one line | Default colour set |
 |---|---|---|---|---|---|---|
@@ -11118,7 +11142,7 @@ import { legalPages } from './legal';
 import { prioritiseHero, relativeTo } from './head';
 import { renderBody, renderDocument } from './render';
 import { buildClientScript, INLINE_CLASS_SCRIPT } from './scripts';
-import { buildExportStyles, rolesAsStyle } from './styles';
+import { buildExportStyles } from './styles';
 // The templates, each as text.
 import checkSite from './check-site.mjs?raw';
 import siteConfig from './config/site.config.js?raw';
@@ -11179,7 +11203,6 @@ export interface GenerateInput {
 
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const escapeXml = (text: string): string => text.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]!);
-const escapeJsonForHtml = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\u003c');
 
 /** A stable number from the slug, so each site has its own rate-limit counter. */
 function namespaceOf(slug: string): string {
@@ -11317,6 +11340,7 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
     icons,
     inlineScript: INLINE_CLASS_SCRIPT,
     script: 'script.js',
+    og,
     preloadImage,
     bodyStart: tools.length ? consentBanner(tools, { policyUrl: 'cookies/' }) : undefined,
     heldScripts: heldScripts(tools) || undefined,
