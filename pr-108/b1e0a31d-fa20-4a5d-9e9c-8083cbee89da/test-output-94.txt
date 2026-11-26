@@ -1,0 +1,360 @@
+##### 1. BEFORE the fix: npx vitest run tests/unit/typed-text-in-the-head.test.ts, with the plan.md of origin/main (2dbea24) put back for one run
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/b1e0a31d
+
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts (33 tests | 17 failed | 1 skipped) 180ms
+   Γ¥» the plan is held to it, until renderDocument is built (2)
+     ├ù F.4 says that a value a visitor typed is written into the head as text, by one escape for all six places 6ms
+     ├ù the plan's project.test.ts tests it on the special wording, and Task 1.15 gives it a legal page 2ms
+   Γ¥» the same reading of F.4 on a scratch copy of the plan with a fault put in (7)
+     ├ù reports F.4 as issue #94 found it: no note on typed text in the head 2ms
+     ├ù reports a note that leaves the alt of the picture out of the places 1ms
+     ├ù reports a note that gives each place an escape of its own 1ms
+     ├ù reports a note that lets something else write them 1ms
+     ├ù reports a note that does not say where 0ms
+     ├ù reports a note that leaves the quote out of the four characters 0ms
+     ├ù reports a note that lets the test of Task 1.11 run on the ordinary wording alone 0ms
+   Γ¥» the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in (8)
+     ├ù reports the plan's project.test.ts as issue #94 found it: no test of the head 1ms
+     ├ù reports a test of the head with the ordinary wording 1ms
+     ├ù reports a test of the head with no picture 0ms
+     ├ù reports a test of the head with no check for "<b>" 1ms
+     ├ù reports a test of the head with no count of the scripts 1ms
+     ├ù reports a test of the head with no check for "<" in the title 1ms
+     ├ù reports a test of the head with no reading of og:image:alt 1ms
+     ├ù reports Task 1.15 when it leaves the legal pages out of the test of the head 1ms
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 17 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > the plan is held to it, until renderDocument is built > F.4 says that a value a visitor typed is written into the head as text, by one escape for all six places
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "Appendix F.4 has no note on how a value a visitor typed is written into the head: none of its 7 notes speaks of one.",
++ ]
+
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:337:61
+    335| describe('the plan is held to it, until renderDocument is built', () =ΓÇª
+    336|   it.skipIf(HAS_RENDER_DOCUMENT)('F.4 says that a value a visitor typeΓÇª
+    337|     expect(noteProblems(section(PLAN, /^### F\.4 /).lines)).toEqual([]ΓÇª
+       |                                                             ^
+    338|   });
+    339|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/12]ΓÄ»
+
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > the plan is held to it, until renderDocument is built > the plan's project.test.ts tests it on the special wording, and Task 1.15 gives it a legal page
+AssertionError: expected [ ΓÇª(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "tests/generated/project.test.ts has no test of what a visitor typed into the head: none of its 18 tests is named for it.",
++   "Task 1.15 does not give the test of the head the legal pages to read: it does not add the pages of LEGAL_PAGES to the test it names.",
++ ]
+
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:341:32
+    339|
+    340|   it("the plan's project.test.ts tests it on the special wording, and ΓÇª
+    341|     expect(testProblems(PLAN)).toEqual([]);
+       |                                ^
+    342|   });
+    343| });
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[2/12]ΓÄ»
+
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports F.4 as issue #94 found it: no note on typed text in the head
+Error: "- **Every value a visitor typed is written into the head as text, never as markup.**" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:495:33
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[3/12]ΓÄ»
+
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that leaves the alt of the picture out of the places
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that gives each place an escape of its own
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that lets something else write them
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that does not say where
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that leaves the quote out of the four characters
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that lets the test of Task 1.11 run on the ordinary wording alone
+Error: "- **Every value a visitor typed is written into the head as text, never as markup.**" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:535:35
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[4/12]ΓÄ»
+
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports the plan's project.test.ts as issue #94 found it: no test of the head
+Error: "it('writes what the visitor typed into the head of a page as text, never as markup', async () => {" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:542:25
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[5/12]ΓÄ»
+
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with the ordinary wording
+Error: "const input = projectInput('special');" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:567:27
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[6/12]ΓÄ»
+
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no picture
+Error: "generateProject({ ...input, ogImage: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]) })" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:567:27
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[7/12]ΓÄ»
+
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no check for "<b>"
+Error: "expect(html, `${path}: a tag a visitor typed`).not.toContain('<b>');" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:567:27
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[8/12]ΓÄ»
+
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no count of the scripts
+Error: "/expect\(html\.match\(\/<\\\/script>\/g\), /" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:567:27
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[9/12]ΓÄ»
+
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no check for "<" in the title
+Error: "expect(shown, `${path}: the title`).not.toContain('<');" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:567:27
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[10/12]ΓÄ»
+
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no reading of og:image:alt
+Error: "if (alt) typed.push(['property="og:image:alt"', alt]);" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:567:27
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[11/12]ΓÄ»
+
+ FAIL  tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports Task 1.15 when it leaves the legal pages out of the test of the head
+Error: "/ The test "writes what the visitor typed into the head/" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ Γ¥» tests/unit/typed-text-in-the-head.test.ts:574:7
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[12/12]ΓÄ»
+
+
+ Test Files  1 failed (1)
+      Tests  17 failed | 15 passed | 1 skipped (33)
+   Start at  14:11:38
+   Duration  830ms (import 56%, tests 32%, transform 11%, worker 1%)
+
+
+##### 2. AFTER the fix: npx vitest run tests/unit/typed-text-in-the-head.test.ts tests/unit/link-preview-picture.test.ts --reporter=verbose, on the last commit
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/b1e0a31d
+
+stderr | tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > NOT RUN: the renderDocument of src/site/generator/render.tsx, because the repository has none yet
+NOT RUN: renderDocument of src/site/generator/render.tsx. The note of F.4 and the reference are what is read.
+
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > what a visitor typed in the head of a page of a client site > nothing stops a visitor from typing it, and nothing may 5ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the plan is held to it, until renderDocument is built > F.4 says that a value a visitor typed is written into the head as text, by one escape for all six places 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the plan is held to it, until renderDocument is built > the plan's project.test.ts tests it on the special wording, and Task 1.15 gives it a legal page 2ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > the reference, written by hand from the skeleton of F.4, writes the six places as text 28ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > the reference leaves out what a page was not given, as the skeleton of F.4 says: a description, a picture and a block of JSON 15ms
+ Γåô tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > the renderDocument of src/site/generator/render.tsx writes the six places as text
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > NOT RUN: the renderDocument of src/site/generator/render.tsx, because the repository has none yet 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the head as issue #94 found F.4 leaving it to a builder, on the special wording of B.5: every place holds the value as it was typed 12ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports it on the name of the issue: the quote ends the content of three attributes, and the title is not as entities 10ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports it on a name written to put markup into the head: its tag stands in the head, where it was typed 32ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the title written as typed, where the other five places are as entities 14ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the description written as typed, where the other five places are as entities 15ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the name of the site written as typed, where the other five places are as entities 11ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the title in og:title written as typed, where the other five places are as entities 11ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the description in og:description written as typed, where the other five places are as entities 10ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the alt of the picture written as typed, where the other five places are as entities 11ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports an escape that leaves the quote out: the content of every attribute is cut at the quote of the issue 10ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reads the escape from another file of the project, as the real file may: it passes as the note asks, and is reported as typed 39ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports F.4 as issue #94 found it: no note on typed text in the head 2ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that leaves the alt of the picture out of the places 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that gives each place an escape of its own 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that lets something else write them 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that does not say where 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that leaves the quote out of the four characters 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that lets the test of Task 1.11 run on the ordinary wording alone 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports the plan's project.test.ts as issue #94 found it: no test of the head 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with the ordinary wording 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no picture 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no check for "<b>" 2ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no count of the scripts 2ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no check for "<" in the title 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no reading of og:image:alt 5ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports Task 1.15 when it leaves the legal pages out of the test of the head 3ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > the generator passes the lint, under the settings of the repository 1318ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > the page is given the picture, and the download ships it, only when one was drawn 3ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > the plan's project.test.ts holds the generator to it 2ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > that file gives the number of tests Task 1.11 says it gives 2ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report the generator as issue #82 found it: three names that nothing uses, and a page that is given no picture 78ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a call that does not give the page the picture: the lint names `og`, and nothing else 52ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a generator that no longer works the picture out, where the lint says nothing 73ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report the import of rolesAsStyle again, and nothing else 43ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report escapeJsonForHtml put back, and nothing else 45ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a page that is given a picture when none was drawn, where the lint says nothing 43ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a download that ships other bytes than the picture that was drawn, where the lint says nothing 47ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a download that ships a picture when none was drawn, where the lint says nothing 40ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report the plan's project.test.ts with no test of the picture 2ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report the list of the files of Appendix G.1 with the picture in it 2ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a test of the picture that holds one tag fewer, and does not read that a download with no picture names none 2ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a number of tests that is not the number the file gives 2ms
+
+ Test Files  2 passed (2)
+      Tests  48 passed | 1 skipped (49)
+   Start at  14:14:58
+   Duration  2.22s (tests 72%, import 24%, transform 3%, worker 1%)
+
+
+##### 3. AFTER the fix: npm run check, on the last commit (exit 0)
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/b1e0a31d
+
+
+ Test Files  39 passed (39)
+      Tests  671 passed | 2 skipped (673)
+   Start at  14:13:06
+   Duration  57.43s (tests 96%, import 3%)
+
+
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+
+
+Running 2 tests using 2 workers
+
+  ok 1 [sweep] ΓÇ║ tests\sweep\smoke.spec.ts:7:1 ΓÇ║ the sweep measures a page that is known to overflow (144ms)
+  ok 2 [sweep] ΓÇ║ tests\sweep\smoke.spec.ts:13:1 ΓÇ║ the sweep measures a page that fits (130ms)
+
+  2 passed (3.8s)
+
+##### 4. One-off probe, not committed: the plan's own new test in a scratch tree, on a stand-in generator
+
+=== 1. as the note asks, Task 1.11 (home page only): exit 0
+Γ£ô tests/generated/project.test.ts > generateProject > writes what the visitor typed into the head of a page as
+Tests  1 passed | 18 skipped (19)
+
+=== 2. as the note asks, with the line of Task 1.15 (five pages): exit 0
+Γ£ô tests/generated/project.test.ts > generateProject > writes what the visitor typed into the head of a page as
+Tests  1 passed | 18 skipped (19)
+
+=== 3. as typed in the six places, Task 1.11: exit 1
+├ù tests/generated/project.test.ts > generateProject > writes what the visitor typed into the head of a page as
+Tests  1 failed | 18 skipped (19)
+    AssertionError: public/index.html: a tag a visitor typed: expected '<!doctype html>\n<html lang="en" dataΓÇª' not to contain '<b>'
+
+=== 4. as typed in the six places, with the line of Task 1.15: exit 1
+├ù tests/generated/project.test.ts > generateProject > writes what the visitor typed into the head of a page as
+Tests  1 failed | 18 skipped (19)
+    AssertionError: public/index.html: a tag a visitor typed: expected '<!doctype html>\n<html lang="en" dataΓÇª' not to contain '<b>'
+
+=== 5. an escape that leaves the quote out, with the line of Task 1.15: exit 1
+├ù tests/generated/project.test.ts > generateProject > writes what the visitor typed into the head of a page as
+Tests  1 failed | 18 skipped (19)
+    AssertionError: public/index.html: the title: expected '"&lt;b&gt;\n`\${&lt;/script&gt; and tΓÇª' to be '&quot;&lt;b&gt;\n`\${&lt;/script&gt; ΓÇª' // Object.is equality
+
+=== 6. the quote left out of the name of the site alone, with the line of Task 1.15: exit 1
+├ù tests/generated/project.test.ts > generateProject > writes what the visitor typed into the head of a page as
+Tests  1 failed | 18 skipped (19)
+    AssertionError: public/index.html: property="og:site_name": expected '' to be '&quot;&lt;b&gt;\n`\${&lt;/script&gt; ΓÇª' // Object.is equality
+
+=== 7. the block of JSON not escaped, the six places as entities: exit 1
+├ù tests/generated/project.test.ts > generateProject > writes what the visitor typed into the head of a page as
+Tests  1 failed | 18 skipped (19)
+    AssertionError: public/index.html: a tag a visitor typed: expected '<!doctype html>\n<html lang="en" dataΓÇª' not to contain '<b>'
+
+=== 8. the page given no picture although one was drawn: exit 1
+├ù tests/generated/project.test.ts > generateProject > writes what the visitor typed into the head of a page as
+Tests  1 failed | 18 skipped (19)
+    Error: The head of the page does not hold property="og:image:alt" content="ΓÇª".
+
+=== 9. a legal page that writes its title as typed, the home page as the note asks: exit 1
+├ù tests/generated/project.test.ts > generateProject > writes what the visitor typed into the head of a page as
+Tests  1 failed | 18 skipped (19)
+    AssertionError: public/privacy/index.html: a tag a visitor typed: expected '<!doctype html>\n<html lang="en" dataΓÇª' not to contain '<b>'
+
+
