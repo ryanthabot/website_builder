@@ -1,0 +1,254 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/6639f906
+
+ ├ù tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > refuses a label that is empty 7ms
+   ΓåÆ expected [] to deeply equal [ Array(1) ]
+ ├ù tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > refuses a label that is only spaces 1ms
+   ΓåÆ expected [] to deeply equal [ Array(1) ]
+ ├ù tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > still refuses a label of more than 24 characters, and says it the same way 1ms
+   ΓåÆ expected [ Array(1) ] to deeply equal [ Array(1) ]
+ Γ£ô tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > accepts a label of 24 characters 0ms
+ Γ£ô tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > keeps a good label as it was typed 0ms
+stdout | tests/unit/plan-tasks-1-6-to-1-9.test.ts
+The plan as it is:
+Task 1.6, at the end of the task: 14 of 14 tests pass. The plan promises 14.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 50 of 50 tests pass. The plan promises 50.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 123 of 123 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.
+TEMPORARY icons in the footer with every wording: {"name":"TEMP-icons","uses":["<use href=\"#i-phone\"","<use href=\"#i-mail\"","<use href=\"#i-clock\"","<use href=\"#i-clock\"","<use href=\"#i-clock\""]}
+The same with 14 faults planted in it:
+Task 1.6, at the end of the task: 13 of 14 tests pass. The plan promises 14.
+Task 1.7, at the end of the task: 7 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 41 of 50 tests pass. The plan promises 50.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 104 of 123 tests pass.
+Fonts and icons: 2 font lines, then "Copied 43 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 1 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 1 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 3 errors in the files of Tasks 1.6 to 1.9.
+Lint: 2 problems in the files of Tasks 1.6 to 1.9.
+
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > end each task as the plan states, with no workaround 11ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > bring in the fonts and the icons as Step 3 of Task 1.6 says 8ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > list every file a task creates, and create every file it lists 5ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > define every name a task says it produces 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > pass the type check 4ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > pass the lint 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > keep every earlier test passing once the layouts of Task 1.9 are in 5ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > accepts the class names the plan tells layouts to use, and its own faq/1 stylesheet without an error 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > still refuses the class of another layout and of another layout number 4ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a hard-coded font, a colour keyword and every colour function 4ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the catalog and the renderer of the plan > give each layout the stylesheet that is on disk, so that no check looks at an empty one 4ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the catalog and the renderer of the plan > let a header list the sections that have a navigation label, and link its button to the first contact section 4ms
+ ├ù tests/unit/plan-tasks-1-6-to-1-9.test.ts > the links of the reference layouts: for a page in a folder, and for a section with no navigation label > go to a section through the context: none is a bare href="#section", which goes nowhere there 14ms
+   ΓåÆ Task 1.6, at the end of the task: 14 of 14 tests pass. The plan promises 14.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 50 of 50 tests pass. The plan promises 50.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 123 of 123 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.: expected [ ΓÇª(4) ] to deeply equal []
+ ├ù tests/unit/plan-tasks-1-6-to-1-9.test.ts > the links of the reference layouts: for a page in a folder, and for a section with no navigation label > are held to it by the contract test of Task 1.9, which Task 1.15 says gains this check 8ms
+   ΓåÆ Task 1.6, at the end of the task: 14 of 14 tests pass. The plan promises 14.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 50 of 50 tests pass. The plan promises 50.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 123 of 123 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.: expected { bare: [ ΓÇª(4) ], ΓÇª(1) } to deeply equal { bare: [], failedInContractTest: +0 }
+ ├ù tests/unit/plan-tasks-1-6-to-1-9.test.ts > the links of the reference layouts: for a page in a folder, and for a section with no navigation label > name a section whose navigation label is empty, or only spaces, by the default for its type and never by a link with no text 5ms
+   ΓåÆ Task 1.6, at the end of the task: 14 of 14 tests pass. The plan promises 14.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 50 of 50 tests pass. The plan promises 50.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 123 of 123 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.: expected [ ΓÇª(2) ] to deeply equal []
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the same checks on a copy with faults planted in it > report every fault, and each by the check that owns it 39ms
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 6 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > refuses a label that is empty
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "BAD_ID at sections.2.navLabel: A navigation label is 1 to 24 characters.",
+- ]
++ []
+
+ Γ¥» tests/unit/design-nav-label.test.ts:33:38
+     31| describe('validateDesign: the navigation label of a section', () => {
+     32|   it('refuses a label that is empty', () => {
+     33|     expect(errorsOf(designWith(''))).toEqual([REFUSED]);
+       |                                      ^
+     34|   });
+     35|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/6]ΓÄ»
+
+ FAIL  tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > refuses a label that is only spaces
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "BAD_ID at sections.2.navLabel: A navigation label is 1 to 24 characters.",
+- ]
++ []
+
+ Γ¥» tests/unit/design-nav-label.test.ts:37:41
+     35|
+     36|   it('refuses a label that is only spaces', () => {
+     37|     expect(errorsOf(designWith('   '))).toEqual([REFUSED]);
+       |                                         ^
+     38|   });
+     39|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[2/6]ΓÄ»
+
+ FAIL  tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > still refuses a label of more than 24 characters, and says it the same way
+AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
+-   "BAD_ID at sections.2.navLabel: A navigation label is 1 to 24 characters.",
++   "BAD_ID at sections.2.navLabel: A navigation label is text of at most 24 characters.",
+  ]
+
+ Γ¥» tests/unit/design-nav-label.test.ts:41:50
+     39|
+     40|   it('still refuses a label of more than 24 characters, and says it thΓÇª
+     41|     expect(errorsOf(designWith('x'.repeat(25)))).toEqual([REFUSED]);
+       |                                                  ^
+     42|   });
+     43|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[3/6]ΓÄ»
+
+ FAIL  tests/unit/plan-tasks-1-6-to-1-9.test.ts > the links of the reference layouts: for a page in a folder, and for a section with no navigation label > go to a section through the context: none is a bare href="#section", which goes nowhere there
+AssertionError: Task 1.6, at the end of the task: 14 of 14 tests pass. The plan promises 14.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 50 of 50 tests pass. The plan promises 50.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 123 of 123 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.: expected [ ΓÇª(4) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "header: 4 of 5 links to a section are bare, written without ctx.href: [\"#faq\",\"#contact\"]. Appendix G.2 gives \"../#faq\" for \"#faq\" there.",
++   "header: its links go to [\"#contact\",\"#faq\",\"../#contact\"], and not to [\"../#contact\",\"../#faq\"].",
++   "footer: 2 of 2 links to a section are bare, written without ctx.href: [\"#faq\",\"#contact\"]. Appendix G.2 gives \"../#faq\" for \"#faq\" there.",
++   "footer: its links go to [\"#contact\",\"#faq\"], and not to [\"../#contact\",\"../#faq\"].",
++ ]
+
+ Γ¥» tests/unit/plan-tasks-1-6-to-1-9.test.ts:1183:63
+    1181| describe('the links of the reference layouts: for a page in a folder, ΓÇª
+    1182|   it('go to a section through the context: none is a bare href="#sectiΓÇª
+    1183|     expect(found('links from a folder'), summary(clean.said)).toEqual(ΓÇª
+       |                                                               ^
+    1184|   });
+    1185|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[4/6]ΓÄ»
+
+ FAIL  tests/unit/plan-tasks-1-6-to-1-9.test.ts > the links of the reference layouts: for a page in a folder, and for a section with no navigation label > are held to it by the contract test of Task 1.9, which Task 1.15 says gains this check
+AssertionError: Task 1.6, at the end of the task: 14 of 14 tests pass. The plan promises 14.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 50 of 50 tests pass. The plan promises 50.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 123 of 123 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.: expected { bare: [ ΓÇª(4) ], ΓÇª(1) } to deeply equal { bare: [], failedInContractTest: +0 }
+
+- Expected
++ Received
+
+  {
+-   "bare": [],
++   "bare": [
++     "header: 4 of 5 links to a section are bare, written without ctx.href: [\"#faq\",\"#contact\"]. Appendix G.2 gives \"../#faq\" for \"#faq\" there.",
++     "header: its links go to [\"#contact\",\"#faq\",\"../#contact\"], and not to [\"../#contact\",\"../#faq\"].",
++     "footer: 2 of 2 links to a section are bare, written without ctx.href: [\"#faq\",\"#contact\"]. Appendix G.2 gives \"../#faq\" for \"#faq\" there.",
++     "footer: its links go to [\"#contact\",\"#faq\"], and not to [\"../#contact\",\"../#faq\"].",
++   ],
+    "failedInContractTest": 0,
+  }
+
+ Γ¥» tests/unit/plan-tasks-1-6-to-1-9.test.ts:1193:7
+    1191|       { bare: found('links from a folder'), failedInContractTest: contΓÇª
+    1192|       summary(clean.said),
+    1193|     ).toEqual({ bare: [], failedInContractTest: 0 });
+       |       ^
+    1194|   });
+    1195|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[5/6]ΓÄ»
+
+ FAIL  tests/unit/plan-tasks-1-6-to-1-9.test.ts > the links of the reference layouts: for a page in a folder, and for a section with no navigation label > name a section whose navigation label is empty, or only spaces, by the default for its type and never by a link with no text
+AssertionError: Task 1.6, at the end of the task: 14 of 14 tests pass. The plan promises 14.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 50 of 50 tests pass. The plan promises 50.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 123 of 123 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.: expected [ ΓÇª(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "2 of 2 links to the FAQ are not named \"FAQ\" when its navigation label is \"\": [\"#faq\",\"\"].",
++   "2 of 2 links to the FAQ are not named \"FAQ\" when its navigation label is \"   \": [\"#faq\",\"   \"].",
++ ]
+
+ Γ¥» tests/unit/plan-tasks-1-6-to-1-9.test.ts:1197:66
+    1195|
+    1196|   it('name a section whose navigation label is empty, or only spaces, ΓÇª
+    1197|     expect(found('empty navigation label'), summary(clean.said)).toEquΓÇª
+       |                                                                  ^
+    1198|   });
+    1199| });
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[6/6]ΓÄ»
+
+
+ Test Files  2 failed (2)
+      Tests  6 failed | 15 passed (21)
+   Start at  20:05:19
+   Duration  55.50s (tests 100%)
+

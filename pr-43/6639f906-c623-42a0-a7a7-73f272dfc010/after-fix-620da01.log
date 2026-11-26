@@ -1,0 +1,65 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/6639f906
+
+ Γ£ô tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > refuses a label that is empty 3ms
+ Γ£ô tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > refuses a label that is only spaces 0ms
+ Γ£ô tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > still refuses a label of more than 24 characters, and says it the same way 0ms
+ Γ£ô tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > accepts a label of 24 characters 0ms
+ Γ£ô tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > keeps a good label as it was typed 0ms
+stdout | tests/unit/plan-tasks-1-6-to-1-9.test.ts
+The plan as it is:
+Task 1.6, at the end of the task: 14 of 14 tests pass. The plan promises 14.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 124 of 124 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.
+The same with the two faults of the links put back, and nothing else:
+The plan's own contract test of Task 1.9: 50 of 51 tests pass.
+tests/unit/contract.test.ts > the reference set writes no link to a section by hand: for a page in a folder, every layout goes through the context: AssertionError: expected 'header-1, default: href="#faq"' to be undefined (tests/unit/contract.test.ts, plan.md line 1878)
+header: 4 of 5 links to a section are bare, written without ctx.href: ["#faq","#contact"]. Appendix G.2 gives "../#faq" for "#faq" there.
+header: its links go to ["#contact","#faq","../#contact"], and not to ["../#contact","../#faq"].
+footer: 2 of 2 links to a section are bare, written without ctx.href: ["#faq","#contact"]. Appendix G.2 gives "../#faq" for "#faq" there.
+footer: its links go to ["#contact","#faq"], and not to ["../#contact","../#faq"].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "": ["#faq",""].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "   ": ["#faq","   "].
+The same with 14 faults planted in it:
+Task 1.6, at the end of the task: 13 of 14 tests pass. The plan promises 14.
+Task 1.7, at the end of the task: 7 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 41 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 104 of 124 tests pass.
+Fonts and icons: 2 font lines, then "Copied 43 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 1 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 1 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 3 errors in the files of Tasks 1.6 to 1.9.
+Lint: 2 problems in the files of Tasks 1.6 to 1.9.
+
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > end each task as the plan states, with no workaround 11ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > bring in the fonts and the icons as Step 3 of Task 1.6 says 7ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > list every file a task creates, and create every file it lists 4ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > define every name a task says it produces 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > pass the type check 7ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > pass the lint 4ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > keep every earlier test passing once the layouts of Task 1.9 are in 5ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > accepts the class names the plan tells layouts to use, and its own faq/1 stylesheet without an error 5ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > still refuses the class of another layout and of another layout number 5ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a hard-coded font, a colour keyword and every colour function 5ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the catalog and the renderer of the plan > give each layout the stylesheet that is on disk, so that no check looks at an empty one 5ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the catalog and the renderer of the plan > let a header list the sections that have a navigation label, and link its button to the first contact section 5ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the links of the reference layouts: for a page in a folder, and for a section with no navigation label > go to a section through the context: none is a bare href="#section", which goes nowhere there 4ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the links of the reference layouts: for a page in a folder, and for a section with no navigation label > name a section whose navigation label is empty, or only spaces, by the default for its type and never by a link with no text 5ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults of the links, put back into the plan as it is > report a link whose address is written by hand, in the header and in the footer 2ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults of the links, put back into the plan as it is > report a link left without text, for a label that is empty and for one that is only spaces 3ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults of the links, put back into the plan as it is > and the plan's own contract test of Task 1.9 reports the link written by hand 3ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the same checks on a copy with faults planted in it > report every fault, and each by the check that owns it 43ms
+
+ Test Files  2 passed (2)
+      Tests  23 passed (23)
+   Start at  20:22:17
+   Duration  57.29s (tests 100%)
+
