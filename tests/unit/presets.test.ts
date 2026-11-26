@@ -24,6 +24,30 @@ describe('colour presets', () => {
   it('returns undefined for an unknown preset', () => {
     expect(getPreset('nope')).toBeUndefined();
   });
+
+  // Issue #84. Teal and sun writes its roles by hand, for a light base. On a dark base its set is worked out from its
+  // brand and highlight, as a custom colour is. On a light base it is the hand-tuned set.
+  it('gives Teal and sun on a dark base the set its brand and highlight give as a custom colour, and that set passes every pair', () => {
+    const tealSun = getPreset('teal-sun');
+    if (!tealSun) throw new Error('There is no Teal and sun to resolve.');
+    const set = resolveColourSet({ preset: 'teal-sun' }, 'dark');
+    const custom = resolveColourSet({ brand: tealSun.brand, highlight: tealSun.highlight }, 'dark');
+    expect(set.roles).toEqual(custom.roles);
+    expect(set.fallbacks).toEqual(custom.fallbacks);
+    expect(set.pairs.filter((p) => !p.pass)).toEqual([]);
+  });
+
+  it('gives Teal and sun on a light base the roles it writes by hand, value for value', () => {
+    const written = getPreset('teal-sun')?.roles;
+    if (!written) throw new Error('Teal and sun writes no role by hand.');
+    expect(resolveColourSet({ preset: 'teal-sun' }, 'light').roles).toMatchObject(written);
+  });
+
+  it('has the base from every preset that gives roles, as the base they were written for', () => {
+    const baseOf = (preset: (typeof COLOUR_PRESETS)[number]): unknown => ('base' in preset ? preset.base : undefined);
+    const withoutBase = COLOUR_PRESETS.filter((p) => p.roles && baseOf(p) !== 'light' && baseOf(p) !== 'dark').map((p) => p.id);
+    expect(withoutBase).toEqual([]);
+  });
 });
 
 // What follows proves the check above can fail, as vision.md asks of every check. The tests above are the plan's,
