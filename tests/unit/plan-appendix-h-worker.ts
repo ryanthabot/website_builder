@@ -1,7 +1,7 @@
 /**
  * The Worker of a client site, written as Appendix H of plan.md says, for plan-appendix-h-worker.test.ts to run the
  * plan's own Worker test against. Task 1.11 writes the real one; this one exists so that the test the plan gives is
- * run before that, and so that each of its tests is shown to fail on the faults of issue #72.
+ * run before that, and so that each of its tests is shown to fail on the faults of issues #72 and #83.
  *
  * Each file is kept as text and not as a file, because together they are a project that exists only in a scratch
  * folder. No template literal and no dollar-brace is written inside them, so nothing here needs an escape.
@@ -59,7 +59,10 @@ const CHECKS = {
   size: (request) => Number(request.headers.get("content-length")) > CAP && { status: 413, error: "too-large" },
   ownSite: (request) => {
     const origin = request.headers.get("origin");
-    return origin && new URL(origin).host !== new URL(request.url).host && { status: 403, error: "cross-origin" };
+    // A request with no Origin header did not come from a browser page, so it is allowed.
+    if (!origin) return false;
+    // An Origin that is not a web address, such as "null" (a page that has no origin of its own), is from another site too.
+    return hostOf(origin) !== new URL(request.url).host && { status: 403, error: "cross-origin" };
   },
   rateLimit: async (request, env) => {
     const { success } = await env.INQUIRY_LIMITER.limit({ key: request.headers.get("cf-connecting-ip") });
@@ -68,6 +71,15 @@ const CHECKS = {
 };
 // The order of Appendix H. None of the five reads the body.
 const ORDER = ["method", "settings", "size", "ownSite", "rateLimit"];
+
+/** The host an Origin header names, or null when the header is not a web address. */
+function hostOf(origin) {
+  try {
+    return new URL(origin).host;
+  } catch {
+    return null;
+  }
+}
 
 /** Reads the body and counts its bytes. Stops at the first byte over the cap. */
 async function readWithin(request, cap) {
@@ -100,6 +112,8 @@ async function readTheBody(request) {
 }
 
 async function theBody(request) {
+  // A request with no body is a body that cannot be read.
+  if (request.body === null) return null;
   let text;
   try {
     text = request.headers.get("content-length") === null ? await readWithin(request, CAP) : await request.text();
@@ -118,17 +132,19 @@ async function theBody(request) {
 }
 
 export async function handleInquiry(request, env, json, page) {
+  // A form post is known before its body is read, by its Content-Type header, and every answer to it is the page.
+  const formPost = (request.headers.get("content-type") || "").includes("application/x-www-form-urlencoded");
+  const refuse = (status, error, fields) =>
+    formPost ? page(contactPage(false), status) : json(fields ? { ok: false, error, fields } : { ok: false, error }, status);
+
   for (const name of ORDER) {
     const refusal = await CHECKS[name](request, env);
-    if (refusal) return json({ ok: false, error: refusal.error }, refusal.status);
+    if (refusal) return refuse(refusal.status, refusal.error);
   }
 
   // The body, read only now that every check has passed.
   const body = await readTheBody(request);
-  const formPost = (request.headers.get("content-type") || "").includes("application/x-www-form-urlencoded");
-  const refuse = (status, error, fields) =>
-    formPost ? page(contactPage(false), status) : json(fields ? { ok: false, error, fields } : { ok: false, error }, status);
-  if (body && body.tooLarge) return json({ ok: false, error: "too-large" }, 413);
+  if (body && body.tooLarge) return refuse(413, "too-large");
   if (body === null || typeof body !== "object") return refuse(400, "bad-request");
 
   // The spam field: bots fill hidden fields. Answered politely, and nothing is sent.

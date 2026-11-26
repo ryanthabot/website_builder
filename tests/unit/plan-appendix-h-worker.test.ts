@@ -19,8 +19,8 @@ import { block, blocks, readPlan, section, testsOf } from './plan-read';
  * ends with the content's `successText`, which the stand-in generator writes in as a string of JavaScript.
  *
  * First the plan's Worker test must pass in full, and its type check and lint must pass on that file. Then each fault
- * of issue #72 is put into a scratch copy of the endpoint, and the tests that own it must fail, and no other: so no
- * test passes because it looks at nothing, and none is wider than its fault.
+ * of issues #72 and #83 is put into a scratch copy of the endpoint, and the tests that own it must fail, and no other:
+ * so no test passes because it looks at nothing, and none is wider than its fault.
  *
  * One workaround, and #24 holds it: the plan's `loadWorker` loads the Worker through `new Function('url', 'return
  * import(url)')`, which this runner refuses with "A dynamic import callback was not specified". The copy here loads
@@ -362,10 +362,13 @@ afterAll(() => {
 /** The titles of the tests the plan gives for the endpoint, as a runner reports them. */
 const TITLES: string[] = testsOf(WORKER_TEST).map((one) => /^it\('(.+)', async \(\) => \{$/.exec(one.name)?.[1] ?? one.name);
 
-/** A fault of issue #72 put into the reference: a text to change in a file of the scratch, and the tests that must then fail, and no others. */
+/** A fault of issues #72 and #83 put into the reference: a text to change in a file of the scratch, and the tests that must then fail, and no others. */
 type Fault = { name: string; edits: [path: string, from: string, to: string][]; reports: RegExp[] };
 
 const SPAM_FIELD = '  // The spam field: bots fill hidden fields. Answered politely, and nothing is sent.';
+/** The titles of two tests of the plan that several faults of issue #83 name. */
+const PAGE_ON_EVERY_REFUSAL = /answers a form post with the page on every refusal/;
+const ORIGIN_NOT_AN_ADDRESS = /refuses a request whose Origin header is not a web address/;
 
 const FAULTS: Fault[] = [
   {
@@ -377,32 +380,60 @@ const FAULTS: Fault[] = [
         'const ORDER = ["method", "settings", "size", "parse", "ownSite", "rateLimit"];\nCHECKS.parse = async (request) => {\n  const body = await readTheBody(request);\n  return body === null && { status: 400, error: "bad-request" };\n};',
       ],
     ],
-    reports: [/refuses a request from another site, and one over the limit, before it reads the body/],
+    reports: [/refuses a request from another site, and one over the limit, before it reads the body/, ORIGIN_NOT_AN_ADDRESS],
   },
   {
     name: 'no cap on the body, by its Content-Length header',
     edits: [['src/inquiry.js', 'Number(request.headers.get("content-length")) > CAP &&', 'false &&']],
-    reports: [/refuses a body over the cap by its Content-Length header/],
+    reports: [/refuses a body over the cap by its Content-Length header/, PAGE_ON_EVERY_REFUSAL],
   },
   {
     name: 'no cap on the body, when its bytes are counted',
     edits: [['src/inquiry.js', 'if (size > cap) {', 'if (size > Infinity) {']],
+    reports: [/refuses a body over the cap by its Content-Length header/, PAGE_ON_EVERY_REFUSAL],
+  },
+  {
+    name: 'a cap that counts characters, not bytes',
+    edits: [['src/inquiry.js', 'size += value.byteLength;', 'size += new TextDecoder().decode(value).length;']],
     reports: [/refuses a body over the cap by its Content-Length header/],
   },
   {
     name: 'a missing limiter binding that lets the request through',
     edits: [['src/inquiry.js', '(!env.RESEND_API_KEY || !env.INQUIRY_LIMITER) &&', '!env.RESEND_API_KEY &&']],
-    reports: [/says the server is not configured when the sending key is missing/],
+    reports: [/says the server is not configured when the sending key is missing/, PAGE_ON_EVERY_REFUSAL],
   },
   {
     name: 'a rate limit that refuses nobody',
     edits: [['src/inquiry.js', 'return !success && { status: 429, error: "too-many" };', 'return false && { status: 429, error: "too-many" };']],
-    reports: [/refuses a request from another site, and one over the limit, before it reads the body/, /lets five requests a minute through from one visitor, and refuses the sixth/],
+    reports: [/refuses a request from another site, and one over the limit, before it reads the body/, /lets five requests a minute through from one visitor, and refuses the sixth/, PAGE_ON_EVERY_REFUSAL],
   },
   {
     name: 'no check of the site the request comes from',
-    edits: [['src/inquiry.js', 'return origin && new URL(origin).host', 'return false && new URL(origin).host']],
-    reports: [/refuses a request from another site, and one over the limit, before it reads the body/],
+    edits: [['src/inquiry.js', 'return hostOf(origin) !== new URL(request.url).host', 'return false && new URL(origin).host']],
+    reports: [/refuses a request from another site, and one over the limit, before it reads the body/, PAGE_ON_EVERY_REFUSAL, ORIGIN_NOT_AN_ADDRESS],
+  },
+  {
+    name: 'an Origin header that is not a web address, which throws',
+    edits: [['src/inquiry.js', 'return hostOf(origin) !== new URL(request.url).host', 'return new URL(origin).host !== new URL(request.url).host']],
+    reports: [ORIGIN_NOT_AN_ADDRESS],
+  },
+  {
+    name: 'a request with no Origin header, refused',
+    edits: [['src/inquiry.js', 'if (!origin) return false;', 'if (!origin) return { status: 403, error: "cross-origin" };']],
+    reports: [ORIGIN_NOT_AN_ADDRESS],
+  },
+  {
+    name: 'a POST with no body, which throws',
+    edits: [['src/inquiry.js', 'if (request.body === null) return null;', '']],
+    reports: [/answers a POST with no body/],
+  },
+  {
+    name: 'a form post answered with JSON before its body is read',
+    edits: [
+      ['src/inquiry.js', 'if (refusal) return refuse(refusal.status, refusal.error);', 'if (refusal) return json({ ok: false, error: refusal.error }, refusal.status);'],
+      ['src/inquiry.js', 'if (body && body.tooLarge) return refuse(413, "too-large");', 'if (body && body.tooLarge) return json({ ok: false, error: "too-large" }, 413);'],
+    ],
+    reports: [PAGE_ON_EVERY_REFUSAL],
   },
   {
     name: 'the bot check, switched on by a secret left on the Worker',
@@ -421,7 +452,7 @@ const FAULTS: Fault[] = [
       ['src/index.js', 'headers: { ...SECURITY_HEADERS, "Content-Type": "application/json"', 'headers: { "Content-Type": "application/json"'],
       ['src/index.js', 'headers: { ...SECURITY_HEADERS, "Content-Type": "text/html', 'headers: { "Content-Type": "text/html'],
     ],
-    reports: [/carries the headers of _headers on every answer it builds/],
+    reports: [/carries the headers of _headers on every answer it builds/, PAGE_ON_EVERY_REFUSAL],
   },
   {
     // Two pages of the Worker build show the business's name through `shown`: the page for a form post, and the 404 page. The test of the 404 page is the plan's (#70).
@@ -437,7 +468,7 @@ const FAULTS: Fault[] = [
   {
     name: 'a security policy of its own, and not the one of _headers',
     edits: [['src/site/generator/project.ts', 'securityHeaders: headersForTheWorker(policy)', "securityHeaders: JSON.stringify(JSON.stringify({ 'X-Content-Type-Options': 'nosniff' })).slice(1, -1)"]],
-    reports: [/carries the headers of _headers on every answer it builds/],
+    reports: [/carries the headers of _headers on every answer it builds/, PAGE_ON_EVERY_REFUSAL],
   },
   {
     // The closing line of the visitor's email is the content's successText (G.6): the one typed value that the generator writes into src/emails.js. It is taken out of both versions.
