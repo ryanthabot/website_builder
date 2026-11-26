@@ -32,17 +32,28 @@ function lineEndings(): { path: string; committed: string; onDisk: string }[] {
 
 // The rest runs in small scratch repositories in the temp folder. Each is used the way a machine is
 // used whose git turns LF into CRLF (core.autocrlf=true, the default on Windows), whoever runs the
-// test. A scratch repository reads no git setting of this machine or of its user.
+// test. A scratch repository reads no git setting of this machine or of its user, and no git attributes
+// file of the user's.
 const LAB = { root: '', env: {} as NodeJS.ProcessEnv };
 const IDENTITY = ['-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false'];
 const CRLF_MACHINE = ['-c', 'core.autocrlf=true', ...IDENTITY];
 // The commits that make a scratch repository hold the bytes written below, with no conversion.
 const AS_WRITTEN = ['-c', 'core.autocrlf=false', ...IDENTITY];
 
+// A path given to git in a setting. There a backslash is the start of an escape, so the path has forward
+// slashes, which Windows takes too.
+function asGitPath(path: string): string {
+  return path.replaceAll('\\', '/');
+}
+
 beforeAll(() => {
   LAB.root = mkdtempSync(join(tmpdir(), 'website-creator-checkout-'));
+  // Git reads a global attributes file besides its config files, so an empty config still leaves the user's
+  // attributes file to be read. The lab's config names an empty one in its place.
   const noSettings = join(LAB.root, 'no-settings.gitconfig');
-  writeFileSync(noSettings, '');
+  const noAttributes = join(LAB.root, 'no-attributes');
+  writeFileSync(noAttributes, '');
+  writeFileSync(noSettings, `[core]\n\tattributesFile = "${asGitPath(noAttributes)}"\n`);
   LAB.env = { ...process.env, GIT_CONFIG_GLOBAL: noSettings, GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0' };
 });
 
@@ -132,9 +143,23 @@ describe('a checkout', () => {
     const origin = join(LAB.root, 'origin-fresh');
     firstCommit(origin);
 
+    // Git reads a global attributes file besides its config, and a user's can hold any rule. With "* -text"
+    // there, the same checkout keeps the committed bytes, and the check below would fail without saying why. So
+    // the lab's config points git at an empty file. Here the rule is given through the lab's own settings; a
+    // user's file is never touched.
+    const rule = join(LAB.root, 'no-text-attributes');
+    writeFileSync(rule, '* -text\n');
+    const withRule = join(LAB.root, 'fresh-with-rule');
+    labGit(
+      LAB.root,
+      ['clone', '-q', origin, withRule],
+      ['-c', `core.attributesFile=${asGitPath(rule)}`, ...CRLF_MACHINE],
+    );
+    expect(differentFromCommitted(withRule)).toEqual([]);
+
     const without = join(LAB.root, 'fresh-without');
     labGit(LAB.root, ['clone', '-q', origin, without]);
-    // Without .gitattributes the checkout does change bytes, so this check can fail.
+    // With the lab's own setting and no .gitattributes, the checkout does change bytes, so this check can fail.
     expect(differentFromCommitted(without).sort()).toEqual(WITH_LINE_ENDINGS);
 
     addAttributes(origin);
@@ -167,5 +192,14 @@ describe('a checkout', () => {
 
     labGit(older, ['add', '--renormalize', '.']);
     expect(staged(older), `"git add --renormalize ." ${next}`).toEqual([]);
+
+    // staged() has to be able to name a file, or the three empty lists above show nothing. So, after them and
+    // last, a real change: one line more in index.html.
+    const page = join(older, 'index.html');
+    writeFileSync(page, `${readFileSync(page, 'utf8')}<!-- one more line -->\n`);
+    labGit(older, ['add', '-A']);
+    expect(staged(older), 'A line was added to index.html, then "git add -A" was run: staged() names no file').toEqual([
+      'index.html',
+    ]);
   });
 });
