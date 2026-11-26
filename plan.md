@@ -9439,6 +9439,10 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
   text-transform: var(--eyebrow-transform);
   color: var(--eyebrow-color);
 }
+/* --eyebrow-color names a role that the verifier holds to 4.5:1 on the three light bands only, so on the dark band the
+   eyebrow takes the accent colour of that band. A card is drawn on --card-bg, so in a card it keeps --eyebrow-color. */
+.ui-band-dark .ui-eyebrow { color: var(--action-light); }
+.ui-band-dark .ui-card .ui-eyebrow { color: var(--eyebrow-color); }
 
 .ui-btn {
   display: inline-flex;
@@ -9524,6 +9528,8 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 .ui-field-error input:focus-visible { outline-color: var(--error); }
 .ui-field-message { font-size: var(--text-sm); color: var(--error); }
 ```
+
+The eyebrow is small text on whatever band a section has. On the dark band it takes `--action-light`, the accent colour of that band, because `--eyebrow-color` is held to 4.5:1 on the three light bands only. A card is drawn on `--card-bg`, so in a card on the dark band the eyebrow keeps `--eyebrow-color`. `tests/unit/eyebrow-colour.test.ts` reads both colours from these stylesheets and holds them to the pairs of the verifier.
 
 A form card on a dark band is a light card. It sets its own text colours, as the kit learned the hard way: `.s-contact-1 .ui-form-card { background: var(--surface); color: var(--body); }` in the layout that uses it, under the layout's own root class as the stylesheet check of E.2 requires.
 
@@ -9648,7 +9654,7 @@ export default {
 
 Each theme follows Sunlit's and Bold's shape exactly: one TypeScript file, one stylesheet, one or two font source files, and its own preset file where it does not exist yet. The font pairings are suggestions under the SIL Open Font Licence, all in Fontsource. If a package will not install, pick another open-licensed pairing and say so in your report.
 
-A theme gives `--eyebrow-color` a role that the verifier holds to 4.5:1 on the three light bands, because the eyebrow is small text on whatever band a section has. `--action-text` is one. `--action-light` is not one: C.2 gives it to the dark bands, and the verifier holds it to 4.5:1 there only. `tests/unit/eyebrow-colour.test.ts` reads the token of every theme and holds it to this.
+A theme gives `--eyebrow-color` a role that the verifier holds to 4.5:1 on the three light bands, because the eyebrow is small text on whatever band a section has. `--action-text` is one. `--action-light` is not one: C.2 gives it to the dark bands, and the verifier holds it to 4.5:1 there only. A theme does nothing else for the eyebrow: on the dark band D.3 gives it `--action-light`, whatever the theme. `tests/unit/eyebrow-colour.test.ts` reads the token of every theme and holds it to this, and reads the colour of the dark band from the stylesheets of the shared parts.
 
 | id | Name | Base | Heading font and body font | Corners, depth, motion, headings | The look, in one line | Default colour set |
 |---|---|---|---|---|---|---|

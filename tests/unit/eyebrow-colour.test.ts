@@ -9,8 +9,8 @@ import { COLOUR_ROLES, REQUIRED_PAIRS, type Role } from '../../src/site/tokens/r
 
 /**
  * Issue #75. The eyebrow is small text, 0.8rem at the bold weight. `SectionHeading` and `Eyebrow` draw it on whatever
- * band a section has, in the colour of the theme's `--eyebrow-color`, and vision.md holds it to 4.5:1 on every band it
- * appears on.
+ * band a section has, on the three light bands in the colour of the theme's `--eyebrow-color`, and vision.md holds it
+ * to 4.5:1 on every band it appears on.
  *
  * D.4 first gave the token to Bold as `--action-light`, a role the verifier holds to 4.5:1 on the two dark bands only.
  * Bold has a dark base, so its three light bands are dark too, and there the eyebrow stood on bands that no pair
@@ -21,16 +21,21 @@ import { COLOUR_ROLES, REQUIRED_PAIRS, type Role } from '../../src/site/tokens/r
  * The check reads `--eyebrow-color` from every theme's stylesheet under src/site/themes/styles/. A stylesheet that
  * does not exist yet is read from its block in plan.md, as tests/unit/field-hint.test.ts does. It passes only when
  * REQUIRED_PAIRS holds the role the token names to 4.5:1 on bg, surface and tint. It also measures that role on those
- * three bands, on both bases, for every preset and for the 10,000 random brand colours of derive.test.ts. The same
- * runs measure `--action-light` on the two dark bands, which is what the eyebrow takes on the dark band (issue #55).
- * This check reads the token and not the rules of that band. It stops on anything it cannot read, so it cannot pass by
- * overlooking a line. A section of the plan is found by its heading and a stylesheet by its file, never by line number.
+ * three bands, on both bases, for every preset and for the 10,000 random brand colours of derive.test.ts. It stops on
+ * anything it cannot read, so it cannot pass by overlooking a line. A section of the plan is found by its heading and a
+ * stylesheet by its file, never by line number.
  *
- * Issue #81. Those two runs name a role and never ask the stylesheets whether the eyebrow takes it on the dark band.
- * They do not: D.3 gives ".ui-eyebrow" the colour of `--eyebrow-color` on every band, and no rule of the dark band
- * changes it. So the last part of this file reads the colour the eyebrow is drawn in on the dark band, and the fill it
- * is drawn on, from the stylesheets of a page through the cascade, as tests/unit/field-hint.test.ts reads a hint. It
- * holds that pair the way it holds the three light bands.
+ * Issue #81. That reads the token, and the token is the eyebrow's colour on the three light bands only. D.3 gave the
+ * eyebrow no colour of its own on the dark band, so there it was `--action-text` on `--dark` and on `--deeper`, where
+ * no pair holds it. Measured by this file before the change: under Sunlit 18 of 18 presets and brand colours were under
+ * 4.5:1, the lowest at 1.15:1, and 10,000 of 10,000 random brand colours; under Bold, Teal and sun at 2.38:1. D.3 now
+ * gives the eyebrow `--action-light` on the dark band, and keeps `--eyebrow-color` in a card on that band, which is
+ * drawn on `--card-bg`.
+ *
+ * So the last part of this file reads, from the stylesheets of a page through the cascade, which role the eyebrow is
+ * drawn in on the dark band and which role fills what it is drawn on: in a section on the band, in a footer on it, and
+ * in a card in such a section. It reads them as tests/unit/field-hint.test.ts reads a hint, and holds each pair the
+ * way it holds the three light bands.
  */
 
 const ROOT = process.cwd();
@@ -141,12 +146,6 @@ const LIGHT_BANDS: readonly Ground[] = [
   { band: 'tint', fill: 'tint' },
 ];
 
-/** The dark band, and a footer on it, which D.1 fills with `--deeper`. */
-const DARK_BANDS: readonly Ground[] = [
-  { band: 'dark', fill: 'dark' },
-  { band: 'footer', fill: 'deeper' },
-];
-
 /** Whether the verifier holds a role to 4.5:1 on a band. */
 const held = (role: Role, fill: Role): boolean => REQUIRED_PAIRS.some((rule) => rule.fg === role && rule.bg === fill && rule.min === 4.5);
 
@@ -196,9 +195,6 @@ function eyebrowRoles(): { label: string; role: Role }[] {
   }
   return [...groups].map(([role, ids]) => ({ label: `The eyebrow of ${ids.join(' and ')}`, role }));
 }
-
-/** What issue #55 gives the eyebrow on the dark band, measured as a pair of its own. */
-const ON_THE_DARK_BAND = { label: 'The eyebrow on the dark band (issue #55)', role: 'action-light' as Role };
 
 // ---------- What a role measures, on bands and colour sets ----------
 
@@ -302,35 +298,40 @@ function problems(label: string, base: Base, sets: ColourSet[], role: Role, grou
 
 // ---------- The eyebrow on the dark band, as the stylesheets draw it ----------
 
+/** The stylesheet of the shared parts: the file Task 1.6 makes, and until then the block of D.3. */
+const partsCss = (): string => fileOrPlan('src/site/parts/parts.css', /^### D\.3 /);
+
 /**
  * The stylesheets that draw the eyebrow, parsed, in the order F.5 stacks them: the theme, the base and the shared
- * parts. No stylesheet of a layout is among them, so the eyebrow is read as the shared parts alone draw it.
+ * parts. No stylesheet of a layout is among them, so the eyebrow is read as the shared parts alone draw it. The
+ * shared parts are given as text, so that a scratch copy can be read in their place.
  */
-function sheetsOf(theme: Theme): Root[] {
-  const base = 'src/site/themes/styles/base.css';
-  const parts = 'src/site/parts/parts.css';
-  return [postcss.parse(theme.css), postcss.parse(fileOrPlan(base, /^### D\.1 /)), postcss.parse(fileOrPlan(parts, /^### D\.3 /))];
+function sheetsOf(theme: Theme, parts: string): Root[] {
+  const base = fileOrPlan('src/site/themes/styles/base.css', /^### D\.1 /);
+  return [postcss.parse(theme.css), postcss.parse(base), postcss.parse(parts)];
 }
 
 /** An element of a page as a selector sees it: its tag, its classes, its attributes and the element above it. */
 type El = { tag: string; classes: string[]; attrs?: Record<string, string>; parent?: El };
 
 /**
- * The two roots that carry the dark band, as D.3's `Section` writes them: a section on it, and a footer on it. D.1
- * fills a section with `--dark` and a footer with `--deeper`.
+ * Where an eyebrow stands on the dark band, as the shared parts are put together: in a section on the band, in a
+ * footer on it, and in a card in such a section. What fills each place is read from the stylesheets every time, and
+ * is not taken from here.
  */
-const DARK_ROOTS = ['section', 'footer'] as const;
-type DarkRoot = (typeof DARK_ROOTS)[number];
-const inThe = (root: DarkRoot): string => `a ${root} on the dark band`;
+const PLACES = ['a section on the dark band', 'a footer on the dark band', 'a card on the dark band'] as const;
+type Place = (typeof PLACES)[number];
 
-/** The eyebrow as `SectionHeading` draws it, in the container of a section on the dark band or of a footer on it. */
-function eyebrowIn(theme: Theme, root: DarkRoot): El {
+/** The eyebrow as `SectionHeading` draws it, in the container of a section on the dark band or of a footer on it, or in a card in that container. */
+function eyebrowIn(theme: Theme, place: Place): El {
   const html: El = { tag: 'html', classes: [], attrs: { 'data-theme': theme.id } };
   const body: El = { tag: 'body', classes: [], parent: html };
   const main: El = { tag: 'main', classes: [], parent: body };
-  const band: El = { tag: root, classes: ['ui-band-dark'], attrs: { 'data-band': 'dark' }, parent: root === 'footer' ? body : main };
+  const footer = place === 'a footer on the dark band';
+  const band: El = { tag: footer ? 'footer' : 'section', classes: ['ui-band-dark'], attrs: { 'data-band': 'dark' }, parent: footer ? body : main };
   const container: El = { tag: 'div', classes: ['ui-container'], parent: band };
-  const heading: El = { tag: 'div', classes: ['ui-section-heading'], parent: container };
+  const card: El = place === 'a card on the dark band' ? { tag: 'div', classes: ['ui-card'], parent: container } : container;
+  const heading: El = { tag: 'div', classes: ['ui-section-heading'], parent: card };
   return { tag: 'p', classes: ['ui-eyebrow'], parent: heading };
 }
 
@@ -489,18 +490,27 @@ function refuseWhatItCannotRead(sheets: Root[], el: El): void {
 }
 
 /**
- * The role a colour is written as. The eyebrow takes the theme's token, which `eyebrowRole` reads, or a role itself.
- * Anything else, such as a see-through step or a raw colour, stops the check.
+ * The role a colour is written as: a role itself, the theme's `--eyebrow-color`, which `eyebrowRole` reads, or
+ * another token of the theme, such as `--card-bg`, that names a role. Anything else, such as a see-through step or a
+ * raw colour, stops the check.
  */
-function roleOf(theme: Theme, value: string): Role {
+function roleOf(theme: Theme, value: string, seen: string[] = []): Role {
   const text = value.trim();
   const name = /^var\(--([\w-]+)\)$/.exec(text)?.[1];
   if (name === 'eyebrow-color') return eyebrowRole(theme);
-  if (!name || !(COLOUR_ROLES as readonly string[]).includes(name)) throw new Error(`This check cannot read "${text}" as a colour role.`);
-  return name as Role;
+  if (!name) throw new Error(`This check cannot read "${text}" as a colour role.`);
+  if ((COLOUR_ROLES as readonly string[]).includes(name)) return name as Role;
+  // Another token of the theme. Its stylesheet sets it once, as a role or as another token.
+  if (seen.includes(name)) throw new Error(`"--${name}" of "${theme.id}" is defined by way of itself.`);
+  const values: string[] = [];
+  postcss.parse(theme.css).walkDecls(`--${name}`, (decl) => {
+    values.push(decl.value.trim());
+  });
+  if (values.length !== 1) throw new Error(`The stylesheet of "${theme.id}" sets --${name} ${values.length} times, and this check reads one line.`);
+  return roleOf(theme, values[0]!, [...seen, name]);
 }
 
-/** The role an element is drawn on. The eyebrow fills nothing, so it is read on the band behind it. */
+/** The role an element is drawn on. The eyebrow fills nothing, so it is read on the nearest element behind it that fills something. */
 function fillOf(sheets: Root[], theme: Theme, el: El): Role {
   for (let node: El | undefined = el; node; node = node.parent) {
     refuseWhatItCannotRead(sheets, node);
@@ -510,38 +520,42 @@ function fillOf(sheets: Root[], theme: Theme, el: El): Role {
   throw new Error('This check cannot read what the eyebrow is drawn on: nothing behind it has a fill.');
 }
 
-/** What the stylesheets say of the eyebrow in one place: the role of its text, and the role of the band it is drawn on. */
+/** What the stylesheets say of the eyebrow in one place: the role of its text, and the role of what it is drawn on. */
 interface Reading {
   theme: Theme;
-  root: DarkRoot;
+  place: Place;
   ink: Role;
   fill: Role;
 }
 
-function readEyebrow(theme: Theme, root: DarkRoot): Reading {
-  const sheets = sheetsOf(theme);
-  const el = eyebrowIn(theme, root);
+/** One theme's eyebrow in one place, read from the stylesheets of a page. `parts` stands in for the shared parts, as a scratch copy with a fault in it. */
+function readEyebrow(theme: Theme, place: Place, parts = partsCss()): Reading {
+  const sheets = sheetsOf(theme, parts);
+  const el = eyebrowIn(theme, place);
   refuseWhatItCannotRead(sheets, el);
   const colour = winner(rulesFor(sheets, el), ['color']);
-  if (!colour) throw new Error(`Nothing in the stylesheets gives the eyebrow a colour in ${inThe(root)}, under "${theme.id}".`);
-  return { theme, root, ink: roleOf(theme, colour.value), fill: fillOf(sheets, theme, el) };
+  if (!colour) throw new Error(`Nothing in the stylesheets gives the eyebrow a colour in ${place}, under "${theme.id}".`);
+  return { theme, place, ink: roleOf(theme, colour.value), fill: fillOf(sheets, theme, el) };
 }
 
-/** Every reading: each theme's eyebrow in a section on the dark band, and in a footer on it. */
-const everyReading = (): Reading[] => themes().flatMap((theme) => DARK_ROOTS.map((root) => readEyebrow(theme, root)));
+/** Every reading: each theme's eyebrow in every place on the dark band. */
+const everyReading = (parts = partsCss()): Reading[] => themes().flatMap((theme) => PLACES.map((place) => readEyebrow(theme, place, parts)));
 
 /** Where no pair of the verifier holds what the stylesheets draw to 4.5:1. Empty when all is well. */
 function darkPairProblems(found: Reading[]): string[] {
   return found
     .filter((one) => !held(one.ink, one.fill))
-    .map((one) => `"${one.theme.id}" draws the eyebrow in --${one.ink} in ${inThe(one.root)}, on --${one.fill}, and the verifier holds no pair for --${one.ink} on --${one.fill} at 4.5:1`);
+    .map((one) => `"${one.theme.id}" draws the eyebrow in --${one.ink} in ${one.place}, on --${one.fill}, and the verifier holds no pair for --${one.ink} on --${one.fill} at 4.5:1`);
 }
 
-/** The grounds of a reading: its one band, named as the runs above name it, and the role the stylesheets fill it with. */
-const groundsOf = (one: Reading): Ground[] => [{ band: one.root === 'footer' ? 'footer' : 'dark', fill: one.fill }];
+/** The ground of a reading: its band, named as the runs above name it when it is one of theirs, and the role the stylesheets fill it with. */
+const groundOf = (one: Reading): Ground => ({
+  band: LIGHT_BANDS.find(({ fill }) => fill === one.fill)?.band ?? (one.place === 'a footer on the dark band' ? 'footer' : 'dark'),
+  fill: one.fill,
+});
 
 describe('the colour of the eyebrow', () => {
-  it('is --eyebrow-color in the shared parts, the token this check reads of every theme', () => {
+  it('is --eyebrow-color in the shared parts, the token this check reads of every theme for the three light bands', () => {
     expect(eyebrowColourInTheParts()).toBe('var(--eyebrow-color)');
   });
 
@@ -572,52 +586,32 @@ describe('the colour of the eyebrow', () => {
     );
     expect(failing).toEqual([]);
   });
-
-  it('is at least 4.5:1 as --action-light on the two dark bands, for every preset and common brand colour, on both bases', () => {
-    const failing = BASES.flatMap((base) => {
-      const sets = colourSets(base);
-      console.log(line(ON_THE_DARK_BAND.label, base, measure(sets, ON_THE_DARK_BAND.role, DARK_BANDS), sets.length, 'presets and brand colours', DARK_BANDS));
-      return problems(ON_THE_DARK_BAND.label, base, sets, ON_THE_DARK_BAND.role, DARK_BANDS);
-    });
-    expect(failing).toEqual([]);
-  });
-
-  it('is at least 4.5:1 as --action-light on the two dark bands, for 10,000 random brand colours, on both bases', () => {
-    const failing = BASES.flatMap((base) => {
-      const sets = randomOn(base);
-      const measured = measure(sets, ON_THE_DARK_BAND.role, DARK_BANDS);
-      const said = line(ON_THE_DARK_BAND.label, base, measured, sets.length, 'random brand colours', DARK_BANDS);
-      console.log(said);
-      return measured.under ? [said] : [];
-    });
-    expect(failing).toEqual([]);
-  });
 });
 
 describe('the eyebrow on the dark band, as the stylesheets draw it', () => {
-  it('is a role that the verifier holds to 4.5:1 on the band it is drawn on, in every theme', () => {
+  it('is a role that the verifier holds to 4.5:1 on what it is drawn on, in every theme and in every place', () => {
     const found = everyReading();
-    for (const one of found) console.log(`The eyebrow of "${one.theme.id}" in ${inThe(one.root)} is --${one.ink} on --${one.fill}.`);
+    for (const one of found) console.log(`The eyebrow of "${one.theme.id}" in ${one.place} is --${one.ink} on --${one.fill}.`);
     expect(darkPairProblems(found)).toEqual([]);
   });
 
-  it('reaches 4.5:1 on that band for every preset and common brand colour, on the base of each theme', () => {
+  it('reaches 4.5:1 there for every preset and common brand colour, on the base of each theme', () => {
     const failing = everyReading().flatMap((one) => {
       const sets = colourSets(one.theme.base);
-      const grounds = groundsOf(one);
-      const label = `The eyebrow of "${one.theme.id}" in ${inThe(one.root)}`;
+      const grounds = [groundOf(one)];
+      const label = `The eyebrow of "${one.theme.id}" in ${one.place}`;
       console.log(line(label, one.theme.base, measure(sets, one.ink, grounds), sets.length, 'presets and brand colours', grounds));
       return problems(label, one.theme.base, sets, one.ink, grounds);
     });
     expect(failing).toEqual([]);
   });
 
-  it('reaches 4.5:1 on that band for 10,000 random brand colours, on the base of each theme', () => {
+  it('reaches 4.5:1 there for 10,000 random brand colours, on the base of each theme', () => {
     const failing = everyReading().flatMap((one) => {
       const sets = randomOn(one.theme.base);
-      const grounds = groundsOf(one);
+      const grounds = [groundOf(one)];
       const measured = measure(sets, one.ink, grounds);
-      const said = line(`The eyebrow of "${one.theme.id}" in ${inThe(one.root)}`, one.theme.base, measured, sets.length, 'random brand colours', grounds);
+      const said = line(`The eyebrow of "${one.theme.id}" in ${one.place}`, one.theme.base, measured, sets.length, 'random brand colours', grounds);
       console.log(said);
       // A sweep of many colour sets is reported by its line, and not by a list of every colour set.
       return measured.under ? [said] : [];
@@ -626,9 +620,21 @@ describe('the eyebrow on the dark band, as the stylesheets draw it', () => {
   });
 });
 
-// What follows proves that the check can fail, as vision.md asks of every check. The fault is the line D.4 gave Bold
-// before issue #75, `--eyebrow-color: var(--action-light)`. It is put into a scratch copy of Bold's stylesheet, which
-// is its block of plan.md until Task 1.14 makes the file, so the plan's own text is never touched.
+// What follows proves that the checks can fail, as vision.md asks of every check. Each fault is put into a scratch
+// copy of a stylesheet, so the plan's own text is never touched.
+
+/** A copy of a stylesheet without the one-line rule whose start matches `rule`. It stops when nothing was taken out, so a fault that was not planted is never passed off as one. */
+function withoutTheRule(css: string, rule: RegExp): string {
+  const out = css.replace(new RegExp(`^${rule.source}[^\\n]*\\n`, 'm'), '');
+  if (out === css) throw new Error(`Nothing was taken out: the stylesheet has no rule that matches ${rule}.`);
+  return out;
+}
+
+/** How a reading names its pair: "action-light on dark". */
+const pairOf = (one: Reading): string => `${one.ink} on ${one.fill}`;
+
+// The fault is the line D.4 gave Bold before issue #75, `--eyebrow-color: var(--action-light)`. It is put into a
+// scratch copy of Bold's stylesheet, which is its block of plan.md until Task 1.14 makes the file.
 describe("the same check on a scratch copy of Bold's stylesheet with the old line of D.4 put into it", () => {
   it('fails, naming the theme and the role, and measures the eyebrow under 4.5:1', () => {
     const bold = themes().find((one) => one.id === 'bold');
@@ -650,5 +656,56 @@ describe("the same check on a scratch copy of Bold's stylesheet with the old lin
     const reported = problems('The eyebrow of "bold"', faulty.base, colourSets(faulty.base), 'action-light', LIGHT_BANDS);
     expect(reported[0]).toMatch(/^The eyebrow of "bold", which is --action-light, on a dark base: [1-9]\d* of \d+ colour sets put it under 4\.5:1 /);
     expect(reported).toContain('  the preset Teal and sun: 1.43 / 1.49 / 1.32');
+  });
+});
+
+// The faults are the two rules D.3 gives the eyebrow on the dark band, each taken out of a scratch copy of the
+// stylesheet of the shared parts. Without the first, the eyebrow is `--action-text` on the dark band and in a footer
+// on it: the stylesheet before issue #81. Without the second, a card on the dark band keeps the colour of the band.
+describe('the same check on a scratch copy of the shared parts with a rule of the dark band taken out', () => {
+  const onTheBand = /^\.ui-band-dark \.ui-eyebrow \{/;
+  const inACard = /^\.ui-band-dark \.ui-card \.ui-eyebrow \{/;
+
+  it('fails as it did before issue #81, naming the theme and the roles, and measures the eyebrow under 4.5:1', () => {
+    const before = withoutTheRule(withoutTheRule(partsCss(), onTheBand), inACard);
+    const found = everyReading(before);
+    // The eyebrow in a card passes: there it is drawn on --card-bg, where --action-text is held.
+    expect(found.map(pairOf)).toEqual(['action-text on dark', 'action-text on deeper', 'action-text on surface', 'action-text on dark', 'action-text on deeper', 'action-text on surface']);
+    const unheld = (theme: string, place: Place, fill: Role): string =>
+      `"${theme}" draws the eyebrow in --action-text in ${place}, on --${fill}, and the verifier holds no pair for --action-text on --${fill} at 4.5:1`;
+    expect(darkPairProblems(found)).toEqual([
+      unheld('bold', 'a section on the dark band', 'dark'),
+      unheld('bold', 'a footer on the dark band', 'deeper'),
+      unheld('sunlit', 'a section on the dark band', 'dark'),
+      unheld('sunlit', 'a footer on the dark band', 'deeper'),
+    ]);
+
+    // Measured on the base of each theme, as the reproduction measured it. Teal and sun writes its roles by hand,
+    // so its ratios are the same on either base. The first line of a failure is not pinned word for word: it lists
+    // every colour set that is under 4.5:1, and that list follows the presets the repository has.
+    const sunlit = found.find((one) => one.theme.id === 'sunlit' && one.place === 'a section on the dark band');
+    const bold = found.find((one) => one.theme.id === 'bold' && one.place === 'a section on the dark band');
+    if (!sunlit || !bold) throw new Error('There is no Sunlit and Bold to measure.');
+    const sets = colourSets(sunlit.theme.base);
+    expect(measure(sets, sunlit.ink, [groundOf(sunlit)]).under).toBe(sets.length);
+    const reported = problems(`The eyebrow of "sunlit" in ${sunlit.place}`, sunlit.theme.base, sets, sunlit.ink, [groundOf(sunlit)]);
+    expect(reported[0]).toMatch(/^The eyebrow of "sunlit" in a section on the dark band, which is --action-text, on a light base: \d+ of \d+ colour sets put it under 4\.5:1 /);
+    expect(reported).toContain('  the preset Teal and sun: 2.38');
+    const underBold = problems(`The eyebrow of "bold" in ${bold.place}`, bold.theme.base, colourSets(bold.theme.base), bold.ink, [groundOf(bold)]);
+    expect(underBold[0]).toMatch(/^The eyebrow of "bold" in a section on the dark band, which is --action-text, on a dark base: [1-9]\d* of \d+ colour sets put it under 4\.5:1 /);
+    expect(underBold).toContain('  the preset Teal and sun: 2.38');
+  });
+
+  it('fails for the eyebrow in a card on the dark band, which then keeps the colour of the band', () => {
+    const found = everyReading(withoutTheRule(partsCss(), inACard)).filter((one) => one.place === 'a card on the dark band');
+    expect(found.map(pairOf)).toEqual(['action-light on surface', 'action-light on surface']);
+    expect(darkPairProblems(found)).toEqual([
+      '"bold" draws the eyebrow in --action-light in a card on the dark band, on --surface, and the verifier holds no pair for --action-light on --surface at 4.5:1',
+      '"sunlit" draws the eyebrow in --action-light in a card on the dark band, on --surface, and the verifier holds no pair for --action-light on --surface at 4.5:1',
+    ]);
+    // Under Sunlit a light card is white, and Teal and sun draws its accent of the dark bands at 1.49:1 on it.
+    const sunlit = found.find((one) => one.theme.id === 'sunlit');
+    if (!sunlit) throw new Error('There is no Sunlit to measure.');
+    expect(problems(`The eyebrow of "sunlit" in ${sunlit.place}`, sunlit.theme.base, colourSets(sunlit.theme.base), sunlit.ink, [groundOf(sunlit)])).toContain('  the preset Teal and sun: 1.49');
   });
 });
