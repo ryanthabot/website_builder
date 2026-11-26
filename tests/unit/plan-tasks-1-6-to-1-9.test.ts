@@ -40,9 +40,9 @@ function findNpm(): string | undefined {
 // - the stylesheet check accepts the class names the plan tells layouts to use, and what a layout may write, such as
 //   a font written with tokens and a see-through step of a colour role, and still refuses what it must, such as a
 //   system font, a step that nothing makes, an address in url() and a backslash (issue #44);
-// - the stylesheet check reads a property without its case, and refuses every at-rule but four, a quoted string
-//   wherever CSS reads it as a file, a variable that is not the layout's own and a raw colour after the comma of
-//   attr(), where it passes each today (issue #59);
+// - the stylesheet check reads a property without its case, refuses every at-rule but four and a quoted string
+//   wherever CSS reads it as a file, refuses a variable that is not the layout's own, and reads what attr() falls
+//   back to (issue #59);
 // - a layout is given the whole design, so a header can list the sections that have a navigation label;
 // - the Photo part writes on the <source> of a photo at two shapes only what belongs there (issue #44);
 // - the links of the reference layouts go to a section through the context. Written for a page in a folder, as a
@@ -731,7 +731,7 @@ const LINT_CASES: LintCase[] = [
   { group: 'accept', what: 'an empty stylesheet', css: '' },
   // What must still pass once the check reads a property without its case, and reads at-rules and quoted strings
   // (issue #59). A quoted string is allowed where CSS reads it as text: in content and in the four grid properties.
-  { group: 'accept', what: 'under a property in capitals, a font written with tokens', css: '.s-faq-1 { FONT: var(--text-2xl)/1.2 var(--font-body); }' },
+  { group: 'accept', what: 'a font written with tokens under a property in capitals', css: '.s-faq-1 { FONT: var(--text-2xl)/1.2 var(--font-body); }' },
   { group: 'accept', what: 'under a property in capitals, a family that is a token', css: '.s-faq-1-title { Font-Family: var(--font-display); }' },
   { group: 'accept', what: '@media in capitals', css: '@MEDIA (min-width: 600px) { .s-faq-1 { color: var(--ink) } }' },
   { group: 'accept', what: 'a rule inside @supports', css: '@supports (display: grid) { .s-faq-1 { display: grid; } }' },
@@ -790,16 +790,17 @@ const LINT_CASES: LintCase[] = [
   { group: 'escape', what: 'a colour named with a word and written with an escape', css: '.s-faq-1 { color: r\\65 d; }' },
   { group: 'escape', what: 'the class of another layout, written with an escape in a selector', css: '.s-faq-1 .s-faq-\\32 -x { color: var(--ink); }' },
   { group: 'escape', what: 'a class written with an escape in a selector', css: '.s-faq-1 .it\\65 m { margin: 0; }' },
-  // A property is read with its case, so under FONT nothing of a font is read. A colour in the same line is still
-  // caught, because every value is read for one.
+  // The property was read with its case, so under FONT nothing of a font was read. A colour in the same line was
+  // caught all the same, because every value is read for one.
   { group: 'case', what: 'a font named under FONT, in capitals', css: '.s-faq-1 { FONT: 1rem Arial; }', says: 'hard-coded font' },
   { group: 'case', what: 'a family named under FONT-FAMILY, in capitals', css: '.s-faq-1 { FONT-FAMILY: Georgia; }', says: 'hard-coded font' },
   { group: 'case', what: 'a family of the system under FONT-FAMILY, in capitals', css: '.s-faq-1 { FONT-FAMILY: system-ui; }', says: 'hard-coded font' },
   { group: 'case', what: 'a font of the system under Font', css: '.s-faq-1 { Font: caption; }', says: 'font of the system' },
   { group: 'case', what: 'a font of the system under FONT, in capitals', css: '.s-faq-1 { FONT: small-caption; }', says: 'font of the system' },
   { group: 'case', what: 'a family in quotes under font-Family', css: '.s-faq-1 { font-Family: "Comic Sans MS"; }', says: 'hard-coded font' },
-  // No at-rule is read but @font-face, and that one by its exact case. The plan allows @media, @supports, @container
-  // and @keyframes, and refuses every other at-rule by name. The first six are the lines of issue #59.
+  // No at-rule was read but @font-face, and that one by its exact case. The plan allows @media, @supports, @container
+  // and @keyframes, and refuses every other at-rule by its name. The first six are the lines of issue #59, and the
+  // last two follow from that list.
   { group: 'at-rule', what: 'a stylesheet brought in with @import', css: '@import url(./x.css);', says: '@import' },
   { group: 'at-rule', what: 'a stylesheet of another server, brought in with @import', css: '@import "https://x.test/a.css";', says: '@import' },
   { group: 'at-rule', what: '@import inside @media', css: '@media (min-width: 600px) { @import url(./x.css); }', says: '@import' },
@@ -809,7 +810,7 @@ const LINT_CASES: LintCase[] = [
   { group: 'at-rule', what: '@charset', css: '@charset "utf-8";', says: '@charset' },
   { group: 'at-rule', what: '@layer', css: '@layer s-faq-1 { .s-faq-1 { color: var(--ink); } }', says: '@layer' },
   // A quoted string is taken out before the words are read. CSS reads one as a file in these four image functions,
-  // where image-set(url(a.svg) 1x) is refused and image-set("a.svg" 1x) is not.
+  // where image-set(url(a.svg) 1x) was refused and image-set("a.svg" 1x) was not.
   { group: 'quoted', what: 'a quoted file in image-set()', css: '.s-faq-1 { background-image: image-set("./arrow.svg" 2x); }', says: 'quoted' },
   {
     group: 'quoted',
@@ -821,8 +822,8 @@ const LINT_CASES: LintCase[] = [
   { group: 'quoted', what: 'a quoted file in cross-fade()', css: '.s-faq-1 { background-image: cross-fade("a.png", "b.png", 50%); }', says: 'quoted' },
   // A layout sets a variable that is not its own. The first four set a font of the theme, and a browser inside the
   // layout draws it. The last three are what issue #59 leaves to settle, under its one rule: a layout sets no
-  // variable but its own. "--ink: var(--accent)" of the issue is refused today as an unknown token, because no role
-  // is named accent, so the role is set to one that exists.
+  // variable but its own. "--ink: var(--accent)" of the issue is refused for another reason, as an unknown token,
+  // because no role is named accent, so the role is set to one that exists.
   { group: 'variable', what: 'a font token set to Arial', css: '.s-faq-1 { --font-body: Arial; font-family: var(--font-body); }', says: '--font-body' },
   { group: 'variable', what: 'a font token set to a family in quotes', css: '.s-faq-1 { --font-display: "Comic Sans MS"; }', says: '--font-display' },
   { group: 'variable', what: 'a font token set on a class of the layout', css: '.s-faq-1-inner { --font-display: "Comic Sans MS"; }', says: '--font-display' },
@@ -835,8 +836,8 @@ const LINT_CASES: LintCase[] = [
   { group: 'variable', what: 'a colour role set to another role', css: '.s-faq-1 { --ink: var(--action); }', says: '--ink' },
   { group: 'variable', what: 'a style token set by the layout', css: '.s-faq-1 { --text-body: 8px; }', says: '--text-body' },
   { group: 'variable', what: 'the smallest touch target, lowered by the layout', css: '.s-faq-1 { --tap-min: 20px; }', says: '--tap-min' },
-  // What follows the comma inside attr() is a fallback, as it is inside var(), and it is not read. A colour written
-  // as a number is caught there by chance, and one named with a word is not.
+  // What follows the comma inside attr() is a fallback, as it is inside var(), and it was not read. A colour written
+  // as a number was caught there by chance, and one named with a word was not.
   { group: 'fallback', what: 'a colour named with a word, as what attr() falls back to', css: '.s-faq-1 { color: attr(data-tone type(<color>), red); }', says: 'raw colour' },
 ];
 
@@ -1058,7 +1059,7 @@ const OLD_FONT_READING = [
     fault:
       "'xx-small', 'x-small', 'small', 'medium', 'large', 'x-large', 'xx-large', 'xxx-large', 'smaller', 'larger',\n  'caption', 'icon', 'menu', 'message-box', 'small-caption', 'status-bar',\n]);",
   },
-  { good: "if (decl.prop === 'font' && STYLE.has(token)) return;", fault: '' },
+  { good: 'if (shorthand && STYLE.has(token)) return;', fault: '' },
 ];
 
 /** The last step on the plan as it is: the two faults inside the reading of `font` are put back, then the stylesheet check is run once more. */
@@ -1425,7 +1426,7 @@ function oldFontReadingSummary(said: Said): string {
   );
   return [
     `System fonts the check passed: ${wrong['stylesheet refuses colours and fonts'].filter((line) => isSystemFont.test(line)).length} of 7.`,
-    `Fonts written with tokens the check refused: ${wrong['stylesheet accepts'].filter((line) => isTokenFont.test(line)).length} of 3.`,
+    `Fonts written with tokens the check refused: ${wrong['stylesheet accepts'].filter((line) => isTokenFont.test(line)).length} of 4.`,
     `Other stylesheets it judged wrongly: ${other.length}.`,
   ].join('\n');
 }
@@ -1566,7 +1567,7 @@ const EXAMPLES: [string, RegExp][] = [
   ['a quoted file, refused', /image-set\("\.\/arrow\.svg" 2x\)/],
   ['a font token set by a layout, refused', /--font-body: Arial;/],
   ['a variable that is not the layout’s own, refused', /--tap-min: 20px/],
-  ['a raw colour after the comma of attr(), refused', /attr\([^)]*, red\)/],
+  ['a raw colour after the comma of attr(), refused', /attr\([^,]*,\s*red\)/],
   [
     'a font written with tokens, accepted',
     /font:\s*var\(--weight-\w+\)\s+var\(--text-\w+\)\/var\(--leading-\w+\)\s+var\(--font-(?:display|body)\);/,
@@ -1742,8 +1743,9 @@ describe('the two faults inside the reading of font, put back into the plan as i
   it('report every font written with tokens that is refused again', () => {
     const before = asBefore();
     const lines = before ? findings(before)['stylesheet accepts'] : notRun;
-    // A token for the weight, the size or the line height in `font`: the three ways the cases write one.
-    expect(lines.filter((line) => /^accept: a font/.test(line)).length, summary(clean.said)).toBe(3);
+    // A token for the weight, the size or the line height in `font`: the four ways the cases write one, the last under
+    // a property in capitals (issue #59).
+    expect(lines.filter((line) => /^accept: a font/.test(line)).length, summary(clean.said)).toBe(4);
   });
 });
 
@@ -1819,7 +1821,7 @@ const FAULTS: Fault[] = [
   // A font named in a rule, and nothing said (issue #5, item 19).
   {
     file: 'src/site/contract/lint.ts',
-    good: "    if (decl.prop === 'font' || decl.prop === 'font-family') readFont(decl, decl.value, 0);",
+    good: "    if (property === 'font' || property === 'font-family') readFont(decl, decl.value, 0);",
     fault: '',
     check: 'stylesheet refuses colours and fonts',
     shows: /refuse: a hard-coded font, "\.s-faq-1 \{ font-family: Georgia, serif; \}"/,
@@ -1880,6 +1882,47 @@ const FAULTS: Fault[] = [
     fault: "if (rule.selector.includes('no backslash is written this way')) {",
     check: 'stylesheet refuses an escape',
     shows: /refuse: the class of another layout, written with an escape in a selector/,
+  },
+  // A property read with its case again, so a font under FONT is not read at all (issue #59).
+  {
+    file: 'src/site/contract/lint.ts',
+    good: 'const propertyOf = (decl: Declaration): string => decl.prop.toLowerCase();',
+    fault: 'const propertyOf = (decl: Declaration): string => decl.prop;',
+    check: 'stylesheet reads a property without its case',
+    shows: /refuse: a font named under FONT/,
+  },
+  // No at-rule refused any more (issue #59).
+  {
+    file: 'src/site/contract/lint.ts',
+    good: "    if (AT_RULES_ALLOWED.has(name) || name.endsWith('-keyframes')) return;",
+    fault: "    if (AT_RULES_ALLOWED.has(name) || name.endsWith('-keyframes') || 'no at-rule is refused'.includes('at-rule')) return;",
+    check: 'stylesheet refuses an at-rule',
+    shows: /refuse: a stylesheet brought in with @import/,
+  },
+  // A quoted string no longer looked for (issue #59).
+  {
+    file: 'src/site/contract/lint.ts',
+    good: '    if (quoted && !TEXT_PROPERTIES.has(property)) {',
+    fault: "    if (quoted && !TEXT_PROPERTIES.has(property) && decl.value.includes('no quoted string is written here')) {",
+    check: 'stylesheet refuses a quoted file',
+    shows: /refuse: a quoted file in image-set\(\)/,
+  },
+  // A layout allowed to set any variable again (issue #59).
+  {
+    file: 'src/site/contract/lint.ts',
+    good: "    if (decl.prop.startsWith('--') && !decl.prop.startsWith(`--${root}-`)) {",
+    fault:
+      "    if (decl.prop.startsWith('--') && !decl.prop.startsWith(`--${root}-`) && decl.prop.includes('no variable is refused here')) {",
+    check: 'stylesheet refuses a variable that is not the layout’s own',
+    shows: /refuse: a font token set to Arial/,
+  },
+  // What attr() falls back to no longer read (issue #59).
+  {
+    file: 'src/site/contract/lint.ts',
+    good: "    const noAttr = without('attr', text, (_name, fallback) => readFallback(decl, fallback));",
+    fault: "    const noAttr = without('attr', text, () => undefined);",
+    check: 'stylesheet reads the fallback of attr()',
+    shows: /refuse: a colour named with a word, as what attr\(\) falls back to/,
   },
   // The <source> of a photo at two shapes given what belongs to the <img> again (issue #44).
   {
