@@ -524,7 +524,7 @@ describe('the same reading of F.4 on a scratch copy of the plan with a fault put
       'The note of F.4 on typed text in the head does not say that `&`, `<`, `>` and `"` are written as entities.',
     ],
     [
-      { from: NOTE, to: (line) => line.replace(' The test of Task 1.11 that reads the head runs on the special wording of B.5 as well as on the ordinary one.', '') },
+      { from: NOTE, to: (line) => line.replace(' The test of Task 1.11 that reads the head runs on the special wording of B.5, whose every text holds these characters.', '') },
       'a note that lets the test of Task 1.11 run on the ordinary wording alone',
       'The note of F.4 on typed text in the head does not say that the test of Task 1.11 runs on the special wording of B.5.',
     ],
