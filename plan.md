@@ -646,7 +646,7 @@ git commit -m "Task 1.1: project skeleton, checks and CI"
 - Test: `tests/unit/design.test.ts`
 
 **Needs:** Task 1.1.
-**Produces:** `SECTION_TYPES`, `SectionType`, `REPEATABLE_TYPES`, `DESIGN_LIMITS`, `SectionInstance`, `ColourChoice`, `Design`, `DesignError`, `DesignResult`, `LayoutIndex`, `Catalog`, `validateDesign(input: unknown, catalog: Catalog): DesignResult`, `nextSectionId(sections: SectionInstance[], type: SectionType): string`.
+**Produces:** `SECTION_TYPES`, `SectionType`, `REPEATABLE_TYPES`, `DESIGN_LIMITS`, `SectionInstance`, `ColourChoice`, `Design`, `HEX_RE`, `DesignError`, `DesignResult`, `LayoutIndex`, `Catalog`, `validateDesign(input: unknown, catalog: Catalog): DesignResult`, `nextSectionId(sections: SectionInstance[], type: SectionType): string`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -939,14 +939,14 @@ git commit -m "Task 1.3: the content format and its rules"
 - Create: `src/site/tokens/colour.ts`, `src/site/tokens/roles.ts`
 - Test: `tests/unit/colour.test.ts`
 
-**Needs:** Task 1.1.
+**Needs:** Task 1.2, which made `src/site/spec/design.ts`: `colour.ts` takes the shape of a colour from it.
 **Produces:** `RGB`, `OKLCH`, `hexToRgb`, `isHex`, `rgbToHex`, `rgbToOklab`, `oklabToRgb`, `toLch`, `fromLch`, `relativeLuminance`, `contrast`, `mix`, `Role`, `COLOUR_ROLES`, `REQUIRED_PAIRS`, `PairResult`, `verifyColourSet(roles: Partial<Record<string, string>>): PairResult[]`, `alphaSteps(roles): Record<string, string>`.
 
 - [ ] **Step 1: Write the failing tests**
 
 The contrast values are the WCAG working group's published examples, so a wrong formula cannot pass.
 
-The tests of the colour roles, after the first two, give the check known-bad colour sets. Each expects exactly the pairs it names: the list of pairs written out, a pair at its minimum and one just under it, one failing pair in a set, a role left out or written under another name, and a colour that cannot be read.
+The tests of the colour roles, after the first two, give the check known-bad colour sets. Each expects exactly the pairs it names: the list of pairs written out, a pair at its minimum and one just under it, one failing pair in a set, a role left out or written under another name, and a colour that cannot be read, on the side of the text or on the side of the ground.
 
 ```ts
 import { describe, expect, it } from 'vitest';
@@ -1034,16 +1034,16 @@ describe('colour roles', () => {
 
   // What follows gives the check known-bad sets. Each test expects exactly the pairs it names.
 
-  it('lists 30 pairs: how many, which, and at what minimum', () => {
+  it('lists 31 pairs: how many, which, and at what minimum', () => {
     // Written out one by one, so that a pair dropped from the list, a role renamed in it or a lowered minimum
-    // fails here. Typed text is --ink on the field fill. An error message is small text, so --error is held to
-    // 4.5:1 on the tint band, as on the other grounds.
+    // fails here. Typed text is --ink on the field fill, and the hint of a field is --muted on it. An error message
+    // is small text, so --error is held to 4.5:1 on the tint band, as on the other grounds.
     const pair = (fg: string, bg: string, min: number) => ({ fg, bg, min });
-    expect(REQUIRED_PAIRS).toHaveLength(30);
+    expect(REQUIRED_PAIRS).toHaveLength(31);
     expect(REQUIRED_PAIRS).toEqual([
       pair('ink', 'bg', 4.5), pair('ink', 'surface', 4.5), pair('ink', 'tint', 4.5), pair('ink', 'field', 4.5),
       pair('body', 'bg', 4.5), pair('body', 'surface', 4.5), pair('body', 'tint', 4.5),
-      pair('muted', 'bg', 4.5), pair('muted', 'surface', 4.5), pair('muted', 'tint', 4.5),
+      pair('muted', 'bg', 4.5), pair('muted', 'surface', 4.5), pair('muted', 'tint', 4.5), pair('muted', 'field', 4.5),
       pair('action-text', 'bg', 4.5), pair('action-text', 'surface', 4.5), pair('action-text', 'tint', 4.5),
       pair('on-action', 'action', 4.5),
       pair('on-action', 'action-hover', 4.5),
@@ -1060,10 +1060,11 @@ describe('colour roles', () => {
   });
 
   it('passes a text pair at its minimum, and fails it just under', () => {
-    // #767676 is 4.54:1 on white, the nearest grey above the line, and #777777 is 4.48:1. Typed text and error text
-    // are held to 4.5:1 on the field fill and on the tint band too.
-    expect(failing({ ...onWhite, ink: '#767676', error: '#767676' })).toEqual([]);
+    // #767676 is 4.54:1 on white, the nearest grey above the line, and #777777 is 4.48:1. Typed text, the hint of a
+    // field and error text are held to 4.5:1 on the field fill and on the tint band too.
+    expect(failing({ ...onWhite, ink: '#767676', muted: '#767676', error: '#767676' })).toEqual([]);
     expect(failing({ ...onWhite, ink: '#777777' })).toEqual(four('ink', 4.5));
+    expect(failing({ ...onWhite, muted: '#777777' })).toEqual(four('muted', 4.5));
     expect(failing({ ...onWhite, error: '#777777' })).toEqual(four('error', 4.5));
   });
 
@@ -1090,6 +1091,8 @@ describe('colour roles', () => {
       'ink on tint at 4.5', 'body on tint at 4.5', 'muted on tint at 4.5', 'action-text on tint at 4.5', 'input-border on tint at 3',
       'error on tint at 4.5',
     ]);
+    const { field: _field, ...withoutField } = good;
+    expect(failing(withoutField)).toEqual(['ink on field at 4.5', 'muted on field at 4.5', 'input-border on field at 3', 'error on field at 4.5']);
   });
 
   it('reports the same pairs for a role under another name', () => {
@@ -1106,6 +1109,19 @@ describe('colour roles', () => {
       const failed = failures({ ...good, error: value });
       expect(failed.map((r) => r.ratio), value).toEqual([0, 0, 0, 0]);
       expect(failed.map((r) => `${r.fg} on ${r.bg} at ${r.min}`), value).toEqual(four('error', 4.5));
+    }
+  });
+
+  it('reports a ground it cannot read as failing, with a ratio of 0 and never NaN', () => {
+    // The same values, now as the fill of a field. Every pair drawn on the field fill fails, and no other: typed
+    // text, the hint, the border of the field and an error message. Each side of a pair is read on its own, so a
+    // check that reads only the text colour is caught here: it gives NaN for "red", and reads "2ec4b6" as if it
+    // had the "#".
+    const onTheField = ['ink on field at 4.5', 'muted on field at 4.5', 'input-border on field at 3', 'error on field at 4.5'];
+    for (const value of ['red', '#fff', '2ec4b6', '#2ec4b6ff', ' #2ec4b6', '', 255, null, undefined, true, {}]) {
+      const failed = failures({ ...good, field: value });
+      expect(failed.map((r) => r.ratio), String(value)).toEqual([0, 0, 0, 0]);
+      expect(failed.map((r) => `${r.fg} on ${r.bg} at ${r.min}`), String(value)).toEqual(onTheField);
     }
   });
 
@@ -1142,7 +1158,7 @@ The code is Appendix C.1 for `colour.ts` and Appendix C.2 for `roles.ts`.
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/unit/colour.test.ts`
-Expected: PASS, 17 tests.
+Expected: PASS, 18 tests.
 
 - [ ] **Step 5: Commit**
 
@@ -1236,6 +1252,25 @@ describe('deriveColourSet on random colours', () => {
     console.log(`Fallbacks across 20,000 colour sets: ${fallbacks}`);
   });
 });
+
+// What follows proves the check above can fail, as vision.md asks of every check. The tests above are the plan's,
+// as the plan gives them.
+describe('deriveColourSet on a known-bad example', () => {
+  it('names every role that falls back to a neutral, and still returns no failing pair', () => {
+    // Black is a brand colour that cannot be stepped from. The first step up from it lies below the floor of 0.03,
+    // so an accent colour that must step to pass cannot get there, and falls back to a neutral. Each one is named.
+    const light = deriveColourSet({ brand: '#000000', base: 'light' });
+    expect(light.fallbacks).toEqual(['action-light']);
+    expect(light.roles['action-light']).toBe(light.roles['on-dark']);
+    expect(light.pairs.filter((p) => !p.pass)).toEqual([]);
+
+    const dark = deriveColourSet({ brand: '#000000', base: 'dark' });
+    expect(dark.fallbacks).toEqual(['action-text', 'action-light']);
+    expect(dark.roles['action-text']).toBe(dark.roles.ink);
+    expect(dark.roles['action-light']).toBe(dark.roles['on-dark']);
+    expect(dark.pairs.filter((p) => !p.pass)).toEqual([]);
+  });
+});
 ```
 
 The presets have their own test file, `tests/unit/presets.test.ts`:
@@ -1268,6 +1303,30 @@ describe('colour presets', () => {
     expect(getPreset('nope')).toBeUndefined();
   });
 });
+
+// What follows proves the check above can fail, as vision.md asks of every check. The tests above are the plan's,
+// as the plan gives them.
+describe('a preset on a known-bad example', () => {
+  it('reports the one pair that a hand-tuned role makes fail, with that pair named', () => {
+    // A hand-tuned highlight that is almost the colour of the text on it. No other pair has the highlight in it, so
+    // one pair fails. The preset is in the list for this test only.
+    const knownBad: (typeof COLOUR_PRESETS)[number] = {
+      id: 'known-bad', name: 'Known bad', brand: '#2ec4b6', highlight: '#f9d45c', roles: { highlight: '#0a3a3e' },
+    };
+    COLOUR_PRESETS.push(knownBad);
+    try {
+      const set = resolveColourSet({ preset: 'known-bad' }, 'light');
+      expect(set.roles.highlight).toBe('#0a3a3e');
+      const failing = set.pairs.filter((p) => !p.pass);
+      expect(failing).toHaveLength(1);
+      expect(failing[0]).toMatchObject({ fg: 'on-highlight', bg: 'highlight', min: 4.5, pass: false });
+      expect(failing[0]!.ratio).toBeLessThan(4.5);
+    } finally {
+      COLOUR_PRESETS.splice(COLOUR_PRESETS.indexOf(knownBad), 1);
+    }
+    expect(getPreset('known-bad')).toBeUndefined();
+  });
+});
 ```
 
 - [ ] **Step 2: Run and see it fail**
@@ -1282,7 +1341,7 @@ The code is Appendix C.3 for `derive.ts` and Appendix C.4 for the presets folder
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/unit/derive.test.ts tests/unit/presets.test.ts`
-Expected: PASS, 11 tests. The random test prints how many roles fell back. That number belongs in your report.
+Expected: PASS, 13 tests. The random test prints how many roles fell back. That number belongs in your report.
 
 - [ ] **Step 5: Commit**
 
@@ -1785,6 +1844,79 @@ describe('lintLayoutCss', () => {
       ['.s-faq-1 { color: color-mix(in srgb, var(--ink) 80%, red); }', /raw colour/],
     ]);
   });
+
+  // What follows is what a property written in another case, an at-rule, a quoted string, a variable that is not the
+  // layout's own and the fallback of attr() let through. Beside every known-bad line is a known-good one, which must
+  // still pass.
+
+  it('reads a property without its case, so under FONT it refuses what it refuses under font, and still accepts a font written with tokens', () => {
+    eachRefused([
+      ['.s-faq-1 { FONT: 1rem Arial; }', /hard-coded font/],
+      ['.s-faq-1 { FONT-FAMILY: Georgia; }', /hard-coded font/],
+      ['.s-faq-1 { FONT-FAMILY: system-ui; }', /hard-coded font/],
+      ['.s-faq-1 { Font: caption; }', /font of the system/],
+      ['.s-faq-1 { FONT: small-caption; }', /font of the system/],
+      ['.s-faq-1 { font-Family: "Comic Sans MS"; }', /hard-coded font/],
+    ]);
+    expect(lint('.s-faq-1 { FONT: var(--text-2xl)/1.2 var(--font-body); }')).toEqual([]);
+    expect(lint('.s-faq-1-title { Font-Family: var(--font-display); }')).toEqual([]);
+  });
+
+  it('refuses every at-rule but @media, @supports, @container and @keyframes, whatever their case, and reads what the four hold', () => {
+    eachRefused([
+      ['@import url(./x.css);', /@import/],
+      ['@import "https://x.test/a.css";', /@import/],
+      ['@media (min-width: 600px) { @import url(./x.css); }', /@import/],
+      ['@IMPORT url(./x.css);', /@import/],
+      ['@Font-Face { src: local(Arial); }', /@font-face/],
+      ['@namespace url(http://www.w3.org/1999/xhtml);', /@namespace/],
+      ['@charset "utf-8";', /@charset/],
+      ['@layer s-faq-1 { .s-faq-1 { color: var(--ink); } }', /@layer/],
+      // What an allowed one holds is read like the rest.
+      ['@media (min-width: 600px) { .s-faq-1 { color: red; } }', /raw colour/],
+      ['@supports (display: grid) { .s-faq-1-title { font-family: Georgia; } }', /hard-coded font/],
+      ['@container (min-width: 400px) { .s-faq-1 { mask-image: url(./arrow.svg); } }', /url\(\) is not allowed/],
+      ['@keyframes s-faq-1-spin { from { color: #fff; } }', /raw colour/],
+    ]);
+    expect(lint('@MEDIA (min-width: 600px) { .s-faq-1 { color: var(--ink) } }')).toEqual([]);
+    expect(lint('@supports (display: grid) { .s-faq-1 { display: grid; } }')).toEqual([]);
+    expect(lint('@container (min-width: 400px) { .s-faq-1 { gap: var(--space-gap); } }')).toEqual([]);
+    expect(lint('@-webkit-keyframes s-faq-1-spin { to { rotate: 90deg; } }')).toEqual([]);
+  });
+
+  it('refuses a quoted string where CSS reads it as a file, and accepts it where CSS reads it as text', () => {
+    eachRefused([
+      ['.s-faq-1 { background-image: image-set("./arrow.svg" 2x); }', /quoted string/],
+      ['.s-faq-1 { background-image: -webkit-image-set("a.png" 1x, "b.png" 2x); }', /quoted string/],
+      ['.s-faq-1 { background-image: image("./a.svg"); }', /quoted string/],
+      ['.s-faq-1 { background-image: cross-fade("a.png", "b.png", 50%); }', /quoted string/],
+    ]);
+    // CSS reads a quoted string as text here, and so does the check: nothing inside it is read.
+    expect(lint('.s-faq-1-item::before { content: "→" }')).toEqual([]);
+    expect(lint('.s-faq-1-item::after { content: "var(x, red)"; }')).toEqual([]);
+    expect(lint('.s-faq-1 { display: grid; grid-template-areas: "a b" "a c"; }')).toEqual([]);
+    expect(lint('.s-faq-1 { grid: "a" 1fr "b" 2fr / 1fr; }')).toEqual([]);
+    expect(lint('.s-faq-1-item { grid-area: "a"; }')).toEqual([]);
+    expect(lint('.s-faq-1 { grid-template: "a" 1fr / 1fr; }')).toEqual([]);
+  });
+
+  it('refuses a variable that is not the layout’s own, and accepts the layout’s own', () => {
+    eachRefused([
+      ['.s-faq-1 { --font-body: Arial; font-family: var(--font-body); }', /--font-body/],
+      ['.s-faq-1 { --font-display: "Comic Sans MS"; }', /--font-display/],
+      ['.s-faq-1-inner { --font-display: "Comic Sans MS"; }', /--font-display/],
+      ['.s-faq-1 { --s-faq-1-f: Arial; --font-body: var(--s-faq-1-f); }', /--font-body/],
+      ['.s-faq-1 { --ink: var(--action); }', /--ink/],
+      ['.s-faq-1 { --text-body: 8px; }', /--text-body/],
+      ['.s-faq-1 { --tap-min: 20px; }', /--tap-min/],
+    ]);
+    expect(lint('.s-faq-1 { --s-faq-1-gap: 4px }')).toEqual([]);
+  });
+
+  it('reads what attr() falls back to, as it reads what var() falls back to', () => {
+    eachRefused([['.s-faq-1 { color: attr(data-tone type(<color>), red); }', /raw colour/]]);
+    expect(lint('.s-faq-1 { color: attr(data-tone type(<color>), var(--ink)); }')).toEqual([]);
+  });
 });
 ```
 
@@ -1819,7 +1951,7 @@ The code is Appendix E.2 for `lint.ts` and `bands.ts`, and E.3 for `catalog.ts`.
 - [ ] **Step 4: Run and see them pass**
 
 Run: `npx vitest run tests/unit/lint.test.ts tests/unit/bands.test.ts`
-Expected: PASS, 20 tests. Eighteen are the stylesheet check: two for what it accepts, the seven it refused from the start, and nine kinds of known-bad example it now refuses as well.
+Expected: PASS, 25 tests. Twenty-three are the stylesheet check: two for what it accepts, the seven it refused from the start, and fourteen kinds of known-bad example it refuses as well, five of them beside the lines that must still pass.
 
 - [ ] **Step 5: Commit**
 
@@ -7099,8 +7231,22 @@ export interface DesignError {
 export type DesignResult = { ok: true; design: Design } | { ok: false; errors: DesignError[] };
 
 const ID_RE = /^[a-z0-9-]{1,24}$/;
-const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+/** The shape of a colour, as a design writes one. It is defined here once: `isHex` in `src/site/tokens/colour.ts` reads a colour set through it. */
+export const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const fail = (code: DesignErrorCode, path: string, message: string): DesignError => ({ code, path, message });
+
+/**
+ * Characters a reader cannot see: every format character (the soft hyphen, U+200B to U+200F, U+2060 to U+2064, the
+ * byte order mark and the others) and the variation selectors. `trim()` removes only the byte order mark among them.
+ */
+const INVISIBLE_RE = /[\p{Cf}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}]/gu;
+
+/**
+ * Whether a text is blank: nothing a reader can see is left in it. The characters above are dropped and the rest is
+ * trimmed, so a text of only zero-width spaces counts as nothing, as a text of only spaces does. The validators ask
+ * this wherever they used to trim to decide that. A text that is not blank is used as it was typed.
+ */
+export const isBlank = (text: string): boolean => text.replace(INVISIBLE_RE, '').trim() === '';
 
 export function validateDesign(input: unknown, catalog: Catalog): DesignResult {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
@@ -7139,7 +7285,7 @@ export function validateDesign(input: unknown, catalog: Catalog): DesignResult {
       errors.push(fail('BAD_LAYOUT', `${path}.layout`, `"${type}" has no layout ${String(layout)}.`));
       return;
     }
-    if (navLabel !== undefined && (typeof navLabel !== 'string' || !navLabel.trim() || navLabel.length > 24)) {
+    if (navLabel !== undefined && (typeof navLabel !== 'string' || isBlank(navLabel) || navLabel.length > 24)) {
       errors.push(fail('BAD_ID', `${path}.navLabel`, 'A navigation label is 1 to 24 characters.'));
       return;
     }
@@ -7689,7 +7835,7 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
 
 ```ts
 import type { Content, Price } from './content';
-import type { Design } from './design';
+import { isBlank, type Design } from './design';
 import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type ListRule } from './schema';
 
 export type IssueCode = 'REQUIRED' | 'TOO_LONG' | 'TOO_MANY' | 'TOO_FEW' | 'BAD_FORMAT' | 'EXAMPLE_FACT';
@@ -7720,16 +7866,26 @@ export function expand(root: unknown, path: string, where = ''): { where: string
  * Where a link may go: a section of the page, a phone number, an email address or a web address.
  * A link is written with its target as it is, so only these may pass. A browser drops tabs and line breaks before it
  * reads a scheme, so each one must *start* with what it is: "#", "tel:", "mailto:", "http://" or "https://".
+ * An email address and a web address hold no whitespace, and none of the characters no link may hold.
  */
-const TARGET_RE = /^(#[a-z0-9-]{1,24}|tel:\+?[0-9 ().-]{5,25}|mailto:[^\s@]+@[^\s@]+\.[^\s@]+|https?:\/\/[^\s]{4,})$/;
+const TARGET_RE = /^(#[a-z0-9-]{1,24}|tel:\+?[0-9 ().-]{5,25}|mailto:[^\s@"<>`\\]+@[^\s@"<>`\\]+\.[^\s@"<>`\\]+|https?:\/\/[^\s"<>`\\]{4,})$/;
 const MONEY_RE = /^\d{1,6}(\.\d{2})?$/;
 
 /**
- * A web address: it starts with http:// or https:// and names a host, and has no spaces in it.
+ * Characters no link can hold: a double quote, an angle bracket, a backtick and a backslash. A link is written with
+ * its target as it is, and these would end an attribute, open a tag or start an escape where it is written. No target
+ * a business needs holds one of them.
+ */
+const NOT_IN_A_LINK_RE = /["<>`\\]/;
+
+/**
+ * A web address: it starts with http:// or https://, names a host, and has no spaces in it and none of the characters
+ * no link can hold.
  * A link is written with the address as it is, so only this may pass. A browser drops tabs and line breaks before it
  * reads a scheme, so `java\tscript:` is script: that is why the address must *start* with a scheme that is safe.
  */
 function isWebAddress(text: string): boolean {
+  if (NOT_IN_A_LINK_RE.test(text)) return false;
   if (!/^https?:\/\/\S+$/i.test(text)) return false;
   try {
     return new URL(text).host !== '';
@@ -7740,9 +7896,23 @@ function isWebAddress(text: string): boolean {
 
 function checkField(sectionId: string, root: unknown, rule: FieldRule, out: ContentIssue[]): void {
   const label = rule.label;
+  // A required switch that is not set is reported where it belongs, also when the object that should hold it is not
+  // there at all: then the rule reaches no place. A switch inside the items of a list is never reported for a list
+  // that has no items; the list has its own rule.
+  if (rule.type === 'boolean' && rule.required && !rule.path.includes('*') && expand(root, rule.path).length === 0) {
+    out.push(issue(sectionId, rule.path, 'REQUIRED', `${label} is needed.`));
+    return;
+  }
   for (const { where, value } of expand(root, rule.path)) {
     switch (rule.type) {
       case 'boolean':
+        // A switch is set only when it is true or false. Anything else that is there is a value of the wrong kind,
+        // which the server refuses: the form only makes true or false.
+        if (value === undefined || value === null) {
+          if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
+        } else if (typeof value !== 'boolean') {
+          out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is yes or no.`));
+        }
         break;
 
       case 'photo': {
@@ -7757,9 +7927,10 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
           break;
         }
         const photo = value as Record<string, unknown>;
-        // The id is trimmed first, as every text is, so that an id of only spaces counts as nothing.
-        if (typeof photo.photoId !== 'string' || !photo.photoId.trim()) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
-        else if (typeof photo.alt !== 'string' || !photo.alt.trim()) {
+        // The id is checked as every text is: isBlank decides that an id of only spaces, or of only characters a
+        // reader cannot see, counts as nothing.
+        if (typeof photo.photoId !== 'string' || isBlank(photo.photoId)) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
+        else if (typeof photo.alt !== 'string' || isBlank(photo.alt)) {
           out.push(issue(sectionId, where, 'REQUIRED', `${label} needs a description for people who cannot see it.`));
         }
         break;
@@ -7771,8 +7942,10 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
           break;
         }
         const button = value as Record<string, unknown>;
+        // The words on the button are trimmed first, as every text is, and isBlank decides that a label of only
+        // characters a reader cannot see has no words on it.
         const text = typeof button.label === 'string' ? button.label.trim() : '';
-        if (!text) out.push(issue(sectionId, where, 'REQUIRED', `${label} needs words on it.`));
+        if (!text || isBlank(text)) out.push(issue(sectionId, where, 'REQUIRED', `${label} needs words on it.`));
         else if (text.length > 24) out.push(issue(sectionId, where, 'TOO_LONG', `${label} is at most 24 characters.`));
         if (typeof button.target !== 'string' || !TARGET_RE.test(button.target)) {
           out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} can point to a section, a phone number, an email address or a web address.`));
@@ -7801,9 +7974,11 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
         break;
 
       default: {
-        // text, long, url and target. Trimmed first, so that a value of only spaces counts as nothing.
+        // text, long, url and target. Trimmed first, so that a value of only spaces counts as nothing. A value of only
+        // characters a reader cannot see counts as nothing too: isBlank decides. From here on the text is as it was
+        // typed, with the spaces around it gone.
         const text = typeof value === 'string' ? value.trim() : value;
-        if (empty(text)) {
+        if (empty(text) || (typeof text === 'string' && isBlank(text))) {
           if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
           break;
         }
@@ -8018,6 +8193,8 @@ The hero's photo has the id `p-photo-0`. `tests/fixtures/input.ts` names its ren
 ```ts
 // Colour maths: sRGB, OKLCH and WCAG contrast. Pure functions.
 
+import { HEX_RE } from '../spec/design';
+
 export interface RGB {
   r: number;
   g: number;
@@ -8035,9 +8212,12 @@ export function hexToRgb(hex: string): RGB {
   return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) };
 }
 
-/** Whether a value is a colour `hexToRgb` reads: "#" and six hex digits, as a design writes one. A colour set holds no other. */
+/**
+ * Whether a value is a colour `hexToRgb` reads: "#" and six hex digits, as a design writes one. A colour set holds no other.
+ * The shape is the design format's own, so a colour set and a design cannot come to disagree about it.
+ */
 export function isHex(value: unknown): value is string {
-  return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value);
+  return typeof value === 'string' && HEX_RE.test(value);
 }
 
 export function rgbToHex({ r, g, b }: RGB): string {
@@ -8134,7 +8314,7 @@ export function mix(from: string, to: string, amount: number): string {
 | Role | Used for |
 |---|---|
 | `--bg`, `--surface`, `--tint` | The page, the cards, the pale band |
-| `--ink`, `--body`, `--muted` | Headings, body text, labels and captions |
+| `--ink`, `--body`, `--muted` | Headings, body text, labels, captions and the hint of a field |
 | `--action`, `--action-hover`, `--on-action` | A filled button, its hover, and the text on it |
 | `--action-text` | Accent text and links on the three light bands |
 | `--action-light` | Accent text, links and icons on the dark bands |
@@ -8147,7 +8327,7 @@ export function mix(from: string, to: string, amount: number): string {
 
 A filled button is identified by the text on it, so `--action` itself has no contrast pair against the bands. An outlined button uses `--input-border` on light bands and `--on-dark-soft` on dark bands, which both have pairs.
 
-The text a visitor types is `--ink` on `--field`, so that pair is checked. An error message is small text, so `--error` is held to 4.5:1 on `--field` and on the three light bands, wherever a form stands. No stylesheet of this plan draws `--body` or `--muted` on `--field`, so neither has a pair there. A role that a set leaves out, or that is not `#` and six hex digits, fails every pair it is in, with a ratio of 0.
+The text a visitor types is `--ink` on `--field`, and the hint of a field is `--muted` on `--field`, so those two pairs are checked. The hint is placeholder text, which a browser draws in its own grey unless a rule gives it a colour: D.3 gives it `--muted`. axe's `color-contrast` rule does not look at a placeholder, so `tests/unit/field-hint.test.ts` reads the hint from the stylesheets, on every band a field stands in, and holds it to this pair. An error message is small text, so `--error` is held to 4.5:1 on `--field` and on the three light bands, wherever a form stands. No stylesheet of this plan draws `--body` on `--field`, so it has no pair there. A role that a set leaves out, or that is not `#` and six hex digits on either side of a pair, fails every pair it is in, with a ratio of 0.
 
 ```ts
 import { contrast, isHex } from './colour';
@@ -8180,13 +8360,13 @@ const on = (fg: Role, bgs: Role[], min: number): PairRule[] => bgs.map((bg) => (
 
 /**
  * Every pair that must pass. The results come back in this order.
- * The text a visitor types is --ink on the field fill. An error message is small text, so --error is held to 4.5:1
- * on the field fill and on every light ground a form can stand on.
+ * The text a visitor types is --ink on the field fill, and the hint of a field is --muted on the field fill. An error
+ * message is small text, so --error is held to 4.5:1 on the field fill and on every light ground a form can stand on.
  */
 export const REQUIRED_PAIRS: PairRule[] = [
   ...on('ink', [...LIGHT, 'field'], 4.5),
   ...on('body', LIGHT, 4.5),
-  ...on('muted', LIGHT, 4.5),
+  ...on('muted', [...LIGHT, 'field'], 4.5),
   ...on('action-text', LIGHT, 4.5),
   { fg: 'on-action', bg: 'action', min: 4.5 },
   { fg: 'on-action', bg: 'action-hover', min: 4.5 },
@@ -8856,7 +9036,7 @@ import { createContext, h, type ComponentChildren, type HTMLAttributes } from 'p
 import { useContext } from 'preact/hooks';
 import { DEFAULT_NAV_LABELS, PHOTO_SHAPES, type LayoutMeta, type PhotoShape, type RenderContext, type SlotSpec } from '../contract/section';
 import type { Content, PhotoRef } from '../spec/content';
-import type { SectionInstance } from '../spec/design';
+import { isBlank, type SectionInstance } from '../spec/design';
 
 /** The band a section ended up with, after the rhythm rule. */
 export const BandContext = createContext<string | undefined>(undefined);
@@ -9062,12 +9242,14 @@ export function Field({ id, label, type = 'text', name, hint, required, error, m
 }
 
 /**
- * What a section is called in the navigation: its own label, or the default name of its type when the label is empty
- * or only spaces. Both lines of `NavLinks` ask this one question, so a section is listed exactly when it has a name.
+ * What a section is called in the navigation: its own label, or the default name of its type when the label is blank:
+ * empty, only spaces, or made only of characters a reader cannot see. `isBlank` decides, the same rule that
+ * `validateDesign` holds a label to. Both lines of `NavLinks` ask this one question, so a section is listed exactly
+ * when it has a name.
  */
 function navLabelOf(section: SectionInstance): string | undefined {
   const own = section.navLabel;
-  return own?.trim() ? own : DEFAULT_NAV_LABELS[section.type];
+  return own !== undefined && !isBlank(own) ? own : DEFAULT_NAV_LABELS[section.type];
 }
 
 /**
@@ -9163,7 +9345,11 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 
 .ui-field { display: grid; gap: 0.4rem; }
 .ui-field label { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--ink); }
-.ui-field input {
+/* Every control of a field has the fill of the field and the colour of the typed text, on every band. A text area
+   too: a browser fills a text area with white unless a stylesheet fills it, that white is no role, and a hint in
+   --muted cannot be read on it on a dark base. */
+.ui-field input,
+.ui-field textarea {
   width: 100%;
   min-height: var(--tap-min);
   padding: var(--field-pad);
@@ -9172,6 +9358,11 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
   background: var(--field);
   color: var(--ink);
 }
+/* The hint of a field is placeholder text, and it takes a role: --muted, at full strength. A browser draws a hint
+   in its own grey unless a rule gives it a colour, and that grey is no role. axe does not read a placeholder:
+   tests/unit/field-hint.test.ts reads the hint from these stylesheets. */
+.ui-field input::placeholder,
+.ui-field textarea::placeholder { color: var(--muted); opacity: 1; }
 .ui-band-dark .ui-field label { color: var(--ink); }
 .ui-field input:focus-visible { outline: 3px solid var(--action-text); outline-offset: 2px; }
 .ui-field-error input { border-color: var(--error); }
@@ -9520,6 +9711,28 @@ const FONT_WORDS = new Set([
 /** The six system fonts of the `font` shorthand. Each sets the size, the weight and the family to those of the system. */
 const SYSTEM_FONTS = new Set(['caption', 'icon', 'menu', 'message-box', 'small-caption', 'status-bar']);
 
+/**
+ * The at-rules a layout writes, each read without its case: conditions on the width and on what a browser supports, and
+ * an animation, with or without a prefix. Every other at-rule is refused by its name.
+ */
+const AT_RULES_ALLOWED = new Set(['media', 'supports', 'container', 'keyframes']);
+
+/** What the at-rules do that a layout is most tempted to write. Every other at-rule is refused without a reason of its own. */
+const WHAT_IT_DOES: Record<string, string> = {
+  import: 'brings in a stylesheet from another file, which may be on another server',
+  'font-face': 'loads a font, and fonts belong to themes',
+  namespace: "names an address, and a layout's stylesheet holds none",
+};
+
+/**
+ * The properties whose value CSS reads as text. A quoted string is refused in every other property: this check takes
+ * one out of a value before it reads the words, and CSS reads it as a file in `image()`, `image-set()` and `cross-fade()`.
+ */
+const TEXT_PROPERTIES = new Set(['content', 'grid', 'grid-area', 'grid-template', 'grid-template-areas']);
+
+/** The property of a declaration as CSS reads a property, without its case: `FONT` is `font`. A variable is not read this way: its name keeps its case. */
+const propertyOf = (decl: Declaration): string => decl.prop.toLowerCase();
+
 /** Functions whose words are names, such as a counter, and not values. `url` is not here: a layout's stylesheet holds no address. */
 const NAME_FUNCTIONS = new Set(['attr', 'counter', 'counters', 'string', 'env']);
 
@@ -9577,16 +9790,27 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
   const STEPS = new Set(COLOUR_ROLES.flatMap((role) => ALPHA_STEPS.map((step) => `${role}-${String(step).padStart(2, '0')}`)));
   const lineOf = (node: { source?: { start?: { line: number } } }): number | undefined => node.source?.start?.line;
 
-  sheet.walkAtRules('font-face', (rule) => {
-    errors.push({ line: lineOf(rule), message: 'A layout does not load fonts with @font-face. Fonts belong to themes.' });
+  // An at-rule is read without its case, as CSS reads it: "@IMPORT" is "@import". What an allowed one holds is read
+  // below, like the rest: every declaration is read wherever it stands.
+  sheet.walkAtRules((rule) => {
+    const name = rule.name.toLowerCase();
+    if (AT_RULES_ALLOWED.has(name) || name.endsWith('-keyframes')) return;
+    const does = WHAT_IT_DOES[name];
+    errors.push({
+      line: lineOf(rule),
+      message: does
+        ? `A layout does not write @${name} in its stylesheet: @${name} ${does}.`
+        : `A layout does not write @${name} in its stylesheet. This check knows what @media, @supports, @container and @keyframes do with the rules they hold, and of no other at-rule.`,
+    });
   });
 
   /**
-   * Takes every `var()` out of a value, from the outside in, and hands each one to `found` with its token and, when
-   * it has one, what it falls back to. A `var()` that is never closed is left alone, as a browser leaves it.
+   * Takes every `var()`, or every `attr()`, out of a value, from the outside in, and hands each one to `found` with its
+   * first argument and, when it has one, what it falls back to. A call that is never closed is left alone, as a browser
+   * leaves it. The first argument of `attr()` is a name and not a value, so it is handed over as nothing.
    */
-  const withoutVars = (value: string, found: (token: string, fallback: string | undefined) => void): string => {
-    const open = /\bvar\(/i.exec(value);
+  const without = (name: 'var' | 'attr', value: string, found: (first: string, fallback: string | undefined) => void): string => {
+    const open = new RegExp(`\\b${name}\\(`, 'i').exec(value);
     if (!open) return value;
     const from = open.index;
     let depth = 0;
@@ -9607,11 +9831,11 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     const inside = value.slice(from + open[0].length, end);
     const cut = comma === -1 ? inside.length : comma - from - open[0].length;
     // A token is named without its dashes, as everywhere in this file: "--ink" is looked up as "ink".
-    found(inside.slice(0, cut).trim().replace(/^--/, ''), comma === -1 ? undefined : inside.slice(cut + 1).trim());
-    return withoutVars(`${value.slice(0, from)} ${value.slice(end + 1)}`, found);
+    found(name === 'var' ? inside.slice(0, cut).trim().replace(/^--/, '') : '', comma === -1 ? undefined : inside.slice(cut + 1).trim());
+    return without(name, `${value.slice(0, from)} ${value.slice(end + 1)}`, found);
   };
 
-  /** The first raw colour in a value whose `var()` is taken out: a colour written as a number, or one named with a word. */
+  /** The first raw colour in a value whose `var()` and `attr()` are taken out: a colour written as a number, or one named with a word. */
   const rawColour = (value: string): string | undefined => {
     for (const { name, inside, isFunction } of words(value)) {
       if (name.startsWith('#')) return name;
@@ -9621,9 +9845,14 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     return undefined;
   };
 
+  /** Reads what a `var()` or an `attr()` falls back to, when it falls back to anything. */
+  const readFallback = (decl: Declaration, fallback: string | undefined): void => {
+    if (fallback !== undefined) readValue(decl, fallback);
+  };
+
   /**
    * Reads a value for what this check cannot read, for a token that does not exist and for a raw colour: in the value,
-   * in the value of a variable the layout sets and in what each `var()` falls back to.
+   * in the value of a variable the layout sets and in what each `var()` and each `attr()` falls back to.
    */
   const readValue = (decl: Declaration, value: string): void => {
     // A backslash spells a word another way, such as `\72 ed` for "red". Nothing after it is read.
@@ -9634,11 +9863,15 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
       });
       return;
     }
-    const rest = withoutVars(value, (token, fallback) => {
+    // Where CSS reads a quoted string as text, this check reads it as text too: nothing inside it is read.
+    const text = TEXT_PROPERTIES.has(propertyOf(decl)) ? value.replace(WITHOUT_TEXT, ' ') : value;
+    // What `attr()` falls back to is read as what `var()` falls back to: "attr(data-tone type(<color>), red)" holds a raw colour.
+    const noAttr = without('attr', text, (_name, fallback) => readFallback(decl, fallback));
+    const rest = without('var', noAttr, (token, fallback) => {
       if (!known.has(token) && !STEPS.has(token)) {
         errors.push({ line: lineOf(decl), message: `An unknown token (--${token}) in "${decl.prop}".` });
       }
-      if (fallback !== undefined) readValue(decl, fallback);
+      readFallback(decl, fallback);
     });
     // Inside an address this check would read nothing, so a colour could hide there.
     if (words(rest).some((word) => word.isFunction && word.name === 'url')) {
@@ -9654,10 +9887,12 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
   };
 
   /**
-   * Reads `font` and `font-family`. A family is one of the two font tokens, or a variable of the layout that holds
-   * one. In `font`, a style token, a number and the words of style, weight and size go beside it.
+   * Reads `font` and `font-family`, whatever their case. A family is one of the two font tokens, or a variable of the
+   * layout that holds one. In `font`, a style token, a number and the words of style, weight and size go beside it.
    */
   const readFont = (decl: Declaration, value: string, depth: number): void => {
+    // The shorthand is read without its case, as CSS reads a property: "FONT" is "font".
+    const shorthand = propertyOf(decl) === 'font';
     const say = (what: string, kind = 'A hard-coded font'): void => {
       errors.push({
         line: lineOf(decl),
@@ -9666,27 +9901,50 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     };
     const quoted = QUOTED.exec(value.replace(WITHOUT_COMMENT, ' '))?.[0];
     if (quoted) say(quoted);
-    const rest = withoutVars(value, (token, fallback) => {
+    const rest = without('var', value, (token, fallback) => {
       if (fallback !== undefined && depth < 8) readFont(decl, fallback, depth + 1);
       if (FONT_TOKENS.has(token) || CSS_WIDE.has(token) || !known.has(token)) return;
       // In `font` a style token is the weight, the size or the line height. It names no family.
-      if (decl.prop === 'font' && STYLE.has(token)) return;
+      if (shorthand && STYLE.has(token)) return;
       const mine = own.get(token);
       if (mine !== undefined && depth < 8) readFont(decl, mine, depth + 1);
       else say(`--${token}, which does not hold a font`);
     });
     for (const { name } of words(rest)) {
-      if (CSS_WIDE.has(name) || (decl.prop === 'font' && FONT_WORDS.has(name))) continue;
+      if (CSS_WIDE.has(name) || (shorthand && FONT_WORDS.has(name))) continue;
       // A system font is refused as what it is: each of them sets the family to one of the system's own.
-      const system = decl.prop === 'font' && SYSTEM_FONTS.has(name);
+      const system = shorthand && SYSTEM_FONTS.has(name);
       say(system ? name : `"${name}"`, system ? 'A font of the system' : undefined);
     }
   };
 
-  // Every value is read, and so is the value of a variable the layout sets: a raw colour is one wherever it is written.
+  // Every declaration is read for a variable that is not the layout's own and for a quoted string, and every value is
+  // read, with the value of a variable the layout sets: a raw colour is one wherever it is written. A property is read
+  // without its case, as CSS reads it, so under FONT a font is read as under font.
   sheet.walkDecls((decl) => {
+    const property = propertyOf(decl);
+    // A layout sets no variable but its own, whose name starts with "--s-faq-1-". A font of the theme, a colour role or
+    // a style token set in a rule of the layout would be drawn inside that rule, and nowhere else.
+    if (decl.prop.startsWith('--') && !decl.prop.startsWith(`--${root}-`)) {
+      const font = FONT_TOKENS.has(decl.prop.slice(2));
+      errors.push({
+        line: lineOf(decl),
+        message: font
+          ? `A layout does not set ${decl.prop}: it is a font of the theme. Use var(${decl.prop}) where the layout needs it.`
+          : `A layout does not set ${decl.prop}: a layout sets no variable but its own, and the ones it sets start with "--${root}-", as "--${root}-gap" does.`,
+      });
+    }
+    // A quoted string is taken out of a value before its words are read, so nothing in it is read, and CSS reads one as
+    // a file in image(), image-set() and cross-fade(). Where CSS reads it as text, it is allowed.
+    const quoted = QUOTED.exec(decl.value.replace(WITHOUT_COMMENT, ' '))?.[0];
+    if (quoted && !TEXT_PROPERTIES.has(property)) {
+      errors.push({
+        line: lineOf(decl),
+        message: `A quoted string (${quoted}) is not allowed in "${decl.prop}". This check takes a quoted string out of a value before it reads its words, and CSS reads one as a file in image(), image-set() and cross-fade(). It is allowed in content, in grid, in grid-area, in grid-template and in grid-template-areas, where CSS reads it as text.`,
+      });
+    }
     readValue(decl, decl.value);
-    if (decl.prop === 'font' || decl.prop === 'font-family') readFont(decl, decl.value, 0);
+    if (property === 'font' || property === 'font-family') readFont(decl, decl.value, 0);
   });
 
   /**
@@ -9731,11 +9989,12 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
 }
 ```
 
-**What the check reads.** It holds a layout's stylesheet to four rules. It reads every value, and also the value of a variable the layout sets and what a `var()` falls back to.
+**What the check reads.** It holds a layout's stylesheet to five rules. It reads every value, and also the value of a variable the layout sets and what a `var()` or an `attr()` falls back to. A property and the name of an at-rule are read without their case, as CSS reads them: `FONT` is `font`, and `@MEDIA` is `@media`.
 
 - **Tokens only.** A colour is a colour role (`--ink`), or a see-through step of one (`--ink-15`). A step is one of the eleven of `ALPHA_STEPS`, written with two digits as `alphaSteps()` names it, so `--ink-5` and `--ink-99` are unknown tokens. A font is `--font-display` or `--font-body`. Everything else is a style token of D.2, `--tap-min`, or a variable the layout set itself under its own class (`--s-faq-1-gap`). `color-mix()` of tokens is allowed.
+- **No variable but its own.** A layout sets no variable but its own: one whose name starts with `--s-<type>-<n>-`, as `--s-faq-1-gap` does. Refused: any other declaration whose property starts with `--`, in any rule of the layout, on its root class or on an inner one: a font token (`--font-body`, `--font-display`), a colour role (`--ink`) or a style token (`--text-body`, `--tap-min`). Inside that rule a browser would draw the layout's value and not the theme's, and a layout could lower the smallest touch target. The message for a font token says to use `var(--font-body)` or `var(--font-display)`.
 - **No colour and no font of its own.** Refused: a colour written as a number (`#fff`, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, `color()`), every colour CSS can name with a word, and a family named in `font` or in `font-family`, the six system fonts included (`caption`, `icon`, `menu`, `message-box`, `small-caption`, `status-bar`), because each of them sets the family to one of the system's own. In `font`, a style token and a number go beside the font: `font: var(--weight-display) var(--text-2xl)/var(--leading-tight) var(--font-display)`. `transparent`, `currentColor` and the CSS-wide keywords name nothing of their own, so they pass.
-- **Nothing this check cannot read.** Refused: every `url()`, because a colour inside an address would hide from a check that reads words, and because a file linked from a layout's stylesheet would have no address that moves with a generated site; and a backslash in a value or in a selector, because it can spell a colour or a class another way. No stylesheet of this plan holds either.
+- **Nothing this check cannot read.** Refused: every `url()`, because a colour inside an address would hide from a check that reads words, and because a file linked from a layout's stylesheet would have no address that moves with a generated site; every at-rule but `@media`, `@supports`, `@container` and `@keyframes`, with or without a prefix, because this check knows what those four do with the rules they hold and of no other at-rule: `@import` brings in a stylesheet from another file, which may be on another server, `@font-face` loads a font, which belongs to a theme, and `@namespace` names an address. What the four hold is read like the rest, so a colour, a font or a `url()` inside one is refused. A quoted string is refused in every value but those of `content`, `grid`, `grid-area`, `grid-template` and `grid-template-areas`, where CSS reads it as text: elsewhere this check would take it out of the value before reading its words, and CSS reads it as a file in `image()`, `image-set()` and `cross-fade()`. A backslash in a value or in a selector is refused, because it can spell a colour or a class another way. No stylesheet of a layout in this plan holds any of them.
 - **Its own root class.** The selector of every rule holds the layout's class, alone or followed by a hyphen and a name: `.s-faq-1`, `.s-faq-1-inner`, `.js .s-faq-1-item`. The class of another layout, and of the same layout with another number, is refused, also when the rule holds this layout's class too. After the number comes a hyphen and a letter, never a digit, so that no class of layout 1 reads like a class of layout 11.
 
 `src/site/contract/bands.ts`:

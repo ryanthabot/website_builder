@@ -40,12 +40,15 @@ function findNpm(): string | undefined {
 // - the stylesheet check accepts the class names the plan tells layouts to use, and what a layout may write, such as
 //   a font written with tokens and a see-through step of a colour role, and still refuses what it must, such as a
 //   system font, a step that nothing makes, an address in url() and a backslash (issue #44);
+// - the stylesheet check reads a property without its case, refuses every at-rule but four and a quoted string
+//   wherever CSS reads it as a file, refuses a variable that is not the layout's own, and reads what attr() falls
+//   back to (issue #59);
 // - a layout is given the whole design, so a header can list the sections that have a navigation label;
 // - the Photo part writes on the <source> of a photo at two shapes only what belongs there (issue #44);
 // - the links of the reference layouts go to a section through the context. Written for a page in a folder, as a
 //   legal page is written, none of them is a bare `href="#section"`, which goes nowhere there (Task 1.15);
-// - a section whose navigation label is empty is named by the default for its type, and never left as a link with
-//   no text.
+// - a section whose navigation label is empty, only spaces, or made only of characters a reader cannot see is named by
+//   the default for its type (issue #50), and never left as a link with no text.
 //
 // Last, the same is run once more on a copy with faults planted in it. Each fault is one the issue found in the plan,
 // and the check that owns it must report it. So no check can pass by looking at nothing.
@@ -258,8 +261,16 @@ type Created = { added: string[]; missing: string[]; unlisted: string[] };
 type Reported = { ofTheseTasks: string[]; ofEarlierTasks: string[] };
 /** What Step 3 of Task 1.6 left on disk. */
 type OnDisk = { fonts: boolean; symbols: number; licence: boolean };
-/** One stylesheet the probe gave the plan's check, and what the check said. */
-type LintSaid = { group: string; what: string; css: string; expect: 'accept' | 'refuse'; errors?: string[] | string; notRun?: string };
+/** One stylesheet the probe gave the plan's check, and what the check said. `says` is what one of its errors must say. */
+type LintSaid = {
+  group: string;
+  what: string;
+  css: string;
+  expect: 'accept' | 'refuse';
+  says?: string;
+  errors?: string[] | string;
+  notRun?: string;
+};
 /** What the probe asked the plan's catalog and renderer, and what they answered. */
 type RenderSaid = { name: string; html?: string; threw?: string; notRun?: string; differ?: string[] };
 
@@ -279,6 +290,8 @@ type Said = {
   /** Only on the plan as it is, as its last steps: the faults put back on their own, and what the runs said then. */
   oldLinks?: { contract: TestFile[]; rendered: RenderSaid[] };
   oldFontReading?: LintSaid[];
+  /** The same for the old rule of a navigation label, which issue #50 replaced: what the probe answered then. */
+  oldLabelRule?: RenderSaid[];
   /** A step that could not be run, and why. What comes after it is not run either. */
   stopped: string[];
 };
@@ -298,6 +311,11 @@ type Check =
   | 'stylesheet refuses an unknown step'
   | 'stylesheet refuses an address'
   | 'stylesheet refuses an escape'
+  | 'stylesheet reads a property without its case'
+  | 'stylesheet refuses an at-rule'
+  | 'stylesheet refuses a quoted file'
+  | 'stylesheet refuses a variable that is not the layout’s own'
+  | 'stylesheet reads the fallback of attr()'
   | 'stylesheet on disk'
   | 'photo part'
   | 'header links'
@@ -667,14 +685,27 @@ function checkAll(): void {
   }
 }
 
-type LintCase = { group: 'accept' | 'another layout' | 'font' | 'colour' | 'step' | 'address' | 'escape'; what: string; css: string };
+/**
+ * `says` is for a stylesheet that must be refused: what one of its errors must say, as a regular expression without
+ * its slashes, matched without regard to case. So a stylesheet is not refused rightly by an error about something else.
+ */
+type LintCase = {
+  group: 'accept' | 'another layout' | 'font' | 'colour' | 'step' | 'address' | 'escape' | 'case' | 'at-rule' | 'quoted' | 'variable' | 'fallback';
+  what: string;
+  css: string;
+  says?: string;
+};
 
 // What is held up to the stylesheet check of the plan, one stylesheet at a time. The first group is what the plan
 // tells every layout to write, starting with the class names of the worked example of E.4. The other groups are
 // what the vision says the check refuses: "No raw colour and no hard-coded font", and nothing outside its own root.
-// The last three are what issue #44 found the check passing: a step is one of the eleven of ALPHA_STEPS, as
+// The next three are what issue #44 found the check passing: a step is one of the eleven of ALPHA_STEPS, as
 // `alphaSteps()` makes it, with two digits; an address in url() and an escape hide a colour from a check that
 // reads words.
+// The last five are what issue #59 found the check passing: a property is read with its case, so a font under FONT
+// is not read; no at-rule is read but @font-face, and that one by its exact case; a quoted string is taken out
+// before the words are read, and CSS reads one as a file; a layout sets a font of the theme, a colour role or a
+// style token in its own scope; and what follows the comma of attr() is not read. Each says what its error must say.
 const LINT_CASES: LintCase[] = [
   { group: 'accept', what: 'the root class on its own', css: '.s-faq-1 { color: var(--ink); background: var(--bg); }' },
   { group: 'accept', what: 'the root class followed by a hyphen', css: '.s-faq-1-inner { display: grid; gap: var(--space-content); }' },
@@ -700,6 +731,21 @@ const LINT_CASES: LintCase[] = [
   { group: 'accept', what: 'a see-through step below ten, which two digits write', css: '.s-faq-1 { box-shadow: 0 1px 2px var(--ink-05); }' },
   { group: 'accept', what: 'a keyframe named after the layout', css: '@keyframes s-faq-1-spin { to { rotate: 90deg; } }' },
   { group: 'accept', what: 'an empty stylesheet', css: '' },
+  // What must still pass once the check reads a property without its case, and reads at-rules and quoted strings
+  // (issue #59). A quoted string is allowed where CSS reads it as text: in content and in the four grid properties.
+  { group: 'accept', what: 'a font written with tokens under a property in capitals', css: '.s-faq-1 { FONT: var(--text-2xl)/1.2 var(--font-body); }' },
+  { group: 'accept', what: 'under a property in capitals, a family that is a token', css: '.s-faq-1-title { Font-Family: var(--font-display); }' },
+  { group: 'accept', what: '@media in capitals', css: '@MEDIA (min-width: 600px) { .s-faq-1 { color: var(--ink) } }' },
+  { group: 'accept', what: 'a rule inside @supports', css: '@supports (display: grid) { .s-faq-1 { display: grid; } }' },
+  { group: 'accept', what: 'a rule inside @container', css: '@container (min-width: 400px) { .s-faq-1 { gap: var(--space-gap); } }' },
+  { group: 'accept', what: 'a keyframe with a prefix', css: '@-webkit-keyframes s-faq-1-spin { to { rotate: 90deg; } }' },
+  { group: 'accept', what: 'a quoted string in content', css: '.s-faq-1-item::before { content: "→" }' },
+  { group: 'accept', what: 'a quoted string in grid-template-areas', css: '.s-faq-1 { display: grid; grid-template-areas: "a b" "a c"; }' },
+  { group: 'accept', what: 'a quoted string in grid-area', css: '.s-faq-1-item { grid-area: "a"; }' },
+  { group: 'accept', what: 'a quoted string in grid', css: '.s-faq-1 { grid: "a" 1fr "b" 2fr / 1fr; }' },
+  { group: 'accept', what: 'a quoted string in grid-template', css: '.s-faq-1 { grid-template: "a" 1fr / 1fr; }' },
+  { group: 'accept', what: 'the layout’s own variable, set on its own', css: '.s-faq-1 { --s-faq-1-gap: 4px }' },
+  { group: 'accept', what: 'a fallback of attr() that is a token', css: '.s-faq-1 { color: attr(data-tone type(<color>), var(--ink)); }' },
   { group: 'another layout', what: 'the class of another layout number', css: '.s-faq-10-x { color: var(--ink); }' },
   { group: 'another layout', what: 'the class of another layout', css: '.s-faq-2-x { color: var(--ink); }' },
   { group: 'another layout', what: 'the class of another layout inside a rule of its own', css: '.s-faq-1 .s-faq-2-x { color: var(--ink); }' },
@@ -746,6 +792,55 @@ const LINT_CASES: LintCase[] = [
   { group: 'escape', what: 'a colour named with a word and written with an escape', css: '.s-faq-1 { color: r\\65 d; }' },
   { group: 'escape', what: 'the class of another layout, written with an escape in a selector', css: '.s-faq-1 .s-faq-\\32 -x { color: var(--ink); }' },
   { group: 'escape', what: 'a class written with an escape in a selector', css: '.s-faq-1 .it\\65 m { margin: 0; }' },
+  // The property was read with its case, so under FONT nothing of a font was read. A colour in the same line was
+  // caught all the same, because every value is read for one.
+  { group: 'case', what: 'a font named under FONT, in capitals', css: '.s-faq-1 { FONT: 1rem Arial; }', says: 'hard-coded font' },
+  { group: 'case', what: 'a family named under FONT-FAMILY, in capitals', css: '.s-faq-1 { FONT-FAMILY: Georgia; }', says: 'hard-coded font' },
+  { group: 'case', what: 'a family of the system under FONT-FAMILY, in capitals', css: '.s-faq-1 { FONT-FAMILY: system-ui; }', says: 'hard-coded font' },
+  { group: 'case', what: 'a font of the system under Font', css: '.s-faq-1 { Font: caption; }', says: 'font of the system' },
+  { group: 'case', what: 'a font of the system under FONT, in capitals', css: '.s-faq-1 { FONT: small-caption; }', says: 'font of the system' },
+  { group: 'case', what: 'a family in quotes under font-Family', css: '.s-faq-1 { font-Family: "Comic Sans MS"; }', says: 'hard-coded font' },
+  // No at-rule was read but @font-face, and that one by its exact case. The plan allows @media, @supports, @container
+  // and @keyframes, and refuses every other at-rule by its name. The first six are the lines of issue #59, and the
+  // last two follow from that list.
+  { group: 'at-rule', what: 'a stylesheet brought in with @import', css: '@import url(./x.css);', says: '@import' },
+  { group: 'at-rule', what: 'a stylesheet of another server, brought in with @import', css: '@import "https://x.test/a.css";', says: '@import' },
+  { group: 'at-rule', what: '@import inside @media', css: '@media (min-width: 600px) { @import url(./x.css); }', says: '@import' },
+  { group: 'at-rule', what: '@import in capitals', css: '@IMPORT url(./x.css);', says: '@import' },
+  { group: 'at-rule', what: '@font-face in another case', css: '@Font-Face { src: local(Arial); }', says: '@font-face' },
+  { group: 'at-rule', what: '@namespace, which names an address', css: '@namespace url(http://www.w3.org/1999/xhtml);', says: '@namespace' },
+  { group: 'at-rule', what: '@charset', css: '@charset "utf-8";', says: '@charset' },
+  { group: 'at-rule', what: '@layer', css: '@layer s-faq-1 { .s-faq-1 { color: var(--ink); } }', says: '@layer' },
+  // A quoted string is taken out before the words are read. CSS reads one as a file in these four image functions,
+  // where image-set(url(a.svg) 1x) was refused and image-set("a.svg" 1x) was not.
+  { group: 'quoted', what: 'a quoted file in image-set()', css: '.s-faq-1 { background-image: image-set("./arrow.svg" 2x); }', says: 'quoted' },
+  {
+    group: 'quoted',
+    what: 'a quoted file in -webkit-image-set()',
+    css: '.s-faq-1 { background-image: -webkit-image-set("a.png" 1x, "b.png" 2x); }',
+    says: 'quoted',
+  },
+  { group: 'quoted', what: 'a quoted file in image()', css: '.s-faq-1 { background-image: image("./a.svg"); }', says: 'quoted' },
+  { group: 'quoted', what: 'a quoted file in cross-fade()', css: '.s-faq-1 { background-image: cross-fade("a.png", "b.png", 50%); }', says: 'quoted' },
+  // A layout sets a variable that is not its own. The first four set a font of the theme, and a browser inside the
+  // layout draws it. The last three are what issue #59 leaves to settle, under its one rule: a layout sets no
+  // variable but its own. "--ink: var(--accent)" of the issue is refused for another reason, as an unknown token,
+  // because no role is named accent, so the role is set to one that exists.
+  { group: 'variable', what: 'a font token set to Arial', css: '.s-faq-1 { --font-body: Arial; font-family: var(--font-body); }', says: '--font-body' },
+  { group: 'variable', what: 'a font token set to a family in quotes', css: '.s-faq-1 { --font-display: "Comic Sans MS"; }', says: '--font-display' },
+  { group: 'variable', what: 'a font token set on a class of the layout', css: '.s-faq-1-inner { --font-display: "Comic Sans MS"; }', says: '--font-display' },
+  {
+    group: 'variable',
+    what: 'a font token set to a variable of the layout that holds a family',
+    css: '.s-faq-1 { --s-faq-1-f: Arial; --font-body: var(--s-faq-1-f); }',
+    says: '--font-body',
+  },
+  { group: 'variable', what: 'a colour role set to another role', css: '.s-faq-1 { --ink: var(--action); }', says: '--ink' },
+  { group: 'variable', what: 'a style token set by the layout', css: '.s-faq-1 { --text-body: 8px; }', says: '--text-body' },
+  { group: 'variable', what: 'the smallest touch target, lowered by the layout', css: '.s-faq-1 { --tap-min: 20px; }', says: '--tap-min' },
+  // What follows the comma inside attr() is a fallback, as it is inside var(), and it was not read. A colour written
+  // as a number was caught there by chance, and one named with a word was not.
+  { group: 'fallback', what: 'a colour named with a word, as what attr() falls back to', css: '.s-faq-1 { color: attr(data-tone type(<color>), red); }', says: 'raw colour' },
 ];
 
 // Every reference layout of Task 1.9, as "type/number": the plan's own faq/1 and the five stand-ins.
@@ -905,6 +1000,7 @@ const RENDER_PROBE = [
   '  })));',
   "  it('names a section whose navigation label is empty', () => say('empty label', () => ({ html: written(theRest(''), ctx, header) })));",
   "  it('names a section whose navigation label is only spaces', () => say('spaces label', () => ({ html: written(theRest('   '), ctx, header) })));",
+  "  it('names a section whose navigation label is made only of characters a reader cannot see', () => say('invisible label', () => ({ html: written(theRest('\\u200B'), ctx, header) })));",
   '});',
   '',
 ].join('\n');
@@ -966,13 +1062,32 @@ const OLD_FONT_READING = [
     fault:
       "'xx-small', 'x-small', 'small', 'medium', 'large', 'x-large', 'xx-large', 'xxx-large', 'smaller', 'larger',\n  'caption', 'icon', 'menu', 'message-box', 'small-caption', 'status-bar',\n]);",
   },
-  { good: "if (decl.prop === 'font' && STYLE.has(token)) return;", fault: '' },
+  { good: 'if (shorthand && STYLE.has(token)) return;', fault: '' },
 ];
 
 /** The last step on the plan as it is: the two faults inside the reading of `font` are put back, then the stylesheet check is run once more. */
 function putTheOldFontReadingBack(): void {
   withTheOldLines('src/site/contract/lint.ts', OLD_FONT_READING, () => {
     copy.said.oldFontReading = probe<LintSaid>('tests/unit/plan-lint-probe.test.ts', LINT_PROBE, 'PLAN-LINT ');
+  });
+}
+
+/**
+ * The old rule of a navigation label, which issue #50 replaced: `trim()` decided, and it keeps a zero-width space, so
+ * a section with such a label got a link with no visible text. The line is put back on its own, for the same reason as
+ * the two faults of the links: in the copy with every other fault, the header cannot be written at all.
+ */
+const OLD_LABEL_RULE = [
+  {
+    good: 'return own !== undefined && !isBlank(own) ? own : DEFAULT_NAV_LABELS[section.type];',
+    fault: 'return own?.trim() ? own : DEFAULT_NAV_LABELS[section.type];',
+  },
+];
+
+/** The last step on the plan as it is: the old rule of a navigation label is put back, then the probe is run once more. */
+function putTheOldLabelRuleBack(): void {
+  withTheOldLines('src/site/parts/index.tsx', OLD_LABEL_RULE, () => {
+    copy.said.oldLabelRule = probe<RenderSaid>('tests/unit/plan-render-probe.test.ts', RENDER_PROBE, 'PLAN-RENDER ');
   });
 }
 
@@ -1031,14 +1146,18 @@ const heldUp = (group: LintCase['group']): number =>
 /** Whether the check judged one stylesheet as it should, and a line that says what it judged and how. */
 function judged(said: LintSaid): { ok: boolean; line: string } {
   const errors = said.errors;
-  const ok = Array.isArray(errors) && (said.expect === 'accept' ? errors.length === 0 : errors.length > 0);
+  // A stylesheet that must be refused with a message is refused as it should be only when one of its errors says it.
+  const saidIt = !said.says || (Array.isArray(errors) && errors.some((error) => new RegExp(said.says!, 'i').test(error)));
+  const ok = Array.isArray(errors) && saidIt && (said.expect === 'accept' ? errors.length === 0 : errors.length > 0);
   // A stylesheet is shown on one line by how it starts, and a long list of errors by its first three.
   const css = said.css.replace(/\s+/g, ' ').trim();
   const shown = css.length > 90 ? `${css.slice(0, 87)}…` : css;
   const heard = Array.isArray(errors)
     ? JSON.stringify(errors.slice(0, 3)) + (errors.length > 3 ? ` … and ${errors.length - 3} more` : '')
     : JSON.stringify(errors);
-  return { ok, line: `${said.expect}: ${said.what}, "${shown}": ${said.notRun ?? heard}` };
+  // Refused for another reason than the one named: what it said is shown, and that nothing of it is the reason.
+  const otherReason = Array.isArray(errors) && errors.length > 0 && !saidIt ? ` Nothing it says matches /${said.says}/i.` : '';
+  return { ok, line: `${said.expect}: ${said.what}, "${shown}": ${said.notRun ?? heard}${otherReason}` };
 }
 
 /** What one thing the probe asked came to. When the plan threw, that is what came of it. When the whole file could not be run, every question gets the reason. */
@@ -1111,12 +1230,13 @@ function linksFromFolder(said: Said): string[] {
   });
 }
 
-/** The two ways a section can be left with no navigation label of its own, and how each is written. */
-const NO_LABEL = [['empty label', '""'], ['spaces label', '"   "']] as const;
+/** The ways a section can be left with no navigation label of its own, and how each is written. The last is a zero-width space. */
+const NO_LABEL = [['empty label', '""'], ['spaces label', '"   "'], ['invisible label', '"\\u200B"']] as const;
 
 /**
- * What is wrong with the links to the FAQ when its own navigation label is empty or only spaces. A design that
- * reaches the renderer with such a label must get the default name for its type, never a link without text.
+ * What is wrong with the links to the FAQ when its own navigation label is empty, only spaces, or made only of
+ * characters a reader cannot see. A design that reaches the renderer with such a label must get the default name for
+ * its type, never a link without text. The parts ask `isBlank` (Appendix A), as `validateDesign` does (issue #50).
  */
 function namelessLinks(said: Said): string[] {
   const named = answered(said, 'default name');
@@ -1242,6 +1362,11 @@ function findings(said: Said): Record<Check, string[]> {
     'stylesheet refuses an unknown step': [...stopped, ...stylesheets('step')],
     'stylesheet refuses an address': [...stopped, ...stylesheets('address')],
     'stylesheet refuses an escape': [...stopped, ...stylesheets('escape')],
+    'stylesheet reads a property without its case': [...stopped, ...stylesheets('case')],
+    'stylesheet refuses an at-rule': [...stopped, ...stylesheets('at-rule')],
+    'stylesheet refuses a quoted file': [...stopped, ...stylesheets('quoted')],
+    'stylesheet refuses a variable that is not the layout’s own': [...stopped, ...stylesheets('variable')],
+    'stylesheet reads the fallback of attr()': [...stopped, ...stylesheets('fallback')],
     'stylesheet on disk': [
       ...stopped,
       ...(Array.isArray(disk['differ'])
@@ -1254,6 +1379,9 @@ function findings(said: Said): Record<Check, string[]> {
     'empty navigation label': [...stopped, ...namelessLinks(said)],
   };
 }
+
+/** The stylesheets the probe wrote for the check, one line at a time. Those read from the disk of the copy are not among them. */
+const written = (said: Said): LintSaid[] => (said.stylesheet ?? []).filter((one) => !one.what.startsWith('the stylesheet on disk of '));
 
 /** The stylesheets of the reference layouts, read from the disk of the copy and held up to the stylesheet check. */
 const onDisk = (said: Said): LintSaid[] => (said.stylesheet ?? []).filter((one) => one.what.startsWith('the stylesheet on disk of '));
@@ -1280,6 +1408,9 @@ function summary(said: Said): string {
     `Names: ${TASKS.map((task) => `Task ${task} does not define ${said.notDefined[task]?.length ?? '?'} of the names it says it produces`).join('; ')}.`,
     `Type check: ${said.typeErrors.ofTheseTasks.length} errors in the files of Tasks 1.6 to 1.9.${elsewhere(said.typeErrors)}`,
     `Lint: ${said.lint.ofTheseTasks.length} problems in the files of Tasks 1.6 to 1.9.${elsewhere(said.lint)}`,
+    `Stylesheets written for the check: ${written(said).length} held up to the stylesheet check, ${
+      written(said).filter((one) => judged(one).ok).length
+    } judged as they should be.`,
     `Stylesheets on disk: ${onDisk(said).length} held up to the stylesheet check, ${
       onDisk(said).filter((one) => Array.isArray(one.errors) && one.errors.length === 0).length
     } with no error.`,
@@ -1318,19 +1449,29 @@ function oldFontReadingSummary(said: Said): string {
   );
   return [
     `System fonts the check passed: ${wrong['stylesheet refuses colours and fonts'].filter((line) => isSystemFont.test(line)).length} of 7.`,
-    `Fonts written with tokens the check refused: ${wrong['stylesheet accepts'].filter((line) => isTokenFont.test(line)).length} of 3.`,
+    `Fonts written with tokens the check refused: ${wrong['stylesheet accepts'].filter((line) => isTokenFont.test(line)).length} of 4.`,
     `Other stylesheets it judged wrongly: ${other.length}.`,
   ].join('\n');
+}
+
+/** What was wrong with the links once the old rule of a navigation label was put back (issue #50). */
+function oldLabelRuleSummary(said: Said): string {
+  const old = said.oldLabelRule;
+  if (!old) return 'Not run.';
+  const wrong = namelessLinks({ ...said, rendered: old });
+  return wrong.length > 0 ? wrong.join('\n') : 'Nothing is wrong with the links.';
 }
 
 beforeAll(() => {
   clean = runThePlan([], [
     ['the two faults of the links, put back', putTheOldLinksBack],
     ['the two faults inside the reading of font, put back', putTheOldFontReadingBack],
+    ['the old rule of a navigation label, put back', putTheOldLabelRuleBack],
   ]);
   console.log(`The plan as it is:\n${summary(clean.said)}`);
   console.log(`The same with the two faults of the links put back, and nothing else:\n${oldLinksSummary(clean.said)}`);
   console.log(`The same with the two faults inside the reading of font put back, and nothing else:\n${oldFontReadingSummary(clean.said)}`);
+  console.log(`The same with the old rule of a navigation label put back, and nothing else:\n${oldLabelRuleSummary(clean.said)}`);
   faulty = runThePlan(FAULTS);
   console.log(`The same with ${FAULTS.length} faults planted in it:\n${summary(faulty.said)}`);
 }, 300_000);
@@ -1399,6 +1540,26 @@ describe('the stylesheet check of the plan', () => {
   it('refuses a backslash in a value and in a selector', () => {
     expect(found('stylesheet refuses an escape'), summary(clean.said)).toEqual([]);
   });
+
+  it('reads a property without its case, so that a font under FONT and under Font is refused as under font', () => {
+    expect(found('stylesheet reads a property without its case'), summary(clean.said)).toEqual([]);
+  });
+
+  it('refuses every at-rule but @media, @supports, @container and @keyframes, in any case', () => {
+    expect(found('stylesheet refuses an at-rule'), summary(clean.said)).toEqual([]);
+  });
+
+  it('refuses a quoted string wherever CSS reads it as a file', () => {
+    expect(found('stylesheet refuses a quoted file'), summary(clean.said)).toEqual([]);
+  });
+
+  it('refuses a variable that is not the layout’s own: a font token, a colour role and a style token', () => {
+    expect(found('stylesheet refuses a variable that is not the layout’s own'), summary(clean.said)).toEqual([]);
+  });
+
+  it('reads the fallback of attr() as it reads the fallback of var()', () => {
+    expect(found('stylesheet reads the fallback of attr()'), summary(clean.said)).toEqual([]);
+  });
 });
 
 describe('the catalog, the renderer and the Photo part of the plan', () => {
@@ -1432,12 +1593,24 @@ const EXAMPLES: [string, RegExp][] = [
   ['a step that nothing makes, refused', /var\(--(?:ink-5|ink-07|ink-99|action-hover-x)\)/],
   ['an address in url(), refused', /url\(/],
   ['a backslash, refused', /\\[0-9a-f]{2} /],
+  // The lines issue #59 gives: one that the check passes, of each kind, and one of each kind that must still pass.
+  ['a font under a property in capitals, refused', /FONT: 1rem Arial;/],
+  ['a font of the system under a property in capitals, refused', /Font: caption;/],
+  ['an at-rule that is not allowed, refused', /@import url\(\.\/x\.css\);/],
+  ['a quoted file, refused', /image-set\("\.\/arrow\.svg" 2x\)/],
+  ['a font token set by a layout, refused', /--font-body: Arial;/],
+  ['a variable that is not the layout’s own, refused', /--tap-min: 20px/],
+  ['a raw colour after the comma of attr(), refused', /attr\([^,]*,\s*red\)/],
   [
     'a font written with tokens, accepted',
     /font:\s*var\(--weight-\w+\)\s+var\(--text-\w+\)\/var\(--leading-\w+\)\s+var\(--font-(?:display|body)\);/,
   ],
   ['a see-through step, accepted', /var\(--ink-15\)/],
   ['a see-through step of a role that a hyphen writes, accepted', /var\(--on-dark-30\)/],
+  ['a font written with tokens under a property in capitals, accepted', /FONT: var\(--text-2xl\)\/1\.2 var\(--font-body\);/],
+  ['@media in capitals, accepted', /@MEDIA \(min-width: 600px\)/],
+  ['a quoted string in content, accepted', /content: "→"/],
+  ['the layout’s own variable, accepted', /\.s-faq-1 \{ --s-faq-1-gap: 4px/],
 ];
 
 /** The examples a test holds none of, by name. */
@@ -1490,13 +1663,74 @@ describe('the same two checks on a test and a title that have the fault', () => 
   });
 });
 
+// What the plan says its stylesheet check reads, where running its code shows nothing. It is what a builder reads who
+// writes a stylesheet. The check reads a property without its case, the at-rules, a quoted string and the variables a
+// layout sets, and what follows the comma of attr() (issue #59), and the words beside the code must say so too.
+
+/** The words of E.2 from "What the check reads" up to the next file it names, or the next block of code. */
+function whatTheCheckReads(): string {
+  const lines = section(/^### E\.2 /).lines;
+  const from = lines.findIndex((line) => /^\*\*What the check reads\.\*\*/.test(line));
+  if (from === -1) throw new Error('plan.md does not say in E.2 what its check reads.');
+  const to = lines.findIndex((line, at) => at > from && (isFence(line) || fileNamed(line) !== undefined));
+  return lines.slice(from, to === -1 ? undefined : to).join('\n');
+}
+
+/** Each thing the check reads, and a line of the words that says it. */
+const READS: [string, RegExp][] = [
+  ['the case of a name, which is not read', /\bcase\b/i],
+  ['the four at-rules that are allowed', /@media[\s\S]*@supports[\s\S]*@container[\s\S]*@keyframes/],
+  ['that every other at-rule is refused, @import among them', /@import/],
+  ['a quoted string', /quoted string/i],
+  ['that a layout sets no variable but its own', /sets no variable but its own/i],
+  ['the fallback of attr()', /attr\(\)/],
+];
+
+/** The things the check reads that a text does not say, each by name. */
+const unsaid = (text: string): string[] => READS.filter(([, said]) => !said.test(text)).map(([thing]) => thing);
+
+describe('what the plan says its stylesheet check reads', () => {
+  it('says the case of a name, the at-rules, a quoted string and the variables a layout sets, as the code reads them', () => {
+    expect(unsaid(whatTheCheckReads()), whatTheCheckReads()).toEqual([]);
+  });
+});
+
+// The same check on words that lack them, so that it cannot pass by reading nothing.
+describe('the same check on words that lack them', () => {
+  it('names each thing the words do not say', () => {
+    expect(unsaid('')).toEqual(READS.map(([thing]) => thing));
+    // Words that say four of the six.
+    const partly = [
+      '**What the check reads.** It reads every value, and what a `var()` or an `attr()` falls back to. A property is read without its case.',
+      '- **Nothing this check cannot read.** Refused: a quoted string outside `content`.',
+      '- **Tokens only.** A layout sets no variable but its own.',
+    ].join('\n');
+    expect(unsaid(partly)).toEqual(['the four at-rules that are allowed', 'that every other at-rule is refused, @import among them']);
+  });
+});
+
 describe('the links of the reference layouts: for a page in a folder, and for a section with no navigation label', () => {
   it('go to a section through the context: none is a bare href="#section", which goes nowhere there', () => {
     expect(found('links from a folder'), summary(clean.said)).toEqual([]);
   });
 
-  it('name a section whose navigation label is empty, or only spaces, by the default for its type and never by a link with no text', () => {
+  it('name a section whose navigation label is empty, only spaces, or made only of characters a reader cannot see, by the default for its type and never by a link with no text', () => {
     expect(found('empty navigation label'), summary(clean.said)).toEqual([]);
+  });
+});
+
+// The same for the old rule of a navigation label that issue #50 replaced. It is put back into the plan as it is, as
+// its last step, and nothing else is changed there: the parts then name a section by a label nobody can read.
+describe('the old rule of a navigation label, put back into the plan as it is', () => {
+  const asBefore = (): string[] => {
+    const old = clean.said.oldLabelRule;
+    return old ? namelessLinks({ ...clean.said, rendered: old }) : ['Not run: the old rule was not put back.'];
+  };
+
+  it('leaves a link with no visible text for a label made only of a zero-width space, and nothing else is wrong', () => {
+    expect(asBefore(), summary(clean.said)).toEqual([
+      `2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "\\u200B": ${JSON.stringify(['#faq', '\u200B'])}.`,
+    ]);
   });
 });
 
@@ -1557,8 +1791,9 @@ describe('the two faults inside the reading of font, put back into the plan as i
   it('report every font written with tokens that is refused again', () => {
     const before = asBefore();
     const lines = before ? findings(before)['stylesheet accepts'] : notRun;
-    // A token for the weight, the size or the line height in `font`: the three ways the cases write one.
-    expect(lines.filter((line) => /^accept: a font/.test(line)).length, summary(clean.said)).toBe(3);
+    // A token for the weight, the size or the line height in `font`: the four ways the cases write one, the last under
+    // a property in capitals (issue #59).
+    expect(lines.filter((line) => /^accept: a font/.test(line)).length, summary(clean.said)).toBe(4);
   });
 });
 
@@ -1634,7 +1869,7 @@ const FAULTS: Fault[] = [
   // A font named in a rule, and nothing said (issue #5, item 19).
   {
     file: 'src/site/contract/lint.ts',
-    good: "    if (decl.prop === 'font' || decl.prop === 'font-family') readFont(decl, decl.value, 0);",
+    good: "    if (property === 'font' || property === 'font-family') readFont(decl, decl.value, 0);",
     fault: '',
     check: 'stylesheet refuses colours and fonts',
     shows: /refuse: a hard-coded font, "\.s-faq-1 \{ font-family: Georgia, serif; \}"/,
@@ -1695,6 +1930,47 @@ const FAULTS: Fault[] = [
     fault: "if (rule.selector.includes('no backslash is written this way')) {",
     check: 'stylesheet refuses an escape',
     shows: /refuse: the class of another layout, written with an escape in a selector/,
+  },
+  // A property read with its case again, so a font under FONT is not read at all (issue #59).
+  {
+    file: 'src/site/contract/lint.ts',
+    good: 'const propertyOf = (decl: Declaration): string => decl.prop.toLowerCase();',
+    fault: 'const propertyOf = (decl: Declaration): string => decl.prop;',
+    check: 'stylesheet reads a property without its case',
+    shows: /refuse: a font named under FONT/,
+  },
+  // No at-rule refused any more (issue #59).
+  {
+    file: 'src/site/contract/lint.ts',
+    good: "    if (AT_RULES_ALLOWED.has(name) || name.endsWith('-keyframes')) return;",
+    fault: "    if (AT_RULES_ALLOWED.has(name) || name.endsWith('-keyframes') || 'no at-rule is refused'.includes('at-rule')) return;",
+    check: 'stylesheet refuses an at-rule',
+    shows: /refuse: a stylesheet brought in with @import/,
+  },
+  // A quoted string no longer looked for (issue #59).
+  {
+    file: 'src/site/contract/lint.ts',
+    good: '    if (quoted && !TEXT_PROPERTIES.has(property)) {',
+    fault: "    if (quoted && !TEXT_PROPERTIES.has(property) && decl.value.includes('no quoted string is written here')) {",
+    check: 'stylesheet refuses a quoted file',
+    shows: /refuse: a quoted file in image-set\(\)/,
+  },
+  // A layout allowed to set any variable again (issue #59).
+  {
+    file: 'src/site/contract/lint.ts',
+    good: "    if (decl.prop.startsWith('--') && !decl.prop.startsWith(`--${root}-`)) {",
+    fault:
+      "    if (decl.prop.startsWith('--') && !decl.prop.startsWith(`--${root}-`) && decl.prop.includes('no variable is refused here')) {",
+    check: 'stylesheet refuses a variable that is not the layout’s own',
+    shows: /refuse: a font token set to Arial/,
+  },
+  // What attr() falls back to no longer read (issue #59).
+  {
+    file: 'src/site/contract/lint.ts',
+    good: "    const noAttr = without('attr', text, (_name, fallback) => readFallback(decl, fallback));",
+    fault: "    const noAttr = without('attr', text, () => undefined);",
+    check: 'stylesheet reads the fallback of attr()',
+    shows: /refuse: a colour named with a word, as what attr\(\) falls back to/,
   },
   // The <source> of a photo at two shapes given what belongs to the <img> again (issue #44).
   {

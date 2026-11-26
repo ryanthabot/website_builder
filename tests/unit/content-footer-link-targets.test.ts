@@ -35,13 +35,13 @@ const SAID = 'Where the link goes can point to a section, a phone number, an ema
 const AT = 'footer:links.0.target';
 const SPACES = '   ';
 
-/** Wording that has nothing wrong with it: one link in the footer. */
+/** Wording that has nothing wrong with it: one link in the footer. The contact section says yes to its one required switch (#50). */
 const full = (): Content => ({
   site: { businessName: 'Northside' },
   sections: {
     header: {},
     hero: { headline: 'Done right, the first time.', primaryButton: { label: 'Get a quote', target: '#contact' } },
-    contact: { heading: 'Get in touch' },
+    contact: { heading: 'Get in touch', fields: { message: true } },
     footer: { links: [{ label: 'Contact', target: '#contact' }] },
   },
 });

@@ -83,16 +83,16 @@ describe('colour roles', () => {
 
   // What follows gives the check known-bad sets. Each test expects exactly the pairs it names.
 
-  it('lists 30 pairs: how many, which, and at what minimum', () => {
+  it('lists 31 pairs: how many, which, and at what minimum', () => {
     // Written out one by one, so that a pair dropped from the list, a role renamed in it or a lowered minimum
-    // fails here. Typed text is --ink on the field fill. An error message is small text, so --error is held to
-    // 4.5:1 on the tint band, as on the other grounds.
+    // fails here. Typed text is --ink on the field fill, and the hint of a field is --muted on it. An error message
+    // is small text, so --error is held to 4.5:1 on the tint band, as on the other grounds.
     const pair = (fg: string, bg: string, min: number) => ({ fg, bg, min });
-    expect(REQUIRED_PAIRS).toHaveLength(30);
+    expect(REQUIRED_PAIRS).toHaveLength(31);
     expect(REQUIRED_PAIRS).toEqual([
       pair('ink', 'bg', 4.5), pair('ink', 'surface', 4.5), pair('ink', 'tint', 4.5), pair('ink', 'field', 4.5),
       pair('body', 'bg', 4.5), pair('body', 'surface', 4.5), pair('body', 'tint', 4.5),
-      pair('muted', 'bg', 4.5), pair('muted', 'surface', 4.5), pair('muted', 'tint', 4.5),
+      pair('muted', 'bg', 4.5), pair('muted', 'surface', 4.5), pair('muted', 'tint', 4.5), pair('muted', 'field', 4.5),
       pair('action-text', 'bg', 4.5), pair('action-text', 'surface', 4.5), pair('action-text', 'tint', 4.5),
       pair('on-action', 'action', 4.5),
       pair('on-action', 'action-hover', 4.5),
@@ -109,10 +109,11 @@ describe('colour roles', () => {
   });
 
   it('passes a text pair at its minimum, and fails it just under', () => {
-    // #767676 is 4.54:1 on white, the nearest grey above the line, and #777777 is 4.48:1. Typed text and error text
-    // are held to 4.5:1 on the field fill and on the tint band too.
-    expect(failing({ ...onWhite, ink: '#767676', error: '#767676' })).toEqual([]);
+    // #767676 is 4.54:1 on white, the nearest grey above the line, and #777777 is 4.48:1. Typed text, the hint of a
+    // field and error text are held to 4.5:1 on the field fill and on the tint band too.
+    expect(failing({ ...onWhite, ink: '#767676', muted: '#767676', error: '#767676' })).toEqual([]);
     expect(failing({ ...onWhite, ink: '#777777' })).toEqual(four('ink', 4.5));
+    expect(failing({ ...onWhite, muted: '#777777' })).toEqual(four('muted', 4.5));
     expect(failing({ ...onWhite, error: '#777777' })).toEqual(four('error', 4.5));
   });
 
@@ -139,6 +140,8 @@ describe('colour roles', () => {
       'ink on tint at 4.5', 'body on tint at 4.5', 'muted on tint at 4.5', 'action-text on tint at 4.5', 'input-border on tint at 3',
       'error on tint at 4.5',
     ]);
+    const { field: _field, ...withoutField } = good;
+    expect(failing(withoutField)).toEqual(['ink on field at 4.5', 'muted on field at 4.5', 'input-border on field at 3', 'error on field at 4.5']);
   });
 
   it('reports the same pairs for a role under another name', () => {
@@ -155,6 +158,19 @@ describe('colour roles', () => {
       const failed = failures({ ...good, error: value });
       expect(failed.map((r) => r.ratio), value).toEqual([0, 0, 0, 0]);
       expect(failed.map((r) => `${r.fg} on ${r.bg} at ${r.min}`), value).toEqual(four('error', 4.5));
+    }
+  });
+
+  it('reports a ground it cannot read as failing, with a ratio of 0 and never NaN', () => {
+    // The same values, now as the fill of a field. Every pair drawn on the field fill fails, and no other: typed
+    // text, the hint, the border of the field and an error message. Each side of a pair is read on its own, so a
+    // check that reads only the text colour is caught here: it gives NaN for "red", and reads "2ec4b6" as if it
+    // had the "#".
+    const onTheField = ['ink on field at 4.5', 'muted on field at 4.5', 'input-border on field at 3', 'error on field at 4.5'];
+    for (const value of ['red', '#fff', '2ec4b6', '#2ec4b6ff', ' #2ec4b6', '', 255, null, undefined, true, {}]) {
+      const failed = failures({ ...good, field: value });
+      expect(failed.map((r) => r.ratio), String(value)).toEqual([0, 0, 0, 0]);
+      expect(failed.map((r) => `${r.fg} on ${r.bg} at ${r.min}`), String(value)).toEqual(onTheField);
     }
   });
 

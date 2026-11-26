@@ -55,8 +55,22 @@ export interface DesignError {
 export type DesignResult = { ok: true; design: Design } | { ok: false; errors: DesignError[] };
 
 const ID_RE = /^[a-z0-9-]{1,24}$/;
-const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+/** The shape of a colour, as a design writes one. It is defined here once: `isHex` in `src/site/tokens/colour.ts` reads a colour set through it. */
+export const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const fail = (code: DesignErrorCode, path: string, message: string): DesignError => ({ code, path, message });
+
+/**
+ * Characters a reader cannot see: every format character (the soft hyphen, U+200B to U+200F, U+2060 to U+2064, the
+ * byte order mark and the others) and the variation selectors. `trim()` removes only the byte order mark among them.
+ */
+const INVISIBLE_RE = /[\p{Cf}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}]/gu;
+
+/**
+ * Whether a text is blank: nothing a reader can see is left in it. The characters above are dropped and the rest is
+ * trimmed, so a text of only zero-width spaces counts as nothing, as a text of only spaces does. The validators ask
+ * this wherever they used to trim to decide that. A text that is not blank is used as it was typed.
+ */
+export const isBlank = (text: string): boolean => text.replace(INVISIBLE_RE, '').trim() === '';
 
 export function validateDesign(input: unknown, catalog: Catalog): DesignResult {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
@@ -95,7 +109,7 @@ export function validateDesign(input: unknown, catalog: Catalog): DesignResult {
       errors.push(fail('BAD_LAYOUT', `${path}.layout`, `"${type}" has no layout ${String(layout)}.`));
       return;
     }
-    if (navLabel !== undefined && (typeof navLabel !== 'string' || !navLabel.trim() || navLabel.length > 24)) {
+    if (navLabel !== undefined && (typeof navLabel !== 'string' || isBlank(navLabel) || navLabel.length > 24)) {
       errors.push(fail('BAD_ID', `${path}.navLabel`, 'A navigation label is 1 to 24 characters.'));
       return;
     }
