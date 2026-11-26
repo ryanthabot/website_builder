@@ -8970,6 +8970,8 @@ main > section { padding-block: var(--space-section); }
 .ui-band-page { background: var(--bg); }
 .ui-band-surface { background: var(--surface); }
 .ui-band-tint { background: var(--tint); }
+/* The dark band draws its own text and its headings in the roles of the dark bands, which the verifier holds there
+   only. A card on it is drawn on --card-bg, a role of the page bands, and D.3 gives what the card holds their colours. */
 .ui-band-dark { background: var(--dark); color: var(--on-dark-soft); }
 .ui-band-dark h1, .ui-band-dark h2, .ui-band-dark h3 { color: var(--on-dark); }
 footer.ui-band-dark { background: var(--deeper); }
@@ -9512,6 +9514,19 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 .ui-card-hover { transition: translate 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out), border-color 0.3s var(--ease-out); }
 .ui-card-hover:hover { translate: 0 calc(0px - var(--card-hover-lift)); box-shadow: var(--shadow-hover); border-color: var(--card-hover-border); }
 
+/* A card is drawn on --card-bg, a role of the three page bands, so a card on the dark band is a piece of a page band
+   set into it. Without a colour of its own the card leaves what it holds in the colours of the dark band, and those
+   are held to 4.5:1 on the two dark bands only: under a light-base theme the card is light, and its text cannot be
+   read on it. So in a card everything takes the colour it has on a page band. The eyebrow keeps --eyebrow-color in
+   its own rule above. tests/unit/card-on-dark-band.test.ts reads what a card holds, through the cascade. */
+.ui-band-dark .ui-card { color: var(--body); }
+.ui-band-dark .ui-card h1, .ui-band-dark .ui-card h2, .ui-band-dark .ui-card h3 { color: var(--ink); }
+.ui-band-dark .ui-card .ui-btn-secondary { color: var(--ink); border-color: var(--input-border); }
+.ui-band-dark .ui-card .ui-btn-secondary:hover { background: var(--ink-08); }
+.ui-band-dark .ui-card .ui-btn-ghost { color: var(--action-text); }
+.ui-band-dark .ui-card .ui-chip { color: var(--ink); border-color: var(--chip-border); }
+.ui-band-dark .ui-card .ui-figure-value { color: var(--ink); }
+
 .ui-chip {
   display: inline-flex;
   align-items: center;
@@ -9562,6 +9577,8 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 .ui-field-error input:focus-visible { outline-color: var(--error); }
 .ui-field-message { font-size: var(--text-sm); color: var(--error); }
 ```
+
+A card is drawn on `--card-bg`, which Sunlit and Bold fill with `--surface`, one of the three page bands. So a card on the dark band is a piece of a page band set into it, and under a light-base theme it is a light card. The dark band gives a colour to a heading, a chip, the value of a figure and two of the three buttons, and its own colour to a paragraph, and those roles are held to 4.5:1 on the two dark bands only. So D.3 gives a card on the dark band the colours of a page band: the text of the card itself, and each thing the dark band colours, with the edge of a secondary button and the fill it takes under hover. Before those rules, under Sunlit with Teal and sun, a heading, a chip, the value of a figure and a secondary button were `--on-dark` on `--surface` at 1.00:1, plain text was `--on-dark-soft` on `--surface` at 1.44:1, and a ghost button was `--action-light` on `--surface` at 1.49:1. `tests/unit/card-on-dark-band.test.ts` reads, through the cascade, what each thing in a card on the dark band is drawn in and on. It holds every pair the way the verifier does, for every colour set, and holds that the card draws each thing as a card on the page band of its fill does.
 
 The eyebrow is small text on whatever band a section has. On the dark band it takes `--action-light`, the accent colour of that band, because `--eyebrow-color` is held to 4.5:1 on the three light bands only. A card is drawn on `--card-bg`, so in a card on the dark band the eyebrow keeps `--eyebrow-color`. `tests/unit/eyebrow-colour.test.ts` reads both colours from these stylesheets and holds them to the pairs of the verifier.
 
@@ -9689,6 +9706,8 @@ export default {
 Each theme follows Sunlit's and Bold's shape exactly: one TypeScript file, one stylesheet, one or two font source files, and its own preset file where it does not exist yet. The font pairings are suggestions under the SIL Open Font Licence, all in Fontsource. If a package will not install, pick another open-licensed pairing and say so in your report.
 
 A theme gives `--eyebrow-color` a role that the verifier holds to 4.5:1 on the three light bands, because the eyebrow is small text on whatever band a section has. `--action-text` is one. `--action-light` is not one: C.2 gives it to the dark bands, and the verifier holds it to 4.5:1 there only. A theme does nothing else for the eyebrow: on the dark band D.3 gives it `--action-light`, whatever the theme. `tests/unit/eyebrow-colour.test.ts` reads the token of every theme and holds it to this, and reads the colour of the dark band from the stylesheets of the shared parts.
+
+A theme gives `--card-bg` one of the three page bands, as Sunlit and Bold do. A card on the dark band is then a piece of a page band, which D.3 draws in the colours of a page band, and `tests/unit/card-on-dark-band.test.ts` holds what the card is drawn in to the pairs of the verifier on that fill.
 
 | id | Name | Base | Heading font and body font | Corners, depth, motion, headings | The look, in one line | Default colour set |
 |---|---|---|---|---|---|---|

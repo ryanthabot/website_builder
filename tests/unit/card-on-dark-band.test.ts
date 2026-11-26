@@ -17,10 +17,14 @@ import { COLOUR_ROLES, REQUIRED_PAIRS, type Role } from '../../src/site/tokens/r
  * Measured by this file before the change, in a card on the dark band under Sunlit with Teal and sun, and the same
  * in Chromium, which drew the plan's own stylesheets: the heading, the chip, the figure and the secondary button at
  * 1.00:1, plain text at 1.44:1, the ghost button at 1.49:1, and the edge of the secondary button at 1.44:1. Over the
- * 18 presets and brand colours on a light base, and over the 10,000 random brand colours, every one is under the
- * minimum for each of those pairs. Under Bold, a dark base, the card is dark too and most colour sets pass by
- * measurement, but no pair of the verifier holds what the card is drawn in, and the ghost button is under 4.5:1 for
+ * 18 presets and brand colours on a light base, and over the 10,000 random brand colours, every one was under the
+ * minimum for each of those pairs. Under Bold, a dark base, the card is dark too and most colour sets passed by
+ * measurement, but no pair of the verifier held what the card was drawn in, and the ghost button was under 4.5:1 for
  * 7 of the 18 and for 5,343 of the 10,000.
+ *
+ * D.3 now gives a card on the dark band the colours of a page band: its own text in `--body`, and each thing the dark
+ * band colours in the role it has on a page band. So a card on the dark band draws each thing as a card on the page
+ * band of its fill does, and every pair is one the verifier holds.
  *
  * The check reads the stylesheets of a page, as F.5 stacks them, and works out through the cascade what each thing
  * the base and the shared parts can put in a card is drawn in and on. It holds four things:
@@ -170,10 +174,10 @@ interface Thing {
 }
 
 /**
- * Everything the base and the shared parts draw inside a card. The dark band gives a colour to each of these in D.1
- * and D.3, or gives none and leaves it to the band, and a card on the dark band holds the rest too: what the card
- * fills and draws there is read as well, so that a rule for one of them cannot slip in unread. A rule of the dark
- * band for anything else stops the check, in `unreadRules`.
+ * Everything the base and the shared parts can draw in a card: the card itself, the plain tags the base colours, and
+ * each shared part that draws a text or an edge. D.1 and D.3 give the dark band's colours to some of them directly,
+ * and to the rest through the band they stand on. A rule of the dark band for anything else stops the check, in
+ * `unreadRules`, so that it cannot change a card without being read.
  */
 const THINGS: readonly Thing[] = [
   { name: 'the card', tag: 'div', classes: ['ui-card'], itself: true },
@@ -740,8 +744,146 @@ describe('a card on the dark band', () => {
 // What follows proves that the checks can fail, as vision.md asks of every check. Each fault is put into a scratch
 // copy of a stylesheet, so the plan's own text is never touched.
 
-describe('the same check on a scratch copy of the shared parts with a rule of the dark band put into it', () => {
-  it('stops on a rule for something no thing stands for, so that it is never read past', () => {
+/** A copy of a stylesheet without the one-line rule whose start matches `rule`. It stops when nothing was taken out, so a fault that was not planted is never passed off as one. */
+function withoutTheRule(css: string, rule: RegExp): string {
+  const out = css.replace(new RegExp(`^${rule.source}[^\\n]*\\n`, 'm'), '');
+  if (out === css) throw new Error(`Nothing was taken out: the stylesheet has no rule that matches ${rule}.`);
+  return out;
+}
+
+/** The rules D.3 gives a card on the dark band, each one line, as the stylesheet of the shared parts has them. */
+const RULES_OF_THE_CARD: readonly RegExp[] = [
+  /^\.ui-band-dark \.ui-card \{ color: var\(--body\); \}/,
+  /^\.ui-band-dark \.ui-card h1, \.ui-band-dark \.ui-card h2, \.ui-band-dark \.ui-card h3 \{ color: var\(--ink\); \}/,
+  /^\.ui-band-dark \.ui-card \.ui-btn-secondary \{ color: var\(--ink\); border-color: var\(--input-border\); \}/,
+  /^\.ui-band-dark \.ui-card \.ui-btn-secondary:hover \{ background: var\(--ink-08\); \}/,
+  /^\.ui-band-dark \.ui-card \.ui-btn-ghost \{ color: var\(--action-text\); \}/,
+  /^\.ui-band-dark \.ui-card \.ui-chip \{ color: var\(--ink\); border-color: var\(--chip-border\); \}/,
+  /^\.ui-band-dark \.ui-card \.ui-figure-value \{ color: var\(--ink\); \}/,
+];
+
+/** The stylesheet of the shared parts as it was before issue #88 was fixed: the rules of the card taken out of a scratch copy. */
+const beforeTheFix = (): string => RULES_OF_THE_CARD.reduce((css, rule) => withoutTheRule(css, rule), partsCss());
+
+/** The thing a report names. It stops when this check reads none by that name, so a name is never passed off as a thing. */
+function thingNamed(name: string): Thing {
+  const thing = THINGS.find((one) => one.name === name);
+  if (!thing) throw new Error(`This check reads no thing called "${name}".`);
+  return thing;
+}
+
+/** One run of those before the fix: what it is for, the two roles, and the theme. */
+function runOf(found: Reading[], theme: string, what: Held['what'], pair: string): Run {
+  const run = runs(found).find((one) => one.label.includes(`under "${theme}"`) && one.what === what && `${one.fg} on ${one.bg}` === pair);
+  if (!run) throw new Error(`Nothing in a card on the dark band, under "${theme}", was ${what} in ${pair}.`);
+  return run;
+}
+
+// The fault is the stylesheet before the fix: each rule D.3 gives a card on the dark band, taken out of a scratch
+// copy of the stylesheet of the shared parts.
+describe('the same check on a scratch copy of the shared parts with the rules of the card taken out', () => {
+  it('fails as it did before the fix, naming the theme and the roles', () => {
+    const found = everyReading(beforeTheFix());
+    const unheld = (theme: string, what: 'text' | 'edge', thing: Thing, fg: Role, bg: Role, min: number): string =>
+      `Under "${theme}", the ${what} of ${stands(thing, 'dark')} is --${fg} on --${bg}, and the verifier holds no pair for --${fg} on --${bg} at ${min}:1`;
+    const soft = ['the card', 'a paragraph with no class of its own', 'a link', 'an icon'];
+    const strong = ['a heading of the first level', 'a heading of the second level', 'a heading of the third level', 'the heading of a section', 'a chip', 'the value of a figure', 'a secondary button'];
+    expect(pairProblems(found)).toEqual(
+      ['bold', 'sunlit'].flatMap((theme) => [
+        ...soft.map((name) => unheld(theme, 'text', thingNamed(name), 'on-dark-soft', 'surface', 4.5)),
+        ...strong.map((name) => unheld(theme, 'text', thingNamed(name), 'on-dark', 'surface', 4.5)),
+        unheld(theme, 'edge', thingNamed('a secondary button'), 'on-dark-soft', 'surface', 3),
+        unheld(theme, 'text', thingNamed('a ghost button'), 'action-light', 'surface', 4.5),
+      ])
+    );
+    // What the card draws otherwise than a card on the page band of its fill: the text of eleven things, the edge of
+    // a chip and of a secondary button, and the fill a secondary button takes under hover: fifteen under each theme.
+    const drawn = differences(beforeTheFix());
+    expect(drawn).toHaveLength(30);
+    expect(drawn).toContain(
+      'Under "sunlit", a chip in a card on the dark band, at rest and under hover, is drawn in var(--on-dark), and a chip in a card on the surface band is drawn in var(--ink)'
+    );
+    expect(drawn).toContain(
+      'Under "sunlit", a chip in a card on the dark band, at rest and under hover, has for its edge var(--on-dark-30), and a chip in a card on the surface band has for its edge var(--chip-border)'
+    );
+    expect(drawn).toContain(
+      'Under "sunlit", a secondary button in a card on the dark band, under hover, is drawn on var(--on-dark-15), and a secondary button in a card on the surface band is drawn on var(--ink-08)'
+    );
+    expect(drawn).toContain(
+      'Under "bold", a ghost button in a card on the dark band, at rest and under hover, is drawn in var(--action-light), and a ghost button in a card on the surface band is drawn in var(--action-text)'
+    );
+  });
+
+  it('measures the text under 4.5:1, as the issue does', () => {
+    const found = everyReading(beforeTheFix());
+    const sets = colourSets('light');
+    // Teal and sun writes its roles by hand, so it measures the same on either base.
+    const measured: [what: Held['what'], pair: string, min: number, ratio: string][] = [
+      ['text', 'on-dark on surface', 4.5, '1.00'],
+      ['text', 'on-dark-soft on surface', 4.5, '1.44'],
+      ['text', 'action-light on surface', 4.5, '1.49'],
+      ['edge', 'on-dark-soft on surface', 3, '1.44'],
+    ];
+    for (const [what, pair, min, ratio] of measured) {
+      const run = runOf(found, 'sunlit', what, pair);
+      expect(run.min).toBe(min);
+      // Every preset and brand colour on a light base is under the minimum.
+      expect(measure(sets, run).under, `${what} in ${pair}`).toBe(sets.length);
+      expect(problems(run, sets)).toContain(`  the preset Teal and sun: ${ratio}`);
+    }
+    // On a dark base most colour sets pass by measurement. Teal and sun does not.
+    const dark = colourSets('dark');
+    expect(measure(dark, runOf(found, 'bold', 'text', 'on-dark on surface')).under).toBe(1);
+    expect(problems(runOf(found, 'bold', 'text', 'on-dark on surface'), dark)).toContain('  the preset Teal and sun: 1.00');
+  });
+
+  it('fails for one rule taken out alone, naming that thing and nothing else', () => {
+    const parts = withoutTheRule(partsCss(), /^\.ui-band-dark \.ui-card \.ui-btn-ghost \{/);
+    expect(pairProblems(everyReading(parts))).toEqual([
+      'Under "bold", the text of a ghost button in a card on the dark band is --action-light on --surface, and the verifier holds no pair for --action-light on --surface at 4.5:1',
+      'Under "sunlit", the text of a ghost button in a card on the dark band is --action-light on --surface, and the verifier holds no pair for --action-light on --surface at 4.5:1',
+    ]);
+    expect(differences(parts)).toEqual([
+      'Under "bold", a ghost button in a card on the dark band, at rest and under hover, is drawn in var(--action-light), and a ghost button in a card on the surface band is drawn in var(--action-text)',
+      'Under "sunlit", a ghost button in a card on the dark band, at rest and under hover, is drawn in var(--action-light), and a ghost button in a card on the surface band is drawn in var(--action-text)',
+    ]);
+    const sets = colourSets('light');
+    expect(problems(runOf(everyReading(parts), 'sunlit', 'text', 'action-light on surface'), sets)).toContain('  the preset Teal and sun: 1.49');
+  });
+});
+
+// The fault is in a theme: a card filled with another role. The check reads what the card is drawn on from the
+// theme's own `--card-bg`, and holds the pairs there.
+describe("the same check on a scratch copy of a theme's stylesheet that fills the card with another role", () => {
+  const withCardBg = (id: string, role: string): Theme => {
+    const theme = themes().find((one) => one.id === id);
+    if (!theme) throw new Error(`There is no "${id}" theme to put the fault into.`);
+    const css = theme.css.replace(/--card-bg:\s*[^;]+;/, `--card-bg: var(${role});`);
+    // The fault is in the copy, and nowhere else.
+    expect(css).not.toBe(theme.css);
+    return { ...theme, css };
+  };
+
+  it('reads the fill from the theme, so a card filled with --tint is drawn and held on --tint', () => {
+    const theme = withCardBg('sunlit', '--tint');
+    const found = THINGS.map((thing) => read(theme, thing));
+    expect(found.filter((one) => one.thing.name === 'a chip').map((one) => `${one.ink} on ${one.fill}`)).toEqual(['ink on tint']);
+    expect(pairProblems(found)).toEqual([]);
+    expect(THINGS.flatMap((thing) => difference(theme, thing))).toEqual([]);
+  });
+
+  it('holds nothing on a card filled with a role that no page band has, and says so', () => {
+    const theme = withCardBg('sunlit', '--deeper');
+    const found = THINGS.map((thing) => read(theme, thing));
+    expect(pairProblems(found)).toContain(
+      'Under "sunlit", the text of a chip in a card on the dark band is --ink on --deeper, and the verifier holds no pair for --ink on --deeper at 4.5:1'
+    );
+    expect(() => difference(theme, THINGS[0]!)).toThrow('This check cannot compare a card filled with --deeper, under "sunlit": no page band has that fill.');
+  });
+});
+
+describe('the same check on a scratch copy of the shared parts with a rule put into it that it cannot read', () => {
+  it('stops on a rule of the dark band for something no thing stands for, so that it is never read past', () => {
     const parts = `${partsCss()}.ui-band-dark .ui-badge { color: var(--on-dark); }\n`;
     // The fault is in the copy, and nowhere else.
     expect(parts).not.toBe(partsCss());
@@ -753,5 +895,10 @@ describe('the same check on a scratch copy of the shared parts with a rule of th
   it('stops on a rule that changes a colour under a state it does not read', () => {
     const parts = `${partsCss()}.ui-band-dark .ui-chip:focus-visible { color: var(--on-dark-soft); }\n`;
     expect(() => everyReading(parts)).toThrow('This check cannot read ".ui-band-dark .ui-chip:focus-visible", which changes color.');
+  });
+
+  it('stops on a rule that changes a colour inside an at-rule', () => {
+    const parts = `${partsCss()}@media (min-width: 600px) {\n  .ui-card .ui-chip { color: var(--tint); }\n}\n`;
+    expect(() => everyReading(parts)).toThrow('This check cannot read "@media (min-width: 600px) .ui-card .ui-chip", which changes color.');
   });
 });
