@@ -60,6 +60,10 @@ function findNpm(): string | undefined {
 // plan's own contract test must report the first. The two faults inside the reading of `font` that issue #44 found:
 // the stylesheet check must report each.
 //
+// Last of those, the mark of the label of a figure is taken off hero-1 (issue #71). The contract test of Task 1.9
+// once skipped every marketing rule whose path holds a "*" or a "." and never read the rules of the site; it must
+// now report that line by its path.
+//
 // The blocks are found by their headings and by the line that names them, not by line number, so that editing the
 // plan does not break this.
 
@@ -294,6 +298,8 @@ type Said = {
   oldFontReading?: LintSaid[];
   /** The same for the old rule of a navigation label, which issue #50 replaced: what the probe answered then. */
   oldLabelRule?: RenderSaid[];
+  /** The same with the mark of the label of a figure taken off hero-1 (issue #71): the plan's own contract test of Task 1.9. */
+  oneMarkOff?: TestFile[];
   /** A step that could not be run, and why. What comes after it is not run either. */
   stopped: string[];
 };
@@ -1103,6 +1109,25 @@ function putTheOldLabelRuleBack(): void {
   });
 }
 
+/**
+ * The mark of the label of a figure, taken off hero-1. Before issue #71 the contract test of Task 1.9 skipped every
+ * marketing rule whose path holds a "*" or a ".", fourteen of them, and never read the rules of the site. So a layout
+ * could export "Starting price" three times with no mark, and pass. With the mark taken off and nothing else changed,
+ * the test must now report the line by its path.
+ */
+function takeOneMarkOff(): void {
+  const file = join(copy.folder, 'src/site/sections/hero/1/index.tsx');
+  const marked = readFileSync(file, 'utf8');
+  const mark = " {...isSample(ctx, section.id, 'facts.' + index + '.label', fact.label)}";
+  if (!marked.includes(mark)) throw new Error('The reference hero-1 no longer marks the label of a figure as this step expects.');
+  writeFileSync(file, marked.replace(mark, ''));
+  try {
+    copy.said.oneMarkOff = runTests(['tests/unit/contract.test.ts']).files;
+  } finally {
+    writeFileSync(file, marked);
+  }
+}
+
 const STEPS: [string, () => void][] = [
   ['Tasks 1.2 to 1.5', start],
   // Task 1.6 makes the section contract, because the shared parts import it. Task 1.7 adds the lint, the bands and the catalog.
@@ -1475,16 +1500,29 @@ function oldLabelRuleSummary(said: Said): string {
   return wrong.length > 0 ? wrong.join('\n') : 'Nothing is wrong with the links.';
 }
 
+/** What the plan's own contract test of Task 1.9 said once the mark of the label of a figure was taken off hero-1 (issue #71). */
+function oneMarkOffSummary(said: Said): string {
+  const contract = said.oneMarkOff?.find((file) => file.file === 'tests/unit/contract.test.ts');
+  if (!contract) return 'Not run.';
+  const ofTheMark = contract.failures.filter((failure) => /marks every marketing line that still shows its example/.test(failure.test));
+  return [
+    `${passedIn([contract])} of ${contract.total} tests pass.`,
+    `The test of the mark fails for: ${ofTheMark.map((failure) => failure.reason).join('; ') || 'no layout, which is wrong'}.`,
+  ].join(' ');
+}
+
 beforeAll(() => {
   clean = runThePlan([], [
     ['the two faults of the links, put back', putTheOldLinksBack],
     ['the two faults inside the reading of font, put back', putTheOldFontReadingBack],
     ['the old rule of a navigation label, put back', putTheOldLabelRuleBack],
+    ['the mark of the label of a figure, taken off hero-1', takeOneMarkOff],
   ]);
   console.log(`The plan as it is:\n${summary(clean.said)}`);
   console.log(`The same with the two faults of the links put back, and nothing else:\n${oldLinksSummary(clean.said)}`);
   console.log(`The same with the two faults inside the reading of font put back, and nothing else:\n${oldFontReadingSummary(clean.said)}`);
   console.log(`The same with the old rule of a navigation label put back, and nothing else:\n${oldLabelRuleSummary(clean.said)}`);
+  console.log(`The same with the mark of the label of a figure taken off hero-1, and nothing else:\n${oneMarkOffSummary(clean.said)}`);
   faulty = runThePlan(FAULTS);
   console.log(`The same with ${FAULTS.length} faults planted in it:\n${summary(faulty.said)}`);
 }, 300_000);
@@ -1814,6 +1852,28 @@ describe('the two faults inside the reading of font, put back into the plan as i
     // A token for the weight, the size or the line height in `font`: the four ways the cases write one, the last under
     // a property in capitals (issue #59).
     expect(lines.filter((line) => /^accept: a font/.test(line)).length, summary(clean.said)).toBe(4);
+  });
+});
+
+// What follows proves that the contract test of Task 1.9 reads every marketing rule (issue #71). It once skipped every
+// path with a "*" or a ".", which is fourteen of the rules, and never read the rules of the site. So a layout could
+// export the label of a figure, "Starting price", without the mark and pass. The mark is taken off hero-1 in the copy
+// as it is, and nothing else is changed there.
+describe('one mark taken off a layout, in the plan as it is', () => {
+  /** The plan's own contract test of Task 1.9, as it ran with the mark off. */
+  const contract = (): TestFile | undefined => clean.said.oneMarkOff?.find((file) => file.file === 'tests/unit/contract.test.ts');
+  const OF_THE_MARK = /marks every marketing line that still shows its example/;
+
+  it('is reported by the plan’s own contract test of Task 1.9, and by the path of the line', () => {
+    const reported = contract()?.failures.filter((failure) => OF_THE_MARK.test(failure.test)) ?? [];
+    expect(reported.length, oneMarkOffSummary(clean.said)).toBe(1);
+    expect(reported[0]?.reason, oneMarkOffSummary(clean.said)).toContain('hero.facts.0.label');
+  });
+
+  it('and by that one test alone: the other fifty tests of the file still pass', () => {
+    const ran = contract();
+    expect(ran && { total: ran.total, passed: ran.passed, failed: ran.failures.map((failure) => failure.test) }, oneMarkOffSummary(clean.said))
+      .toEqual({ total: 51, passed: 50, failed: [expect.stringMatching(/hero-1: .* marks every marketing line that still shows its example/)] });
   });
 });
 

@@ -1716,7 +1716,7 @@ The code is in Appendix D: D.1 `base.css`, D.2 style tokens and the Sunlit theme
 - [ ] **Step 5: Run and see them pass**
 
 Run: `npx vitest run tests/unit/themes.test.ts tests/unit/parts.test.tsx`
-Expected: PASS, 20 tests. Three of `parts.test.tsx` hold the mark of a marketing line to the parts that take one (issue #71).
+Expected: PASS, 20 tests. Three of `parts.test.tsx` hold the mark of a marketing line to the parts that take one.
 
 - [ ] **Step 6: Commit**
 
@@ -2143,7 +2143,7 @@ import { LAYOUTS, layoutCss } from '../../src/site/contract/catalog';
 import { lintLayoutCss } from '../../src/site/contract/lint';
 import { renderSection } from '../../src/site/generator/render';
 import { buildFixtureContent } from '../../src/site/spec/fixtures';
-import { SECTION_RULES } from '../../src/site/spec/schema';
+import { sampleMarks } from '../../src/site/spec/samples';
 import { iconSymbols } from '../../src/site/icons';
 import { SECTION_TYPES } from '../../src/site/spec/design';
 import type { Design, SectionInstance, SectionType } from '../../src/site/spec/design';
@@ -2197,14 +2197,19 @@ describe('every layout obeys the contract', () => {
 
       it('marks every marketing line that still shows its example', () => {
         const html = render1(type, n, 'default', true);
-        const examples = buildFixtureContent({ v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: type, type, layout: n }] }, 'default');
-        const content = examples.sections[type] as Record<string, unknown>;
-        for (const field of SECTION_RULES[type].fields) {
-          if (field.kind !== 'marketing' || field.path.includes('*') || field.path.includes('.')) continue;
-          const value = content[field.path];
-          if (typeof value === 'string' && value) {
-            expect(html, field.path).toMatch(new RegExp(` data-sample[^>]*>${escapeRegExp(value)}`));
-          }
+        // Every marketing rule, the way sampleMarks reads them (B.4): each item of a list by its own path, such as
+        // "items.0.description", each nested field, and the rules of the site. Each one is asked for its own line.
+        const design: Design = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: type, type, layout: n }] };
+        const content = buildFixtureContent(design, 'default');
+        const marks = sampleMarks(content, content, design);
+        expect(marks.length).toBeGreaterThan(0);
+        for (const { sectionId, path, text } of marks) {
+          // Every time the example opens a text of the page, that text is on an element that carries the mark.
+          const shown = html.split(`>${text}`).length - 1;
+          const marked = html.split(new RegExp(` data-sample[^>]*>${escapeRegExp(text)}`)).length - 1;
+          expect(marked, `${sectionId}.${path}: ${shown - marked} of ${shown} times on the page without the mark`).toBe(shown);
+          // A line of this section at a plain path is drawn: with content of the default size, a layout leaves none out.
+          if (sectionId === type && !/[.*]/.test(path)) expect(html, path).toMatch(new RegExp(` data-sample[^>]*>${escapeRegExp(text)}`));
         }
       });
 
@@ -10250,6 +10255,8 @@ A layout that writes a marketing line anywhere else spreads `isSample(ctx, secti
 ```
 
 The element that carries `data-sample` holds the text directly, with nothing between the tag and the words.
+
+`Eyebrow`, `Chip` and `Figure` take the same spread and put it on the element that holds the text: `<Figure value={fact.value} label={fact.label} {...isSample(ctx, section.id, 'facts.' + index + '.label', fact.label)} />` marks the label and not the figure, since the label is the marketing line and the figure is a fact.
 
 ### E.5 The reference layouts
 
