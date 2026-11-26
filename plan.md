@@ -118,7 +118,7 @@ A task is done when all of these hold:
 
 - The files it lists exist, and nothing else changed.
 - Its tests exist. They fail without the change and pass with it.
-- `npm run check` passes on your branch after you rebase it on `main`.
+- `npm run check` passes on your branch after you rebase it on `main`. A file the task copies from an appendix is compared with that appendix again after the last rebase, and a difference goes in the report.
 - Anything a person can see has screenshots in `artifacts/<task id>/`. That folder is not committed.
 - Your report is written in the format of 0.5.
 - The commit message starts with the task id, for example `Task 4.3: create and save designs`.
