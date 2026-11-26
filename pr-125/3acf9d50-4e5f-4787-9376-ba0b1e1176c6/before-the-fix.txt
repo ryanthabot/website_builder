@@ -1,0 +1,151 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/3acf9d50/artifacts/118/before-fix
+
+ ❯ tests/unit/plan-generator-imports.test.ts (9 tests | 6 failed) 32ms
+   ❯ what the generator of G.2 imports, and the files the plan says a task makes (6)
+     × names a file that a "Create" line of a task of Part 1 names, for every import that starts with a dot 10ms
+     × names a file that is made in time: by the task that makes the generator or one before it, or by a later task that lists the generator under "Modify" 3ms
+     × imports the emails from the file G.6 gives 2ms
+     × and the picture of src/site/ shows that file 2ms
+     × names emails on the Produces line of the task that makes the generator 2ms
+     × and that task says that its generator works out the title and the description as G.2 does 2ms
+
+ Test Files  1 failed (1)
+      Tests  6 failed | 3 passed (9)
+   Start at  17:16:07
+   Duration  295ms (transform 44%, tests 31%, import 20%, worker 6%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/plan-generator-imports.test.ts > what the generator of G.2 imports, and the files the plan says a task makes > names a file that a "Create" line of a task of Part 1 names, for every import that starts with a dot
+AssertionError: expected [ …(6) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "plan.md line 11509: G.2's generator imports './worker/_headers?raw', and no \"Create\" line of a task of Part 1 names the file it reads, src/site/generator/worker/_headers.",
++   "plan.md line 11510: G.2's generator imports './worker/robots.txt?raw', and no \"Create\" line of a task of Part 1 names the file it reads, src/site/generator/worker/robots.txt.",
++   "plan.md line 11511: G.2's generator imports './worker/sitemap.xml?raw', and no \"Create\" line of a task of Part 1 names the file it reads, src/site/generator/worker/sitemap.xml.",
++   "plan.md line 11512: G.2's generator imports './worker/wrangler.jsonc?raw', and no \"Create\" line of a task of Part 1 names the file it reads, src/site/generator/worker/wrangler.jsonc.",
++   "plan.md line 11513: G.2's generator imports './worker/gitignore?raw', and no \"Create\" line of a task of Part 1 names the file it reads, src/site/generator/worker/gitignore.",
++   "plan.md line 11514: G.2's generator imports '../emails', and no \"Create\" line of a task of Part 1 names a file it can stand for. That is src/site/emails.ts or src/site/emails/index.ts, or the same with another ending the bundler looks for.",
++ ]
+
+ ❯ tests/unit/plan-generator-imports.test.ts:339:30
+    337| describe('what the generator of G.2 imports, and the files the plan sa…
+    338|   it('names a file that a "Create" line of a task of Part 1 names, for…
+    339|     expect(notCreated(PLAN)).toEqual([]);
+       |                              ^
+    340|   });
+    341|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  tests/unit/plan-generator-imports.test.ts > what the generator of G.2 imports, and the files the plan says a task makes > names a file that is made in time: by the task that makes the generator or one before it, or by a later task that lists the generator under "Modify"
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "plan.md line 11502: G.2's generator imports './check-site.mjs?raw', the file src/site/generator/check-site.mjs. Only Task 1.12 creates that file. It comes after Task 1.11, which makes the generator, and it does not list src/site/generator/project.ts under \"Modify\", so it is not a task that adds this import. The file is not there when the tests of Task 1.11 run.",
++ ]
+
+ ❯ tests/unit/plan-generator-imports.test.ts:343:33
+    341|
+    342|   it('names a file that is made in time: by the task that makes the ge…
+    343|     expect(notMadeInTime(PLAN)).toEqual([]);
+       |                                 ^
+    344|   });
+    345|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  tests/unit/plan-generator-imports.test.ts > what the generator of G.2 imports, and the files the plan says a task makes > imports the emails from the file G.6 gives
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "plan.md line 11514: G.2's generator imports emails from '../emails', which names no file G.6 gives. G.6 gives the emails in src/site/emails/emails.ts, and '../emails' stands for src/site/emails.ts or src/site/emails/index.ts, or the same with another ending the bundler looks for.",
++ ]
+
+ ❯ tests/unit/plan-generator-imports.test.ts:347:35
+    345|
+    346|   it('imports the emails from the file G.6 gives', () => {
+    347|     expect(emailsNotFromG6(PLAN)).toEqual([]);
+       |                                   ^
+    348|   });
+    349|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  tests/unit/plan-generator-imports.test.ts > what the generator of G.2 imports, and the files the plan says a task makes > and the picture of src/site/ shows that file
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "The picture of src/site/ (plan.md line 187) names emails.js.template on the line of emails/, and not emails.ts, the file G.6 gives the emails in.",
++ ]
+
+ ❯ tests/unit/plan-generator-imports.test.ts:351:41
+    349|
+    350|   it('and the picture of src/site/ shows that file', () => {
+    351|     expect(emailsNotInThePicture(PLAN)).toEqual([]);
+       |                                         ^
+    352|   });
+    353|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  tests/unit/plan-generator-imports.test.ts > what the generator of G.2 imports, and the files the plan says a task makes > names emails on the Produces line of the task that makes the generator
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "The Produces line of Task 1.11 does not name emails. G.2's generator imports it, and G.6 gives it in src/site/emails/emails.ts.",
++ ]
+
+ ❯ tests/unit/plan-generator-imports.test.ts:355:37
+    353|
+    354|   it('names emails on the Produces line of the task that makes the gen…
+    355|     expect(emailsNotProduced(PLAN)).toEqual([]);
+       |                                     ^
+    356|   });
+    357|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  tests/unit/plan-generator-imports.test.ts > what the generator of G.2 imports, and the files the plan says a task makes > and that task says that its generator works out the title and the description as G.2 does
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "No line of Task 1.11 outside its Files and its code blocks says that its generator works out the title and the description as G.2 does. Its own test, \"writes what the visitor typed into the head of a page as text, never as markup\", reads both in the head of a page.",
++ ]
+
+ ❯ tests/unit/plan-generator-imports.test.ts:359:32
+    357|
+    358|   it('and that task says that its generator works out the title and th…
+    359|     expect(titleNotSaid(PLAN)).toEqual([]);
+       |                                ^
+    360|   });
+    361| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
