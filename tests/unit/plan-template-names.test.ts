@@ -14,11 +14,11 @@ import { blocks, edited, readPlan, section, type Block, type Edit, type Plan } f
  * and with it `npm run check`, the definition of done and CI. The builder could not get out by the plan's own rules,
  * because `eslint.config.js` is not in the Files of Task 1.11 and the appendices are contracts.
  *
- * Measured before the change, on `main` at 1699feb, with each text at the path the plan named and under the
+ * Measured before the change, on `main` at fff4fc0, with each text at the path the plan named and under the
  * repository's ESLint: 3 problems (3 errors), each `Parsing error: Property assignment expected.`, on the blank of one
- * template. The other templates of G.4 are read by no linter as code: `_headers`, `gitignore`, `robots.txt`,
- * `sitemap.xml` and `wrangler.jsonc`. And two are scripts, which the lint must keep reading: `worker/inquiry.js` and
- * `check-site.mjs`.
+ * template. Under the names of this fix the same three files give 0 problems. The other templates of G.4 are read by no
+ * linter as code: `_headers`, `gitignore`, `robots.txt`, `sitemap.xml` and `wrangler.jsonc`. And two are scripts, which
+ * the lint must keep reading: `worker/inquiry.js` and `check-site.mjs`.
  *
  * The templates are not in the repository yet (Task 1.11 makes them), so each is read where it is written: the file at
  * the path the plan names, when the repository has it, and until then what the plan gives. The path is the one the
@@ -54,7 +54,8 @@ function generator(plan: Plan): Block {
 
 /**
  * The templates the generator reads as text: each import of G.2 that ends in `?raw`, by its path from the root of the
- * repository. `./config/site.config.js?raw`, read from `src/site/generator/`, is `src/site/generator/config/site.config.js`.
+ * repository. `./config/site.config.js.template?raw`, read from `src/site/generator/`, is
+ * `src/site/generator/config/site.config.js.template`.
  */
 function imports(plan: Plan): string[] {
   return generator(plan).body.flatMap((line) => {
@@ -196,7 +197,7 @@ async function templateProblems(lint: ESLint, one: Template): Promise<string[]> 
   return (await problemsIn(lint, one.text, one.path)).map((problem) => `${one.path}: ${problem}`);
 }
 
-/** What is wrong with one template of each, as a report says it. */
+/** What is wrong with each template of a list, as a report says it. */
 const allTemplateProblems = (lint: ESLint, all: Template[]): Promise<string[]> => Promise.all(all.map((one) => templateProblems(lint, one))).then((found) => found.flat());
 
 /** What is wrong with the two scripts, as a report says it. Nothing wrong gives an empty list. */
@@ -269,6 +270,8 @@ const OLD_NAME = (line: string): string => line.replaceAll('.js.template', '.js'
 
 /** The plan as issue #104 found it: the three templates named as `.js` files, wherever the plan names them. */
 const AS_THE_ISSUE_FOUND_IT: Edit[] = [
+  { from: /^ {2}emails\/ +emails\.js\.template$/, to: OLD_NAME },
+  { from: /^- Create: `src\/site\/generator\/worker\/index\.js\.template`/, to: OLD_NAME },
   { from: /^- Create: `src\/site\/generator\/config\//, to: OLD_NAME },
   { from: /^import siteConfig from '\.\/config\//, to: OLD_NAME },
   { from: /^import workerIndex from '\.\/worker\//, to: OLD_NAME },
@@ -286,6 +289,8 @@ const WORKER = 'src/site/generator/worker/index.js';
 const EMAILS = 'src/site/emails/emails.js';
 
 describe('the same readings, on the plan as issue #104 found it', () => {
+  // Each fault is read from the plan alone, from a lint with one more config, or names a file that is never there. So
+  // each holds the same before Task 1.11 makes the files and after it.
   it('report the three templates named as scripts, and each a parsing error where its blank stands', async () => {
     // `edited` throws when a line to change is not there, so a fault is never passed over as planted.
     const asFound = templates(edited(PLAN, AS_THE_ISSUE_FOUND_IT));
@@ -307,14 +312,17 @@ describe('the same readings, on the plan as issue #104 found it', () => {
     ]);
   });
 
-  it('report a G.3 that no longer names its block by the path the generator imports it by', async () => {
-    const found = templates(edited(PLAN, [{ from: /^The template, `src\/site\/generator\/config\//, to: OLD_NAME }]));
+  it('report a template the generator imports and nothing gives the text of, so the lint reading cannot pass on nothing', async () => {
+    const noSuch = 'src/site/generator/config/no-such-template.js.template';
+    const found = templates(
+      edited(PLAN, [{ from: /^import siteConfig from '\.\/config\/site\.config\.js\.template\?raw';$/, to: `import siteConfig from './config/no-such-template.js.template?raw';` }]),
+    );
     expect(await allTemplateProblems(eslint, found)).toEqual([
-      `Nothing gives the text of the template at ${SITE_CONFIG}.template: the repository has no such file, and the plan gives no block under that path.`,
+      `Nothing gives the text of the template at ${noSuch}: the repository has no such file, and the plan gives no block under that path.`,
     ]);
   });
 
-  it('report a line that still names a template by its old, shorter path', () => {
+  it('report a G.3 that names its template by its old path: the plan then names one template by two paths', () => {
     const found = oldNames(edited(PLAN, [{ from: /^The template, `src\/site\/generator\/config\//, to: OLD_NAME }]));
     expect(found).toHaveLength(1);
     expect(found[0]).toMatch(
