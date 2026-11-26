@@ -2721,10 +2721,10 @@ const request = (body: unknown, headers: Record<string, string> = {}, raw = fals
   });
 const post = (body: unknown, headers: Record<string, string> = {}, e: Record<string, unknown> = env()) => worker.fetch(request(body, headers), e);
 /** The submission sent the way a form sends it when no script runs. */
-const formPost = (fields: Record<string, string> = good()) =>
+const formPost = (fields: Record<string, string> = good(), headers: Record<string, string> = {}) =>
   new Request(`${SITE}/api/inquiry`, {
     method: 'POST',
-    headers: { ...ORIGIN, 'content-type': 'application/x-www-form-urlencoded' },
+    headers: { ...ORIGIN, 'content-type': 'application/x-www-form-urlencoded', ...headers },
     body: new URLSearchParams(fields).toString(),
   });
 /** A JSON body of exactly `size` bytes: the good submission with its message padded out. */
@@ -2744,6 +2744,16 @@ const streamed = (size: number): Request => {
         controller.close();
       },
     }),
+  };
+  return new Request(`${SITE}/api/inquiry`, init);
+};
+/** A POST whose body is `text` in UTF-8, arriving as a stream with `headers`, so that the request has no `Content-Length` header either. */
+const streamedText = (text: string, headers: Record<string, string> = {}): Request => {
+  const init: RequestInit & { duplex: 'half' } = {
+    method: 'POST',
+    headers: { ...ORIGIN, ...headers },
+    duplex: 'half',
+    body: new ReadableStream<Uint8Array>({ start: (controller) => { controller.enqueue(new TextEncoder().encode(text)); controller.close(); } }),
   };
   return new Request(`${SITE}/api/inquiry`, init);
 };
@@ -2812,6 +2822,13 @@ describe('the client-site form endpoint', () => {
     expect(sends).toHaveLength(0);
   });
 
+  it('answers a POST with no body as a body that cannot be read', async () => {
+    const res = await worker.fetch(new Request(`${SITE}/api/inquiry`, { method: 'POST', headers: ORIGIN }), env());
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ ok: false, error: 'bad-request' });
+    expect(sends).toHaveLength(0);
+  });
+
   it('refuses a request from another site, and one over the limit, before it reads the body', async () => {
     // A body that is not JSON would answer 400 if it were read first.
     const other = await worker.fetch(request('not json', { origin: 'http://evil.test' }, true), env());
@@ -2822,6 +2839,17 @@ describe('the client-site form endpoint', () => {
     expect(many.status).toBe(429);
     expect(await many.json()).toMatchObject({ ok: false, error: 'too-many' });
     expect(sends).toHaveLength(0);
+  });
+
+  it('refuses a request whose Origin header is not a web address, and lets one through that has none', async () => {
+    // `null` is what a browser sends for a page that has no origin of its own, such as a sandboxed frame or a file opened from disk.
+    // A body that is not JSON would answer 400 if it were read first.
+    const other = await worker.fetch(request('not json', { origin: 'null' }, true), env());
+    expect(other.status).toBe(403);
+    expect(await other.json()).toMatchObject({ ok: false, error: 'cross-origin' });
+    const none = await worker.fetch(new Request(`${SITE}/api/inquiry`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(good()) }), env());
+    expect(none.status).toBe(200);
+    expect(sends).toHaveLength(2);
   });
 
   it('lets five requests a minute through from one visitor, and refuses the sixth', async () => {
@@ -2842,6 +2870,10 @@ describe('the client-site form endpoint', () => {
     const counted = await worker.fetch(streamed(CAP + 1), env());
     expect(counted.status).toBe(413);
     expect(await counted.json()).toMatchObject({ ok: false, error: 'too-large' });
+    // The cap counts bytes, not characters: 300,000 é are 300,000 characters and 600,000 bytes.
+    const multibyte = await worker.fetch(streamedText('é'.repeat(300_000)), env());
+    expect(multibyte.status).toBe(413);
+    expect(await multibyte.json()).toMatchObject({ ok: false, error: 'too-large' });
     expect(sends).toHaveLength(2);
   });
 
@@ -2884,6 +2916,31 @@ describe('the client-site form endpoint', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/html');
     expect(await res.text()).toContain('Request received');
+  });
+
+  it('answers a form post with the page on every refusal, before and after its body is read', async () => {
+    // Each of the five checks, then a body counted over the cap as it is read. Each keeps its status and answers the page.
+    const refused: [string, number, () => Promise<Response>][] = [
+      ['the method', 405, () => worker.fetch(new Request(formPost(), { method: 'PUT' }), env())],
+      ['the sending key', 500, () => worker.fetch(formPost(), { ...env(), RESEND_API_KEY: undefined })],
+      ['the limiter binding', 500, () => worker.fetch(formPost(), { ...env(), INQUIRY_LIMITER: undefined })],
+      ['the size by its header', 413, () => worker.fetch(formPost(good(), { 'content-length': String(CAP + 1) }), env())],
+      ['the site it comes from', 403, () => worker.fetch(formPost(good(), { origin: 'http://evil.test' }), env())],
+      ['the limit', 429, () => { limited = true; return worker.fetch(formPost(), env()); }],
+      ['the size by its count', 413, () => worker.fetch(streamedText('x'.repeat(CAP + 1), { 'content-type': 'application/x-www-form-urlencoded' }), env())],
+    ];
+    for (const [name, status, send] of refused) {
+      const res = await send();
+      limited = false;
+      expect(res.status, name).toBe(status);
+      expect(res.headers.get('content-type'), name).toContain('text/html');
+      expect(res.headers.get('cache-control'), name).toContain('no-store');
+      for (const [header, value] of headersOfEveryPath()) expect(res.headers.get(header), `${name}: ${header}`).toBe(value);
+      const page = await res.text();
+      expect(page, name).toContain('Your request was not sent');
+      expect(page, name).toContain('mailto:');
+    }
+    expect(sends).toHaveLength(0);
   });
 
   it('shows typed markup as text on the page for a form post, and makes a link only from what a link may hold', async () => {
@@ -3026,7 +3083,7 @@ Start by reading the kit's starter code, which this task builds on: `Website Red
 - [ ] **Step 6: Run and see them pass**
 
 Run: `npx vitest run tests/generated`
-Expected: PASS, 16 tests in `project.test.ts` and 17 in `worker.test.ts`.
+Expected: PASS, 16 tests in `project.test.ts` and 20 in `worker.test.ts`.
 
 - [ ] **Step 7: Commit**
 
@@ -5681,7 +5738,7 @@ Three rules hold for the whole server:
 **Produces:** `route(method, path, handler)`, `handle(request, env, ctx)`, `json(data, status?, headers?)`, `error(status, code, extra?)`, `readJson(request, maxBytes)`, `sameOrigin(request)`, `clientIp(request)`, `timingSafeEqual(a, b)`, `randomToken()`, `tokenHash(token)`, `appPage(request, env)`.
 
 - `router.ts` matches `:name` segments. A path that exists with another method answers 405. An unknown `/api/` path answers 404 as JSON.
-- `security.ts`: `json` always adds `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. `readJson` counts the bytes as it reads and throws a 413 over the limit. `sameOrigin` refuses a request whose `Sec-Fetch-Site` is set to anything but `same-origin` or `none`, or whose `Origin` is set to another host. A request that carries neither header did not come from a browser page, so it is allowed.
+- `security.ts`: `json` always adds `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. `readJson` counts the bytes as it reads and throws a 413 over the limit. `sameOrigin` refuses a request whose `Sec-Fetch-Site` is set to anything but `same-origin` or `none`, or whose `Origin` is set to another host, or to something that is not a web address, such as `null`. A request that carries neither header did not come from a browser page, so it is allowed.
 - `db.ts` wraps `env.DB` with `one(sql, ...params)` and `all(sql, ...params)`. `tokenHash` is SHA-256 in hex, so the database never holds a usable private link.
 - The migration is Appendix I. Apply it locally with `npm run db:migrate:local`.
 - **Three kinds of path.** `/api/*` goes to the router. `/d/*` and `/admin/*` are the app's own pages: `appPage` sends the page of `/index.html` for them, never cached and with `X-Robots-Tag: noindex`. So a private link or an admin page is kept out of search engines even if its address leaks. Everything else is a file or a page in `public/`, and an address that matches nothing answers 404 with `public/404.html`.
@@ -5717,9 +5774,12 @@ test('an unknown API path answers 404 as JSON, and a wrong method 405', async ({
 });
 
 test('a state-changing request from another site is refused', async ({ request }) => {
-  const res = await request.post('/api/designs', { data: {}, headers: { origin: 'http://evil.test' } });
-  expect(res.status()).toBe(403);
-  expect(await res.json()).toEqual({ ok: false, error: 'cross-origin' });
+  // `null` is the Origin of a page that has no origin of its own, such as a sandboxed frame or a file opened from disk.
+  for (const origin of ['http://evil.test', 'null']) {
+    const res = await request.post('/api/designs', { data: {}, headers: { origin } });
+    expect(res.status(), origin).toBe(403);
+    expect(await res.json(), origin).toEqual({ ok: false, error: 'cross-origin' });
+  }
 });
 
 test('a body over the limit is refused', async ({ request }) => {
@@ -11499,7 +11559,7 @@ Both emails are escaped in the text version too, where a typed `<` could be mist
 1. The method. Anything but `POST` answers 405 `method`.
 2. The sending key and the binding `INQUIRY_LIMITER`. Either one missing answers 500 `not-configured`. A missing setting never makes the route open.
 3. The size of the body. Over 512 KB answers 413 `too-large`. That is the cap of the builder's own server (J.1). The size is read from the `Content-Length` header. A request with no header has its bytes counted as it is read, and is refused as soon as the count passes the cap.
-4. The site the request comes from. Another site answers 403 `cross-origin`.
+4. The site the request comes from. Another site answers 403 `cross-origin`. An `Origin` header that is not a web address, such as `null`, is from another site too. A request with no `Origin` header is allowed.
 5. The rate limit. Over the limit answers 429 `too-many`.
 
 The body is read only after all five. Then come the spam field, the fields and the sending, as in the kit.
@@ -11528,13 +11588,13 @@ Every answer:
 | A body over 512 KB | 413, `{ ok: false, error: "too-large" }` |
 | From another site | 403, `{ ok: false, error: "cross-origin" }` |
 | Over the limit | 429, `{ ok: false, error: "too-many" }` |
-| A body that cannot be read | 400, `{ ok: false, error: "bad-request" }` |
+| A body that cannot be read, or no body at all | 400, `{ ok: false, error: "bad-request" }` |
 | The spam field filled | 200, `{ ok: true }`, and nothing is sent |
 | Name under 2 characters, email missing or malformed | 400, `{ ok: false, error: "invalid", fields: ["name"] }` |
 | The email to the business refused | 502, `{ ok: false, error: "send-failed" }`, and nothing else is sent |
 | The email to the business sent | 200, `{ ok: true, copySent: true }` or `{ ok: true, copySent: false }` |
 
-A form post answers with a page: `Request received` on success, and otherwise a short page with a `mailto:` link and the business's phone number. The page is built when it is asked for, from `site.config.js`, so it shows each value as text and never as markup: `<b>`, `"` and `'` typed in the business's name or phone number are characters on the page. It makes a link only from a value a link may hold, as a button's target may (B.3): an email address with no whitespace and none of `"`, `<`, `>`, a backtick or a backslash, and a phone number of digits, spaces, brackets, dots and dashes with a leading `+`. Any other value is shown as text, without a link.
+A form post answers with a page, on success and on every refusal, and the page keeps the status of the answer. `Request received` on success, and otherwise a short page that says `Your request was not sent`, with a `mailto:` link and the business's phone number. This holds before the body is read, for each of the five checks and for a body counted over the cap, because a form post is known by its `Content-Type` header, `application/x-www-form-urlencoded`. The page is built when it is asked for, from `site.config.js`, so it shows each value as text and never as markup: `<b>`, `"` and `'` typed in the business's name or phone number are characters on the page. It makes a link only from a value a link may hold, as a button's target may (B.3): an email address with no whitespace and none of `"`, `<`, `>`, a backtick or a backslash, and a phone number of digits, spaces, brackets, dots and dashes with a leading `+`. Any other value is shown as text, without a link.
 
 ## Appendix I: The database
 

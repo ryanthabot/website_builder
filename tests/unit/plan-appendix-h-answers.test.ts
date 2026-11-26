@@ -5,10 +5,12 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { REFERENCE_WORKER } from './plan-appendix-h-worker';
 
 /**
- * Issue #83, step 1. The reference of plan-appendix-h-worker.ts, as it stands on main, against the three answers
- * Appendix H promises and it does not give. The Worker is loaded as the harness of plan-appendix-h-worker.test.ts
- * loads it, with the sending service replaced by a stub. The five headers of `_headers` are filled in by hand here:
- * they are not at issue.
+ * Issue #83. The three answers Appendix H promises, which the reference of plan-appendix-h-worker.ts did not give,
+ * asked of it straight and in this process. The harness of plan-appendix-h-worker.test.ts runs the plan's own Worker
+ * test, which holds these requests too, in a scratch folder. This file is the short way back to each of them.
+ *
+ * The Worker is loaded with the sending service replaced by a stub. The five headers of `_headers` are filled in by
+ * hand: which five they are is not at issue, only that each answer carries them, because a thrown error carries nothing.
  */
 
 const DIR = join(process.cwd(), 'artifacts', 'appendix-h-83');
@@ -16,6 +18,7 @@ const SITE = 'http://site.test';
 const CAP = 512 * 1024;
 const FORM = 'application/x-www-form-urlencoded';
 const HEADERS = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()', 'Content-Security-Policy': "default-src 'self'" };
+const GOOD = { name: 'Jo Smith', email: 'jo@example.com', phone: '416 555 0134', message: 'Hello' };
 
 type Worker = { fetch: (request: Request, env: Record<string, unknown>) => Promise<Response> };
 
@@ -29,7 +32,7 @@ const formPost = (headers: Record<string, string> = {}) =>
   new Request(`${SITE}/api/inquiry`, {
     method: 'POST',
     headers: { origin: SITE, 'content-type': FORM, ...headers },
-    body: new URLSearchParams({ name: 'Jo Smith', email: 'jo@example.com', phone: '416 555 0134', message: 'Hello' }).toString(),
+    body: new URLSearchParams(GOOD).toString(),
   });
 /** A form post whose body of `size` zero bytes arrives as a stream, so that it has no `Content-Length` header. */
 const streamedForm = (size: number): Request => {
@@ -40,6 +43,11 @@ const streamedForm = (size: number): Request => {
     body: new ReadableStream<Uint8Array>({ start: (controller) => { controller.enqueue(new Uint8Array(size)); controller.close(); } }),
   };
   return new Request(`${SITE}/api/inquiry`, init);
+};
+/** What an answer the Worker builds carries: the five headers it was given, and no-store. */
+const carriesHeaders = (name: string, res: Response): void => {
+  expect.soft(res.headers.get('cache-control'), `${name}: no-store`).toContain('no-store');
+  for (const [header, value] of Object.entries(HEADERS)) expect.soft(res.headers.get(header), `${name}: ${header}`).toBe(value);
 };
 
 beforeAll(() => {
@@ -62,10 +70,9 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 afterAll(() => rmSync(DIR, { recursive: true, force: true }));
 
-describe('issue #83: the reference against the answers Appendix H promises', () => {
+describe('the reference against the three answers Appendix H promises (issue #83)', () => {
   it('answers a form post that is refused before its body is read with the page', async () => {
-    // 11537: "A form post answers with a page: `Request received` on success, and otherwise a short page with a
-    // `mailto:` link and the business's phone number."
+    // "A form post answers with a page, on success and on every refusal, and the page keeps the status of the answer."
     const refused: [string, number, () => Promise<Response>][] = [
       [
         'over the limit',
@@ -87,22 +94,31 @@ describe('issue #83: the reference against the answers Appendix H promises', () 
       const res = await send();
       expect.soft(res.status, `${name}: the status of the refusal`).toBe(status);
       expect.soft(res.headers.get('content-type'), `${name}: a page, not JSON`).toContain('text/html');
-      expect.soft(await res.text(), `${name}: the page for a refusal`).toContain('Your request was not sent');
+      carriesHeaders(`${name}: the page`, res);
+      const page = await res.text();
+      expect.soft(page, `${name}: the page for a refusal`).toContain('Your request was not sent');
+      expect.soft(page, `${name}: a mailto link`).toContain('mailto:');
     }
   });
 
   it('answers 403 cross-origin to an Origin header that is not a web address', async () => {
-    // 11502: "The site the request comes from. Another site answers 403 `cross-origin`."
-    for (const origin of ['null']) {
-      const res = await worker.fetch(formPost({ origin }), env());
-      expect.soft(res.status, `Origin: ${origin}`).toBe(403);
-    }
+    // "An `Origin` header that is not a web address, such as `null`, is from another site too."
+    const json = await worker.fetch(new Request(`${SITE}/api/inquiry`, { method: 'POST', headers: { origin: 'null', 'content-type': 'application/json' }, body: JSON.stringify(GOOD) }), env());
+    expect(json.status).toBe(403);
+    expect(await json.json()).toMatchObject({ ok: false, error: 'cross-origin' });
+    carriesHeaders('Origin: null', json);
+    // The same refusal to a form post is the page, with the status of the refusal.
+    const form = await worker.fetch(formPost({ origin: 'null' }), env());
+    expect(form.status).toBe(403);
+    expect(form.headers.get('content-type')).toContain('text/html');
+    expect(await form.text()).toContain('Your request was not sent');
   });
 
   it('answers 400 bad-request to a POST with no body', async () => {
-    // 11531: "| A body that cannot be read | 400, `{ ok: false, error: "bad-request" }` |"
+    // "A body that cannot be read, or no body at all" answers 400 bad-request.
     const res = await worker.fetch(new Request(`${SITE}/api/inquiry`, { method: 'POST', headers: { origin: SITE, 'content-type': 'application/json' } }), env());
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ ok: false, error: 'bad-request' });
+    carriesHeaders('no body', res);
   });
 });
