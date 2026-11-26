@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import postcss from 'postcss';
+import postcss, { type Declaration, type Root } from 'postcss';
 import { describe, expect, it } from 'vitest';
 import type { ColourChoice } from '../../src/site/spec/design';
 import { contrast, fromLch } from '../../src/site/tokens/colour';
@@ -25,6 +25,12 @@ import { COLOUR_ROLES, REQUIRED_PAIRS, type Role } from '../../src/site/tokens/r
  * runs measure `--action-light` on the two dark bands, which is what the eyebrow takes on the dark band (issue #55).
  * This check reads the token and not the rules of that band. It stops on anything it cannot read, so it cannot pass by
  * overlooking a line. A section of the plan is found by its heading and a stylesheet by its file, never by line number.
+ *
+ * Issue #81. Those two runs name a role and never ask the stylesheets whether the eyebrow takes it on the dark band.
+ * They do not: D.3 gives ".ui-eyebrow" the colour of `--eyebrow-color` on every band, and no rule of the dark band
+ * changes it. So the last part of this file reads the colour the eyebrow is drawn in on the dark band, and the fill it
+ * is drawn on, from the stylesheets of a page through the cascade, as tests/unit/field-hint.test.ts reads a hint. It
+ * holds that pair the way it holds the three light bands.
  */
 
 const ROOT = process.cwd();
@@ -294,6 +300,246 @@ function problems(label: string, base: Base, sets: ColourSet[], role: Role, grou
   ];
 }
 
+// ---------- The eyebrow on the dark band, as the stylesheets draw it ----------
+
+/**
+ * The stylesheets that draw the eyebrow, parsed, in the order F.5 stacks them: the theme, the base and the shared
+ * parts. No stylesheet of a layout is among them, so the eyebrow is read as the shared parts alone draw it.
+ */
+function sheetsOf(theme: Theme): Root[] {
+  const base = 'src/site/themes/styles/base.css';
+  const parts = 'src/site/parts/parts.css';
+  return [postcss.parse(theme.css), postcss.parse(fileOrPlan(base, /^### D\.1 /)), postcss.parse(fileOrPlan(parts, /^### D\.3 /))];
+}
+
+/** An element of a page as a selector sees it: its tag, its classes, its attributes and the element above it. */
+type El = { tag: string; classes: string[]; attrs?: Record<string, string>; parent?: El };
+
+/**
+ * The two roots that carry the dark band, as D.3's `Section` writes them: a section on it, and a footer on it. D.1
+ * fills a section with `--dark` and a footer with `--deeper`.
+ */
+const DARK_ROOTS = ['section', 'footer'] as const;
+type DarkRoot = (typeof DARK_ROOTS)[number];
+const inThe = (root: DarkRoot): string => `a ${root} on the dark band`;
+
+/** The eyebrow as `SectionHeading` draws it, in the container of a section on the dark band or of a footer on it. */
+function eyebrowIn(theme: Theme, root: DarkRoot): El {
+  const html: El = { tag: 'html', classes: [], attrs: { 'data-theme': theme.id } };
+  const body: El = { tag: 'body', classes: [], parent: html };
+  const main: El = { tag: 'main', classes: [], parent: body };
+  const band: El = { tag: root, classes: ['ui-band-dark'], attrs: { 'data-band': 'dark' }, parent: root === 'footer' ? body : main };
+  const container: El = { tag: 'div', classes: ['ui-container'], parent: band };
+  const heading: El = { tag: 'div', classes: ['ui-section-heading'], parent: container };
+  return { tag: 'p', classes: ['ui-eyebrow'], parent: heading };
+}
+
+/** One compound of a selector, such as "footer.ui-band-dark" or `[data-theme="bold"]`. */
+interface Compound {
+  tag: string | null;
+  classes: string[];
+  attrs: [name: string, value: string | null][];
+  /** The pseudo-classes that wait for a state, such as "hover". ":root" is read as one, and it matches the html element. */
+  states: string[];
+  /** The pseudo-element, such as "placeholder", or none. */
+  pseudo: string;
+  /** What follows is a child of what this compound matches, and not any element below it. */
+  child: boolean;
+}
+
+const PART = /(\*|[a-zA-Z][\w-]*)|\.([\w-]+)|\[([\w-]+)(?:="([^"]*)")?\]|::([\w-]+)|:([\w-]+)/y;
+
+/**
+ * One selector as its compounds, from left to right. The stylesheets of a theme, of the base and of the shared parts
+ * write a selector with a tag, a class, an attribute, a pseudo-class, and a space or ">" between compounds. Anything
+ * else stops the check, so a selector it cannot read is never passed over as one that does not match.
+ */
+function selectorOf(selector: string): Compound[] {
+  const text = selector.trim();
+  if (/[()~+#]/.test(text)) throw new Error(`This check cannot read the selector "${text}".`);
+  const out: Compound[] = [];
+  let child = false;
+  for (const word of text.split(/\s+/)) {
+    if (word === '>') {
+      child = true;
+      continue;
+    }
+    const one: Compound = { tag: null, classes: [], attrs: [], states: [], pseudo: '', child };
+    child = false;
+    let at = 0;
+    while (at < word.length) {
+      PART.lastIndex = at;
+      const found = PART.exec(word);
+      if (!found) throw new Error(`This check cannot read the selector "${text}".`);
+      if (found[1]) one.tag = found[1];
+      else if (found[2]) one.classes.push(found[2]);
+      else if (found[3]) one.attrs.push([found[3], found[4] ?? null]);
+      else if (found[5]) one.pseudo = found[5];
+      else if (found[6]) one.states.push(found[6]);
+      at += found[0].length;
+    }
+    out.push(one);
+  }
+  return out;
+}
+
+/** The specificity of a selector: its classes, attributes and pseudo-classes, then its tags and pseudo-elements. No rule here has an id. */
+type Weight = [number, number];
+const weightOf = (selector: Compound[]): Weight => selector.reduce(
+  ([classes, tags], one): Weight => [
+    classes + one.classes.length + one.attrs.length + one.states.length,
+    tags + (one.tag && one.tag !== '*' ? 1 : 0) + (one.pseudo ? 1 : 0),
+  ],
+  [0, 0],
+);
+
+/**
+ * Whether a compound matches an element. A rule that waits for a state does not hold for an element at rest, unless
+ * `states` reads it as one that holds. A rule that selects a pseudo-element selects no element.
+ */
+function fits(one: Compound, el: El | undefined, states: boolean): boolean {
+  if (!el || one.pseudo) return false;
+  if (one.tag && one.tag !== '*' && one.tag !== el.tag) return false;
+  if (one.classes.some((name) => !el.classes.includes(name))) return false;
+  if (one.attrs.some(([name, value]) => !(name in (el.attrs ?? {})) || (value !== null && el.attrs?.[name] !== value))) return false;
+  return states || one.states.every((state) => state === 'root' && el.tag === 'html');
+}
+
+/** Whether a selector matches an element: its last compound matches the element, and each one to the left an element above it, in order. */
+function matches(selector: Compound[], el: El, states = false): boolean {
+  if (!fits(selector.at(-1)!, el, states)) return false;
+  let node: El | undefined = el;
+  for (let at = selector.length - 2; at >= 0; at--) {
+    const one = selector[at]!;
+    // What the compound to the right matched. With nothing left above it, the selector does not match.
+    if (!node) return false;
+    if (one.child) {
+      node = node.parent;
+      if (!fits(one, node, states)) return false;
+    } else {
+      for (node = node.parent; node && !fits(one, node, states); node = node.parent);
+      if (!node) return false;
+    }
+  }
+  return true;
+}
+
+/** A rule that selects an element, and where it stands in the cascade. */
+interface Matched {
+  selector: string;
+  /** The states the rule waits for, such as "hover". Empty for a rule that holds at rest. */
+  states: string[];
+  /** The at-rule the rule is inside, such as "@media (min-width: 880px)", or none. */
+  inside: string;
+  weight: Weight;
+  order: number;
+  decls: Declaration[];
+}
+
+/** The rules that select an element, weakest first. `states` reads a rule that waits for a state as one that holds. */
+function rulesFor(sheets: Root[], el: El, states = false): Matched[] {
+  const out: Matched[] = [];
+  for (const root of sheets) {
+    root.walkRules((rule) => {
+      // A selector list is read one selector at a time. No selector has parentheses, so no comma is inside one.
+      for (const text of rule.selector.split(',')) {
+        const selector = selectorOf(text);
+        if (!matches(selector, el, states)) continue;
+        const at = rule.parent?.type === 'atrule' ? rule.parent : undefined;
+        out.push({
+          selector: text.trim(),
+          states: selector.flatMap((one) => one.states).filter((state) => state !== 'root'),
+          inside: at ? `@${at.name} ${at.params}` : '',
+          weight: weightOf(selector),
+          order: out.length,
+          decls: rule.nodes.filter((node): node is Declaration => node.type === 'decl'),
+        });
+      }
+    });
+  }
+  return out.sort((a, b) => a.weight[0] - b.weight[0] || a.weight[1] - b.weight[1] || a.order - b.order);
+}
+
+/** The declaration that wins for a property, among rules sorted weakest first. */
+function winner(rules: Matched[], props: string[]): Declaration | undefined {
+  let best: Declaration | undefined;
+  for (const rule of rules) {
+    for (const decl of rule.decls) {
+      if (props.includes(decl.prop) && (!best || decl.important || !best.important)) best = decl;
+    }
+  }
+  return best;
+}
+
+/** The declarations that could change a colour or what it is drawn on. */
+const COLOUR_LIKE = /^(color|background|background-color|opacity)$/;
+
+/**
+ * A rule that waits for a state, or that sits inside an at-rule, may hold a colour this check would not see. The
+ * check stops on one that touches a colour, rather than read past it.
+ */
+function refuseWhatItCannotRead(sheets: Root[], el: El): void {
+  for (const rule of rulesFor(sheets, el, true)) {
+    if (!rule.states.length && !rule.inside) continue;
+    const colours = rule.decls.filter((decl) => COLOUR_LIKE.test(decl.prop));
+    if (colours.length) {
+      throw new Error(`This check cannot read "${rule.inside ? `${rule.inside} ` : ''}${rule.selector}", which changes ${colours.map((one) => one.prop).join(', ')}.`);
+    }
+  }
+}
+
+/**
+ * The role a colour is written as. The eyebrow takes the theme's token, which `eyebrowRole` reads, or a role itself.
+ * Anything else, such as a see-through step or a raw colour, stops the check.
+ */
+function roleOf(theme: Theme, value: string): Role {
+  const text = value.trim();
+  const name = /^var\(--([\w-]+)\)$/.exec(text)?.[1];
+  if (name === 'eyebrow-color') return eyebrowRole(theme);
+  if (!name || !(COLOUR_ROLES as readonly string[]).includes(name)) throw new Error(`This check cannot read "${text}" as a colour role.`);
+  return name as Role;
+}
+
+/** The role an element is drawn on. The eyebrow fills nothing, so it is read on the band behind it. */
+function fillOf(sheets: Root[], theme: Theme, el: El): Role {
+  for (let node: El | undefined = el; node; node = node.parent) {
+    refuseWhatItCannotRead(sheets, node);
+    const own = winner(rulesFor(sheets, node), ['background', 'background-color']);
+    if (own && !/^(transparent|none)$/.test(own.value.trim())) return roleOf(theme, own.value);
+  }
+  throw new Error('This check cannot read what the eyebrow is drawn on: nothing behind it has a fill.');
+}
+
+/** What the stylesheets say of the eyebrow in one place: the role of its text, and the role of the band it is drawn on. */
+interface Reading {
+  theme: Theme;
+  root: DarkRoot;
+  ink: Role;
+  fill: Role;
+}
+
+function readEyebrow(theme: Theme, root: DarkRoot): Reading {
+  const sheets = sheetsOf(theme);
+  const el = eyebrowIn(theme, root);
+  refuseWhatItCannotRead(sheets, el);
+  const colour = winner(rulesFor(sheets, el), ['color']);
+  if (!colour) throw new Error(`Nothing in the stylesheets gives the eyebrow a colour in ${inThe(root)}, under "${theme.id}".`);
+  return { theme, root, ink: roleOf(theme, colour.value), fill: fillOf(sheets, theme, el) };
+}
+
+/** Every reading: each theme's eyebrow in a section on the dark band, and in a footer on it. */
+const everyReading = (): Reading[] => themes().flatMap((theme) => DARK_ROOTS.map((root) => readEyebrow(theme, root)));
+
+/** Where no pair of the verifier holds what the stylesheets draw to 4.5:1. Empty when all is well. */
+function darkPairProblems(found: Reading[]): string[] {
+  return found
+    .filter((one) => !held(one.ink, one.fill))
+    .map((one) => `"${one.theme.id}" draws the eyebrow in --${one.ink} in ${inThe(one.root)}, on --${one.fill}, and the verifier holds no pair for --${one.ink} on --${one.fill} at 4.5:1`);
+}
+
+/** The grounds of a reading: its one band, named as the runs above name it, and the role the stylesheets fill it with. */
+const groundsOf = (one: Reading): Ground[] => [{ band: one.root === 'footer' ? 'footer' : 'dark', fill: one.fill }];
+
 describe('the colour of the eyebrow', () => {
   it('is --eyebrow-color in the shared parts, the token this check reads of every theme', () => {
     expect(eyebrowColourInTheParts()).toBe('var(--eyebrow-color)');
@@ -342,6 +588,38 @@ describe('the colour of the eyebrow', () => {
       const measured = measure(sets, ON_THE_DARK_BAND.role, DARK_BANDS);
       const said = line(ON_THE_DARK_BAND.label, base, measured, sets.length, 'random brand colours', DARK_BANDS);
       console.log(said);
+      return measured.under ? [said] : [];
+    });
+    expect(failing).toEqual([]);
+  });
+});
+
+describe('the eyebrow on the dark band, as the stylesheets draw it', () => {
+  it('is a role that the verifier holds to 4.5:1 on the band it is drawn on, in every theme', () => {
+    const found = everyReading();
+    for (const one of found) console.log(`The eyebrow of "${one.theme.id}" in ${inThe(one.root)} is --${one.ink} on --${one.fill}.`);
+    expect(darkPairProblems(found)).toEqual([]);
+  });
+
+  it('reaches 4.5:1 on that band for every preset and common brand colour, on the base of each theme', () => {
+    const failing = everyReading().flatMap((one) => {
+      const sets = colourSets(one.theme.base);
+      const grounds = groundsOf(one);
+      const label = `The eyebrow of "${one.theme.id}" in ${inThe(one.root)}`;
+      console.log(line(label, one.theme.base, measure(sets, one.ink, grounds), sets.length, 'presets and brand colours', grounds));
+      return problems(label, one.theme.base, sets, one.ink, grounds);
+    });
+    expect(failing).toEqual([]);
+  });
+
+  it('reaches 4.5:1 on that band for 10,000 random brand colours, on the base of each theme', () => {
+    const failing = everyReading().flatMap((one) => {
+      const sets = randomOn(one.theme.base);
+      const grounds = groundsOf(one);
+      const measured = measure(sets, one.ink, grounds);
+      const said = line(`The eyebrow of "${one.theme.id}" in ${inThe(one.root)}`, one.theme.base, measured, sets.length, 'random brand colours', grounds);
+      console.log(said);
+      // A sweep of many colour sets is reported by its line, and not by a list of every colour set.
       return measured.under ? [said] : [];
     });
     expect(failing).toEqual([]);
