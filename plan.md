@@ -2149,6 +2149,7 @@ type Rule = { what: string; line: string; says: RegExp };
 const SHEET_RULES: Rule[] = [
   { what: 'a raw colour', line: '.ui-x { color: #c0ffee; }', says: /A raw colour \("#c0ffee"\)/ },
   { what: 'a colour a browser names with a word', line: '.ui-x { background: Mark; }', says: /A raw colour \("mark"\)/ },
+  { what: 'a colour made by a function', line: '.ui-x { background: rgb(1 2 3); }', says: /A raw colour \("rgb\(\)"\)/ },
   { what: 'a word with a prefix that names a colour', line: '.ui-x { outline-color: -webkit-focus-ring-color; }', says: /A raw colour \("-webkit-focus-ring-color"\)/ },
   { what: 'a url()', line: '.ui-x { mask-image: url(./arrow.svg); }', says: /url\(\) is not allowed/ },
   { what: 'a backslash in a value', line: '.ui-x { color: r\\65 d; }', says: /A backslash is not allowed/ },
@@ -2172,6 +2173,7 @@ const SHEET_RULES: Rule[] = [
     says: /A quoted string \("\.\/arrow\.svg"\)/,
   },
   { what: 'a family named in font-family', line: '.ui-x { font-family: Georgia, serif; }', says: /A hard-coded font \("georgia"\)/ },
+  { what: 'a family named under a property written in capitals', line: '.ui-x { FONT-FAMILY: Georgia; }', says: /A hard-coded font \("georgia"\) is not allowed in "FONT-FAMILY"/ },
   { what: 'a font of the system', line: '.ui-x { font: caption; }', says: /A font of the system \(caption\)/ },
   { what: 'what env() falls back to', line: '.ui-x { color: env(x, red); }', says: /A raw colour \("red"\)/ },
   {
@@ -2284,7 +2286,7 @@ The code is Appendix E.2 for `lint.ts` and `bands.ts`, and E.3 for `catalog.ts`.
 - [ ] **Step 4: Run and see them pass**
 
 Run: `npx vitest run tests/unit/lint.test.ts tests/unit/bands.test.ts`
-Expected: PASS, 53 tests. Fifty-one are the stylesheet check: two for what it accepts, the seven it refused from the start, fourteen kinds of known-bad example it refuses as well, five of them beside the lines that must still pass, seven faults a run found it passing, one that holds what must still pass, and twenty for the second way into the check.
+Expected: PASS, 55 tests. Fifty-three are the stylesheet check: two for what it accepts, the seven it refused from the start, fourteen kinds of known-bad example it refuses as well, five of them beside the lines that must still pass, seven faults a run found it passing, one that holds what must still pass, and twenty-two for the second way into the check.
 
 - [ ] **Step 5: Commit**
 

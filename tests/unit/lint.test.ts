@@ -392,6 +392,7 @@ type Rule = { what: string; line: string; says: RegExp };
 const SHEET_RULES: Rule[] = [
   { what: 'a raw colour', line: '.ui-x { color: #c0ffee; }', says: /A raw colour \("#c0ffee"\)/ },
   { what: 'a colour a browser names with a word', line: '.ui-x { background: Mark; }', says: /A raw colour \("mark"\)/ },
+  { what: 'a colour made by a function', line: '.ui-x { background: rgb(1 2 3); }', says: /A raw colour \("rgb\(\)"\)/ },
   { what: 'a word with a prefix that names a colour', line: '.ui-x { outline-color: -webkit-focus-ring-color; }', says: /A raw colour \("-webkit-focus-ring-color"\)/ },
   { what: 'a url()', line: '.ui-x { mask-image: url(./arrow.svg); }', says: /url\(\) is not allowed/ },
   { what: 'a backslash in a value', line: '.ui-x { color: r\\65 d; }', says: /A backslash is not allowed/ },
@@ -415,6 +416,7 @@ const SHEET_RULES: Rule[] = [
     says: /A quoted string \("\.\/arrow\.svg"\)/,
   },
   { what: 'a family named in font-family', line: '.ui-x { font-family: Georgia, serif; }', says: /A hard-coded font \("georgia"\)/ },
+  { what: 'a family named under a property written in capitals', line: '.ui-x { FONT-FAMILY: Georgia; }', says: /A hard-coded font \("georgia"\) is not allowed in "FONT-FAMILY"/ },
   { what: 'a font of the system', line: '.ui-x { font: caption; }', says: /A font of the system \(caption\)/ },
   { what: 'what env() falls back to', line: '.ui-x { color: env(x, red); }', says: /A raw colour \("red"\)/ },
   {
