@@ -1,0 +1,64 @@
+$ npx vitest run tests/unit/field-hint.test.ts tests/unit/colour.test.ts tests/unit/derive.test.ts tests/unit/presets.test.ts --reporter=verbose --silent=false
+at 2026-11-26T06:21:15.595Z, on 64e64fc, with nothing uncommitted
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/17534a8e
+
+ ✓ tests/unit/colour.test.ts > colour maths > reads and writes hex 2ms
+ ✓ tests/unit/colour.test.ts > colour maths > reads a colour only as "#" and six hex digits, which is how a design writes one 1ms
+ ✓ tests/unit/colour.test.ts > colour maths > computes WCAG contrast to two decimal places 0ms
+ ✓ tests/unit/colour.test.ts > colour maths > round-trips a colour through OKLCH within one step 1ms
+ ✓ tests/unit/colour.test.ts > colour maths > never leaves the sRGB colour range 0ms
+ ✓ tests/unit/colour.test.ts > colour maths > mixes two colours 0ms
+ ✓ tests/unit/colour.test.ts > colour roles > checks every required pair and reports the ratio 2ms
+ ✓ tests/unit/colour.test.ts > colour roles > accepts a set with room to spare 0ms
+ ✓ tests/unit/colour.test.ts > colour roles > lists 31 pairs: how many, which, and at what minimum 1ms
+ ✓ tests/unit/colour.test.ts > colour roles > passes a text pair at its minimum, and fails it just under 2ms
+ ✓ tests/unit/colour.test.ts > colour roles > passes the border of a field at its minimum of 3:1, and fails it just under 0ms
+ ✓ tests/unit/colour.test.ts > colour roles > reports the one pair that fails in a set, and no other 0ms
+ ✓ tests/unit/colour.test.ts > colour roles > reports every pair that uses a role a set leaves out, each with a ratio of 0 0ms
+ ✓ tests/unit/colour.test.ts > colour roles > reports the same pairs for a role under another name 0ms
+ ✓ tests/unit/colour.test.ts > colour roles > reports a colour it cannot read as failing, with a ratio of 0 and never NaN 1ms
+ ✓ tests/unit/colour.test.ts > colour roles > reports a ground it cannot read as failing, with a ratio of 0 and never NaN 1ms
+ ✓ tests/unit/colour.test.ts > colour roles > reports a role whose value is not a string as failing, and does not throw 0ms
+ ✓ tests/unit/colour.test.ts > colour roles > writes every see-through step with two digits, so that a step is named one way 1ms
+ ✓ tests/unit/presets.test.ts > colour presets > has at least 8 presets with unique ids 2ms
+ ✓ tests/unit/presets.test.ts > colour presets > passes every pair on its own base, and on the other base too 9ms
+ ✓ tests/unit/presets.test.ts > colour presets > resolves a custom colour choice 1ms
+ ✓ tests/unit/presets.test.ts > colour presets > returns undefined for an unknown preset 0ms
+ ✓ tests/unit/presets.test.ts > a preset on a known-bad example > reports the one pair that a hand-tuned role makes fail, with that pair named 2ms
+stdout | tests/unit/field-hint.test.ts > the hint of a field > is drawn on a fill the stylesheets give the field, the same one everywhere, and the verifier holds that pair at 4.5:1
+The hint: --muted on --field.
+
+stdout | tests/unit/field-hint.test.ts > the hint of a field > reaches 4.5:1 on the fill of the field for every colour set
+The hint on the fill, muted on field, over 36 colour sets: lowest 5.32:1 (forest on a light base), highest 7.37:1 (berry on a dark base).
+
+ ✓ tests/unit/field-hint.test.ts > the hint of a field > has a colour of its own in the stylesheets: a role, drawn at full strength, on every band a field stands in 31ms
+ ✓ tests/unit/field-hint.test.ts > the hint of a field > is drawn on a fill the stylesheets give the field, the same one everywhere, and the verifier holds that pair at 4.5:1 34ms
+ ✓ tests/unit/field-hint.test.ts > the hint of a field > reaches 4.5:1 on the fill of the field for every colour set 24ms
+ ✓ tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports the hint that no rule gives a colour, which is the stylesheet before the fix 18ms
+ ✓ tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports a hint in a role that is too close to the fill of the field 46ms
+ ✓ tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports a hint that is not drawn at full strength 14ms
+ ✓ tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports a hint that takes another role on one band, so that it is not one pair 30ms
+ ✓ tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports a control that no stylesheet fills, because its hint is then drawn on the fill the browser gives it 20ms
+stdout | tests/unit/derive.test.ts > deriveColourSet on random colours > passes every pair, or reports a fallback, for 10,000 random colours
+Fallbacks across 20,000 colour sets: 0
+
+ ✓ tests/unit/derive.test.ts > deriveColourSet > passes every pair for common brand colours on a light base 6ms
+ ✓ tests/unit/derive.test.ts > deriveColourSet > passes every pair for common brand colours on a dark base 2ms
+ ✓ tests/unit/derive.test.ts > deriveColourSet > never changes the hue of the brand colour 1ms
+ ✓ tests/unit/derive.test.ts > deriveColourSet > uses the highlight it is given 0ms
+ ✓ tests/unit/derive.test.ts > deriveColourSet > says which roles fell back to a neutral 1ms
+ ✓ tests/unit/derive.test.ts > deriveColourSet > is deterministic 1ms
+ ✓ tests/unit/derive.test.ts > deriveColourSet on random colours > passes every pair, or reports a fallback, for 10,000 random colours 2016ms
+ ✓ tests/unit/derive.test.ts > deriveColourSet on a known-bad example > names every role that falls back to a neutral, and still returns no failing pair 0ms
+
+ Test Files  4 passed (4)
+      Tests  39 passed (39)
+   Start at  01:21:20
+   Duration  2.48s (tests 83%, import 9%, transform 6%, worker 1%)
+
+
+
+
+exit code: 0

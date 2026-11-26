@@ -1,0 +1,177 @@
+$ npx vitest run tests/unit/field-hint.test.ts tests/unit/colour.test.ts tests/unit/derive.test.ts tests/unit/presets.test.ts --reporter=verbose --silent=false
+at 2026-11-26T06:06:52.610Z, on 4db6afd, with uncommitted changes
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/17534a8e
+
+ ✓ tests/unit/colour.test.ts > colour maths > reads and writes hex 3ms
+ ✓ tests/unit/colour.test.ts > colour maths > reads a colour only as "#" and six hex digits, which is how a design writes one 1ms
+ ✓ tests/unit/colour.test.ts > colour maths > computes WCAG contrast to two decimal places 1ms
+ ✓ tests/unit/colour.test.ts > colour maths > round-trips a colour through OKLCH within one step 1ms
+ ✓ tests/unit/colour.test.ts > colour maths > never leaves the sRGB colour range 0ms
+ ✓ tests/unit/colour.test.ts > colour maths > mixes two colours 0ms
+ ✓ tests/unit/colour.test.ts > colour roles > checks every required pair and reports the ratio 2ms
+ ✓ tests/unit/colour.test.ts > colour roles > accepts a set with room to spare 0ms
+ ✓ tests/unit/colour.test.ts > colour roles > lists 30 pairs: how many, which, and at what minimum 1ms
+ ✓ tests/unit/colour.test.ts > colour roles > passes a text pair at its minimum, and fails it just under 1ms
+ ✓ tests/unit/colour.test.ts > colour roles > passes the border of a field at its minimum of 3:1, and fails it just under 1ms
+ ✓ tests/unit/colour.test.ts > colour roles > reports the one pair that fails in a set, and no other 0ms
+ ✓ tests/unit/colour.test.ts > colour roles > reports every pair that uses a role a set leaves out, each with a ratio of 0 0ms
+ ✓ tests/unit/colour.test.ts > colour roles > reports the same pairs for a role under another name 0ms
+ ✓ tests/unit/colour.test.ts > colour roles > reports a colour it cannot read as failing, with a ratio of 0 and never NaN 1ms
+ ✓ tests/unit/colour.test.ts > colour roles > reports a ground it cannot read as failing, with a ratio of 0 and never NaN 1ms
+ ✓ tests/unit/colour.test.ts > colour roles > reports a role whose value is not a string as failing, and does not throw 1ms
+ ✓ tests/unit/colour.test.ts > colour roles > writes every see-through step with two digits, so that a step is named one way 1ms
+ ✓ tests/unit/presets.test.ts > colour presets > has at least 8 presets with unique ids 2ms
+ ✓ tests/unit/presets.test.ts > colour presets > passes every pair on its own base, and on the other base too 14ms
+ ✓ tests/unit/presets.test.ts > colour presets > resolves a custom colour choice 1ms
+ ✓ tests/unit/presets.test.ts > colour presets > returns undefined for an unknown preset 0ms
+ ✓ tests/unit/presets.test.ts > a preset on a known-bad example > reports the one pair that a hand-tuned role makes fail, with that pair named 3ms
+ × tests/unit/field-hint.test.ts > the hint of a field > has a colour of its own in the stylesheets: a role, drawn at full strength, on every band a field stands in 45ms
+   → expected [ …(10) ] to deeply equal []
+ × tests/unit/field-hint.test.ts > the hint of a field > is drawn on one fill of the field, everywhere, and the verifier holds that pair at 4.5:1 20ms
+   → No rule of the stylesheets gives the hint of a field a colour. For the input with the shared parts alone on the page band, nothing selects "::placeholder", so the browser draws the hint in its own grey. That grey is not a role, and no pair of the verifier looks at it.
+ × tests/unit/field-hint.test.ts > the hint of a field > reaches 4.5:1 on the fill of the field for every colour set 5ms
+   → No rule of the stylesheets gives the hint of a field a colour. For the input with the shared parts alone on the page band, nothing selects "::placeholder", so the browser draws the hint in its own grey. That grey is not a role, and no pair of the verifier looks at it.
+ × tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports the hint that no rule gives a colour, which is the stylesheet before the fix 3ms
+   → The stylesheet of the shared parts has no rule that selects "::placeholder", so no fault can be put into it.
+ × tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports a hint in a role that is too close to the fill of the field 3ms
+   → The stylesheet of the shared parts has no rule that selects "::placeholder", so no fault can be put into it.
+ × tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports a hint that is not drawn at full strength 3ms
+   → The stylesheet of the shared parts has no rule that selects "::placeholder", so no fault can be put into it.
+ × tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports a hint that takes another role on one band, so that it is not one pair 3ms
+   → The stylesheet of the shared parts has no rule that selects "::placeholder", so no fault can be put into it.
+stdout | tests/unit/derive.test.ts > deriveColourSet on random colours > passes every pair, or reports a fallback, for 10,000 random colours
+Fallbacks across 20,000 colour sets: 0
+
+ ✓ tests/unit/derive.test.ts > deriveColourSet > passes every pair for common brand colours on a light base 7ms
+ ✓ tests/unit/derive.test.ts > deriveColourSet > passes every pair for common brand colours on a dark base 3ms
+ ✓ tests/unit/derive.test.ts > deriveColourSet > never changes the hue of the brand colour 1ms
+ ✓ tests/unit/derive.test.ts > deriveColourSet > uses the highlight it is given 0ms
+ ✓ tests/unit/derive.test.ts > deriveColourSet > says which roles fell back to a neutral 1ms
+ ✓ tests/unit/derive.test.ts > deriveColourSet > is deterministic 1ms
+ ✓ tests/unit/derive.test.ts > deriveColourSet on random colours > passes every pair, or reports a fallback, for 10,000 random colours 2364ms
+ ✓ tests/unit/derive.test.ts > deriveColourSet on a known-bad example > names every role that falls back to a neutral, and still returns no failing pair 0ms
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  7 failed | 31 passed (38)
+   Start at  01:06:55
+   Duration  2.75s (tests 84%, import 9%, transform 5%, worker 1%)
+
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/field-hint.test.ts > the hint of a field > has a colour of its own in the stylesheets: a role, drawn at full strength, on every band a field stands in
+AssertionError: expected [ …(10) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "the input with the shared parts alone on the page band: no rule selects \"::placeholder\", so the browser's own grey is drawn",
++   "the textarea with the shared parts alone on the page band: no rule selects \"::placeholder\", so the browser's own grey is drawn",
++   "the input with the shared parts alone on the surface band: no rule selects \"::placeholder\", so the browser's own grey is drawn",
++   "the textarea with the shared parts alone on the surface band: no rule selects \"::placeholder\", so the browser's own grey is drawn",
++   "the input with the shared parts alone on the tint band: no rule selects \"::placeholder\", so the browser's own grey is drawn",
++   "the textarea with the shared parts alone on the tint band: no rule selects \"::placeholder\", so the browser's own grey is drawn",
++   "the input with the shared parts alone on the dark band: no rule selects \"::placeholder\", so the browser's own grey is drawn",
++   "the textarea with the shared parts alone on the dark band: no rule selects \"::placeholder\", so the browser's own grey is drawn",
++   "the input in the form card of contact-1 on the dark band: no rule selects \"::placeholder\", so the browser's own grey is drawn",
++   "the textarea in the form card of contact-1 on the dark band: no rule selects \"::placeholder\", so the browser's own grey is drawn",
++ ]
+
+ ❯ tests/unit/field-hint.test.ts:428:40
+    426| describe('the hint of a field', () => {
+    427|   it('has a colour of its own in the stylesheets: a role, drawn at ful…
+    428|     expect(colourProblems(sheetsOf())).toEqual([]);
+       |                                        ^
+    429|   });
+    430|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  tests/unit/field-hint.test.ts > the hint of a field > is drawn on one fill of the field, everywhere, and the verifier holds that pair at 4.5:1
+Error: No rule of the stylesheets gives the hint of a field a colour. For the input with the shared parts alone on the page band, nothing selects "::placeholder", so the browser draws the hint in its own grey. That grey is not a role, and no pair of the verifier looks at it.
+ ❯ theHint tests/unit/field-hint.test.ts:378:9
+    376| function theHint(reading: Reading): { role: Role; opacity: number } {
+    377|   if (reading.hint) return reading.hint;
+    378|   throw new Error(
+       |         ^
+    379|     `No rule of the stylesheets gives the hint of a field a colour. Fo…
+    380|       + 'so the browser draws the hint in its own grey. That grey is n…
+ ❯ pairsIn tests/unit/field-hint.test.ts:398:36
+ ❯ tests/unit/field-hint.test.ts:436:30
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  tests/unit/field-hint.test.ts > the hint of a field > reaches 4.5:1 on the fill of the field for every colour set
+Error: No rule of the stylesheets gives the hint of a field a colour. For the input with the shared parts alone on the page band, nothing selects "::placeholder", so the browser draws the hint in its own grey. That grey is not a role, and no pair of the verifier looks at it.
+ ❯ theHint tests/unit/field-hint.test.ts:378:9
+    376| function theHint(reading: Reading): { role: Role; opacity: number } {
+    377|   if (reading.hint) return reading.hint;
+    378|   throw new Error(
+       |         ^
+    379|     `No rule of the stylesheets gives the hint of a field a colour. Fo…
+    380|       + 'so the browser draws the hint in its own grey. That grey is n…
+ ❯ pairsIn tests/unit/field-hint.test.ts:398:36
+ ❯ tests/unit/field-hint.test.ts:442:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports the hint that no rule gives a colour, which is the stylesheet before the fix
+Error: The stylesheet of the shared parts has no rule that selects "::placeholder", so no fault can be put into it.
+ ❯ withAFaultInParts tests/unit/field-hint.test.ts:464:28
+    462|     if (rule.selector.includes('::placeholder')) hints.push(rule);
+    463|   });
+    464|   if (!hints.length) throw new Error('The stylesheet of the shared par…
+       |                            ^
+    465|   plant(root, hints);
+    466|   const css = root.toString();
+ ❯ tests/unit/field-hint.test.ts:477:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports a hint in a role that is too close to the fill of the field
+Error: The stylesheet of the shared parts has no rule that selects "::placeholder", so no fault can be put into it.
+ ❯ withAFaultInParts tests/unit/field-hint.test.ts:464:28
+    462|     if (rule.selector.includes('::placeholder')) hints.push(rule);
+    463|   });
+    464|   if (!hints.length) throw new Error('The stylesheet of the shared par…
+       |                            ^
+    465|   plant(root, hints);
+    466|   const css = root.toString();
+ ❯ tests/unit/field-hint.test.ts:484:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports a hint that is not drawn at full strength
+Error: The stylesheet of the shared parts has no rule that selects "::placeholder", so no fault can be put into it.
+ ❯ withAFaultInParts tests/unit/field-hint.test.ts:464:28
+    462|     if (rule.selector.includes('::placeholder')) hints.push(rule);
+    463|   });
+    464|   if (!hints.length) throw new Error('The stylesheet of the shared par…
+       |                            ^
+    465|   plant(root, hints);
+    466|   const css = root.toString();
+ ❯ tests/unit/field-hint.test.ts:497:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+ FAIL  tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports a hint that takes another role on one band, so that it is not one pair
+Error: The stylesheet of the shared parts has no rule that selects "::placeholder", so no fault can be put into it.
+ ❯ withAFaultInParts tests/unit/field-hint.test.ts:464:28
+    462|     if (rule.selector.includes('::placeholder')) hints.push(rule);
+    463|   });
+    464|   if (!hints.length) throw new Error('The stylesheet of the shared par…
+       |                            ^
+    465|   plant(root, hints);
+    466|   const css = root.toString();
+ ❯ tests/unit/field-hint.test.ts:508:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯
+
+
+
+exit code: 1

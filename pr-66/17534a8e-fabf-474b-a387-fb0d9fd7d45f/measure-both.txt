@@ -1,0 +1,453 @@
+##### BEFORE THE FIX (plan.md of main at 236cf21)
+
+Chromium 159.0.8154.6; axe-core ~4.14.1 (the version @axe-core/playwright 4.14.1 depends on); installed axe-core 4.14.1
+
+1. THE HINT OF THE PHONE FIELD AS THE BROWSER DRAWS IT, BEFORE ANY CHANGE
+colour set | theme | band and place | placeholder colour | opacity | field fill | ratio
+berry-light | sunlit | dark: a | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+berry-light | sunlit | page: b | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+berry-light | sunlit | surface: c | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+berry-light | sunlit | tint: d | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+berry-dark | bold | dark: a | rgb(117, 117, 117) | 1 | rgb(52, 27, 34) on #341b22 | 3.438:1 FAILS 4.5
+berry-dark | bold | page: b | rgb(117, 117, 117) | 1 | rgb(52, 27, 34) on #341b22 | 3.438:1 FAILS 4.5
+berry-dark | bold | surface: c | rgb(117, 117, 117) | 1 | rgb(52, 27, 34) on #341b22 | 3.438:1 FAILS 4.5
+berry-dark | bold | tint: d | rgb(117, 117, 117) | 1 | rgb(52, 27, 34) on #341b22 | 3.438:1 FAILS 4.5
+copper-light | sunlit | dark: a | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+copper-light | sunlit | page: b | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+copper-light | sunlit | surface: c | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+copper-light | sunlit | tint: d | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+copper-dark | bold | dark: a | rgb(117, 117, 117) | 1 | rgb(52, 30, 18) on #341e12 | 3.4:1 FAILS 4.5
+copper-dark | bold | page: b | rgb(117, 117, 117) | 1 | rgb(52, 30, 18) on #341e12 | 3.4:1 FAILS 4.5
+copper-dark | bold | surface: c | rgb(117, 117, 117) | 1 | rgb(52, 30, 18) on #341e12 | 3.4:1 FAILS 4.5
+copper-dark | bold | tint: d | rgb(117, 117, 117) | 1 | rgb(52, 30, 18) on #341e12 | 3.4:1 FAILS 4.5
+ember-light | sunlit | dark: a | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+ember-light | sunlit | page: b | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+ember-light | sunlit | surface: c | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+ember-light | sunlit | tint: d | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+ember-dark | bold | dark: a | rgb(117, 117, 117) | 1 | rgb(53, 29, 22) on #351d16 | 3.405:1 FAILS 4.5
+ember-dark | bold | page: b | rgb(117, 117, 117) | 1 | rgb(53, 29, 22) on #351d16 | 3.405:1 FAILS 4.5
+ember-dark | bold | surface: c | rgb(117, 117, 117) | 1 | rgb(53, 29, 22) on #351d16 | 3.405:1 FAILS 4.5
+ember-dark | bold | tint: d | rgb(117, 117, 117) | 1 | rgb(53, 29, 22) on #351d16 | 3.405:1 FAILS 4.5
+forest-light | sunlit | dark: a | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+forest-light | sunlit | page: b | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+forest-light | sunlit | surface: c | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+forest-light | sunlit | tint: d | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+forest-dark | bold | dark: a | rgb(117, 117, 117) | 1 | rgb(17, 42, 29) on #112a1d | 3.32:1 FAILS 4.5
+forest-dark | bold | page: b | rgb(117, 117, 117) | 1 | rgb(17, 42, 29) on #112a1d | 3.32:1 FAILS 4.5
+forest-dark | bold | surface: c | rgb(117, 117, 117) | 1 | rgb(17, 42, 29) on #112a1d | 3.32:1 FAILS 4.5
+forest-dark | bold | tint: d | rgb(117, 117, 117) | 1 | rgb(17, 42, 29) on #112a1d | 3.32:1 FAILS 4.5
+ink-light | sunlit | dark: a | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+ink-light | sunlit | page: b | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+ink-light | sunlit | surface: c | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+ink-light | sunlit | tint: d | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+ink-dark | bold | dark: a | rgb(117, 117, 117) | 1 | rgb(25, 37, 50) on #192532 | 3.371:1 FAILS 4.5
+ink-dark | bold | page: b | rgb(117, 117, 117) | 1 | rgb(25, 37, 50) on #192532 | 3.371:1 FAILS 4.5
+ink-dark | bold | surface: c | rgb(117, 117, 117) | 1 | rgb(25, 37, 50) on #192532 | 3.371:1 FAILS 4.5
+ink-dark | bold | tint: d | rgb(117, 117, 117) | 1 | rgb(25, 37, 50) on #192532 | 3.371:1 FAILS 4.5
+ocean-light | sunlit | dark: a | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+ocean-light | sunlit | page: b | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+ocean-light | sunlit | surface: c | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+ocean-light | sunlit | tint: d | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+ocean-dark | bold | dark: a | rgb(117, 117, 117) | 1 | rgb(25, 36, 55) on #192437 | 3.379:1 FAILS 4.5
+ocean-dark | bold | page: b | rgb(117, 117, 117) | 1 | rgb(25, 36, 55) on #192437 | 3.379:1 FAILS 4.5
+ocean-dark | bold | surface: c | rgb(117, 117, 117) | 1 | rgb(25, 36, 55) on #192437 | 3.379:1 FAILS 4.5
+ocean-dark | bold | tint: d | rgb(117, 117, 117) | 1 | rgb(25, 36, 55) on #192437 | 3.379:1 FAILS 4.5
+olive-light | sunlit | dark: a | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+olive-light | sunlit | page: b | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+olive-light | sunlit | surface: c | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+olive-light | sunlit | tint: d | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+olive-dark | bold | dark: a | rgb(117, 117, 117) | 1 | rgb(29, 40, 19) on #1d2813 | 3.339:1 FAILS 4.5
+olive-dark | bold | page: b | rgb(117, 117, 117) | 1 | rgb(29, 40, 19) on #1d2813 | 3.339:1 FAILS 4.5
+olive-dark | bold | surface: c | rgb(117, 117, 117) | 1 | rgb(29, 40, 19) on #1d2813 | 3.339:1 FAILS 4.5
+olive-dark | bold | tint: d | rgb(117, 117, 117) | 1 | rgb(29, 40, 19) on #1d2813 | 3.339:1 FAILS 4.5
+plum-light | sunlit | dark: a | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+plum-light | sunlit | page: b | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+plum-light | sunlit | surface: c | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+plum-light | sunlit | tint: d | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+plum-dark | bold | dark: a | rgb(117, 117, 117) | 1 | rgb(37, 32, 54) on #252036 | 3.405:1 FAILS 4.5
+plum-dark | bold | page: b | rgb(117, 117, 117) | 1 | rgb(37, 32, 54) on #252036 | 3.405:1 FAILS 4.5
+plum-dark | bold | surface: c | rgb(117, 117, 117) | 1 | rgb(37, 32, 54) on #252036 | 3.405:1 FAILS 4.5
+plum-dark | bold | tint: d | rgb(117, 117, 117) | 1 | rgb(37, 32, 54) on #252036 | 3.405:1 FAILS 4.5
+slate-clay-light | sunlit | dark: a | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+slate-clay-light | sunlit | page: b | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+slate-clay-light | sunlit | surface: c | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+slate-clay-light | sunlit | tint: d | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+slate-clay-dark | bold | dark: a | rgb(117, 117, 117) | 1 | rgb(52, 29, 21) on #341d15 | 3.42:1 FAILS 4.5
+slate-clay-dark | bold | page: b | rgb(117, 117, 117) | 1 | rgb(52, 29, 21) on #341d15 | 3.42:1 FAILS 4.5
+slate-clay-dark | bold | surface: c | rgb(117, 117, 117) | 1 | rgb(52, 29, 21) on #341d15 | 3.42:1 FAILS 4.5
+slate-clay-dark | bold | tint: d | rgb(117, 117, 117) | 1 | rgb(52, 29, 21) on #341d15 | 3.42:1 FAILS 4.5
+teal-sun-light | sunlit | dark: a | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+teal-sun-light | sunlit | page: b | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+teal-sun-light | sunlit | surface: c | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+teal-sun-light | sunlit | tint: d | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+teal-sun-dark | bold | dark: a | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+teal-sun-dark | bold | page: b | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+teal-sun-dark | bold | surface: c | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+teal-sun-dark | bold | tint: d | rgb(117, 117, 117) | 1 | rgb(255, 255, 255) on #ffffff | 4.608:1 passes
+Distinct placeholder colours across all 20 pages: rgb(117, 117, 117) at opacity 1.
+Distinct field fills: 10: rgb(17, 42, 29), rgb(25, 36, 55), rgb(25, 37, 50), rgb(255, 255, 255), rgb(29, 40, 19), rgb(37, 32, 54), rgb(52, 27, 34), rgb(52, 29, 21), rgb(52, 30, 18), rgb(53, 29, 22).
+Pages where the hint is under 4.5:1 somewhere: 9 of 20: berry-dark 3.438, copper-dark 3.4, ember-dark 3.405, forest-dark 3.32, ink-dark 3.371, ocean-dark 3.379, olive-dark 3.339, plum-dark 3.405, slate-clay-dark 3.42
+Lowest 3.32:1, highest 4.608:1.
+
+2. THE SAME COLOUR, READ FROM THE PIXELS OF A SCREENSHOT (device scale factor 4)
+teal-sun-light: the phone field is 462 by 54 CSS pixels, 1848 by 216 device pixels. Computed style: placeholder rgb(117, 117, 117) on rgb(255, 255, 255).
+  most frequent colours, rgb and count: rgb(255,255,255) x390169 | rgb(117,117,117) x5123 | rgb(123,123,123) x350 | rgb(222,222,222) x339 | rgb(206,206,206) x276 | rgb(159,159,159) x172 | rgb(182,182,182) x164 | rgb(118,118,118) x163
+ember-dark: the phone field is 490 by 52 CSS pixels, 1960 by 204 device pixels. Computed style: placeholder rgb(117, 117, 117) on rgb(53, 29, 22).
+  most frequent colours, rgb and count: rgb(53,29,22) x387787 | rgb(117,117,117) x4543 | rgb(47,24,17) x3920 | rgb(76,60,56) x318 | rgb(103,99,97) x236 | rgb(56,34,27) x232 | rgb(110,108,107) x193 | rgb(60,39,33) x175
+
+3. AXE'S color-contrast RULE AND A PLACEHOLDER
+Pages scanned with color-contrast alone: 20. Pages where the phone field is reported: 0.
+Anything else color-contrast reports, over all pages: 27 nodes.
+  berry-dark: ["#b-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #ded5d7, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  berry-dark: ["#c-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #ded5d7, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  berry-dark: ["#d-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #ded5d7, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  copper-dark: ["#b-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #ddd6d2, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  copper-dark: ["#c-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #ddd6d2, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  copper-dark: ["#d-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #ddd6d2, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  ember-dark: ["#b-contact-service"]   Element has insufficient color contrast of 1.44 (foreground color: #ded5d3, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  ember-dark: ["#c-contact-service"]   Element has insufficient color contrast of 1.44 (foreground color: #ded5d3, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  ember-dark: ["#d-contact-service"]   Element has insufficient color contrast of 1.44 (foreground color: #ded5d3, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  forest-dark: ["#b-contact-service"]   Element has insufficient color contrast of 1.42 (foreground color: #d2dad5, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  forest-dark: ["#c-contact-service"]   Element has insufficient color contrast of 1.42 (foreground color: #d2dad5, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  forest-dark: ["#d-contact-service"]   Element has insufficient color contrast of 1.42 (foreground color: #d2dad5, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  ink-dark: ["#b-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #d3d8de, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  ink-dark: ["#c-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #d3d8de, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  ink-dark: ["#d-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #d3d8de, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  ocean-dark: ["#b-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #d4d8de, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  ocean-dark: ["#c-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #d4d8de, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  ocean-dark: ["#d-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #d4d8de, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  olive-dark: ["#b-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #d5d9d2, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  olive-dark: ["#c-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #d5d9d2, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  olive-dark: ["#d-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #d5d9d2, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  plum-dark: ["#b-contact-service"]   Element has insufficient color contrast of 1.44 (foreground color: #d7d6de, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  plum-dark: ["#c-contact-service"]   Element has insufficient color contrast of 1.44 (foreground color: #d7d6de, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  plum-dark: ["#d-contact-service"]   Element has insufficient color contrast of 1.44 (foreground color: #d7d6de, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  slate-clay-dark: ["#b-contact-service"]   Element has insufficient color contrast of 1.44 (foreground color: #ded5d3, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  slate-clay-dark: ["#c-contact-service"]   Element has insufficient color contrast of 1.44 (foreground color: #ded5d3, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  slate-clay-dark: ["#d-contact-service"]   Element has insufficient color contrast of 1.44 (foreground color: #ded5d3, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+With the hint and a line of text both at rgb(253, 243, 201) on white, which is 1.11:1:
+  computed: placeholder rgb(253, 243, 201), text rgb(253, 243, 201).
+  axe color-contrast reports 1 node(s): ["#probe-text"]: Fix any of the following:   Element has insufficient color contrast of 1.11 (foreground color: #fdf3c9, background color: #ffffff, font size: 12.8pt (17px), font weight: normal). Expected contrast ratio of 4.5:1
+  the phone field is reported: false. The line of text is reported: true.
+
+4. THE SAME PAGES WITH THE RULE THE ISSUE NAMES ADDED ON TOP OF THEM, IN THE BROWSER ONLY
+colour set | band and place | control | placeholder colour | field fill | ratio
+teal-sun-light | dark:a | input | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-light | dark:a | textarea | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-light | page:b | input | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-light | page:b | textarea | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-light | surface:c | input | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-light | surface:c | textarea | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-light | tint:d | input | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-light | tint:d | textarea | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-dark | dark:a | input | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-dark | dark:a | textarea | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-dark | page:b | input | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-dark | page:b | textarea | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-dark | surface:c | input | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-dark | surface:c | textarea | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-dark | tint:d | input | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-dark | tint:d | textarea | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+ember-light | dark:a | input | rgb(136, 93, 80) at opacity 1 | rgb(255, 255, 255) | 5.63:1 
+ember-light | dark:a | textarea | rgb(136, 93, 80) at opacity 1 | rgb(255, 255, 255) | 5.63:1 
+ember-light | page:b | input | rgb(136, 93, 80) at opacity 1 | rgb(255, 255, 255) | 5.63:1 
+ember-light | page:b | textarea | rgb(136, 93, 80) at opacity 1 | rgb(255, 255, 255) | 5.63:1 
+ember-light | surface:c | input | rgb(136, 93, 80) at opacity 1 | rgb(255, 255, 255) | 5.63:1 
+ember-light | surface:c | textarea | rgb(136, 93, 80) at opacity 1 | rgb(255, 255, 255) | 5.63:1 
+ember-light | tint:d | input | rgb(136, 93, 80) at opacity 1 | rgb(255, 255, 255) | 5.63:1 
+ember-light | tint:d | textarea | rgb(136, 93, 80) at opacity 1 | rgb(255, 255, 255) | 5.63:1 
+ember-dark | dark:a | input | rgb(183, 175, 173) at opacity 1 | rgb(53, 29, 22) | 7.28:1 
+ember-dark | dark:a | textarea | rgb(183, 175, 173) at opacity 1 | rgb(53, 29, 22) | 7.28:1 
+ember-dark | page:b | input | rgb(183, 175, 173) at opacity 1 | rgb(53, 29, 22) | 7.28:1 
+ember-dark | page:b | textarea | rgb(183, 175, 173) at opacity 1 | rgb(255, 255, 255) | 2.15:1 UNDER 4.5
+ember-dark | surface:c | input | rgb(183, 175, 173) at opacity 1 | rgb(53, 29, 22) | 7.28:1 
+ember-dark | surface:c | textarea | rgb(183, 175, 173) at opacity 1 | rgb(255, 255, 255) | 2.15:1 UNDER 4.5
+ember-dark | tint:d | input | rgb(183, 175, 173) at opacity 1 | rgb(53, 29, 22) | 7.28:1 
+ember-dark | tint:d | textarea | rgb(183, 175, 173) at opacity 1 | rgb(255, 255, 255) | 2.15:1 UNDER 4.5
+forest-light | dark:a | input | rgb(74, 116, 92) at opacity 1 | rgb(255, 255, 255) | 5.32:1 
+forest-light | dark:a | textarea | rgb(74, 116, 92) at opacity 1 | rgb(255, 255, 255) | 5.32:1 
+forest-light | page:b | input | rgb(74, 116, 92) at opacity 1 | rgb(255, 255, 255) | 5.32:1 
+forest-light | page:b | textarea | rgb(74, 116, 92) at opacity 1 | rgb(255, 255, 255) | 5.32:1 
+forest-light | surface:c | input | rgb(74, 116, 92) at opacity 1 | rgb(255, 255, 255) | 5.32:1 
+forest-light | surface:c | textarea | rgb(74, 116, 92) at opacity 1 | rgb(255, 255, 255) | 5.32:1 
+forest-light | tint:d | input | rgb(74, 116, 92) at opacity 1 | rgb(255, 255, 255) | 5.32:1 
+forest-light | tint:d | textarea | rgb(74, 116, 92) at opacity 1 | rgb(255, 255, 255) | 5.32:1 
+forest-dark | dark:a | input | rgb(172, 179, 175) at opacity 1 | rgb(17, 42, 29) | 7.15:1 
+forest-dark | dark:a | textarea | rgb(172, 179, 175) at opacity 1 | rgb(17, 42, 29) | 7.15:1 
+forest-dark | page:b | input | rgb(172, 179, 175) at opacity 1 | rgb(17, 42, 29) | 7.15:1 
+forest-dark | page:b | textarea | rgb(172, 179, 175) at opacity 1 | rgb(255, 255, 255) | 2.14:1 UNDER 4.5
+forest-dark | surface:c | input | rgb(172, 179, 175) at opacity 1 | rgb(17, 42, 29) | 7.15:1 
+forest-dark | surface:c | textarea | rgb(172, 179, 175) at opacity 1 | rgb(255, 255, 255) | 2.14:1 UNDER 4.5
+forest-dark | tint:d | input | rgb(172, 179, 175) at opacity 1 | rgb(17, 42, 29) | 7.15:1 
+forest-dark | tint:d | textarea | rgb(172, 179, 175) at opacity 1 | rgb(255, 255, 255) | 2.14:1 UNDER 4.5
+
+
+##### AFTER THE FIX (plan.md at 64e64fc)
+
+$ node artifacts/issue-58/measure.mjs
+at 2026-11-26T06:15:31.736Z, on 64e64fc, with nothing uncommitted
+
+Chromium 159.0.8154.6; axe-core ~4.14.1 (the version @axe-core/playwright 4.14.1 depends on); installed axe-core 4.14.1
+
+1. THE HINT OF THE PHONE FIELD AND OF THE MESSAGE TEXT AREA, AS THE BROWSER DRAWS THEM
+colour set | theme | band and place | control | placeholder colour | opacity | field fill | ratio of the hint | ratio of typed text
+berry-light | sunlit | dark: a | input[type=tel] | rgb(135, 90, 101) | 1 | rgb(255, 255, 255) on #ffffff | 5.706:1  | 15.701:1 
+berry-light | sunlit | dark: a | textarea[type=textarea] | rgb(135, 90, 101) | 1 | rgb(255, 255, 255) on #ffffff | 5.706:1  | 15.701:1 
+berry-light | sunlit | page: b | input[type=tel] | rgb(135, 90, 101) | 1 | rgb(255, 255, 255) on #ffffff | 5.706:1  | 15.701:1 
+berry-light | sunlit | page: b | textarea[type=textarea] | rgb(135, 90, 101) | 1 | rgb(255, 255, 255) on #ffffff | 5.706:1  | 15.701:1 
+berry-light | sunlit | surface: c | input[type=tel] | rgb(135, 90, 101) | 1 | rgb(255, 255, 255) on #ffffff | 5.706:1  | 15.701:1 
+berry-light | sunlit | surface: c | textarea[type=textarea] | rgb(135, 90, 101) | 1 | rgb(255, 255, 255) on #ffffff | 5.706:1  | 15.701:1 
+berry-light | sunlit | tint: d | input[type=tel] | rgb(135, 90, 101) | 1 | rgb(255, 255, 255) on #ffffff | 5.706:1  | 15.701:1 
+berry-light | sunlit | tint: d | textarea[type=textarea] | rgb(135, 90, 101) | 1 | rgb(255, 255, 255) on #ffffff | 5.706:1  | 15.701:1 
+berry-dark | bold | dark: a | input[type=tel] | rgb(183, 175, 176) | 1 | rgb(52, 27, 34) on #341b22 | 7.37:1  | 14.412:1 
+berry-dark | bold | dark: a | textarea[type=textarea] | rgb(183, 175, 176) | 1 | rgb(52, 27, 34) on #341b22 | 7.37:1  | 14.412:1 
+berry-dark | bold | page: b | input[type=tel] | rgb(183, 175, 176) | 1 | rgb(52, 27, 34) on #341b22 | 7.37:1  | 14.412:1 
+berry-dark | bold | page: b | textarea[type=textarea] | rgb(183, 175, 176) | 1 | rgb(52, 27, 34) on #341b22 | 7.37:1  | 14.412:1 
+berry-dark | bold | surface: c | input[type=tel] | rgb(183, 175, 176) | 1 | rgb(52, 27, 34) on #341b22 | 7.37:1  | 14.412:1 
+berry-dark | bold | surface: c | textarea[type=textarea] | rgb(183, 175, 176) | 1 | rgb(52, 27, 34) on #341b22 | 7.37:1  | 14.412:1 
+berry-dark | bold | tint: d | input[type=tel] | rgb(183, 175, 176) | 1 | rgb(52, 27, 34) on #341b22 | 7.37:1  | 14.412:1 
+berry-dark | bold | tint: d | textarea[type=textarea] | rgb(183, 175, 176) | 1 | rgb(52, 27, 34) on #341b22 | 7.37:1  | 14.412:1 
+copper-light | sunlit | dark: a | input[type=tel] | rgb(134, 95, 74) | 1 | rgb(255, 255, 255) on #ffffff | 5.601:1  | 15.321:1 
+copper-light | sunlit | dark: a | textarea[type=textarea] | rgb(134, 95, 74) | 1 | rgb(255, 255, 255) on #ffffff | 5.601:1  | 15.321:1 
+copper-light | sunlit | page: b | input[type=tel] | rgb(134, 95, 74) | 1 | rgb(255, 255, 255) on #ffffff | 5.601:1  | 15.321:1 
+copper-light | sunlit | page: b | textarea[type=textarea] | rgb(134, 95, 74) | 1 | rgb(255, 255, 255) on #ffffff | 5.601:1  | 15.321:1 
+copper-light | sunlit | surface: c | input[type=tel] | rgb(134, 95, 74) | 1 | rgb(255, 255, 255) on #ffffff | 5.601:1  | 15.321:1 
+copper-light | sunlit | surface: c | textarea[type=textarea] | rgb(134, 95, 74) | 1 | rgb(255, 255, 255) on #ffffff | 5.601:1  | 15.321:1 
+copper-light | sunlit | tint: d | input[type=tel] | rgb(134, 95, 74) | 1 | rgb(255, 255, 255) on #ffffff | 5.601:1  | 15.321:1 
+copper-light | sunlit | tint: d | textarea[type=textarea] | rgb(134, 95, 74) | 1 | rgb(255, 255, 255) on #ffffff | 5.601:1  | 15.321:1 
+copper-dark | bold | dark: a | input[type=tel] | rgb(183, 175, 172) | 1 | rgb(52, 30, 18) on #341e12 | 7.267:1  | 14.3:1 
+copper-dark | bold | dark: a | textarea[type=textarea] | rgb(183, 175, 172) | 1 | rgb(52, 30, 18) on #341e12 | 7.267:1  | 14.3:1 
+copper-dark | bold | page: b | input[type=tel] | rgb(183, 175, 172) | 1 | rgb(52, 30, 18) on #341e12 | 7.267:1  | 14.3:1 
+copper-dark | bold | page: b | textarea[type=textarea] | rgb(183, 175, 172) | 1 | rgb(52, 30, 18) on #341e12 | 7.267:1  | 14.3:1 
+copper-dark | bold | surface: c | input[type=tel] | rgb(183, 175, 172) | 1 | rgb(52, 30, 18) on #341e12 | 7.267:1  | 14.3:1 
+copper-dark | bold | surface: c | textarea[type=textarea] | rgb(183, 175, 172) | 1 | rgb(52, 30, 18) on #341e12 | 7.267:1  | 14.3:1 
+copper-dark | bold | tint: d | input[type=tel] | rgb(183, 175, 172) | 1 | rgb(52, 30, 18) on #341e12 | 7.267:1  | 14.3:1 
+copper-dark | bold | tint: d | textarea[type=textarea] | rgb(183, 175, 172) | 1 | rgb(52, 30, 18) on #341e12 | 7.267:1  | 14.3:1 
+ember-light | sunlit | dark: a | input[type=tel] | rgb(136, 93, 80) | 1 | rgb(255, 255, 255) on #ffffff | 5.632:1  | 15.537:1 
+ember-light | sunlit | dark: a | textarea[type=textarea] | rgb(136, 93, 80) | 1 | rgb(255, 255, 255) on #ffffff | 5.632:1  | 15.537:1 
+ember-light | sunlit | page: b | input[type=tel] | rgb(136, 93, 80) | 1 | rgb(255, 255, 255) on #ffffff | 5.632:1  | 15.537:1 
+ember-light | sunlit | page: b | textarea[type=textarea] | rgb(136, 93, 80) | 1 | rgb(255, 255, 255) on #ffffff | 5.632:1  | 15.537:1 
+ember-light | sunlit | surface: c | input[type=tel] | rgb(136, 93, 80) | 1 | rgb(255, 255, 255) on #ffffff | 5.632:1  | 15.537:1 
+ember-light | sunlit | surface: c | textarea[type=textarea] | rgb(136, 93, 80) | 1 | rgb(255, 255, 255) on #ffffff | 5.632:1  | 15.537:1 
+ember-light | sunlit | tint: d | input[type=tel] | rgb(136, 93, 80) | 1 | rgb(255, 255, 255) on #ffffff | 5.632:1  | 15.537:1 
+ember-light | sunlit | tint: d | textarea[type=textarea] | rgb(136, 93, 80) | 1 | rgb(255, 255, 255) on #ffffff | 5.632:1  | 15.537:1 
+ember-dark | bold | dark: a | input[type=tel] | rgb(183, 175, 173) | 1 | rgb(53, 29, 22) on #351d16 | 7.282:1  | 14.355:1 
+ember-dark | bold | dark: a | textarea[type=textarea] | rgb(183, 175, 173) | 1 | rgb(53, 29, 22) on #351d16 | 7.282:1  | 14.355:1 
+ember-dark | bold | page: b | input[type=tel] | rgb(183, 175, 173) | 1 | rgb(53, 29, 22) on #351d16 | 7.282:1  | 14.355:1 
+ember-dark | bold | page: b | textarea[type=textarea] | rgb(183, 175, 173) | 1 | rgb(53, 29, 22) on #351d16 | 7.282:1  | 14.355:1 
+ember-dark | bold | surface: c | input[type=tel] | rgb(183, 175, 173) | 1 | rgb(53, 29, 22) on #351d16 | 7.282:1  | 14.355:1 
+ember-dark | bold | surface: c | textarea[type=textarea] | rgb(183, 175, 173) | 1 | rgb(53, 29, 22) on #351d16 | 7.282:1  | 14.355:1 
+ember-dark | bold | tint: d | input[type=tel] | rgb(183, 175, 173) | 1 | rgb(53, 29, 22) on #351d16 | 7.282:1  | 14.355:1 
+ember-dark | bold | tint: d | textarea[type=textarea] | rgb(183, 175, 173) | 1 | rgb(53, 29, 22) on #351d16 | 7.282:1  | 14.355:1 
+forest-light | sunlit | dark: a | input[type=tel] | rgb(74, 116, 92) | 1 | rgb(255, 255, 255) on #ffffff | 5.325:1  | 14.763:1 
+forest-light | sunlit | dark: a | textarea[type=textarea] | rgb(74, 116, 92) | 1 | rgb(255, 255, 255) on #ffffff | 5.325:1  | 14.763:1 
+forest-light | sunlit | page: b | input[type=tel] | rgb(74, 116, 92) | 1 | rgb(255, 255, 255) on #ffffff | 5.325:1  | 14.763:1 
+forest-light | sunlit | page: b | textarea[type=textarea] | rgb(74, 116, 92) | 1 | rgb(255, 255, 255) on #ffffff | 5.325:1  | 14.763:1 
+forest-light | sunlit | surface: c | input[type=tel] | rgb(74, 116, 92) | 1 | rgb(255, 255, 255) on #ffffff | 5.325:1  | 14.763:1 
+forest-light | sunlit | surface: c | textarea[type=textarea] | rgb(74, 116, 92) | 1 | rgb(255, 255, 255) on #ffffff | 5.325:1  | 14.763:1 
+forest-light | sunlit | tint: d | input[type=tel] | rgb(74, 116, 92) | 1 | rgb(255, 255, 255) on #ffffff | 5.325:1  | 14.763:1 
+forest-light | sunlit | tint: d | textarea[type=textarea] | rgb(74, 116, 92) | 1 | rgb(255, 255, 255) on #ffffff | 5.325:1  | 14.763:1 
+forest-dark | bold | dark: a | input[type=tel] | rgb(172, 179, 175) | 1 | rgb(17, 42, 29) on #112a1d | 7.154:1  | 14.062:1 
+forest-dark | bold | dark: a | textarea[type=textarea] | rgb(172, 179, 175) | 1 | rgb(17, 42, 29) on #112a1d | 7.154:1  | 14.062:1 
+forest-dark | bold | page: b | input[type=tel] | rgb(172, 179, 175) | 1 | rgb(17, 42, 29) on #112a1d | 7.154:1  | 14.062:1 
+forest-dark | bold | page: b | textarea[type=textarea] | rgb(172, 179, 175) | 1 | rgb(17, 42, 29) on #112a1d | 7.154:1  | 14.062:1 
+forest-dark | bold | surface: c | input[type=tel] | rgb(172, 179, 175) | 1 | rgb(17, 42, 29) on #112a1d | 7.154:1  | 14.062:1 
+forest-dark | bold | surface: c | textarea[type=textarea] | rgb(172, 179, 175) | 1 | rgb(17, 42, 29) on #112a1d | 7.154:1  | 14.062:1 
+forest-dark | bold | tint: d | input[type=tel] | rgb(172, 179, 175) | 1 | rgb(17, 42, 29) on #112a1d | 7.154:1  | 14.062:1 
+forest-dark | bold | tint: d | textarea[type=textarea] | rgb(172, 179, 175) | 1 | rgb(17, 42, 29) on #112a1d | 7.154:1  | 14.062:1 
+ink-light | sunlit | dark: a | input[type=tel] | rgb(92, 107, 122) | 1 | rgb(255, 255, 255) on #ffffff | 5.47:1  | 15.003:1 
+ink-light | sunlit | dark: a | textarea[type=textarea] | rgb(92, 107, 122) | 1 | rgb(255, 255, 255) on #ffffff | 5.47:1  | 15.003:1 
+ink-light | sunlit | page: b | input[type=tel] | rgb(92, 107, 122) | 1 | rgb(255, 255, 255) on #ffffff | 5.47:1  | 15.003:1 
+ink-light | sunlit | page: b | textarea[type=textarea] | rgb(92, 107, 122) | 1 | rgb(255, 255, 255) on #ffffff | 5.47:1  | 15.003:1 
+ink-light | sunlit | surface: c | input[type=tel] | rgb(92, 107, 122) | 1 | rgb(255, 255, 255) on #ffffff | 5.47:1  | 15.003:1 
+ink-light | sunlit | surface: c | textarea[type=textarea] | rgb(92, 107, 122) | 1 | rgb(255, 255, 255) on #ffffff | 5.47:1  | 15.003:1 
+ink-light | sunlit | tint: d | input[type=tel] | rgb(92, 107, 122) | 1 | rgb(255, 255, 255) on #ffffff | 5.47:1  | 15.003:1 
+ink-light | sunlit | tint: d | textarea[type=textarea] | rgb(92, 107, 122) | 1 | rgb(255, 255, 255) on #ffffff | 5.47:1  | 15.003:1 
+ink-dark | bold | dark: a | input[type=tel] | rgb(172, 178, 183) | 1 | rgb(25, 37, 50) on #192532 | 7.253:1  | 14.27:1 
+ink-dark | bold | dark: a | textarea[type=textarea] | rgb(172, 178, 183) | 1 | rgb(25, 37, 50) on #192532 | 7.253:1  | 14.27:1 
+ink-dark | bold | page: b | input[type=tel] | rgb(172, 178, 183) | 1 | rgb(25, 37, 50) on #192532 | 7.253:1  | 14.27:1 
+ink-dark | bold | page: b | textarea[type=textarea] | rgb(172, 178, 183) | 1 | rgb(25, 37, 50) on #192532 | 7.253:1  | 14.27:1 
+ink-dark | bold | surface: c | input[type=tel] | rgb(172, 178, 183) | 1 | rgb(25, 37, 50) on #192532 | 7.253:1  | 14.27:1 
+ink-dark | bold | surface: c | textarea[type=textarea] | rgb(172, 178, 183) | 1 | rgb(25, 37, 50) on #192532 | 7.253:1  | 14.27:1 
+ink-dark | bold | tint: d | input[type=tel] | rgb(172, 178, 183) | 1 | rgb(25, 37, 50) on #192532 | 7.253:1  | 14.27:1 
+ink-dark | bold | tint: d | textarea[type=textarea] | rgb(172, 178, 183) | 1 | rgb(25, 37, 50) on #192532 | 7.253:1  | 14.27:1 
+ocean-light | sunlit | dark: a | input[type=tel] | rgb(86, 105, 140) | 1 | rgb(255, 255, 255) on #ffffff | 5.534:1  | 15.375:1 
+ocean-light | sunlit | dark: a | textarea[type=textarea] | rgb(86, 105, 140) | 1 | rgb(255, 255, 255) on #ffffff | 5.534:1  | 15.375:1 
+ocean-light | sunlit | page: b | input[type=tel] | rgb(86, 105, 140) | 1 | rgb(255, 255, 255) on #ffffff | 5.534:1  | 15.375:1 
+ocean-light | sunlit | page: b | textarea[type=textarea] | rgb(86, 105, 140) | 1 | rgb(255, 255, 255) on #ffffff | 5.534:1  | 15.375:1 
+ocean-light | sunlit | surface: c | input[type=tel] | rgb(86, 105, 140) | 1 | rgb(255, 255, 255) on #ffffff | 5.534:1  | 15.375:1 
+ocean-light | sunlit | surface: c | textarea[type=textarea] | rgb(86, 105, 140) | 1 | rgb(255, 255, 255) on #ffffff | 5.534:1  | 15.375:1 
+ocean-light | sunlit | tint: d | input[type=tel] | rgb(86, 105, 140) | 1 | rgb(255, 255, 255) on #ffffff | 5.534:1  | 15.375:1 
+ocean-light | sunlit | tint: d | textarea[type=textarea] | rgb(86, 105, 140) | 1 | rgb(255, 255, 255) on #ffffff | 5.534:1  | 15.375:1 
+ocean-dark | bold | dark: a | input[type=tel] | rgb(174, 177, 184) | 1 | rgb(25, 36, 55) on #192437 | 7.251:1  | 14.239:1 
+ocean-dark | bold | dark: a | textarea[type=textarea] | rgb(174, 177, 184) | 1 | rgb(25, 36, 55) on #192437 | 7.251:1  | 14.239:1 
+ocean-dark | bold | page: b | input[type=tel] | rgb(174, 177, 184) | 1 | rgb(25, 36, 55) on #192437 | 7.251:1  | 14.239:1 
+ocean-dark | bold | page: b | textarea[type=textarea] | rgb(174, 177, 184) | 1 | rgb(25, 36, 55) on #192437 | 7.251:1  | 14.239:1 
+ocean-dark | bold | surface: c | input[type=tel] | rgb(174, 177, 184) | 1 | rgb(25, 36, 55) on #192437 | 7.251:1  | 14.239:1 
+ocean-dark | bold | surface: c | textarea[type=textarea] | rgb(174, 177, 184) | 1 | rgb(25, 36, 55) on #192437 | 7.251:1  | 14.239:1 
+ocean-dark | bold | tint: d | input[type=tel] | rgb(174, 177, 184) | 1 | rgb(25, 36, 55) on #192437 | 7.251:1  | 14.239:1 
+ocean-dark | bold | tint: d | textarea[type=textarea] | rgb(174, 177, 184) | 1 | rgb(25, 36, 55) on #192437 | 7.251:1  | 14.239:1 
+olive-light | sunlit | dark: a | input[type=tel] | rgb(93, 112, 75) | 1 | rgb(255, 255, 255) on #ffffff | 5.406:1  | 14.796:1 
+olive-light | sunlit | dark: a | textarea[type=textarea] | rgb(93, 112, 75) | 1 | rgb(255, 255, 255) on #ffffff | 5.406:1  | 14.796:1 
+olive-light | sunlit | page: b | input[type=tel] | rgb(93, 112, 75) | 1 | rgb(255, 255, 255) on #ffffff | 5.406:1  | 14.796:1 
+olive-light | sunlit | page: b | textarea[type=textarea] | rgb(93, 112, 75) | 1 | rgb(255, 255, 255) on #ffffff | 5.406:1  | 14.796:1 
+olive-light | sunlit | surface: c | input[type=tel] | rgb(93, 112, 75) | 1 | rgb(255, 255, 255) on #ffffff | 5.406:1  | 14.796:1 
+olive-light | sunlit | surface: c | textarea[type=textarea] | rgb(93, 112, 75) | 1 | rgb(255, 255, 255) on #ffffff | 5.406:1  | 14.796:1 
+olive-light | sunlit | tint: d | input[type=tel] | rgb(93, 112, 75) | 1 | rgb(255, 255, 255) on #ffffff | 5.406:1  | 14.796:1 
+olive-light | sunlit | tint: d | textarea[type=textarea] | rgb(93, 112, 75) | 1 | rgb(255, 255, 255) on #ffffff | 5.406:1  | 14.796:1 
+olive-dark | bold | dark: a | input[type=tel] | rgb(175, 178, 172) | 1 | rgb(29, 40, 19) on #1d2813 | 7.169:1  | 14.191:1 
+olive-dark | bold | dark: a | textarea[type=textarea] | rgb(175, 178, 172) | 1 | rgb(29, 40, 19) on #1d2813 | 7.169:1  | 14.191:1 
+olive-dark | bold | page: b | input[type=tel] | rgb(175, 178, 172) | 1 | rgb(29, 40, 19) on #1d2813 | 7.169:1  | 14.191:1 
+olive-dark | bold | page: b | textarea[type=textarea] | rgb(175, 178, 172) | 1 | rgb(29, 40, 19) on #1d2813 | 7.169:1  | 14.191:1 
+olive-dark | bold | surface: c | input[type=tel] | rgb(175, 178, 172) | 1 | rgb(29, 40, 19) on #1d2813 | 7.169:1  | 14.191:1 
+olive-dark | bold | surface: c | textarea[type=textarea] | rgb(175, 178, 172) | 1 | rgb(29, 40, 19) on #1d2813 | 7.169:1  | 14.191:1 
+olive-dark | bold | tint: d | input[type=tel] | rgb(175, 178, 172) | 1 | rgb(29, 40, 19) on #1d2813 | 7.169:1  | 14.191:1 
+olive-dark | bold | tint: d | textarea[type=textarea] | rgb(175, 178, 172) | 1 | rgb(29, 40, 19) on #1d2813 | 7.169:1  | 14.191:1 
+plum-light | sunlit | dark: a | input[type=tel] | rgb(106, 99, 137) | 1 | rgb(255, 255, 255) on #ffffff | 5.587:1  | 15.929:1 
+plum-light | sunlit | dark: a | textarea[type=textarea] | rgb(106, 99, 137) | 1 | rgb(255, 255, 255) on #ffffff | 5.587:1  | 15.929:1 
+plum-light | sunlit | page: b | input[type=tel] | rgb(106, 99, 137) | 1 | rgb(255, 255, 255) on #ffffff | 5.587:1  | 15.929:1 
+plum-light | sunlit | page: b | textarea[type=textarea] | rgb(106, 99, 137) | 1 | rgb(255, 255, 255) on #ffffff | 5.587:1  | 15.929:1 
+plum-light | sunlit | surface: c | input[type=tel] | rgb(106, 99, 137) | 1 | rgb(255, 255, 255) on #ffffff | 5.587:1  | 15.929:1 
+plum-light | sunlit | surface: c | textarea[type=textarea] | rgb(106, 99, 137) | 1 | rgb(255, 255, 255) on #ffffff | 5.587:1  | 15.929:1 
+plum-light | sunlit | tint: d | input[type=tel] | rgb(106, 99, 137) | 1 | rgb(255, 255, 255) on #ffffff | 5.587:1  | 15.929:1 
+plum-light | sunlit | tint: d | textarea[type=textarea] | rgb(106, 99, 137) | 1 | rgb(255, 255, 255) on #ffffff | 5.587:1  | 15.929:1 
+plum-dark | bold | dark: a | input[type=tel] | rgb(177, 176, 183) | 1 | rgb(37, 32, 54) on #252036 | 7.294:1  | 14.356:1 
+plum-dark | bold | dark: a | textarea[type=textarea] | rgb(177, 176, 183) | 1 | rgb(37, 32, 54) on #252036 | 7.294:1  | 14.356:1 
+plum-dark | bold | page: b | input[type=tel] | rgb(177, 176, 183) | 1 | rgb(37, 32, 54) on #252036 | 7.294:1  | 14.356:1 
+plum-dark | bold | page: b | textarea[type=textarea] | rgb(177, 176, 183) | 1 | rgb(37, 32, 54) on #252036 | 7.294:1  | 14.356:1 
+plum-dark | bold | surface: c | input[type=tel] | rgb(177, 176, 183) | 1 | rgb(37, 32, 54) on #252036 | 7.294:1  | 14.356:1 
+plum-dark | bold | surface: c | textarea[type=textarea] | rgb(177, 176, 183) | 1 | rgb(37, 32, 54) on #252036 | 7.294:1  | 14.356:1 
+plum-dark | bold | tint: d | input[type=tel] | rgb(177, 176, 183) | 1 | rgb(37, 32, 54) on #252036 | 7.294:1  | 14.356:1 
+plum-dark | bold | tint: d | textarea[type=textarea] | rgb(177, 176, 183) | 1 | rgb(37, 32, 54) on #252036 | 7.294:1  | 14.356:1 
+slate-clay-light | sunlit | dark: a | input[type=tel] | rgb(135, 93, 78) | 1 | rgb(255, 255, 255) on #ffffff | 5.667:1  | 15.429:1 
+slate-clay-light | sunlit | dark: a | textarea[type=textarea] | rgb(135, 93, 78) | 1 | rgb(255, 255, 255) on #ffffff | 5.667:1  | 15.429:1 
+slate-clay-light | sunlit | page: b | input[type=tel] | rgb(135, 93, 78) | 1 | rgb(255, 255, 255) on #ffffff | 5.667:1  | 15.429:1 
+slate-clay-light | sunlit | page: b | textarea[type=textarea] | rgb(135, 93, 78) | 1 | rgb(255, 255, 255) on #ffffff | 5.667:1  | 15.429:1 
+slate-clay-light | sunlit | surface: c | input[type=tel] | rgb(135, 93, 78) | 1 | rgb(255, 255, 255) on #ffffff | 5.667:1  | 15.429:1 
+slate-clay-light | sunlit | surface: c | textarea[type=textarea] | rgb(135, 93, 78) | 1 | rgb(255, 255, 255) on #ffffff | 5.667:1  | 15.429:1 
+slate-clay-light | sunlit | tint: d | input[type=tel] | rgb(135, 93, 78) | 1 | rgb(255, 255, 255) on #ffffff | 5.667:1  | 15.429:1 
+slate-clay-light | sunlit | tint: d | textarea[type=textarea] | rgb(135, 93, 78) | 1 | rgb(255, 255, 255) on #ffffff | 5.667:1  | 15.429:1 
+slate-clay-dark | bold | dark: a | input[type=tel] | rgb(183, 175, 172) | 1 | rgb(52, 29, 21) on #341d15 | 7.31:1  | 14.421:1 
+slate-clay-dark | bold | dark: a | textarea[type=textarea] | rgb(183, 175, 172) | 1 | rgb(52, 29, 21) on #341d15 | 7.31:1  | 14.421:1 
+slate-clay-dark | bold | page: b | input[type=tel] | rgb(183, 175, 172) | 1 | rgb(52, 29, 21) on #341d15 | 7.31:1  | 14.421:1 
+slate-clay-dark | bold | page: b | textarea[type=textarea] | rgb(183, 175, 172) | 1 | rgb(52, 29, 21) on #341d15 | 7.31:1  | 14.421:1 
+slate-clay-dark | bold | surface: c | input[type=tel] | rgb(183, 175, 172) | 1 | rgb(52, 29, 21) on #341d15 | 7.31:1  | 14.421:1 
+slate-clay-dark | bold | surface: c | textarea[type=textarea] | rgb(183, 175, 172) | 1 | rgb(52, 29, 21) on #341d15 | 7.31:1  | 14.421:1 
+slate-clay-dark | bold | tint: d | input[type=tel] | rgb(183, 175, 172) | 1 | rgb(52, 29, 21) on #341d15 | 7.31:1  | 14.421:1 
+slate-clay-dark | bold | tint: d | textarea[type=textarea] | rgb(183, 175, 172) | 1 | rgb(52, 29, 21) on #341d15 | 7.31:1  | 14.421:1 
+teal-sun-light | sunlit | dark: a | input[type=tel] | rgb(85, 108, 107) | 1 | rgb(255, 255, 255) on #ffffff | 5.61:1  | 12.443:1 
+teal-sun-light | sunlit | dark: a | textarea[type=textarea] | rgb(85, 108, 107) | 1 | rgb(255, 255, 255) on #ffffff | 5.61:1  | 12.443:1 
+teal-sun-light | sunlit | page: b | input[type=tel] | rgb(85, 108, 107) | 1 | rgb(255, 255, 255) on #ffffff | 5.61:1  | 12.443:1 
+teal-sun-light | sunlit | page: b | textarea[type=textarea] | rgb(85, 108, 107) | 1 | rgb(255, 255, 255) on #ffffff | 5.61:1  | 12.443:1 
+teal-sun-light | sunlit | surface: c | input[type=tel] | rgb(85, 108, 107) | 1 | rgb(255, 255, 255) on #ffffff | 5.61:1  | 12.443:1 
+teal-sun-light | sunlit | surface: c | textarea[type=textarea] | rgb(85, 108, 107) | 1 | rgb(255, 255, 255) on #ffffff | 5.61:1  | 12.443:1 
+teal-sun-light | sunlit | tint: d | input[type=tel] | rgb(85, 108, 107) | 1 | rgb(255, 255, 255) on #ffffff | 5.61:1  | 12.443:1 
+teal-sun-light | sunlit | tint: d | textarea[type=textarea] | rgb(85, 108, 107) | 1 | rgb(255, 255, 255) on #ffffff | 5.61:1  | 12.443:1 
+teal-sun-dark | bold | dark: a | input[type=tel] | rgb(85, 108, 107) | 1 | rgb(255, 255, 255) on #ffffff | 5.61:1  | 12.443:1 
+teal-sun-dark | bold | dark: a | textarea[type=textarea] | rgb(85, 108, 107) | 1 | rgb(255, 255, 255) on #ffffff | 5.61:1  | 12.443:1 
+teal-sun-dark | bold | page: b | input[type=tel] | rgb(85, 108, 107) | 1 | rgb(255, 255, 255) on #ffffff | 5.61:1  | 12.443:1 
+teal-sun-dark | bold | page: b | textarea[type=textarea] | rgb(85, 108, 107) | 1 | rgb(255, 255, 255) on #ffffff | 5.61:1  | 12.443:1 
+teal-sun-dark | bold | surface: c | input[type=tel] | rgb(85, 108, 107) | 1 | rgb(255, 255, 255) on #ffffff | 5.61:1  | 12.443:1 
+teal-sun-dark | bold | surface: c | textarea[type=textarea] | rgb(85, 108, 107) | 1 | rgb(255, 255, 255) on #ffffff | 5.61:1  | 12.443:1 
+teal-sun-dark | bold | tint: d | input[type=tel] | rgb(85, 108, 107) | 1 | rgb(255, 255, 255) on #ffffff | 5.61:1  | 12.443:1 
+teal-sun-dark | bold | tint: d | textarea[type=textarea] | rgb(85, 108, 107) | 1 | rgb(255, 255, 255) on #ffffff | 5.61:1  | 12.443:1 
+Distinct placeholder colours across all 20 pages: rgb(135, 90, 101) at opacity 1; rgb(183, 175, 176) at opacity 1; rgb(134, 95, 74) at opacity 1; rgb(183, 175, 172) at opacity 1; rgb(136, 93, 80) at opacity 1; rgb(183, 175, 173) at opacity 1; rgb(74, 116, 92) at opacity 1; rgb(172, 179, 175) at opacity 1; rgb(92, 107, 122) at opacity 1; rgb(172, 178, 183) at opacity 1; rgb(86, 105, 140) at opacity 1; rgb(174, 177, 184) at opacity 1; rgb(93, 112, 75) at opacity 1; rgb(175, 178, 172) at opacity 1; rgb(106, 99, 137) at opacity 1; rgb(177, 176, 183) at opacity 1; rgb(135, 93, 78) at opacity 1; rgb(85, 108, 107) at opacity 1.
+Distinct field fills: 10: rgb(17, 42, 29), rgb(25, 36, 55), rgb(25, 37, 50), rgb(255, 255, 255), rgb(29, 40, 19), rgb(37, 32, 54), rgb(52, 27, 34), rgb(52, 29, 21), rgb(52, 30, 18), rgb(53, 29, 22).
+Pages where the hint or the typed text is under 4.5:1 somewhere: 0 of 20: 
+The hint: lowest 5.325:1, highest 7.37:1, over 160 readings. Typed text: lowest 12.443:1, highest 15.929:1.
+
+2. THE SAME COLOUR, READ FROM THE PIXELS OF A SCREENSHOT (device scale factor 4)
+teal-sun-light: the phone field is 462 by 54 CSS pixels, 1848 by 216 device pixels. Computed style: placeholder rgb(85, 108, 107) on rgb(255, 255, 255).
+  most frequent colours, rgb and count: rgb(255,255,255) x390169 | rgb(85,108,107) x5123 | rgb(93,114,113) x350 | rgb(214,220,219) x339 | rgb(194,202,202) x275 | rgb(137,153,152) x172 | rgb(165,177,176) x145 | rgb(102,123,122) x134
+ember-dark: the phone field is 490 by 52 CSS pixels, 1960 by 204 device pixels. Computed style: placeholder rgb(183, 175, 173) on rgb(53, 29, 22).
+  most frequent colours, rgb and count: rgb(53,29,22) x387753 | rgb(183,175,173) x4543 | rgb(47,24,17) x3920 | rgb(114,99,94) x318 | rgb(163,153,150) x240 | rgb(67,44,37) x230 | rgb(173,164,161) x186 | rgb(78,57,51) x175
+
+3. AXE'S color-contrast RULE AND A PLACEHOLDER
+Pages scanned with color-contrast alone: 20. Pages where the phone field is reported: 0.
+Anything else color-contrast reports, over all pages: 27 nodes.
+  berry-dark: ["#b-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #ded5d7, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  berry-dark: ["#c-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #ded5d7, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  berry-dark: ["#d-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #ded5d7, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  copper-dark: ["#b-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #ddd6d2, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  copper-dark: ["#c-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #ddd6d2, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  copper-dark: ["#d-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #ddd6d2, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  ember-dark: ["#b-contact-service"]   Element has insufficient color contrast of 1.44 (foreground color: #ded5d3, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  ember-dark: ["#c-contact-service"]   Element has insufficient color contrast of 1.44 (foreground color: #ded5d3, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  ember-dark: ["#d-contact-service"]   Element has insufficient color contrast of 1.44 (foreground color: #ded5d3, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  forest-dark: ["#b-contact-service"]   Element has insufficient color contrast of 1.42 (foreground color: #d2dad5, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  forest-dark: ["#c-contact-service"]   Element has insufficient color contrast of 1.42 (foreground color: #d2dad5, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  forest-dark: ["#d-contact-service"]   Element has insufficient color contrast of 1.42 (foreground color: #d2dad5, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  ink-dark: ["#b-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #d3d8de, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  ink-dark: ["#c-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #d3d8de, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  ink-dark: ["#d-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #d3d8de, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  ocean-dark: ["#b-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #d4d8de, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  ocean-dark: ["#c-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #d4d8de, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  ocean-dark: ["#d-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #d4d8de, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  olive-dark: ["#b-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #d5d9d2, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  olive-dark: ["#c-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #d5d9d2, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  olive-dark: ["#d-contact-service"]   Element has insufficient color contrast of 1.43 (foreground color: #d5d9d2, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  plum-dark: ["#b-contact-service"]   Element has insufficient color contrast of 1.44 (foreground color: #d7d6de, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  plum-dark: ["#c-contact-service"]   Element has insufficient color contrast of 1.44 (foreground color: #d7d6de, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  plum-dark: ["#d-contact-service"]   Element has insufficient color contrast of 1.44 (foreground color: #d7d6de, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  slate-clay-dark: ["#b-contact-service"]   Element has insufficient color contrast of 1.44 (foreground color: #ded5d3, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  slate-clay-dark: ["#c-contact-service"]   Element has insufficient color contrast of 1.44 (foreground color: #ded5d3, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+  slate-clay-dark: ["#d-contact-service"]   Element has insufficient color contrast of 1.44 (foreground color: #ded5d3, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+With the hint and a line of text both at rgb(253, 243, 201) on white, which is 1.11:1:
+  computed: placeholder rgb(253, 243, 201), text rgb(253, 243, 201).
+  axe color-contrast reports 1 node(s): ["#probe-text"]: Fix any of the following:   Element has insufficient color contrast of 1.11 (foreground color: #fdf3c9, background color: #ffffff, font size: 12.8pt (17px), font weight: normal). Expected contrast ratio of 4.5:1
+  the phone field is reported: false. The line of text is reported: true.
+
+4. THE SAME PAGES WITH THE RULE THE ISSUE NAMES ADDED ON TOP OF THEM, IN THE BROWSER ONLY
+colour set | band and place | control | placeholder colour | field fill | ratio
+teal-sun-light | dark:a | input | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-light | dark:a | textarea | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-light | page:b | input | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-light | page:b | textarea | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-light | surface:c | input | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-light | surface:c | textarea | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-light | tint:d | input | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-light | tint:d | textarea | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-dark | dark:a | input | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-dark | dark:a | textarea | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-dark | page:b | input | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-dark | page:b | textarea | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-dark | surface:c | input | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-dark | surface:c | textarea | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-dark | tint:d | input | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+teal-sun-dark | tint:d | textarea | rgb(85, 108, 107) at opacity 1 | rgb(255, 255, 255) | 5.61:1 
+ember-light | dark:a | input | rgb(136, 93, 80) at opacity 1 | rgb(255, 255, 255) | 5.63:1 
+ember-light | dark:a | textarea | rgb(136, 93, 80) at opacity 1 | rgb(255, 255, 255) | 5.63:1 
+ember-light | page:b | input | rgb(136, 93, 80) at opacity 1 | rgb(255, 255, 255) | 5.63:1 
+ember-light | page:b | textarea | rgb(136, 93, 80) at opacity 1 | rgb(255, 255, 255) | 5.63:1 
+ember-light | surface:c | input | rgb(136, 93, 80) at opacity 1 | rgb(255, 255, 255) | 5.63:1 
+ember-light | surface:c | textarea | rgb(136, 93, 80) at opacity 1 | rgb(255, 255, 255) | 5.63:1 
+ember-light | tint:d | input | rgb(136, 93, 80) at opacity 1 | rgb(255, 255, 255) | 5.63:1 
+ember-light | tint:d | textarea | rgb(136, 93, 80) at opacity 1 | rgb(255, 255, 255) | 5.63:1 
+ember-dark | dark:a | input | rgb(183, 175, 173) at opacity 1 | rgb(53, 29, 22) | 7.28:1 
+ember-dark | dark:a | textarea | rgb(183, 175, 173) at opacity 1 | rgb(53, 29, 22) | 7.28:1 
+ember-dark | page:b | input | rgb(183, 175, 173) at opacity 1 | rgb(53, 29, 22) | 7.28:1 
+ember-dark | page:b | textarea | rgb(183, 175, 173) at opacity 1 | rgb(53, 29, 22) | 7.28:1 
+ember-dark | surface:c | input | rgb(183, 175, 173) at opacity 1 | rgb(53, 29, 22) | 7.28:1 
+ember-dark | surface:c | textarea | rgb(183, 175, 173) at opacity 1 | rgb(53, 29, 22) | 7.28:1 
+ember-dark | tint:d | input | rgb(183, 175, 173) at opacity 1 | rgb(53, 29, 22) | 7.28:1 
+ember-dark | tint:d | textarea | rgb(183, 175, 173) at opacity 1 | rgb(53, 29, 22) | 7.28:1 
+forest-light | dark:a | input | rgb(74, 116, 92) at opacity 1 | rgb(255, 255, 255) | 5.32:1 
+forest-light | dark:a | textarea | rgb(74, 116, 92) at opacity 1 | rgb(255, 255, 255) | 5.32:1 
+forest-light | page:b | input | rgb(74, 116, 92) at opacity 1 | rgb(255, 255, 255) | 5.32:1 
+forest-light | page:b | textarea | rgb(74, 116, 92) at opacity 1 | rgb(255, 255, 255) | 5.32:1 
+forest-light | surface:c | input | rgb(74, 116, 92) at opacity 1 | rgb(255, 255, 255) | 5.32:1 
+forest-light | surface:c | textarea | rgb(74, 116, 92) at opacity 1 | rgb(255, 255, 255) | 5.32:1 
+forest-light | tint:d | input | rgb(74, 116, 92) at opacity 1 | rgb(255, 255, 255) | 5.32:1 
+forest-light | tint:d | textarea | rgb(74, 116, 92) at opacity 1 | rgb(255, 255, 255) | 5.32:1 
+forest-dark | dark:a | input | rgb(172, 179, 175) at opacity 1 | rgb(17, 42, 29) | 7.15:1 
+forest-dark | dark:a | textarea | rgb(172, 179, 175) at opacity 1 | rgb(17, 42, 29) | 7.15:1 
+forest-dark | page:b | input | rgb(172, 179, 175) at opacity 1 | rgb(17, 42, 29) | 7.15:1 
+forest-dark | page:b | textarea | rgb(172, 179, 175) at opacity 1 | rgb(17, 42, 29) | 7.15:1 
+forest-dark | surface:c | input | rgb(172, 179, 175) at opacity 1 | rgb(17, 42, 29) | 7.15:1 
+forest-dark | surface:c | textarea | rgb(172, 179, 175) at opacity 1 | rgb(17, 42, 29) | 7.15:1 
+forest-dark | tint:d | input | rgb(172, 179, 175) at opacity 1 | rgb(17, 42, 29) | 7.15:1 
+forest-dark | tint:d | textarea | rgb(172, 179, 175) at opacity 1 | rgb(17, 42, 29) | 7.15:1 
+
+
+
+exit code: 0

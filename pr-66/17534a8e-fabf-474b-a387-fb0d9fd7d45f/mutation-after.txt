@@ -1,0 +1,37 @@
+$ node artifacts/issue-58/mutation.mjs origin/main
+at 2026-11-26T06:16:20.347Z, on 64e64fc, with nothing uncommitted
+
+The guard as it is:   const ratio = isHex(fg) && isHex(bg) ? contrast(fg, bg) : 0;
+Fault 1:              const ratio = isHex(fg) ? contrast(fg, bg) : 0;   ("isHex(bg)" alone taken out)
+Fault 2:              const ratio = isHex(fg) && bg !== undefined ? contrast(fg, bg) : 0;   (the ground only asked to be there)
+
+A. main at origin/main: its tests, and its code, with a fault in the guard:
+  no fault: 30 of 30 pass.
+  fault 1, isHex(bg) taken out: 29 of 30 pass. Failed:
+    colour roles reports every pair that uses a role a set leaves out, each with a ratio of 0
+      TypeError: Cannot read properties of undefined (reading 'replace')
+  fault 2, the ground only asked to be there: 30 of 30 pass.
+
+B. The working tree, with the ground-side known-bad test:
+  no fault: 31 of 31 pass.
+  fault 1, isHex(bg) taken out: 29 of 31 pass. Failed:
+    colour roles reports every pair that uses a role a set leaves out, each with a ratio of 0
+      TypeError: Cannot read properties of undefined (reading 'replace')
+    colour roles reports a ground it cannot read as failing, with a ratio of 0 and never NaN
+      AssertionError: red: expected [ NaN, NaN, NaN, NaN ] to deeply equal [ +0, +0, +0, +0 ]
+  fault 2, the ground only asked to be there: 30 of 31 pass. Failed:
+    colour roles reports a ground it cannot read as failing, with a ratio of 0 and never NaN
+      AssertionError: red: expected [ NaN, NaN, NaN, NaN ] to deeply equal [ +0, +0, +0, +0 ]
+  isHex(fg) taken out, for symmetry: 27 of 31 pass. Failed:
+    colour roles reports every pair that uses a role a set leaves out, each with a ratio of 0
+      TypeError: Cannot read properties of undefined (reading 'replace')
+    colour roles reports the same pairs for a role under another name
+      TypeError: Cannot read properties of undefined (reading 'replace')
+    colour roles reports a colour it cannot read as failing, with a ratio of 0 and never NaN
+      AssertionError: red: expected [ NaN, NaN, NaN, NaN ] to deeply equal [ +0, +0, +0, +0 ]
+    colour roles reports a role whose value is not a string as failing, and does not throw
+      TypeError: hex.replace is not a function
+
+
+
+exit code: 0
