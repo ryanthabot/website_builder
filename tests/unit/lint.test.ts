@@ -20,6 +20,116 @@ const eachRefused = (stylesheets: [string, RegExp][]): void => {
   }
 };
 
+/**
+ * A fault that a run found the check passing before this task closed it. `refused` holds its known-bad lines, each
+ * with a message of its own rule, and `accepted` the lines beside them that must still pass. A comment on issue #63
+ * names the first two and issue #69 the rest. The second way into the check, `lintSheetCss`, is held to the same lines.
+ */
+type Fault = { name: string; refused: [string, RegExp][]; accepted: string[] };
+const CLOSED: Fault[] = [
+  {
+    name: 'a backslash in a property name and in what follows the name of an at-rule',
+    refused: [
+      ['.s-faq-1 { \\66 ont: Arial; }', /The property "\\66 ont" is written with a backslash/],
+      ['@media (min-width: \\360 0px) { .s-faq-1 { color: var(--ink); } }', /The at-rule @media is written with a backslash/],
+      ['@supports (display: \\67 rid) { .s-faq-1 { display: grid; } }', /The at-rule @supports is written with a backslash/],
+      ['@container (min-width: \\340 0px) { .s-faq-1 { gap: var(--space-gap); } }', /The at-rule @container is written with a backslash/],
+      ['@keyframes s-faq-1-\\73 pin { to { rotate: 90deg; } }', /The at-rule @keyframes is written with a backslash/],
+      // The name of an at-rule is read by postcss, which reads no at-rule whose name holds a backslash. So no word of the stylesheet is read.
+      ['@\\69 mport url(./x.css);', /The stylesheet cannot be read/],
+    ],
+    accepted: [
+      '@media (min-width: 600px) { .s-faq-1-title { font: var(--weight-display) var(--text-2xl)/var(--leading-tight) var(--font-display); } }',
+    ],
+  },
+  {
+    name: 'what env() falls back to, as it reads what var() falls back to',
+    refused: [
+      ['.s-faq-1 { color: env(x, red); }', /A raw colour \("red"\) is not allowed in "color"/],
+      ['.s-faq-1 { color: env(safe, #fff); }', /A raw colour \("#fff"\) is not allowed in "color"/],
+      ['.s-faq-1 { font-family: env(face, Arial); }', /A hard-coded font \("arial"\) is not allowed in "font-family"/],
+      ['.s-faq-1 { mask-image: env(x, url(./a.svg)); }', /url\(\) is not allowed in "mask-image"/],
+      ['.s-faq-1 { color: env(x, var(--nope)); }', /An unknown token \(--nope\) in "color"/],
+      ['.s-faq-1 { color: env(x, var(--ink, red)); }', /A raw colour \("red"\) is not allowed in "color"/],
+    ],
+    accepted: [
+      '.s-faq-1 { padding-top: env(safe-area-inset-top, 0px); }',
+      '.s-faq-1 { color: env(x, var(--ink)); }',
+      '.s-faq-1 { scroll-margin-top: env(safe-area-inset-top); }',
+      '.s-faq-1 { font-family: env(face, var(--font-body)); }',
+    ],
+  },
+  {
+    name: 'the colours a browser names with a word, wherever they are written',
+    refused: [
+      ['.s-faq-1 { color: LinkText; }', /A raw colour \("linktext"\)/],
+      ['.s-faq-1 { color: CanvasText; }', /A raw colour \("canvastext"\)/],
+      ['.s-faq-1 { color: GrayText; }', /A raw colour \("graytext"\)/],
+      ['.s-faq-1 { color: AccentColor; }', /A raw colour \("accentcolor"\)/],
+      ['.s-faq-1 { background: Mark; }', /A raw colour \("mark"\)/],
+      ['.s-faq-1 { background: Field; }', /A raw colour \("field"\)/],
+      ['.s-faq-1 { border-color: ButtonBorder; }', /A raw colour \("buttonborder"\)/],
+      ['.s-faq-1 { accent-color: Highlight; }', /A raw colour \("highlight"\)/],
+      ['.s-faq-1 { color: WindowText; }', /A raw colour \("windowtext"\)/],
+      ['.s-faq-1 { background: InfoBackground; }', /A raw colour \("infobackground"\)/],
+      ['.s-faq-1 { --s-faq-1-c: Mark; color: var(--s-faq-1-c); }', /A raw colour \("mark"\) is not allowed in "--s-faq-1-c"/],
+      ['.s-faq-1 { background: linear-gradient(var(--bg), Canvas); }', /A raw colour \("canvas"\)/],
+      // Refused before for the unknown token alone: with that token set, the colour was not named.
+      ['.s-faq-1 { color: var(--s-faq-1-x, GrayText); }', /A raw colour \("graytext"\)/],
+    ],
+    accepted: ['.s-faq-1 .ui-field { background: var(--field); border-color: var(--highlight); }'],
+  },
+  {
+    name: 'a word that starts with a hyphen, where it names a colour or a font of the system',
+    refused: [
+      ['.s-faq-1 { color: -webkit-link; }', /A raw colour \("-webkit-link"\)/],
+      ['.s-faq-1 { color: -webkit-activelink; }', /A raw colour \("-webkit-activelink"\)/],
+      ['.s-faq-1 { outline-color: -webkit-focus-ring-color; }', /A raw colour \("-webkit-focus-ring-color"\)/],
+      ['.s-faq-1 { font: -webkit-control; }', /A font of the system \(-webkit-control\)/],
+    ],
+    accepted: [
+      '.s-faq-1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }',
+      '.s-faq-1 { transition: -webkit-transform 0.3s var(--ease-out); }',
+      '.s-faq-1 { background: -webkit-linear-gradient(var(--bg), var(--surface)); }',
+      '.s-faq-1 { -webkit-text-fill-color: transparent; }',
+      // The hyphen of a subtraction is not a word.
+      '.s-faq-1 { padding-block: calc(var(--pad-item) - 0.25rem); }',
+      '.s-faq-1 { margin-top: -0.5rem; }',
+    ],
+  },
+  {
+    name: 'a font in the first of two values of a variable of the layout',
+    refused: [
+      [
+        '.s-faq-1 { --s-faq-1-f: Arial; font-family: var(--s-faq-1-f); }\n.s-faq-1 .title { --s-faq-1-f: var(--font-body); font-family: var(--s-faq-1-f); }',
+        /A hard-coded font \("arial"\) is not allowed in "font-family"/,
+      ],
+    ],
+    accepted: [
+      '.s-faq-1 { --s-faq-1-face: var(--font-body); }\n.s-faq-1 .title { --s-faq-1-face: var(--font-display); font-family: var(--s-faq-1-face); }',
+      '.s-faq-1 { --s-faq-1-gap: 4px; }\n.s-faq-1-inner { --s-faq-1-gap: 8px; gap: var(--s-faq-1-gap); }',
+    ],
+  },
+  {
+    name: 'an animation that is not named after the layout',
+    refused: [['.s-faq-1 { animation: fade 1s var(--ease-out); }\n@keyframes fade { to { rotate: 90deg; } }', /The animation "fade" is not named after the layout/]],
+    accepted: ['@keyframes s-faq-1-fade { to { rotate: 90deg; } }', '@-webkit-keyframes s-faq-1-spin { to { rotate: 90deg; } }'],
+  },
+  {
+    name: 'accepts in font a size worked out by calc(), min(), max() or clamp(), and still refuses a family named there',
+    refused: [
+      ['.s-faq-1 { font: clamp(1rem, 2vw, 1.5rem)/1.3 Arial; }', /A hard-coded font \("arial"\)/],
+      ['.s-faq-1 { font-family: clamp(1rem, 2vw, 1.5rem); }', /A hard-coded font \("clamp"\)/],
+    ],
+    accepted: [
+      '.s-faq-1 { font: clamp(1rem, 2vw, 1.5rem)/1.3 var(--font-display); }',
+      '.s-faq-1 { font: calc(var(--text-base) * 1.1)/1.4 var(--font-body); }',
+      '.s-faq-1 { font: var(--weight-display) min(1rem, 2vw) var(--font-display); }',
+      '.s-faq-1 { font: max(1rem, 2vw) var(--font-body); }',
+    ],
+  },
+];
+
 describe('lintLayoutCss', () => {
   it('accepts tokens under the layout’s own root class', () => {
     expect(lint('.s-faq-1 { color: var(--ink); background: var(--bg); }')).toEqual([]);
@@ -162,6 +272,8 @@ describe('lintLayoutCss', () => {
       ['@namespace url(http://www.w3.org/1999/xhtml);', /@namespace/],
       ['@charset "utf-8";', /@charset/],
       ['@layer s-faq-1 { .s-faq-1 { color: var(--ink); } }', /@layer/],
+      // Of the four, only @keyframes passes with a prefix: @-webkit-keyframes is below, and this is refused.
+      ['@-webkit-media (min-width: 600px) { .s-faq-1 { color: var(--ink) } }', /does not write @-webkit-media/],
       // What an allowed one holds is read like the rest.
       ['@media (min-width: 600px) { .s-faq-1 { color: red; } }', /raw colour/],
       ['@supports (display: grid) { .s-faq-1-title { font-family: Georgia; } }', /hard-coded font/],
@@ -191,14 +303,15 @@ describe('lintLayoutCss', () => {
   });
 
   it('refuses a variable that is not the layout’s own, and accepts the layout’s own', () => {
+    // Each line expects the message of its own rule, and not the one of the quoted string, which names the property too.
     eachRefused([
-      ['.s-faq-1 { --font-body: Arial; font-family: var(--font-body); }', /--font-body/],
-      ['.s-faq-1 { --font-display: "Comic Sans MS"; }', /--font-display/],
-      ['.s-faq-1-inner { --font-display: "Comic Sans MS"; }', /--font-display/],
-      ['.s-faq-1 { --s-faq-1-f: Arial; --font-body: var(--s-faq-1-f); }', /--font-body/],
-      ['.s-faq-1 { --ink: var(--action); }', /--ink/],
-      ['.s-faq-1 { --text-body: 8px; }', /--text-body/],
-      ['.s-faq-1 { --tap-min: 20px; }', /--tap-min/],
+      ['.s-faq-1 { --font-body: Arial; font-family: var(--font-body); }', /A layout does not set --font-body/],
+      ['.s-faq-1 { --font-display: "Comic Sans MS"; }', /A layout does not set --font-display/],
+      ['.s-faq-1-inner { --font-display: "Comic Sans MS"; }', /A layout does not set --font-display/],
+      ['.s-faq-1 { --s-faq-1-f: Arial; --font-body: var(--s-faq-1-f); }', /A layout does not set --font-body/],
+      ['.s-faq-1 { --ink: var(--action); }', /A layout does not set --ink/],
+      ['.s-faq-1 { --text-body: 8px; }', /A layout does not set --text-body/],
+      ['.s-faq-1 { --tap-min: 20px; }', /A layout does not set --tap-min/],
     ]);
     expect(lint('.s-faq-1 { --s-faq-1-gap: 4px }')).toEqual([]);
   });
@@ -206,5 +319,32 @@ describe('lintLayoutCss', () => {
   it('reads what attr() falls back to, as it reads what var() falls back to', () => {
     eachRefused([['.s-faq-1 { color: attr(data-tone type(<color>), red); }', /raw colour/]]);
     expect(lint('.s-faq-1 { color: attr(data-tone type(<color>), var(--ink)); }')).toEqual([]);
+  });
+
+  // What a run found the check passing after the corrections above (issue #63, and issue #69). Each fault is one test,
+  // and it holds every known-bad line of that fault beside the lines that must still pass.
+
+  for (const { name, refused: lines, accepted } of CLOSED) {
+    it(name, () => {
+      eachRefused(lines);
+      for (const css of accepted) expect(lint(css), css).toEqual([]);
+    });
+  }
+
+  it('still passes what passed before the rules above, and no line of them refuses it wrongly', () => {
+    for (const css of [
+      '.s-faq-1-title { font-size: clamp(1rem, 2vw, 1.5rem); }',
+      '.s-faq-1 { font-family: inherit; }',
+      '.s-faq-1 { -webkit-text-fill-color: transparent; }',
+      '@-webkit-keyframes s-faq-1-spin { to { rotate: 90deg; } }',
+      '.s-faq-1 { color: var(--ink-05); }',
+      '.s-faq-1:hover { color: color-mix(in srgb, var(--ink) 80%, var(--bg)); }',
+      '.s-faq-1 { --s-faq-1-ease: cubic-bezier(0.22, 1, 0.36, 1); transition: rotate 0.3s var(--s-faq-1-ease); }',
+      '.s-faq-1 { --s-faq-1-face: var(--font-body); font-family: var(--s-faq-1-face); }',
+    ]) {
+      expect(lint(css), css).toEqual([]);
+    }
+    // In `font` a word is a font and not also a colour, although "menu" names a system colour in any other property.
+    expect(lint('.s-faq-1 { font: 1rem menu; }')).toEqual(['A font of the system (menu) is not allowed in "font". Use var(--font-display) or var(--font-body).']);
   });
 });

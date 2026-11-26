@@ -17,6 +17,12 @@ const FONT_TOKENS = new Set(['font-display', 'font-body']);
 /**
  * Every colour CSS can name with a word. `transparent` and `currentColor` are not here, because neither names a
  * colour of its own: the first lets what is behind show through, and the second is the colour of the text around it.
+ *
+ * After the colours that CSS Color 4 names come the system colours, which a browser names with a word and draws from
+ * the desktop. None of them comes from the theme. The first 19 are the system colours of CSS Color 4, section 2.3.
+ * The next 23 are the older ones that section keeps, which browsers still read. The last three are keywords of Blink
+ * and WebKit: a browser reads each as a colour, although it starts with a hyphen. Every word is written in lower case,
+ * because CSS reads a keyword without its case, and so does this check.
  */
 export const NAMED_COLOURS = [
   'aliceblue', 'antiquewhite', 'aqua', 'aquamarine', 'azure', 'beige', 'bisque', 'black', 'blanchedalmond', 'blue',
@@ -37,6 +43,17 @@ export const NAMED_COLOURS = [
   'seagreen', 'seashell', 'sienna', 'silver', 'skyblue', 'slateblue', 'slategray', 'slategrey', 'snow',
   'springgreen', 'steelblue', 'tan', 'teal', 'thistle', 'tomato', 'turquoise', 'violet', 'wheat', 'white',
   'whitesmoke', 'yellow', 'yellowgreen',
+  // The system colours of CSS Color 4, section 2.3.
+  'accentcolor', 'accentcolortext', 'activetext', 'buttonborder', 'buttonface', 'buttontext', 'canvas', 'canvastext',
+  'field', 'fieldtext', 'graytext', 'highlight', 'highlighttext', 'linktext', 'mark', 'marktext', 'selecteditem',
+  'selecteditemtext', 'visitedtext',
+  // The older system colours, which browsers still read.
+  'activeborder', 'activecaption', 'appworkspace', 'background', 'buttonhighlight', 'buttonshadow', 'captiontext',
+  'inactiveborder', 'inactivecaption', 'inactivecaptiontext', 'infobackground', 'infotext', 'menu', 'menutext',
+  'scrollbar', 'threeddarkshadow', 'threedface', 'threedhighlight', 'threedlightshadow', 'threedshadow', 'window',
+  'windowframe', 'windowtext',
+  // The keywords of Blink and WebKit.
+  '-webkit-activelink', '-webkit-focus-ring-color', '-webkit-link',
 ] as const;
 const NAMED = new Set<string>(NAMED_COLOURS);
 
@@ -58,12 +75,20 @@ const FONT_WORDS = new Set([
   'xx-small', 'x-small', 'small', 'medium', 'large', 'x-large', 'xx-large', 'xxx-large', 'smaller', 'larger',
 ]);
 
-/** The six system fonts of the `font` shorthand. Each sets the size, the weight and the family to those of the system. */
-const SYSTEM_FONTS = new Set(['caption', 'icon', 'menu', 'message-box', 'small-caption', 'status-bar']);
+/**
+ * The system fonts of the `font` shorthand. Each sets the size, the weight and the family to those of the system, so
+ * each is refused as what it is and not as a family. The first six are of CSS itself. The seventh is of Blink and
+ * WebKit, and it sets the three to those of a form control.
+ */
+const SYSTEM_FONTS = new Set(['caption', 'icon', 'menu', 'message-box', 'small-caption', 'status-bar', '-webkit-control']);
+
+/** The maths that holds a size or a line height in `font`. Each of these names no family. */
+const MATH = new Set(['calc', 'min', 'max', 'clamp']);
 
 /**
  * The at-rules a layout writes, each read without its case: conditions on the width and on what a browser supports, and
- * an animation, with or without a prefix. Every other at-rule is refused by its name.
+ * an animation, with or without a prefix. Every other at-rule is refused by its name. `@media`, `@supports` and
+ * `@container` pass without a prefix only: no browser ever wrote one with a prefix.
  */
 const AT_RULES_ALLOWED = new Set(['media', 'supports', 'container', 'keyframes']);
 
@@ -103,7 +128,9 @@ function words(value: string): Word[] {
   for (const [at, token] of tokens.entries()) {
     if (token === '(' && !namesFunction) stack.push('');
     if (token === ')') stack.pop();
-    if (/^[a-z_#]/i.test(token)) {
+    // A word starts with a letter, an underscore or "#", or with a hyphen and a letter: "-webkit-link" is a word. A
+    // hyphen on its own is not one, as the minus of "calc(1rem - 2px)".
+    if (/^[a-z_#]|^-?[a-z_]/i.test(token)) {
       const name = token.toLowerCase();
       const isFunction = tokens[at + 1] === '(';
       // A function is found by its own name. A word is found by the function it sits in.
@@ -126,10 +153,11 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     return [{ line: undefined, message: `The stylesheet cannot be read: ${(error as Error).message}` }];
   }
 
-  // The layout's own variables, by name without the dashes: "--s-faq-1-gap: 4px" is kept as "s-faq-1-gap".
-  const own = new Map<string, string>();
+  // The layout's own variables, by name without the dashes: "--s-faq-1-gap: 4px" is kept as "s-faq-1-gap". Every value
+  // of a name is kept, because a layout may set one in more than one rule, and a browser draws the first.
+  const own = new Map<string, string[]>();
   sheet.walkDecls(/^--/, (decl) => {
-    if (decl.prop.startsWith(`--${root}-`)) own.set(decl.prop.slice(2), decl.value);
+    if (decl.prop.startsWith(`--${root}-`)) own.set(decl.prop.slice(2), [...(own.get(decl.prop.slice(2)) ?? []), decl.value]);
   });
   const STYLE = new Set<string>(STYLE_TOKENS);
   const known = new Set<string>([...COLOUR_ROLES, ...STYLE, ...LAYOUT_TOKENS, ...own.keys()]);
@@ -144,6 +172,22 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
   // below, like the rest: every declaration is read wherever it stands.
   sheet.walkAtRules((rule) => {
     const name = rule.name.toLowerCase();
+    // A backslash spells what follows the name another way, such as "@media (min-width: \360 0px)". This check reads
+    // none of it. The name itself is read by postcss, which reads no at-rule whose name holds a backslash.
+    if (rule.params.includes('\\')) {
+      errors.push({
+        line: lineOf(rule),
+        message: `The at-rule @${rule.name} is written with a backslash in what follows its name, which this check does not read. Write it as CSS names it.`,
+      });
+    }
+    // A name of @keyframes is one for the whole page, whatever file writes it: the last rule of a name wins. So a
+    // layout names each of its animations with its own prefix, as it names its variables, and no two share a name.
+    if (name.endsWith('keyframes') && !rule.params.trim().startsWith(`${root}-`)) {
+      errors.push({
+        line: lineOf(rule),
+        message: `The animation "${rule.params.trim()}" is not named after the layout. A name of @keyframes is one for the whole page, whatever file writes it: start it with "${root}-", as "${root}-spin" does.`,
+      });
+    }
     if (AT_RULES_ALLOWED.has(name) || name.endsWith('-keyframes')) return;
     const does = WHAT_IT_DOES[name];
     errors.push({
@@ -155,11 +199,12 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
   });
 
   /**
-   * Takes every `var()`, or every `attr()`, out of a value, from the outside in, and hands each one to `found` with its
-   * first argument and, when it has one, what it falls back to. A call that is never closed is left alone, as a browser
-   * leaves it. The first argument of `attr()` is a name and not a value, so it is handed over as nothing.
+   * Takes every `var()`, every `attr()` or every `env()` out of a value, from the outside in, and hands each one to
+   * `found` with its first argument and, when it has one, what it falls back to. A call that is never closed is left
+   * alone, as a browser leaves it. The first argument of `attr()` and of `env()` is a name and not a value, so it is
+   * handed over as nothing.
    */
-  const without = (name: 'var' | 'attr', value: string, found: (first: string, fallback: string | undefined) => void): string => {
+  const without = (name: 'var' | 'attr' | 'env', value: string, found: (first: string, fallback: string | undefined) => void): string => {
     const open = new RegExp(`\\b${name}\\(`, 'i').exec(value);
     if (!open) return value;
     const from = open.index;
@@ -185,24 +230,28 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     return without(name, `${value.slice(0, from)} ${value.slice(end + 1)}`, found);
   };
 
-  /** The first raw colour in a value whose `var()` and `attr()` are taken out: a colour written as a number, or one named with a word. */
-  const rawColour = (value: string): string | undefined => {
+  /**
+   * The first raw colour in a value whose `var()`, `attr()` and `env()` are taken out: a colour written as a number, or
+   * one named with a word. In `font` and in `font-family` a word is not read as a colour: "menu" is a system font
+   * there, which `readFont` refuses as one, and a system colour in any other property.
+   */
+  const rawColour = (value: string, aWordIsAColour = true): string | undefined => {
     for (const { name, inside, isFunction } of words(value)) {
       if (name.startsWith('#')) return name;
       if (isFunction && COLOUR_FUNCTIONS.has(name)) return `${name}()`;
-      if (!isFunction && !NAME_FUNCTIONS.has(inside) && NAMED.has(name)) return name;
+      if (aWordIsAColour && !isFunction && !NAME_FUNCTIONS.has(inside) && NAMED.has(name)) return name;
     }
     return undefined;
   };
 
-  /** Reads what a `var()` or an `attr()` falls back to, when it falls back to anything. */
+  /** Reads what a `var()`, an `attr()` or an `env()` falls back to, when it falls back to anything. */
   const readFallback = (decl: Declaration, fallback: string | undefined): void => {
     if (fallback !== undefined) readValue(decl, fallback);
   };
 
   /**
    * Reads a value for what this check cannot read, for a token that does not exist and for a raw colour: in the value,
-   * in the value of a variable the layout sets and in what each `var()` and each `attr()` falls back to.
+   * in the value of a variable the layout sets and in what each `var()`, each `attr()` and each `env()` falls back to.
    */
   const readValue = (decl: Declaration, value: string): void => {
     // A backslash spells a word another way, such as `\72 ed` for "red". Nothing after it is read.
@@ -217,7 +266,9 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     const text = TEXT_PROPERTIES.has(propertyOf(decl)) ? value.replace(WITHOUT_TEXT, ' ') : value;
     // What `attr()` falls back to is read as what `var()` falls back to: "attr(data-tone type(<color>), red)" holds a raw colour.
     const noAttr = without('attr', text, (_name, fallback) => readFallback(decl, fallback));
-    const rest = without('var', noAttr, (token, fallback) => {
+    // What `env()` falls back to is read the same way: "env(x, red)" holds a raw colour.
+    const noEnv = without('env', noAttr, (_name, fallback) => readFallback(decl, fallback));
+    const rest = without('var', noEnv, (token, fallback) => {
       if (!known.has(token) && !STEPS.has(token)) {
         errors.push({ line: lineOf(decl), message: `An unknown token (--${token}) in "${decl.prop}".` });
       }
@@ -230,7 +281,9 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
         message: `A url() is not allowed in "${decl.prop}". A layout's stylesheet holds no address: a file it linked would have no address that moves with a generated site.`,
       });
     }
-    const colour = rawColour(rest);
+    // In `font` and in `font-family` a word is a family or a word of the shorthand, and never a colour.
+    const property = propertyOf(decl);
+    const colour = rawColour(rest, property !== 'font' && property !== 'font-family');
     if (colour) {
       errors.push({ line: lineOf(decl), message: `A raw colour ("${colour}") is not allowed in "${decl.prop}". Use a token.` });
     }
@@ -251,17 +304,24 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     };
     const quoted = QUOTED.exec(value.replace(WITHOUT_COMMENT, ' '))?.[0];
     if (quoted) say(quoted);
-    const rest = without('var', value, (token, fallback) => {
+    // What `env()` falls back to is read as a font, as what `var()` falls back to is.
+    const noEnv = without('env', value, (_name, fallback) => {
+      if (fallback !== undefined && depth < 8) readFont(decl, fallback, depth + 1);
+    });
+    const rest = without('var', noEnv, (token, fallback) => {
       if (fallback !== undefined && depth < 8) readFont(decl, fallback, depth + 1);
       if (FONT_TOKENS.has(token) || CSS_WIDE.has(token) || !known.has(token)) return;
       // In `font` a style token is the weight, the size or the line height. It names no family.
       if (shorthand && STYLE.has(token)) return;
+      // Every value of the variable is read: it may be set in more than one rule, and a browser draws the first.
       const mine = own.get(token);
-      if (mine !== undefined && depth < 8) readFont(decl, mine, depth + 1);
-      else say(`--${token}, which does not hold a font`);
+      if (mine === undefined || depth >= 8) say(`--${token}, which does not hold a font`);
+      else for (const each of mine) readFont(decl, each, depth + 1);
     });
-    for (const { name } of words(rest)) {
+    for (const { name, isFunction } of words(rest)) {
       if (CSS_WIDE.has(name) || (shorthand && FONT_WORDS.has(name))) continue;
+      // The maths holds the size or the line height, as "clamp(1rem, 2vw, 1.5rem)" does: it names no family.
+      if (shorthand && isFunction && MATH.has(name)) continue;
       // A system font is refused as what it is: each of them sets the family to one of the system's own.
       const system = shorthand && SYSTEM_FONTS.has(name);
       say(system ? name : `"${name}"`, system ? 'A font of the system' : undefined);
@@ -273,6 +333,13 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
   // without its case, as CSS reads it, so under FONT a font is read as under font.
   sheet.walkDecls((decl) => {
     const property = propertyOf(decl);
+    // A backslash spells a property another way, such as "\66 ont" for "font". This check reads none of it.
+    if (decl.prop.includes('\\')) {
+      errors.push({
+        line: lineOf(decl),
+        message: `The property "${decl.prop}" is written with a backslash, which this check does not read. Write the property as CSS names it.`,
+      });
+    }
     // A layout sets no variable but its own, whose name starts with "--s-faq-1-". A font of the theme, a colour role or
     // a style token set in a rule of the layout would be drawn inside that rule, and nowhere else.
     if (decl.prop.startsWith('--') && !decl.prop.startsWith(`--${root}-`)) {
