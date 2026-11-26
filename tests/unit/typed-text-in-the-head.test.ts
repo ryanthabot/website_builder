@@ -7,6 +7,7 @@ import type { Content } from '../../src/site/spec/content';
 import type { Design } from '../../src/site/spec/design';
 import { validateContent } from '../../src/site/spec/validate';
 import { block, blocks, edited, readPlan, section, testsOf, type Edit, type Plan } from './plan-read';
+import { WITH_LEGAL_LINKS, renderFile, writeLegalPages, writeLibrary, type Step } from './plan-files-under-src-site';
 import { RENDER_DOCUMENT } from './plan-reference-render-document';
 
 /**
@@ -475,6 +476,71 @@ describe('the same reading on a scratch copy of the reference with a fault put i
     );
     expect(documentProblems(asTheNoteAsks(), WORDINGS)).toEqual([]);
     expect(documentProblems(importing('(value: string): string => value')(), [WORDINGS[1]!])).toEqual(PIZZAS_AS_TYPED);
+  });
+});
+
+// What follows is issue #116. From the day Task 1.8 puts the real file on disk, the reading above runs it, and `run`
+// has to run what the file imports. F.4 says `renderDocument` uses `iconSymbols` from `../icons`, and written from
+// F.4's skeleton it needs the fonts, the theme and the colour roles as well. Each of those modules is built with
+// `import.meta.glob`, which a script may not hold, and `run` gives a module a script's body. After Task 1.15 the file
+// imports `./legal/pages`, which reads its four texts and the licence of the icons with `?raw`: endings `run` did not
+// look for. That module imports in its turn (`./fields`, `./index`), and `run` looked for what a module imports next
+// to the file it was first given, not next to the module that asks. So on the file the plan says each task makes, the
+// reading stopped on the file's first import.
+//
+// What is run here is that file, in a scratch copy of the project that holds the library of Task 1.6 and, from Task
+// 1.15, the legal pages, each as the plan gives it (plan-files-under-src-site.ts). The three modules F.1 imports to
+// draw the body stay stand-ins, as above.
+
+describe('what the file of Task 1.8 imports, as the real render.tsx does', () => {
+  /** A scratch copy of the project with the library of Task 1.6 as the plan gives it, with the legal pages of Task 1.15 from `step` 1.15, and with `render.tsx` as `step` leaves it. */
+  function projectAs(step: Step): string {
+    const project = scratchProject();
+    writeLibrary(project);
+    if (step === '1.15') writeLegalPages(project);
+    put(project, FILE, renderFile(step));
+    return project;
+  }
+
+  it('runs the icons, the fonts and the themes of Task 1.6, each a module built with import.meta.glob', () => {
+    expect(documentProblems(renderDocumentOf(renderFile('1.8'), projectAs('1.8')), WORDINGS)).toEqual([]);
+  });
+
+  it("runs a `?raw` import of a file of any ending, as the legal pages of Task 1.15 read their texts and the licence of the icons", () => {
+    // The reference, with the one import Task 1.15 adds to the file. The module it asks for is the smallest that reads
+    // two files as text: one whose ending is ".html", and one with no ending at all.
+    const project = scratchProject();
+    writeLibrary(project);
+    put(
+      project,
+      'src/site/generator/legal/pages.ts',
+      [
+        "import accessibility from './accessibility.html?raw';",
+        "import notice from '../../icons/LICENSE?raw';",
+        '',
+        '/** A stand-in: it reads a text and the licence as text, and gives the wording back as it was. */',
+        'export function appendLegalLinks(design: unknown, content: unknown): unknown {',
+        '  return accessibility.length && notice.length ? content : content;',
+        '}',
+        '',
+      ].join('\n'),
+    );
+    put(project, 'src/site/generator/legal/accessibility.html', '<p>The accessibility statement.</p>\n');
+    expect(documentProblems(renderDocumentOf(referenceWith(WITH_LEGAL_LINKS), project), WORDINGS)).toEqual([]);
+  });
+
+  it('runs the same file as Task 1.15 leaves it, with the legal pages as the plan gives them', () => {
+    expect(documentProblems(renderDocumentOf(renderFile('1.15'), projectAs('1.15')), WORDINGS)).toEqual([]);
+  });
+
+  it('reports the head as issue #94 found it, on a scratch copy of the file as Task 1.15 leaves it with the fault put in', () => {
+    // The same fault as above, in the file that imports what the real one does: every place holds the value as typed.
+    const asTyped = edited(renderFile('1.15').split('\n'), [AS_TYPED]).join('\n');
+    const found = documentProblems(renderDocumentOf(asTyped, projectAs('1.15')), WORDINGS);
+    // What the reference with the fault reports, which the tests above hold to their lines.
+    expect(found).toEqual(documentProblems(renderDocumentOf(referenceWith([AS_TYPED])), WORDINGS));
+    expect(found).not.toEqual([]);
+    expect(found[0]).toBe('the special wording of B.5: The page holds a "<b>" tag: a visitor typed it, and it is markup.');
   });
 });
 
