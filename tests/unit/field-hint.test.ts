@@ -15,8 +15,11 @@ import { REFERENCE_LAYOUTS } from './plan-reference-layouts';
  * this check is the only one the hint has.
  *
  * The check reads the stylesheets of a page, as F.5 stacks them, and works out through the cascade which roles the
- * hint and the fill of a field end up with. It stops on anything it cannot read, so it cannot pass by overlooking a
- * rule. A section of the plan is found by its heading and a stylesheet by its file, never by line number.
+ * hint and the fill of a field end up with. It holds four things: the hint is a role drawn at full strength; the
+ * control is filled by the stylesheets, since the fill a browser gives it is no role; it is one pair everywhere; and
+ * the verifier holds that pair at 4.5:1, which every colour set passes. It stops on anything it cannot read, so it
+ * cannot pass by overlooking a rule. A section of the plan is found by its heading and a stylesheet by its file,
+ * never by line number.
  */
 
 const ROOT = process.cwd();
@@ -390,6 +393,19 @@ function colourProblems(sheets: Parsed[]): string[] {
   });
 }
 
+/** Why the browser's own fill is under a hint: no stylesheet fills the control, and the browser's fill is not a role. */
+const noFill = (where: Where): string =>
+  `the ${placeOf(where)}: no stylesheet gives the control a fill, so its hint is drawn on the browser's own fill, which is not a role`;
+
+/** Where a control has a hint and no fill from the stylesheets. Empty when all is well. */
+function fillProblems(sheets: Parsed[]): string[] {
+  return WHERE.flatMap((where) => {
+    const { fill, hint } = read(sheets, where);
+    // Until a rule gives the hint a colour there is nothing to draw on a fill: that fault is reported by colourProblems.
+    return !hint || fill ? [] : [noFill(where)];
+  });
+}
+
 /** The pairs the hint is drawn on, each once. A control whose fill is the browser's own is in none. */
 function pairsIn(sheets: Parsed[]): Pair[] {
   const pairs = new Map<string, { fg: Role; bg: Role }>();
@@ -403,6 +419,7 @@ function pairsIn(sheets: Parsed[]): Pair[] {
 /** Where the hint is not drawn on one fill, or where the verifier does not hold that pair at 4.5:1. Empty when all is well. */
 function pairProblems(sheets: Parsed[]): string[] {
   const pairs = pairsIn(sheets);
+  if (pairs.length === 0) return ['no stylesheet gives a field a fill, so the hint has no pair to read'];
   if (pairs.length !== 1) return [`the hint is drawn on ${pairs.map((one) => one.pair).join(' and on ')}, which is not one pair`];
   const { pair, fg, bg } = pairs[0]!;
   return REQUIRED_PAIRS.some((rule) => rule.fg === fg && rule.bg === bg && rule.min === 4.5)
@@ -428,13 +445,12 @@ describe('the hint of a field', () => {
     expect(colourProblems(sheetsOf())).toEqual([]);
   });
 
-  it('is drawn on one fill of the field, everywhere, and the verifier holds that pair at 4.5:1', () => {
+  it('is drawn on a fill the stylesheets give the field, the same one everywhere, and the verifier holds that pair at 4.5:1', () => {
     const sheets = sheetsOf();
-    // A text area has a fill only where a layout gives it one. Where none does, its fill is the browser's own and
-    // there is no pair to read, so this check does not read the hint there. That is said here, and not passed over.
-    const notRead = WHERE.filter((where) => !read(sheets, where).fill).map((where) => placeOf(where));
-    console.log(`The hint: ${pairsIn(sheets).map((one) => `--${one.fg} on --${one.bg}`).join(', ')}. Not read, because no stylesheet gives the control a fill: ${notRead.join('; ') || 'nothing'}.`);
-    expect(notRead).toEqual(BANDS.map((band) => `textarea with the shared parts alone on the ${band} band`));
+    // A control that no stylesheet fills has the browser's own fill, which is not a role and which no pair can be
+    // read on. So every control of a field that shows a hint must be filled by the stylesheets, on every band.
+    console.log(`The hint: ${pairsIn(sheets).map((one) => `--${one.fg} on --${one.bg}`).join(', ')}.`);
+    expect(fillProblems(sheets)).toEqual([]);
     expect(pairProblems(sheets)).toEqual([]);
   });
 
@@ -509,5 +525,20 @@ describe('the same check on a stylesheet with a fault put into it', () => {
     expect(faulty.proven).toBe(true);
     expect(colourProblems(faulty.sheets)).toEqual([]);
     expect(pairProblems(faulty.sheets)).toEqual(['the hint is drawn on muted on field and on on-dark on field, which is not one pair']);
+  });
+
+  it('reports a control that no stylesheet fills, because its hint is then drawn on the fill the browser gives it', () => {
+    // The text area is taken out of the rule that fills a field. On a dark base the hint is then a light --muted on
+    // the browser's white fill: 2.15:1, measured before this rule covered the text area.
+    const faulty = withAFaultInParts((root) => root.walkRules((rule) => {
+      const fills = rule.nodes.some((node) => node.type === 'decl' && node.prop === 'background');
+      if (!fills || !rule.selector.includes('textarea')) return;
+      const kept = rule.selector.split(',').filter((one) => !one.includes('textarea'));
+      if (kept.length) rule.selector = kept.join(',\n');
+      else rule.remove();
+    }));
+    expect(faulty.proven).toBe(true);
+    expect(colourProblems(faulty.sheets)).toEqual([]);
+    expect(fillProblems(faulty.sheets)).toEqual(BANDS.map((band) => noFill({ control: 'textarea', band, card: false })));
   });
 });

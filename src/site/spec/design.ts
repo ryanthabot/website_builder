@@ -55,7 +55,8 @@ export interface DesignError {
 export type DesignResult = { ok: true; design: Design } | { ok: false; errors: DesignError[] };
 
 const ID_RE = /^[a-z0-9-]{1,24}$/;
-const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+/** The shape of a colour, as a design writes one. It is defined here once: `isHex` in `src/site/tokens/colour.ts` reads a colour set through it. */
+export const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const fail = (code: DesignErrorCode, path: string, message: string): DesignError => ({ code, path, message });
 
 /**

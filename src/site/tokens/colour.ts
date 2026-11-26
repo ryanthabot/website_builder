@@ -1,5 +1,7 @@
 // Colour maths: sRGB, OKLCH and WCAG contrast. Pure functions.
 
+import { HEX_RE } from '../spec/design';
+
 export interface RGB {
   r: number;
   g: number;
@@ -17,9 +19,12 @@ export function hexToRgb(hex: string): RGB {
   return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) };
 }
 
-/** Whether a value is a colour `hexToRgb` reads: "#" and six hex digits, as a design writes one. A colour set holds no other. */
+/**
+ * Whether a value is a colour `hexToRgb` reads: "#" and six hex digits, as a design writes one. A colour set holds no other.
+ * The shape is the design format's own, so a colour set and a design cannot come to disagree about it.
+ */
 export function isHex(value: unknown): value is string {
-  return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value);
+  return typeof value === 'string' && HEX_RE.test(value);
 }
 
 export function rgbToHex({ r, g, b }: RGB): string {
