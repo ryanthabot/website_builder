@@ -940,21 +940,31 @@ git commit -m "Task 1.3: the content format and its rules"
 - Test: `tests/unit/colour.test.ts`
 
 **Needs:** Task 1.1.
-**Produces:** `RGB`, `OKLCH`, `hexToRgb`, `rgbToHex`, `rgbToOklab`, `oklabToRgb`, `toLch`, `fromLch`, `relativeLuminance`, `contrast`, `mix`, `Role`, `COLOUR_ROLES`, `REQUIRED_PAIRS`, `PairResult`, `verifyColourSet(roles: Record<Role, string>): PairResult[]`, `alphaSteps(roles): Record<string, string>`.
+**Produces:** `RGB`, `OKLCH`, `hexToRgb`, `isHex`, `rgbToHex`, `rgbToOklab`, `oklabToRgb`, `toLch`, `fromLch`, `relativeLuminance`, `contrast`, `mix`, `Role`, `COLOUR_ROLES`, `REQUIRED_PAIRS`, `PairResult`, `verifyColourSet(roles: Partial<Record<string, string>>): PairResult[]`, `alphaSteps(roles): Record<string, string>`.
 
 - [ ] **Step 1: Write the failing tests**
 
 The contrast values are the WCAG working group's published examples, so a wrong formula cannot pass.
 
+The tests of the colour roles, after the first two, give the check known-bad colour sets. Each expects exactly the pairs it names: the list of pairs written out, a pair at its minimum and one just under it, one failing pair in a set, a role left out or written under another name, and a colour that cannot be read.
+
 ```ts
 import { describe, expect, it } from 'vitest';
-import { contrast, fromLch, hexToRgb, mix, rgbToHex, toLch } from '../../src/site/tokens/colour';
-import { COLOUR_ROLES, REQUIRED_PAIRS, verifyColourSet } from '../../src/site/tokens/roles';
+import { contrast, fromLch, hexToRgb, isHex, mix, rgbToHex, toLch } from '../../src/site/tokens/colour';
+import { ALPHA_STEPS, COLOUR_ROLES, REQUIRED_PAIRS, alphaSteps, verifyColourSet, type PairResult } from '../../src/site/tokens/roles';
 
 describe('colour maths', () => {
   it('reads and writes hex', () => {
     expect(hexToRgb('#2ec4b6')).toEqual({ r: 46, g: 196, b: 182 });
     expect(rgbToHex({ r: 46, g: 196, b: 182 })).toBe('#2ec4b6');
+  });
+
+  it('reads a colour only as "#" and six hex digits, which is how a design writes one', () => {
+    expect(isHex('#2ec4b6')).toBe(true);
+    expect(isHex('#2EC4B6')).toBe(true);
+    for (const value of ['red', '#fff', '#2ec4b6ff', '2ec4b6', ' #2ec4b6', '', 255, null, undefined, {}]) {
+      expect(isHex(value), String(value)).toBe(false);
+    }
   });
 
   it('computes WCAG contrast to two decimal places', () => {
@@ -986,6 +996,28 @@ describe('colour maths', () => {
   });
 });
 
+/** A set that passes every pair with room to spare. */
+const good = {
+  bg: '#fbfaf7', surface: '#ffffff', tint: '#e6f4f0', ink: '#0a3a3e', body: '#2c5b5a', muted: '#556c6b',
+  action: '#2ec4b6', 'action-hover': '#45d3c6', 'on-action': '#0a3a3e', 'action-text': '#0b7a6e',
+  'action-light': '#6ee7db', highlight: '#f9d45c', 'on-highlight': '#0a3a3e', dark: '#0a3a3e',
+  deeper: '#062a2d', 'on-dark': '#ffffff', 'on-dark-soft': '#c9dadb', line: '#e1e8e5',
+  'line-strong': '#cbd8d4', field: '#ffffff', 'input-border': '#76908a', error: '#b3261e', scrim: '#062a2d',
+};
+
+/** The same set with every light ground white, so that a contrast that is known on white can be used. */
+const onWhite = { ...good, bg: '#ffffff', surface: '#ffffff', tint: '#ffffff', field: '#ffffff' };
+
+/** The pairs of a set that fail. A set may hold anything, because it can come from outside. */
+const failures = (roles: object): PairResult[] =>
+  verifyColourSet(roles as Partial<Record<string, string>>).filter((r) => !r.pass);
+
+/** What fails in a set, each pair as "ink on field at 4.5", in the order of the list. */
+const failing = (roles: object): string[] => failures(roles).map((r) => `${r.fg} on ${r.bg} at ${r.min}`);
+
+/** The pairs of one colour on the page, a card, the tint band and the field fill. */
+const four = (fg: string, min: number): string[] => ['bg', 'surface', 'tint', 'field'].map((bg) => `${fg} on ${bg} at ${min}`);
+
 describe('colour roles', () => {
   it('checks every required pair and reports the ratio', () => {
     const roles = Object.fromEntries(COLOUR_ROLES.map((r) => [r, '#808080'])) as Record<string, string>;
@@ -997,14 +1029,103 @@ describe('colour roles', () => {
   });
 
   it('accepts a set with room to spare', () => {
-    const good = {
-      bg: '#fbfaf7', surface: '#ffffff', tint: '#e6f4f0', ink: '#0a3a3e', body: '#2c5b5a', muted: '#556c6b',
-      action: '#2ec4b6', 'action-hover': '#45d3c6', 'on-action': '#0a3a3e', 'action-text': '#0b7a6e',
-      'action-light': '#6ee7db', highlight: '#f9d45c', 'on-highlight': '#0a3a3e', dark: '#0a3a3e',
-      deeper: '#062a2d', 'on-dark': '#ffffff', 'on-dark-soft': '#c9dadb', line: '#e1e8e5',
-      'line-strong': '#cbd8d4', field: '#ffffff', 'input-border': '#76908a', error: '#b3261e', scrim: '#062a2d',
-    };
     expect(verifyColourSet(good).filter((r) => !r.pass)).toEqual([]);
+  });
+
+  // What follows gives the check known-bad sets. Each test expects exactly the pairs it names.
+
+  it('lists 30 pairs: how many, which, and at what minimum', () => {
+    // Written out one by one, so that a pair dropped from the list, a role renamed in it or a lowered minimum
+    // fails here. Typed text is --ink on the field fill. An error message is small text, so --error is held to
+    // 4.5:1 on the tint band, as on the other grounds.
+    const pair = (fg: string, bg: string, min: number) => ({ fg, bg, min });
+    expect(REQUIRED_PAIRS).toHaveLength(30);
+    expect(REQUIRED_PAIRS).toEqual([
+      pair('ink', 'bg', 4.5), pair('ink', 'surface', 4.5), pair('ink', 'tint', 4.5), pair('ink', 'field', 4.5),
+      pair('body', 'bg', 4.5), pair('body', 'surface', 4.5), pair('body', 'tint', 4.5),
+      pair('muted', 'bg', 4.5), pair('muted', 'surface', 4.5), pair('muted', 'tint', 4.5),
+      pair('action-text', 'bg', 4.5), pair('action-text', 'surface', 4.5), pair('action-text', 'tint', 4.5),
+      pair('on-action', 'action', 4.5),
+      pair('on-action', 'action-hover', 4.5),
+      pair('on-highlight', 'highlight', 4.5),
+      pair('on-dark', 'dark', 4.5),
+      pair('on-dark', 'deeper', 4.5),
+      pair('on-dark-soft', 'dark', 4.5),
+      pair('on-dark-soft', 'deeper', 4.5),
+      pair('action-light', 'dark', 4.5),
+      pair('action-light', 'deeper', 4.5),
+      pair('input-border', 'bg', 3), pair('input-border', 'surface', 3), pair('input-border', 'tint', 3), pair('input-border', 'field', 3),
+      pair('error', 'bg', 4.5), pair('error', 'surface', 4.5), pair('error', 'tint', 4.5), pair('error', 'field', 4.5),
+    ]);
+  });
+
+  it('passes a text pair at its minimum, and fails it just under', () => {
+    // #767676 is 4.54:1 on white, the nearest grey above the line, and #777777 is 4.48:1. Typed text and error text
+    // are held to 4.5:1 on the field fill and on the tint band too.
+    expect(failing({ ...onWhite, ink: '#767676', error: '#767676' })).toEqual([]);
+    expect(failing({ ...onWhite, ink: '#777777' })).toEqual(four('ink', 4.5));
+    expect(failing({ ...onWhite, error: '#777777' })).toEqual(four('error', 4.5));
+  });
+
+  it('passes the border of a field at its minimum of 3:1, and fails it just under', () => {
+    // #949494 is 3.03:1 on white, the nearest grey above the line, and #959595 is 2.996:1.
+    expect(failing({ ...onWhite, 'input-border': '#949494' })).toEqual([]);
+    expect(failing({ ...onWhite, 'input-border': '#959595' })).toEqual(four('input-border', 3));
+  });
+
+  it('reports the one pair that fails in a set, and no other', () => {
+    // Only one pair has the highlight in it. Text in the colour of the highlight fails that pair alone.
+    expect(failing({ ...good, 'on-highlight': '#f9d45c' })).toEqual(['on-highlight on highlight at 4.5']);
+    // The other way round: the hover colour of a button is in one pair only.
+    expect(failing({ ...good, 'action-hover': '#0a3a3e' })).toEqual(['on-action on action-hover at 4.5']);
+  });
+
+  it('reports every pair that uses a role a set leaves out, each with a ratio of 0', () => {
+    const { error: _error, ...withoutError } = good;
+    expect(failing(withoutError)).toEqual(four('error', 4.5));
+    expect(failures(withoutError).map((r) => r.ratio)).toEqual([0, 0, 0, 0]);
+    // A ground that is missing fails every colour that is drawn on it.
+    const { tint: _tint, ...withoutTint } = good;
+    expect(failing(withoutTint)).toEqual([
+      'ink on tint at 4.5', 'body on tint at 4.5', 'muted on tint at 4.5', 'action-text on tint at 4.5', 'input-border on tint at 3',
+      'error on tint at 4.5',
+    ]);
+  });
+
+  it('reports the same pairs for a role under another name', () => {
+    // A colour set from outside may write a role as "actionText". The role it means is then missing.
+    const { 'action-text': accent, ...rest } = good;
+    expect(failing({ ...rest, actionText: accent })).toEqual([
+      'action-text on bg at 4.5', 'action-text on surface at 4.5', 'action-text on tint at 4.5',
+    ]);
+  });
+
+  it('reports a colour it cannot read as failing, with a ratio of 0 and never NaN', () => {
+    // A colour of a set is "#" and six hex digits, as in a design. The check reads no other way of writing one.
+    for (const value of ['red', '#fff', '2ec4b6', '#2ec4b6ff', ' #2ec4b6', '']) {
+      const failed = failures({ ...good, error: value });
+      expect(failed.map((r) => r.ratio), value).toEqual([0, 0, 0, 0]);
+      expect(failed.map((r) => `${r.fg} on ${r.bg} at ${r.min}`), value).toEqual(four('error', 4.5));
+    }
+  });
+
+  it('reports a role whose value is not a string as failing, and does not throw', () => {
+    for (const value of [255, null, undefined, true, {}]) {
+      const failed = failures({ ...good, error: value });
+      expect(failed.map((r) => r.ratio)).toEqual([0, 0, 0, 0]);
+      expect(failed.map((r) => `${r.fg} on ${r.bg} at ${r.min}`)).toEqual(four('error', 4.5));
+    }
+  });
+
+  it('writes every see-through step with two digits, so that a step is named one way', () => {
+    const steps = alphaSteps();
+    // The stylesheets write these two with two digits: the small shadow of a theme, the hover colour of a button.
+    expect(steps['--ink-05']).toBe('color-mix(in srgb, var(--ink) 5%, transparent)');
+    expect(steps['--ink-08']).toBe('color-mix(in srgb, var(--ink) 8%, transparent)');
+    expect(steps['--ink-15']).toBe('color-mix(in srgb, var(--ink) 15%, transparent)');
+    // No step is left out, and no name ends in a step of one digit, such as "--ink-5".
+    expect(Object.keys(steps)).toHaveLength(COLOUR_ROLES.length * ALPHA_STEPS.length);
+    expect(Object.keys(steps).filter((name) => /-\d$/.test(name))).toEqual([]);
   });
 });
 ```
@@ -1021,7 +1142,7 @@ The code is Appendix C.1 for `colour.ts` and Appendix C.2 for `roles.ts`.
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/unit/colour.test.ts`
-Expected: PASS, 7 tests.
+Expected: PASS, 17 tests.
 
 - [ ] **Step 5: Commit**
 
@@ -7907,6 +8028,11 @@ export function hexToRgb(hex: string): RGB {
   return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) };
 }
 
+/** Whether a value is a colour `hexToRgb` reads: "#" and six hex digits, as a design writes one. A colour set holds no other. */
+export function isHex(value: unknown): value is string {
+  return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value);
+}
+
 export function rgbToHex({ r, g, b }: RGB): string {
   const part = (v: number): string => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0');
   return `#${part(r)}${part(g)}${part(b)}`;
@@ -8014,8 +8140,10 @@ export function mix(from: string, to: string, amount: number): string {
 
 A filled button is identified by the text on it, so `--action` itself has no contrast pair against the bands. An outlined button uses `--input-border` on light bands and `--on-dark-soft` on dark bands, which both have pairs.
 
+The text a visitor types is `--ink` on `--field`, so that pair is checked. An error message is small text, so `--error` is held to 4.5:1 on `--field` and on the three light bands, wherever a form stands. No stylesheet of this plan draws `--body` or `--muted` on `--field`, so neither has a pair there. A role that a set leaves out, or that is not `#` and six hex digits, fails every pair it is in, with a ratio of 0.
+
 ```ts
-import { contrast } from './colour';
+import { contrast, isHex } from './colour';
 
 export const COLOUR_ROLES = [
   'bg', 'surface', 'tint', 'ink', 'body', 'muted', 'action', 'action-hover', 'on-action', 'action-text', 'action-light',
@@ -8043,9 +8171,13 @@ const LIGHT: Role[] = ['bg', 'surface', 'tint'];
 const DARK: Role[] = ['dark', 'deeper'];
 const on = (fg: Role, bgs: Role[], min: number): PairRule[] => bgs.map((bg) => ({ fg, bg, min }));
 
-/** Every pair that must pass. The results come back in this order. */
+/**
+ * Every pair that must pass. The results come back in this order.
+ * The text a visitor types is --ink on the field fill. An error message is small text, so --error is held to 4.5:1
+ * on the field fill and on every light ground a form can stand on.
+ */
 export const REQUIRED_PAIRS: PairRule[] = [
-  ...on('ink', LIGHT, 4.5),
+  ...on('ink', [...LIGHT, 'field'], 4.5),
   ...on('body', LIGHT, 4.5),
   ...on('muted', LIGHT, 4.5),
   ...on('action-text', LIGHT, 4.5),
@@ -8056,15 +8188,15 @@ export const REQUIRED_PAIRS: PairRule[] = [
   ...on('on-dark-soft', DARK, 4.5),
   ...on('action-light', DARK, 4.5),
   ...on('input-border', [...LIGHT, 'field'], 3),
-  ...on('error', ['bg', 'surface', 'field'], 4.5),
-  ...on('error', ['tint'], 3),
+  ...on('error', [...LIGHT, 'field'], 4.5),
 ];
 
 export function verifyColourSet(roles: Partial<Record<string, string>>): PairResult[] {
   return REQUIRED_PAIRS.map((rule) => {
+    // A role that is missing, or is not "#rrggbb", cannot be read. Its pairs fail, with a ratio of 0 and never NaN.
     const fg = roles[rule.fg];
     const bg = roles[rule.bg];
-    const ratio = fg && bg ? contrast(fg, bg) : 0;
+    const ratio = isHex(fg) && isHex(bg) ? contrast(fg, bg) : 0;
     return { ...rule, ratio, pass: ratio >= rule.min };
   });
 }

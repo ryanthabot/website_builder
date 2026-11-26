@@ -1,4 +1,4 @@
-import { contrast } from './colour';
+import { contrast, isHex } from './colour';
 
 export const COLOUR_ROLES = [
   'bg', 'surface', 'tint', 'ink', 'body', 'muted', 'action', 'action-hover', 'on-action', 'action-text', 'action-light',
@@ -26,9 +26,13 @@ const LIGHT: Role[] = ['bg', 'surface', 'tint'];
 const DARK: Role[] = ['dark', 'deeper'];
 const on = (fg: Role, bgs: Role[], min: number): PairRule[] => bgs.map((bg) => ({ fg, bg, min }));
 
-/** Every pair that must pass. The results come back in this order. */
+/**
+ * Every pair that must pass. The results come back in this order.
+ * The text a visitor types is --ink on the field fill. An error message is small text, so --error is held to 4.5:1
+ * on the field fill and on every light ground a form can stand on.
+ */
 export const REQUIRED_PAIRS: PairRule[] = [
-  ...on('ink', LIGHT, 4.5),
+  ...on('ink', [...LIGHT, 'field'], 4.5),
   ...on('body', LIGHT, 4.5),
   ...on('muted', LIGHT, 4.5),
   ...on('action-text', LIGHT, 4.5),
@@ -39,15 +43,15 @@ export const REQUIRED_PAIRS: PairRule[] = [
   ...on('on-dark-soft', DARK, 4.5),
   ...on('action-light', DARK, 4.5),
   ...on('input-border', [...LIGHT, 'field'], 3),
-  ...on('error', ['bg', 'surface', 'field'], 4.5),
-  ...on('error', ['tint'], 3),
+  ...on('error', [...LIGHT, 'field'], 4.5),
 ];
 
 export function verifyColourSet(roles: Partial<Record<string, string>>): PairResult[] {
   return REQUIRED_PAIRS.map((rule) => {
+    // A role that is missing, or is not "#rrggbb", cannot be read. Its pairs fail, with a ratio of 0 and never NaN.
     const fg = roles[rule.fg];
     const bg = roles[rule.bg];
-    const ratio = fg && bg ? contrast(fg, bg) : 0;
+    const ratio = isHex(fg) && isHex(bg) ? contrast(fg, bg) : 0;
     return { ...rule, ratio, pass: ratio >= rule.min };
   });
 }
