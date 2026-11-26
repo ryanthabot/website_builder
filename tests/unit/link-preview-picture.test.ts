@@ -242,6 +242,9 @@ const FAULT = {
   thePictureNotWorkedOut: [{ from: /^ {2}const og = /, to: '' }],
   rolesAsStyleImported: [{ from: "import { buildExportStyles } from './styles';", to: AS_FOUND.styles }],
   escapeJsonForHtmlKept: [{ from: /^const escapeXml = /, to: (line: string) => `${line}\n${AS_FOUND.escapeJsonForHtml}` }],
+  aPictureWithoutOne: [{ from: /^ {2}const og = input\.ogImage \? /, to: (line: string) => line.replace('input.ogImage ? ', '').replace(/ : undefined;$/, ';') }],
+  otherBytesShipped: [{ from: /path: 'public\/og\.jpg'/, to: (line: string) => line.replace('data: input.ogImage', 'data: new Uint8Array([0])') }],
+  shippedWithoutOne: [{ from: /path: 'public\/og\.jpg'/, to: (line: string) => line.replace('if (input.ogImage) ', '') }],
 } satisfies Record<string, Edit[]>;
 
 const AS_THE_ISSUE_FOUND_IT: Edit[] = [...FAULT.thePictureNotGiven, ...FAULT.rolesAsStyleImported, ...FAULT.escapeJsonForHtmlKept];
@@ -288,6 +291,20 @@ describe('the same readings on a scratch copy with a fault put in', () => {
     expect(found[0]).toMatch(/^\d+:\d+ @typescript-eslint\/no-unused-vars: 'escapeJsonForHtml' is assigned a value but never used\./);
   });
 
+  // Three faults about the picture that the lint cannot see: each line is still used, and each name is still read.
+  const unseen: [fault: Edit[], what: string, reported: string][] = [
+    [FAULT.aPictureWithoutOne, 'a page that is given a picture when none was drawn', `With no picture drawn, the page is given ${show(PICTURE)} as its link-preview picture.`],
+    [FAULT.otherBytesShipped, 'a download that ships other bytes than the picture that was drawn', 'With a picture drawn, the download does not ship the picture that was drawn as public/og.jpg.'],
+    [FAULT.shippedWithoutOne, 'a download that ships a picture when none was drawn', 'With no picture drawn, the download ships ["public/og.jpg"].'],
+  ];
+  for (const [fault, what, reported] of unseen) {
+    it(`report ${what}, where the lint says nothing`, async () => {
+      const code = edited(generator().split('\n'), fault).join('\n');
+      expect(await lintProblems(code)).toEqual([]);
+      expect(pictureProblems(code)).toEqual([reported]);
+    });
+  }
+
   it("report the plan's project.test.ts with no test of the picture", () => {
     // The test is taken out, so one fewer than the file gives is what is left.
     const left = testsOf(block(PLAN, /^### Task 1\.11: /, PROJECT_TEST)).length - 1;
@@ -298,6 +315,21 @@ describe('the same readings on a scratch copy with a fault put in', () => {
   it('report the list of the files of Appendix G.1 with the picture in it', () => {
     const found = testProblems(edited(PLAN, [{ from: "'public/index.html', 'public/robots.txt', 'public/script.js',", to: (line) => line.replace("'public/index.html',", "'public/index.html', 'public/og.jpg',") }]));
     expect(found).toEqual(['The list of "writes exactly the files of Appendix G.1" names og.jpg, and the site whose files it lists draws no picture.']);
+  });
+
+  it('report a test of the picture that holds one tag fewer, and does not read that a download with no picture names none', () => {
+    const name = "it('names the link-preview picture in the page, and ships it, only when one was drawn', async () => {";
+    // The first tag is the only one that is on one line of the plan: the builder's own pages write the other four too.
+    const found = testProblems(
+      edited(PLAN, [
+        { from: `'${TAGS[0]}',`, to: '' },
+        { from: 'for (const tag of tags) expect(text(bare,', to: '' },
+      ]),
+    );
+    expect(found).toEqual([
+      `The test of the link-preview picture does not read that a download with no picture names none of them: ${name}`,
+      `The test of the link-preview picture does not hold the tag ${TAGS[0]}.`,
+    ]);
   });
 
   it('report a number of tests that is not the number the file gives', () => {
