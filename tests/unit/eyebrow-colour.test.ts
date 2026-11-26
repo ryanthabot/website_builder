@@ -367,16 +367,10 @@ describe("the same check on a scratch copy of Bold's stylesheet with the old lin
     );
 
     // Measured on the base of Bold, as the reproduction measured it. Teal and sun writes its roles by hand, so it is
-    // the 1.43:1 of the issue on either base.
-    const sets = colourSets(faulty.base);
-    const tealSun = sets.find((one) => one.name === 'the preset Teal and sun');
-    if (!tealSun) throw new Error('There is no preset "Teal and sun" to measure.');
-    expect(ratiosOn(tealSun, 'action-light', LIGHT_BANDS)).toBe('1.43 / 1.49 / 1.32');
-    expect(measure(sets.filter((one) => one.name.startsWith('the preset')), 'action-light', LIGHT_BANDS).under).toBe(7);
-    expect(problems('The eyebrow of "bold"', faulty.base, sets, 'action-light', LIGHT_BANDS)[0]).toBe(
-      'The eyebrow of "bold", which is --action-light, on a dark base: 9 of 18 colour sets put it under 4.5:1 on one of these bands: '
-        + 'page / surface / tint. Under 4.5:1: the preset Berry, the preset Copper, the preset Ink, the preset Ocean, the preset Olive, '
-        + 'the preset Plum, the preset Teal and sun, the brand colour #111827, the brand colour #65a30d. Ratios on page / surface / tint:',
-    );
+    // the 1.43:1 of the issue on either base. The first line of the failure is not pinned word for word: it lists
+    // every colour set that is under 4.5:1, and that list follows the presets the repository has.
+    const reported = problems('The eyebrow of "bold"', faulty.base, colourSets(faulty.base), 'action-light', LIGHT_BANDS);
+    expect(reported[0]).toMatch(/^The eyebrow of "bold", which is --action-light, on a dark base: [1-9]\d* of \d+ colour sets put it under 4\.5:1 /);
+    expect(reported).toContain('  the preset Teal and sun: 1.43 / 1.49 / 1.32');
   });
 });
