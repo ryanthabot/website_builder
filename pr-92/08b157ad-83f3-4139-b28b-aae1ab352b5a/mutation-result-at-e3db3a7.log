@@ -1,0 +1,22 @@
+caught  | the check reports no unheld pair, whatever the stylesheets say | Tests 4 failed | 3 passed (7)
+    × tests/unit/zz-mutation.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the intro as it did before issue #87, naming the theme and the roles, and measures it under 4.5:1
+    × tests/unit/zz-mutation.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the figure label as it did before issue #87, naming the theme and the roles, and measures it under 4.5:1
+    × tests/unit/zz-mutation.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the intro in a card on the dark band, which then takes the colour of the band
+    × tests/unit/zz-mutation.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the figure label in a card on the dark band, which then takes the colour of the band
+caught  | the check counts nothing as under 4.5:1 when it measures a pair | Tests 4 failed | 3 passed (7)
+    × tests/unit/zz-mutation.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the intro as it did before issue #87, naming the theme and the roles, and measures it under 4.5:1
+    × tests/unit/zz-mutation.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the figure label as it did before issue #87, naming the theme and the roles, and measures it under 4.5:1
+    × tests/unit/zz-mutation.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the intro in a card on the dark band, which then takes the colour of the band
+    × tests/unit/zz-mutation.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the figure label in a card on the dark band, which then takes the colour of the band
+caught  | the check lists no colour set as under 4.5:1 | Tests 4 failed | 3 passed (7)
+    × tests/unit/zz-mutation.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the intro as it did before issue #87, naming the theme and the roles, and measures it under 4.5:1
+    × tests/unit/zz-mutation.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the figure label as it did before issue #87, naming the theme and the roles, and measures it under 4.5:1
+    × tests/unit/zz-mutation.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the intro in a card on the dark band, which then takes the colour of the band
+    × tests/unit/zz-mutation.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the figure label in a card on the dark band, which then takes the colour of the band
+caught  | the check reads a text as the colour of the light bands, whatever the band | Tests 5 failed | 2 passed (7)
+    × tests/unit/zz-mutation.test.ts > the intro and the figure label on the dark band, as the stylesheets draw them > are drawn in a role that the verifier holds to 4.5:1 on what they are drawn on, in every theme and in every place
+    × tests/unit/zz-mutation.test.ts > the intro and the figure label on the dark band, as the stylesheets draw them > reach 4.5:1 there for every preset and common brand colour, on the base of each theme
+    × tests/unit/zz-mutation.test.ts > the intro and the figure label on the dark band, as the stylesheets draw them > reach 4.5:1 there for 10,000 random brand colours, on the base of each theme
+    × tests/unit/zz-mutation.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the intro in a card on the dark band, which then takes the colour of the band
+    × tests/unit/zz-mutation.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the figure label in a card on the dark band, which then takes the colour of the band
+Every mutation was caught.
