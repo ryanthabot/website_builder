@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { contrast, fromLch, hexToRgb, mix, rgbToHex, toLch } from '../../src/site/tokens/colour';
+import { contrast, fromLch, hexToRgb, isHex, mix, rgbToHex, toLch } from '../../src/site/tokens/colour';
 import { ALPHA_STEPS, COLOUR_ROLES, REQUIRED_PAIRS, alphaSteps, verifyColourSet, type PairResult } from '../../src/site/tokens/roles';
 
 describe('colour maths', () => {
   it('reads and writes hex', () => {
     expect(hexToRgb('#2ec4b6')).toEqual({ r: 46, g: 196, b: 182 });
     expect(rgbToHex({ r: 46, g: 196, b: 182 })).toBe('#2ec4b6');
+  });
+
+  it('reads a colour only as "#" and six hex digits, which is how a design writes one', () => {
+    expect(isHex('#2ec4b6')).toBe(true);
+    expect(isHex('#2EC4B6')).toBe(true);
+    for (const value of ['red', '#fff', '#2ec4b6ff', '2ec4b6', ' #2ec4b6', '', 255, null, undefined, {}]) {
+      expect(isHex(value), String(value)).toBe(false);
+    }
   });
 
   it('computes WCAG contrast to two decimal places', () => {
@@ -100,16 +108,16 @@ describe('colour roles', () => {
     ]);
   });
 
-  it('passes a text pair at exactly its minimum, and fails it just under', () => {
-    // #767676 is 4.54:1 on white and #777777 is 4.48:1. Typed text and error text are held to 4.5:1 on the field
-    // fill and on the tint band too.
+  it('passes a text pair at its minimum, and fails it just under', () => {
+    // #767676 is 4.54:1 on white, the nearest grey above the line, and #777777 is 4.48:1. Typed text and error text
+    // are held to 4.5:1 on the field fill and on the tint band too.
     expect(failing({ ...onWhite, ink: '#767676', error: '#767676' })).toEqual([]);
     expect(failing({ ...onWhite, ink: '#777777' })).toEqual(four('ink', 4.5));
     expect(failing({ ...onWhite, error: '#777777' })).toEqual(four('error', 4.5));
   });
 
-  it('passes the border of a field at exactly 3:1, and fails it just under', () => {
-    // #949494 is 3.03:1 on white and #959595 is 2.996:1.
+  it('passes the border of a field at its minimum of 3:1, and fails it just under', () => {
+    // #949494 is 3.03:1 on white, the nearest grey above the line, and #959595 is 2.996:1.
     expect(failing({ ...onWhite, 'input-border': '#949494' })).toEqual([]);
     expect(failing({ ...onWhite, 'input-border': '#959595' })).toEqual(four('input-border', 3));
   });
