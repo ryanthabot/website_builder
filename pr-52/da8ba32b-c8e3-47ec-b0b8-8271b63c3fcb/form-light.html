@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en" data-theme="sunlit" style="--bg:#fbfaf7;--surface:#ffffff;--tint:#e6f4f0;--ink:#0a3a3e;--body:#2c5b5a;--muted:#556c6b;--action:#2ec4b6;--action-hover:#45d3c6;--on-action:#0a3a3e;--action-text:#0b7a6e;--action-light:#6ee7db;--highlight:#f9d45c;--on-highlight:#0a3a3e;--dark:#0a3a3e;--deeper:#062a2d;--on-dark:#ffffff;--on-dark-soft:#c9dadb;--line:#e1e8e5;--line-strong:#cbd8d4;--field:#ffffff;--input-border:#76908a;--error:#b3261e;--scrim:#062a2d">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>probe</title>
+<style>/* Base: reset, bands, type, focus, reveal and motion. Every colour is a token set by the colour set. */
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+:root { --tap-min: 44px; }
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
+}
+img, svg, video { display: block; max-width: 100%; }
+img { height: auto; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { padding: 0; background: none; border: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+ul, ol { padding: 0; list-style: none; }
+dl, dd { margin: 0; }
+
+body {
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: var(--weight-body);
+  line-height: var(--leading-normal);
+  color: var(--body);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-wrap: break-word;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-heading);
+  text-transform: var(--heading-transform);
+  color: var(--ink);
+  font-optical-sizing: auto;
+  overflow-wrap: break-word;
+}
+h1 { font-size: var(--text-3xl); text-wrap: balance; }
+h2 { font-size: var(--text-2xl); text-wrap: balance; }
+h3 { font-size: var(--text-xl); }
+
+::selection { background: var(--highlight); color: var(--on-highlight); }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.ui-band-dark :focus-visible { outline-color: var(--action-light); }
+
+.ui-container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
+main > section { padding-block: var(--space-section); }
+
+.ui-band-page { background: var(--bg); }
+.ui-band-surface { background: var(--surface); }
+.ui-band-tint { background: var(--tint); }
+.ui-band-dark { background: var(--dark); color: var(--on-dark-soft); }
+.ui-band-dark h1, .ui-band-dark h2, .ui-band-dark h3 { color: var(--on-dark); }
+footer.ui-band-dark { background: var(--deeper); }
+
+/* A skip link that appears when it is focused. */
+.ui-skip-link {
+  position: absolute;
+  left: var(--gutter);
+  top: -100px;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--action);
+  color: var(--on-action);
+  font-weight: var(--weight-bold);
+}
+.ui-skip-link:focus { top: 0.75rem; }
+
+/* Reveal. Nothing is hidden unless JavaScript added the class "js". */
+.js [data-reveal] {
+  opacity: 0;
+  translate: 0 var(--reveal-distance);
+  transition: opacity var(--reveal-time) var(--ease-out), translate var(--reveal-time) var(--ease-out);
+}
+.js [data-reveal].is-in { opacity: 1; translate: 0 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .js [data-reveal] { opacity: 1; translate: none; transition: none; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+@media print {
+  .ui-skip-link, [data-nav-toggle], [data-action-bar] { display: none !important; }
+}</style>
+<style>[data-theme="sunlit"] {
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --weight-display: 580;
+  --weight-body: 400;
+  --weight-medium: 500;
+  --weight-bold: 600;
+  --tracking-heading: -0.02em;
+  --tracking-wide: 0.14em;
+  --heading-transform: none;
+  --eyebrow-transform: uppercase;
+  --text-xs: 0.8rem;
+  --text-sm: 0.92rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.125rem;
+  --text-xl: clamp(1.4rem, 1rem + 1vw, 1.8rem);
+  --text-2xl: clamp(2rem, 1.25rem + 2.6vw, 3.5rem);
+  --text-3xl: clamp(2.6rem, 0.4rem + 9vw, 5.4rem);
+  --leading-tight: 1.06;
+  --leading-snug: 1.25;
+  --leading-normal: 1.6;
+  --container: 1180px;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --space-section: clamp(3.25rem, 8vw, 6.5rem);
+  --space-content: clamp(2rem, 4.5vw, 3rem);
+  --space-gap: clamp(0.7rem, 1.5vw, 1.25rem);
+  --pad-card: clamp(1.25rem, 3vw, 2rem);
+  --pad-item: 1rem;
+  --pad-btn-y: 0.95rem;
+  --pad-btn-x: 1.7rem;
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-pill: 999px;
+  --btn-radius: var(--radius-pill);
+  --btn-border-w: 0px;
+  --btn-weight: var(--weight-bold);
+  --btn-transform: none;
+  --border-w: 1px;
+  --border-style: solid;
+  --shadow-sm: 0 1px 2px var(--ink-05), 0 8px 24px -12px var(--ink-18);
+  --shadow-md: 0 24px 48px -24px var(--ink-28);
+  --shadow-lg: 0 12px 32px -8px var(--ink-24);
+  --shadow-card: var(--shadow-sm);
+  --shadow-hover: var(--shadow-md);
+  --card-hover-lift: 4px;
+  --card-hover-border: transparent;
+  --card-radius: var(--radius-lg);
+  --card-bg: var(--surface);
+  --card-border: var(--line);
+  --eyebrow-color: var(--action-text);
+  --chip-radius: var(--radius-pill);
+  --chip-border: var(--line-strong);
+  --field-radius: var(--radius-md);
+  --field-pad: 0.85rem 1rem;
+  --header-bg: var(--bg-90);
+  --header-ink: var(--ink);
+  --reveal-distance: 16px;
+  --reveal-time: 0.55s;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Links: a quiet underline that appears on hover. */
+[data-theme="sunlit"] a.ui-link:hover { text-decoration: underline; text-underline-offset: 0.2em; }</style>
+<style>.ui-section-heading { display: grid; gap: var(--space-gap); }
+.ui-heading { color: var(--ink); }
+.ui-intro { color: var(--body); }
+.ui-eyebrow {
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: var(--eyebrow-transform);
+  color: var(--eyebrow-color);
+}
+
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: var(--tap-min);
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  border: var(--btn-border-w) solid transparent;
+  border-radius: var(--btn-radius);
+  font-weight: var(--btn-weight);
+  text-transform: var(--btn-transform);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.3s var(--ease-out), color 0.3s var(--ease-out), border-color 0.3s var(--ease-out);
+}
+.ui-btn-primary { background: var(--action); color: var(--on-action); }
+.ui-btn-primary:hover { background: var(--action-hover); }
+.ui-btn-secondary { background: transparent; color: var(--ink); border-color: var(--input-border); }
+.ui-btn-secondary:hover { background: var(--ink-08); }
+.ui-btn-ghost { background: transparent; color: var(--action-text); padding-inline: 0.5rem; }
+.ui-band-dark .ui-btn-secondary { color: var(--on-dark); border-color: var(--on-dark-soft); }
+.ui-band-dark .ui-btn-secondary:hover { background: var(--on-dark-15); }
+.ui-band-dark .ui-btn-ghost { color: var(--action-light); }
+
+.ui-card {
+  background: var(--card-bg);
+  border: var(--border-w) var(--border-style) solid var(--card-border);
+  border-radius: var(--card-radius);
+  padding: var(--pad-card);
+  box-shadow: var(--shadow-card);
+}
+.ui-card-hover { transition: translate 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out), border-color 0.3s var(--ease-out); }
+.ui-card-hover:hover { translate: 0 calc(0px - var(--card-hover-lift)); box-shadow: var(--shadow-hover); border-color: var(--card-hover-border); }
+
+.ui-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: var(--tap-min);
+  padding: 0.35rem 0.85rem;
+  border: var(--border-w) var(--border-style) solid var(--chip-border);
+  border-radius: var(--chip-radius);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--ink);
+}
+.ui-band-dark .ui-chip { color: var(--on-dark); border-color: var(--on-dark-30); }
+
+.ui-figure { display: grid; gap: 0.25rem; }
+.ui-figure-value { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: var(--weight-display); color: var(--ink); line-height: 1; }
+.ui-band-dark .ui-figure-value { color: var(--on-dark); }
+.ui-figure-label { font-size: var(--text-sm); color: var(--muted); }
+
+.ui-icon { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ui-photo { width: 100%; height: auto; object-fit: cover; background: var(--tint); }
+.ui-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap); }
+.ui-nav a { display: inline-flex; align-items: center; min-height: var(--tap-min); font-weight: var(--weight-medium); color: var(--header-ink); }
+
+.ui-field { display: grid; gap: 0.4rem; }
+.ui-field label { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--ink); }
+.ui-field input {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: var(--field-pad);
+  border: var(--border-w) var(--border-style) solid var(--input-border);
+  border-radius: var(--field-radius);
+  background: var(--field);
+  color: var(--ink);
+}
+.ui-band-dark .ui-field label { color: var(--ink); }
+.ui-field input:focus-visible { outline: 3px solid var(--action-text); outline-offset: 2px; }
+.ui-field-error input { border-color: var(--error); }
+.ui-field-error input:focus-visible { outline-color: var(--error); }
+.ui-field-message { font-size: var(--text-sm); color: var(--error); }</style>
+<style>.s-contact-1-grid { display: grid; gap: var(--space-content); align-items: start; }
+.s-contact-1-side { display: grid; gap: var(--space-content); }
+
+.s-contact-1-steps { display: grid; gap: var(--pad-item); }
+.s-contact-1-step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--pad-item); align-items: start; }
+.s-contact-1-number {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding-inline: 0.35rem;
+  border-radius: var(--radius-pill);
+  background: var(--action-light);
+  color: var(--dark);
+  font-weight: var(--weight-bold);
+}
+.s-contact-1-step > div { display: grid; gap: 0.25rem; }
+.s-contact-1-step-title { color: var(--on-dark); font-weight: var(--weight-bold); }
+.s-contact-1-step-text { color: var(--on-dark-soft); }
+
+.s-contact-1-details { display: grid; gap: var(--space-gap); }
+.s-contact-1-details li { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--tap-min); color: var(--on-dark-soft); }
+.s-contact-1-details a:hover { color: var(--action-light); }
+
+/* A form card on a dark band is a light card, and sets its own text colours. */
+.s-contact-1-card { padding: var(--pad-card); }
+.s-contact-1 .ui-form-card { display: grid; gap: var(--pad-item); background: var(--surface); color: var(--body); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+.s-contact-1 select, .s-contact-1 textarea {
+  width: 100%;
+  padding: var(--field-pad);
+  border: var(--border-w) var(--border-style) solid var(--input-border);
+  border-radius: var(--field-radius);
+  background: var(--field);
+  color: var(--ink);
+}
+.s-contact-1 select { min-height: var(--tap-min); }
+.s-contact-1 textarea { resize: vertical; }
+.s-contact-1 .ui-form-note { min-height: 1.5em; font-size: var(--text-sm); color: var(--body); }
+
+@media (min-width: 880px) {
+  .s-contact-1-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+</style>
+</head>
+<body><main>
+<section id="a" class="s-contact-1 ui-band-dark" data-band="dark" data-section="contact" aria-labelledby="a-heading">
+<div class="ui-container s-contact-1-grid"><div class="s-contact-1-side"><div class="ui-section-heading">
+<h2 id="a-heading" class="ui-heading">Get in touch</h2><p class="ui-intro">Tell us what you need.</p></div></div>
+<div class="s-contact-1-card" data-action-watch="form"><form class="ui-form ui-form-card" data-inquiry novalidate action="/api/inquiry" method="post"
+      data-email="you@yourbusiness.com" data-success-text="Thanks. We have your request.">
+  <!-- The spam field. It stays hidden from sight and from assistive technology. -->
+  <input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" hidden />
+
+  <div class="ui-field">
+    <label for="a-name">Name</label>
+    <input id="a-name" name="name" type="text" required autocomplete="name" maxlength="80" />
+  </div>
+  <div class="ui-field">
+    <label for="a-email">Email</label>
+    <input id="a-email" name="email" type="email" required autocomplete="email" maxlength="120" />
+  </div>
+
+  <!-- Each of these appears only when the content asks for it. -->
+  <div class="ui-field">
+    <label for="a-phone">Phone</label>
+    <input id="a-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" />
+  </div>
+  <div class="ui-field">
+    <label for="a-service">What do you need?</label>
+    <select id="a-service" name="service">
+      <option value="">Choose</option>
+    </select>
+  </div>
+  <div class="ui-field">
+    <label for="a-date">Date</label>
+    <input id="a-date" name="date" type="date" />
+  </div>
+  <div class="ui-field">
+    <label for="a-time">Time</label>
+    <input id="a-time" name="time" type="time" />
+  </div>
+  <div class="ui-field">
+    <label for="a-party">How many people?</label>
+    <input id="a-party" name="party" type="number" min="1" max="99" />
+  </div>
+  <div class="ui-field">
+    <label for="a-message">Message</label>
+    <textarea id="a-message" name="message" rows="3" maxlength="2000"></textarea>
+  </div>
+
+  <button type="submit" class="ui-btn ui-btn-primary">Send request</button>
+  <p class="ui-form-note" data-form-note role="alert"></p>
+</form></div>
+</div></section>
+<section id="b" class="s-contact-1 ui-band-dark" data-band="dark" data-section="contact" aria-labelledby="b-heading">
+<div class="ui-container s-contact-1-grid"><div class="s-contact-1-side"><div class="ui-section-heading">
+<h2 id="b-heading" class="ui-heading">Get in touch</h2></div></div>
+<div class="s-contact-1-card" data-action-watch="form"><form class="ui-form ui-form-card" data-inquiry novalidate action="/api/inquiry" method="post"
+      data-email="you@yourbusiness.com" data-success-text="Thanks. We have your request.">
+  <!-- The spam field. It stays hidden from sight and from assistive technology. -->
+  <input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" hidden />
+
+  <div class="ui-field ui-field-error">
+    <label for="b-name">Name</label>
+    <p class="ui-field-message">Please check this field.</p>
+    <input id="b-name" name="name" type="text" required autocomplete="name" maxlength="80" />
+  </div>
+  <div class="ui-field ui-field-error">
+    <label for="b-email">Email</label>
+    <p class="ui-field-message">Please check this field.</p>
+    <input id="b-email" name="email" type="email" required autocomplete="email" maxlength="120" />
+  </div>
+
+  <!-- Each of these appears only when the content asks for it. -->
+  <div class="ui-field ui-field-error">
+    <label for="b-phone">Phone</label>
+    <p class="ui-field-message">Please check this field.</p>
+    <input id="b-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" />
+  </div>
+  <div class="ui-field ui-field-error">
+    <label for="b-service">What do you need?</label>
+    <p class="ui-field-message">Please check this field.</p>
+    <select id="b-service" name="service">
+      <option value="">Choose</option>
+    </select>
+  </div>
+  <div class="ui-field ui-field-error">
+    <label for="b-date">Date</label>
+    <p class="ui-field-message">Please check this field.</p>
+    <input id="b-date" name="date" type="date" />
+  </div>
+  <div class="ui-field ui-field-error">
+    <label for="b-time">Time</label>
+    <p class="ui-field-message">Please check this field.</p>
+    <input id="b-time" name="time" type="time" />
+  </div>
+  <div class="ui-field ui-field-error">
+    <label for="b-party">How many people?</label>
+    <p class="ui-field-message">Please check this field.</p>
+    <input id="b-party" name="party" type="number" min="1" max="99" />
+  </div>
+  <div class="ui-field ui-field-error">
+    <label for="b-message">Message</label>
+    <p class="ui-field-message">Please check this field.</p>
+    <textarea id="b-message" name="message" rows="3" maxlength="2000"></textarea>
+  </div>
+
+  <button type="submit" class="ui-btn ui-btn-primary">Send request</button>
+  <p class="ui-form-note" data-form-note role="alert">Sending failed just now, so we opened your email program with the message filled in. You can also call us.</p>
+</form></div>
+</div></section>
+<section id="c" class="ui-band-tint" data-band="tint" data-section="contact"><div class="ui-container"><form class="ui-form ui-form-card" data-inquiry novalidate action="/api/inquiry" method="post"
+      data-email="you@yourbusiness.com" data-success-text="Thanks. We have your request.">
+  <!-- The spam field. It stays hidden from sight and from assistive technology. -->
+  <input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" hidden />
+
+  <div class="ui-field ui-field-error">
+    <label for="c-name">Name</label>
+    <p class="ui-field-message">Please check this field.</p>
+    <input id="c-name" name="name" type="text" required autocomplete="name" maxlength="80" />
+  </div>
+  <div class="ui-field ui-field-error">
+    <label for="c-email">Email</label>
+    <p class="ui-field-message">Please check this field.</p>
+    <input id="c-email" name="email" type="email" required autocomplete="email" maxlength="120" />
+  </div>
+
+  <!-- Each of these appears only when the content asks for it. -->
+  <div class="ui-field ui-field-error">
+    <label for="c-phone">Phone</label>
+    <p class="ui-field-message">Please check this field.</p>
+    <input id="c-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" />
+  </div>
+  <div class="ui-field ui-field-error">
+    <label for="c-service">What do you need?</label>
+    <p class="ui-field-message">Please check this field.</p>
+    <select id="c-service" name="service">
+      <option value="">Choose</option>
+    </select>
+  </div>
+  <div class="ui-field ui-field-error">
+    <label for="c-date">Date</label>
+    <p class="ui-field-message">Please check this field.</p>
+    <input id="c-date" name="date" type="date" />
+  </div>
+  <div class="ui-field ui-field-error">
+    <label for="c-time">Time</label>
+    <p class="ui-field-message">Please check this field.</p>
+    <input id="c-time" name="time" type="time" />
+  </div>
+  <div class="ui-field ui-field-error">
+    <label for="c-party">How many people?</label>
+    <p class="ui-field-message">Please check this field.</p>
+    <input id="c-party" name="party" type="number" min="1" max="99" />
+  </div>
+  <div class="ui-field ui-field-error">
+    <label for="c-message">Message</label>
+    <p class="ui-field-message">Please check this field.</p>
+    <textarea id="c-message" name="message" rows="3" maxlength="2000"></textarea>
+  </div>
+
+  <button type="submit" class="ui-btn ui-btn-primary">Send request</button>
+  <p class="ui-form-note" data-form-note role="alert"></p>
+</form></div></section>
+<section id="d" class="ui-band-page" data-band="page" data-section="contact"><div class="ui-container"><div class="ui-card"><form class="ui-form ui-form-card" data-inquiry novalidate action="/api/inquiry" method="post"
+      data-email="you@yourbusiness.com" data-success-text="Thanks. We have your request.">
+  <!-- The spam field. It stays hidden from sight and from assistive technology. -->
+  <input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" hidden />
+
+  <div class="ui-field">
+    <label for="d-name">Name</label>
+    <input id="d-name" name="name" type="text" required autocomplete="name" maxlength="80" />
+  </div>
+  <div class="ui-field">
+    <label for="d-email">Email</label>
+    <input id="d-email" name="email" type="email" required autocomplete="email" maxlength="120" />
+  </div>
+
+  <!-- Each of these appears only when the content asks for it. -->
+  <div class="ui-field">
+    <label for="d-phone">Phone</label>
+    <input id="d-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" />
+  </div>
+  <div class="ui-field">
+    <label for="d-service">What do you need?</label>
+    <select id="d-service" name="service">
+      <option value="">Choose</option>
+    </select>
+  </div>
+  <div class="ui-field">
+    <label for="d-date">Date</label>
+    <input id="d-date" name="date" type="date" />
+  </div>
+  <div class="ui-field">
+    <label for="d-time">Time</label>
+    <input id="d-time" name="time" type="time" />
+  </div>
+  <div class="ui-field">
+    <label for="d-party">How many people?</label>
+    <input id="d-party" name="party" type="number" min="1" max="99" />
+  </div>
+  <div class="ui-field">
+    <label for="d-message">Message</label>
+    <textarea id="d-message" name="message" rows="3" maxlength="2000"></textarea>
+  </div>
+
+  <button type="submit" class="ui-btn ui-btn-primary">Send request</button>
+  <p class="ui-form-note" data-form-note role="alert"></p>
+</form></div></div></section>
+</main></body></html>
