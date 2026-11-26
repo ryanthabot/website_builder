@@ -93,11 +93,31 @@ function stepsUsed(lines: string[]): { line: number; name: string }[] {
   return out;
 }
 
-/** The steps that lines lean on and are not in a set of names, each as "plan.md line 1234: var(--ink-05)". */
-const notMade = (lines: string[], defined: Set<string>): string[] =>
-  stepsUsed(lines)
-    .filter((step) => !defined.has(step.name))
-    .map((step) => `plan.md line ${step.line}: var(${step.name})`);
+/** The steps that are not in a set of names, each as "plan.md line 1234: var(--ink-05)". */
+const notMade = (used: { line: number; name: string }[], defined: Set<string>): string[] =>
+  used.filter((step) => !defined.has(step.name)).map((step) => `plan.md line ${step.line}: var(${step.name})`);
+
+/** Every stylesheet of the plan: the lines inside one block of CSS, and the line of plan.md its first line is on, counted from 1. */
+function stylesheets(): { at: number; lines: string[] }[] {
+  const out: { at: number; lines: string[] }[] = [];
+  for (let at = 0; at < PLAN.length; at++) {
+    const open = /^(`{3,}|~{3,})css\s*$/.exec(PLAN[at]!);
+    if (!open) continue;
+    const end = PLAN.findIndex((line, i) => i > at && line.startsWith(open[1]!));
+    if (end === -1) throw new Error(`A stylesheet of plan.md is not closed: ${PLAN[at]}.`);
+    out.push({ at: at + 2, lines: PLAN.slice(at + 1, end) });
+    at = end;
+  }
+  return out;
+}
+
+/**
+ * Every see-through step that a stylesheet of the plan leans on, with its line in plan.md. Only the blocks of CSS are
+ * read: a test may name a step that nothing makes, as the known-bad examples of the stylesheet check do (issue #44).
+ */
+function stepsLeanedOn(): { line: number; name: string }[] {
+  return stylesheets().flatMap((sheet) => stepsUsed(sheet.lines).map((step) => ({ ...step, line: sheet.at + step.line - 1 })));
+}
 
 const DEFINED = new Set(Object.keys(alphaSteps()));
 
@@ -152,9 +172,12 @@ const speaksOfRenderContext = (task: string[]): string[] => task.filter((line) =
 
 describe('the see-through steps of the plan', () => {
   it('are made by alphaSteps() for every step its stylesheets lean on', () => {
-    expect(notMade(PLAN, DEFINED)).toEqual([]);
+    const leanedOn = stepsLeanedOn();
+    expect(notMade(leanedOn, DEFINED)).toEqual([]);
+    // Each one is found where it is in plan.md, so a report says the line.
+    for (const step of leanedOn) expect(PLAN[step.line - 1], `${step.name}`).toContain(`var(${step.name})`);
     // The check looked: these are the two that the stylesheets write with two digits and roles.ts wrote with one.
-    expect(stepsUsed(PLAN).map((step) => step.name)).toEqual(expect.arrayContaining(['--ink-05', '--ink-08']));
+    expect(leanedOn.map((step) => step.name)).toEqual(expect.arrayContaining(['--ink-05', '--ink-08']));
   });
 
   it('are made the same way in Appendix C.2 and in roles.ts, which are one text', () => {
@@ -194,9 +217,9 @@ describe('the same checks on the faults of issue #36', () => {
     // digit. So the first colour of the shadow is made by nothing, and the second is made.
     const shadow = ['  --shadow-sm: 0 1px 2px var(--ink-05), 0 8px 24px -12px var(--ink-18);'];
     const asBefore = new Set([...DEFINED].map((name) => name.replace(/-0(\d)$/, '-$1')));
-    expect(notMade(shadow, asBefore)).toEqual(['plan.md line 1: var(--ink-05)']);
+    expect(notMade(stepsUsed(shadow), asBefore)).toEqual(['plan.md line 1: var(--ink-05)']);
     // A step that is not in the set at all is told apart from one that is.
-    expect(notMade(['a { color: var(--bg-99); }', 'a { color: var(--bg-90); }'], DEFINED)).toEqual(['plan.md line 1: var(--bg-99)']);
+    expect(notMade(stepsUsed(['a { color: var(--bg-99); }', 'a { color: var(--bg-90); }']), DEFINED)).toEqual(['plan.md line 1: var(--bg-99)']);
   });
 
   it('report a file on a "Modify" line of Task 1.15 that no earlier task makes', () => {

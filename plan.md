@@ -1242,6 +1242,14 @@ const ctx: RenderContext = {
   photoSrc: (photoId, shape, width) => `/images/${photoId}-${shape}-${width}.webp`,
   placeholderSrc: (shape, width) => `/placeholders/placeholder-${shape}-${width}.webp`,
 };
+// The photo slot of hero-1 in Appendix E.5: a phone shape below 880px, and a tall one from 880px.
+const photoSlot: SlotSpec = {
+  name: 'photo',
+  shapes: [
+    { shape: 'hero-phone', media: '(max-width: 879px)', sizes: '100vw' },
+    { shape: 'hero-tall', sizes: '(min-width: 880px) 45vw' },
+  ],
+};
 
 describe('parts', () => {
   it('Section writes the root every layout must have', () => {
@@ -1285,15 +1293,7 @@ describe('parts', () => {
   });
 
   it('at two shapes, the img carries the description and how it loads, and the source does not', () => {
-    // The photo slot of hero-1 in Appendix E.5: a phone shape below 880px, and a tall one from 880px.
-    const slot: SlotSpec = {
-      name: 'photo',
-      shapes: [
-        { shape: 'hero-phone', media: '(max-width: 879px)', sizes: '100vw' },
-        { shape: 'hero-tall', sizes: '(min-width: 880px) 45vw' },
-      ],
-    };
-    const html = render(<Photo ctx={ctx} photo={{ photoId: 'p1', alt: 'A bright kitchen' }} slot={slot} />);
+    const html = render(<Photo ctx={ctx} photo={{ photoId: 'p1', alt: 'A bright kitchen' }} slot={photoSlot} />);
     const source = /<source\b[^>]*>/.exec(html)![0];
     const img = /<img\b[^>]*>/.exec(html)![0];
     // Each shape brings its own files.
@@ -1305,6 +1305,26 @@ describe('parts', () => {
       expect(img).toContain(` ${name}=${value}`);
       expect(source).not.toContain(` ${name}=`);
     }
+  });
+
+  it('at two shapes, the source says which files to use and when, and nothing else', () => {
+    const html = render(<Photo ctx={ctx} photo={{ photoId: 'p1', alt: 'A bright kitchen', focus: { x: 30, y: 40 } }} slot={photoSlot} />);
+    // A <source> inside a <picture> takes no src, which the HTML standard forbids there. Style does nothing on it:
+    // the focus point belongs to the <img>.
+    expect(/<source\b[^>]*>/.exec(html)![0]).toBe(
+      '<source media="(max-width: 879px)" srcset="/images/p1-hero-phone-640.webp 640w, /images/p1-hero-phone-750.webp 750w, /images/p1-hero-phone-960.webp 960w" sizes="100vw" width="960" height="720"/>',
+    );
+    expect(/<img\b[^>]*>/.exec(html)![0]).toContain('object-position:30% 40%');
+  });
+
+  it('at two shapes, a missing photo names the placeholder of the narrow shape on the source', () => {
+    // A browser skips a <source> that names no file. If the narrow one named none, a phone would draw the
+    // placeholder of the wide shape, which the <img> names.
+    const html = render(<Photo ctx={ctx} photo={undefined} slot={photoSlot} />);
+    expect(/<source\b[^>]*>/.exec(html)![0]).toBe(
+      '<source media="(max-width: 879px)" srcset="/placeholders/placeholder-hero-phone-640.webp 640w, /placeholders/placeholder-hero-phone-750.webp 750w, /placeholders/placeholder-hero-phone-960.webp 960w" sizes="100vw" width="960" height="720"/>',
+    );
+    expect(/<img\b[^>]*>/.exec(html)![0]).toContain('src="/placeholders/placeholder-hero-tall-1280.webp"');
   });
 
   it('a missing photo shows the placeholder for the shape', () => {
@@ -1485,7 +1505,7 @@ The code is in Appendix D: D.1 `base.css`, D.2 style tokens and the Sunlit theme
 - [ ] **Step 5: Run and see them pass**
 
 Run: `npx vitest run tests/unit/themes.test.ts tests/unit/parts.test.tsx`
-Expected: PASS, 15 tests.
+Expected: PASS, 17 tests.
 
 - [ ] **Step 6: Commit**
 
@@ -1494,7 +1514,7 @@ git add -A
 git commit -m "Task 1.6: themes, fonts, icons, base styles and shared parts"
 ```
 
-### Task 1.7: The section contract, the catalog, the lint and the band rhythm
+### Task 1.7: The catalog, the lint and the band rhythm
 
 **Files:**
 - Create: `src/site/contract/catalog.ts`, `src/site/contract/lint.ts`, `src/site/contract/bands.ts`
@@ -1510,6 +1530,7 @@ git commit -m "Task 1.6: themes, fonts, icons, base styles and shared parts"
 ```ts
 import { describe, expect, it } from 'vitest';
 import { lintLayoutCss, NAMED_COLOURS } from '../../src/site/contract/lint';
+import { ALPHA_STEPS, alphaSteps } from '../../src/site/tokens/roles';
 
 const lint = (css: string) => lintLayoutCss(css, 'faq', 1).map((e) => e.message);
 const refused: [string, RegExp][] = [
@@ -1542,6 +1563,15 @@ describe('lintLayoutCss', () => {
     expect(lint('.js .s-faq-1-item[open] .s-faq-1-icon { min-height: var(--tap-min); rotate: 45deg; }')).toEqual([]);
     expect(lint('.s-faq-1-title { font-family: var(--font-display); font-weight: var(--weight-display); }')).toEqual([]);
     expect(lint('.s-faq-1 .ui-btn { background: transparent; color: currentColor; }')).toEqual([]);
+    // A font written with tokens, the short way, and a see-through step of a colour role.
+    expect(lint('.s-faq-1-title { font: var(--weight-display) var(--text-2xl)/var(--leading-tight) var(--font-display); }')).toEqual([]);
+    expect(lint('.s-faq-1 { color: var(--ink-15); background: var(--on-dark-30); }')).toEqual([]);
+  });
+
+  it('accepts a see-through step of every colour role, and only the steps that alphaSteps() makes', () => {
+    // The steps there are, each written with two digits, as alphaSteps() names it. A step with one digit names nothing.
+    expect(ALPHA_STEPS).toEqual([5, 8, 15, 18, 24, 28, 30, 50, 70, 85, 90]);
+    for (const name of Object.keys(alphaSteps())) expect(lint(`.s-faq-1 { color: var(${name}); }`), name).toEqual([]);
   });
 
   for (const [css, message] of refused) {
@@ -1569,6 +1599,43 @@ describe('lintLayoutCss', () => {
       ['.s-faq-1 { font-family: var(--font-body), sans-serif; }', /hard-coded font/],
       ['.s-faq-1 { font-family: "Georgia"; }', /hard-coded font/],
       ['.s-faq-1 { --s-faq-1-face: Georgia; font-family: var(--s-faq-1-face); }', /hard-coded font/],
+    ]);
+  });
+
+  it('refuses a system font, which sets the family to one of the system’s own', () => {
+    eachRefused([
+      ['.s-faq-1 { font: caption; }', /font of the system/],
+      ['.s-faq-1 { font: 1rem icon; }', /font of the system/],
+      ['.s-faq-1 { font: 1rem menu; }', /font of the system/],
+      ['.s-faq-1 { font: bold 1rem message-box; }', /font of the system/],
+      ['.s-faq-1 { font: small-caption; }', /font of the system/],
+      ['.s-faq-1 { font: var(--text-lg) status-bar; }', /font of the system/],
+    ]);
+  });
+
+  it('refuses a see-through step that nothing makes, as an unknown token', () => {
+    eachRefused([
+      ['.s-faq-1 { color: var(--ink-5); }', /unknown token/],
+      ['.s-faq-1 { color: var(--ink-07); }', /unknown token/],
+      ['.s-faq-1 { color: var(--ink, var(--ink-99)); }', /unknown token/],
+      ['.s-faq-1 { color: var(--action-hover-x); }', /unknown token/],
+    ]);
+  });
+
+  it('refuses every url(), whatever is inside it', () => {
+    eachRefused([
+      ['.s-faq-1 { mask-image: url("data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\'><path fill=\'%23c0ffee\'/></svg>"); }', /url\(\) is not allowed/],
+      ['.s-faq-1 { mask-image: url(./arrow.svg); }', /url\(\) is not allowed/],
+      ['.s-faq-1 { --s-faq-1-mask: url(./arrow.svg); mask-image: var(--s-faq-1-mask); }', /url\(\) is not allowed/],
+    ]);
+  });
+
+  it('refuses a backslash in a value and in a selector', () => {
+    eachRefused([
+      ['.s-faq-1 { color: \\72 ed; }', /backslash/],
+      ['.s-faq-1 { color: r\\65 d; }', /backslash/],
+      ['.s-faq-1 .it\\65 m { margin: 0; }', /backslash/],
+      ['.s-faq-1 .s-faq-\\32 -x { color: var(--ink); }', /backslash/],
     ]);
   });
 
@@ -1631,13 +1698,13 @@ The code is Appendix E.2 for `lint.ts` and `bands.ts`, and E.3 for `catalog.ts`.
 - [ ] **Step 4: Run and see them pass**
 
 Run: `npx vitest run tests/unit/lint.test.ts tests/unit/bands.test.ts`
-Expected: PASS, 15 tests. Thirteen are the stylesheet check: what it accepts, the seven it refused from the start, and five kinds of known-bad example it now refuses as well.
+Expected: PASS, 20 tests. Eighteen are the stylesheet check: two for what it accepts, the seven it refused from the start, and nine kinds of known-bad example it now refuses as well.
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add src/site/contract tests/unit/lint.test.ts tests/unit/bands.test.ts
-git commit -m "Task 1.7: section contract, catalog, lint and band rhythm"
+git commit -m "Task 1.7: catalog, lint and band rhythm"
 ```
 
 ### Task 1.8: The renderer and the first layout
@@ -8648,7 +8715,7 @@ export default {
 ```tsx
 import { createContext, h, type ComponentChildren, type HTMLAttributes } from 'preact';
 import { useContext } from 'preact/hooks';
-import { DEFAULT_NAV_LABELS, PHOTO_SHAPES, type LayoutMeta, type RenderContext, type SlotSpec } from '../contract/section';
+import { DEFAULT_NAV_LABELS, PHOTO_SHAPES, type LayoutMeta, type PhotoShape, type RenderContext, type SlotSpec } from '../contract/section';
 import type { Content, PhotoRef } from '../spec/content';
 import type { SectionInstance } from '../spec/design';
 
@@ -8769,14 +8836,23 @@ export function Icon({ name, class: extra }: { name: string; class?: string }) {
   );
 }
 
+/** The address of a file of a photo, or of the placeholder for its shape. */
+function fileOf(ctx: RenderContext, photo: PhotoRef | undefined, shapeId: string): (width: number) => string {
+  return (width) => (photo ? ctx.photoSrc(photo.photoId, shapeId, width) : ctx.placeholderSrc(shapeId, width));
+}
+
+/** The files of a shape as `srcset` candidates, smallest first: "…-480.webp 480w, …-720.webp 720w". */
+function candidates(file: (width: number) => string, shape: PhotoShape): string {
+  return shape.srcset.map((w) => `${file(w)} ${w}w`).join(', ');
+}
+
 function imageProps(ctx: RenderContext, photo: PhotoRef | undefined, shapeId: string, sizes: string | undefined) {
   const shape = PHOTO_SHAPES[shapeId]!;
-  const widest = shape.srcset.at(-1)!;
-  const src = (width: number): string =>
-    photo ? ctx.photoSrc(photo.photoId, shapeId, width) : ctx.placeholderSrc(shapeId, width);
+  const file = fileOf(ctx, photo, shapeId);
   return {
-    src: src(widest),
-    srcset: photo ? shape.srcset.map((w) => `${src(w)} ${w}w`).join(', ') : undefined,
+    src: file(shape.srcset.at(-1)!),
+    // A placeholder needs no candidates on an <img> on its own: one file is enough.
+    srcset: photo ? candidates(file, shape) : undefined,
     sizes,
     width: shape.width,
     height: shape.height,
@@ -8788,13 +8864,18 @@ function imageProps(ctx: RenderContext, photo: PhotoRef | undefined, shapeId: st
 }
 
 /**
- * What the `<source>` of a photo at two shapes says: the files, and when. The description and how the image loads
- * belong to the `<img>` alone. On a `<source>` they mean nothing, and an `<img>` without `alt` breaks the kit's
- * baseline of a description on every image.
+ * What the `<source>` of a photo at two shapes says: the files, and when, and nothing else. A `<source>` inside a
+ * `<picture>` takes no `src`: the HTML standard forbids it there. It must name its files in `srcset`, because a
+ * browser skips a `<source>` that names none. `style` does nothing on it, and neither do the description and how the
+ * image loads: those belong to the `<img>` alone, and an `<img>` without `alt` breaks the kit's baseline of a
+ * description on every image.
+ *
+ * Without a photo the placeholder of the narrow shape is named the same way, at every width the shape has. So a
+ * phone draws the placeholder of the phone shape, and not the one of the wide shape that the `<img>` names.
  */
 function sourceProps(ctx: RenderContext, photo: PhotoRef | undefined, shapeId: string, sizes: string) {
-  const { src, srcset, width, height, style } = imageProps(ctx, photo, shapeId, sizes);
-  return { src, srcset, sizes, width, height, style };
+  const shape = PHOTO_SHAPES[shapeId]!;
+  return { srcset: candidates(fileOf(ctx, photo, shapeId), shape), sizes, width: shape.width, height: shape.height };
 }
 
 /** A photo at one shape, or at two shapes when `slot` gives a phone shape and a wider one. */
@@ -9239,7 +9320,7 @@ export const DEFAULT_NAV_LABELS: Partial<Record<SectionType, string>> = {
 ```ts
 import postcss, { type AtRule, type Declaration } from 'postcss';
 import type { SectionType } from '../spec/design';
-import { COLOUR_ROLES } from '../tokens/roles';
+import { ALPHA_STEPS, COLOUR_ROLES } from '../tokens/roles';
 import { STYLE_TOKENS } from '../themes/tokens';
 
 export interface LintError {
@@ -9287,16 +9368,21 @@ const COLOUR_FUNCTIONS = new Set([
 /** A keyword that sets no value of its own. */
 const CSS_WIDE = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
 
-/** What the `font` shorthand may hold besides a family: its style, its weight, its stretch, its size and the system fonts. */
+/**
+ * What the `font` shorthand may hold besides a family: its style, its weight, its stretch and its size.
+ * The system fonts are not here. Each of them sets the family to one of the system's own.
+ */
 const FONT_WORDS = new Set([
   'normal', 'italic', 'oblique', 'small-caps', 'bold', 'bolder', 'lighter',
   'ultra-condensed', 'extra-condensed', 'condensed', 'semi-condensed', 'semi-expanded', 'expanded', 'extra-expanded', 'ultra-expanded',
   'xx-small', 'x-small', 'small', 'medium', 'large', 'x-large', 'xx-large', 'xxx-large', 'smaller', 'larger',
-  'caption', 'icon', 'menu', 'message-box', 'small-caption', 'status-bar',
 ]);
 
-/** Functions whose words are names, such as an address or a counter, and not values. */
-const NAME_FUNCTIONS = new Set(['url', 'attr', 'counter', 'counters', 'string', 'env']);
+/** The six system fonts of the `font` shorthand. Each sets the size, the weight and the family to those of the system. */
+const SYSTEM_FONTS = new Set(['caption', 'icon', 'menu', 'message-box', 'small-caption', 'status-bar']);
+
+/** Functions whose words are names, such as a counter, and not values. `url` is not here: a layout's stylesheet holds no address. */
+const NAME_FUNCTIONS = new Set(['attr', 'counter', 'counters', 'string', 'env']);
 
 /** One word of a value: a name or a number written as CSS writes it, and the function it sits in. */
 type Word = { name: string; inside: string; isFunction: boolean };
@@ -9343,9 +9429,13 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
   sheet.walkDecls(/^--/, (decl) => {
     if (decl.prop.startsWith(`--${root}-`)) own.set(decl.prop.slice(2), decl.value);
   });
-  const known = new Set<string>([...COLOUR_ROLES, ...STYLE_TOKENS, ...LAYOUT_TOKENS, ...own.keys()]);
-  /** A see-through step of a role, such as "ink-15". */
-  const isStep = (name: string): boolean => COLOUR_ROLES.some((role) => name.startsWith(`${role}-`));
+  const STYLE = new Set<string>(STYLE_TOKENS);
+  const known = new Set<string>([...COLOUR_ROLES, ...STYLE, ...LAYOUT_TOKENS, ...own.keys()]);
+  /**
+   * The see-through steps of the roles, without their dashes: "ink-05" and "ink-15". A step is one of ALPHA_STEPS,
+   * written with two digits as `alphaSteps()` names it. Any other name that starts like a role is an unknown token.
+   */
+  const STEPS = new Set(COLOUR_ROLES.flatMap((role) => ALPHA_STEPS.map((step) => `${role}-${String(step).padStart(2, '0')}`)));
   const lineOf = (node: { source?: { start?: { line: number } } }): number | undefined => node.source?.start?.line;
 
   sheet.walkAtRules('font-face', (rule) => {
@@ -9392,26 +9482,47 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     return undefined;
   };
 
-  /** Reads a value for a token that does not exist and for a raw colour, in the value and in what each `var()` falls back to. */
+  /**
+   * Reads a value for what this check cannot read, for a token that does not exist and for a raw colour: in the value,
+   * in the value of a variable the layout sets and in what each `var()` falls back to.
+   */
   const readValue = (decl: Declaration, value: string): void => {
+    // A backslash spells a word another way, such as `\72 ed` for "red". Nothing after it is read.
+    if (value.replace(WITHOUT_COMMENT, ' ').includes('\\')) {
+      errors.push({
+        line: lineOf(decl),
+        message: `A backslash is not allowed in "${decl.prop}". This check reads a value word by word, and a backslash spells a word another way.`,
+      });
+      return;
+    }
     const rest = withoutVars(value, (token, fallback) => {
-      if (!known.has(token) && !isStep(token)) {
+      if (!known.has(token) && !STEPS.has(token)) {
         errors.push({ line: lineOf(decl), message: `An unknown token (--${token}) in "${decl.prop}".` });
       }
       if (fallback !== undefined) readValue(decl, fallback);
     });
+    // Inside an address this check would read nothing, so a colour could hide there.
+    if (words(rest).some((word) => word.isFunction && word.name === 'url')) {
+      errors.push({
+        line: lineOf(decl),
+        message: `A url() is not allowed in "${decl.prop}". A layout's stylesheet holds no address: a file it linked would have no address that moves with a generated site.`,
+      });
+    }
     const colour = rawColour(rest);
     if (colour) {
       errors.push({ line: lineOf(decl), message: `A raw colour ("${colour}") is not allowed in "${decl.prop}". Use a token.` });
     }
   };
 
-  /** Reads `font` and `font-family`. A family is one of the two font tokens, or a variable of the layout that holds one. */
+  /**
+   * Reads `font` and `font-family`. A family is one of the two font tokens, or a variable of the layout that holds
+   * one. In `font`, a style token, a number and the words of style, weight and size go beside it.
+   */
   const readFont = (decl: Declaration, value: string, depth: number): void => {
-    const say = (what: string): void => {
+    const say = (what: string, kind = 'A hard-coded font'): void => {
       errors.push({
         line: lineOf(decl),
-        message: `A hard-coded font (${what}) is not allowed in "${decl.prop}". Use var(--font-display) or var(--font-body).`,
+        message: `${kind} (${what}) is not allowed in "${decl.prop}". Use var(--font-display) or var(--font-body).`,
       });
     };
     const quoted = QUOTED.exec(value.replace(WITHOUT_COMMENT, ' '))?.[0];
@@ -9419,12 +9530,17 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     const rest = withoutVars(value, (token, fallback) => {
       if (fallback !== undefined && depth < 8) readFont(decl, fallback, depth + 1);
       if (FONT_TOKENS.has(token) || CSS_WIDE.has(token) || !known.has(token)) return;
+      // In `font` a style token is the weight, the size or the line height. It names no family.
+      if (decl.prop === 'font' && STYLE.has(token)) return;
       const mine = own.get(token);
       if (mine !== undefined && depth < 8) readFont(decl, mine, depth + 1);
       else say(`--${token}, which does not hold a font`);
     });
     for (const { name } of words(rest)) {
-      if (!CSS_WIDE.has(name) && !(decl.prop === 'font' && FONT_WORDS.has(name))) say(`"${name}"`);
+      if (CSS_WIDE.has(name) || (decl.prop === 'font' && FONT_WORDS.has(name))) continue;
+      // A system font is refused as what it is: each of them sets the family to one of the system's own.
+      const system = decl.prop === 'font' && SYSTEM_FONTS.has(name);
+      say(system ? name : `"${name}"`, system ? 'A font of the system' : undefined);
     }
   };
 
@@ -9444,6 +9560,14 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
   sheet.walkRules((rule) => {
     const parent = rule.parent as AtRule | undefined;
     if (parent?.type === 'atrule' && parent.name.toLowerCase().endsWith('keyframes')) return;
+    // A backslash spells a class another way, such as ".s-faq-\32 -x" for the class of another layout. This check reads none of it.
+    if (rule.selector.includes('\\')) {
+      errors.push({
+        line: lineOf(rule),
+        message: `The selector "${rule.selector}" is written with a backslash, which this check does not read. Write each class as it is named.`,
+      });
+      return;
+    }
     for (const selector of rule.selectors) {
       const classes = [...selector.matchAll(/\.([\w-]+)/g)].map((m) => m[1]!);
       // A class of another layout is refused even when the rule holds this layout's class too: a layout never styles another.
@@ -9468,10 +9592,11 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
 }
 ```
 
-**What the check reads.** It holds a layout's stylesheet to three rules. It reads every value, and also the value of a variable the layout sets and what a `var()` falls back to.
+**What the check reads.** It holds a layout's stylesheet to four rules. It reads every value, and also the value of a variable the layout sets and what a `var()` falls back to.
 
-- **Tokens only.** A colour is a colour role (`--ink`, or a see-through step such as `--ink-15`). A font is `--font-display` or `--font-body`. Everything else is a style token of D.2, `--tap-min`, or a variable the layout set itself under its own class (`--s-faq-1-gap`). `color-mix()` of tokens is allowed.
-- **No colour and no font of its own.** Refused: a colour written as a number (`#fff`, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, `color()`), every colour CSS can name with a word, and a family named in `font` or in `font-family`. `transparent`, `currentColor` and the CSS-wide keywords name nothing of their own, so they pass.
+- **Tokens only.** A colour is a colour role (`--ink`), or a see-through step of one (`--ink-15`). A step is one of the eleven of `ALPHA_STEPS`, written with two digits as `alphaSteps()` names it, so `--ink-5` and `--ink-99` are unknown tokens. A font is `--font-display` or `--font-body`. Everything else is a style token of D.2, `--tap-min`, or a variable the layout set itself under its own class (`--s-faq-1-gap`). `color-mix()` of tokens is allowed.
+- **No colour and no font of its own.** Refused: a colour written as a number (`#fff`, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, `color()`), every colour CSS can name with a word, and a family named in `font` or in `font-family`, the six system fonts included (`caption`, `icon`, `menu`, `message-box`, `small-caption`, `status-bar`), because each of them sets the family to one of the system's own. In `font`, a style token and a number go beside the font: `font: var(--weight-display) var(--text-2xl)/var(--leading-tight) var(--font-display)`. `transparent`, `currentColor` and the CSS-wide keywords name nothing of their own, so they pass.
+- **Nothing this check cannot read.** Refused: every `url()`, because a colour inside an address would hide from a check that reads words, and because a file linked from a layout's stylesheet would have no address that moves with a generated site; and a backslash in a value or in a selector, because it can spell a colour or a class another way. No stylesheet of this plan holds either.
 - **Its own root class.** The selector of every rule holds the layout's class, alone or followed by a hyphen and a name: `.s-faq-1`, `.s-faq-1-inner`, `.js .s-faq-1-item`. The class of another layout, and of the same layout with another number, is refused, also when the rule holds this layout's class too. After the number comes a hyphen and a letter, never a digit, so that no class of layout 1 reads like a class of layout 11.
 
 `src/site/contract/bands.ts`:
