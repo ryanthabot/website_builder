@@ -1232,7 +1232,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'preact-render-to-string';
 import { Button, Card, Figure, Icon, Photo, Section, SectionHeading } from '../../src/site/parts';
 import { ICON_NAMES, iconSymbols } from '../../src/site/icons';
-import type { LayoutMeta, RenderContext } from '../../src/site/contract/section';
+import type { LayoutMeta, RenderContext, SlotSpec } from '../../src/site/contract/section';
 
 const meta: LayoutMeta = { type: 'faq', layout: 1, name: 'x', description: 'x', band: 'tint', behaviours: [], slots: [], density: 'many' };
 const section = { id: 'faq', type: 'faq' as const, layout: 1 };
@@ -1282,6 +1282,29 @@ describe('parts', () => {
     expect(html).toContain('object-position:30% 40%');
     expect(html).toContain('width="720"');
     expect(html).toContain('height="540"');
+  });
+
+  it('at two shapes, the img carries the description and how it loads, and the source does not', () => {
+    // The photo slot of hero-1 in Appendix E.5: a phone shape below 880px, and a tall one from 880px.
+    const slot: SlotSpec = {
+      name: 'photo',
+      shapes: [
+        { shape: 'hero-phone', media: '(max-width: 879px)', sizes: '100vw' },
+        { shape: 'hero-tall', sizes: '(min-width: 880px) 45vw' },
+      ],
+    };
+    const html = render(<Photo ctx={ctx} photo={{ photoId: 'p1', alt: 'A bright kitchen' }} slot={slot} />);
+    const source = /<source\b[^>]*>/.exec(html)![0];
+    const img = /<img\b[^>]*>/.exec(html)![0];
+    // Each shape brings its own files.
+    expect(source).toContain('srcset="/images/p1-hero-phone-640.webp 640w, /images/p1-hero-phone-750.webp 750w, /images/p1-hero-phone-960.webp 960w"');
+    expect(img).toContain('srcset="/images/p1-hero-tall-640.webp 640w, /images/p1-hero-tall-960.webp 960w, /images/p1-hero-tall-1280.webp 1280w"');
+    // On a <source> the description and how the image loads mean nothing. They belong to the <img>, and an <img>
+    // without alt breaks the kit's baseline: a description on every image.
+    for (const [name, value] of Object.entries({ alt: '"A bright kitchen"', loading: '"lazy"', decoding: '"async"' })) {
+      expect(img).toContain(` ${name}=${value}`);
+      expect(source).not.toContain(` ${name}=`);
+    }
   });
 
   it('a missing photo shows the placeholder for the shape', () => {
@@ -1462,7 +1485,7 @@ The code is in Appendix D: D.1 `base.css`, D.2 style tokens and the Sunlit theme
 - [ ] **Step 5: Run and see them pass**
 
 Run: `npx vitest run tests/unit/themes.test.ts tests/unit/parts.test.tsx`
-Expected: PASS, 14 tests.
+Expected: PASS, 15 tests.
 
 - [ ] **Step 6: Commit**
 
