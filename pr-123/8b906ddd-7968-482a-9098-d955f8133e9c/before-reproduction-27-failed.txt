@@ -1,0 +1,362 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/8b906ddd
+
+ Γ¥» tests/unit/content-email-address.test.ts (60 tests | 14 failed) 257ms
+   Γ¥» what the rule let through: a `mailto:`, and a character a reader cannot see (25)
+     ├ù refuses a C0 control before the address: U+0000, "\u0000hello@northside.example": it is reported at site:email, and that blocks sending 8ms
+     ├ù refuses a C0 control inside the local part: U+0001, "hello\u0001@northside.example": it is reported at site:email, and that blocks sending 1ms
+     ├ù refuses a C0 control inside the domain: U+001B, "hello@northside\u001b.example": it is reported at site:email, and that blocks sending 1ms
+     ├ù refuses a C0 control after the address: U+007F, "hello@northside.example\u{7F}": it is reported at site:email, and that blocks sending 1ms
+     ├ù refuses a C1 control before the address: U+0085, "\u{85}hello@northside.example": it is reported at site:email, and that blocks sending 1ms
+     ├ù refuses a C1 control inside the domain: U+009F, "hello@northside\u{9F}.example": it is reported at site:email, and that blocks sending 1ms
+     ├ù refuses the combining grapheme joiner, U+034F, after the address, "hello@northside.example═Å": it is reported at site:email, and that blocks sending 1ms
+     ├ù refuses a Hangul choseong filler, U+115F, before the address, "ßàƒhello@northside.example": it is reported at site:email, and that blocks sending 0ms
+     ├ù refuses a Hangul jungseong filler, U+1160, inside the domain, "hello@northsideßàá.example": it is reported at site:email, and that blocks sending 1ms
+     ├ù refuses a Hangul filler, U+3164, after the address, "hello@northside.exampleπàñ": it is reported at site:email, and that blocks sending 1ms
+     ├ù refuses a halfwidth Hangul filler, U+FFA0, inside the local part, "hello∩╛á@northside.example": it is reported at site:email, and that blocks sending 0ms
+     ├ù refuses the blank Braille pattern, U+2800, after the address, "hello@northside.exampleΓáÇ": it is reported at site:email, and that blocks sending 0ms
+     ├ù refuses every C0 and C1 control, before the address, inside it and after it: U+0000 to U+001F and U+007F to U+009F 2ms
+     ├ù still refuses the Hangul fillers when they are the whole address with a visible letter: isBlank is not what refuses them 1ms
+ Γ¥» tests/unit/plan-email-address.test.ts (50 tests | 13 failed) 25037ms
+   Γ¥» the address of a client site in plan.md, as issue #76 asked for it (20)
+     ├ù is listed by check-site.mjs of K.2 when it is not an address, with the line it is on 2101ms
+     ├ù is no marker when the word SAMPLE stands inside a value a visitor typed: check-site.mjs of K.2 passes on a name, a tagline and a closing line that hold the word 311ms
+     ├ù is a comment that holds SAMPLE, and check-site.mjs of K.2 lists it once, with the word typed into other values of the same files 178ms
+     ├ù is read by check-site.mjs of K.2 from a file with CR LF as from one with LF, with a comment after the address and without 458ms
+     ├ù has the word typed into a value, and a file with CR LF, planted in the tests of check-site.mjs that Task 1.12 gives 3ms
+     ├ù is a `SAMPLE` comment, as the rows sample and config of K.1 and the lines after the script of K.2 say; and K.2 says a file with CR LF is read as one with LF 4ms
+   Γ¥» the same readings, on copies of the plan with the faults of issues #76 and #93 put back (30)
+     ├ù report a README step 3 and a config row that do not say it 2ms
+     ├ù report a check-site.mjs that lists every line with the word SAMPLE, a value a visitor typed too, as before #117 1ms
+     ├ù report the same, so that the word typed into a value doubles the marker or hides an empty address 1ms
+     ├ù report a check-site.mjs that splits the file on LF alone, so every line of a file with CR LF ends in CR, as before #117 1ms
+     ├ù report no test of the word typed into a value, nor of the marker alone, in the tests Task 1.12 gives 2ms
+     ├ù report no test of a file with CR LF in the tests Task 1.12 gives 1ms
+     ├ù report rows of K.1, and lines after the script of K.2, that speak of the word SAMPLE and not of a comment, and say nothing of CR LF 2ms
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 27 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a C0 control before the address: U+0000, "\u0000hello@northside.example": it is reported at site:email, and that blocks sending
+ FAIL  tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a C0 control inside the local part: U+0001, "hello\u0001@northside.example": it is reported at site:email, and that blocks sending
+ FAIL  tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a C0 control inside the domain: U+001B, "hello@northside\u001b.example": it is reported at site:email, and that blocks sending
+ FAIL  tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a C0 control after the address: U+007F, "hello@northside.example\u{7F}": it is reported at site:email, and that blocks sending
+ FAIL  tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a C1 control before the address: U+0085, "\u{85}hello@northside.example": it is reported at site:email, and that blocks sending
+ FAIL  tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a C1 control inside the domain: U+009F, "hello@northside\u{9F}.example": it is reported at site:email, and that blocks sending
+ FAIL  tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses the combining grapheme joiner, U+034F, after the address, "hello@northside.example═Å": it is reported at site:email, and that blocks sending
+ FAIL  tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a Hangul choseong filler, U+115F, before the address, "ßàƒhello@northside.example": it is reported at site:email, and that blocks sending
+ FAIL  tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a Hangul jungseong filler, U+1160, inside the domain, "hello@northsideßàá.example": it is reported at site:email, and that blocks sending
+ FAIL  tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a Hangul filler, U+3164, after the address, "hello@northside.exampleπàñ": it is reported at site:email, and that blocks sending
+ FAIL  tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses a halfwidth Hangul filler, U+FFA0, inside the local part, "hello∩╛á@northside.example": it is reported at site:email, and that blocks sending
+ FAIL  tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses the blank Braille pattern, U+2800, after the address, "hello@northside.exampleΓáÇ": it is reported at site:email, and that blocks sending
+AssertionError: expected [] to deeply equal [ { sectionId: 'site', ΓÇª(3) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "code": "BAD_FORMAT",
+-     "message": "Email is one email address.",
+-     "path": "email",
+-     "sectionId": "site",
+-   },
+- ]
++ []
+
+ Γ¥» tests/unit/content-email-address.test.ts:148:48
+    146|     it(`refuses ${what}, ${shown(address)}: it is reported at site:emaΓÇª
+    147|       const content = withEmail(address);
+    148|       expect(validateContent(content, design)).toEqual([REFUSED]);
+       |                                                ^
+    149|       expect(isBlocking(validateContent(content, design))).toBe(true);
+    150|     });
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/15]ΓÄ»
+
+ FAIL  tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > refuses every C0 and C1 control, before the address, inside it and after it: U+0000 to U+001F and U+007F to U+009F
+AssertionError: "\u0000hello@northside.example": expected [] to deeply equal [ { sectionId: 'site', ΓÇª(3) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "code": "BAD_FORMAT",
+-     "message": "Email is one email address.",
+-     "path": "email",
+-     "sectionId": "site",
+-   },
+- ]
++ []
+
+ Γ¥» tests/unit/content-email-address.test.ts:179:77
+    177|       for (const address of [`${control}hello@northside.example`, `helΓÇª
+    178|         asked += 1;
+    179|         expect(validateContent(withEmail(address), design), shown(addrΓÇª
+       |                                                                             ^
+    180|       }
+    181|     }
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[2/15]ΓÄ»
+
+ FAIL  tests/unit/content-email-address.test.ts > what the rule let through: a `mailto:`, and a character a reader cannot see > still refuses the Hangul fillers when they are the whole address with a visible letter: isBlank is not what refuses them
+AssertionError: "ßàƒjo@northside.example": expected [] to deeply equal [ { sectionId: 'site', ΓÇª(3) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "code": "BAD_FORMAT",
+-     "message": "Email is one email address.",
+-     "path": "email",
+-     "sectionId": "site",
+-   },
+- ]
++ []
+
+ Γ¥» tests/unit/content-email-address.test.ts:191:75
+    189|       const address = `${filler}jo@northside.example`;
+    190|       expect(isBlank(address), shown(address)).toBe(false);
+    191|       expect(validateContent(withEmail(address), design), shown(addresΓÇª
+       |                                                                           ^
+    192|     }
+    193|   });
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[3/15]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is listed by check-site.mjs of K.2 when it is not an address, with the line it is on
+AssertionError: expected [ ΓÇª(12) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "site.config.js:12, \"email: '\\u0000hello@northside.example',\" (a C0 control before the address, U+0000): check-site.mjs of K.2 exits 0 and prints \"OK. Nothing is left to fix before launch.\".",
++   "site.config.js:12, \"email: 'hello\\u0001@northside.example',\" (a C0 control inside the local part, U+0001): check-site.mjs of K.2 exits 0 and prints \"OK. Nothing is left to fix before launch.\".",
++   "site.config.js:12, \"email: 'hello@northside\\u001b.example',\" (a C0 control inside the domain, U+001B): check-site.mjs of K.2 exits 0 and prints \"OK. Nothing is left to fix before launch.\".",
++   "site.config.js:12, \"email: 'hello@northside.example\\u{7F}',\" (a C0 control after the address, U+007F): check-site.mjs of K.2 exits 0 and prints \"OK. Nothing is left to fix before launch.\".",
++   "site.config.js:12, \"email: '\\u{85}hello@northside.example',\" (a C1 control before the address, U+0085): check-site.mjs of K.2 exits 0 and prints \"OK. Nothing is left to fix before launch.\".",
++   "site.config.js:12, \"email: 'hello@northside\\u{9F}.example',\" (a C1 control inside the domain, U+009F): check-site.mjs of K.2 exits 0 and prints \"OK. Nothing is left to fix before launch.\".",
++   "site.config.js:12, \"email: 'hello@northside.example═Å',\" (the combining grapheme joiner, U+034F, after the address): check-site.mjs of K.2 exits 0 and prints \"OK. Nothing is left to fix before launch.\".",
++   "site.config.js:12, \"email: 'ßàƒhello@northside.example',\" (a Hangul choseong filler, U+115F, before the address): check-site.mjs of K.2 exits 0 and prints \"OK. Nothing is left to fix before launch.\".",
++   "site.config.js:12, \"email: 'hello@northsideßàá.example',\" (a Hangul jungseong filler, U+1160, inside the domain): check-site.mjs of K.2 exits 0 and prints \"OK. Nothing is left to fix before launch.\".",
++   "site.config.js:12, \"email: 'hello@northside.exampleπàñ',\" (a Hangul filler, U+3164, after the address): check-site.mjs of K.2 exits 0 and prints \"OK. Nothing is left to fix before launch.\".",
++   "site.config.js:12, \"email: 'hello∩╛á@northside.example',\" (a halfwidth Hangul filler, U+FFA0, inside the local part): check-site.mjs of K.2 exits 0 and prints \"OK. Nothing is left to fix before launch.\".",
++   "site.config.js:12, \"email: 'hello@northside.exampleΓáÇ',\" (the blank Braille pattern, U+2800, after the address): check-site.mjs of K.2 exits 0 and prints \"OK. Nothing is left to fix before launch.\".",
++ ]
+
+ Γ¥» tests/unit/plan-email-address.test.ts:1213:29
+    1211|   for (const [name, reading] of READINGS) {
+    1212|     it(name, () => {
+    1213|       expect(reading(PLAN)).toEqual([]);
+       |                             ^
+    1214|     });
+    1215|   }
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[4/15]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is no marker when the word SAMPLE stands inside a value a visitor typed: check-site.mjs of K.2 passes on a name, a tagline and a closing line that hold the word
+AssertionError: expected [ ΓÇª(5) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "On a name that holds SAMPLE, check-site.mjs of K.2 exits 1 and prints \"Fix these 1 things before this website goes live:\\n\\n- a business detail that is not set\\n    site.config.js:7\\n    name: \\\"SAMPLE Studio\\\",\". It must print OK and exit 0.",
++   "On a tagline that holds SAMPLE, check-site.mjs of K.2 exits 1 and prints \"Fix these 1 things before this website goes live:\\n\\n- a business detail that is not set\\n    site.config.js:8\\n    tagline: \\\"CALL TODAY FOR A FREE SAMPLE\\\",\". It must print OK and exit 0.",
++   "On a closing line that holds SAMPLE, check-site.mjs of K.2 exits 1 and prints \"Fix these 1 things before this website goes live:\\n\\n- email wording that is still an example\\n    src/emails.js:8\\n    const SUCCESS_TEXT = \\\"Thanks! Your free SAMPLE is on its way.\\\";\". It must print OK and exit 0.",
++   "On values of src/emails.js that hold SAMPLE after a quote, a // or a web address, check-site.mjs of K.2 exits 1 and prints \"Fix these 3 things before this website goes live:\\n\\n- email wording that is still an example\\n    src/emails.js:33\\n    const WHERE = \\\"Book at https://northside.example/ and ask for a SAMPLE\\\";\\n- email wording that is still an example\\n    src/emails.js:34\\n    const ASKED = \\\"Type \\\\\\\"hi\\\\\\\" and ask for // SAMPLE\\\";\\n- email wording that is still an example\\n    src/emails.js:35\\n    const LINK = `<a href=\\\"https://northside.example/\\\">a SAMPLE</a>`;\". It must print OK and exit 0.",
++   "On a name and a tagline that hold SAMPLE, check-site.mjs of K.2 exits 1 and prints \"Fix these 6 things before this website goes live:\\n\\n- a business detail that is not set\\n    site.config.js:7\\n    name: \\\"SAMPLE Studio\\\",\\n- a business detail that is not set\\n    site.config.js:8\\n    tagline: \\\"CALL TODAY FOR A FREE SAMPLE\\\",\\n- email wording that is still an example\\n    src/emails.js:8\\n    const SUCCESS_TEXT = \\\"Thanks! Your free SAMPLE is on its way.\\\";\\n- email wording that is still an example\\n    src/emails.js:33\\n    const WHERE = \\\"Book at https://northside.example/ and ask for a SAMPLE\\\";\\n- email wording that is still an example\\n    src/emails.js:34\\n    const ASKED = \\\"Type \\\\\\\"hi\\\\\\\" and ask for // SAMPLE\\\";\\n- email wording that is still an example\\n    src/emails.js:35\\n    const LINK = `<a href=\\\"https://northside.example/\\\">a SAMPLE</a>`;\". It must print OK and exit 0.",
++ ]
+
+ Γ¥» tests/unit/plan-email-address.test.ts:1213:29
+    1211|   for (const [name, reading] of READINGS) {
+    1212|     it(name, () => {
+    1213|       expect(reading(PLAN)).toEqual([]);
+       |                             ^
+    1214|     });
+    1215|   }
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[5/15]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is a comment that holds SAMPLE, and check-site.mjs of K.2 lists it once, with the word typed into other values of the same files
+AssertionError: expected [ ΓÇª(3) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "On an address that is not set, in a file whose name and tagline hold SAMPLE, check-site.mjs of K.2 exits 1 and lists [{\"what\":\"a business detail that is not set\",\"where\":\"site.config.js:7\",\"detail\":\"name: \\\"SAMPLE Studio\\\",\"},{\"what\":\"a business detail that is not set\",\"where\":\"site.config.js:8\",\"detail\":\"tagline: \\\"CALL TODAY FOR A FREE SAMPLE\\\",\"},{\"what\":\"a business detail that is not set\",\"where\":\"site.config.js:11\",\"detail\":\"// SAMPLE: not set. Type the email address enquiries should go to.\"}]. It must list it once, as \"a business detail that is not set\", on the row that names the address, and exit 1.",
++   "On a SAMPLE comment in src/emails.js, with the word typed into the closing line, check-site.mjs of K.2 exits 1 and lists [{\"what\":\"email wording that is still an example\",\"where\":\"src/emails.js:8\",\"detail\":\"const SUCCESS_TEXT = \\\"Thanks! Your free SAMPLE is on its way.\\\";\"},{\"what\":\"email wording that is still an example\",\"where\":\"src/emails.js:33\",\"detail\":\"// SAMPLE: the closing line still shows its example\"}]. It must list the comment once, as \"email wording that is still an example\", and exit 1.",
++   "On an empty address whose line above holds SAMPLE inside a value, check-site.mjs of K.2 exits 1 and lists [{\"what\":\"a business detail that is not set\",\"where\":\"site.config.js:11\",\"detail\":\"name: \\\"SAMPLE Studio\\\",\"}]. It must list it once, as \"a business detail that is not set\", on the row that names the address, and exit 1.",
++ ]
+
+ Γ¥» tests/unit/plan-email-address.test.ts:1213:29
+    1211|   for (const [name, reading] of READINGS) {
+    1212|     it(name, () => {
+    1213|       expect(reading(PLAN)).toEqual([]);
+       |                             ^
+    1214|     });
+    1215|   }
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[6/15]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is read by check-site.mjs of K.2 from a file with CR LF as from one with LF, with a comment after the address and without
+AssertionError: expected [ ΓÇª(3) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "On a real address with a comment after it, in a file with CR LF, check-site.mjs of K.2 exits 1 and prints \"Fix these 1 things before this website goes live:\\n\\n- an email address that is not an address\\n    site.config.js:12\\n    email: \\\"hello@northside.example\\\", // the owner\". It must print OK and exit 0.",
++   "On a name that holds SAMPLE, in a file with CR LF, check-site.mjs of K.2 exits 1 and prints \"Fix these 1 things before this website goes live:\\n\\n- a business detail that is not set\\n    site.config.js:7\\n    name: \\\"SAMPLE Studio\\\",\". It must print OK and exit 0.",
++   "On a closing line that holds SAMPLE, in a file with CR LF, check-site.mjs of K.2 exits 1 and prints \"Fix these 1 things before this website goes live:\\n\\n- email wording that is still an example\\n    src/emails.js:8\\n    const SUCCESS_TEXT = \\\"Thanks! Your free SAMPLE is on its way.\\\";\". It must print OK and exit 0.",
++ ]
+
+ Γ¥» tests/unit/plan-email-address.test.ts:1213:29
+    1211|   for (const [name, reading] of READINGS) {
+    1212|     it(name, () => {
+    1213|       expect(reading(PLAN)).toEqual([]);
+       |                             ^
+    1214|     });
+    1215|   }
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[7/15]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > has the word typed into a value, and a file with CR LF, planted in the tests of check-site.mjs that Task 1.12 gives
+AssertionError: expected [ ΓÇª(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "Task 1.12's tests/generated/checks.test.ts has no test of check-site.mjs with SAMPLE typed into the business's name. Its tests of check-site.mjs: it('does not pass while a sample, a placeholder or an unset setting remains', async () => { it('lists an email address that is not an address, with the line it is on', async () => { it('lists a line for the address typed by hand, and a file with no line for it', async () => { it('passes once they are gone', async () => {",
++   "Task 1.12's tests/generated/checks.test.ts has no test of check-site.mjs that writes a file with CR LF. Its tests of check-site.mjs: it('does not pass while a sample, a placeholder or an unset setting remains', async () => { it('lists an email address that is not an address, with the line it is on', async () => { it('lists a line for the address typed by hand, and a file with no line for it', async () => { it('passes once they are gone', async () => {",
++ ]
+
+ Γ¥» tests/unit/plan-email-address.test.ts:1213:29
+    1211|   for (const [name, reading] of READINGS) {
+    1212|     it(name, () => {
+    1213|       expect(reading(PLAN)).toEqual([]);
+       |                             ^
+    1214|     });
+    1215|   }
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[8/15]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is a `SAMPLE` comment, as the rows sample and config of K.1 and the lines after the script of K.2 say; and K.2 says a file with CR LF is read as one with LF
+AssertionError: expected [ ΓÇª(5) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "The sample row of K.1 does not say a `SAMPLE` comment: a comment holds the marker, and a value a visitor typed may hold the word. plan.md line 12291: | `sample` | mustFix | An element with `data-sample` and no `data-blank`, and a `SAMPLE` marker in `src/emails.js` | no |",
++   "The config row of K.1 does not say a `SAMPLE` comment: a comment holds the marker, and a value a visitor typed may hold the word. plan.md line 12293: | `config` | mustFix | A `SAMPLE` marker in `site.config.js`, and an email address that is not an address | no |",
++   "K.2 does not say that a line is listed when SAMPLE stands in a comment of it, in the lines after its script.",
++   "K.2 does not say that a line is not listed when the word stands inside a value, in the lines after its script.",
++   "K.2 does not say that a file with CR LF is read as one with LF, in the lines after its script.",
++ ]
+
+ Γ¥» tests/unit/plan-email-address.test.ts:1213:29
+    1211|   for (const [name, reading] of READINGS) {
+    1212|     it(name, () => {
+    1213|       expect(reading(PLAN)).toEqual([]);
+       |                             ^
+    1214|     });
+    1215|   }
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[9/15]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a README step 3 and a config row that do not say it
+Error: "/^\| `config` \| mustFix \| A `SAMPLE` comment in `site\.config\.js`, and an email address that is not an address \| no \|$/" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ Γ¥» tests/unit/plan-email-address.test.ts:1222:35
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[10/15]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a check-site.mjs that lists every line with the word SAMPLE, a value a visitor typed too, as before #117
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report the same, so that the word typed into a value doubles the marker or hides an empty address
+Error: "const isMarker = (line) => /SAMPLE/.test(commentOf(line));" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ Γ¥» tests/unit/plan-email-address.test.ts:1222:35
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[11/15]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a check-site.mjs that splits the file on LF alone, so every line of a file with CR LF ends in CR, as before #117
+Error: "const linesOf = (text) => text.split(/\r?\n/);" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ Γ¥» tests/unit/plan-email-address.test.ts:1222:35
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[12/15]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report no test of the word typed into a value, nor of the marker alone, in the tests Task 1.12 gives
+Error: "it('prints OK for a site whose typed name, tagline and closing line hold SAMPLE, and lists the marker alone', async () => {" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ Γ¥» tests/unit/plan-email-address.test.ts:1222:35
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[13/15]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report no test of a file with CR LF in the tests Task 1.12 gives
+Error: "it('reads a file written with CR LF as one with LF, with a comment after the address and without', async () => {" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ Γ¥» tests/unit/plan-email-address.test.ts:1222:35
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[14/15]ΓÄ»
+
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report rows of K.1, and lines after the script of K.2, that speak of the word SAMPLE and not of a comment, and say nothing of CR LF
+Error: "/^\| `config` \| mustFix \| A `SAMPLE` comment/" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ Γ¥» tests/unit/plan-email-address.test.ts:1222:35
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[15/15]ΓÄ»
+
+
+ Test Files  2 failed (2)
+      Tests  27 failed | 83 passed (110)
+   Start at  17:08:58
+   Duration  25.39s (tests 99%)
+

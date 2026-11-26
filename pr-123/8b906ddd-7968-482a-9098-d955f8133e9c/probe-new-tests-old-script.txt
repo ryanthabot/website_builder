@@ -1,0 +1,49 @@
+plan.md read: C:\Users\ourde\.codeden\wt\website-builder\8b906ddd\artifacts\plan-k2-as-before-117.md
+tests/generated/checks.test.ts: plan.md lines 3334 to 3536
+src/site/generator/check-site.mjs: plan.md lines 12355 to 12428
+
+The lint, under the repository's ESLint:
+- K.2, as src/site/generator/check-site.mjs: 0 problems
+- Task 1.12, as tests/generated/checks.test.ts: 0 problems
+
+The type check of the plan's checks.test.ts in the scratch folder (tsc --noEmit): exit 0
+
+The plan's own tests of check-site.mjs (Task 1.12), run against the stand-in generator: exit 1
+- skipped: the structure check reports an unclosed tag
+- skipped: the structure check reports two elements with the same id
+- skipped: the structure check reports a link with no target
+- skipped: the structure check reports a second h1
+- skipped: the structure check reports a heading level skipped
+- skipped: the structure check reports an image without a description
+- skipped: the structure check reports a field without a label
+- skipped: the structure check reports a module script loaded the wrong way
+- skipped: the structure check reports a file that is missing
+- skipped: the structure check reports a file that nobody uses
+- skipped: the structure check reports a font loaded from another server
+- skipped: the structure check reports a note to the client left in the text
+- skipped: the structure check reports a blank left in
+- skipped: the structure check reports an import that does not exist
+- skipped: the structure check reports an old Pages functions folder
+- skipped: the structure check reports a Worker name Cloudflare would refuse
+- skipped: the structure check reports broken structured data
+- skipped: the structure check reports an email address that is not an address
+- skipped: the structure check reports nothing structural on an untouched generated site
+- skipped: the structure check lists samples, placeholders and unset settings as things to fix, not as errors
+- skipped: the kitΓÇÖs own structure check passes on an untouched generated site
+- skipped: the kitΓÇÖs own structure check fails on every fault it covers
+- skipped: the kitΓÇÖs own structure check NOT RUN: Python is missing on this machine
+- passed: check-site.mjs does not pass while a sample, a placeholder or an unset setting remains
+- passed: check-site.mjs lists an email address that is not an address, with the line it is on
+- passed: check-site.mjs lists a line for the address typed by hand, and a file with no line for it
+- failed: check-site.mjs prints OK for a site whose typed name, tagline and closing line hold SAMPLE, and lists the marker alone
+    AssertionError: expected 1 to be +0 // Object.is equality
+        at C:/Users/ourde/.codeden/wt/website-builder/8b906ddd/artifacts/task-1-12-mejT4g/tests/generated/checks.test.ts:163:23
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async file:///C:/Users/ourde/.codeden/wt/website-builder/8b906ddd/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20
+- failed: check-site.mjs reads a file written with CR LF as one with LF, with a comment after the address and without
+    AssertionError: expected 1 to be +0 // Object.is equality
+        at C:/Users/ourde/.codeden/wt/website-builder/8b906ddd/artifacts/task-1-12-mejT4g/tests/generated/checks.test.ts:188:26
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async file:///C:/Users/ourde/.codeden/wt/website-builder/8b906ddd/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20
+- passed: check-site.mjs passes once they are gone
+Tests of the file: 29; of the group check-site.mjs: 6; passed 4; failed 2; skipped 23.
