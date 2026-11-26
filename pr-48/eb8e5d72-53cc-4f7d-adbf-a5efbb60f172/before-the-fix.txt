@@ -1,0 +1,383 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/eb8e5d72
+
+stdout | tests/unit/plan-tasks-1-6-to-1-9.test.ts
+The plan as it is:
+Task 1.6, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 125 of 125 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.
+The same with the two faults of the links put back, and nothing else:
+The plan's own contract test of Task 1.9: 50 of 51 tests pass.
+tests/unit/contract.test.ts > the reference set writes no link to a section by hand: for a page in a folder, every layout goes through the context: AssertionError: expected 'header-1, default: href="#faq"' to be undefined (tests/unit/contract.test.ts, plan.md line 1901)
+header: 4 of 5 links to a section are bare, written without ctx.href: ["#faq","#contact"]. Appendix G.2 gives "../#faq" for "#faq" there.
+header: its links go to ["#contact","#faq","../#contact"], and not to ["../#contact","../#faq"].
+footer: 2 of 2 links to a section are bare, written without ctx.href: ["#faq","#contact"]. Appendix G.2 gives "../#faq" for "#faq" there.
+footer: its links go to ["#contact","#faq"], and not to ["../#contact","../#faq"].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "": ["#faq",""].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "   ": ["#faq","   "].
+The same with 14 faults planted in it:
+Task 1.6, at the end of the task: 14 of 15 tests pass. The plan promises 15.
+Task 1.7, at the end of the task: 7 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 41 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 105 of 125 tests pass.
+Fonts and icons: 2 font lines, then "Copied 43 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 1 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 1 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 3 errors in the files of Tasks 1.6 to 1.9.
+Lint: 2 problems in the files of Tasks 1.6 to 1.9.
+
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > end each task as the plan states, with no workaround 9ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > bring in the fonts and the icons as Step 3 of Task 1.6 says 5ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > list every file a task creates, and create every file it lists 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > define every name a task says it produces 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > pass the type check 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > pass the lint 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > keep every earlier test passing once the layouts of Task 1.9 are in 4ms
+ × tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > accepts the class names the plan tells layouts to use, a font written with tokens and a see-through step, and its own faq/1 stylesheet without an error 12ms
+   → Task 1.6, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 125 of 125 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.: expected [ …(3) ] to deeply equal []
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > still refuses the class of another layout and of another layout number 5ms
+ × tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a hard-coded font, a system font, a colour keyword and every colour function 5ms
+   → Task 1.6, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 125 of 125 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.: expected [ …(7) ] to deeply equal []
+ × tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a see-through step that nothing makes, and the name of no token at all 4ms
+   → Task 1.6, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 125 of 125 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.: expected [ …(4) ] to deeply equal []
+ × tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses an address in url(), whatever is inside it 4ms
+   → Task 1.6, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 125 of 125 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.: expected [ …(5) ] to deeply equal []
+ × tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a backslash in a value and in a selector 4ms
+   → Task 1.6, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 125 of 125 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.: expected [ …(4) ] to deeply equal []
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the catalog, the renderer and the Photo part of the plan > give each layout the stylesheet that is on disk, so that no check looks at an empty one 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the catalog, the renderer and the Photo part of the plan > let a header list the sections that have a navigation label, and link its button to the first contact section 4ms
+ × tests/unit/plan-tasks-1-6-to-1-9.test.ts > the catalog, the renderer and the Photo part of the plan > writes on the <source> of a photo at two shapes the files only, with a photo and without one 5ms
+   → Task 1.6, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 125 of 125 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.: expected [ …(4) ] to deeply equal []
+ × tests/unit/plan-tasks-1-6-to-1-9.test.ts > what the plan says about Task 1.7 > gives its test of the stylesheet check an example of each fault the check must refuse, and of each thing it must accept 1ms
+   → expected [ 'a system font, refused', …(6) ] to deeply equal []
+ × tests/unit/plan-tasks-1-6-to-1-9.test.ts > what the plan says about Task 1.7 > does not say in the title of Task 1.7, or in its commit message, that the task makes the section contract 1ms
+   → expected [ …(2) ] to deeply equal []
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the same two checks on a test and a title that have the fault > name every kind of which a test holds no example 0ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the same two checks on a test and a title that have the fault > report a title and a commit message that name the section contract 0ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the links of the reference layouts: for a page in a folder, and for a section with no navigation label > go to a section through the context: none is a bare href="#section", which goes nowhere there 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the links of the reference layouts: for a page in a folder, and for a section with no navigation label > name a section whose navigation label is empty, or only spaces, by the default for its type and never by a link with no text 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults of the links, put back into the plan as it is > report a link whose address is written by hand, in the header and in the footer 2ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults of the links, put back into the plan as it is > report a link left without text, for a label that is empty and for one that is only spaces 3ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults of the links, put back into the plan as it is > and the plan's own contract test of Task 1.9 reports the link written by hand 2ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the same checks on a copy with faults planted in it > report every fault, and each by the check that owns it 37ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > accepts the class names the plan tells layouts to use, a font written with tokens and a see-through step, and its own faq/1 stylesheet without an error
+AssertionError: Task 1.6, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 125 of 125 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.: expected [ …(3) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "accept: a font written with tokens, the short way, \".s-faq-1-title { font: var(--weight-display) var(--text-2xl)/var(--leading-tight) var(-…\": [\"A hard-coded font (--weight-display, which does not hold a font) is not allowed in \\\"font\\\". Use var(--font-display) or var(--font-body).\",\"A hard-coded font (--text-2xl, which does not hold a font) is not allowed in \\\"font\\\". Use var(--font-display) or var(--font-body).\",\"A hard-coded font (--leading-tight, which does not hold a font) is not allowed in \\\"font\\\". Use var(--font-display) or var(--font-body).\"]",
++   "accept: a font written with a token, a number and a font that is a token, \".s-faq-1 { font: var(--weight-bold) 1.5rem/1.25 var(--font-body); }\": [\"A hard-coded font (--weight-bold, which does not hold a font) is not allowed in \\\"font\\\". Use var(--font-display) or var(--font-body).\"]",
++   "accept: a font whose family is a variable of the layout that holds one, \".s-faq-1 { --s-faq-1-face: var(--font-body); font: normal var(--text-lg)/var(--leading-…\": [\"A hard-coded font (--text-lg, which does not hold a font) is not allowed in \\\"font\\\". Use var(--font-display) or var(--font-body).\",\"A hard-coded font (--leading-snug, which does not hold a font) is not allowed in \\\"font\\\". Use var(--font-display) or var(--font-body).\"]",
++ ]
+
+ ❯ tests/unit/plan-tasks-1-6-to-1-9.test.ts:1303:62
+    1301| describe('the stylesheet check of the plan', () => {
+    1302|   it('accepts the class names the plan tells layouts to use, a font wr…
+    1303|     expect(found('stylesheet accepts'), summary(clean.said)).toEqual([…
+       |                                                              ^
+    1304|   });
+    1305|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a hard-coded font, a system font, a colour keyword and every colour function
+AssertionError: Task 1.6, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 125 of 125 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.: expected [ …(7) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "refuse: a system font, the short way, \".s-faq-1 { font: caption; }\": []",
++   "refuse: the system font caption, after a size, \".s-faq-1 { font: 1rem caption; }\": []",
++   "refuse: the system font icon, after a size, \".s-faq-1 { font: 1rem icon; }\": []",
++   "refuse: the system font menu, after a size, \".s-faq-1 { font: 1rem menu; }\": []",
++   "refuse: the system font message-box, after a size, \".s-faq-1 { font: 1rem message-box; }\": []",
++   "refuse: the system font small-caption, after a size, \".s-faq-1 { font: 1rem small-caption; }\": []",
++   "refuse: the system font status-bar, after a size, \".s-faq-1 { font: 1rem status-bar; }\": []",
++ ]
+
+ ❯ tests/unit/plan-tasks-1-6-to-1-9.test.ts:1311:80
+    1309|
+    1310|   it('refuses a hard-coded font, a system font, a colour keyword and e…
+    1311|     expect(found('stylesheet refuses colours and fonts'), summary(clea…
+       |                                                                                ^
+    1312|   });
+    1313|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a see-through step that nothing makes, and the name of no token at all
+AssertionError: Task 1.6, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 125 of 125 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.: expected [ …(4) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "refuse: a step written with one digit, which nothing makes, \".s-faq-1 { color: var(--ink-5); }\": []",
++   "refuse: a step that none of the eleven is, \".s-faq-1 { color: var(--ink-07); }\": []",
++   "refuse: a name that starts like a role and a hyphen, \".s-faq-1 { color: var(--action-hover-x); }\": []",
++   "refuse: a step that none of the eleven is, as what a var() falls back to, \".s-faq-1 { color: var(--ink, var(--ink-99)); }\": []",
++ ]
+
+ ❯ tests/unit/plan-tasks-1-6-to-1-9.test.ts:1315:78
+    1313|
+    1314|   it('refuses a see-through step that nothing makes, and the name of n…
+    1315|     expect(found('stylesheet refuses an unknown step'), summary(clean.…
+       |                                                                              ^
+    1316|   });
+    1317|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses an address in url(), whatever is inside it
+AssertionError: Task 1.6, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 125 of 125 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.: expected [ …(5) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "refuse: a colour inside an address, \".s-faq-1 { mask-image: url(\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'>…\": []",
++   "refuse: a colour named with a word inside an address, \".s-faq-1 { mask-image: url(\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'>…\": []",
++   "refuse: a colour named with a word inside an address that is not quoted, \".s-faq-1 { mask-image: url(data:image/svg+xml,<path fill=white/>); }\": []",
++   "refuse: a file linked from a layout, \".s-faq-1 { mask-image: url(./arrow.svg); }\": []",
++   "refuse: an address in a variable of the layout, \".s-faq-1 { --s-faq-1-mask: url(./arrow.svg); mask-image: var(--s-faq-1-mask); }\": []",
++ ]
+
+ ❯ tests/unit/plan-tasks-1-6-to-1-9.test.ts:1319:73
+    1317|
+    1318|   it('refuses an address in url(), whatever is inside it', () => {
+    1319|     expect(found('stylesheet refuses an address'), summary(clean.said)…
+       |                                                                         ^
+    1320|   });
+    1321|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a backslash in a value and in a selector
+AssertionError: Task 1.6, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 125 of 125 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.: expected [ …(4) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "refuse: a colour written with an escape, \".s-faq-1 { color: \\72 ed; }\": []",
++   "refuse: a colour named with a word and written with an escape, \".s-faq-1 { color: r\\65 d; }\": []",
++   "refuse: the class of another layout, written with an escape in a selector, \".s-faq-1 .s-faq-\\32 -x { color: var(--ink); }\": []",
++   "refuse: a class written with an escape in a selector, \".s-faq-1 .it\\65 m { margin: 0; }\": []",
++ ]
+
+ ❯ tests/unit/plan-tasks-1-6-to-1-9.test.ts:1323:72
+    1321|
+    1322|   it('refuses a backslash in a value and in a selector', () => {
+    1323|     expect(found('stylesheet refuses an escape'), summary(clean.said))…
+       |                                                                        ^
+    1324|   });
+    1325| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  tests/unit/plan-tasks-1-6-to-1-9.test.ts > the catalog, the renderer and the Photo part of the plan > writes on the <source> of a photo at two shapes the files only, with a photo and without one
+AssertionError: Task 1.6, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.7, at the end of the task: 15 of 15 tests pass. The plan promises 15.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 125 of 125 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.: expected [ …(4) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "The <source> of a photo carries src, which is not allowed there: <source media=\"(max-width: 879px)\" src=\"p1-hero-phone-960.webp\" srcset=\"p1-hero-phone-640.webp 640w, p1-hero-phone-750.webp 750w, p1-hero-phone-960.webp 960w\" sizes=\"100vw\" width=\"960\" height=\"720\" style=\"object-position:30% 40%;\"/>",
++   "The <source> of a photo carries style, which does nothing there: <source media=\"(max-width: 879px)\" src=\"p1-hero-phone-960.webp\" srcset=\"p1-hero-phone-640.webp 640w, p1-hero-phone-750.webp 750w, p1-hero-phone-960.webp 960w\" sizes=\"100vw\" width=\"960\" height=\"720\" style=\"object-position:30% 40%;\"/>",
++   "The <source> of a missing photo carries src, which is not allowed there: <source media=\"(max-width: 879px)\" src=\"placeholder-hero-phone-960.webp\" sizes=\"100vw\" width=\"960\" height=\"720\"/>",
++   "The <source> of a missing photo names no file of the narrow shape, so a browser skips it: <source media=\"(max-width: 879px)\" src=\"placeholder-hero-phone-960.webp\" sizes=\"100vw\" width=\"960\" height=\"720\"/>",
++ ]
+
+ ❯ tests/unit/plan-tasks-1-6-to-1-9.test.ts:1337:54
+    1335|
+    1336|   it('writes on the <source> of a photo at two shapes the files only, …
+    1337|     expect(found('photo part'), summary(clean.said)).toEqual([]);
+       |                                                      ^
+    1338|   });
+    1339| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  tests/unit/plan-tasks-1-6-to-1-9.test.ts > what the plan says about Task 1.7 > gives its test of the stylesheet check an example of each fault the check must refuse, and of each thing it must accept
+AssertionError: expected [ 'a system font, refused', …(6) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "a system font, refused",
++   "a step that nothing makes, refused",
++   "an address in url(), refused",
++   "a backslash, refused",
++   "a font written with tokens, accepted",
++   "a see-through step, accepted",
++   "a see-through step of a role that a hyphen writes, accepted",
++ ]
+
+ ❯ tests/unit/plan-tasks-1-6-to-1-9.test.ts:1378:45
+    1376|     // The premise: the plan's test was found, and it is the one that …
+    1377|     expect(PLAN_LINT_TEST).toMatch(/describe\('lintLayoutCss'/);
+    1378|     expect(withoutExamples(PLAN_LINT_TEST)).toEqual([]);
+       |                                             ^
+    1379|   });
+    1380|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  tests/unit/plan-tasks-1-6-to-1-9.test.ts > what the plan says about Task 1.7 > does not say in the title of Task 1.7, or in its commit message, that the task makes the section contract
+AssertionError: expected [ …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "### Task 1.7: The section contract, the catalog, the lint and the band rhythm",
++   "git commit -m \"Task 1.7: section contract, catalog, lint and band rhythm\"",
++ ]
+
+ ❯ tests/unit/plan-tasks-1-6-to-1-9.test.ts:1385:71
+    1383|     expect(listed('1.6').create).toContain('src/site/contract/section.…
+    1384|     expect([...listed('1.7').create, ...listed('1.7').modify]).not.toC…
+    1385|     expect(namesTheSectionContract(saysItMakes(partOf('1.7').lines))).…
+       |                                                                       ^
+    1386|   });
+    1387| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  8 failed | 18 passed (26)
+   Start at  21:47:50
+   Duration  50.89s (tests 100%)
+

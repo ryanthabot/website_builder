@@ -1,0 +1,76 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/eb8e5d72
+
+stdout | tests/unit/plan-tasks-1-6-to-1-9.test.ts
+The plan as it is:
+Task 1.6, at the end of the task: 17 of 17 tests pass. The plan promises 17.
+Task 1.7, at the end of the task: 20 of 20 tests pass. The plan promises 20.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 132 of 132 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.
+Stylesheets on disk: 6 held up to the stylesheet check, 6 with no error.
+The same with the two faults of the links put back, and nothing else:
+The plan's own contract test of Task 1.9: 50 of 51 tests pass.
+tests/unit/contract.test.ts > the reference set writes no link to a section by hand: for a page in a folder, every layout goes through the context: AssertionError: expected 'header-1, default: href="#faq"' to be undefined (tests/unit/contract.test.ts, plan.md line 1968)
+header: 4 of 5 links to a section are bare, written without ctx.href: ["#faq","#contact"]. Appendix G.2 gives "../#faq" for "#faq" there.
+header: its links go to ["#contact","#faq","../#contact"], and not to ["../#contact","../#faq"].
+footer: 2 of 2 links to a section are bare, written without ctx.href: ["#faq","#contact"]. Appendix G.2 gives "../#faq" for "#faq" there.
+footer: its links go to ["#contact","#faq"], and not to ["../#contact","../#faq"].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "": ["#faq",""].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "   ": ["#faq","   "].
+The same with the two faults inside the reading of font put back, and nothing else:
+System fonts the check passed: 7 of 7.
+Fonts written with tokens the check refused: 3 of 3.
+Other stylesheets it judged wrongly: 0.
+The same with 20 faults planted in it:
+Task 1.6, at the end of the task: 13 of 17 tests pass. The plan promises 17.
+Task 1.7, at the end of the task: 8 of 20 tests pass. The plan promises 20.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 41 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 105 of 132 tests pass.
+Fonts and icons: 2 font lines, then "Copied 43 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 1 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 1 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 3 errors in the files of Tasks 1.6 to 1.9.
+Lint: 3 problems in the files of Tasks 1.6 to 1.9.
+Stylesheets on disk: 6 held up to the stylesheet check, 1 with no error.
+
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > end each task as the plan states, with no workaround 7ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > bring in the fonts and the icons as Step 3 of Task 1.6 says 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > list every file a task creates, and create every file it lists 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > define every name a task says it produces 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > pass the type check 5ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > pass the lint 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > keep every earlier test passing once the layouts of Task 1.9 are in 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > accepts the class names the plan tells layouts to use, a font written with tokens and a see-through step, and the stylesheet of faq/1 and of every reference layout without an error 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > still refuses the class of another layout and of another layout number 5ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a hard-coded font, a system font, a colour keyword and every colour function 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a see-through step that nothing makes, and the name of no token at all 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses an address in url(), whatever is inside it 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a backslash in a value and in a selector 5ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the catalog, the renderer and the Photo part of the plan > give each layout the stylesheet that is on disk, so that no check looks at an empty one 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the catalog, the renderer and the Photo part of the plan > let a header list the sections that have a navigation label, and link its button to the first contact section 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the catalog, the renderer and the Photo part of the plan > writes on the <source> of a photo at two shapes the files only, with a photo and without one 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > what the plan says about Task 1.7 > gives its test of the stylesheet check an example of each fault the check must refuse, and of each thing it must accept 0ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > what the plan says about Task 1.7 > does not say in the title of Task 1.7, or in its commit message, that the task makes the section contract 2ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the same two checks on a test and a title that have the fault > name every kind of which a test holds no example 0ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the same two checks on a test and a title that have the fault > report a title and a commit message that name the section contract 0ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the links of the reference layouts: for a page in a folder, and for a section with no navigation label > go to a section through the context: none is a bare href="#section", which goes nowhere there 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the links of the reference layouts: for a page in a folder, and for a section with no navigation label > name a section whose navigation label is empty, or only spaces, by the default for its type and never by a link with no text 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults of the links, put back into the plan as it is > report a link whose address is written by hand, in the header and in the footer 3ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults of the links, put back into the plan as it is > report a link left without text, for a label that is empty and for one that is only spaces 3ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults of the links, put back into the plan as it is > and the plan's own contract test of Task 1.9 reports the link written by hand 3ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults inside the reading of font, put back into the plan as it is > report every system font that passes again 5ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults inside the reading of font, put back into the plan as it is > report every font written with tokens that is refused again 4ms
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the same checks on a copy with faults planted in it > report every fault, and each by the check that owns it 57ms
+
+ Test Files  1 passed (1)
+      Tests  28 passed (28)
+   Start at  21:48:42
+   Duration  52.02s (tests 100%)
+
