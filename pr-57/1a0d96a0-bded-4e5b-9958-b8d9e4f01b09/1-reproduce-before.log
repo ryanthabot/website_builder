@@ -1,0 +1,65 @@
+$ node_modules/vitest/vitest.mjs run tests/unit/fonts.test.ts --reporter=verbose      (exit 1, 1.0 s)
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/1a0d96a0
+
+ × tests/unit/fonts.test.ts > the font files of a theme > are named by fontFaces inside the folder of their font, where the generator puts them 8ms
+   → expected '@font-face {\n  font-family: "Fraunce…' to contain 'fonts/fraunces/fraunces-latin-wght-no…'
+ × tests/unit/fonts.test.ts > FONTS > holds each font itself, under its id, so the package of a font is a string 2ms
+   → fraunces: expected 'undefined' to be 'string' // Object.is equality
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  23:44:05
+   Duration  492ms (transform 73%, import 20%, tests 4%, worker 3%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/fonts.test.ts > the font files of a theme > are named by fontFaces inside the folder of their font, where the generator puts them
+AssertionError: expected '@font-face {\n  font-family: "Fraunce…' to contain 'fonts/fraunces/fraunces-latin-wght-no…'
+
+- Expected
++ Received
+
+- fonts/fraunces/fraunces-latin-wght-normal.woff2
++ @font-face {
++   font-family: "Fraunces";
++   font-style: normal;
++   font-weight: 500 600;
++   font-display: swap;
++   src: url("fonts/fraunces-latin-wght-normal.woff2") format("woff2");
++ }
++ @font-face {
++   font-family: "Inter";
++   font-style: normal;
++   font-weight: 400 700;
++   font-display: swap;
++   src: url("fonts/inter-latin-wght-normal.woff2") format("woff2");
++ }
+
+ ❯ tests/unit/fonts.test.ts:14:17
+     12|     // public/fonts/<id>/<file>, so an address without the folder asks…
+     13|     const css = fontFaces(getTheme('sunlit')!, 'fonts');
+     14|     expect(css).toContain('fonts/fraunces/fraunces-latin-wght-normal.w…
+       |                 ^
+     15|     expect(css).toContain('fonts/inter/inter-latin-wght-normal.woff2');
+     16|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/unit/fonts.test.ts > FONTS > holds each font itself, under its id, so the package of a font is a string
+AssertionError: fraunces: expected 'undefined' to be 'string' // Object.is equality
+
+Expected: "string"
+Received: "undefined"
+
+ ❯ tests/unit/fonts.test.ts:27:45
+     25|     for (const id of ids) {
+     26|       expect(FONTS[id]?.id, id).toBe(id);
+     27|       expect(typeof FONTS[id]?.package, id).toBe('string');
+       |                                             ^
+     28|     }
+     29|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+

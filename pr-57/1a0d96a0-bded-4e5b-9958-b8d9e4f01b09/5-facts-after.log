@@ -1,0 +1,17 @@
+$ node_modules/vitest/vitest.mjs run --config artifacts/56/vitest.probe.config.ts --reporter=verbose      (exit 0, 1.0 s)
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/1a0d96a0
+
+stdout | artifacts/56/facts.probe.test.ts > says what is there
+PROBE-56 {"name":"FONTS.fraunces","keys":["id","family","package","file","weight"],"package":"@fontsource-variable/fraunces","fontFolder":"public/fonts/fraunces","inTheFolder":["fraunces-latin-wght-normal.woff2","LICENSE"],"holdsAModule":false}
+PROBE-56 {"name":"FONTS.inter","keys":["id","family","package","file","weight"],"package":"@fontsource-variable/inter","fontFolder":"public/fonts/inter","inTheFolder":["inter-latin-wght-normal.woff2","LICENSE"],"holdsAModule":false}
+PROBE-56 {"name":"fontFaces(sunlit, \"fonts\")","address":"fonts/fraunces/fraunces-latin-wght-normal.woff2","fileThere":true}
+PROBE-56 {"name":"fontFaces(sunlit, \"fonts\")","address":"fonts/inter/inter-latin-wght-normal.woff2","fileThere":true}
+
+ ✓ artifacts/56/facts.probe.test.ts > says what is there 6ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  23:48:12
+   Duration  442ms (transform 63%, import 29%, worker 4%, tests 4%)
+

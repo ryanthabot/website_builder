@@ -1,0 +1,12 @@
+$ node_modules/vitest/vitest.mjs run tests/unit/fonts.test.ts --reporter=verbose      (exit 0, 1.0 s)
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/1a0d96a0
+
+ ✓ tests/unit/fonts.test.ts > the font files of a theme > are named by fontFaces inside the folder of their font, where the generator puts them 2ms
+ ✓ tests/unit/fonts.test.ts > FONTS > holds each font itself, under its id, so the package of a font is a string 1ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  23:48:12
+   Duration  443ms (transform 65%, import 28%, worker 3%, tests 3%)
+
