@@ -199,7 +199,7 @@ Outside `src/site/`: the owner's public pages in `src/pages/`, and their wording
 - Create: `scripts/kit-manifest.mjs`, `kit-manifest.json`
 - Test: `tests/unit/kit-untouched.test.ts`, `tests/sweep/smoke.spec.ts`
 
-**Needs:** nothing. **Protected:** `package.json`, `wrangler.jsonc` and `.github/workflows/ci.yml` go to the owner's inbox.
+**Needs:** nothing.
 
 - [ ] **Step 1: Make the folder a repository, if it is not one**
 
@@ -1362,7 +1362,7 @@ git commit -m "Task 1.5: colour sets and presets"
 - Modify: `package.json` (three dev dependencies), `vitest.config.ts` (two settings)
 - Test: `tests/unit/themes.test.ts`, `tests/unit/parts.test.tsx`
 
-**Needs:** Task 1.5. **Protected:** `public/fonts/**`.
+**Needs:** Task 1.5.
 **Produces:** `Theme`, `THEMES`, `getTheme(id)`, `validateTheme(theme)`, `STYLE_TOKENS`, `fontFaces(theme, urlPrefix)`; `FONTS`; `ICON_NAMES`, `iconSymbols(names)`; the section contract of Appendix E.1, which the parts need: `Band`, `BANDS`, `Behaviour`, `BEHAVIOURS`, `PhotoShape`, `PHOTO_SHAPES`, `SlotSpec`, `LayoutMeta`, `LayoutProps`, `RenderContext`, `LayoutComponent`, `LayoutModule`, `SECTION_NAMES`, `DEFAULT_NAV_LABELS`; the parts `Container`, `Section`, `SectionHeading`, `Button`, `Card`, `Eyebrow`, `Chip`, `Figure`, `Icon`, `Photo`, `Field`, `NavLinks`, `BandContext`, `isSample(ctx, sectionId, path, value)`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -2451,7 +2451,6 @@ git commit -m "Task 1.10: the interactions and the client-site script"
 - Test: `tests/generated/project.test.ts`, `tests/generated/worker.test.ts`
 
 **Needs:** Task 1.10.
-**Protected:** `src/site/generator/worker/**`, `src/site/generator/config/**`, `src/site/emails/**`, `src/site/generator/guides/**`, `src/site/placeholders/**`, `public/placeholders/**`.
 **Produces:** `ProjectFile`, `PhotoRendition`, `HandoffData`, `GenerateInput`, `generateProject(input): Promise<ProjectFile[]>`, `PLACEHOLDERS`, `isPlaceholder(bytes)`, `placeholderName(shapeId, width)`.
 
 - [ ] **Step 1: Write the helpers**
@@ -3285,7 +3284,6 @@ git commit -m "Task 1.13: gallery, sheets, layout sweep and accessibility audit"
 - Test: `tests/generated/engine.test.ts`, `tests/sweep/page.spec.ts`
 
 **Needs:** Task 1.13.
-**Protected:** `public/fonts/**`, `src/site/tokens/**`.
 
 A dark theme is added here, because the colour roles must be shown to work on a dark base before 145 more layouts are built on them.
 
@@ -3382,7 +3380,7 @@ git commit -m "Task 1.14: the Bold theme"
 - Modify tests: `tests/fixtures/input.ts`, `tests/generated/project.test.ts`, `tests/generated/checks.test.ts`, `tests/sweep/page.spec.ts`, `tests/helpers/serve.ts`, `tests/unit/contract.test.ts` (it gains a check on links)
 - Test: `tests/generated/legal.test.ts`, `tests/sweep/legal.spec.ts`
 
-**Needs:** Task 1.14. **Protected:** `src/site/generator/guides/**`, `src/site/generator/legal/**`, `src/site/check/**`, `src/site/generator/check-site.mjs`.
+**Needs:** Task 1.14.
 **Produces:** `LEGAL_PAGES`, `formFieldsOf(body)`, `legalPages(input, home, remember)`, `prioritiseHero(body)`, `relativeTo(from, target)`, `appendLegalLinks(design, content, href)`, `renderSubPage(input, article)`, `GenerateInput.legal`.
 
 What this adds, and the rules it keeps:
@@ -3665,7 +3663,7 @@ git commit -m "Task 1.15: legal pages and search details for a client site"
 - Modify tests: `tests/generated/project.test.ts`, `tests/generated/checks.test.ts`
 - Test: `tests/sweep/consent.spec.ts`, `tests/unit/consent.test.ts`
 
-**Needs:** Task 1.15. **Protected:** `src/site/contract/**`, `src/site/behaviours/consent.js`, `src/site/consent/**`, `src/site/check/**`, `src/site/generator/guides/**`, `src/site/generator/worker/_headers`.
+**Needs:** Task 1.15.
 **Produces:** `ConsentTool`, `ActiveTool`, `CONSENT_TOOLS`, `consentBanner(tools, options)`, `heldScripts(tools)`, the `consent` interaction, `GenerateInput.tools`.
 
 The rules of consent. The code is in Appendix M.
@@ -3924,7 +3922,7 @@ Runs at the same time as Parts 3 and 4, once Task 1.16 is merged. This is where 
 - Create: `src/site/fonts/sources/<font>.json` and `public/fonts/<font>/*` for each new font
 - Test: `tests/unit/themes-differ.test.ts`
 
-**Needs:** Task 1.16. **Protected:** `public/fonts/**`, `src/site/tokens/**`.
+**Needs:** Task 1.16.
 **Produces:** ten themes in `THEMES`. `THEMES` is built with `import.meta.glob`, so a new theme adds files and edits none.
 
 - [ ] **Step 1: Write the failing test**
@@ -5146,7 +5144,7 @@ The checks a person does by hand are in Stage 5 (5.4). An agent may do them firs
 - Create for the tests: `tests/fixtures/bad/seo/`
 - Test: `tests/pages/seo.test.ts`, `tests/e2e/public.spec.ts`, `tests/e2e/public-weight.spec.ts`
 
-**Needs:** Task 3.6 and Task 4.1. **Protected:** `package.json`, `src/pages/seo.ts`, `content/site.ts`, `src/pages/templates/_headers`.
+**Needs:** Task 3.6 and Task 4.1. **Protected:** `content/site.ts`.
 **Produces:** `SITE`, `markdown()`, `readFolder()`, `readMarkdownFile()`, `need()`, `headOf()`, `headerOf()`, `footerOf()`, `renderPage(input)`, `homePage()`, `checkSeo(folder, site)`, `addressOf(file)`, `homePlugin()`, the scripts `pages`, `test:pages`, `check:seo` and `check:lighthouse`.
 
 Until now the home page has been an empty shell that a script fills. A search engine that runs no code reads nothing from it. This task puts the owner's real content into the HTML, around the designer.
@@ -5402,7 +5400,7 @@ git commit -m "Task 3.9: public pages, lazy designer and the search check"
 - Create for the tests: `tests/fixtures/blog/`
 - Test: `tests/pages/blog.test.ts`, `tests/e2e/blog.spec.ts`
 
-**Needs:** Task 3.9. **Protected:** `content/blog/**`, `src/pages/seo.ts`.
+**Needs:** Task 3.9. **Protected:** `content/blog/**`.
 **Produces:** `readPosts(folder, { drafts })`, `postUrl(post)`, `renderFeed(posts, site)`, `npm run blog:image`.
 
 The blog is how the owner's site answers the questions people type into a search engine. One post answers one question, in the owner's own words.
@@ -5501,7 +5499,7 @@ git commit -m "Task 3.10: the blog"
 - Create for the tests: `tests/fixtures/legal/clean/`, `tests/fixtures/legal/with-blanks/`
 - Test: `tests/pages/legal.test.ts`
 
-**Needs:** Task 3.9 and Task 4.6. **Protected:** `content/legal/**`, `content/site.ts`, `src/site/consent/**`.
+**Needs:** Task 3.9 and Task 4.6. **Protected:** `content/site.ts`.
 **Produces:** `LEGAL_POINTS`, `cookieTable({ tools })`, `cookieTableHtml(rows)`, `npm run check:blanks`.
 
 The owner's site tells the truth about itself, the same way a client site does (Task 1.15).
@@ -5627,7 +5625,7 @@ git commit -m "Task 3.11: the five legal pages and the accessibility statement"
 
 Runs at the same time as Parts 2 and 3, once Task 1.16 is merged. Tasks in order, with 4.8 to 4.11 able to run at the same time once 4.7 is merged. Task 3.9 in Part 3 needs Task 4.1, so when one team works on both parts it does Task 4.1 first.
 
-**Most of this part is a protected area.** The sign-in code, the database migrations, the rate limits, the bot check, photo storage, the sending of email and the approve step all go to the owner's inbox under `vision.md`. That is intended. Build them, test them, and let them wait there.
+**The factory merges this part on its own review, CI and tests.** The sign-in code, the database migrations, the rate limits, the bot check, photo storage, the sending of email and the approve step are merged that way: none of them is a protected area under `vision.md`. What stays with the owner is the real act: a real deploy, a real email, a new secret, the verification of a domain, and deleting what is really stored. The tests use a stub and the local store, so nothing real is sent, deployed or deleted.
 
 The tests in 4.1 to 4.7 talk to the real local server that `npm run dev` starts, with its local copy of the database and file storage. Nothing needs a Cloudflare account, a deploy or a real email.
 
@@ -5663,7 +5661,7 @@ Three rules hold for the whole server:
 - Modify: `src/server/index.ts`, `wrangler.jsonc` (its `assets` block), `playwright.config.ts` (adds `baseURL` and removes `passWithNoTests`)
 - Test: `tests/e2e/api/server.spec.ts`
 
-**Needs:** Task 1.16. **Protected:** `**/migrations/**`, `src/server/security.ts`, `wrangler.jsonc`.
+**Needs:** Task 1.16.
 **Produces:** `route(method, path, handler)`, `handle(request, env, ctx)`, `json(data, status?, headers?)`, `error(status, code, extra?)`, `readJson(request, maxBytes)`, `sameOrigin(request)`, `clientIp(request)`, `timingSafeEqual(a, b)`, `randomToken()`, `tokenHash(token)`, `appPage(request, env)`.
 
 - `router.ts` matches `:name` segments. A path that exists with another method answers 405. An unknown `/api/` path answers 404 as JSON.
@@ -5756,7 +5754,7 @@ git commit -m "Task 4.1: server skeleton and first migration"
 - Modify: `src/server/index.ts` (the `scheduled` handler), `.dev.vars.example`
 - Test: `tests/unit/ratelimit.test.ts`, `tests/unit/turnstile.test.ts`, `tests/unit/mailer.test.ts`, `tests/unit/cleanup.test.ts`
 
-**Needs:** Task 4.1. **Protected:** rate limits, the bot check, and anything that sends email.
+**Needs:** Task 4.1. **Protected:** a real email (`vision.md`, "Protected areas"). The code and its tests are merged by the factory: the tests send nothing, because `fetch` is replaced by a stub.
 **Produces:** `checkRate(env, binding: 'SUBMIT_LIMITER' | 'LOGIN_LIMITER', key): Promise<boolean>`; `rateKey(request, env, name: string)`; `verifyTurnstile(env, token, ip)`; `sendMail(env, message)`; `runCleanup(db, storage, now)`; the email builders `leadEmail`, `clientReceiptEmail`, `linkEmail`.
 
 - **Rate limits.** `checkRate` calls the binding. If the binding is missing, because the owner's plan does not have it, it counts in a small database table and says so once in the log. `rateKey` is `<name>:<ip>`. While `ENV` is exactly `development`, a request header `x-test-rate-key` replaces the ip, which is how the tests exercise the real limiter without slowing each other down. The header is ignored everywhere else.
@@ -6207,7 +6205,7 @@ git commit -m "Task 4.3: create, read, save and send designs"
 - Modify: `src/server/router.ts`, `tests/helpers/server.ts`
 - Test: `tests/e2e/api/photos.spec.ts`
 
-**Needs:** Task 4.3. **Protected:** photo upload, storage and deletion.
+**Needs:** Task 4.3. **Protected:** deleting what is really stored (`vision.md`, "Protected areas"). The code and its tests are merged by the factory: the tests use the local store.
 **Produces:** `PUT /api/designs/:token/photos/:photoId?kind=master|thumb`, `GET /api/photos/:photoId/:kind`, `DELETE /api/designs/:token/photos/:photoId`, as in Appendix J.1.
 
 The server stores what it is given and checks it. It never resizes:
@@ -6293,7 +6291,7 @@ git commit -m "Task 4.4: photos"
 - Modify: `src/server/router.ts`
 - Test: `tests/e2e/api/review.spec.ts`
 
-**Needs:** Task 4.4. **Protected:** the approve-and-lock logic.
+**Needs:** Task 4.4.
 **Produces:** `POST /api/designs/:token/messages` and `POST /api/designs/:token/approve`, as in Appendix J.1.
 
 - A message is 1 to 4,000 characters. It is stored as text. A section id, when given, must be a section of the design.
@@ -6374,7 +6372,7 @@ git commit -m "Task 4.5: conversation and approve step"
 - Modify: `src/server/router.ts`, `tests/helpers/server.ts`
 - Test: `tests/unit/auth.test.ts`, `tests/e2e/api/admin-auth.spec.ts`
 
-**Needs:** Task 4.5. **Protected:** `**/auth/**`, `src/shared/cookies.ts`.
+**Needs:** Task 4.5.
 **Produces:** `verifyPassword(storedHash, authKey)`, `createSession(adminId, secret, now = Date.now())`, `readSession(cookie, secret)`, `sessionCookie(cookie)`, `SESSION_COOKIE`, `issueLink(db, kind, email, adminId, now)`, `redeemLink(db, token, now)`; the routes of Appendix J.2.
 
 How it works:
@@ -6655,7 +6653,7 @@ git commit -m "Task 4.7: admin API"
 - Modify: `src/builder/app.tsx`, `src/server/routes/admin-auth.ts` (adds `GET /api/admin/needs-setup`)
 - Test: `tests/e2e/admin-pages.spec.ts`
 
-**Needs:** Task 4.7. **Protected:** the password code in `src/admin/auth/**`.
+**Needs:** Task 4.7.
 **Produces:** `deriveAuthKey(email, password, salt, iterations): Promise<string>`, `KDF_ITERATIONS = 310_000`, `loggedInAdmin(): Promise<{ id: string; email: string } | null>`; the pages `/admin/setup`, `/admin/login`, `/admin/accept?token=…`, `/admin/reset?token=…`.
 
 `deriveAuthKey` computes in the browser what `authKey` computes in the tests. It shows "Working…" while PBKDF2 runs, which takes a moment.
@@ -6890,7 +6888,7 @@ git commit -m "Task 4.10: the page for one design"
 - Create: `src/admin/download/build.ts`, `src/admin/download/renditions.ts`, `src/admin/download/og.ts`, `src/admin/DownloadButton.tsx`, `src/shared/zip.ts`
 - Test: `tests/e2e/admin-download.spec.ts`, `tests/unit/renditions.test.ts`
 
-**Needs:** Task 4.10. **Protected:** what a download contains.
+**Needs:** Task 4.10.
 **Produces:** `buildDownload({ design, content, examples, photos, slug, domain, timeZone, handoff, tools }): Promise<Uint8Array>`, a zip. `crop(bytes, shape, focus, width): Promise<Uint8Array>` in the browser. `cssCrop(sourceWidth, sourceHeight, boxWidth, boxHeight, focus)` as a pure function. `ogImage(businessName, tagline, roles): Promise<Uint8Array>`.
 
 Everything happens in the owner's browser, because the server gets 10 milliseconds per request:
@@ -7126,7 +7124,7 @@ git commit -m "Task 4.12: team page and the whole journey"
 - Modify: `src/server/routes/admin-data.ts`, `src/server/router.ts`, `src/server/cleanup.ts`, `src/review/ReviewPage.tsx`, `src/admin/SummaryPanel.tsx`, `src/shared/api.ts`, `src/admin/api.ts`, `tests/helpers/api.ts`
 - Test: `tests/e2e/api/erase.spec.ts`, `tests/e2e/erase.spec.ts`
 
-**Needs:** Task 4.12. **Protected:** deleting a design.
+**Needs:** Task 4.12. **Protected:** deleting what is really stored (`vision.md`, "Protected areas"). The code and its tests are merged by the factory: the tests use the local store.
 **Produces:** `eraseDesign(db, storage, designId)`, the routes `DELETE /api/designs/:token`, `DELETE /api/admin/designs/:id` and `GET /api/admin/designs/:id/export` of Appendix J. `deleteDesign(token)` and `exportUrl(id)` on the API client.
 
 The owner's privacy page promises three things: a visitor can have their design deleted, the owner can delete one, and the owner can hand over what is stored. This task makes each of them true.
@@ -7296,7 +7294,7 @@ Nothing here is done by an agent. This part is a checklist for the owner, in the
 This is the owner's work, with a lawyer. No agent signs any of it off.
 
 - [ ] Give the five legal pages of the builder, and the four of one downloaded site, to a lawyer who works where the business operates. Ask about the law that applies: the country, the province or state, and the countries the clients' customers live in. Ask them to look at the cookie rules in particular, because those differ the most from place to place.
-- [ ] Put the lawyer's changes into `content/legal/` for the builder and into `src/site/generator/legal/` for client sites. Both are protected areas, so the changes wait in your inbox for you to accept.
+- [ ] Put the lawyer's changes into `content/legal/` for the builder and into `src/site/generator/legal/` for client sites. Neither is a protected area: an agent may make the change, and the factory merges it on its own review, CI and tests. An agent's page is a draft until the lawyer has read it.
 - [ ] Fill in your own details in `content/site.ts`: the legal name, the address, the region, the contact address and the builder's address.
 - [ ] Run `npm run check:blanks`. It must print `OK. No blank is left.`
 - [ ] With the keyboard only, go through the home page, the designer, the send step, one blog post and the Cookie policy page. Everything must be reachable, and the focus must always be easy to see.
@@ -12233,7 +12231,7 @@ A footer that asks for the `dark` band gets the deeper colour.
 
 ## Appendix M: Consent
 
-Three files decide what may load before a visitor says yes. They are a protected area in `vision.md`.
+Three files decide what may load before a visitor says yes. They are not a protected area in `vision.md`: the factory merges a change to them on its own review, CI and tests.
 
 ### M.1 The tools
 
@@ -12466,7 +12464,7 @@ The pair `--ink` on `--surface` is 4.5:1 or better by the colour rules, and `--i
 
 - **No banner when nothing needs consent.** A site with no tool sets no cookie for a visitor and loads nothing from another server. A banner there would only teach people to click "Accept".
 - **No per-tool switches in the banner.** There are two tools, and both count visits. "Accept" and "Reject" cover every case. A third kind of tool would bring a third choice.
-- **No Google Analytics.** It needs a second piece of inline code. The owner can ask for it later: that means a nonce in the security policy, which is a protected area.
+- **No Google Analytics.** It needs a second piece of inline code. The owner can ask for it later: that means a nonce in the security policy, which is not a protected area.
 ---
 
 ## Appendix N: The legal pages
@@ -12684,7 +12682,7 @@ function cookieTable(tools: ActiveTool[]): string {
 
 ### N.3 The text of the four pages
 
-Four HTML fragments in `src/site/generator/legal/`. Each has no `h1`: `renderSubPage` writes it. They are the draft a lawyer reads. Change them only through the owner (they are a protected area).
+Four HTML fragments in `src/site/generator/legal/`. Each has no `h1`: `renderSubPage` writes it. They are a draft until the owner's lawyer has read them (`vision.md`, "A legal page tells the truth about its own site"). An agent may change a draft: they are not a protected area, and the factory merges the change on its own review, CI and tests.
 
 **`privacy.html`**
 
@@ -12826,7 +12824,7 @@ The styles for long text are added to `src/site/parts/parts.css`:
 
 The points are `LEGAL_POINTS` in `src/pages/legal.ts`. Each page's first line names its points: `<!-- covers: who-we-are, what-we-collect -->`. A test fails if a page misses one or adds one that is not on its list.
 
-The list is the owner's and the lawyer's to change. When they do, this list changes with it, and both are protected areas.
+The list is the owner's and the lawyer's to change. When they do, this list changes with it. Neither is a protected area: an agent may make the change, and the factory merges it on its own review, CI and tests. Each page is a draft until the lawyer has read it.
 
 ```ts
 export const LEGAL_POINTS: Record<'privacy' | 'terms' | 'service-agreement' | 'cookies' | 'accessibility', string[]> = {
