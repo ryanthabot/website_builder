@@ -1,5 +1,5 @@
 import type { Content, Price } from './content';
-import type { Design } from './design';
+import { isBlank, type Design } from './design';
 import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type ListRule } from './schema';
 
 export type IssueCode = 'REQUIRED' | 'TOO_LONG' | 'TOO_MANY' | 'TOO_FEW' | 'BAD_FORMAT' | 'EXAMPLE_FACT';
@@ -30,16 +30,26 @@ export function expand(root: unknown, path: string, where = ''): { where: string
  * Where a link may go: a section of the page, a phone number, an email address or a web address.
  * A link is written with its target as it is, so only these may pass. A browser drops tabs and line breaks before it
  * reads a scheme, so each one must *start* with what it is: "#", "tel:", "mailto:", "http://" or "https://".
+ * An email address and a web address hold no whitespace, and none of the characters no link may hold.
  */
-const TARGET_RE = /^(#[a-z0-9-]{1,24}|tel:\+?[0-9 ().-]{5,25}|mailto:[^\s@]+@[^\s@]+\.[^\s@]+|https?:\/\/[^\s]{4,})$/;
+const TARGET_RE = /^(#[a-z0-9-]{1,24}|tel:\+?[0-9 ().-]{5,25}|mailto:[^\s@"<>`\\]+@[^\s@"<>`\\]+\.[^\s@"<>`\\]+|https?:\/\/[^\s"<>`\\]{4,})$/;
 const MONEY_RE = /^\d{1,6}(\.\d{2})?$/;
 
 /**
- * A web address: it starts with http:// or https:// and names a host, and has no spaces in it.
+ * Characters no link can hold: a double quote, an angle bracket, a backtick and a backslash. A link is written with
+ * its target as it is, and these would end an attribute, open a tag or start an escape where it is written. No target
+ * a business needs holds one of them.
+ */
+const NOT_IN_A_LINK_RE = /["<>`\\]/;
+
+/**
+ * A web address: it starts with http:// or https://, names a host, and has no spaces in it and none of the characters
+ * no link can hold.
  * A link is written with the address as it is, so only this may pass. A browser drops tabs and line breaks before it
  * reads a scheme, so `java\tscript:` is script: that is why the address must *start* with a scheme that is safe.
  */
 function isWebAddress(text: string): boolean {
+  if (NOT_IN_A_LINK_RE.test(text)) return false;
   if (!/^https?:\/\/\S+$/i.test(text)) return false;
   try {
     return new URL(text).host !== '';
@@ -50,9 +60,23 @@ function isWebAddress(text: string): boolean {
 
 function checkField(sectionId: string, root: unknown, rule: FieldRule, out: ContentIssue[]): void {
   const label = rule.label;
+  // A required switch that is not set is reported where it belongs, also when the object that should hold it is not
+  // there at all: then the rule reaches no place. A switch inside the items of a list is never reported for a list
+  // that has no items; the list has its own rule.
+  if (rule.type === 'boolean' && rule.required && !rule.path.includes('*') && expand(root, rule.path).length === 0) {
+    out.push(issue(sectionId, rule.path, 'REQUIRED', `${label} is needed.`));
+    return;
+  }
   for (const { where, value } of expand(root, rule.path)) {
     switch (rule.type) {
       case 'boolean':
+        // A switch is set only when it is true or false. Anything else that is there is a value of the wrong kind,
+        // which the server refuses: the form only makes true or false.
+        if (value === undefined || value === null) {
+          if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
+        } else if (typeof value !== 'boolean') {
+          out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is yes or no.`));
+        }
         break;
 
       case 'photo': {
@@ -67,9 +91,10 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
           break;
         }
         const photo = value as Record<string, unknown>;
-        // The id is trimmed first, as every text is, so that an id of only spaces counts as nothing.
-        if (typeof photo.photoId !== 'string' || !photo.photoId.trim()) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
-        else if (typeof photo.alt !== 'string' || !photo.alt.trim()) {
+        // The id is checked as every text is: isBlank decides that an id of only spaces, or of only characters a
+        // reader cannot see, counts as nothing.
+        if (typeof photo.photoId !== 'string' || isBlank(photo.photoId)) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
+        else if (typeof photo.alt !== 'string' || isBlank(photo.alt)) {
           out.push(issue(sectionId, where, 'REQUIRED', `${label} needs a description for people who cannot see it.`));
         }
         break;
@@ -81,8 +106,10 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
           break;
         }
         const button = value as Record<string, unknown>;
+        // The words on the button are trimmed first, as every text is, and isBlank decides that a label of only
+        // characters a reader cannot see has no words on it.
         const text = typeof button.label === 'string' ? button.label.trim() : '';
-        if (!text) out.push(issue(sectionId, where, 'REQUIRED', `${label} needs words on it.`));
+        if (!text || isBlank(text)) out.push(issue(sectionId, where, 'REQUIRED', `${label} needs words on it.`));
         else if (text.length > 24) out.push(issue(sectionId, where, 'TOO_LONG', `${label} is at most 24 characters.`));
         if (typeof button.target !== 'string' || !TARGET_RE.test(button.target)) {
           out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} can point to a section, a phone number, an email address or a web address.`));
@@ -111,9 +138,11 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
         break;
 
       default: {
-        // text, long, url and target. Trimmed first, so that a value of only spaces counts as nothing.
+        // text, long, url and target. Trimmed first, so that a value of only spaces counts as nothing. A value of only
+        // characters a reader cannot see counts as nothing too: isBlank decides. From here on the text is as it was
+        // typed, with the spaces around it gone.
         const text = typeof value === 'string' ? value.trim() : value;
-        if (empty(text)) {
+        if (empty(text) || (typeof text === 'string' && isBlank(text))) {
           if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
           break;
         }
