@@ -2276,8 +2276,8 @@ import type { Page } from '@playwright/test';
 import type { Behaviour } from '../../src/site/contract/section';
 import { buildClientScript } from '../../src/site/generator/scripts';
 
-/** Opens a fixture page with the given interactions wired in, served from memory. */
-export async function openFixture(page: Page, name: string, behaviours: Behaviour[], respond?: () => Response) {
+/** Opens a fixture page with the given interactions wired in, served from memory. `transform` changes the page before it is served. */
+export async function openFixture(page: Page, name: string, behaviours: Behaviour[], respond?: () => Response, transform?: (html: string) => string) {
   const html = readFileSync(join('tests/fixtures/pages', `${name}.html`), 'utf8').replace(
     '/*__SCRIPT__*/',
     buildClientScript(behaviours),
@@ -2287,7 +2287,7 @@ export async function openFixture(page: Page, name: string, behaviours: Behaviou
     if (path === '/api/inquiry') {
       return route.fulfill({ response: respond ? respond() : new Response('{"ok":false}', { status: 502 }) });
     }
-    return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html });
+    return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: transform ? transform(html) : html });
   });
   await page.goto('http://site.test/');
 }
@@ -2389,6 +2389,24 @@ test('the form falls back to the email program when sending fails, and can be us
   expect(await page.getByRole('button', { name: 'Send' }).isDisabled()).toBe(false);
 });
 
+test('the note offers no call when the business gave no phone number', async ({ page }) => {
+  await openFixture(page, 'form', ['form']);
+  await page.getByLabel('Name').fill('Jo');
+  await page.getByLabel('Email').fill('jo@example.com');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.locator('[data-form-note]')).toContainText('email program');
+  await expect(page.locator('[data-form-note]')).not.toContainText('call');
+});
+
+test('the note gives the phone number when the business has one', async ({ page }) => {
+  const withPhone = (html: string) => html.replace('data-email=', 'data-phone="416 555 0134" data-email=');
+  await openFixture(page, 'form', ['form'], undefined, withPhone);
+  await page.getByLabel('Name').fill('Jo');
+  await page.getByLabel('Email').fill('jo@example.com');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.locator('[data-form-note]')).toContainText('call us on 416 555 0134');
+});
+
 test('the action bar appears after the main button and hides at the form', async ({ page }) => {
   await openFixture(page, 'action-bar', ['action-bar']);
   const bar = page.locator('[data-action-bar]');
@@ -2412,7 +2430,7 @@ The five fixture pages are in Appendix F.3. The contract of each interaction is 
 - [ ] **Step 4: Run and see them pass**
 
 Run: `npx playwright test --project=sweep tests/sweep/behaviours.spec.ts`
-Expected: PASS, 9 tests.
+Expected: PASS, 11 tests.
 
 - [ ] **Step 5: Commit**
 
@@ -2620,6 +2638,14 @@ describe('generateProject', () => {
     expect(text(await generateProject(projectInput('min')), 'site.config.js')).toContain('SAMPLE');
   });
 
+  it('names no bot check in any file, and writes no settings block into the home page', () => {
+    // Every text file of the download, not only the Worker: the page, the policy, the guides and the settings.
+    const textFiles = files.filter((f) => /\.(html|css|js|mjs|jsonc|md|txt|xml)$/.test(f.path) || f.path === 'public/_headers');
+    expect(textFiles.length).toBeGreaterThanOrEqual(15);
+    for (const file of textFiles) expect(textOf(file.data), file.path).not.toMatch(/turnstile|challenges\.cloudflare\.com/i);
+    expect(text(files, 'public/index.html')).not.toContain('site-config');
+  });
+
   it('writes the three guides from the handover details', () => {
     expect(text(files, 'HANDOFF.md')).toContain('version 3');
     expect(text(files, 'HANDOFF.md')).toContain('Can the hero photo be on the left?');
@@ -2664,37 +2690,92 @@ describe('generateProject', () => {
 
 ```ts
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { generateProject } from '../../src/site/generator/project';
+import { generateProject, type ProjectFile } from '../../src/site/generator/project';
 import { projectInput } from '../fixtures/input';
 import { loadWorker, textOf, type Worker } from '../helpers/project';
 
 type Send = { url: string; body: { to: string[]; reply_to: string; from: string; subject: string; html: string }; status: number };
+const SITE = 'http://site.test';
 const ORIGIN = { 'content-type': 'application/json', origin: 'http://site.test' };
+/** The cap on the size of a body, the same as for the builder's own server (J.1). */
+const CAP = 512 * 1024;
 const good = () => ({ name: 'Jo Smith', email: 'jo@example.com', phone: '416 555 0134', message: 'Hello' });
 let worker: Worker;
+let files: ProjectFile[];
 let sends: Send[];
 let failFirst: boolean;
 let failSecond: boolean;
+/** A visitor the limiter refuses from now on. */
 let limited: boolean;
+/** How many requests the limiter has let through, and how many it lets one visitor make in a minute. */
+let seen: number;
+let allowance: number;
 let inbox: string;
 
-const env = () => ({ RESEND_API_KEY: 'test-key', INQUIRY_LIMITER: { limit: async () => ({ success: !limited }) } });
+/** The limiter as `wrangler.jsonc` sets it: five requests a minute from one visitor. */
+const env = () => ({ RESEND_API_KEY: 'test-key', INQUIRY_LIMITER: { limit: async () => ({ success: !limited && seen++ < allowance }) } });
 const request = (body: unknown, headers: Record<string, string> = {}, raw = false) =>
-  new Request('http://site.test/api/inquiry', {
+  new Request(`${SITE}/api/inquiry`, {
     method: 'POST',
     headers: { ...ORIGIN, 'cf-connecting-ip': '203.0.113.9', ...headers },
     body: raw ? String(body) : JSON.stringify(body),
   });
-const post = (body: unknown, headers: Record<string, string> = {}, e = env()) => worker.fetch(request(body, headers), e);
+const post = (body: unknown, headers: Record<string, string> = {}, e: Record<string, unknown> = env()) => worker.fetch(request(body, headers), e);
+/** The submission sent the way a form sends it when no script runs. */
+const formPost = (fields: Record<string, string> = good()) =>
+  new Request(`${SITE}/api/inquiry`, {
+    method: 'POST',
+    headers: { ...ORIGIN, 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(fields).toString(),
+  });
+/** A JSON body of exactly `size` bytes: the good submission with its message padded out. */
+const padded = (size: number): string => {
+  const bare = JSON.stringify({ ...good(), message: '' });
+  return JSON.stringify({ ...good(), message: 'x'.repeat(size - bare.length) });
+};
+/** A POST whose body arrives as a stream, so that the request has no `Content-Length` header. */
+const streamed = (size: number): Request => {
+  const init: RequestInit & { duplex: 'half' } = {
+    method: 'POST',
+    headers: ORIGIN,
+    duplex: 'half',
+    body: new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let sent = 0; sent < size; sent += 64 * 1024) controller.enqueue(new Uint8Array(Math.min(64 * 1024, size - sent)));
+        controller.close();
+      },
+    }),
+  };
+  return new Request(`${SITE}/api/inquiry`, init);
+};
+/** What a visitor reads in a page: the tags removed and the characters put back. */
+const readAloud = (page: string): string =>
+  page.replace(/<[^>]*>/g, '').replace(/&(lt|gt|quot|apos|#39|amp);/g, (entity) => ({ '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&#39;': "'", '&amp;': '&' })[entity]!);
+/** The headers `_headers` sets on every path, as `[name, value]`. */
+function headersOfEveryPath(): [string, string][] {
+  const out: [string, string][] = [];
+  let under = false;
+  for (const line of textOf(files.find((f) => f.path === 'public/_headers')!.data).split('\n')) {
+    if (line === '/*') under = true;
+    else if (under) {
+      if (!/^\s+\S/.test(line)) break;
+      const [name, ...value] = line.trim().split(':');
+      out.push([name!.trim(), value.join(':').trim()]);
+    }
+  }
+  return out;
+}
 
 beforeEach(async () => {
-  const files = await generateProject(projectInput());
+  files = await generateProject(projectInput());
   inbox = /email: "([^"]+)"/.exec(textOf(files.find((f) => f.path === 'site.config.js')!.data))![1]!;
   worker = await loadWorker(files);
   sends = [];
   failFirst = false;
   failSecond = false;
   limited = false;
+  seen = 0;
+  allowance = 5;
   vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
     sends.push({ url: String(url), body: JSON.parse(String(init?.body)), status: 200 });
     const fail = sends.length === 1 ? failFirst : failSecond;
@@ -2715,10 +2796,13 @@ describe('the client-site form endpoint', () => {
     expect(sends).toHaveLength(0);
   });
 
-  it('says the server is not configured when the sending key is missing', async () => {
-    const res = await post(good(), {}, { ...env(), RESEND_API_KEY: undefined });
-    expect(res.status).toBe(500);
-    expect(await res.text()).toContain('not configured');
+  it('says the server is not configured when the sending key is missing, and when the limiter binding is missing', async () => {
+    for (const missing of ['RESEND_API_KEY', 'INQUIRY_LIMITER']) {
+      const res = await post(good(), {}, { ...env(), [missing]: undefined });
+      expect(res.status, missing).toBe(500);
+      expect(await res.json(), missing).toMatchObject({ ok: false, error: 'not-configured' });
+    }
+    expect(sends).toHaveLength(0);
   });
 
   it('refuses a body that is not JSON, a short name, and a missing or malformed email', async () => {
@@ -2729,11 +2813,37 @@ describe('the client-site form endpoint', () => {
     expect(sends).toHaveLength(0);
   });
 
-  it('refuses a request from another site, and one that is over the limit', async () => {
-    expect((await post(good(), { origin: 'http://evil.test' })).status).toBe(403);
+  it('refuses a request from another site, and one over the limit, before it reads the body', async () => {
+    // A body that is not JSON would answer 400 if it were read first.
+    const other = await worker.fetch(request('not json', { origin: 'http://evil.test' }, true), env());
+    expect(other.status).toBe(403);
+    expect(await other.json()).toMatchObject({ ok: false, error: 'cross-origin' });
     limited = true;
-    expect((await post(good())).status).toBe(429);
+    const many = await worker.fetch(request('not json', {}, true), env());
+    expect(many.status).toBe(429);
+    expect(await many.json()).toMatchObject({ ok: false, error: 'too-many' });
     expect(sends).toHaveLength(0);
+  });
+
+  it('lets five requests a minute through from one visitor, and refuses the sixth', async () => {
+    for (let i = 1; i <= 5; i++) expect((await post(good())).status, `request ${i}`).toBe(200);
+    const sixth = await post(good());
+    expect(sixth.status).toBe(429);
+    expect(await sixth.json()).toMatchObject({ ok: false, error: 'too-many' });
+    expect(sends).toHaveLength(10);
+  });
+
+  it('refuses a body over the cap by its Content-Length header, and by counting its bytes when there is no header', async () => {
+    // One byte under the cap is read: the header says so, and the stream is counted to its last byte.
+    expect((await worker.fetch(request(padded(CAP), { 'content-length': String(CAP) }, true), env())).status).toBe(200);
+    expect((await worker.fetch(streamed(CAP), env())).status).toBe(400);
+    const byHeader = await post(good(), { 'content-length': String(CAP + 1) });
+    expect(byHeader.status).toBe(413);
+    expect(await byHeader.json()).toMatchObject({ ok: false, error: 'too-large' });
+    const counted = await worker.fetch(streamed(CAP + 1), env());
+    expect(counted.status).toBe(413);
+    expect(await counted.json()).toMatchObject({ ok: false, error: 'too-large' });
+    expect(sends).toHaveLength(2);
   });
 
   it('sends to the business first and the visitor second, with replies going both ways', async () => {
@@ -2771,16 +2881,63 @@ describe('the client-site form endpoint', () => {
   });
 
   it('answers a plain form post with a page, for a visitor without JavaScript', async () => {
-    const res = await post(new URLSearchParams(good()).toString(), { 'content-type': 'application/x-www-form-urlencoded' });
+    const res = await worker.fetch(formPost(), env());
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/html');
     expect(await res.text()).toContain('Request received');
   });
 
-  it('checks the bot token when a Turnstile secret is set', async () => {
+  it('shows typed markup as text on the page for a form post, and makes a link only from what a link may hold', async () => {
+    // A business that typed markup into its name and into its phone number.
+    const input = projectInput();
+    const site = { ...input.content.site, businessName: 'Jo <b>"B"\'s</b> Homes', phone: '416<b>"555"</b>' };
+    worker = await loadWorker(await generateProject({ ...input, content: { ...input.content, site } }));
+    failFirst = true;
+    const page = await (await worker.fetch(formPost(), env())).text();
+    expect(page).not.toContain('<b>');
+    expect(readAloud(page)).toContain('Jo <b>"B"\'s</b> Homes');
+    expect(readAloud(page)).toContain('416<b>"555"</b>');
+    const links = [...page.matchAll(/href="([^"]*)"/g)].map((m) => m[1]!);
+    // The phone number is not one a link may dial, so it is text and not a link. The email address is.
+    expect(links.filter((href) => href.startsWith('tel:'))).toEqual([]);
+    expect(links).toContain('mailto:' + inbox);
+    expect(links.join(' ')).not.toMatch(/[<>`\\]/);
+  });
+
+  it('carries the headers of _headers on every answer it builds, and no-store on a page', async () => {
+    allowance = 100;
+    const get = (path: string) => worker.fetch(new Request(SITE + path), env());
+    const answers: [string, () => Promise<Response>][] = [
+      ['200', () => post(good())],
+      ['405', () => get('/api/inquiry')],
+      ['500 not-configured', () => post(good(), {}, { ...env(), RESEND_API_KEY: undefined })],
+      ['413 too-large', () => post(good(), { 'content-length': String(CAP + 1) })],
+      ['403 cross-origin', () => post(good(), { origin: 'http://evil.test' })],
+      ['429 too-many', () => { limited = true; return post(good()); }],
+      ['400 bad-request', () => worker.fetch(request('not json', {}, true), env())],
+      ['400 invalid', () => post({ ...good(), name: 'J' })],
+      ['502 send-failed', () => { failFirst = true; return post(good()); }],
+      ['200, spam field', () => post({ ...good(), website: 'http://spam' })],
+      ['404', () => get('/api/nope')],
+      ['the 404 page', () => get('/nope')],
+      ['the page for a form post that was received', () => worker.fetch(formPost(), env())],
+      ['the page for a form post that was not sent', () => { failFirst = true; return worker.fetch(formPost(), env()); }],
+    ];
+    for (const [name, send] of answers) {
+      const res = await send();
+      for (const [header, value] of headersOfEveryPath()) expect(res.headers.get(header), `${name}: ${header}`).toBe(value);
+      if ((res.headers.get('content-type') ?? '').includes('text/html')) expect(res.headers.get('cache-control'), name).toContain('no-store');
+      await res.text();
+      limited = false;
+      failFirst = false;
+    }
+  });
+
+  it('is not changed by a bot-check secret left on the Worker', async () => {
     const res = await post(good(), {}, { ...env(), TURNSTILE_SECRET_KEY: 'turn-secret' });
-    expect(res.status).toBe(403);
-    expect(sends.some((s) => s.url.includes('challenges.cloudflare.com'))).toBe(true);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, copySent: true });
+    expect(sends.map((s) => s.url)).toEqual(['https://api.resend.com/emails', 'https://api.resend.com/emails']);
   });
 
   it('answers 404 to an unknown API path, and a page to an unknown page', async () => {
@@ -2870,7 +3027,7 @@ Start by reading the kit's starter code, which this task builds on: `Website Red
 - [ ] **Step 6: Run and see them pass**
 
 Run: `npx vitest run tests/generated`
-Expected: PASS, 15 tests in `project.test.ts` and 13 in `worker.test.ts`.
+Expected: PASS, 16 tests in `project.test.ts` and 17 in `worker.test.ts`.
 
 - [ ] **Step 7: Commit**
 
@@ -2931,7 +3088,7 @@ const faults: Fault[] = [
   { name: 'an import that does not exist', code: 'MISSING_IMPORT', kit: true, plant: (f) => edit(f, 'src/index.js', '"./inquiry.js"', '"./gone.js"') },
   { name: 'an old Pages functions folder', code: 'FUNCTIONS_FOLDER', kit: true, plant: add('functions/index.js', '') },
   { name: 'a Worker name Cloudflare would refuse', code: 'BAD_WORKER_NAME', plant: (f) => edit(f, 'wrangler.jsonc', /"name": "[^"]+"/, '"name": "Northside Home"') },
-  { name: 'a broken settings block', code: 'BAD_JSON', plant: (f) => edit(f, 'public/index.html', /(<script type="application\/json" id="site-config">)[^<]*/, '$1{ not json') },
+  { name: 'broken structured data', code: 'BAD_JSON', kit: true, plant: (f) => edit(f, 'public/index.html', /(<script type="application\/ld\+json">)[^<]*/, '$1{ not json') },
 ];
 
 /** A good generated site with one fault planted in it. Throws when the fault does not apply, so a test can never pass because nothing was planted. */
@@ -10175,7 +10332,7 @@ The form a `contact` layout writes. The interactions and the Worker both depend 
 
 ```html
 <form class="ui-form ui-form-card" data-inquiry novalidate action="/api/inquiry" method="post"
-      data-email="you@yourbusiness.com" data-success-text="Thanks. We have your request.">
+      data-email="you@yourbusiness.com" data-phone="416 555 0134" data-success-text="Thanks. We have your request.">
   <!-- The spam field. It stays hidden from sight and from assistive technology. -->
   <input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" hidden />
 
@@ -10222,7 +10379,7 @@ The form a `contact` layout writes. The interactions and the Worker both depend 
 ```
 
 - Every `id` starts with the section's id, so two contact sections never share one.
-- `data-email` is the business's email address from the site. `data-success-text` is the content's `successText`.
+- `data-email` is the business's email address from the site. `data-phone` is the business's phone number from the site, and is left out when the site has none. `data-success-text` is the content's `successText`.
 - The service list is filled from the first `offers` section on the page: one option per item that has a name, with the item's name as both the value and the text.
 - The field names are exactly `name`, `email`, `phone`, `service`, `date`, `time`, `party`, `message` and the spam field `website`. The Worker reads the same names.
 - The button is always inside the form, of type `submit`.
@@ -10468,8 +10625,10 @@ Six plain JavaScript files in `src/site/behaviours/`, with no imports and no dep
         '?subject=' + encodeURIComponent('Message from ' + (data.name || 'the website')) +
         '&body=' + encodeURIComponent(lines);
 
+      // A call is offered only when the business gave a phone number. The form carries it, or nothing.
+      const phone = form.dataset.phone;
       const fallback = () => {
-        say('Sending failed just now, so we opened your email program with the message filled in. You can also call us.');
+        say('Sending failed just now, so we opened your email program with the message filled in.' + (phone ? ' You can also call us on ' + phone + '.' : ''));
         if (button) button.disabled = false;
         location.href = mailto;
       };
@@ -10691,7 +10850,6 @@ export interface PageSpec {
   icons: string[];
   /** The one inline script. There is never more than one. */
   inlineScript: string;
-  siteConfig?: object;
   script?: string;
   /** The link-preview picture. Left out when there is no picture. */
   og?: { url: string; width: number; height: number; alt: string };
@@ -10736,7 +10894,6 @@ export interface PageSpec {
   <!-- Lucide icons, ISC licence: <the notice> -->
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">…<symbol> for every icon the page uses…</svg>
   <a class="ui-skip-link" href="#main">Skip to content</a>
-  <script type="application/json" id="site-config">{…}</script>          (the home page of a download only)
   …bodyStart…                                                             (the cookie banner, when a tool is on)
   <header>…</header>
   <main id="main">…</main>
@@ -10940,6 +11097,25 @@ function namespaceOf(slug: string): string {
 const replaceAll = (text: string, values: Record<string, string>): string =>
   text.replace(/\{\{([a-zA-Z]+)\}\}/g, (whole, key: string) => (key in values ? values[key]! : whole));
 
+/**
+ * The headers that the rule for every path of `_headers` sets, as the text that fills `{{securityHeaders}}` in the
+ * Worker: JSON, written as the inside of the string that `JSON.parse` reads there. The Worker adds them to every
+ * answer it builds. (Appendix H)
+ */
+function headersForTheWorker(policy: string): string {
+  const lines = policy.split('\n');
+  const start = lines.indexOf('/*');
+  if (start === -1) throw new Error('_headers has no rule for every path.');
+  const headers: Record<string, string> = {};
+  for (const line of lines.slice(start + 1)) {
+    if (!/^\s+\S/.test(line)) break;
+    const colon = line.indexOf(':');
+    headers[line.slice(0, colon)!.trim()] = line.slice(colon + 1).trim();
+  }
+  // Said twice as JSON gives the string that holds the JSON, quotes and all. The Worker's own quotes are kept, so they are cut off here.
+  return JSON.stringify(JSON.stringify(headers)).slice(1, -1);
+}
+
 /** SHA-256 as base64, the form a security header names a script by. */
 async function sha256Base64(text: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -11046,7 +11222,6 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
     iconNotice: notice,
     icons,
     inlineScript: INLINE_CLASS_SCRIPT,
-    siteConfig: { phone: site.phone ?? '', email: site.email ?? '', inquiryPath: '/api/inquiry', turnstileSiteKey: '' },
     script: 'script.js',
     preloadImage,
     bodyStart: tools.length ? consentBanner(tools, { policyUrl: 'cookies/' }) : undefined,
@@ -11075,7 +11250,9 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
   const initial = escapeXml((site.businessName.trim()[0] ?? 'W').toUpperCase());
   files.push({ path: 'public/favicon.svg', data: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${roles.action}"/><text x="32" y="44" font-family="${FONTS[theme.fonts.display]!.family}, Georgia, serif" font-size="36" font-weight="700" text-anchor="middle" fill="${roles.onAction}">${initial}</text></svg>` });
   // The security policy allows the servers of the tools that are on, and no others. (Task 1.16)
-  files.push({ path: 'public/_headers', data: replaceAll(headers, { inlineScriptHash: inlineHash, toolScriptOrigins: originsOf(tools, 'scriptOrigin'), toolConnectOrigins: originsOf(tools, 'connectOrigin') }) });
+  // It is written once: the same text goes into `_headers` and into the Worker's own answers. (Appendix H)
+  const policy = replaceAll(headers, { inlineScriptHash: inlineHash, toolScriptOrigins: originsOf(tools, 'scriptOrigin'), toolConnectOrigins: originsOf(tools, 'connectOrigin') });
+  files.push({ path: 'public/_headers', data: policy });
   files.push({ path: 'public/robots.txt', data: replaceAll(robots, { domain: input.domain }) });
   // Every page is in the sitemap: the home page, then the legal pages. (Task 1.15)
   const urls = ['', ...legal.map((file) => file.path.replace(/^public\//, '').replace(/index\.html$/, ''))];
@@ -11083,7 +11260,7 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
   files.push({ path: '.gitignore', data: gitignore });
   files.push({ path: 'wrangler.jsonc', data: replaceAll(wrangler, { workerName: input.slug, rateLimitNamespace: namespaceOf(input.slug) }) });
   files.push({ path: 'check-site.mjs', data: checkSite });
-  files.push({ path: 'src/index.js', data: workerIndex });
+  files.push({ path: 'src/index.js', data: replaceAll(workerIndex, { securityHeaders: headersForTheWorker(policy) }) });
   files.push({ path: 'src/inquiry.js', data: workerInquiry });
   files.push({ path: 'src/emails.js', data: emails({ roles, content, samples }) });
   files.push({ path: 'site.config.js', data: fillSiteConfig(siteConfig, site, input) });
@@ -11144,7 +11321,8 @@ const originsOf = (tools: ActiveTool[], field: 'scriptOrigin' | 'connectOrigin')
 The template, `src/site/generator/config/site.config.js`. `fillSiteConfig` fills the eight values. A value the client did not give is left empty, and the line above it carries the `SAMPLE` marker.
 
 ```js
-// Generated by Website Creator. The page's script and the Worker both read this file.
+// Generated by Website Creator. Only the Worker (src/) reads this file. The page is a static file, and its script
+// takes what the form needs from the form's own data- attributes.
 // Change anything marked SAMPLE before the website goes live.
 
 export default {
@@ -11162,11 +11340,6 @@ export default {
     {{timeZoneMarker}}
     timeZone: "{{timeZone}}",
     currency: "$",
-  },
-  form: {
-    // The public key of a Cloudflare Turnstile widget, or "" to keep the bot check off.
-    // To switch it on, put a key here and add TURNSTILE_SECRET_KEY to the Worker in the Cloudflare dashboard.
-    turnstileSiteKey: "",
   },
 };
 ```
@@ -11205,14 +11378,14 @@ A marker is an empty string when the value is set, and otherwise a comment such 
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-{{inlineScriptHash}}' https://challenges.cloudflare.com{{toolScriptOrigins}}; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com{{toolConnectOrigins}}; frame-src https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-{{inlineScriptHash}}'{{toolScriptOrigins}}; font-src 'self'; connect-src 'self'{{toolConnectOrigins}}; frame-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 /images/*
   Cache-Control: public, max-age=604800
 ```
 
-The policy allows exactly one inline script: the line that adds the class `js`, by its hash. It allows Cloudflare's bot check only so that the owner can switch it on without touching the file. It allows the servers of the statistics tools the owner chose, and no others (Task 1.16). Both tokens are empty when no tool is on.
+The policy allows exactly one inline script: the line that adds the class `js`, by its hash. It allows the servers of the statistics tools the owner chose, and no others (Task 1.16). Both tokens are empty when no tool is on.
 
 `src/site/generator/worker/robots.txt`:
 
@@ -11287,38 +11460,47 @@ Both emails are escaped in the text version too, where a typed `<` could be mist
 
 ## Appendix H: The form endpoint of a client site
 
-`src/site/generator/worker/index.js` and `src/site/generator/worker/inquiry.js` start as copies of the kit's `starter/src/index.js` and `starter/src/inquiry.js`. The kit's order of checks, its trimming and its two-phase send are kept exactly. These are the changes:
+`src/site/generator/worker/index.js` and `src/site/generator/worker/inquiry.js` start as copies of the kit's `starter/src/index.js` and `starter/src/inquiry.js`. The kit's trimming and its two-phase send are kept exactly. The kit's order of checks is not kept: the three rules for the whole server hold here too (Part 4, in front of Task 4.1). `POST /api/inquiry` checks in this order, and no check reads the body:
+
+1. The method. Anything but `POST` answers 405 `method`.
+2. The sending key and the binding `INQUIRY_LIMITER`. Either one missing answers 500 `not-configured`. A missing setting never makes the route open.
+3. The size of the body. Over 512 KB answers 413 `too-large`. That is the cap of the builder's own server (J.1). The size is read from the `Content-Length` header. A request with no header has its bytes counted as it is read, and is refused as soon as the count passes the cap.
+4. The site the request comes from. Another site answers 403 `cross-origin`.
+5. The rate limit. Over the limit answers 429 `too-many`.
+
+The body is read only after all five. Then come the spam field, the fields and the sending, as in the kit.
+
+The Worker reads no `TURNSTILE_SECRET_KEY` and no token, and calls no server but the sending service. The form's protection against spam is the hidden field and the limit of five requests a minute, which `wrangler.jsonc` sets. No file of a download names a bot check. If the owner asks for one, it is new work: its widget, its question at download and its line in the Cookie policy come with it.
+
+The changes from the kit:
 
 | # | Change | Why |
 |---|---|---|
 | 1 | The settings come from `site.config.js` at the folder's root, not from a price file | There is no price file. The recipient email lives where the owner asked for it |
-| 2 | After "is the key set" and "is the body readable", two more checks: the request comes from the site's own pages (403), and it is under the rate limit (429) | The kit had neither |
-| 3 | When `TURNSTILE_SECRET_KEY` is set on the Worker, the token in the body's `turnstileToken` is verified (403 when it fails). When no secret is set, this step is skipped | The bot check is off until the owner switches it on |
-| 4 | Fields: `name`, `email` and `message` as in the kit. `phone` up to 30. `service`, `date`, `time` and `party` are optional and unknown values become empty | The form can ask for more than a message |
-| 5 | A body that is a form post, not JSON, is accepted too | A visitor without JavaScript gets a real answer instead of the address bar |
-| 6 | The sender's name is quoted, with `"` and `\` removed | The kit's unquoted name can make the sending service refuse a business name with a comma |
-| 7 | The sending key goes in the `Authorization` header, as the kit does. A refusal is logged with its status and error code, never the visitor's text | The kit swallowed the reason |
-| 8 | The 404 page and the emails take their colours from the colour set | They follow the theme |
-| 9 | `console.log` one line per request: the method, the path and the status | The owner can see that the form is being used |
+| 2 | Fields: `name`, `email` and `message` as in the kit. `phone` up to 30. `service`, `date`, `time` and `party` are optional and unknown values become empty | The form can ask for more than a message |
+| 3 | A body that is a form post, not JSON, is accepted too | A visitor without JavaScript gets a real answer instead of the address bar |
+| 4 | The sender's name is quoted, with `"` and `\` removed | The kit's unquoted name can make the sending service refuse a business name with a comma |
+| 5 | The sending key goes in the `Authorization` header, as the kit does. A refusal is logged with its status and error code, never the visitor's text | The kit swallowed the reason |
+| 6 | The 404 page and the emails take their colours from the colour set | They follow the theme |
+| 7 | Every answer the Worker builds carries the five headers that `_headers` sets on every file (G.4), and an HTML answer also `Cache-Control: no-store`. `_headers` cannot do it: Cloudflare applies that file to the files it serves, never to what a Worker answers. The policy is written once: the generator fills `_headers` and the Worker from the same text (G.2). `src/index.js` holds `JSON.parse("{{securityHeaders}}")`, and one function makes every answer, with those headers | Security headers are present on every page and file (`vision.md`) |
+| 8 | `console.log` one line per request: the method, the path and the status | The owner can see that the form is being used |
 
 Every answer:
 
 | Request | Answer |
 |---|---|
 | Anything but POST to `/api/inquiry` | 405, `{ ok: false, error: "method" }` |
-| No sending key on the Worker | 500, `{ ok: false, error: "not-configured" }`, and the page says so |
-| A body that cannot be read | 400, `{ ok: false, error: "bad-request" }` |
+| No sending key on the Worker, or no `INQUIRY_LIMITER` binding | 500, `{ ok: false, error: "not-configured" }`, and the page says so |
+| A body over 512 KB | 413, `{ ok: false, error: "too-large" }` |
 | From another site | 403, `{ ok: false, error: "cross-origin" }` |
 | Over the limit | 429, `{ ok: false, error: "too-many" }` |
-| Bot check on, and the token missing or refused | 403, `{ ok: false, error: "bot" }` |
+| A body that cannot be read | 400, `{ ok: false, error: "bad-request" }` |
 | The spam field filled | 200, `{ ok: true }`, and nothing is sent |
 | Name under 2 characters, email missing or malformed | 400, `{ ok: false, error: "invalid", fields: ["name"] }` |
 | The email to the business refused | 502, `{ ok: false, error: "send-failed" }`, and nothing else is sent |
 | The email to the business sent | 200, `{ ok: true, copySent: true }` or `{ ok: true, copySent: false }` |
 
-A form post answers with a page: `Request received` on success, and otherwise a short page with a `mailto:` link and the business's phone number.
-
-When the binding `INQUIRY_LIMITER` is absent, which happens only outside Cloudflare, the request goes ahead. The kit's form had no limit.
+A form post answers with a page: `Request received` on success, and otherwise a short page with a `mailto:` link and the business's phone number. The page is built when it is asked for, from `site.config.js`, so it shows each value as text and never as markup: `<b>`, `"` and `'` typed in the business's name or phone number are characters on the page. It makes a link only from a value a link may hold, as a button's target may (B.3): an email address with no whitespace and none of `"`, `<`, `>`, a backtick or a backslash, and a phone number of digits, spaces, brackets, dots and dashes with a leading `+`. Any other value is shown as text, without a link.
 
 ## Appendix I: The database
 
@@ -11567,7 +11749,7 @@ The check works page by page (Task 1.15). A page is `public/index.html` or `publ
 | `FONT_NOT_HOSTED` | error | A font or stylesheet loaded from `fonts.googleapis.com`, `fonts.gstatic.com` or another host | yes |
 | `LEFTOVER_NOTE` | error | Visible text that is a note to the client: "replace this", "placeholder", "lorem ipsum", "todo" | yes |
 | `LEFTOVER_BLANK` | error | A `{{blank}}` left in any text file | yes |
-| `BAD_JSON` | error | A JSON block in the page that does not parse | no |
+| `BAD_JSON` | error | Structured data in the page, a block of `application/ld+json`, that does not parse | yes |
 | `MISSING_IMPORT` | error | A file that `src/*.js` imports does not exist | yes |
 | `FUNCTIONS_FOLDER` | error | An old Pages `functions/` folder | yes |
 | `BAD_WORKER_NAME` | error | A Worker name that is empty, over 63 characters, or not letters, digits and dashes | no |
@@ -11580,7 +11762,7 @@ The check works page by page (Task 1.15). A page is `public/index.html` or `publ
 | `DESCRIPTION_TOO_LONG` | error | A description over 160 characters | no |
 | `CANONICAL_MISSING` | error | A page with no canonical address | no |
 | `HERO_IMAGE_LAZY` | error | The first image of the first hero is loaded late, has no `fetchpriority="high"`, or has no preload in the head | no |
-| `TOOL_NOT_HELD` | error | (Task 1.16) A script from another server that the browser would run. The bot check is the one exception | no |
+| `TOOL_NOT_HELD` | error | (Task 1.16) A script from another server that the browser would run | no |
 | `sample` | mustFix | An element with `data-sample` and no `data-blank`, and a `SAMPLE` marker in `src/emails.js` | no |
 | `placeholder` | mustFix | A file named `placeholder-*` under `public/images/` | yes, by the photo's hash, for the shapes the kit has |
 | `config` | mustFix | A `SAMPLE` marker in `site.config.js` | no |
