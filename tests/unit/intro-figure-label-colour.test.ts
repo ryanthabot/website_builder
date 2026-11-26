@@ -20,7 +20,8 @@ import { COLOUR_ROLES, REQUIRED_PAIRS, type Role } from '../../src/site/tokens/r
  * "Dark strip" of the trust type puts figures there, and the briefs "Cards on a dark band" put a card there.
  *
  * vision.md and issue #55 ask that every text a shared part writes uses a role meant for the band it is on:
- * `--on-dark` or `--on-dark-soft` for text on the dark band.
+ * `--on-dark` or `--on-dark-soft` for text on the dark band. D.3 now gives the intro and the label `--on-dark-soft`
+ * there, and keeps `--body` and `--muted` in a card on that band, which is drawn on `--card-bg`.
  *
  * So this check reads, from the stylesheets of a page through the cascade, which role each of the two texts is drawn
  * in on the dark band, and which role fills what it is drawn on: in a section on the band, in a footer on it, and in a
@@ -504,11 +505,14 @@ interface Group {
   readings: Reading[];
 }
 
+/** The group of one reading: the pair it is drawn as, on the base of its theme. */
+const groupOf = (one: Reading): Group => ({ base: one.theme.base, ink: one.ink, fill: one.fill, ground: groundOf(one), readings: [] });
+
 function groupsOf(found: Reading[]): Group[] {
   const groups = new Map<string, Group>();
   for (const one of found) {
     const key = `${one.theme.base}|${one.ink}|${one.fill}`;
-    const group = groups.get(key) ?? { base: one.theme.base, ink: one.ink, fill: one.fill, ground: groundOf(one), readings: [] };
+    const group = groups.get(key) ?? groupOf(one);
     group.readings.push(one);
     groups.set(key, group);
   }
@@ -575,5 +579,107 @@ describe('the intro and the figure label on the dark band, as the stylesheets dr
       return measured.under ? [said] : [];
     });
     expect(failing).toEqual([]);
+  });
+});
+
+// What follows proves that the check can fail, as vision.md asks of every check. Each fault is put into a scratch
+// copy of the stylesheet of the shared parts, so the plan's own text is never touched.
+
+/** A copy of a stylesheet without the one-line rule whose start matches `rule`. It stops when nothing was taken out, so a fault that was not planted is never passed off as one. */
+function withoutTheRule(css: string, rule: RegExp): string {
+  const out = css.replace(new RegExp(`^${rule.source}[^\\n]*\\n`, 'm'), '');
+  if (out === css) throw new Error(`Nothing was taken out: the stylesheet has no rule that matches ${rule}.`);
+  return out;
+}
+
+/** The readings of one text when a rule is taken out of a scratch copy of the shared parts. */
+const textWithout = (text: Text, rule: RegExp): Reading[] => everyReading(withoutTheRule(partsCss(), rule)).filter((one) => one.text === text);
+
+/** How a reading names its pair: "on-dark-soft on dark". */
+const pairOf = (one: Reading): string => `${one.ink} on ${one.fill}`;
+
+// The faults are the four rules D.3 gives the intro and the figure label on the dark band, each taken out of a scratch
+// copy of the stylesheet of the shared parts. Without the first rule of a pair, the text is what it was before issue
+// #87. Without the second, the text in a card on the dark band takes the colour of the band.
+describe('the same check on a scratch copy of the shared parts with a rule of the dark band taken out', () => {
+  const ON_THE_BAND: Record<Text, RegExp> = {
+    intro: /^\.ui-band-dark \.ui-intro \{/,
+    'figure label': /^\.ui-band-dark \.ui-figure-label \{/,
+  };
+  const IN_A_CARD: Record<Text, RegExp> = {
+    intro: /^\.ui-band-dark \.ui-card \.ui-intro \{/,
+    'figure label': /^\.ui-band-dark \.ui-card \.ui-figure-label \{/,
+  };
+
+  /** The role each text had on every band before issue #87, and what Teal and sun measured in it under Sunlit: in a section, and in a footer. */
+  const BEFORE: Record<Text, { role: Role; tealAndSun: [section: string, footer: string] }> = {
+    intro: { role: 'body', tealAndSun: ['1.63', '2.00'] },
+    'figure label': { role: 'muted', tealAndSun: ['2.22', '2.72'] },
+  };
+
+  /** What the check says of one text with its rule for the dark band taken out, which is what it said before issue #87. */
+  function failsAsBefore(text: Text): void {
+    const { role, tealAndSun } = BEFORE[text];
+    const found = textWithout(text, ON_THE_BAND[text]);
+    // In a card the text passes: there it keeps the colour of the light bands.
+    expect(found.map(pairOf)).toEqual(['bold', 'sunlit'].flatMap(() => [`${role} on dark`, `${role} on deeper`, `${role} on surface`]));
+    const unheld = (theme: string, place: Place, fill: Role): string =>
+      `"${theme}" draws the ${text} in --${role} in ${place}, on --${fill}, and the verifier holds no pair for --${role} on --${fill} at 4.5:1`;
+    expect(darkPairProblems(found)).toEqual([
+      unheld('bold', 'a section on the dark band', 'dark'),
+      unheld('bold', 'a footer on the dark band', 'deeper'),
+      unheld('sunlit', 'a section on the dark band', 'dark'),
+      unheld('sunlit', 'a footer on the dark band', 'deeper'),
+    ]);
+
+    // Measured under Sunlit, as the issue measured it: on a light base every colour set is under 4.5:1, and Teal and
+    // sun at the ratios of the issue. Under Bold nothing is pinned. What a colour set with roles written by hand
+    // measures on a dark base is issue #84's, and not this check's.
+    const inA = (place: Place): Reading => {
+      const one = found.find((reading) => reading.theme.id === 'sunlit' && reading.place === place);
+      if (!one) throw new Error(`There is no Sunlit to measure the ${text} in ${place}.`);
+      return one;
+    };
+    const section = inA('a section on the dark band');
+    const footer = inA('a footer on the dark band');
+    const sets = colourSets(section.theme.base);
+    const label = `The ${text} of "sunlit"`;
+    const inASection = problems(groupOf(section), sets, label);
+    expect(inASection[0]).toMatch(new RegExp(`^The ${text} of "sunlit", --${role} on --dark, on a light base: \\d+ of \\d+ colour sets put it under 4\\.5:1 on the dark band\\.`));
+    expect(inASection).toContain(`  the preset Teal and sun: ${tealAndSun[0]}`);
+    expect(problems(groupOf(footer), sets, label)).toContain(`  the preset Teal and sun: ${tealAndSun[1]}`);
+    expect(measure(sets, role, 'dark').under).toBe(sets.length);
+    expect(measure(sets, role, 'deeper').under).toBe(sets.length);
+  }
+
+  /** What the check says of one text with its rule for a card on the dark band taken out: the text then takes the colour of the band, on the card. */
+  function failsInACard(text: Text): void {
+    const found = textWithout(text, IN_A_CARD[text]).filter((one) => one.place === 'a card on the dark band');
+    expect(found.map(pairOf)).toEqual(['on-dark-soft on surface', 'on-dark-soft on surface']);
+    const unheld = (theme: string): string =>
+      `"${theme}" draws the ${text} in --on-dark-soft in a card on the dark band, on --surface, and the verifier holds no pair for --on-dark-soft on --surface at 4.5:1`;
+    expect(darkPairProblems(found)).toEqual([unheld('bold'), unheld('sunlit')]);
+    // Under Sunlit a light card is white, and Teal and sun draws the soft colour of the dark bands at 1.44:1 on it.
+    const sunlit = found.find((one) => one.theme.id === 'sunlit');
+    if (!sunlit) throw new Error(`There is no Sunlit to measure the ${text} in a card.`);
+    const sets = colourSets(sunlit.theme.base);
+    expect(measure(sets, 'on-dark-soft', 'surface').under).toBe(sets.length);
+    expect(problems(groupOf(sunlit), sets)).toContain('  the preset Teal and sun: 1.44');
+  }
+
+  it('fails for the intro as it did before issue #87, naming the theme and the roles, and measures it under 4.5:1', () => {
+    failsAsBefore('intro');
+  });
+
+  it('fails for the figure label as it did before issue #87, naming the theme and the roles, and measures it under 4.5:1', () => {
+    failsAsBefore('figure label');
+  });
+
+  it('fails for the intro in a card on the dark band, which then takes the colour of the band', () => {
+    failsInACard('intro');
+  });
+
+  it('fails for the figure label in a card on the dark band, which then takes the colour of the band', () => {
+    failsInACard('figure label');
   });
 });

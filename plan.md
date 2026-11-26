@@ -9483,6 +9483,11 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 .ui-section-heading { display: grid; gap: var(--space-gap); }
 .ui-heading { color: var(--ink); }
 .ui-intro { color: var(--body); }
+/* --body and --muted are held to 4.5:1 on the three light bands only, so on the dark band the intro and a figure's
+   label take the soft colour of that band. A card is drawn on --card-bg, so in a card they keep the colours of the
+   three light bands. */
+.ui-band-dark .ui-intro { color: var(--on-dark-soft); }
+.ui-band-dark .ui-card .ui-intro { color: var(--body); }
 .ui-eyebrow {
   font-family: var(--font-body);
   font-size: var(--text-xs);
@@ -9548,6 +9553,8 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 .ui-figure-value { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: var(--weight-display); color: var(--ink); line-height: 1; }
 .ui-band-dark .ui-figure-value { color: var(--on-dark); }
 .ui-figure-label { font-size: var(--text-sm); color: var(--muted); }
+.ui-band-dark .ui-figure-label { color: var(--on-dark-soft); }
+.ui-band-dark .ui-card .ui-figure-label { color: var(--muted); }
 
 .ui-icon { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ui-photo { width: 100%; height: auto; object-fit: cover; background: var(--tint); }
@@ -9582,6 +9589,8 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 ```
 
 The eyebrow is small text on whatever band a section has. On the dark band it takes `--action-light`, the accent colour of that band, because `--eyebrow-color` is held to 4.5:1 on the three light bands only. A card is drawn on `--card-bg`, so in a card on the dark band the eyebrow keeps `--eyebrow-color`. `tests/unit/eyebrow-colour.test.ts` reads both colours from these stylesheets and holds them to the pairs of the verifier.
+
+The intro and a figure's label are small text on whatever band a section has, in `--body` and in `--muted`. The verifier holds those two roles to 4.5:1 on the three light bands only, so on the dark band both take `--on-dark-soft`, the soft colour of that band. A card is drawn on `--card-bg`, so in a card on the dark band they keep `--body` and `--muted`. `tests/unit/intro-figure-label-colour.test.ts` reads both colours from these stylesheets and holds them to the pairs of the verifier.
 
 A form card on a dark band is a light card. It sets its own text colours, as the kit learned the hard way: `.s-contact-1 .ui-form-card { background: var(--surface); color: var(--body); }` in the layout that uses it, under the layout's own root class as the stylesheet check of E.2 requires.
 
