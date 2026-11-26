@@ -9,23 +9,22 @@ import { COLOUR_ROLES, REQUIRED_PAIRS, type Role } from '../../src/site/tokens/r
 
 /**
  * Issue #75. The eyebrow is small text, 0.8rem at the bold weight. `SectionHeading` and `Eyebrow` draw it on whatever
- * band a section has, in the colour of the theme's `--eyebrow-color`, and vision.md holds it to 4.5:1 on every band
- * it appears on.
+ * band a section has, in the colour of the theme's `--eyebrow-color`, and vision.md holds it to 4.5:1 on every band it
+ * appears on.
  *
- * Sunlit gives the token `--action-text`, a role the verifier holds to 4.5:1 on the page, surface and tint bands. The
- * line this issue takes out of D.4 gives it to Bold as `--action-light`, a role held to 4.5:1 on the two dark bands
- * only. Bold has a dark base, so its three light bands are dark too, and there the eyebrow stands on bands that no
- * pair checks. Measured by this file before the change, under Bold on a dark base: 7 of 10 presets are under 4.5:1 on
+ * D.4 first gave the token to Bold as `--action-light`, a role the verifier holds to 4.5:1 on the two dark bands only.
+ * Bold has a dark base, so its three light bands are dark too, and there the eyebrow stood on bands that no pair
+ * checked. Measured by this file before the change, under Bold on a dark base: 7 of 10 presets were under 4.5:1 on
  * one of the three bands, Teal and sun at 1.43:1 on the page, and 5,949 of 10,000 random brand colours, the lowest at
- * 3.08:1. Under Sunlit nothing is under 4.5:1.
+ * 3.08:1. Sunlit and Bold now both give it `--action-text`, which is held to 4.5:1 there.
  *
  * The check reads `--eyebrow-color` from every theme's stylesheet under src/site/themes/styles/. A stylesheet that
- * does not exist yet is read from its block in plan.md, as tests/unit/field-hint.test.ts does, and so is the theme's
- * base. It fails unless REQUIRED_PAIRS holds the role the token names to 4.5:1 on bg, surface and tint, and unless
- * that role reaches 4.5:1 there for every colour set on the theme's base. It stops on anything it cannot read, so it
- * cannot pass by overlooking a line. The dark band is not read here: that is issue #55, where the eyebrow is to take
- * `--action-light` under every theme. A section of the plan is found by its heading and a stylesheet by its file,
- * never by line number.
+ * does not exist yet is read from its block in plan.md, as tests/unit/field-hint.test.ts does. It passes only when
+ * REQUIRED_PAIRS holds the role the token names to 4.5:1 on bg, surface and tint. It also measures that role on those
+ * three bands, on both bases, for every preset and for the 10,000 random brand colours of derive.test.ts. The same
+ * runs measure `--action-light` on the two dark bands, which is what the eyebrow takes on the dark band (issue #55).
+ * This check reads the token and not the rules of that band. It stops on anything it cannot read, so it cannot pass by
+ * overlooking a line. A section of the plan is found by its heading and a stylesheet by its file, never by line number.
  */
 
 const ROOT = process.cwd();
@@ -72,10 +71,13 @@ function fileOrPlan(file: string, heading: RegExp): string {
 
 // ---------- Every theme that can be read ----------
 
+type Base = 'light' | 'dark';
+const BASES: readonly Base[] = ['light', 'dark'];
+
 /** A theme, as far as this check reads it. */
 interface Theme {
   id: string;
-  base: 'light' | 'dark';
+  base: Base;
   css: string;
 }
 
@@ -99,7 +101,7 @@ function themes(): Theme[] {
     if (id) ids.add(id);
   }
   const read = (file: string): string | undefined => (existsSync(join(ROOT, file)) ? readFileSync(join(ROOT, file), 'utf8') : undefined);
-  return [...ids].sort().map((id) => {
+  const out = [...ids].sort().map((id) => {
     const known = IN_THE_PLAN.find((one) => one.id === id);
     const planTheme = (): string | undefined =>
       known && blocks(section(known.heading)).filter((one) => one.lang === 'ts').find((one) => one.body.includes(`  id: '${id}',`))?.body.join('\n');
@@ -109,25 +111,38 @@ function themes(): Theme[] {
     if (!css || !base) {
       throw new Error(`This check cannot read the theme "${id}": it needs ${STYLES}/${id}.css and its base, as files or as blocks of plan.md.`);
     }
-    return { id, base: base as 'light' | 'dark', css };
+    return { id, base: base as Base, css };
   });
+  if (!out.length) throw new Error('No theme has a stylesheet this check can read, so the eyebrow of no theme was read.');
+  return out;
 }
 
-// ---------- What a theme gives the eyebrow ----------
+// ---------- The role a theme gives the eyebrow ----------
+
+/** A band, and the role it is filled with. */
+interface Ground {
+  band: string;
+  fill: Role;
+}
 
 /**
  * The three light bands of D.1, and the role each is filled with. A card is filled with `--surface`, so it is one of
  * them.
  */
-const LIGHT_BANDS = [
+const LIGHT_BANDS: readonly Ground[] = [
   { band: 'page', fill: 'bg' },
   { band: 'surface', fill: 'surface' },
   { band: 'tint', fill: 'tint' },
-] as const satisfies readonly { band: string; fill: Role }[];
-type Fill = (typeof LIGHT_BANDS)[number]['fill'];
+];
 
-/** Whether the verifier holds a role to 4.5:1 on a light band. */
-const held = (role: Role, fill: Fill): boolean => REQUIRED_PAIRS.some((rule) => rule.fg === role && rule.bg === fill && rule.min === 4.5);
+/** The dark band, and a footer on it, which D.1 fills with `--deeper`. */
+const DARK_BANDS: readonly Ground[] = [
+  { band: 'dark', fill: 'dark' },
+  { band: 'footer', fill: 'deeper' },
+];
+
+/** Whether the verifier holds a role to 4.5:1 on a band. */
+const held = (role: Role, fill: Role): boolean => REQUIRED_PAIRS.some((rule) => rule.fg === role && rule.bg === fill && rule.min === 4.5);
 
 /**
  * The role a theme's stylesheet gives `--eyebrow-color`. It stops on anything it cannot read: no line, more than one
@@ -166,7 +181,20 @@ function pairProblems(theme: Theme): string[] {
   );
 }
 
-// ---------- What the eyebrow measures, on every colour set ----------
+/** The themes grouped by the role they give the eyebrow, so that a role is measured once: what to call it, and the role. */
+function eyebrowRoles(): { label: string; role: Role }[] {
+  const groups = new Map<Role, string[]>();
+  for (const theme of themes()) {
+    const role = eyebrowRole(theme);
+    groups.set(role, [...(groups.get(role) ?? []), `"${theme.id}"`]);
+  }
+  return [...groups].map(([role, ids]) => ({ label: `The eyebrow of ${ids.join(' and ')}`, role }));
+}
+
+/** What issue #55 gives the eyebrow on the dark band, measured as a pair of its own. */
+const ON_THE_DARK_BAND = { label: 'The eyebrow on the dark band (issue #55)', role: 'action-light' as Role };
+
+// ---------- What a role measures, on bands and colour sets ----------
 
 /** A colour set, resolved on one base. */
 interface ColourSet {
@@ -177,7 +205,7 @@ interface ColourSet {
 const BRANDS = ['#2ec4b6', '#f49a7a', '#111827', '#facc15', '#ffffff', '#000000', '#ff00ff', '#65a30d'];
 
 /** Every colour set on a base: each preset, and the brand colours derive.test.ts tries. */
-function colourSets(base: 'light' | 'dark'): ColourSet[] {
+function colourSets(base: Base): ColourSet[] {
   const choices: { name: string; choice: ColourChoice }[] = [
     ...COLOUR_PRESETS.map((preset) => ({ name: `the preset ${preset.name}`, choice: { preset: preset.id } as ColourChoice })),
     ...BRANDS.map((brand) => ({ name: `the brand colour ${brand}`, choice: { brand } as ColourChoice })),
@@ -197,60 +225,72 @@ function randomBrands(): string[] {
   return Array.from({ length: 10_000 }, () => fromLch({ L: 0.3 + random() * 0.6, C: random() * 0.3, H: random() * 360 }));
 }
 
-const ratioOn = (set: ColourSet, role: Role, fill: Fill): number => contrast(set.roles[role]!, set.roles[fill]!);
+/** Those brand colours resolved on a base. They are worked out once for each base, and kept. */
+const randomOn = (() => {
+  let sets: Record<Base, ColourSet[]> | undefined;
+  return (base: Base): ColourSet[] => {
+    sets ??= {
+      light: randomBrands().map((brand) => ({ name: brand, roles: resolveColourSet({ brand }, 'light').roles })),
+      dark: randomBrands().map((brand) => ({ name: brand, roles: resolveColourSet({ brand }, 'dark').roles })),
+    };
+    return sets[base];
+  };
+})();
 
-/** The ratios of a colour set on the three light bands, as "4.14 / 3.71 / 3.23" for page, surface and tint. */
-const ratiosOf = (set: ColourSet, role: Role): string => LIGHT_BANDS.map(({ fill }) => ratioOn(set, role, fill).toFixed(2)).join(' / ');
-
-/** What a theme's eyebrow measured over colour sets. */
+/** What a role measured over colour sets, on the bands it is read on. */
 interface Measurement {
-  /** How many colour sets are under 4.5:1 on one of the three bands. */
+  /** How many colour sets are under 4.5:1 on one of the bands. */
   under: number;
   /** The lowest ratio of all, with the colour set and the band it was measured on. */
-  lowest: { ratio: number; name: string; band: string; fg: string; bg: string };
+  lowest: { ratio: number; name: string; ground: Ground; fg: string; bg: string };
 }
 
-function measure(theme: Theme, sets: ColourSet[]): Measurement {
-  const role = eyebrowRole(theme);
-  let lowest: Measurement['lowest'] = { ratio: Infinity, name: '', band: '', fg: '', bg: '' };
+function measure(sets: ColourSet[], role: Role, grounds: readonly Ground[]): Measurement {
+  if (!sets.length) throw new Error('Nothing can be measured: no colour set was given.');
+  const ratio = (set: ColourSet, fill: Role): number => contrast(set.roles[role]!, set.roles[fill]!);
+  let lowest: Measurement['lowest'] | undefined;
   let under = 0;
   for (const set of sets) {
-    for (const { band, fill } of LIGHT_BANDS) {
-      const ratio = ratioOn(set, role, fill);
-      if (ratio < lowest.ratio) lowest = { ratio, name: set.name, band, fg: set.roles[role]!, bg: set.roles[fill]! };
+    for (const ground of grounds) {
+      const r = ratio(set, ground.fill);
+      if (!lowest || r < lowest.ratio) lowest = { ratio: r, name: set.name, ground, fg: set.roles[role]!, bg: set.roles[ground.fill]! };
     }
-    if (LIGHT_BANDS.some(({ fill }) => ratioOn(set, role, fill) < 4.5)) under += 1;
+    if (grounds.some((ground) => ratio(set, ground.fill) < 4.5)) under += 1;
   }
-  return { under, lowest };
+  return { under, lowest: lowest! };
 }
 
 /** A count as a report writes it: 10000 is "10,000". */
 const withCommas = (n: number): string => n.toLocaleString('en-US');
 
-/** One line for a report: what a theme's eyebrow measured over colour sets. */
-function summary(theme: Theme, howMany: number, what: string, measured: Measurement): string {
+const bandsOf = (grounds: readonly Ground[]): string => grounds.map((ground) => ground.band).join(' / ');
+
+/** The ratios of a colour set on bands, as "4.14 / 3.71 / 3.23". */
+const ratiosOn = (set: ColourSet, role: Role, grounds: readonly Ground[]): string =>
+  grounds.map((ground) => contrast(set.roles[role]!, set.roles[ground.fill]!).toFixed(2)).join(' / ');
+
+/** One line for a report: what a role measured over colour sets on a base. */
+function line(label: string, base: Base, measured: Measurement, howMany: number, what: string, grounds: readonly Ground[]): string {
   const { lowest } = measured;
   return (
-    `The eyebrow of "${theme.id}" is --${eyebrowRole(theme)}, on a ${theme.base} base. Over ${withCommas(howMany)} ${what}: `
-    + `${withCommas(measured.under)} under 4.5:1 on one of the page, surface and tint bands. `
-    + `The lowest is ${lowest.ratio.toFixed(2)}:1, ${lowest.fg} on ${lowest.bg} (${lowest.name}, on the ${lowest.band} band).`
+    `${label}, on a ${base} base. Over ${withCommas(howMany)} ${what}: ${withCommas(measured.under)} under 4.5:1 on one of these bands: `
+    + `${bandsOf(grounds)}. The lowest is ${lowest.ratio.toFixed(2)}:1, ${lowest.fg} on ${lowest.bg} (${lowest.name}, on the ${lowest.ground.band} band).`
   );
 }
 
 /**
- * Where the eyebrow's role is under 4.5:1 on a light band for a colour set. Empty when all is well. A failure gives
- * every colour set with its three ratios, and says which are under 4.5:1, so a report holds all that was measured.
+ * Where a role is under 4.5:1 on a band for a colour set. Empty when all is well. A failure gives every colour set
+ * with its ratios, and says which are under 4.5:1, so a report holds all that was measured. For a sweep of many colour
+ * sets, the line above is the failure instead.
  */
-function ratioProblems(theme: Theme, sets: ColourSet[]): string[] {
-  const role = eyebrowRole(theme);
-  const isUnder = (set: ColourSet): boolean => LIGHT_BANDS.some(({ fill }) => ratioOn(set, role, fill) < 4.5);
+function problems(label: string, base: Base, sets: ColourSet[], role: Role, grounds: readonly Ground[]): string[] {
+  const isUnder = (set: ColourSet): boolean => grounds.some((ground) => contrast(set.roles[role]!, set.roles[ground.fill]!) < 4.5);
   const failing = sets.filter(isUnder);
   if (!failing.length) return [];
   return [
-    `On a ${theme.base} base, ${failing.length} of ${sets.length} colour sets put the eyebrow of "${theme.id}", which is --${role}, `
-      + `under 4.5:1 on one of the page, surface and tint bands. Under 4.5:1: ${failing.map((set) => set.name).join(', ')}. `
-      + 'Ratios on page / surface / tint:',
-    ...sets.map((set) => `  ${set.name}: ${ratiosOf(set, role)}${isUnder(set) ? '' : ' (passes)'}`),
+    `${label}, which is --${role}, on a ${base} base: ${withCommas(failing.length)} of ${withCommas(sets.length)} colour sets put it under 4.5:1 `
+      + `on one of these bands: ${bandsOf(grounds)}. Under 4.5:1: ${failing.map((set) => set.name).join(', ')}. Ratios on ${bandsOf(grounds)}:`,
+    ...sets.map((set) => `  ${set.name}: ${ratiosOn(set, role, grounds)}${isUnder(set) ? '' : ' (passes)'}`),
   ];
 }
 
@@ -263,58 +303,80 @@ describe('the colour of the eyebrow', () => {
     expect(themes().flatMap(pairProblems)).toEqual([]);
   });
 
-  // Each theme is measured before anything is asserted, so that a failure reports every theme and not the first one only.
-  it('reaches 4.5:1 there for every preset and common brand colour, on the base of each theme', () => {
-    const read = themes().map((theme) => {
-      const sets = colourSets(theme.base);
-      return { theme, sets, measured: measure(theme, sets), problems: ratioProblems(theme, sets) };
-    });
-    for (const one of read) console.log(summary(one.theme, one.sets.length, 'presets and brand colours', one.measured));
-    expect(read.flatMap((one) => one.problems)).toEqual([]);
+  it('reaches 4.5:1 on those three bands for every preset and common brand colour, on both bases', () => {
+    const failing = BASES.flatMap((base) =>
+      eyebrowRoles().flatMap(({ label, role }) => {
+        const sets = colourSets(base);
+        console.log(line(label, base, measure(sets, role, LIGHT_BANDS), sets.length, 'presets and brand colours', LIGHT_BANDS));
+        return problems(label, base, sets, role, LIGHT_BANDS);
+      }),
+    );
+    expect(failing).toEqual([]);
   });
 
-  it('reaches 4.5:1 there for 10,000 random brand colours, on the base of each theme', () => {
-    const read = themes().map((theme) => {
-      const sets = randomBrands().map((brand) => ({ name: brand, roles: resolveColourSet({ brand }, theme.base).roles }));
-      return { theme, sets, measured: measure(theme, sets) };
-    });
-    for (const one of read) console.log(summary(one.theme, one.sets.length, 'random brand colours', one.measured));
-    const under = read.filter((one) => one.measured.under > 0);
-    expect(
-      under.map((one) => {
-        const { lowest } = one.measured;
-        return (
-          `"${one.theme.id}" gives --eyebrow-color the role --${eyebrowRole(one.theme)}, on a ${one.theme.base} base: `
-          + `${withCommas(one.measured.under)} of ${withCommas(one.sets.length)} random brand colours put the eyebrow under 4.5:1 `
-          + `on one of the page, surface and tint bands. The lowest is ${lowest.ratio.toFixed(2)}:1, ${lowest.fg} on ${lowest.bg}, `
-          + `on the ${lowest.band} band.`
-        );
+  it('reaches 4.5:1 on those three bands for 10,000 random brand colours, on both bases', () => {
+    const failing = BASES.flatMap((base) =>
+      eyebrowRoles().flatMap(({ label, role }) => {
+        const sets = randomOn(base);
+        const measured = measure(sets, role, LIGHT_BANDS);
+        const said = line(label, base, measured, sets.length, 'random brand colours', LIGHT_BANDS);
+        console.log(said);
+        return measured.under ? [said] : [];
       }),
-    ).toEqual([]);
+    );
+    expect(failing).toEqual([]);
+  });
+
+  it('is at least 4.5:1 as --action-light on the two dark bands, for every preset and common brand colour, on both bases', () => {
+    const failing = BASES.flatMap((base) => {
+      const sets = colourSets(base);
+      console.log(line(ON_THE_DARK_BAND.label, base, measure(sets, ON_THE_DARK_BAND.role, DARK_BANDS), sets.length, 'presets and brand colours', DARK_BANDS));
+      return problems(ON_THE_DARK_BAND.label, base, sets, ON_THE_DARK_BAND.role, DARK_BANDS);
+    });
+    expect(failing).toEqual([]);
+  });
+
+  it('is at least 4.5:1 as --action-light on the two dark bands, for 10,000 random brand colours, on both bases', () => {
+    const failing = BASES.flatMap((base) => {
+      const sets = randomOn(base);
+      const measured = measure(sets, ON_THE_DARK_BAND.role, DARK_BANDS);
+      const said = line(ON_THE_DARK_BAND.label, base, measured, sets.length, 'random brand colours', DARK_BANDS);
+      console.log(said);
+      return measured.under ? [said] : [];
+    });
+    expect(failing).toEqual([]);
   });
 });
 
-// What follows proves that the check can fail, as vision.md asks of every check. The fault is the line this issue
-// takes out of D.4, `--eyebrow-color: var(--action-light)`. It is put into a copy of Sunlit's stylesheet, which gives
-// the eyebrow another role, so the plan's own text is never touched.
-describe('the same check on a stylesheet with the line of D.4 put into it', () => {
-  it('reports an eyebrow in --action-light, which no pair holds on a light band, and measures it under 4.5:1', () => {
-    const sunlit = themes().find((one) => one.id === 'sunlit');
-    if (!sunlit) throw new Error('There is no Sunlit theme to put the fault into.');
-    const css = sunlit.css.replace(/--eyebrow-color:\s*[^;]+;/, '--eyebrow-color: var(--action-light);');
+// What follows proves that the check can fail, as vision.md asks of every check. The fault is the line D.4 gave Bold
+// before issue #75, `--eyebrow-color: var(--action-light)`. It is put into a scratch copy of Bold's stylesheet, which
+// is its block of plan.md until Task 1.14 makes the file, so the plan's own text is never touched.
+describe("the same check on a scratch copy of Bold's stylesheet with the old line of D.4 put into it", () => {
+  it('fails, naming the theme and the role, and measures the eyebrow under 4.5:1', () => {
+    const bold = themes().find((one) => one.id === 'bold');
+    if (!bold) throw new Error('There is no Bold theme to put the fault into.');
+    const css = bold.css.replace(/--eyebrow-color:\s*[^;]+;/, '--eyebrow-color: var(--action-light);');
     // The fault is in the copy, and nowhere else.
-    expect(css).not.toBe(sunlit.css);
-    const faulty: Theme = { ...sunlit, css };
+    expect(css).not.toBe(bold.css);
+    const faulty: Theme = { ...bold, css };
+
     expect(pairProblems(faulty)).toEqual(
       LIGHT_BANDS.map(
-        ({ fill }) => `"sunlit" gives --eyebrow-color the role --action-light, and the verifier holds no pair for --action-light on --${fill} at 4.5:1`,
+        ({ fill }) => `"bold" gives --eyebrow-color the role --action-light, and the verifier holds no pair for --action-light on --${fill} at 4.5:1`,
       ),
     );
-    // Teal and sun writes its roles by hand, so they are the same on a light base as on a dark one. This is the 1.43:1 of the issue.
+
+    // Measured on the base of Bold, as the reproduction measured it. Teal and sun writes its roles by hand, so it is
+    // the 1.43:1 of the issue on either base.
     const sets = colourSets(faulty.base);
     const tealSun = sets.find((one) => one.name === 'the preset Teal and sun');
     if (!tealSun) throw new Error('There is no preset "Teal and sun" to measure.');
-    expect(ratiosOf(tealSun, 'action-light')).toBe('1.43 / 1.49 / 1.32');
-    expect(measure(faulty, sets).under).toBe(sets.length);
+    expect(ratiosOn(tealSun, 'action-light', LIGHT_BANDS)).toBe('1.43 / 1.49 / 1.32');
+    expect(measure(sets.filter((one) => one.name.startsWith('the preset')), 'action-light', LIGHT_BANDS).under).toBe(7);
+    expect(problems('The eyebrow of "bold"', faulty.base, sets, 'action-light', LIGHT_BANDS)[0]).toBe(
+      'The eyebrow of "bold", which is --action-light, on a dark base: 9 of 18 colour sets put it under 4.5:1 on one of these bands: '
+        + 'page / surface / tint. Under 4.5:1: the preset Berry, the preset Copper, the preset Ink, the preset Ocean, the preset Olive, '
+        + 'the preset Plum, the preset Teal and sun, the brand colour #111827, the brand colour #65a30d. Ratios on page / surface / tint:',
+    );
   });
 });

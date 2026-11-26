@@ -9469,7 +9469,7 @@ export default {
   --card-radius: var(--radius-sm);
   --card-bg: var(--surface);
   --card-border: var(--line-strong);
-  --eyebrow-color: var(--action-light);
+  --eyebrow-color: var(--action-text);
   --chip-radius: var(--radius-sm);
   --chip-border: var(--line-strong);
   --field-radius: var(--radius-sm);
@@ -9492,6 +9492,8 @@ export default {
 ### D.5 The briefs for the other eight themes
 
 Each theme follows Sunlit's and Bold's shape exactly: one TypeScript file, one stylesheet, one or two font source files, and its own preset file where it does not exist yet. The font pairings are suggestions under the SIL Open Font Licence, all in Fontsource. If a package will not install, pick another open-licensed pairing and say so in your report.
+
+A theme gives `--eyebrow-color` a role that the verifier holds to 4.5:1 on the three light bands, because the eyebrow is small text on whatever band a section has. `--action-text` is one. `--action-light` is not one: C.2 gives it to the dark bands, and the verifier holds it to 4.5:1 there only. `tests/unit/eyebrow-colour.test.ts` reads the token of every theme and holds it to this.
 
 | id | Name | Base | Heading font and body font | Corners, depth, motion, headings | The look, in one line | Default colour set |
 |---|---|---|---|---|---|---|
