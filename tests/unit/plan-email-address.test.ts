@@ -283,7 +283,7 @@ function theControl(plan: Plan): string[] {
 // K.2: `check-site.mjs`.
 
 /** The template of `site.config.js`, as G.3 gives it, line by line: the block whose line above names the template's file. */
-const templateOfSiteConfig = (plan: Plan): string[] => block(plan, /^### G\.3 /, /`src\/site\/generator\/config\/site\.config\.js`/).body;
+const templateOfSiteConfig = (plan: Plan): string[] => block(plan, /^### G\.3 /, /`src\/site\/generator\/config\/site\.config\.js\.template`/).body;
 
 /**
  * Every blank of the template of G.3 but the two of the address, filled as `fillSiteConfig` of G.2 fills a value the
