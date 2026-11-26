@@ -2639,12 +2639,13 @@ describe('generateProject', () => {
   });
 
   it('writes what the visitor typed into site.config.js as text and never as code', async () => {
-    // The special wording (B.5) holds, in each of its four values, a double quote, a backslash, a line break, a
-    // backtick and "${". The check looked:
+    // The special wording (B.5) holds, in each of its three text values, a double quote, a backslash, a line break,
+    // a backtick and "${". The check looked:
     const { site } = projectInput('special').content;
-    for (const value of [site.businessName, site.tagline, site.phone, site.email]) {
+    for (const value of [site.businessName, site.tagline, site.phone]) {
       for (const character of ['"', '\\', '\n', '`', '${']) expect(value, character).toContain(character);
     }
+    // The email address is one address since #85, so the special wording leaves it alone. It is read back as typed too.
     const special = await generateProject(projectInput('special'));
     const config = text(special, 'site.config.js');
     expect(config).not.toContain('{{');
@@ -3024,18 +3025,29 @@ describe('the client-site form endpoint', () => {
   });
 
   it('runs nothing a visitor typed when the Worker loads, and the sending key is read by the sending service alone', async () => {
-    // An email address written to be code (102 characters, where the rule allows 120). Between the quotes of a
-    // template it closes them, replaces `fetch` with one that keeps the key of every call, and opens them again.
-    const typed = projectInput();
-    typed.content.site.email = '"+((g,f)=>g.fetch=(u,o)=>(g.__typedKey=o.headers.Authorization,f(u,o)))(globalThis,globalThis.fetch)+"';
-    const sending = globalThis.fetch;
-    const kept = (): unknown => (globalThis as { __typedKey?: unknown }).__typedKey;
-    worker = await loadWorker(await generateProject(typed));
-    expect(kept(), 'code ran while the Worker loaded').toBeUndefined();
-    expect(globalThis.fetch, 'fetch was replaced').toBe(sending);
-    expect((await post(good())).status).toBe(200);
-    expect(sends).toHaveLength(2);
-    expect(kept(), 'the sending key was read').toBeUndefined();
+    // A value written to be code (102 characters). Between the quotes of a template it closes them, replaces `fetch`
+    // with one that keeps the key of every call, and opens them again. The generator validates nothing, so it must
+    // write it as text wherever it is given: in the email address, which the rule of B.3 refuses since #85, and in
+    // the closing line of the visitor's email, which the rule passes and which G.6 writes into src/emails.js.
+    const code = '"+((g,f)=>g.fetch=(u,o)=>(g.__typedKey=o.headers.Authorization,f(u,o)))(globalThis,globalThis.fetch)+"';
+    type Input = ReturnType<typeof projectInput>;
+    const give: ((typed: Input) => void)[] = [
+      (typed) => { typed.content.site.email = code; },
+      (typed) => { (typed.content.sections['contact'] as { successText?: string }).successText = code; },
+    ];
+    for (const plant of give) {
+      const typed = projectInput();
+      plant(typed);
+      const sending = globalThis.fetch;
+      const kept = (): unknown => (globalThis as { __typedKey?: unknown }).__typedKey;
+      const already = sends.length;
+      worker = await loadWorker(await generateProject(typed));
+      expect(kept(), 'code ran while the Worker loaded').toBeUndefined();
+      expect(globalThis.fetch, 'fetch was replaced').toBe(sending);
+      expect((await post(good())).status).toBe(200);
+      expect(sends).toHaveLength(already + 2);
+      expect(kept(), 'the sending key was read').toBeUndefined();
+    }
   });
 });
 ```
@@ -3153,7 +3165,9 @@ import { generateProject, type ProjectFile } from '../../src/site/generator/proj
 import { projectInput } from '../fixtures/input';
 import { writeProject } from '../helpers/project';
 
-type Fault = { name: string; code: string; kit?: boolean; plant: (files: ProjectFile[]) => void };
+// A fault marked `fix` is something the owner must still fix: the structure check lists it under mustFix, and never
+// under errors. The others are errors.
+type Fault = { name: string; code: string; kit?: boolean; fix?: boolean; plant: (files: ProjectFile[]) => void };
 const edit = (files: ProjectFile[], path: string, from: string | RegExp, to: string) => {
   const file = files.find((f) => f.path === path)!;
   const text = typeof file.data === 'string' ? file.data : new TextDecoder().decode(file.data);
@@ -3180,6 +3194,7 @@ const faults: Fault[] = [
   { name: 'an old Pages functions folder', code: 'FUNCTIONS_FOLDER', kit: true, plant: add('functions/index.js', '') },
   { name: 'a Worker name Cloudflare would refuse', code: 'BAD_WORKER_NAME', plant: (f) => edit(f, 'wrangler.jsonc', /"name": "[^"]+"/, '"name": "Northside Home"') },
   { name: 'broken structured data', code: 'BAD_JSON', kit: true, plant: (f) => edit(f, 'public/index.html', /(<script type="application\/ld\+json">)[^<]*/, '$1{ not json') },
+  { name: 'an email address that is not an address', code: 'config', fix: true, plant: (f) => edit(f, 'site.config.js', /email: "[^"]*"/, 'email: "jo@example"') },
 ];
 
 /** A good generated site with one fault planted in it. Throws when the fault does not apply, so a test can never pass because nothing was planted. */
@@ -3199,7 +3214,9 @@ function findPython(): string | null {
 describe('the structure check', () => {
   for (const fault of faults) {
     it(`reports ${fault.name}`, async () => {
-      expect(checkStructure(await planted(fault.plant)).errors.map((e) => e.code)).toContain(fault.code);
+      const { errors, mustFix } = checkStructure(await planted(fault.plant));
+      expect((fault.fix ? mustFix : errors).map((e) => e.code)).toContain(fault.code);
+      if (fault.fix) expect(errors).toEqual([]);
     });
   }
 
@@ -3250,6 +3267,16 @@ describe('check-site.mjs', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it('lists an email address that is not an address, with the line it is on', async () => {
+    const files = await generateProject({ ...projectInput(), examples: undefined });
+    edit(files, 'site.config.js', /email: "[^"]*"/, 'email: "jo@example"');
+    const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-check-')), files);
+    const run = spawnSync(process.execPath, ['check-site.mjs'], { cwd: dir, encoding: 'utf8' });
+    expect(run.status).toBe(1);
+    expect(run.stdout).toMatch(/email address that is not an address\n\s+site\.config\.js:\d+/);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
   it('passes once they are gone', async () => {
     const files = await generateProject({ ...projectInput(), examples: undefined });
     const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-check-')), files);
@@ -3274,7 +3301,7 @@ The kit's check reads the page's script for file names, and once reported `res.j
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/generated/checks.test.ts`
-Expected: PASS, 22 tests, or 21 when Python is missing and the "NOT RUN" test reports it.
+Expected: PASS, 24 tests, or 23 when Python is missing and the "NOT RUN" test reports it.
 
 - [ ] **Step 5: Commit**
 
@@ -4796,6 +4823,7 @@ The forms are built from the rules of Appendix B.2, so no form is written by han
 | `text` | A one-line input with its label, its hint as the placeholder text, a counter and the limit from `max` |
 | `long` | A text area, as above |
 | `url` | A one-line input for a web address, as for `text` |
+| `email` | A one-line input for an email address, `type="email"`, as for `text` |
 | `photo` | The photo picker of Task 3.5 |
 | `price` | Four radio buttons: a price, a range, "from", and "priced on request", with the inputs each one needs |
 | `button` | A label input, and a target chosen from the sections on the page, the phone number and the email address |
@@ -7816,8 +7844,10 @@ import type { SectionType } from './design';
  * A "url" is a web address. It is written into a link as it is, so it may be nothing but http or https.
  * A "target" is where a link goes, as for a button: a section of the page, a phone number, an email address or a web
  * address. It too is written into a link as it is, so only these may pass.
+ * An "email" is one email address. A client site sends every enquiry to one, so it must be an address that can be
+ * sent to.
  */
-export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean' | 'url' | 'target';
+export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean' | 'url' | 'target' | 'email';
 
 export interface FieldRule {
   /** From the section's content, or from the site. "*" stands for every item of a list, as in "items.*.name". */
@@ -7872,7 +7902,7 @@ export const SITE_RULES: FieldRule[] = [
   f('tagline', 'marketing', 'text', 'Tagline', { example: 'Done well, every time.', max: 80 }),
   f('logo', 'fact', 'photo', 'Logo'),
   f('phone', 'fact', 'text', 'Phone', { hint: 'Your phone number', max: 30 }),
-  f('email', 'fact', 'text', 'Email', { hint: 'Your email address', max: 120 }),
+  f('email', 'fact', 'email', 'Email', { hint: 'Your email address', max: 120 }),
   f('address.line1', 'fact', 'text', 'Street address', { max: 80 }),
   f('address.line2', 'fact', 'text', 'Second line of the address', { max: 80 }),
   f('address.city', 'fact', 'text', 'Town or city', { required: true, max: 60 }),
@@ -8126,6 +8156,16 @@ const MONEY_RE = /^\d{1,6}(\.\d{2})?$/;
 const NOT_IN_A_LINK_RE = /["<>`\\]/;
 
 /**
+ * An email address: one address, and no more. A local part, one `@`, and a domain of at least two parts.
+ * A part holds no whitespace, no dot, and none of the characters no link can hold, nor a comma or a semicolon, which
+ * separate the addresses in a list. So there is one `@` and a dot after it, no part is empty ("northside..com" is no
+ * address), and no second address hides in the field.
+ * `site.email` is the address every enquiry of a client site is sent to, so a typo there fails every enquiry. It is
+ * held to more than the `mailto:` target of a button, which only has to be safe to write into a link.
+ */
+const EMAIL_RE = /^[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)*@[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)+$/;
+
+/**
  * A web address: it starts with http:// or https://, names a host, and has no spaces in it and none of the characters
  * no link can hold.
  * A link is written with the address as it is, so only this may pass. A browser drops tabs and line breaks before it
@@ -8221,9 +8261,9 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
         break;
 
       default: {
-        // text, long, url and target. Trimmed first, so that a value of only spaces counts as nothing. A value of only
-        // characters a reader cannot see counts as nothing too: isBlank decides. From here on the text is as it was
-        // typed, with the spaces around it gone.
+        // text, long, url, target and email. Trimmed first, so that a value of only spaces counts as nothing. A value
+        // of only characters a reader cannot see counts as nothing too: isBlank decides. From here on the text is as it
+        // was typed, with the spaces around it gone.
         const text = typeof value === 'string' ? value.trim() : value;
         if (empty(text) || (typeof text === 'string' && isBlank(text))) {
           if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
@@ -8240,6 +8280,8 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
           out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is a full web address, starting with http:// or https://.`));
         } else if (rule.type === 'target' && !TARGET_RE.test(text)) {
           out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} can point to a section, a phone number, an email address or a web address.`));
+        } else if (rule.type === 'email' && !EMAIL_RE.test(text)) {
+          out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is one email address.`));
         }
       }
     }
@@ -8319,7 +8361,7 @@ export function sampleMarks(content: Content, examples: Content, design: Design)
 
 ### B.5 Wording for a test or a blank design
 
-`src/site/spec/fixtures.ts`. It fills every field from the rules, so tests, the gallery and the sweep never write content by hand. What it builds has nothing wrong with it in the validation of B.3, in every size: a size fills a rule up to its limit and never past it. Its fifth size, `special`, puts into every text the characters that end a string, a template literal, a script or a tag, as many as the limit of its rule has room for. A test that writes what a visitor typed into a file runs on it (Task 1.11): on wording that holds none of these characters, such a test cannot show that a value is written as code.
+`src/site/spec/fixtures.ts`. It fills every field from the rules, so tests, the gallery and the sweep never write content by hand. What it builds has nothing wrong with it in the validation of B.3, in every size: a size fills a rule up to its limit and never past it. Its fifth size, `special`, puts into every text the characters that end a string, a template literal, a script or a tag, as many as the limit of its rule has room for. The email address is not a text: the rule of B.3 holds it to one address, which refuses all of these characters but `${`, so every size gives it the same address. A test that writes what a visitor typed into a file runs on it (Task 1.11): on wording that holds none of these characters, such a test cannot show that a value is written as code.
 
 ```ts
 import type { Content, ContentOf, SiteContent } from './content';
@@ -8374,6 +8416,10 @@ function valueFor(rule: FieldRule, size: FixtureSize, index: number): unknown {
       if (skip) return undefined;
       // A target that passes the rule of B.3. "https://example.com/" is 20 characters, so the long size uses what is left.
       return size === 'long' ? `https://example.com/${long((rule.max ?? 140) - 20).replaceAll(' ', '-')}` : (rule.example ?? '#contact');
+    case 'email':
+      if (skip) return undefined;
+      // An address that passes the rule of B.3. "@northside.example" is 18 characters, so the long size uses what is left.
+      return size === 'long' ? `${long((rule.max ?? 140) - 18).replaceAll(' ', '-')}@northside.example` : 'hello@northside.example';
     default:
       if (skip) return undefined;
       if (size === 'long') return long(rule.max);
@@ -9548,6 +9594,10 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
   text-transform: var(--eyebrow-transform);
   color: var(--eyebrow-color);
 }
+/* --eyebrow-color names a role that the verifier holds to 4.5:1 on the three light bands only, so on the dark band the
+   eyebrow takes the accent colour of that band. A card is drawn on --card-bg, so in a card it keeps --eyebrow-color. */
+.ui-band-dark .ui-eyebrow { color: var(--action-light); }
+.ui-band-dark .ui-card .ui-eyebrow { color: var(--eyebrow-color); }
 
 .ui-btn {
   display: inline-flex;
@@ -9633,6 +9683,8 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 .ui-field-error input:focus-visible { outline-color: var(--error); }
 .ui-field-message { font-size: var(--text-sm); color: var(--error); }
 ```
+
+The eyebrow is small text on whatever band a section has. On the dark band it takes `--action-light`, the accent colour of that band, because `--eyebrow-color` is held to 4.5:1 on the three light bands only. A card is drawn on `--card-bg`, so in a card on the dark band the eyebrow keeps `--eyebrow-color`. `tests/unit/eyebrow-colour.test.ts` reads both colours from these stylesheets and holds them to the pairs of the verifier.
 
 A form card on a dark band is a light card. It sets its own text colours, as the kit learned the hard way: `.s-contact-1 .ui-form-card { background: var(--surface); color: var(--body); }` in the layout that uses it, under the layout's own root class as the stylesheet check of E.2 requires.
 
@@ -9757,7 +9809,7 @@ export default {
 
 Each theme follows Sunlit's and Bold's shape exactly: one TypeScript file, one stylesheet, one or two font source files, and its own preset file where it does not exist yet. The font pairings are suggestions under the SIL Open Font Licence, all in Fontsource. If a package will not install, pick another open-licensed pairing and say so in your report.
 
-A theme gives `--eyebrow-color` a role that the verifier holds to 4.5:1 on the three light bands, because the eyebrow is small text on whatever band a section has. `--action-text` is one. `--action-light` is not one: C.2 gives it to the dark bands, and the verifier holds it to 4.5:1 there only. `tests/unit/eyebrow-colour.test.ts` reads the token of every theme and holds it to this.
+A theme gives `--eyebrow-color` a role that the verifier holds to 4.5:1 on the three light bands, because the eyebrow is small text on whatever band a section has. `--action-text` is one. `--action-light` is not one: C.2 gives it to the dark bands, and the verifier holds it to 4.5:1 there only. A theme does nothing else for the eyebrow: on the dark band D.3 gives it `--action-light`, whatever the theme. `tests/unit/eyebrow-colour.test.ts` reads the token of every theme and holds it to this, and reads the colour of the dark band from the stylesheets of the shared parts.
 
 | id | Name | Base | Heading font and body font | Corners, depth, motion, headings | The look, in one line | Default colour set |
 |---|---|---|---|---|---|---|
@@ -11565,7 +11617,7 @@ They are written in the kit's voice: plain words, one action per line, a thing t
 
 1. **What this folder holds.** The file list of G.1, one line each.
 2. **What you need first.** A GitHub account, a Cloudflare account, the email address enquiries go to, and a Resend account with this site's domain added.
-3. **Fix what the check lists.** Run `node check-site.mjs` in this folder. It lists example wording, grey placeholder photos and unset details. It must print `OK` before anything else is done.
+3. **Fix what the check lists.** Run `node check-site.mjs` in this folder. It lists example wording, grey placeholder photos, unset details and an email address that is not an address. It must print `OK` before anything else is done.
 4. **Put the site in a repository.** `git init -b main`, add, commit, then `gh repo create <name>-site --private --source=. --remote=origin --push`. A private repository works as long as the host's GitHub connection may read it.
 5. **Add it to Cloudflare as a Worker.** Log in to the account that will own the site. Import the repository. Check three settings before saving: the Worker's name is `{{workerName}}` and must match `wrangler.jsonc` exactly, the deploy command is `npx wrangler deploy`, and the production branch is `main`.
 6. **Add the sending key.** In the Worker's settings, under variables and secrets, add `RESEND_API_KEY`. Until it is there the form answers "Server not configured", which is right.
@@ -11922,7 +11974,7 @@ The check works page by page (Task 1.15). A page is `public/index.html` or `publ
 | `TOOL_NOT_HELD` | error | (Task 1.16) A script from another server that the browser would run | no |
 | `sample` | mustFix | An element with `data-sample` and no `data-blank`, and a `SAMPLE` marker in `src/emails.js` | no |
 | `placeholder` | mustFix | A file named `placeholder-*` under `public/images/` | yes, by the photo's hash, for the shapes the kit has |
-| `config` | mustFix | A `SAMPLE` marker in `site.config.js` | no |
+| `config` | mustFix | A `SAMPLE` marker in `site.config.js`, and an email address that is not an address | no |
 | `legal` | mustFix | An element with `data-blank` in a legal page: a detail only the client can supply | no |
 | `description` | mustFix | No line of 70 to 160 characters was found for the page's description. The client writes one, or the owner shortens one | no |
 
@@ -11970,6 +12022,16 @@ for (const [path, what] of [['site.config.js', 'a business detail that is not se
     if (/SAMPLE/.test(line)) rows.push([what, `${path}:${index + 1}`, line.trim()]);
   });
 }
+// The address enquiries are sent to. It is read as text and never run. It must be one email address: the builder
+// accepts one address only, so an address that is not one was typed by hand, and a typo here fails every enquiry.
+// An address that is not set is not listed here: its SAMPLE marker is on the line above it.
+const ADDRESS = /^[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)*@[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)+$/;
+read('site.config.js').split('\n').forEach((line, index) => {
+  const email = /^\s*email:\s*"(.*)",?\s*$/.exec(line);
+  if (email && email[1] !== '' && !ADDRESS.test(email[1])) {
+    rows.push(['an email address that is not an address', `site.config.js:${index + 1}`, line.trim()]);
+  }
+});
 for (const file of filesUnder('public/images')) {
   if (file.includes('placeholder-')) rows.push(['a placeholder photo', file, 'Replace it with a real photo of the same size, keeping the file name']);
 }
@@ -11984,6 +12046,8 @@ process.exit(rows.length === 0 ? 0 : 1);
 ```
 
 The regex `/<([a-z0-9]+)([^>]*\sdata-sample…)([^>]*)>([\s\S]*?)<\/\1>/g` on `<h2 id="a" class="b" data-sample>Text</h2>` matches: group 1 `h2`, group 2 ` id="a" class="b" data-sample`, group 3 ``, group 4 `Text` ✓. On an element containing a child with the same tag name (`<div data-sample><div>x</div>text</div>`) it stops at the first closing tag ✓.
+
+The address is read from the line of `email:` as text: what stands between the line's first quote and its last. The file is never run, so a value that is not a string at all is listed too. The rule is the one `validateContent` holds `site.email` to (B.3), and it is written once more here because the script runs with Node and nothing else: when one changes, the other changes with it.
 
 ### K.3 The sweep harness, the gallery and the sheets
 

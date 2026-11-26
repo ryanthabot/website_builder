@@ -110,13 +110,21 @@ const holds = (value: string): string[] => SEVEN.filter((one) => value.includes(
 const ALL_SEVEN = '"Back\\slash\n`Lash` ${<b>Bakery</b>} </script> and more';
 
 /**
- * An email address written to be code. It is 102 characters, where the rule allows 120. In a template that holds it
- * between its own quotes it closes the quotes, calls a function that replaces `fetch` with one that keeps the
- * `Authorization` header of every call and then passes the call on, so the site keeps working, and opens the quotes
- * again. The sending key is in that header, as the kit's `sendEmail` puts it there. A module is strict mode code, so
- * it names nothing it has not been given: an undeclared name would stop it before it did its work.
+ * A value written to be code. In a template that holds it between its own quotes it closes the quotes, calls a
+ * function that replaces `fetch` with one that keeps the `Authorization` header of every call and then passes the
+ * call on, so the site keeps working, and opens the quotes again. The sending key is in that header, as the kit's
+ * `sendEmail` puts it there. A module is strict mode code, so it names nothing it has not been given: an undeclared
+ * name would stop it before it did its work.
+ *
+ * It is given first as the email address, where the issue put it. Since #85 the rule of B.3 holds that field to one
+ * address and refuses it there, which is not this rule: the generator validates nothing, and is given it all the same.
  */
 const CRAFTED_EMAIL = '"+((g,f)=>g.fetch=(u,o)=>(g.__typedKey=o.headers.Authorization,f(u,o)))(globalThis,globalThis.fetch)+"';
+/**
+ * The same kind of value in a text field, where a visitor may type it today: the tagline, 80 characters at most.
+ * The `fetch` it puts in place keeps the key and answers nothing, which is enough to show that the key was read.
+ */
+const CRAFTED_TAGLINE = '"+(g=>g.fetch=(u,o)=>(g.__typedKey=o.headers.Authorization,0))(globalThis)+"';
 /** The key the probes put in the header, as the kit's `sendEmail` does. It is made up. */
 const MADE_UP_KEY = 'Bearer test-not-a-real-key';
 
@@ -446,14 +454,25 @@ const loadConfig = (file: string): Loaded => nodeSays(join(probe, 'load-config.m
 const loadWorker = (folder: string): Page => nodeSays(join(probe, 'load-worker.mjs'), folder) as unknown as Page;
 
 describe('nothing stops a visitor from typing any of it, and nothing may', () => {
-  it('validateContent passes each of the seven characters in a text field, and the email address written to be code', () => {
+  it('validateContent passes each of the seven characters in a text field, and a tagline written to be code', () => {
     for (const [what, value] of AWKWARD) {
       expect(validateContent(wording({ ...ORDINARY, tagline: value }), design), what).toEqual([]);
       expect(validateContent(wording({ ...ORDINARY, businessName: value }), design), what).toEqual([]);
     }
-    expect(CRAFTED_EMAIL.length).toBeLessThanOrEqual(120);
-    expect(validateContent(wording({ ...ORDINARY, email: CRAFTED_EMAIL }), design)).toEqual([]);
+    expect(CRAFTED_TAGLINE.length).toBeLessThanOrEqual(80);
+    expect(validateContent(wording({ ...ORDINARY, tagline: CRAFTED_TAGLINE }), design)).toEqual([]);
     expect(validateContent(wording({ ...ORDINARY, businessName: ALL_SEVEN, tagline: ALL_SEVEN }), design)).toEqual([]);
+  });
+
+  it('and passes it in the closing line of the visitor’s email, the one typed value the generator writes into src/emails.js', () => {
+    const content = fixtureBuilder().buildFixtureContent(seedDesign, 'special');
+    (content.sections['contact'] as { successText?: string }).successText = CRAFTED_EMAIL;
+    expect(CRAFTED_EMAIL.length).toBeLessThanOrEqual(200);
+    expect(validateContent(content, seedDesign)).toEqual([]);
+  });
+
+  it('but holds the email address to one address since #85, and refuses it there. So the tagline and the closing line are the fields a visitor can still type it into', () => {
+    expect(validateContent(wording({ ...ORDINARY, email: CRAFTED_EMAIL }), design).map((one) => `${one.code} ${one.sectionId}:${one.path}`)).toEqual(['BAD_FORMAT site:email']);
   });
 });
 
@@ -485,13 +504,17 @@ describe('site.config.js, as the plan writes it', () => {
     expect(said.config?.business).toMatchObject({ name: ALL_SEVEN, tagline: ALL_SEVEN });
   });
 
-  it('runs nothing when an email address is written to be code, and the sending key stays where only the sending service reads it', () => {
-    const said = loadConfig(siteConfigFor(plan, siteConfigTemplate, { ...ORDINARY, email: CRAFTED_EMAIL }));
-    // The file loads. Nothing may have run while it did, and the key may not have been kept.
-    expect(said.error).toBeNull();
-    expect(said.ran, 'code ran while the Worker loaded').toBeNull();
-    expect(said.key, 'the sending key was read').toBeNull();
-    expect(said.config?.business).toMatchObject({ email: CRAFTED_EMAIL });
+  it('runs nothing when a value is written to be code, and the sending key stays where only the sending service reads it', () => {
+    // The email address, which the rule refuses since #85, and the tagline, which the rule passes. The generator
+    // validates nothing, so both must come out as text.
+    for (const [field, value] of [['email', CRAFTED_EMAIL], ['tagline', CRAFTED_TAGLINE]] as const) {
+      const said = loadConfig(siteConfigFor(plan, siteConfigTemplate, { ...ORDINARY, [field]: value }));
+      // The file loads. Nothing may have run while it did, and the key may not have been kept.
+      expect(said.error, field).toBeNull();
+      expect(said.ran, `${field}: code ran while the Worker loaded`).toBeNull();
+      expect(said.key, `${field}: the sending key was read`).toBeNull();
+      expect(said.config?.business, field).toMatchObject({ [field]: value });
+    }
   });
 
   it('writes a value that was never given as an empty string, with its SAMPLE marker, and never as the word "undefined"', () => {
@@ -623,11 +646,13 @@ describe('the wording of the plan’s own tests', () => {
     // Within the limit of its rule, and wrong in nothing else.
     expect(validateContent(content, wholeDesign)).toEqual([]);
     const texts = textsOf(content, wholeDesign);
-    // The check looked: the four values that reach `site.config.js` and the one that reaches `src/emails.js` are among the texts.
+    // The check looked: the three text values that reach `site.config.js` and the one that reaches `src/emails.js` are among the texts.
     expect(texts.map(([where]) => where)).toEqual(
-      expect.arrayContaining(['site:businessName', 'site:tagline', 'site:phone', 'site:email', 'contact:successText']),
+      expect.arrayContaining(['site:businessName', 'site:tagline', 'site:phone', 'contact:successText']),
     );
     for (const [where, value] of texts) expect(holds(value), where).toEqual(SEVEN);
+    // The email address is not a text since #85: the rule holds it to one address, and every size gives the same one.
+    expect(content.site.email).toBe('hello@northside.example');
   });
 
   it('Task 1.11 gives its tests that wording', () => {
@@ -641,8 +666,8 @@ describe('the wording of the plan’s own tests', () => {
   it('and the plan’s own code writes that wording as it was typed: into site.config.js as text, and into the 404 page as text', () => {
     // The wording the plan's tests of Task 1.11 use: the seed (Task 1.8) filled by the plan's builder with its special size.
     const { site } = fixtureBuilder().buildFixtureContent(seedDesign, 'special');
-    // The four values that reach `site.config.js` hold each of the seven characters. The check looked:
-    for (const value of [site.businessName, site.tagline, site.phone, site.email]) expect(holds(value ?? ''), 'a value that reaches site.config.js').toEqual(SEVEN);
+    // The three text values that reach `site.config.js` hold each of the seven characters. The check looked:
+    for (const value of [site.businessName, site.tagline ?? '', site.phone ?? '']) expect(holds(value), 'a value that reaches site.config.js').toEqual(SEVEN);
     const file = siteConfigFor(plan, siteConfigTemplate, site);
     expect(notAScript(file)).toBeNull();
     expect(loadConfig(file)).toMatchObject({
@@ -772,6 +797,10 @@ describe('each check is proven to fail', () => {
     const crafted = loadConfig(file({ ...ORDINARY, email: CRAFTED_EMAIL }));
     expect(crafted.error).toBeNull();
     expect(crafted.key, 'the sending key was read').toBe(MADE_UP_KEY);
+    // The same through the tagline, a field the rule lets a visitor type code into today.
+    const inTheTagline = loadConfig(file({ ...ORDINARY, tagline: CRAFTED_TAGLINE }));
+    expect(inTheTagline.error).toBeNull();
+    expect(inTheTagline.key, 'the sending key was read through the tagline').toBe(MADE_UP_KEY);
   });
 
   it('the blank check reports the two blanks of the kit’s file, and the backtick and "${" that filling them as text cannot hold', () => {

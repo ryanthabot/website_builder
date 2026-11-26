@@ -155,7 +155,7 @@ const design: Design = {
 export function projectInput(size: 'default' | 'special' = 'default'): GenerateInput {
   const content: Content = size === 'special'
     ? buildFixtureContent(design, 'special')
-    : { site: { businessName: 'Northside Home Services', phone: '416 555 0134', email: 'hello@northside.example' }, sections: {} };
+    : { site: { businessName: 'Northside Home Services', phone: '416 555 0134', email: 'hello@northside.example' }, sections: { contact: { heading: 'Get in touch', fields: { message: true }, successText: "Thanks. We'll be in touch soon." } } };
   return {
     slug: 'northside-home-services',
     domain: 'https://northside.example',
