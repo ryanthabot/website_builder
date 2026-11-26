@@ -1,0 +1,117 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/e09cc0d6
+
+ ✓ tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > finds nothing wrong with the wording every test here starts from 4ms
+ ✓ tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses a web address with a double quote in it, wherever the link goes, and that blocks sending 3ms
+ ✓ tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses an email address with a double quote in it, wherever a link goes to it, and that blocks sending 1ms
+ ✓ tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses a web address with an opening angle bracket in it, wherever the link goes, and that blocks sending 2ms
+ ✓ tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses an email address with an opening angle bracket in it, wherever a link goes to it, and that blocks sending 2ms
+ ✓ tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses a web address with a closing angle bracket in it, wherever the link goes, and that blocks sending 1ms
+ ✓ tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses an email address with a closing angle bracket in it, wherever a link goes to it, and that blocks sending 0ms
+ ✓ tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses a web address with a backtick in it, wherever the link goes, and that blocks sending 1ms
+ ✓ tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses an email address with a backtick in it, wherever a link goes to it, and that blocks sending 1ms
+ ✓ tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses a web address with a backslash in it, wherever the link goes, and that blocks sending 1ms
+ ✓ tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses an email address with a backslash in it, wherever a link goes to it, and that blocks sending 0ms
+ ✓ tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses the same address in every place at once, each at its own path 0ms
+ ✓ tests/unit/content-link-characters.test.ts > what is known good beside it > accepts a web address with an apostrophe in it, wherever the link goes 3ms
+ ✓ tests/unit/content-link-characters.test.ts > what is known good beside it > accepts the other characters a web address is made of 5ms
+ ✓ tests/unit/content-link-characters.test.ts > what is known good beside it > accepts a section, a phone number and an email address as a target, as before 1ms
+ ✓ tests/unit/content-link-characters.test.ts > what is known good beside it > still refuses a web address with a space inside it, and one with no scheme 2ms
+ ✓ tests/unit/content-link-characters.test.ts > what is known good beside it > does not hold a field that holds text to the rule, whatever characters the text has 1ms
+ ✓ tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > finds nothing wrong with the wording every test here starts from 3ms
+ ✓ tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a soft hyphen, and that blocks sending 3ms
+ ✓ tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a zero-width space, and that blocks sending 2ms
+ ✓ tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a zero-width non-joiner, and that blocks sending 2ms
+ ✓ tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a zero-width joiner, and that blocks sending 1ms
+ ✓ tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a left-to-right mark, and that blocks sending 2ms
+ ✓ tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a right-to-left mark, and that blocks sending 1ms
+ ✓ tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a right-to-left embedding, and that blocks sending 1ms
+ ✓ tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a word joiner, and that blocks sending 2ms
+ ✓ tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of an invisible separator, and that blocks sending 1ms
+ ✓ tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a left-to-right isolate, and that blocks sending 1ms
+ ✓ tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of an Arabic letter mark, and that blocks sending 1ms
+ ✓ tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a variation selector, and that blocks sending 1ms
+ ✓ tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a variation selector of the supplement, and that blocks sending 1ms
+ ✓ tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of spaces, a byte order mark and two of the others, mixed, and that blocks sending 1ms
+ ✓ tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is built on characters that trim() keeps, so each example above passed before the rule 0ms
+ ✓ tests/unit/content-invisible-characters.test.ts > everything else is as it was > accepts a required field with an invisible character beside visible ones, and the wording is not rewritten 1ms
+ ✓ tests/unit/content-invisible-characters.test.ts > everything else is as it was > measures the length as the text was typed: the most characters pass, and one invisible character more is still too long 0ms
+ ✓ tests/unit/content-invisible-characters.test.ts > everything else is as it was > a field that is not text is still reported as not text 0ms
+ ✓ tests/unit/content-invisible-characters.test.ts > everything else is as it was > an optional field made only of characters a reader cannot see is still not reported, and does not block sending 0ms
+ ✓ tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > refuses a label that is empty 3ms
+ ✓ tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > refuses a label that is only spaces 0ms
+ ✓ tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > still refuses a label of more than 24 characters, and says it the same way 0ms
+ ✓ tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > accepts a label of 24 characters 0ms
+ ✓ tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > keeps a good label as it was typed 0ms
+ ✓ tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a soft hyphen 0ms
+ ✓ tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a zero-width space 0ms
+ ✓ tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a zero-width non-joiner 0ms
+ ✓ tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a zero-width joiner 0ms
+ ✓ tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a left-to-right mark 0ms
+ ✓ tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a right-to-left mark 0ms
+ ✓ tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a right-to-left embedding 0ms
+ ✓ tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a word joiner 0ms
+ ✓ tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of an invisible separator 0ms
+ ✓ tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a left-to-right isolate 0ms
+ ✓ tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of an Arabic letter mark 0ms
+ ✓ tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a variation selector 0ms
+ ✓ tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a variation selector of the supplement 0ms
+ ✓ tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of spaces, a byte order mark and two of the others, mixed 0ms
+ ✓ tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > is built on characters that trim() keeps, so each example above passed before the rule 0ms
+ ✓ tests/unit/design-nav-label.test.ts > everything else is as it was > keeps a label with an invisible character beside visible ones, as it was typed 0ms
+ ✓ tests/unit/design-nav-label.test.ts > everything else is as it was > measures the length as the label was typed: 24 characters with an invisible one among them pass, and 25 are refused 0ms
+ ✓ tests/unit/design-nav-label.test.ts > everything else is as it was > still refuses a label that is not text, and one that is not given as text 1ms
+ ✓ tests/unit/content-switch.test.ts > a required switch that is not set > finds nothing wrong with the wording every test here starts from 4ms
+ ✓ tests/unit/content-switch.test.ts > a required switch that is not set > is reported as needed at its path when it is left out, and that blocks sending 1ms
+ ✓ tests/unit/content-switch.test.ts > a required switch that is not set > is reported the same way when the object that should hold it is not there at all 1ms
+ ✓ tests/unit/content-switch.test.ts > a required switch that is not set > is reported the same way when it is null, or when the object that should hold it is null 1ms
+ ✓ tests/unit/content-switch.test.ts > a switch that is neither true nor false > is reported at its path as yes or no, when it is the required one, and that blocks sending 3ms
+ ✓ tests/unit/content-switch.test.ts > a switch that is neither true nor false > is reported the same way when it is not required 1ms
+ ✓ tests/unit/content-switch.test.ts > a switch that is neither true nor false > is reported at each switch that is wrong, and at no other 0ms
+ ✓ tests/unit/content-switch.test.ts > what is known good beside it > a switch that is false passes, as one that is true does 1ms
+ ✓ tests/unit/content-switch.test.ts > what is known good beside it > a switch that is not required and is not set gives nothing 0ms
+ ✓ tests/unit/content-switch.test.ts > what is known good beside it > a switch inside the items of a list gives nothing when there are no items 0ms
+ ✓ tests/unit/content-switch.test.ts > what is known good beside it > the rule is still what it was: no field, type or rule is renamed or removed 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > where a footer link goes > has nothing wrong with it in the wording every test here starts from 3ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > where a footer link goes > refuses a script address, "javascript:alert(1)": it is reported once, at its own path, and that blocks sending 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > where a footer link goes > refuses a script address in capital letters, "JavaScript:alert(1)": it is reported once, at its own path, and that blocks sending 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > where a footer link goes > refuses a script address with spaces around it, "  javascript:alert(1)  ": it is reported once, at its own path, and that blocks sending 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > where a footer link goes > refuses a script address with a tab inside its scheme, "java\tscript:alert(1)": it is reported once, at its own path, and that blocks sending 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > where a footer link goes > refuses a script address with a line break inside its scheme, "java\nscript:alert(1)": it is reported once, at its own path, and that blocks sending 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > where a footer link goes > refuses a data address, "data:text/html,<script>alert(1)</script>": it is reported once, at its own path, and that blocks sending 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > where a footer link goes > refuses a script address in another scheme, "vbscript:x": it is reported once, at its own path, and that blocks sending 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > where a footer link goes > refuses a file on the visitor's computer, "file:///C:/Windows/win.ini": it is reported once, at its own path, and that blocks sending 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > where a footer link goes > refuses an address with no scheme, "//example.com": it is reported once, at its own path, and that blocks sending 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > where a footer link goes > refuses a bare word, "example.com": it is reported once, at its own path, and that blocks sending 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > where a footer link goes > refuses a path with no site, "/about": it is reported once, at its own path, and that blocks sending 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > where a footer link goes > refuses a section without its "#", "contact": it is reported once, at its own path, and that blocks sending 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > where a footer link goes > refuses a section written in capital letters, "#Contact": it is reported once, at its own path, and that blocks sending 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > where a footer link goes > refuses a section with a space in it, "#get in touch": it is reported once, at its own path, and that blocks sending 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > where a footer link goes > refuses words that are not a target, "Call us on Sunday": it is reported once, at its own path, and that blocks sending 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > a footer link goes where a button goes, and nowhere else > accepts "#contact", as a button does 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > a footer link goes where a button goes, and nowhere else > accepts "#get-in-touch", as a button does 1ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > a footer link goes where a button goes, and nowhere else > accepts "tel:+15550100", as a button does 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > a footer link goes where a button goes, and nowhere else > accepts "tel:+1 (416) 555-0134", as a button does 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > a footer link goes where a button goes, and nowhere else > accepts "mailto:jo@example.com", as a button does 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > a footer link goes where a button goes, and nowhere else > accepts "http://example.com", as a button does 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > a footer link goes where a button goes, and nowhere else > accepts "https://example.com/x", as a button does 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > a footer link goes where a button goes, and nowhere else > refuses "javascript:alert(1)", as a button does 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > a footer link goes where a button goes, and nowhere else > refuses "data:text/html,x", as a button does 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > a footer link goes where a button goes, and nowhere else > refuses "vbscript:x", as a button does 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > a footer link goes where a button goes, and nowhere else > refuses "//example.com", as a button does 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > a footer link goes where a button goes, and nowhere else > refuses "example.com", as a button does 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > a footer link goes where a button goes, and nowhere else > refuses "contact", as a button does 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > a footer link goes where a button goes, and nowhere else > refuses "#Contact", as a button does 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > everything else is as it was > a target that is empty, or holds only spaces, is still reported as needed, and that blocks sending 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > everything else is as it was > a target as long as the limit allows is accepted, and one character more is still too long 1ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > everything else is as it was > spaces around a target are trimmed, as they were for text 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > everything else is as it was > a value that is not text is still reported as not text 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > everything else is as it was > reports each link at its own path, and only the ones that are refused 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > everything else is as it was > the text beside a link is not held to the allow-list 0ms
+ ✓ tests/unit/content-footer-link-targets.test.ts > everything else is as it was > is still one rule, with the type that holds the allow-list and nothing else changed 0ms
+
+ Test Files  5 passed (5)
+      Tests  108 passed (108)
+   Start at  00:19:44
+   Duration  373ms (import 38%, tests 35%, transform 14%, worker 13%)
+

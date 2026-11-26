@@ -1,0 +1,114 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/e09cc0d6
+
+ × tests/unit/content-link-characters.test.ts > a link with a double quote in it > is refused wherever it goes, and that blocks sending 10ms
+   → expected [] to deeply equal [ …(6) ]
+ × tests/unit/content-invisible-characters.test.ts > a required text that holds only characters a reader cannot see > is a section heading: it is reported as needed, and that blocks sending 11ms
+   → expected [] to deeply equal [ 'REQUIRED faq:heading' ]
+ × tests/unit/content-switch.test.ts > a required switch that is not set > is reported as needed at its path, and that blocks sending 12ms
+   → expected [] to deeply equal [ 'REQUIRED contact:fields.message' ]
+ ✓ tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > refuses a label that is empty 3ms
+ ✓ tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > refuses a label that is only spaces 0ms
+ × tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > refuses a label made only of characters a reader cannot see 7ms
+   → expected [] to deeply equal [ Array(1) ]
+ ✓ tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > still refuses a label of more than 24 characters, and says it the same way 0ms
+ ✓ tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > accepts a label of 24 characters 0ms
+ ✓ tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > keeps a good label as it was typed 0ms
+
+ Test Files  4 failed (4)
+      Tests  4 failed | 5 passed (9)
+   Start at  00:17:15
+   Duration  428ms (import 38%, transform 32%, tests 18%, worker 12%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/content-invisible-characters.test.ts > a required text that holds only characters a reader cannot see > is a section heading: it is reported as needed, and that blocks sending
+AssertionError: expected [] to deeply equal [ 'REQUIRED faq:heading' ]
+
+- Expected
++ Received
+
+- [
+-   "REQUIRED faq:heading",
+- ]
++ []
+
+ ❯ tests/unit/content-invisible-characters.test.ts:46:31
+     44|     const content = full();
+     45|     content.sections['faq'] = faq(answers, '\u200B');
+     46|     expect(reported(content)).toEqual(['REQUIRED faq:heading']);
+       |                               ^
+     47|     expect(isBlocking(validateContent(content, design))).toBe(true);
+     48|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/unit/content-link-characters.test.ts > a link with a double quote in it > is refused wherever it goes, and that blocks sending
+AssertionError: expected [] to deeply equal [ …(6) ]
+
+- Expected
++ Received
+
+- [
+-   "BAD_FORMAT footer:legalLinks.0.url",
+-   "BAD_FORMAT footer:links.0.target",
+-   "BAD_FORMAT hero:primaryButton",
+-   "BAD_FORMAT location:directionsUrl",
+-   "BAD_FORMAT reviews:source.url",
+-   "BAD_FORMAT site:social.0.url",
+- ]
++ []
+
+ ❯ tests/unit/content-link-characters.test.ts:61:31
+     59|   it('is refused wherever it goes, and that blocks sending', () => {
+     60|     const content = everywhere('https://x.test/a"b');
+     61|     expect(reported(content)).toEqual([
+       |                               ^
+     62|       'BAD_FORMAT footer:legalLinks.0.url',
+     63|       'BAD_FORMAT footer:links.0.target',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/unit/content-switch.test.ts > a required switch that is not set > is reported as needed at its path, and that blocks sending
+AssertionError: expected [] to deeply equal [ 'REQUIRED contact:fields.message' ]
+
+- Expected
++ Received
+
+- [
+-   "REQUIRED contact:fields.message",
+- ]
++ []
+
+ ❯ tests/unit/content-switch.test.ts:40:31
+     38|   it('is reported as needed at its path, and that blocks sending', () …
+     39|     const content = full();
+     40|     expect(reported(content)).toEqual(['REQUIRED contact:fields.messag…
+       |                               ^
+     41|     expect(isBlocking(validateContent(content, design))).toBe(true);
+     42|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > refuses a label made only of characters a reader cannot see
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "BAD_ID at sections.2.navLabel: A navigation label is 1 to 24 characters.",
+- ]
++ []
+
+ ❯ tests/unit/design-nav-label.test.ts:44:44
+     42|   // as set, and the navigation got a link with no visible text.
+     43|   it('refuses a label made only of characters a reader cannot see', ()…
+     44|     expect(errorsOf(designWith('\u200B'))).toEqual([REFUSED]);
+       |                                            ^
+     45|   });
+     46|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+

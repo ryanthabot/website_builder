@@ -1,0 +1,216 @@
+Issue #50. Excerpts, copied line for line from the runs made for the reproduction and the fix.
+Windows, v24.21.0, npm 11.19.0, vitest 5.1.1, TypeScript 6.0.3, ESLint 10.15.0. The complete output of each run is in the attached files.
+
+===== BEFORE THE FIX. main at 5f21370 plus the four reproduction tests (the first commit of the branch, ba807e7). =====
+$ node node_modules/vitest/vitest.mjs run tests/unit/design-nav-label.test.ts tests/unit/content-invisible-characters.test.ts tests/unit/content-switch.test.ts tests/unit/content-link-characters.test.ts --reporter=verbose
+ × tests/unit/content-link-characters.test.ts > a link with a double quote in it > is refused wherever it goes, and that blocks sending
+ × tests/unit/content-invisible-characters.test.ts > a required text that holds only characters a reader cannot see > is a section heading: it is reported as needed, and that blocks sending
+ × tests/unit/content-switch.test.ts > a required switch that is not set > is reported as needed at its path, and that blocks sending
+ ✓ tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > refuses a label that is empty
+ ✓ tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > refuses a label that is only spaces
+ × tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > refuses a label made only of characters a reader cannot see
+ ✓ tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > still refuses a label of more than 24 characters, and says it the same way
+ ✓ tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > accepts a label of 24 characters
+ ✓ tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > keeps a good label as it was typed
+ Test Files  4 failed (4)
+      Tests  4 failed | 5 passed (9)
+   Duration  428ms (import 38%, transform 32%, tests 18%, worker 12%)
+
+ FAIL  tests/unit/content-invisible-characters.test.ts > a required text that holds only characters a reader cannot see > is a section heading: it is reported as needed, and that blocks sending
+AssertionError: expected [] to deeply equal [ 'REQUIRED faq:heading' ]
+- Expected
++ Received
+- [
+-   "REQUIRED faq:heading",
+- ]
++ []
+ FAIL  tests/unit/content-link-characters.test.ts > a link with a double quote in it > is refused wherever it goes, and that blocks sending
+AssertionError: expected [] to deeply equal [ …(6) ]
+- Expected
++ Received
+- [
+-   "BAD_FORMAT footer:legalLinks.0.url",
+-   "BAD_FORMAT footer:links.0.target",
+-   "BAD_FORMAT hero:primaryButton",
+-   "BAD_FORMAT location:directionsUrl",
+-   "BAD_FORMAT reviews:source.url",
+-   "BAD_FORMAT site:social.0.url",
+- ]
++ []
+ FAIL  tests/unit/content-switch.test.ts > a required switch that is not set > is reported as needed at its path, and that blocks sending
+AssertionError: expected [] to deeply equal [ 'REQUIRED contact:fields.message' ]
+- Expected
++ Received
+- [
+-   "REQUIRED contact:fields.message",
+- ]
++ []
+ FAIL  tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > refuses a label made only of characters a reader cannot see
+AssertionError: expected [] to deeply equal [ Array(1) ]
+- Expected
++ Received
+- [
+-   "BAD_ID at sections.2.navLabel: A navigation label is 1 to 24 characters.",
+- ]
++ []
+
+===== The same four tests in the whole unit suite, before the fix. =====
+$ node node_modules/vitest/vitest.mjs run
+ Test Files  4 failed | 21 passed (25)
+      Tests  4 failed | 329 passed (333)
+   Duration  59.88s (tests 96%, import 3%, transform 1%)
+
+===== The final tests, on the code of main (design.ts, validate.ts and plan.md as main has them), before the fix. =====
+$ node node_modules/vitest/vitest.mjs run tests/unit/design-nav-label.test.ts tests/unit/content-invisible-characters.test.ts tests/unit/content-switch.test.ts tests/unit/content-link-characters.test.ts --reporter=verbose
+ Test Files  4 failed (4)
+      Tests  45 failed | 26 passed (71)
+   Duration  722ms (import 51%, transform 27%, tests 17%, worker 5%)
+
+By file:
+tests/unit/content-link-characters.test.ts: 6 passed, 11 failed
+tests/unit/design-nav-label.test.ts: 9 passed, 14 failed
+tests/unit/content-invisible-characters.test.ts: 6 passed, 14 failed
+tests/unit/content-switch.test.ts: 5 passed, 6 failed
+
+The 26 that passed are the known-good tests beside each refusal, the first test of each file that says the wording they start from has nothing wrong with it, and one test that checks the premise of the examples.
+What the failures say (the first two of each file, as the run reports them, with the message of each):
+ FAIL  tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of spaces, a byte order mark and two of the others, mixed, and that blocks sending
+AssertionError: the business name: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+
+ FAIL  tests/unit/content-switch.test.ts > a required switch that is not set > is reported as needed at its path when it is left out, and that blocks sending
+AssertionError: expected [] to deeply equal [ { sectionId: 'contact', …(3) } ]
+
+ FAIL  tests/unit/content-switch.test.ts > a required switch that is not set > is reported the same way when the object that should hold it is not there at all
+AssertionError: expected [] to deeply equal [ { sectionId: 'contact', …(3) } ]
+
+ FAIL  tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses a web address with a backslash in it, wherever the link goes, and that blocks sending
+AssertionError: a social link: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+
+ FAIL  tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses an email address with a backslash in it, wherever a link goes to it, and that blocks sending
+AssertionError: a button's target: expected [] to deeply equal [ { sectionId: 'hero', …(3) } ]
+
+ FAIL  tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of spaces, a byte order mark and two of the others, mixed
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+===== AFTER THE FIX (commit 43650c2, on main at 9304072). The same four files, and the one fixture that was completed. =====
+$ node node_modules/vitest/vitest.mjs run tests/unit/design-nav-label.test.ts tests/unit/content-invisible-characters.test.ts tests/unit/content-switch.test.ts tests/unit/content-link-characters.test.ts tests/unit/content-footer-link-targets.test.ts --reporter=verbose
+ Test Files  5 passed (5)
+      Tests  108 passed (108)
+   Duration  373ms (import 38%, tests 35%, transform 14%, worker 13%)
+
+By file:
+tests/unit/content-link-characters.test.ts: 17 passed
+tests/unit/content-invisible-characters.test.ts: 20 passed
+tests/unit/design-nav-label.test.ts: 23 passed
+tests/unit/content-switch.test.ts: 11 passed
+tests/unit/content-footer-link-targets.test.ts: 37 passed
+
+===== AFTER THE FIX. The plan tests, with what they print. =====
+$ node node_modules/vitest/vitest.mjs run tests/unit/plan-tasks-1-6-to-1-9.test.ts tests/unit/plan-tasks-1-2-to-1-5.test.ts tests/unit/plan-appendix-b.test.ts tests/unit/plan-task-4-3-server-checks.test.ts tests/unit/plan-before-task-1-6.test.ts --reporter=verbose
+plan.md as it is: 17 of 17 checks pass.
+The test file Task 4.3 gives has 15 tests. The plan promises 15. 0 could not run to their end.
+  12. [PUT] in "sending needs complete wording and stores the contact details": hoped 200 | design passes | wording: REQUIRED site:businessName ""; REQUIRED hero:headline undefined; REQUIRED hero:primaryButton undefined; REQUIRED faq:heading undefined; TOO_FEW faq:items undefined; REQUIRED contact:heading undefined; REQUIRED contact:fields.message undefined | the server must answer: may be stored
+Issues from the validation of B.3 on a site with every section type (default/long/min/many): 0/0/0/0.
+Tests in tests/unit/fixtures-valid.test.ts, on the plan's files: 64 of 64 pass.
+Task 1.2: 12 of 12 tests pass. The plan promises 12.
+Task 1.3: 9 of 9 tests pass. The plan promises 9.
+Task 1.4: 17 of 17 tests pass. The plan promises 17.
+Task 1.5: 11 of 11 tests pass. The plan promises 11.
+Type check: 0 errors.
+Task 1.6, at the end of the task: 17 of 17 tests pass. The plan promises 17.
+Task 1.7, at the end of the task: 20 of 20 tests pass. The plan promises 20.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 142 of 142 tests pass.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.
+The plan's own contract test of Task 1.9: 50 of 51 tests pass.
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "": ["#faq",""].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "   ": ["#faq","   "].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "\u200B": ["#faq","​"].
+The same with the old rule of a navigation label put back, and nothing else:
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "\u200B": ["#faq","​"].
+Task 1.6, at the end of the task: 13 of 17 tests pass. The plan promises 17.
+Task 1.7, at the end of the task: 8 of 20 tests pass. The plan promises 20.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 41 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 115 of 142 tests pass.
+Type check: 3 errors in the files of Tasks 1.6 to 1.9.
+Lint: 3 problems in the files of Tasks 1.6 to 1.9.
+ ✓ tests/unit/plan-tasks-1-6-to-1-9.test.ts > the old rule of a navigation label, put back into the plan as it is > leaves a link with no visible text for a label made only of a zero-width space, and nothing else is wrong
+ Test Files  5 passed (5)
+      Tests  76 passed (76)
+   Duration  63.04s (tests 99%, import 1%)
+
+The lines after "the old rule of a navigation label put back" are what the plan's parts do with that one line of main put back: Task 1.6 then ends with 13 of 17 and Task 1.7 with 8 of 20, and the check on the label reports the link without visible text.
+
+===== AFTER THE FIX. npm run check, and npm run test:e2e, on 43650c2. =====
+$ npm run check
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/e09cc0d6
+
+
+ Test Files  25 passed (25)
+      Tests  396 passed (396)
+   Start at  00:21:34
+   Duration  64.91s (tests 96%, import 2%, transform 2%)
+
+
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+
+
+Running 2 tests using 2 workers
+
+  ok 1 [sweep] › tests\sweep\smoke.spec.ts:7:1 › the sweep measures a page that is known to overflow (224ms)
+  ok 2 [sweep] › tests\sweep\smoke.spec.ts:13:1 › the sweep measures a page that fits (226ms)
+
+  2 passed (5.3s)
+
+$ npm run test:e2e
+> website-creator@0.0.0 test:e2e
+> playwright test --project=e2e --project=e2e-phone --pass-with-no-tests
+(No end-to-end test exists until Task 4.12. The command passes with none, as its flag says. In both runs Node warns six times that NO_COLOR is ignored because the test runner sets FORCE_COLOR; those lines are left out here and are in the attached logs.)
+
+$ git diff --stat origin/main -- vision.md "Website Redesign Kit"
+(prints nothing)
+
+$ node artifacts/issue-50/probe.mjs
+node v24.21.0
+blank: true   trim().length: 1   soft hyphen U+00AD (Cf)
+blank: true   trim().length: 1   Arabic letter mark U+061C (Cf)
+blank: true   trim().length: 1   Mongolian vowel separator U+180E (Cf)
+blank: true   trim().length: 1   zero-width space U+200B (Cf)
+blank: true   trim().length: 1   zero-width non-joiner U+200C (Cf)
+blank: true   trim().length: 1   zero-width joiner U+200D (Cf)
+blank: true   trim().length: 1   LRM U+200E (Cf)
+blank: true   trim().length: 1   RLM U+200F (Cf)
+blank: true   trim().length: 3   RLE U+202B, PDF U+202C, RLO U+202E (Cf)
+blank: true   trim().length: 5   word joiner U+2060 to U+2064 (Cf)
+blank: true   trim().length: 4   LRI, RLI, FSI, PDI U+2066 to U+2069 (Cf)
+blank: true   trim().length: 8   shorthand format controls U+1BCA0 to U+1BCA3 (Cf, outside the BMP)
+blank: true   trim().length: 6   tag characters U+E0020 to U+E007F (Cf, outside the BMP)
+blank: true   trim().length: 3   byte order mark U+FEFF (Cf, and whitespace to trim)
+blank: true   trim().length: 1   variation selector U+FE0F (Mn)
+blank: true   trim().length: 4   variation selector supplement U+E0100, U+E01EF (Mn)
+blank: true   trim().length: 2   spaces, a no-break space, and invisible characters between them
+blank: false   trim().length: 1   LEFT ALONE: braille pattern blank U+2800 (So)
+blank: false   trim().length: 1   LEFT ALONE: Hangul filler U+3164 (Lo)
+blank: false   trim().length: 1   LEFT ALONE: combining grapheme joiner U+034F (Mn)
+blank: false   trim().length: 1   LEFT ALONE: combining acute U+0301 (Mn)
+not blank when visible characters are beside them: true   ("Que​stions ­ and ️")

@@ -1,0 +1,439 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/e09cc0d6
+
+ ✓ tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > finds nothing wrong with the wording every test here starts from 4ms
+ × tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses a web address with a double quote in it, wherever the link goes, and that blocks sending 7ms
+   → a social link: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+ × tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses an email address with a double quote in it, wherever a link goes to it, and that blocks sending 2ms
+   → a button's target: expected [] to deeply equal [ { sectionId: 'hero', …(3) } ]
+ × tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses a web address with an opening angle bracket in it, wherever the link goes, and that blocks sending 1ms
+   → a social link: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+ × tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses an email address with an opening angle bracket in it, wherever a link goes to it, and that blocks sending 1ms
+   → a button's target: expected [] to deeply equal [ { sectionId: 'hero', …(3) } ]
+ × tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses a web address with a closing angle bracket in it, wherever the link goes, and that blocks sending 1ms
+   → a social link: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+ × tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses an email address with a closing angle bracket in it, wherever a link goes to it, and that blocks sending 1ms
+   → a button's target: expected [] to deeply equal [ { sectionId: 'hero', …(3) } ]
+ × tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses a web address with a backtick in it, wherever the link goes, and that blocks sending 1ms
+   → a social link: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+ × tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses an email address with a backtick in it, wherever a link goes to it, and that blocks sending 1ms
+   → a button's target: expected [] to deeply equal [ { sectionId: 'hero', …(3) } ]
+ × tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses a web address with a backslash in it, wherever the link goes, and that blocks sending 1ms
+   → a social link: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+ × tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses an email address with a backslash in it, wherever a link goes to it, and that blocks sending 1ms
+   → a button's target: expected [] to deeply equal [ { sectionId: 'hero', …(3) } ]
+ × tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses the same address in every place at once, each at its own path 1ms
+   → expected [] to deeply equal [ …(6) ]
+ ✓ tests/unit/content-link-characters.test.ts > what is known good beside it > accepts a web address with an apostrophe in it, wherever the link goes 3ms
+ ✓ tests/unit/content-link-characters.test.ts > what is known good beside it > accepts the other characters a web address is made of 6ms
+ ✓ tests/unit/content-link-characters.test.ts > what is known good beside it > accepts a section, a phone number and an email address as a target, as before 1ms
+ ✓ tests/unit/content-link-characters.test.ts > what is known good beside it > still refuses a web address with a space inside it, and one with no scheme 1ms
+ ✓ tests/unit/content-link-characters.test.ts > what is known good beside it > does not hold a field that holds text to the rule, whatever characters the text has 0ms
+ ✓ tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > refuses a label that is empty 3ms
+ ✓ tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > refuses a label that is only spaces 0ms
+ ✓ tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > still refuses a label of more than 24 characters, and says it the same way 0ms
+ ✓ tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > accepts a label of 24 characters 0ms
+ ✓ tests/unit/design-nav-label.test.ts > validateDesign: the navigation label of a section > keeps a good label as it was typed 0ms
+ × tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a soft hyphen 7ms
+   → expected [] to deeply equal [ Array(1) ]
+ × tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a zero-width space 1ms
+   → expected [] to deeply equal [ Array(1) ]
+ × tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a zero-width non-joiner 1ms
+   → expected [] to deeply equal [ Array(1) ]
+ × tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a zero-width joiner 1ms
+   → expected [] to deeply equal [ Array(1) ]
+ × tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a left-to-right mark 1ms
+   → expected [] to deeply equal [ Array(1) ]
+ × tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a right-to-left mark 0ms
+   → expected [] to deeply equal [ Array(1) ]
+ × tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a right-to-left embedding 0ms
+   → expected [] to deeply equal [ Array(1) ]
+ × tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a word joiner 1ms
+   → expected [] to deeply equal [ Array(1) ]
+ × tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of an invisible separator 0ms
+   → expected [] to deeply equal [ Array(1) ]
+ × tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a left-to-right isolate 0ms
+   → expected [] to deeply equal [ Array(1) ]
+ × tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of an Arabic letter mark 0ms
+   → expected [] to deeply equal [ Array(1) ]
+ × tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a variation selector 0ms
+   → expected [] to deeply equal [ Array(1) ]
+ × tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a variation selector of the supplement 0ms
+   → expected [] to deeply equal [ Array(1) ]
+ × tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of spaces, a byte order mark and two of the others, mixed 0ms
+   → expected [] to deeply equal [ Array(1) ]
+ ✓ tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > is built on characters that trim() keeps, so each example above passed before the rule 0ms
+ ✓ tests/unit/design-nav-label.test.ts > everything else is as it was > keeps a label with an invisible character beside visible ones, as it was typed 0ms
+ ✓ tests/unit/design-nav-label.test.ts > everything else is as it was > measures the length as the label was typed: 24 characters with an invisible one among them pass, and 25 are refused 0ms
+ ✓ tests/unit/design-nav-label.test.ts > everything else is as it was > still refuses a label that is not text, and one that is not given as text 0ms
+ ✓ tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > finds nothing wrong with the wording every test here starts from 4ms
+ × tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a soft hyphen, and that blocks sending 6ms
+   → the business name: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+ × tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a zero-width space, and that blocks sending 1ms
+   → the business name: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+ × tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a zero-width non-joiner, and that blocks sending 1ms
+   → the business name: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+ × tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a zero-width joiner, and that blocks sending 1ms
+   → the business name: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+ × tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a left-to-right mark, and that blocks sending 1ms
+   → the business name: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+ × tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a right-to-left mark, and that blocks sending 1ms
+   → the business name: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+ × tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a right-to-left embedding, and that blocks sending 0ms
+   → the business name: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+ × tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a word joiner, and that blocks sending 1ms
+   → the business name: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+ × tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of an invisible separator, and that blocks sending 1ms
+   → the business name: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+ × tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a left-to-right isolate, and that blocks sending 1ms
+   → the business name: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+ × tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of an Arabic letter mark, and that blocks sending 0ms
+   → the business name: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+ × tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a variation selector, and that blocks sending 0ms
+   → the business name: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+ × tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a variation selector of the supplement, and that blocks sending 0ms
+   → the business name: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+ × tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of spaces, a byte order mark and two of the others, mixed, and that blocks sending 0ms
+   → the business name: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+ ✓ tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is built on characters that trim() keeps, so each example above passed before the rule 0ms
+ ✓ tests/unit/content-invisible-characters.test.ts > everything else is as it was > accepts a required field with an invisible character beside visible ones, and the wording is not rewritten 2ms
+ ✓ tests/unit/content-invisible-characters.test.ts > everything else is as it was > measures the length as the text was typed: the most characters pass, and one invisible character more is still too long 0ms
+ ✓ tests/unit/content-invisible-characters.test.ts > everything else is as it was > a field that is not text is still reported as not text 0ms
+ ✓ tests/unit/content-invisible-characters.test.ts > everything else is as it was > an optional field made only of characters a reader cannot see is still not reported, and does not block sending 0ms
+ ✓ tests/unit/content-switch.test.ts > a required switch that is not set > finds nothing wrong with the wording every test here starts from 4ms
+ × tests/unit/content-switch.test.ts > a required switch that is not set > is reported as needed at its path when it is left out, and that blocks sending 6ms
+   → expected [] to deeply equal [ { sectionId: 'contact', …(3) } ]
+ × tests/unit/content-switch.test.ts > a required switch that is not set > is reported the same way when the object that should hold it is not there at all 1ms
+   → expected [] to deeply equal [ { sectionId: 'contact', …(3) } ]
+ × tests/unit/content-switch.test.ts > a required switch that is not set > is reported the same way when it is null, or when the object that should hold it is null 1ms
+   → {"message":null}: expected [] to deeply equal [ { sectionId: 'contact', …(3) } ]
+ × tests/unit/content-switch.test.ts > a switch that is neither true nor false > is reported at its path as yes or no, when it is the required one, and that blocks sending 1ms
+   → "yes": expected [] to deeply equal [ { sectionId: 'contact', …(3) } ]
+ × tests/unit/content-switch.test.ts > a switch that is neither true nor false > is reported the same way when it is not required 1ms
+   → expected [] to deeply equal [ { sectionId: 'header', …(3) } ]
+ × tests/unit/content-switch.test.ts > a switch that is neither true nor false > is reported at each switch that is wrong, and at no other 1ms
+   → expected [] to deeply equal [ …(2) ]
+ ✓ tests/unit/content-switch.test.ts > what is known good beside it > a switch that is false passes, as one that is true does 0ms
+ ✓ tests/unit/content-switch.test.ts > what is known good beside it > a switch that is not required and is not set gives nothing 0ms
+ ✓ tests/unit/content-switch.test.ts > what is known good beside it > a switch inside the items of a list gives nothing when there are no items 0ms
+ ✓ tests/unit/content-switch.test.ts > what is known good beside it > the rule is still what it was: no field, type or rule is renamed or removed 0ms
+
+ Test Files  4 failed (4)
+      Tests  45 failed | 26 passed (71)
+   Start at  00:18:29
+   Duration  722ms (import 51%, transform 27%, tests 17%, worker 5%)
+
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 45 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a soft hyphen, and that blocks sending
+ FAIL  tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a zero-width space, and that blocks sending
+ FAIL  tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a zero-width non-joiner, and that blocks sending
+ FAIL  tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a zero-width joiner, and that blocks sending
+ FAIL  tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a left-to-right mark, and that blocks sending
+ FAIL  tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a right-to-left mark, and that blocks sending
+ FAIL  tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a right-to-left embedding, and that blocks sending
+ FAIL  tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a word joiner, and that blocks sending
+ FAIL  tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of an invisible separator, and that blocks sending
+ FAIL  tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a left-to-right isolate, and that blocks sending
+ FAIL  tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of an Arabic letter mark, and that blocks sending
+ FAIL  tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a variation selector, and that blocks sending
+ FAIL  tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of a variation selector of the supplement, and that blocks sending
+ FAIL  tests/unit/content-invisible-characters.test.ts > a required field that holds only characters a reader cannot see > is reported as needed at its own path when it is made only of spaces, a byte order mark and two of the others, mixed, and that blocks sending
+AssertionError: the business name: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "code": "REQUIRED",
+-     "message": "Business name is needed.",
+-     "path": "businessName",
+-     "sectionId": "site",
+-   },
+- ]
++ []
+
+ ❯ tests/unit/content-invisible-characters.test.ts:144:62
+    142|       for (const place of PLACES) {
+    143|         const content = withText(place, text);
+    144|         expect(validateContent(content, design), place.name).toEqual([
+       |                                                              ^
+    145|           { sectionId: place.sectionId, path: place.path, code: 'REQUI…
+    146|         ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯
+
+ FAIL  tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses a web address with a double quote in it, wherever the link goes, and that blocks sending
+ FAIL  tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses a web address with an opening angle bracket in it, wherever the link goes, and that blocks sending
+ FAIL  tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses a web address with a closing angle bracket in it, wherever the link goes, and that blocks sending
+ FAIL  tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses a web address with a backtick in it, wherever the link goes, and that blocks sending
+ FAIL  tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses a web address with a backslash in it, wherever the link goes, and that blocks sending
+AssertionError: a social link: expected [] to deeply equal [ { sectionId: 'site', …(3) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "code": "BAD_FORMAT",
+-     "message": "Link is a full web address, starting with http:// or https://.",
+-     "path": "social.0.url",
+-     "sectionId": "site",
+-   },
+- ]
++ []
+
+ ❯ tests/unit/content-link-characters.test.ts:132:62
+    130|       for (const place of PLACES) {
+    131|         const content = withLink(place, `https://x.test/a${character}b…
+    132|         expect(validateContent(content, design), place.name).toEqual([…
+       |                                                              ^
+    133|         expect(isBlocking(validateContent(content, design)), place.nam…
+    134|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯
+
+ FAIL  tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses an email address with a double quote in it, wherever a link goes to it, and that blocks sending
+ FAIL  tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses an email address with an opening angle bracket in it, wherever a link goes to it, and that blocks sending
+ FAIL  tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses an email address with a closing angle bracket in it, wherever a link goes to it, and that blocks sending
+ FAIL  tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses an email address with a backtick in it, wherever a link goes to it, and that blocks sending
+ FAIL  tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses an email address with a backslash in it, wherever a link goes to it, and that blocks sending
+AssertionError: a button's target: expected [] to deeply equal [ { sectionId: 'hero', …(3) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "code": "BAD_FORMAT",
+-     "message": "Main button can point to a section, a phone number, an email address or a web address.",
+-     "path": "primaryButton",
+-     "sectionId": "hero",
+-   },
+- ]
++ []
+
+ ❯ tests/unit/content-link-characters.test.ts:140:62
+    138|       for (const place of PLACES.filter((one) => one.takes === 'target…
+    139|         const content = withLink(place, `mailto:jo${character}doe@exam…
+    140|         expect(validateContent(content, design), place.name).toEqual([…
+       |                                                              ^
+    141|         expect(isBlocking(validateContent(content, design)), place.nam…
+    142|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯
+
+ FAIL  tests/unit/content-link-characters.test.ts > a link that holds a character no link can hold > refuses the same address in every place at once, each at its own path
+AssertionError: expected [] to deeply equal [ …(6) ]
+
+- Expected
++ Received
+
+- [
+-   "BAD_FORMAT footer:legalLinks.0.url",
+-   "BAD_FORMAT footer:links.0.target",
+-   "BAD_FORMAT hero:primaryButton",
+-   "BAD_FORMAT location:directionsUrl",
+-   "BAD_FORMAT reviews:source.url",
+-   "BAD_FORMAT site:social.0.url",
+- ]
++ []
+
+ ❯ tests/unit/content-link-characters.test.ts:149:31
+    147|     const content = full();
+    148|     for (const place of PLACES) place.put(content, 'https://x.test/a\\…
+    149|     expect(reported(content)).toEqual(
+       |                               ^
+    150|       PLACES.map((place) => `BAD_FORMAT ${place.sectionId}:${place.pat…
+    151|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/11]⎯
+
+ FAIL  tests/unit/content-switch.test.ts > a required switch that is not set > is reported as needed at its path when it is left out, and that blocks sending
+AssertionError: expected [] to deeply equal [ { sectionId: 'contact', …(3) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "code": "REQUIRED",
+-     "message": "Ask for a message is needed.",
+-     "path": "fields.message",
+-     "sectionId": "contact",
+-   },
+- ]
++ []
+
+ ❯ tests/unit/content-switch.test.ts:81:46
+     79|   it('is reported as needed at its path when it is left out, and that …
+     80|     const content = withFields({ phone: true });
+     81|     expect(validateContent(content, design)).toEqual([NEEDED]);
+       |                                              ^
+     82|     expect(isBlocking(validateContent(content, design))).toBe(true);
+     83|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/11]⎯
+
+ FAIL  tests/unit/content-switch.test.ts > a required switch that is not set > is reported the same way when the object that should hold it is not there at all
+AssertionError: expected [] to deeply equal [ { sectionId: 'contact', …(3) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "code": "REQUIRED",
+-     "message": "Ask for a message is needed.",
+-     "path": "fields.message",
+-     "sectionId": "contact",
+-   },
+- ]
++ []
+
+ ❯ tests/unit/content-switch.test.ts:87:46
+     85|   it('is reported the same way when the object that should hold it is …
+     86|     const content = withFields(undefined);
+     87|     expect(validateContent(content, design)).toEqual([NEEDED]);
+       |                                              ^
+     88|     expect(isBlocking(validateContent(content, design))).toBe(true);
+     89|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/11]⎯
+
+ FAIL  tests/unit/content-switch.test.ts > a required switch that is not set > is reported the same way when it is null, or when the object that should hold it is null
+AssertionError: {"message":null}: expected [] to deeply equal [ { sectionId: 'contact', …(3) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "code": "REQUIRED",
+-     "message": "Ask for a message is needed.",
+-     "path": "fields.message",
+-     "sectionId": "contact",
+-   },
+- ]
++ []
+
+ ❯ tests/unit/content-switch.test.ts:94:72
+     92|     for (const fields of [{ message: null }, null]) {
+     93|       const content = withFields(fields);
+     94|       expect(validateContent(content, design), JSON.stringify(fields))…
+       |                                                                        ^
+     95|     }
+     96|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/11]⎯
+
+ FAIL  tests/unit/content-switch.test.ts > a switch that is neither true nor false > is reported at its path as yes or no, when it is the required one, and that blocks sending
+AssertionError: "yes": expected [] to deeply equal [ { sectionId: 'contact', …(3) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "code": "BAD_FORMAT",
+-     "message": "Ask for a message is yes or no.",
+-     "path": "fields.message",
+-     "sectionId": "contact",
+-   },
+- ]
++ []
+
+ ❯ tests/unit/content-switch.test.ts:103:71
+    101|     for (const value of ['yes', 'true', 'false', '1', 1, 0, '']) {
+    102|       const content = withFields({ message: value });
+    103|       expect(validateContent(content, design), JSON.stringify(value)).…
+       |                                                                       ^
+    104|       expect(isBlocking(validateContent(content, design)), JSON.string…
+    105|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/11]⎯
+
+ FAIL  tests/unit/content-switch.test.ts > a switch that is neither true nor false > is reported the same way when it is not required
+AssertionError: expected [] to deeply equal [ { sectionId: 'header', …(3) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "code": "BAD_FORMAT",
+-     "message": "Show the phone number is yes or no.",
+-     "path": "showPhone",
+-     "sectionId": "header",
+-   },
+- ]
++ []
+
+ ❯ tests/unit/content-switch.test.ts:111:46
+    109|     const content = full();
+    110|     (content.sections['header'] as HeaderContent).showPhone = wrong('y…
+    111|     expect(validateContent(content, design)).toEqual([
+       |                                              ^
+    112|       { sectionId: 'header', path: 'showPhone', code: 'BAD_FORMAT', me…
+    113|     ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/11]⎯
+
+ FAIL  tests/unit/content-switch.test.ts > a switch that is neither true nor false > is reported at each switch that is wrong, and at no other
+AssertionError: expected [] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+- [
+-   "BAD_FORMAT contact:fields.message",
+-   "BAD_FORMAT contact:fields.service",
+- ]
++ []
+
+ ❯ tests/unit/content-switch.test.ts:124:31
+    122|     const content = full();
+    123|     contactOf(content).fields = wrong<ContactContent['fields']>({ mess…
+    124|     expect(reported(content)).toEqual(['BAD_FORMAT contact:fields.mess…
+       |                               ^
+    125|   });
+    126| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/11]⎯
+
+ FAIL  tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a soft hyphen
+ FAIL  tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a zero-width space
+ FAIL  tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a zero-width non-joiner
+ FAIL  tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a zero-width joiner
+ FAIL  tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a left-to-right mark
+ FAIL  tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a right-to-left mark
+ FAIL  tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a right-to-left embedding
+ FAIL  tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a word joiner
+ FAIL  tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of an invisible separator
+ FAIL  tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a left-to-right isolate
+ FAIL  tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of an Arabic letter mark
+ FAIL  tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a variation selector
+ FAIL  tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of a variation selector of the supplement
+ FAIL  tests/unit/design-nav-label.test.ts > a navigation label made only of characters a reader cannot see > refuses a label made only of spaces, a byte order mark and two of the others, mixed
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "BAD_ID at sections.2.navLabel: A navigation label is 1 to 24 characters.",
+- ]
++ []
+
+ ❯ tests/unit/design-nav-label.test.ts:97:43
+     95|   for (const [kind, label] of INVISIBLE) {
+     96|     it(`refuses a label made only of ${kind}`, () => {
+     97|       expect(errorsOf(designWith(label))).toEqual([REFUSED]);
+       |                                           ^
+     98|     });
+     99|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/11]⎯
+
