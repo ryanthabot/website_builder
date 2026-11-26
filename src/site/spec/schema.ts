@@ -4,8 +4,10 @@ import type { SectionType } from './design';
  * A "url" is a web address. It is written into a link as it is, so it may be nothing but http or https.
  * A "target" is where a link goes, as for a button: a section of the page, a phone number, an email address or a web
  * address. It too is written into a link as it is, so only these may pass.
+ * An "email" is one email address. A client site sends every enquiry to one, so it must be an address that can be
+ * sent to.
  */
-export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean' | 'url' | 'target';
+export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean' | 'url' | 'target' | 'email';
 
 export interface FieldRule {
   /** From the section's content, or from the site. "*" stands for every item of a list, as in "items.*.name". */
@@ -60,7 +62,7 @@ export const SITE_RULES: FieldRule[] = [
   f('tagline', 'marketing', 'text', 'Tagline', { example: 'Done well, every time.', max: 80 }),
   f('logo', 'fact', 'photo', 'Logo'),
   f('phone', 'fact', 'text', 'Phone', { hint: 'Your phone number', max: 30 }),
-  f('email', 'fact', 'text', 'Email', { hint: 'Your email address', max: 120 }),
+  f('email', 'fact', 'email', 'Email', { hint: 'Your email address', max: 120 }),
   f('address.line1', 'fact', 'text', 'Street address', { max: 80 }),
   f('address.line2', 'fact', 'text', 'Second line of the address', { max: 80 }),
   f('address.city', 'fact', 'text', 'Town or city', { required: true, max: 60 }),

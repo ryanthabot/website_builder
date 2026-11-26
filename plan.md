@@ -199,7 +199,7 @@ Outside `src/site/`: the owner's public pages in `src/pages/`, and their wording
 - Create: `scripts/kit-manifest.mjs`, `kit-manifest.json`
 - Test: `tests/unit/kit-untouched.test.ts`, `tests/sweep/smoke.spec.ts`
 
-**Needs:** nothing. **Protected:** `package.json`, `wrangler.jsonc` and `.github/workflows/ci.yml` go to the owner's inbox.
+**Needs:** nothing.
 
 - [ ] **Step 1: Make the folder a repository, if it is not one**
 
@@ -1302,6 +1302,36 @@ describe('colour presets', () => {
   it('returns undefined for an unknown preset', () => {
     expect(getPreset('nope')).toBeUndefined();
   });
+
+  // Issue #84. Teal and sun writes its roles by hand, for a light base. On a dark base its set is worked out from its
+  // brand and highlight, as a custom colour is. On a light base it is the hand-tuned set.
+  it('gives Teal and sun on a dark base the set its brand and highlight give as a custom colour, and that set passes every pair', () => {
+    const tealSun = getPreset('teal-sun');
+    if (!tealSun) throw new Error('There is no Teal and sun to resolve.');
+    const set = resolveColourSet({ preset: 'teal-sun' }, 'dark');
+    const failing = set.pairs.filter((p) => !p.pass).length;
+    console.log(
+      `Teal and sun on a dark base: --bg ${set.roles.bg}, --surface ${set.roles.surface}, --tint ${set.roles.tint}, --ink ${set.roles.ink}. `
+        + `${failing} of ${set.pairs.length} pairs fail, and ${set.fallbacks.length} roles fell back.`,
+    );
+    const custom = resolveColourSet({ brand: tealSun.brand, highlight: tealSun.highlight }, 'dark');
+    expect(set.roles).toEqual(custom.roles);
+    expect(set.fallbacks).toEqual(custom.fallbacks);
+    expect(set.pairs.filter((p) => !p.pass)).toEqual([]);
+  });
+
+  it('gives Teal and sun on a light base the roles it writes by hand, value for value', () => {
+    const written = getPreset('teal-sun')?.roles;
+    if (!written) throw new Error('Teal and sun writes no role by hand.');
+    const set = resolveColourSet({ preset: 'teal-sun' }, 'light');
+    console.log(`Teal and sun on a light base: --bg ${set.roles.bg}, --surface ${set.roles.surface}, --ink ${set.roles.ink}. ${Object.keys(written).length} roles are written by hand.`);
+    expect(set.roles).toMatchObject(written);
+  });
+
+  it('has the base from every preset that gives roles, as the base they were written for', () => {
+    const withoutBase = COLOUR_PRESETS.filter((p) => p.roles && p.base !== 'light' && p.base !== 'dark').map((p) => p.id);
+    expect(withoutBase).toEqual([]);
+  });
 });
 
 // What follows proves the check above can fail, as vision.md asks of every check. The tests above are the plan's,
@@ -1311,7 +1341,7 @@ describe('a preset on a known-bad example', () => {
     // A hand-tuned highlight that is almost the colour of the text on it. No other pair has the highlight in it, so
     // one pair fails. The preset is in the list for this test only.
     const knownBad: (typeof COLOUR_PRESETS)[number] = {
-      id: 'known-bad', name: 'Known bad', brand: '#2ec4b6', highlight: '#f9d45c', roles: { highlight: '#0a3a3e' },
+      id: 'known-bad', name: 'Known bad', brand: '#2ec4b6', highlight: '#f9d45c', base: 'light', roles: { highlight: '#0a3a3e' },
     };
     COLOUR_PRESETS.push(knownBad);
     try {
@@ -1341,7 +1371,7 @@ The code is Appendix C.3 for `derive.ts` and Appendix C.4 for the presets folder
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/unit/derive.test.ts tests/unit/presets.test.ts`
-Expected: PASS, 13 tests. The random test prints how many roles fell back. That number belongs in your report.
+Expected: PASS, 16 tests. The random test prints how many roles fell back. That number belongs in your report.
 
 - [ ] **Step 5: Commit**
 
@@ -1362,7 +1392,7 @@ git commit -m "Task 1.5: colour sets and presets"
 - Modify: `package.json` (three dev dependencies), `vitest.config.ts` (two settings)
 - Test: `tests/unit/themes.test.ts`, `tests/unit/parts.test.tsx`
 
-**Needs:** Task 1.5. **Protected:** `public/fonts/**`.
+**Needs:** Task 1.5.
 **Produces:** `Theme`, `THEMES`, `getTheme(id)`, `validateTheme(theme)`, `STYLE_TOKENS`, `fontFaces(theme, urlPrefix)`; `FONTS`; `ICON_NAMES`, `iconSymbols(names)`; the section contract of Appendix E.1, which the parts need: `Band`, `BANDS`, `Behaviour`, `BEHAVIOURS`, `PhotoShape`, `PHOTO_SHAPES`, `SlotSpec`, `LayoutMeta`, `LayoutProps`, `RenderContext`, `LayoutComponent`, `LayoutModule`, `SECTION_NAMES`, `DEFAULT_NAV_LABELS`; the parts `Container`, `Section`, `SectionHeading`, `Button`, `Card`, `Eyebrow`, `Chip`, `Figure`, `Icon`, `Photo`, `Field`, `NavLinks`, `BandContext`, `isSample(ctx, sectionId, path, value)`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -2276,8 +2306,8 @@ import type { Page } from '@playwright/test';
 import type { Behaviour } from '../../src/site/contract/section';
 import { buildClientScript } from '../../src/site/generator/scripts';
 
-/** Opens a fixture page with the given interactions wired in, served from memory. */
-export async function openFixture(page: Page, name: string, behaviours: Behaviour[], respond?: () => Response) {
+/** Opens a fixture page with the given interactions wired in, served from memory. `transform` changes the page before it is served. */
+export async function openFixture(page: Page, name: string, behaviours: Behaviour[], respond?: () => Response, transform?: (html: string) => string) {
   const html = readFileSync(join('tests/fixtures/pages', `${name}.html`), 'utf8').replace(
     '/*__SCRIPT__*/',
     buildClientScript(behaviours),
@@ -2287,7 +2317,7 @@ export async function openFixture(page: Page, name: string, behaviours: Behaviou
     if (path === '/api/inquiry') {
       return route.fulfill({ response: respond ? respond() : new Response('{"ok":false}', { status: 502 }) });
     }
-    return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html });
+    return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: transform ? transform(html) : html });
   });
   await page.goto('http://site.test/');
 }
@@ -2389,6 +2419,24 @@ test('the form falls back to the email program when sending fails, and can be us
   expect(await page.getByRole('button', { name: 'Send' }).isDisabled()).toBe(false);
 });
 
+test('the note offers no call when the business gave no phone number', async ({ page }) => {
+  await openFixture(page, 'form', ['form']);
+  await page.getByLabel('Name').fill('Jo');
+  await page.getByLabel('Email').fill('jo@example.com');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.locator('[data-form-note]')).toContainText('email program');
+  await expect(page.locator('[data-form-note]')).not.toContainText('call');
+});
+
+test('the note gives the phone number when the business has one', async ({ page }) => {
+  const withPhone = (html: string) => html.replace('data-email=', 'data-phone="416 555 0134" data-email=');
+  await openFixture(page, 'form', ['form'], undefined, withPhone);
+  await page.getByLabel('Name').fill('Jo');
+  await page.getByLabel('Email').fill('jo@example.com');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.locator('[data-form-note]')).toContainText('call us on 416 555 0134');
+});
+
 test('the action bar appears after the main button and hides at the form', async ({ page }) => {
   await openFixture(page, 'action-bar', ['action-bar']);
   const bar = page.locator('[data-action-bar]');
@@ -2412,7 +2460,7 @@ The five fixture pages are in Appendix F.3. The contract of each interaction is 
 - [ ] **Step 4: Run and see them pass**
 
 Run: `npx playwright test --project=sweep tests/sweep/behaviours.spec.ts`
-Expected: PASS, 9 tests.
+Expected: PASS, 11 tests.
 
 - [ ] **Step 5: Commit**
 
@@ -2433,7 +2481,6 @@ git commit -m "Task 1.10: the interactions and the client-site script"
 - Test: `tests/generated/project.test.ts`, `tests/generated/worker.test.ts`
 
 **Needs:** Task 1.10.
-**Protected:** `src/site/generator/worker/**`, `src/site/generator/config/**`, `src/site/emails/**`, `src/site/generator/guides/**`, `src/site/placeholders/**`, `public/placeholders/**`.
 **Produces:** `ProjectFile`, `PhotoRendition`, `HandoffData`, `GenerateInput`, `generateProject(input): Promise<ProjectFile[]>`, `PLACEHOLDERS`, `isPlaceholder(bytes)`, `placeholderName(shapeId, width)`.
 
 - [ ] **Step 1: Write the helpers**
@@ -2489,7 +2536,7 @@ export const HERO_SHAPES = [
   ['hero-tall', 640], ['hero-tall', 960], ['hero-tall', 1280],
 ] as const;
 
-export function projectInput(size: 'default' | 'long' | 'min' | 'many' = 'default'): GenerateInput {
+export function projectInput(size: 'default' | 'long' | 'min' | 'many' | 'special' = 'default'): GenerateInput {
   const { design, content, examples } = seed(size);
   return {
     design,
@@ -2522,6 +2569,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { generateProject, type ProjectFile } from '../../src/site/generator/project';
 import { checkStructure } from '../../src/site/check/structure';
@@ -2554,6 +2602,75 @@ describe('generateProject', () => {
       'public/images/p-photo-0-hero-tall-1280.webp', 'public/index.html', 'public/robots.txt', 'public/script.js',
       'public/styles.css', 'public/sitemap.xml', 'src/emails.js', 'src/index.js', 'src/inquiry.js',
     ].sort());
+  });
+
+  it('names the link-preview picture in the page, and ships it, only when one was drawn', async () => {
+    const tags = [
+      '<meta property="og:image" content="https://northside.example/og.jpg" />',
+      '<meta property="og:image:width" content="1200" />',
+      '<meta property="og:image:height" content="630" />',
+      '<meta property="og:image:alt" content="Northside Home Services" />',
+      '<meta name="twitter:card" content="summary_large_image" />',
+    ];
+    // A few bytes stand in for the picture the owner's browser draws.
+    const drawn = await generateProject({ ...projectInput(), ogImage: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]) });
+    expect(paths(drawn)).toContain('public/og.jpg');
+    for (const tag of tags) expect(text(drawn, 'public/index.html')).toContain(tag);
+    // No picture drawn: no file, and none of the tags.
+    const bare = await generateProject(projectInput());
+    expect(paths(bare)).not.toContain('public/og.jpg');
+    for (const tag of tags) expect(text(bare, 'public/index.html')).not.toContain(tag);
+  });
+
+  it('writes what the visitor typed into the head of a page as text, never as markup', async () => {
+    // The special wording (B.5) holds a double quote, "<b>" and "</script>" in every text, and so in the business
+    // name: the title, the name of the site and the alt of the picture. Written as it was typed, a quote ends the
+    // content of an attribute and what follows is markup. Each is written as an entity. (Appendix F.4)
+    const escaped = (value: string): string => value.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+    /** The value of the content of a tag of the head, between its quotes. */
+    const content = (html: string, attribute: string): string => {
+      const found = new RegExp(`\\s${attribute} content="([^"]*)"`).exec(html);
+      if (!found) throw new Error(`The head of the page does not hold ${attribute} content="…".`);
+      return found[1]!;
+    };
+    /** A page of the download, and the typed values its head holds. A page with no picture has no alt. */
+    type Head = { path: string; title: string; description: string; alt?: string };
+    const input = projectInput('special');
+    const { site } = input.content;
+    // The check looked: the name holds the characters that end an attribute and open a tag.
+    for (const character of ['"', '<b>', '</script>']) expect(site.businessName, character).toContain(character);
+    // G.2 on this wording: no offer is named, and the name with the tagline is over 60 characters, so the title is
+    // the name. The description is the hero's sentence, the first line that is 70 to 160 characters.
+    const hero = input.design.sections.find((section) => section.type === 'hero')!;
+    const sentence = (input.content.sections[hero.id] as { subheadline?: string }).subheadline!;
+    expect(`${site.businessName} — ${site.tagline}`.length).toBeGreaterThan(60);
+    expect(sentence.length).toBeGreaterThanOrEqual(70);
+    expect(sentence.length).toBeLessThanOrEqual(160);
+    // Task 1.15 adds the four legal pages to this list.
+    const pages: Head[] = [{ path: 'public/index.html', title: site.businessName, description: sentence, alt: site.businessName }];
+    // A few bytes stand in for the picture the owner's browser draws, so the alt of the picture is written.
+    const special = await generateProject({ ...input, ogImage: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]) });
+    for (const { path, title, description, alt } of pages) {
+      const html = text(special, path);
+      expect(html, `${path}: a tag a visitor typed`).not.toContain('<b>');
+      // A "</script>" a visitor typed ends a script unless it is an entity, so the page would hold one more.
+      expect(html.match(/<\/script>/g), `${path}: the scripts the page holds`).toHaveLength(text(files, path).match(/<\/script>/g)!.length);
+      // The title is text between tags: it holds no "<", and each "<" and each quote of the value is an entity.
+      const shown = /<title>([\s\S]*?)<\/title>/.exec(html)![1]!;
+      expect(shown, `${path}: the title`).not.toContain('<');
+      expect(shown, `${path}: the title`).toBe(escaped(title));
+      // Each typed value of the head, with the attribute that holds it.
+      const typed: [attribute: string, value: string][] = [
+        ['name="description"', description],
+        ['property="og:site_name"', site.businessName],
+        ['property="og:title"', title],
+        ['property="og:description"', description],
+      ];
+      if (alt) typed.push(['property="og:image:alt"', alt]);
+      for (const [attribute, value] of typed) expect(content(html, attribute), `${path}: ${attribute}`).toBe(escaped(value));
+      // Only a page that is given a picture names one.
+      if (!alt) expect(html, `${path}: a picture`).not.toContain('og:image');
+    }
   });
 
   it('uses a grey placeholder for a photo slot the client left empty', async () => {
@@ -2620,6 +2737,34 @@ describe('generateProject', () => {
     expect(text(await generateProject(projectInput('min')), 'site.config.js')).toContain('SAMPLE');
   });
 
+  it('writes what the visitor typed into site.config.js as text and never as code', async () => {
+    // The special wording (B.5) holds, in each of its three text values, a double quote, a backslash, a line break,
+    // a backtick and "${". The check looked:
+    const { site } = projectInput('special').content;
+    for (const value of [site.businessName, site.tagline, site.phone]) {
+      for (const character of ['"', '\\', '\n', '`', '${']) expect(value, character).toContain(character);
+    }
+    // The email address is one address since #85, so the special wording leaves it alone. It is read back as typed too.
+    const special = await generateProject(projectInput('special'));
+    const config = text(special, 'site.config.js');
+    expect(config).not.toContain('{{');
+    // Loaded as the Worker loads it, the file gives back each value as it was typed.
+    const folder = mkdtempSync(join(tmpdir(), 'wc-config-'));
+    writeFileSync(join(folder, 'package.json'), '{"type":"module"}');
+    writeFileSync(join(folder, 'site.config.js'), config);
+    const read = execFileSync(process.execPath, ['--input-type=module', '-e', 'const { default: config } = await import(process.argv[1]); console.log(JSON.stringify(config.business));', pathToFileURL(join(folder, 'site.config.js')).href], { encoding: 'utf8' });
+    rmSync(folder, { recursive: true, force: true });
+    expect(JSON.parse(read)).toMatchObject({ name: site.businessName, tagline: site.tagline, phone: site.phone, email: site.email });
+  });
+
+  it('names no bot check in any file, and writes no settings block into the home page', () => {
+    // Every text file of the download, not only the Worker: the page, the policy, the guides and the settings.
+    const textFiles = files.filter((f) => /\.(html|css|js|mjs|jsonc|md|txt|xml)$/.test(f.path) || f.path === 'public/_headers');
+    expect(textFiles.length).toBeGreaterThanOrEqual(15);
+    for (const file of textFiles) expect(textOf(file.data), file.path).not.toMatch(/turnstile|challenges\.cloudflare\.com/i);
+    expect(text(files, 'public/index.html')).not.toContain('site-config');
+  });
+
   it('writes the three guides from the handover details', () => {
     expect(text(files, 'HANDOFF.md')).toContain('version 3');
     expect(text(files, 'HANDOFF.md')).toContain('Can the hero photo be on the left?');
@@ -2645,13 +2790,17 @@ describe('generateProject', () => {
     expect(first.reduce((sum, path) => sum + size(files, path), 0)).toBeLessThanOrEqual(300 * 1024);
   });
 
-  it('passes a syntax check on every script it ships', () => {
+  it('passes a syntax check on every script it ships, on the ordinary wording and on the special one', async () => {
     const modules = mkdtempSync(join(tmpdir(), 'wc-syntax-'));
     writeFileSync(join(modules, 'package.json'), '{"type":"module"}');
-    for (const path of ['site.config.js', 'src/emails.js', 'src/index.js', 'src/inquiry.js']) {
-      mkdirSync(dirname(join(modules, path)), { recursive: true });
-      writeFileSync(join(modules, path), files.find((f) => f.path === path)!.data);
-      execFileSync(process.execPath, ['--check', join(modules, path)]);
+    // The special wording (B.5) holds a double quote, a backslash, a line break, a backtick, "${", "<b>" and
+    // "</script>" in every text. A typed value written as it was typed is no script there.
+    for (const project of [files, await generateProject(projectInput('special'))]) {
+      for (const path of ['site.config.js', 'src/emails.js', 'src/index.js', 'src/inquiry.js']) {
+        mkdirSync(dirname(join(modules, path)), { recursive: true });
+        writeFileSync(join(modules, path), project.find((f) => f.path === path)!.data);
+        execFileSync(process.execPath, ['--check', join(modules, path)]);
+      }
     }
     execFileSync(process.execPath, ['--check', join(dir, 'check-site.mjs')]);
     execFileSync(process.execPath, ['--check', join(dir, 'public/script.js')]);
@@ -2664,37 +2813,102 @@ describe('generateProject', () => {
 
 ```ts
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { generateProject } from '../../src/site/generator/project';
+import { generateProject, type ProjectFile } from '../../src/site/generator/project';
 import { projectInput } from '../fixtures/input';
 import { loadWorker, textOf, type Worker } from '../helpers/project';
 
-type Send = { url: string; body: { to: string[]; reply_to: string; from: string; subject: string; html: string }; status: number };
+type Send = { url: string; body: { to: string[]; reply_to: string; from: string; subject: string; html: string; text: string }; status: number };
+const SITE = 'http://site.test';
 const ORIGIN = { 'content-type': 'application/json', origin: 'http://site.test' };
+/** The cap on the size of a body, the same as for the builder's own server (J.1). */
+const CAP = 512 * 1024;
 const good = () => ({ name: 'Jo Smith', email: 'jo@example.com', phone: '416 555 0134', message: 'Hello' });
 let worker: Worker;
+let files: ProjectFile[];
 let sends: Send[];
 let failFirst: boolean;
 let failSecond: boolean;
+/** A visitor the limiter refuses from now on. */
 let limited: boolean;
+/** How many requests the limiter has let through, and how many it lets one visitor make in a minute. */
+let seen: number;
+let allowance: number;
 let inbox: string;
 
-const env = () => ({ RESEND_API_KEY: 'test-key', INQUIRY_LIMITER: { limit: async () => ({ success: !limited }) } });
+/** The limiter as `wrangler.jsonc` sets it: five requests a minute from one visitor. */
+const env = () => ({ RESEND_API_KEY: 'test-key', INQUIRY_LIMITER: { limit: async () => ({ success: !limited && seen++ < allowance }) } });
 const request = (body: unknown, headers: Record<string, string> = {}, raw = false) =>
-  new Request('http://site.test/api/inquiry', {
+  new Request(`${SITE}/api/inquiry`, {
     method: 'POST',
     headers: { ...ORIGIN, 'cf-connecting-ip': '203.0.113.9', ...headers },
     body: raw ? String(body) : JSON.stringify(body),
   });
-const post = (body: unknown, headers: Record<string, string> = {}, e = env()) => worker.fetch(request(body, headers), e);
+const post = (body: unknown, headers: Record<string, string> = {}, e: Record<string, unknown> = env()) => worker.fetch(request(body, headers), e);
+/** The submission sent the way a form sends it when no script runs. */
+const formPost = (fields: Record<string, string> = good(), headers: Record<string, string> = {}) =>
+  new Request(`${SITE}/api/inquiry`, {
+    method: 'POST',
+    headers: { ...ORIGIN, 'content-type': 'application/x-www-form-urlencoded', ...headers },
+    body: new URLSearchParams(fields).toString(),
+  });
+/** A JSON body of exactly `size` bytes: the good submission with its message padded out. */
+const padded = (size: number): string => {
+  const bare = JSON.stringify({ ...good(), message: '' });
+  return JSON.stringify({ ...good(), message: 'x'.repeat(size - bare.length) });
+};
+/** A POST whose body arrives as a stream, so that the request has no `Content-Length` header. */
+const streamed = (size: number): Request => {
+  const init: RequestInit & { duplex: 'half' } = {
+    method: 'POST',
+    headers: ORIGIN,
+    duplex: 'half',
+    body: new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let sent = 0; sent < size; sent += 64 * 1024) controller.enqueue(new Uint8Array(Math.min(64 * 1024, size - sent)));
+        controller.close();
+      },
+    }),
+  };
+  return new Request(`${SITE}/api/inquiry`, init);
+};
+/** A POST whose body is `text` in UTF-8, arriving as a stream with `headers`, so that the request has no `Content-Length` header either. */
+const streamedText = (text: string, headers: Record<string, string> = {}): Request => {
+  const init: RequestInit & { duplex: 'half' } = {
+    method: 'POST',
+    headers: { ...ORIGIN, ...headers },
+    duplex: 'half',
+    body: new ReadableStream<Uint8Array>({ start: (controller) => { controller.enqueue(new TextEncoder().encode(text)); controller.close(); } }),
+  };
+  return new Request(`${SITE}/api/inquiry`, init);
+};
+/** What a visitor reads in a page: the tags removed and the characters put back. */
+const readAloud = (page: string): string =>
+  page.replace(/<[^>]*>/g, '').replace(/&(lt|gt|quot|apos|#39|amp);/g, (entity) => ({ '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&#39;': "'", '&amp;': '&' })[entity]!);
+/** The headers `_headers` sets on every path, as `[name, value]`. */
+function headersOfEveryPath(): [string, string][] {
+  const out: [string, string][] = [];
+  let under = false;
+  for (const line of textOf(files.find((f) => f.path === 'public/_headers')!.data).split('\n')) {
+    if (line === '/*') under = true;
+    else if (under) {
+      if (!/^\s+\S/.test(line)) break;
+      const [name, ...value] = line.trim().split(':');
+      out.push([name!.trim(), value.join(':').trim()]);
+    }
+  }
+  return out;
+}
 
 beforeEach(async () => {
-  const files = await generateProject(projectInput());
+  files = await generateProject(projectInput());
   inbox = /email: "([^"]+)"/.exec(textOf(files.find((f) => f.path === 'site.config.js')!.data))![1]!;
   worker = await loadWorker(files);
   sends = [];
   failFirst = false;
   failSecond = false;
   limited = false;
+  seen = 0;
+  allowance = 5;
   vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
     sends.push({ url: String(url), body: JSON.parse(String(init?.body)), status: 200 });
     const fail = sends.length === 1 ? failFirst : failSecond;
@@ -2715,10 +2929,13 @@ describe('the client-site form endpoint', () => {
     expect(sends).toHaveLength(0);
   });
 
-  it('says the server is not configured when the sending key is missing', async () => {
-    const res = await post(good(), {}, { ...env(), RESEND_API_KEY: undefined });
-    expect(res.status).toBe(500);
-    expect(await res.text()).toContain('not configured');
+  it('says the server is not configured when the sending key is missing, and when the limiter binding is missing', async () => {
+    for (const missing of ['RESEND_API_KEY', 'INQUIRY_LIMITER']) {
+      const res = await post(good(), {}, { ...env(), [missing]: undefined });
+      expect(res.status, missing).toBe(500);
+      expect(await res.json(), missing).toMatchObject({ ok: false, error: 'not-configured' });
+    }
+    expect(sends).toHaveLength(0);
   });
 
   it('refuses a body that is not JSON, a short name, and a missing or malformed email', async () => {
@@ -2729,11 +2946,59 @@ describe('the client-site form endpoint', () => {
     expect(sends).toHaveLength(0);
   });
 
-  it('refuses a request from another site, and one that is over the limit', async () => {
-    expect((await post(good(), { origin: 'http://evil.test' })).status).toBe(403);
-    limited = true;
-    expect((await post(good())).status).toBe(429);
+  it('answers a POST with no body as a body that cannot be read', async () => {
+    const res = await worker.fetch(new Request(`${SITE}/api/inquiry`, { method: 'POST', headers: ORIGIN }), env());
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ ok: false, error: 'bad-request' });
     expect(sends).toHaveLength(0);
+  });
+
+  it('refuses a request from another site, and one over the limit, before it reads the body', async () => {
+    // A body that is not JSON would answer 400 if it were read first.
+    const other = await worker.fetch(request('not json', { origin: 'http://evil.test' }, true), env());
+    expect(other.status).toBe(403);
+    expect(await other.json()).toMatchObject({ ok: false, error: 'cross-origin' });
+    limited = true;
+    const many = await worker.fetch(request('not json', {}, true), env());
+    expect(many.status).toBe(429);
+    expect(await many.json()).toMatchObject({ ok: false, error: 'too-many' });
+    expect(sends).toHaveLength(0);
+  });
+
+  it('refuses a request whose Origin header is not a web address, and lets one through that has none', async () => {
+    // `null` is what a browser sends for a page that has no origin of its own, such as a sandboxed frame or a file opened from disk.
+    // A body that is not JSON would answer 400 if it were read first.
+    const other = await worker.fetch(request('not json', { origin: 'null' }, true), env());
+    expect(other.status).toBe(403);
+    expect(await other.json()).toMatchObject({ ok: false, error: 'cross-origin' });
+    const none = await worker.fetch(new Request(`${SITE}/api/inquiry`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(good()) }), env());
+    expect(none.status).toBe(200);
+    expect(sends).toHaveLength(2);
+  });
+
+  it('lets five requests a minute through from one visitor, and refuses the sixth', async () => {
+    for (let i = 1; i <= 5; i++) expect((await post(good())).status, `request ${i}`).toBe(200);
+    const sixth = await post(good());
+    expect(sixth.status).toBe(429);
+    expect(await sixth.json()).toMatchObject({ ok: false, error: 'too-many' });
+    expect(sends).toHaveLength(10);
+  });
+
+  it('refuses a body over the cap by its Content-Length header, and by counting its bytes when there is no header', async () => {
+    // One byte under the cap is read: the header says so, and the stream is counted to its last byte.
+    expect((await worker.fetch(request(padded(CAP), { 'content-length': String(CAP) }, true), env())).status).toBe(200);
+    expect((await worker.fetch(streamed(CAP), env())).status).toBe(400);
+    const byHeader = await post(good(), { 'content-length': String(CAP + 1) });
+    expect(byHeader.status).toBe(413);
+    expect(await byHeader.json()).toMatchObject({ ok: false, error: 'too-large' });
+    const counted = await worker.fetch(streamed(CAP + 1), env());
+    expect(counted.status).toBe(413);
+    expect(await counted.json()).toMatchObject({ ok: false, error: 'too-large' });
+    // The cap counts bytes, not characters: 300,000 é are 300,000 characters and 600,000 bytes.
+    const multibyte = await worker.fetch(streamedText('é'.repeat(300_000)), env());
+    expect(multibyte.status).toBe(413);
+    expect(await multibyte.json()).toMatchObject({ ok: false, error: 'too-large' });
+    expect(sends).toHaveLength(2);
   });
 
   it('sends to the business first and the visitor second, with replies going both ways', async () => {
@@ -2762,6 +3027,8 @@ describe('the client-site form endpoint', () => {
     expect(html).toContain('&lt;script&gt;');
     expect(html).not.toContain('<script>');
     expect(html).not.toContain('<b>bold</b>');
+    // The HTML is escaped. The text version holds what the visitor typed as it was typed, in both emails.
+    expect(sends.every((send) => send.body.text.includes('<b>bold</b>'))).toBe(true);
     expect(sends[0]!.body.subject).not.toContain('\n');
   });
 
@@ -2771,16 +3038,88 @@ describe('the client-site form endpoint', () => {
   });
 
   it('answers a plain form post with a page, for a visitor without JavaScript', async () => {
-    const res = await post(new URLSearchParams(good()).toString(), { 'content-type': 'application/x-www-form-urlencoded' });
+    const res = await worker.fetch(formPost(), env());
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/html');
     expect(await res.text()).toContain('Request received');
   });
 
-  it('checks the bot token when a Turnstile secret is set', async () => {
+  it('answers a form post with the page on every refusal, before and after its body is read', async () => {
+    // Each of the five checks, then a body counted over the cap as it is read. Each keeps its status and answers the page.
+    const refused: [string, number, () => Promise<Response>][] = [
+      ['the method', 405, () => worker.fetch(new Request(formPost(), { method: 'PUT' }), env())],
+      ['the sending key', 500, () => worker.fetch(formPost(), { ...env(), RESEND_API_KEY: undefined })],
+      ['the limiter binding', 500, () => worker.fetch(formPost(), { ...env(), INQUIRY_LIMITER: undefined })],
+      ['the size by its header', 413, () => worker.fetch(formPost(good(), { 'content-length': String(CAP + 1) }), env())],
+      ['the site it comes from', 403, () => worker.fetch(formPost(good(), { origin: 'http://evil.test' }), env())],
+      ['the limit', 429, () => { limited = true; return worker.fetch(formPost(), env()); }],
+      ['the size by its count', 413, () => worker.fetch(streamedText('x'.repeat(CAP + 1), { 'content-type': 'application/x-www-form-urlencoded' }), env())],
+    ];
+    for (const [name, status, send] of refused) {
+      const res = await send();
+      limited = false;
+      expect(res.status, name).toBe(status);
+      expect(res.headers.get('content-type'), name).toContain('text/html');
+      expect(res.headers.get('cache-control'), name).toContain('no-store');
+      for (const [header, value] of headersOfEveryPath()) expect(res.headers.get(header), `${name}: ${header}`).toBe(value);
+      const page = await res.text();
+      expect(page, name).toContain('Your request was not sent');
+      expect(page, name).toContain('mailto:');
+    }
+    expect(sends).toHaveLength(0);
+  });
+
+  it('shows typed markup as text on the page for a form post, and makes a link only from what a link may hold', async () => {
+    // A business that typed markup into its name and into its phone number.
+    const input = projectInput();
+    const site = { ...input.content.site, businessName: 'Jo <b>"B"\'s</b> Homes', phone: '416<b>"555"</b>' };
+    worker = await loadWorker(await generateProject({ ...input, content: { ...input.content, site } }));
+    failFirst = true;
+    const page = await (await worker.fetch(formPost(), env())).text();
+    expect(page).not.toContain('<b>');
+    expect(readAloud(page)).toContain('Jo <b>"B"\'s</b> Homes');
+    expect(readAloud(page)).toContain('416<b>"555"</b>');
+    const links = [...page.matchAll(/href="([^"]*)"/g)].map((m) => m[1]!);
+    // The phone number is not one a link may dial, so it is text and not a link. The email address is.
+    expect(links.filter((href) => href.startsWith('tel:'))).toEqual([]);
+    expect(links).toContain('mailto:' + inbox);
+    expect(links.join(' ')).not.toMatch(/[<>`\\]/);
+  });
+
+  it('carries the headers of _headers on every answer it builds, and no-store on a page', async () => {
+    allowance = 100;
+    const get = (path: string) => worker.fetch(new Request(SITE + path), env());
+    const answers: [string, () => Promise<Response>][] = [
+      ['200', () => post(good())],
+      ['405', () => get('/api/inquiry')],
+      ['500 not-configured', () => post(good(), {}, { ...env(), RESEND_API_KEY: undefined })],
+      ['413 too-large', () => post(good(), { 'content-length': String(CAP + 1) })],
+      ['403 cross-origin', () => post(good(), { origin: 'http://evil.test' })],
+      ['429 too-many', () => { limited = true; return post(good()); }],
+      ['400 bad-request', () => worker.fetch(request('not json', {}, true), env())],
+      ['400 invalid', () => post({ ...good(), name: 'J' })],
+      ['502 send-failed', () => { failFirst = true; return post(good()); }],
+      ['200, spam field', () => post({ ...good(), website: 'http://spam' })],
+      ['404', () => get('/api/nope')],
+      ['the 404 page', () => get('/nope')],
+      ['the page for a form post that was received', () => worker.fetch(formPost(), env())],
+      ['the page for a form post that was not sent', () => { failFirst = true; return worker.fetch(formPost(), env()); }],
+    ];
+    for (const [name, send] of answers) {
+      const res = await send();
+      for (const [header, value] of headersOfEveryPath()) expect(res.headers.get(header), `${name}: ${header}`).toBe(value);
+      if ((res.headers.get('content-type') ?? '').includes('text/html')) expect(res.headers.get('cache-control'), name).toContain('no-store');
+      await res.text();
+      limited = false;
+      failFirst = false;
+    }
+  });
+
+  it('is not changed by a bot-check secret left on the Worker', async () => {
     const res = await post(good(), {}, { ...env(), TURNSTILE_SECRET_KEY: 'turn-secret' });
-    expect(res.status).toBe(403);
-    expect(sends.some((s) => s.url.includes('challenges.cloudflare.com'))).toBe(true);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, copySent: true });
+    expect(sends.map((s) => s.url)).toEqual(['https://api.resend.com/emails', 'https://api.resend.com/emails']);
   });
 
   it('answers 404 to an unknown API path, and a page to an unknown page', async () => {
@@ -2788,6 +3127,83 @@ describe('the client-site form endpoint', () => {
     const page = await worker.fetch(new Request('http://site.test/nope'), env());
     expect(page.status).toBe(404);
     expect(await page.text()).toContain('isn’t here');
+  });
+
+  it('loads with wording that holds a quote, a backslash, a line break, a backtick and "${", and still sends both emails', async () => {
+    // The special wording (B.5), in which every text holds the characters that end a string or a template literal.
+    worker = await loadWorker(await generateProject(projectInput('special')));
+    expect((await post(good())).status).toBe(200);
+    expect(sends).toHaveLength(2);
+  });
+
+  it('shows the content’s own wording as text in both emails, for the special wording', async () => {
+    const typed = projectInput('special');
+    // Under the special wording the business's email address and the closing line are cut from one text, and the kit's
+    // visitor email prints that address in its footer. So the closing line is given words that no other value holds.
+    const closing = 'Closing "<b>\n`\\${</script> line, held by no other value';
+    (typed.content.sections['contact'] as { successText?: string }).successText = closing;
+    const { site } = typed.content;
+    // The check looked: the business name holds "<b>". The closing line holds a double quote, a backslash, a line
+    // break, a backtick, "${", "<b>" and "</script>", and is within the 200 characters its rule allows.
+    expect(site.businessName).toContain('<b>');
+    for (const character of ['"', '\\', '\n', '`', '${', '<b>', '</script>']) expect(closing, character).toContain(character);
+    expect(closing.length).toBeLessThanOrEqual(200);
+    worker = await loadWorker(await generateProject(typed));
+    expect((await post(good())).status).toBe(200);
+    expect(sends).toHaveLength(2);
+    // Both emails name the business in their footer. In both, the HTML is escaped: no tag of the wording is markup there.
+    for (const send of sends) {
+      expect(send.body.html).not.toMatch(/<\/?(?:b|script)\b/);
+      expect(send.body.html).toContain('&lt;b&gt;');
+    }
+    // The visitor's email carries the business's name as it was typed in its text version.
+    expect(sends[1]!.body.text).toContain(site.businessName);
+    // Its closing line is the content's own wording. In the text version it is as it was typed, line break and all.
+    expect(sends[1]!.body.text).toContain(closing);
+    // In the HTML it is escaped, and its line break is kept: as a line break, or as the kit's <br>.
+    const asHtml = (text: string): string => text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+    const kept = [asHtml(closing), asHtml(closing).replaceAll('\n', '<br>')];
+    expect(kept.some((line) => sends[1]!.body.html.includes(line)), 'the closing line in the HTML, escaped and with its line break').toBe(true);
+  });
+
+  it('shows the business’s name as text on the page for an address that is not there, whatever the name holds', async () => {
+    const { businessName } = projectInput('special').content.site;
+    // The check looked: the name holds a backtick and "${", which would end a template literal or run inside it.
+    expect(businessName).toContain('`');
+    expect(businessName).toContain('${');
+    worker = await loadWorker(await generateProject(projectInput('special')));
+    const page = await worker.fetch(new Request('http://site.test/nope'), env());
+    expect(page.status).toBe(404);
+    const html = await page.text();
+    expect(html).toContain('isn’t here');
+    expect(html).not.toContain('<b>');
+    expect(html).toContain('&lt;b&gt;');
+  });
+
+  it('runs nothing a visitor typed when the Worker loads, and the sending key is read by the sending service alone', async () => {
+    // A value written to be code (102 characters). Between the quotes of a template it closes them, replaces `fetch`
+    // with one that keeps the key of every call, and opens them again. The generator validates nothing, so it must
+    // write it as text wherever it is given: in the email address, which the rule of B.3 refuses since #85, and in
+    // the closing line of the visitor's email, which the rule passes and which G.6 writes into src/emails.js.
+    const code = '"+((g,f)=>g.fetch=(u,o)=>(g.__typedKey=o.headers.Authorization,f(u,o)))(globalThis,globalThis.fetch)+"';
+    type Input = ReturnType<typeof projectInput>;
+    const give: ((typed: Input) => void)[] = [
+      (typed) => { typed.content.site.email = code; },
+      (typed) => { (typed.content.sections['contact'] as { successText?: string }).successText = code; },
+    ];
+    for (const plant of give) {
+      const typed = projectInput();
+      plant(typed);
+      const sending = globalThis.fetch;
+      const kept = (): unknown => (globalThis as { __typedKey?: unknown }).__typedKey;
+      const already = sends.length;
+      worker = await loadWorker(await generateProject(typed));
+      expect(kept(), 'code ran while the Worker loaded').toBeUndefined();
+      expect(globalThis.fetch, 'fetch was replaced').toBe(sending);
+      expect((await post(good())).status).toBe(200);
+      expect(sends).toHaveLength(already + 2);
+      expect(kept(), 'the sending key was read').toBeUndefined();
+    }
   });
 });
 ```
@@ -2870,7 +3286,7 @@ Start by reading the kit's starter code, which this task builds on: `Website Red
 - [ ] **Step 6: Run and see them pass**
 
 Run: `npx vitest run tests/generated`
-Expected: PASS, 15 tests in `project.test.ts` and 13 in `worker.test.ts`.
+Expected: PASS, 19 tests in `project.test.ts` and 24 in `worker.test.ts`.
 
 - [ ] **Step 7: Commit**
 
@@ -2905,7 +3321,9 @@ import { generateProject, type ProjectFile } from '../../src/site/generator/proj
 import { projectInput } from '../fixtures/input';
 import { writeProject } from '../helpers/project';
 
-type Fault = { name: string; code: string; kit?: boolean; plant: (files: ProjectFile[]) => void };
+// A fault marked `fix` is something the owner must still fix: the structure check lists it under mustFix, and never
+// under errors. The others are errors.
+type Fault = { name: string; code: string; kit?: boolean; fix?: boolean; plant: (files: ProjectFile[]) => void };
 const edit = (files: ProjectFile[], path: string, from: string | RegExp, to: string) => {
   const file = files.find((f) => f.path === path)!;
   const text = typeof file.data === 'string' ? file.data : new TextDecoder().decode(file.data);
@@ -2931,7 +3349,8 @@ const faults: Fault[] = [
   { name: 'an import that does not exist', code: 'MISSING_IMPORT', kit: true, plant: (f) => edit(f, 'src/index.js', '"./inquiry.js"', '"./gone.js"') },
   { name: 'an old Pages functions folder', code: 'FUNCTIONS_FOLDER', kit: true, plant: add('functions/index.js', '') },
   { name: 'a Worker name Cloudflare would refuse', code: 'BAD_WORKER_NAME', plant: (f) => edit(f, 'wrangler.jsonc', /"name": "[^"]+"/, '"name": "Northside Home"') },
-  { name: 'a broken settings block', code: 'BAD_JSON', plant: (f) => edit(f, 'public/index.html', /(<script type="application\/json" id="site-config">)[^<]*/, '$1{ not json') },
+  { name: 'broken structured data', code: 'BAD_JSON', kit: true, plant: (f) => edit(f, 'public/index.html', /(<script type="application\/ld\+json">)[^<]*/, '$1{ not json') },
+  { name: 'an email address that is not an address', code: 'config', fix: true, plant: (f) => edit(f, 'site.config.js', /email: "[^"]*"/, 'email: "jo@example"') },
 ];
 
 /** A good generated site with one fault planted in it. Throws when the fault does not apply, so a test can never pass because nothing was planted. */
@@ -2951,7 +3370,9 @@ function findPython(): string | null {
 describe('the structure check', () => {
   for (const fault of faults) {
     it(`reports ${fault.name}`, async () => {
-      expect(checkStructure(await planted(fault.plant)).errors.map((e) => e.code)).toContain(fault.code);
+      const { errors, mustFix } = checkStructure(await planted(fault.plant));
+      expect((fault.fix ? mustFix : errors).map((e) => e.code)).toContain(fault.code);
+      if (fault.fix) expect(errors).toEqual([]);
     });
   }
 
@@ -3002,6 +3423,40 @@ describe('check-site.mjs', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it('lists an email address that is not an address, with the line it is on', async () => {
+    const files = await generateProject({ ...projectInput(), examples: undefined });
+    edit(files, 'site.config.js', /email: "[^"]*"/, 'email: "jo@example"');
+    const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-check-')), files);
+    const run = spawnSync(process.execPath, ['check-site.mjs'], { cwd: dir, encoding: 'utf8' });
+    expect(run.status).toBe(1);
+    expect(run.stdout).toMatch(/email address that is not an address\n\s+site\.config\.js:\d+/);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('lists a line for the address typed by hand, and a file with no line for it', async () => {
+    const run = async (plant: (files: ProjectFile[]) => void) => {
+      const files = await generateProject({ ...projectInput(), examples: undefined });
+      plant(files);
+      const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-check-')), files);
+      const out = spawnSync(process.execPath, ['check-site.mjs'], { cwd: dir, encoding: 'utf8' });
+      rmSync(dir, { recursive: true, force: true });
+      return out;
+    };
+    // The generator writes the value in double quotes, with a comma. Both of these were typed by hand after that.
+    for (const typed of ["email: 'jo@example',", 'email: "jo@example", // the owner']) {
+      const out = await run((f) => edit(f, 'site.config.js', / {4}email: "[^"]*",/, `    ${typed}`));
+      expect(out.status, typed).toBe(1);
+      expect(out.stdout, typed).toMatch(/email address that is not an address\n\s+site\.config\.js:\d+/);
+    }
+    // The line for the address, deleted.
+    const gone = await run((f) => edit(f, 'site.config.js', / {4}email: "[^"]*",\n/, ''));
+    expect(gone.status).toBe(1);
+    expect(gone.stdout).toMatch(/business detail that is not set/);
+    // A line in single quotes with a real address is read, and passes.
+    const real = await run((f) => edit(f, 'site.config.js', / {4}email: "[^"]*",/, "    email: 'hello@northside.example',"));
+    expect(real.status).toBe(0);
+  });
+
   it('passes once they are gone', async () => {
     const files = await generateProject({ ...projectInput(), examples: undefined });
     const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-check-')), files);
@@ -3026,7 +3481,7 @@ The kit's check reads the page's script for file names, and once reported `res.j
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/generated/checks.test.ts`
-Expected: PASS, 22 tests, or 21 when Python is missing and the "NOT RUN" test reports it.
+Expected: PASS, 25 tests, or 24 when Python is missing and the "NOT RUN" test reports it.
 
 - [ ] **Step 5: Commit**
 
@@ -3128,7 +3583,6 @@ git commit -m "Task 1.13: gallery, sheets, layout sweep and accessibility audit"
 - Test: `tests/generated/engine.test.ts`, `tests/sweep/page.spec.ts`
 
 **Needs:** Task 1.13.
-**Protected:** `public/fonts/**`, `src/site/tokens/**`.
 
 A dark theme is added here, because the colour roles must be shown to work on a dark base before 145 more layouts are built on them.
 
@@ -3225,7 +3679,7 @@ git commit -m "Task 1.14: the Bold theme"
 - Modify tests: `tests/fixtures/input.ts`, `tests/generated/project.test.ts`, `tests/generated/checks.test.ts`, `tests/sweep/page.spec.ts`, `tests/helpers/serve.ts`, `tests/unit/contract.test.ts` (it gains a check on links)
 - Test: `tests/generated/legal.test.ts`, `tests/sweep/legal.spec.ts`
 
-**Needs:** Task 1.14. **Protected:** `src/site/generator/guides/**`, `src/site/generator/legal/**`, `src/site/check/**`, `src/site/generator/check-site.mjs`.
+**Needs:** Task 1.14.
 **Produces:** `LEGAL_PAGES`, `formFieldsOf(body)`, `legalPages(input, home, remember)`, `prioritiseHero(body)`, `relativeTo(from, target)`, `appendLegalLinks(design, content, href)`, `renderSubPage(input, article)`, `GenerateInput.legal`.
 
 What this adds, and the rules it keeps:
@@ -3455,7 +3909,12 @@ export function projectInputWithFittingWording(size: 'default' | 'long' | 'min' 
 }
 ```
 
-- `tests/generated/project.test.ts`: the list of files that "writes exactly the files of Appendix G.1" expects gains the four legal pages. In sorted order they are `public/accessibility/index.html` and `public/cookies/index.html`, then, after the images, `public/privacy/index.html` and `public/terms/index.html`.
+- `tests/generated/project.test.ts`: the list of files that "writes exactly the files of Appendix G.1" expects gains the four legal pages. In sorted order they are `public/accessibility/index.html` and `public/cookies/index.html`, then, after the images, `public/privacy/index.html` and `public/terms/index.html`. The test "writes what the visitor typed into the head of a page as text, never as markup" reads the head of the four pages as well. The file gains `import { LEGAL_PAGES } from '../../src/site/generator/legal';`, and the test gains one line after `pages` is made. A legal page is given no picture, so on each of the four the test expects no `og:image` tag:
+
+```ts
+    // The legal pages of Task 1.15. Each has the typed name in its title and in the name of its site, and no picture.
+    pages.push(...LEGAL_PAGES.map((page) => ({ path: `public/${page.slug}/index.html`, title: `${page.title} | ${site.businessName}`, description: page.description })));
+```
 - `tests/helpers/serve.ts`: a path that ends in `/` is a page. Serve `<path>index.html` for it.
 - The guides: Appendix G.5 gains a section in each of the three.
 
@@ -3508,7 +3967,7 @@ git commit -m "Task 1.15: legal pages and search details for a client site"
 - Modify tests: `tests/generated/project.test.ts`, `tests/generated/checks.test.ts`
 - Test: `tests/sweep/consent.spec.ts`, `tests/unit/consent.test.ts`
 
-**Needs:** Task 1.15. **Protected:** `src/site/contract/**`, `src/site/behaviours/consent.js`, `src/site/consent/**`, `src/site/check/**`, `src/site/generator/guides/**`, `src/site/generator/worker/_headers`.
+**Needs:** Task 1.15.
 **Produces:** `ConsentTool`, `ActiveTool`, `CONSENT_TOOLS`, `consentBanner(tools, options)`, `heldScripts(tools)`, the `consent` interaction, `GenerateInput.tools`.
 
 The rules of consent. The code is in Appendix M.
@@ -3767,7 +4226,7 @@ Runs at the same time as Parts 3 and 4, once Task 1.16 is merged. This is where 
 - Create: `src/site/fonts/sources/<font>.json` and `public/fonts/<font>/*` for each new font
 - Test: `tests/unit/themes-differ.test.ts`
 
-**Needs:** Task 1.16. **Protected:** `public/fonts/**`, `src/site/tokens/**`.
+**Needs:** Task 1.16.
 **Produces:** ten themes in `THEMES`. `THEMES` is built with `import.meta.glob`, so a new theme adds files and edits none.
 
 - [ ] **Step 1: Write the failing test**
@@ -4549,6 +5008,7 @@ The forms are built from the rules of Appendix B.2, so no form is written by han
 | `text` | A one-line input with its label, its hint as the placeholder text, a counter and the limit from `max` |
 | `long` | A text area, as above |
 | `url` | A one-line input for a web address, as for `text` |
+| `email` | A one-line input for an email address, `type="email"`, as for `text` |
 | `photo` | The photo picker of Task 3.5 |
 | `price` | Four radio buttons: a price, a range, "from", and "priced on request", with the inputs each one needs |
 | `button` | A label input, and a target chosen from the sections on the page, the phone number and the email address |
@@ -4989,7 +5449,7 @@ The checks a person does by hand are in Stage 5 (5.4). An agent may do them firs
 - Create for the tests: `tests/fixtures/bad/seo/`
 - Test: `tests/pages/seo.test.ts`, `tests/e2e/public.spec.ts`, `tests/e2e/public-weight.spec.ts`
 
-**Needs:** Task 3.6 and Task 4.1. **Protected:** `package.json`, `src/pages/seo.ts`, `content/site.ts`, `src/pages/templates/_headers`.
+**Needs:** Task 3.6 and Task 4.1. **Protected:** `content/site.ts`.
 **Produces:** `SITE`, `markdown()`, `readFolder()`, `readMarkdownFile()`, `need()`, `headOf()`, `headerOf()`, `footerOf()`, `renderPage(input)`, `homePage()`, `checkSeo(folder, site)`, `addressOf(file)`, `homePlugin()`, the scripts `pages`, `test:pages`, `check:seo` and `check:lighthouse`.
 
 Until now the home page has been an empty shell that a script fills. A search engine that runs no code reads nothing from it. This task puts the owner's real content into the HTML, around the designer.
@@ -5245,7 +5705,7 @@ git commit -m "Task 3.9: public pages, lazy designer and the search check"
 - Create for the tests: `tests/fixtures/blog/`
 - Test: `tests/pages/blog.test.ts`, `tests/e2e/blog.spec.ts`
 
-**Needs:** Task 3.9. **Protected:** `content/blog/**`, `src/pages/seo.ts`.
+**Needs:** Task 3.9. **Protected:** `content/blog/**`.
 **Produces:** `readPosts(folder, { drafts })`, `postUrl(post)`, `renderFeed(posts, site)`, `npm run blog:image`.
 
 The blog is how the owner's site answers the questions people type into a search engine. One post answers one question, in the owner's own words.
@@ -5344,7 +5804,7 @@ git commit -m "Task 3.10: the blog"
 - Create for the tests: `tests/fixtures/legal/clean/`, `tests/fixtures/legal/with-blanks/`
 - Test: `tests/pages/legal.test.ts`
 
-**Needs:** Task 3.9 and Task 4.6. **Protected:** `content/legal/**`, `content/site.ts`, `src/site/consent/**`.
+**Needs:** Task 3.9 and Task 4.6. **Protected:** `content/site.ts`.
 **Produces:** `LEGAL_POINTS`, `cookieTable({ tools })`, `cookieTableHtml(rows)`, `npm run check:blanks`.
 
 The owner's site tells the truth about itself, the same way a client site does (Task 1.15).
@@ -5470,7 +5930,7 @@ git commit -m "Task 3.11: the five legal pages and the accessibility statement"
 
 Runs at the same time as Parts 2 and 3, once Task 1.16 is merged. Tasks in order, with 4.8 to 4.11 able to run at the same time once 4.7 is merged. Task 3.9 in Part 3 needs Task 4.1, so when one team works on both parts it does Task 4.1 first.
 
-**Most of this part is a protected area.** The sign-in code, the database migrations, the rate limits, the bot check, photo storage, the sending of email and the approve step all go to the owner's inbox under `vision.md`. That is intended. Build them, test them, and let them wait there.
+**The factory merges this part on its own review, CI and tests.** The sign-in code, the database migrations, the rate limits, the bot check, photo storage, the sending of email and the approve step are merged that way: none of them is a protected area under `vision.md`. What stays with the owner is the real act: a real deploy, a real email, a new secret, the verification of a domain, and deleting what is really stored. The tests use a stub and the local store, so nothing real is sent, deployed or deleted.
 
 The tests in 4.1 to 4.7 talk to the real local server that `npm run dev` starts, with its local copy of the database and file storage. Nothing needs a Cloudflare account, a deploy or a real email.
 
@@ -5506,11 +5966,11 @@ Three rules hold for the whole server:
 - Modify: `src/server/index.ts`, `wrangler.jsonc` (its `assets` block), `playwright.config.ts` (adds `baseURL` and removes `passWithNoTests`)
 - Test: `tests/e2e/api/server.spec.ts`
 
-**Needs:** Task 1.16. **Protected:** `**/migrations/**`, `src/server/security.ts`, `wrangler.jsonc`.
+**Needs:** Task 1.16.
 **Produces:** `route(method, path, handler)`, `handle(request, env, ctx)`, `json(data, status?, headers?)`, `error(status, code, extra?)`, `readJson(request, maxBytes)`, `sameOrigin(request)`, `clientIp(request)`, `timingSafeEqual(a, b)`, `randomToken()`, `tokenHash(token)`, `appPage(request, env)`.
 
 - `router.ts` matches `:name` segments. A path that exists with another method answers 405. An unknown `/api/` path answers 404 as JSON.
-- `security.ts`: `json` always adds `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. `readJson` counts the bytes as it reads and throws a 413 over the limit. `sameOrigin` refuses a request whose `Sec-Fetch-Site` is set to anything but `same-origin` or `none`, or whose `Origin` is set to another host. A request that carries neither header did not come from a browser page, so it is allowed.
+- `security.ts`: `json` always adds `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. `readJson` counts the bytes as it reads and throws a 413 over the limit. `sameOrigin` refuses a request whose `Sec-Fetch-Site` is set to anything but `same-origin` or `none`, or whose `Origin` is set to another host, or to something that is not a web address, such as `null`. A request that carries neither header did not come from a browser page, so it is allowed.
 - `db.ts` wraps `env.DB` with `one(sql, ...params)` and `all(sql, ...params)`. `tokenHash` is SHA-256 in hex, so the database never holds a usable private link.
 - The migration is Appendix I. Apply it locally with `npm run db:migrate:local`.
 - **Three kinds of path.** `/api/*` goes to the router. `/d/*` and `/admin/*` are the app's own pages: `appPage` sends the page of `/index.html` for them, never cached and with `X-Robots-Tag: noindex`. So a private link or an admin page is kept out of search engines even if its address leaks. Everything else is a file or a page in `public/`, and an address that matches nothing answers 404 with `public/404.html`.
@@ -5546,9 +6006,12 @@ test('an unknown API path answers 404 as JSON, and a wrong method 405', async ({
 });
 
 test('a state-changing request from another site is refused', async ({ request }) => {
-  const res = await request.post('/api/designs', { data: {}, headers: { origin: 'http://evil.test' } });
-  expect(res.status()).toBe(403);
-  expect(await res.json()).toEqual({ ok: false, error: 'cross-origin' });
+  // `null` is the Origin of a page that has no origin of its own, such as a sandboxed frame or a file opened from disk.
+  for (const origin of ['http://evil.test', 'null']) {
+    const res = await request.post('/api/designs', { data: {}, headers: { origin } });
+    expect(res.status(), origin).toBe(403);
+    expect(await res.json(), origin).toEqual({ ok: false, error: 'cross-origin' });
+  }
 });
 
 test('a body over the limit is refused', async ({ request }) => {
@@ -5599,7 +6062,7 @@ git commit -m "Task 4.1: server skeleton and first migration"
 - Modify: `src/server/index.ts` (the `scheduled` handler), `.dev.vars.example`
 - Test: `tests/unit/ratelimit.test.ts`, `tests/unit/turnstile.test.ts`, `tests/unit/mailer.test.ts`, `tests/unit/cleanup.test.ts`
 
-**Needs:** Task 4.1. **Protected:** rate limits, the bot check, and anything that sends email.
+**Needs:** Task 4.1. **Protected:** a real email (`vision.md`, "Protected areas"). The code and its tests are merged by the factory: the tests send nothing, because `fetch` is replaced by a stub.
 **Produces:** `checkRate(env, binding: 'SUBMIT_LIMITER' | 'LOGIN_LIMITER', key): Promise<boolean>`; `rateKey(request, env, name: string)`; `verifyTurnstile(env, token, ip)`; `sendMail(env, message)`; `runCleanup(db, storage, now)`; the email builders `leadEmail`, `clientReceiptEmail`, `linkEmail`.
 
 - **Rate limits.** `checkRate` calls the binding. If the binding is missing, because the owner's plan does not have it, it counts in a small database table and says so once in the log. `rateKey` is `<name>:<ip>`. While `ENV` is exactly `development`, a request header `x-test-rate-key` replaces the ip, which is how the tests exercise the real limiter without slowing each other down. The header is ignored everywhere else.
@@ -6050,7 +6513,7 @@ git commit -m "Task 4.3: create, read, save and send designs"
 - Modify: `src/server/router.ts`, `tests/helpers/server.ts`
 - Test: `tests/e2e/api/photos.spec.ts`
 
-**Needs:** Task 4.3. **Protected:** photo upload, storage and deletion.
+**Needs:** Task 4.3. **Protected:** deleting what is really stored (`vision.md`, "Protected areas"). The code and its tests are merged by the factory: the tests use the local store.
 **Produces:** `PUT /api/designs/:token/photos/:photoId?kind=master|thumb`, `GET /api/photos/:photoId/:kind`, `DELETE /api/designs/:token/photos/:photoId`, as in Appendix J.1.
 
 The server stores what it is given and checks it. It never resizes:
@@ -6136,7 +6599,7 @@ git commit -m "Task 4.4: photos"
 - Modify: `src/server/router.ts`
 - Test: `tests/e2e/api/review.spec.ts`
 
-**Needs:** Task 4.4. **Protected:** the approve-and-lock logic.
+**Needs:** Task 4.4.
 **Produces:** `POST /api/designs/:token/messages` and `POST /api/designs/:token/approve`, as in Appendix J.1.
 
 - A message is 1 to 4,000 characters. It is stored as text. A section id, when given, must be a section of the design.
@@ -6217,7 +6680,7 @@ git commit -m "Task 4.5: conversation and approve step"
 - Modify: `src/server/router.ts`, `tests/helpers/server.ts`
 - Test: `tests/unit/auth.test.ts`, `tests/e2e/api/admin-auth.spec.ts`
 
-**Needs:** Task 4.5. **Protected:** `**/auth/**`, `src/shared/cookies.ts`.
+**Needs:** Task 4.5.
 **Produces:** `verifyPassword(storedHash, authKey)`, `createSession(adminId, secret, now = Date.now())`, `readSession(cookie, secret)`, `sessionCookie(cookie)`, `SESSION_COOKIE`, `issueLink(db, kind, email, adminId, now)`, `redeemLink(db, token, now)`; the routes of Appendix J.2.
 
 How it works:
@@ -6498,7 +6961,7 @@ git commit -m "Task 4.7: admin API"
 - Modify: `src/builder/app.tsx`, `src/server/routes/admin-auth.ts` (adds `GET /api/admin/needs-setup`)
 - Test: `tests/e2e/admin-pages.spec.ts`
 
-**Needs:** Task 4.7. **Protected:** the password code in `src/admin/auth/**`.
+**Needs:** Task 4.7.
 **Produces:** `deriveAuthKey(email, password, salt, iterations): Promise<string>`, `KDF_ITERATIONS = 310_000`, `loggedInAdmin(): Promise<{ id: string; email: string } | null>`; the pages `/admin/setup`, `/admin/login`, `/admin/accept?token=…`, `/admin/reset?token=…`.
 
 `deriveAuthKey` computes in the browser what `authKey` computes in the tests. It shows "Working…" while PBKDF2 runs, which takes a moment.
@@ -6733,7 +7196,7 @@ git commit -m "Task 4.10: the page for one design"
 - Create: `src/admin/download/build.ts`, `src/admin/download/renditions.ts`, `src/admin/download/og.ts`, `src/admin/DownloadButton.tsx`, `src/shared/zip.ts`
 - Test: `tests/e2e/admin-download.spec.ts`, `tests/unit/renditions.test.ts`
 
-**Needs:** Task 4.10. **Protected:** what a download contains.
+**Needs:** Task 4.10.
 **Produces:** `buildDownload({ design, content, examples, photos, slug, domain, timeZone, handoff, tools }): Promise<Uint8Array>`, a zip. `crop(bytes, shape, focus, width): Promise<Uint8Array>` in the browser. `cssCrop(sourceWidth, sourceHeight, boxWidth, boxHeight, focus)` as a pure function. `ogImage(businessName, tagline, roles): Promise<Uint8Array>`.
 
 Everything happens in the owner's browser, because the server gets 10 milliseconds per request:
@@ -6969,7 +7432,7 @@ git commit -m "Task 4.12: team page and the whole journey"
 - Modify: `src/server/routes/admin-data.ts`, `src/server/router.ts`, `src/server/cleanup.ts`, `src/review/ReviewPage.tsx`, `src/admin/SummaryPanel.tsx`, `src/shared/api.ts`, `src/admin/api.ts`, `tests/helpers/api.ts`
 - Test: `tests/e2e/api/erase.spec.ts`, `tests/e2e/erase.spec.ts`
 
-**Needs:** Task 4.12. **Protected:** deleting a design.
+**Needs:** Task 4.12. **Protected:** deleting what is really stored (`vision.md`, "Protected areas"). The code and its tests are merged by the factory: the tests use the local store.
 **Produces:** `eraseDesign(db, storage, designId)`, the routes `DELETE /api/designs/:token`, `DELETE /api/admin/designs/:id` and `GET /api/admin/designs/:id/export` of Appendix J. `deleteDesign(token)` and `exportUrl(id)` on the API client.
 
 The owner's privacy page promises three things: a visitor can have their design deleted, the owner can delete one, and the owner can hand over what is stored. This task makes each of them true.
@@ -7139,7 +7602,7 @@ Nothing here is done by an agent. This part is a checklist for the owner, in the
 This is the owner's work, with a lawyer. No agent signs any of it off.
 
 - [ ] Give the five legal pages of the builder, and the four of one downloaded site, to a lawyer who works where the business operates. Ask about the law that applies: the country, the province or state, and the countries the clients' customers live in. Ask them to look at the cookie rules in particular, because those differ the most from place to place.
-- [ ] Put the lawyer's changes into `content/legal/` for the builder and into `src/site/generator/legal/` for client sites. Both are protected areas, so the changes wait in your inbox for you to accept.
+- [ ] Put the lawyer's changes into `content/legal/` for the builder and into `src/site/generator/legal/` for client sites. Neither is a protected area: an agent may make the change, and the factory merges it on its own review, CI and tests. An agent's page is a draft until the lawyer has read it.
 - [ ] Fill in your own details in `content/site.ts`: the legal name, the address, the region, the contact address and the builder's address.
 - [ ] Run `npm run check:blanks`. It must print `OK. No blank is left.`
 - [ ] With the keyboard only, go through the home page, the designer, the send step, one blog post and the Cookie policy page. Everything must be reachable, and the focus must always be easy to see.
@@ -7569,8 +8032,10 @@ import type { SectionType } from './design';
  * A "url" is a web address. It is written into a link as it is, so it may be nothing but http or https.
  * A "target" is where a link goes, as for a button: a section of the page, a phone number, an email address or a web
  * address. It too is written into a link as it is, so only these may pass.
+ * An "email" is one email address. A client site sends every enquiry to one, so it must be an address that can be
+ * sent to.
  */
-export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean' | 'url' | 'target';
+export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean' | 'url' | 'target' | 'email';
 
 export interface FieldRule {
   /** From the section's content, or from the site. "*" stands for every item of a list, as in "items.*.name". */
@@ -7625,7 +8090,7 @@ export const SITE_RULES: FieldRule[] = [
   f('tagline', 'marketing', 'text', 'Tagline', { example: 'Done well, every time.', max: 80 }),
   f('logo', 'fact', 'photo', 'Logo'),
   f('phone', 'fact', 'text', 'Phone', { hint: 'Your phone number', max: 30 }),
-  f('email', 'fact', 'text', 'Email', { hint: 'Your email address', max: 120 }),
+  f('email', 'fact', 'email', 'Email', { hint: 'Your email address', max: 120 }),
   f('address.line1', 'fact', 'text', 'Street address', { max: 80 }),
   f('address.line2', 'fact', 'text', 'Second line of the address', { max: 80 }),
   f('address.city', 'fact', 'text', 'Town or city', { required: true, max: 60 }),
@@ -7879,6 +8344,20 @@ const MONEY_RE = /^\d{1,6}(\.\d{2})?$/;
 const NOT_IN_A_LINK_RE = /["<>`\\]/;
 
 /**
+ * An email address: one address, and no more. A local part, one `@`, and a domain of at least two parts.
+ * A part holds no whitespace, no dot, and none of the characters no link can hold, nor a comma or a semicolon, which
+ * separate the addresses in a list. So there is one `@` and a dot after it, no part is empty ("northside..com" is no
+ * address), and no second address hides in the field.
+ * `site.email` is the address every enquiry of a client site is sent to, so a typo there fails every enquiry. It is
+ * held to more than the `mailto:` target of a button, which only has to be safe to write into a link.
+ * An address also holds no colon, so `mailto:` in front of one is not taken for one, and no character a reader cannot
+ * see (the set `INVISIBLE_RE` of design.ts names), before it, inside it or after it: `\s` is none of them. A value
+ * made of nothing else counts as nothing, by `isBlank`, before the rule is asked. The pattern is written once more in
+ * `check-site.mjs` of the plan (K.2), and a test reads both and holds them equal.
+ */
+const EMAIL_RE = /^(?!.*[:\p{Cf}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}])[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)*@[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)+$/u;
+
+/**
  * A web address: it starts with http:// or https://, names a host, and has no spaces in it and none of the characters
  * no link can hold.
  * A link is written with the address as it is, so only this may pass. A browser drops tabs and line breaks before it
@@ -7974,9 +8453,9 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
         break;
 
       default: {
-        // text, long, url and target. Trimmed first, so that a value of only spaces counts as nothing. A value of only
-        // characters a reader cannot see counts as nothing too: isBlank decides. From here on the text is as it was
-        // typed, with the spaces around it gone.
+        // text, long, url, target and email. Trimmed first, so that a value of only spaces counts as nothing. A value
+        // of only characters a reader cannot see counts as nothing too: isBlank decides. From here on the text is as it
+        // was typed, with the spaces around it gone.
         const text = typeof value === 'string' ? value.trim() : value;
         if (empty(text) || (typeof text === 'string' && isBlank(text))) {
           if (rule.required) out.push(issue(sectionId, where, 'REQUIRED', `${label} is needed.`));
@@ -7993,6 +8472,8 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
           out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is a full web address, starting with http:// or https://.`));
         } else if (rule.type === 'target' && !TARGET_RE.test(text)) {
           out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} can point to a section, a phone number, an email address or a web address.`));
+        } else if (rule.type === 'email' && !EMAIL_RE.test(text)) {
+          out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is one email address.`));
         }
       }
     }
@@ -8072,16 +8553,25 @@ export function sampleMarks(content: Content, examples: Content, design: Design)
 
 ### B.5 Wording for a test or a blank design
 
-`src/site/spec/fixtures.ts`. It fills every field from the rules, so tests, the gallery and the sweep never write content by hand. What it builds has nothing wrong with it in the validation of B.3, in every size: a size fills a rule up to its limit and never past it.
+`src/site/spec/fixtures.ts`. It fills every field from the rules, so tests, the gallery and the sweep never write content by hand. What it builds has nothing wrong with it in the validation of B.3, in every size: a size fills a rule up to its limit and never past it. Its fifth size, `special`, puts into every text the characters that end a string, a template literal, a script or a tag, as many as the limit of its rule has room for. The email address is not a text: the rule of B.3 holds it to one address, which refuses all of these characters but `${`, so every size gives it the same address. A test that writes what a visitor typed into a file runs on it (Task 1.11): on wording that holds none of these characters, such a test cannot show that a value is written as code.
 
 ```ts
 import type { Content, ContentOf, SiteContent } from './content';
 import type { Design, SectionType } from './design';
 import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type ListRule } from './schema';
 
-export type FixtureSize = 'default' | 'long' | 'min' | 'many';
+export type FixtureSize = 'default' | 'long' | 'min' | 'many' | 'special';
 
 const words = (chars: number): string => Array.from({ length: Math.ceil(chars / 6) }, (_, i) => `word${i}`).join(' ').slice(0, chars);
+
+/**
+ * The wording of the "special" size. Every text holds the characters that end a string, a template literal, a script
+ * or a tag where a typed value is written: a double quote, a backslash, a line break, a backtick, "${", "<b>" and
+ * "</script>". All seven are within its first 18 characters, so every text whose rule has room for 18 characters holds
+ * them all. A shorter text, such as a figure or a rating, holds as many as fit.
+ */
+const SPECIAL = '"<b>\n`\\${</script> and the words go on from here, one word after another, as long as the rule allows';
+const special = (max = 120): string => SPECIAL.slice(0, max);
 
 /** A fact's value: "Test figure 0", or "Test 0" where the rule's limit has no room for the label. Never too long. */
 const factValue = (rule: FieldRule, index: number): string => {
@@ -8104,7 +8594,8 @@ function valueFor(rule: FieldRule, size: FixtureSize, index: number): unknown {
     case 'boolean':
       return rule.example !== 'false';
     case 'button':
-      return skip ? undefined : { label: rule.example ?? 'Go', target: '#contact' };
+      // The words on a button are at most 24 characters, as B.3 checks.
+      return skip ? undefined : { label: size === 'special' ? special(24) : (rule.example ?? 'Go'), target: '#contact' };
     case 'price':
       return skip ? undefined : PRICE_FIXTURES[index % PRICE_FIXTURES.length];
     case 'icon':
@@ -8117,9 +8608,14 @@ function valueFor(rule: FieldRule, size: FixtureSize, index: number): unknown {
       if (skip) return undefined;
       // A target that passes the rule of B.3. "https://example.com/" is 20 characters, so the long size uses what is left.
       return size === 'long' ? `https://example.com/${long((rule.max ?? 140) - 20).replaceAll(' ', '-')}` : (rule.example ?? '#contact');
+    case 'email':
+      if (skip) return undefined;
+      // An address that passes the rule of B.3. "@northside.example" is 18 characters, so the long size uses what is left.
+      return size === 'long' ? `${long((rule.max ?? 140) - 18).replaceAll(' ', '-')}@northside.example` : 'hello@northside.example';
     default:
       if (skip) return undefined;
       if (size === 'long') return long(rule.max);
+      if (size === 'special') return special(rule.max);
       return rule.kind === 'fact' ? factValue(rule, index) : (rule.example ?? `Example ${rule.label.toLowerCase()}`);
   }
 }
@@ -8135,8 +8631,9 @@ function setPath(target: Record<string, unknown>, path: string, value: unknown):
   setPath(next, rest.join('.'), value);
 }
 
+/** How many items a list has: only what is needed, three where it may, or as many as it holds. The special size is about wording, so it has three where it may. */
 const howMany = (rule: ListRule, size: FixtureSize): number =>
-  size === 'min' ? rule.min : size === 'default' ? Math.min(Math.max(rule.min, 3), rule.max) : Math.min(rule.max, 40);
+  size === 'min' ? rule.min : size === 'long' || size === 'many' ? Math.min(rule.max, 40) : Math.min(Math.max(rule.min, 3), rule.max);
 
 function build(rules: FieldRule[], lists: Record<string, ListRule>, size: FixtureSize): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -8169,10 +8666,15 @@ function build(rules: FieldRule[], lists: Record<string, ListRule>, size: Fixtur
   return out;
 }
 
-/** Content for a design in one of four sizes: finished-looking, as long as the rules allow, only what is required, or as many items as a list holds. */
+/**
+ * Content for a design in one of five sizes: finished-looking, as long as the rules allow, only what is required, as
+ * many items as a list holds, or the special wording, which holds the characters that end a string, a template
+ * literal, a script or a tag.
+ */
 export function buildFixtureContent(design: Design, size: FixtureSize = 'default'): Content {
   const site = build(SITE_RULES, SITE_LISTS, size) as unknown as SiteContent;
-  site.businessName = 'Northside Home Services';
+  // Every size but the special one has the same business name, so that a test can name it.
+  if (size !== 'special') site.businessName = 'Northside Home Services';
   const sections: Content['sections'] = {};
   for (const section of design.sections) {
     const { fields, lists } = SECTION_RULES[section.type];
@@ -8557,6 +9059,8 @@ export interface ColourPreset {
   highlight?: string;
   /** Hand-tuned roles, for when a worked-out one cannot pass. */
   roles?: Partial<Record<Role, string>>;
+  /** The base the hand-tuned roles were written for. A preset that gives `roles` gives this too. */
+  base?: 'light' | 'dark';
 }
 ```
 
@@ -8582,7 +9086,8 @@ export function resolveColourSet(choice: ColourChoice, base: 'light' | 'dark'): 
   const brand = preset?.brand ?? ('brand' in choice ? choice.brand : '#808080');
   const highlight = preset?.highlight ?? ('highlight' in choice ? choice.highlight : undefined);
   const derived = deriveColourSet({ brand, highlight, base });
-  if (!preset?.roles) return derived;
+  // The roles a preset writes by hand are for the base it says. On the other base the set is worked out.
+  if (!preset?.roles || preset.base !== base) return derived;
   const roles = { ...derived.roles, ...preset.roles };
   return { roles, pairs: verifyColourSet(roles), fallbacks: derived.fallbacks };
 }
@@ -8590,7 +9095,7 @@ export function resolveColourSet(choice: ColourChoice, base: 'light' | 'dark'): 
 
 One file for each colour set. Task 1.5 makes all ten, so that its presets test passes from then on. The first line of each block names the file. The table in Task 2.1 says which theme each set is the default for.
 
-`teal-sun` lists all 23 roles. Sunlit is the kit's own look, as `vision.md` says, and a set worked out from the brand and the highlight is not the kit's. One role differs from the kit. The field border is `#76908a`, a little darker than the kit's `#7c9690`. The kit tries its border against the white form card only. This plan also asks for 3:1 on the tint band, where the kit's border gives 2.80:1. The darker border gives 3.28, 3.43, 3.03 and 3.43 on page, surface, tint and field.
+`teal-sun` lists all 23 roles. Sunlit is the kit's own look, as `vision.md` says, and a set worked out from the brand and the highlight is not the kit's. One role differs from the kit. The field border is `#76908a`, a little darker than the kit's `#7c9690`. The kit tries its border against the white form card only. This plan also asks for 3:1 on the tint band, where the kit's border gives 2.80:1. The darker border gives 3.28, 3.43, 3.03 and 3.43 on page, surface, tint and field. The roles are written for one base, which the preset says in `base`: `resolveColourSet` uses them on that base only, and on the other base works the set out from the brand and the highlight, as it does for a custom colour.
 
 ```ts
 // teal-sun.ts
@@ -8601,6 +9106,7 @@ export default {
   name: 'Teal and sun',
   brand: '#2ec4b6',
   highlight: '#f9d45c',
+  base: 'light',
   // The kit's own scheme, with a field border that is darker than the kit's.
   roles: {
     bg: '#fbfaf7', surface: '#ffffff', tint: '#e6f4f0', ink: '#0a3a3e', body: '#2c5b5a', muted: '#556c6b',
@@ -8773,6 +9279,7 @@ h3 { font-size: var(--text-xl); }
 
 ::selection { background: var(--highlight); color: var(--on-highlight); }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+/* A card on the dark band is drawn on a page band, and D.3 gives it the ring of a page band. */
 .ui-band-dark :focus-visible { outline-color: var(--action-light); }
 
 .ui-container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
@@ -8781,6 +9288,8 @@ main > section { padding-block: var(--space-section); }
 .ui-band-page { background: var(--bg); }
 .ui-band-surface { background: var(--surface); }
 .ui-band-tint { background: var(--tint); }
+/* The dark band draws its own text and its headings in the roles of the dark bands, which the verifier holds there
+   only. A card on it is drawn on --card-bg, a role of the page bands, and D.3 gives what the card holds their colours. */
 .ui-band-dark { background: var(--dark); color: var(--on-dark-soft); }
 .ui-band-dark h1, .ui-band-dark h2, .ui-band-dark h3 { color: var(--on-dark); }
 footer.ui-band-dark { background: var(--deeper); }
@@ -9276,6 +9785,11 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 .ui-section-heading { display: grid; gap: var(--space-gap); }
 .ui-heading { color: var(--ink); }
 .ui-intro { color: var(--body); }
+/* --body and --muted are held to 4.5:1 on the three light bands only, so on the dark band the intro and a figure's
+   label take the soft colour of that band. A card is drawn on --card-bg, so in a card they keep the colours of the
+   three light bands. */
+.ui-band-dark .ui-intro { color: var(--on-dark-soft); }
+.ui-band-dark .ui-card .ui-intro { color: var(--body); }
 .ui-eyebrow {
   font-family: var(--font-body);
   font-size: var(--text-xs);
@@ -9284,6 +9798,10 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
   text-transform: var(--eyebrow-transform);
   color: var(--eyebrow-color);
 }
+/* --eyebrow-color names a role that the verifier holds to 4.5:1 on the three light bands only, so on the dark band the
+   eyebrow takes the accent colour of that band. A card is drawn on --card-bg, so in a card it keeps --eyebrow-color. */
+.ui-band-dark .ui-eyebrow { color: var(--action-light); }
+.ui-band-dark .ui-card .ui-eyebrow { color: var(--eyebrow-color); }
 
 .ui-btn {
   display: inline-flex;
@@ -9311,7 +9829,7 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 
 .ui-card {
   background: var(--card-bg);
-  border: var(--border-w) var(--border-style) solid var(--card-border);
+  border: var(--border-w) var(--border-style) var(--card-border);
   border-radius: var(--card-radius);
   padding: var(--pad-card);
   box-shadow: var(--shadow-card);
@@ -9319,13 +9837,33 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 .ui-card-hover { transition: translate 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out), border-color 0.3s var(--ease-out); }
 .ui-card-hover:hover { translate: 0 calc(0px - var(--card-hover-lift)); box-shadow: var(--shadow-hover); border-color: var(--card-hover-border); }
 
+/* A card is drawn on --card-bg, a role of the three page bands, so a card on the dark band is a piece of a page band
+   set into it. Without a colour of its own the card leaves what it holds in the colours of the dark band, and those
+   are held to 4.5:1 on the two dark bands only: under a light-base theme the card is light, and its text cannot be
+   read on it. So in a card everything takes the colour it has on a page band. The eyebrow keeps --eyebrow-color in
+   its own rule above. tests/unit/card-on-dark-band.test.ts reads what a card holds, through the cascade. */
+.ui-band-dark .ui-card { color: var(--body); }
+.ui-band-dark .ui-card h1, .ui-band-dark .ui-card h2, .ui-band-dark .ui-card h3 { color: var(--ink); }
+.ui-band-dark .ui-card .ui-btn-secondary { color: var(--ink); border-color: var(--input-border); }
+.ui-band-dark .ui-card .ui-btn-secondary:hover { background: var(--ink-08); }
+.ui-band-dark .ui-card .ui-btn-ghost { color: var(--action-text); }
+.ui-band-dark .ui-card .ui-chip { color: var(--ink); border-color: var(--chip-border); }
+.ui-band-dark .ui-card .ui-figure-value { color: var(--ink); }
+/* The ring of what has the keyboard focus is drawn outside the thing, on what is behind it. In a card that is the
+   card's fill, a role of the three page bands. The base gives the dark band a ring in --action-light, and that rule
+   reached into a card, where under a light-base theme the ring was --action-light on --surface. So a card takes the
+   ring of a page band. This rule has the weight of the base's rule for the dark band and comes after it in the stack
+   of F.5, so it wins there. It is no heavier than that, so the two rings a field sets for itself still win in a card.
+   The form card of E.6 is a light card too. tests/unit/focus-ring-colour.test.ts reads these rings through the cascade. */
+.ui-card :focus-visible, .ui-form-card :focus-visible { outline-color: var(--ink); }
+
 .ui-chip {
   display: inline-flex;
   align-items: center;
   gap: 0.4em;
   min-height: var(--tap-min);
   padding: 0.35rem 0.85rem;
-  border: var(--border-w) var(--border-style) solid var(--chip-border);
+  border: var(--border-w) var(--border-style) var(--chip-border);
   border-radius: var(--chip-radius);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
@@ -9337,6 +9875,8 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 .ui-figure-value { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: var(--weight-display); color: var(--ink); line-height: 1; }
 .ui-band-dark .ui-figure-value { color: var(--on-dark); }
 .ui-figure-label { font-size: var(--text-sm); color: var(--muted); }
+.ui-band-dark .ui-figure-label { color: var(--on-dark-soft); }
+.ui-band-dark .ui-card .ui-figure-label { color: var(--muted); }
 
 .ui-icon { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ui-photo { width: 100%; height: auto; object-fit: cover; background: var(--tint); }
@@ -9353,7 +9893,7 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
   width: 100%;
   min-height: var(--tap-min);
   padding: var(--field-pad);
-  border: var(--border-w) var(--border-style) solid var(--input-border);
+  border: var(--border-w) var(--border-style) var(--input-border);
   border-radius: var(--field-radius);
   background: var(--field);
   color: var(--ink);
@@ -9370,7 +9910,17 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 .ui-field-message { font-size: var(--text-sm); color: var(--error); }
 ```
 
-A form card on a dark band is a light card. It sets its own text colours, as the kit learned the hard way: `.s-contact-1 .ui-form-card { background: var(--surface); color: var(--body); }` in the layout that uses it, under the layout's own root class as the stylesheet check of E.2 requires.
+A card is drawn on `--card-bg`, which Sunlit and Bold fill with `--surface`, one of the three page bands. So a card on the dark band is a piece of a page band set into it, and under a light-base theme it is a light card. The dark band gives a colour to a heading, a chip, the value of a figure and two of the three buttons, and its own colour to a paragraph, and those roles are held to 4.5:1 on the two dark bands only. So D.3 gives a card on the dark band the colours of a page band: the text of the card itself, and each thing the dark band colours, with the edge of a secondary button and the fill it takes under hover. Before those rules, under Sunlit with Teal and sun, a heading, a chip, the value of a figure and a secondary button were `--on-dark` on `--surface` at 1.00:1, plain text was `--on-dark-soft` on `--surface` at 1.44:1, and a ghost button was `--action-light` on `--surface` at 1.49:1. `tests/unit/card-on-dark-band.test.ts` reads, through the cascade, what each thing in a card on the dark band is drawn in and on. It holds every pair the way the verifier does, for every colour set, and holds that the card draws each thing as a card on the page band of its fill does.
+
+The focus ring in a card follows the same rule. The base draws a ring in `--ink`, and on the dark band in `--action-light`, which is held to 4.5:1 on the two dark bands only. That rule reached into a card, and a ring is drawn outside the thing that has the focus, on what is behind it. So before this rule, under a light-base theme, the ring of a link and of each button in a card on the dark band was `--action-light` on `--surface`: at 1.49:1 with Teal and sun and at 1.00:1 with a white brand colour, and under 3:1 for every one of the 18 presets and brand colours and for 10,000 of 10,000 random brand colours. A ring is held to 3:1 or more against what it sits on, as issue #55 says and as WCAG 2.2 asks of a focus indicator. So D.3 gives a card the ring of a page band, `--ink`, on every band. The rule has the weight of the base's rule for the dark band and comes after it in the stack of F.5, so it wins there. It is no heavier than that, so the ring a field sets for itself, and the ring of a field in error, still win in a card. `tests/unit/focus-ring-colour.test.ts` reads, through the cascade, the ring of each thing that can take focus in a card on the dark band, in the form card of contact-1 and in a card on the page band of its fill. It holds each ring to 3:1 on the fill behind it for every colour set, and holds that a card on the dark band draws each ring as a card on the page band of its fill does.
+
+The eyebrow is small text on whatever band a section has. On the dark band it takes `--action-light`, the accent colour of that band, because `--eyebrow-color` is held to 4.5:1 on the three light bands only. A card is drawn on `--card-bg`, so in a card on the dark band the eyebrow keeps `--eyebrow-color`. `tests/unit/eyebrow-colour.test.ts` reads both colours from these stylesheets and holds them to the pairs of the verifier.
+
+The intro and a figure's label are small text on whatever band a section has, in `--body` and in `--muted`. The verifier holds those two roles to 4.5:1 on the three light bands only, so on the dark band both take `--on-dark-soft`, the soft colour of that band. A card is drawn on `--card-bg`, so in a card on the dark band they keep `--body` and `--muted`. `tests/unit/intro-figure-label-colour.test.ts` reads both colours from these stylesheets and holds them to the pairs of the verifier.
+
+A card, a chip and the control of a field are drawn with the edge the theme gives them: `--border-w` wide, in the line style of `--border-style`, in the colour the rules give the edge of that thing. A border takes one width, one line style and one colour, so a stylesheet writes the line style once, as the token, and never again as a word. Written again as the word `solid`, as these rules had it until issue #97, a browser drops the whole declaration and not only the word: the card, the chip or the field then has no border at all. `tests/unit/border-declaration.test.ts` reads every border the stylesheets of a client site declare, with the tokens of each theme put in, and holds that a browser keeps each. It also draws a card, a chip and a field in Chromium from these stylesheets, and holds that each has the edge the theme and these rules mean.
+
+A form card on a dark band is a light card. It sets its own text colours, as the kit learned the hard way: `.s-contact-1 .ui-form-card { background: var(--surface); color: var(--body); }` in the layout that uses it, under the layout's own root class as the stylesheet check of E.2 requires. The ring in it is `--ink`, from the rule above, as in any card.
 
 ### D.4 The Bold theme
 
@@ -9469,7 +10019,7 @@ export default {
   --card-radius: var(--radius-sm);
   --card-bg: var(--surface);
   --card-border: var(--line-strong);
-  --eyebrow-color: var(--action-light);
+  --eyebrow-color: var(--action-text);
   --chip-radius: var(--radius-sm);
   --chip-border: var(--line-strong);
   --field-radius: var(--radius-sm);
@@ -9492,6 +10042,10 @@ export default {
 ### D.5 The briefs for the other eight themes
 
 Each theme follows Sunlit's and Bold's shape exactly: one TypeScript file, one stylesheet, one or two font source files, and its own preset file where it does not exist yet. The font pairings are suggestions under the SIL Open Font Licence, all in Fontsource. If a package will not install, pick another open-licensed pairing and say so in your report.
+
+A theme gives `--eyebrow-color` a role that the verifier holds to 4.5:1 on the three light bands, because the eyebrow is small text on whatever band a section has. `--action-text` is one. `--action-light` is not one: C.2 gives it to the dark bands, and the verifier holds it to 4.5:1 there only. A theme does nothing else for the eyebrow: on the dark band D.3 gives it `--action-light`, whatever the theme. `tests/unit/eyebrow-colour.test.ts` reads the token of every theme and holds it to this, and reads the colour of the dark band from the stylesheets of the shared parts.
+
+A theme gives `--card-bg` one of the three page bands, as Sunlit and Bold do. A card on the dark band is then a piece of a page band, which D.3 draws in the colours of a page band, and `tests/unit/card-on-dark-band.test.ts` holds what the card is drawn in to the pairs of the verifier on that fill. The ring in it is held to 3:1 on that fill by `tests/unit/focus-ring-colour.test.ts`.
 
 | id | Name | Base | Heading font and body font | Corners, depth, motion, headings | The look, in one line | Default colour set |
 |---|---|---|---|---|---|---|
@@ -10117,8 +10671,8 @@ export { meta };
 
 ```css
 .s-faq-1-inner { display: grid; gap: var(--space-content); }
-.s-faq-1-list { border-top: var(--border-w) var(--border-style) solid var(--line); }
-.s-faq-1-item { border-bottom: var(--border-w) var(--border-style) solid var(--line); }
+.s-faq-1-list { border-top: var(--border-w) var(--border-style) var(--line); }
+.s-faq-1-item { border-bottom: var(--border-w) var(--border-style) var(--line); }
 .s-faq-1-question {
   display: flex;
   align-items: center;
@@ -10175,7 +10729,7 @@ The form a `contact` layout writes. The interactions and the Worker both depend 
 
 ```html
 <form class="ui-form ui-form-card" data-inquiry novalidate action="/api/inquiry" method="post"
-      data-email="you@yourbusiness.com" data-success-text="Thanks. We have your request.">
+      data-email="you@yourbusiness.com" data-phone="416 555 0134" data-success-text="Thanks. We have your request.">
   <!-- The spam field. It stays hidden from sight and from assistive technology. -->
   <input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" hidden />
 
@@ -10222,11 +10776,11 @@ The form a `contact` layout writes. The interactions and the Worker both depend 
 ```
 
 - Every `id` starts with the section's id, so two contact sections never share one.
-- `data-email` is the business's email address from the site. `data-success-text` is the content's `successText`.
+- `data-email` is the business's email address from the site. `data-phone` is the business's phone number from the site, and is left out when the site has none. `data-success-text` is the content's `successText`.
 - The service list is filled from the first `offers` section on the page: one option per item that has a name, with the item's name as both the value and the text.
 - The field names are exactly `name`, `email`, `phone`, `service`, `date`, `time`, `party`, `message` and the spam field `website`. The Worker reads the same names.
 - The button is always inside the form, of type `submit`.
-- A form card on a dark band is a light card and sets its own text colours: `.s-contact-1 .ui-form-card { background: var(--surface); color: var(--body); }`. The rule sits under the layout's own root class, as the stylesheet check of E.2 requires of every rule.
+- A form card on a dark band is a light card and sets its own text colours: `.s-contact-1 .ui-form-card { background: var(--surface); color: var(--body); }`. The rule sits under the layout's own root class, as the stylesheet check of E.2 requires of every rule. The ring in it is `--ink`, from D.3, on every band.
 
 ## Appendix F: The renderer and the interactions
 
@@ -10468,8 +11022,10 @@ Six plain JavaScript files in `src/site/behaviours/`, with no imports and no dep
         '?subject=' + encodeURIComponent('Message from ' + (data.name || 'the website')) +
         '&body=' + encodeURIComponent(lines);
 
+      // A call is offered only when the business gave a phone number. The form carries it, or nothing.
+      const phone = form.dataset.phone;
       const fallback = () => {
-        say('Sending failed just now, so we opened your email program with the message filled in. You can also call us.');
+        say('Sending failed just now, so we opened your email program with the message filled in.' + (phone ? ' You can also call us on ' + phone + '.' : ''));
         if (button) button.disabled = false;
         location.href = mailto;
       };
@@ -10691,7 +11247,6 @@ export interface PageSpec {
   icons: string[];
   /** The one inline script. There is never more than one. */
   inlineScript: string;
-  siteConfig?: object;
   script?: string;
   /** The link-preview picture. Left out when there is no picture. */
   og?: { url: string; width: number; height: number; alt: string };
@@ -10736,7 +11291,6 @@ export interface PageSpec {
   <!-- Lucide icons, ISC licence: <the notice> -->
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">…<symbol> for every icon the page uses…</svg>
   <a class="ui-skip-link" href="#main">Skip to content</a>
-  <script type="application/json" id="site-config">{…}</script>          (the home page of a download only)
   …bodyStart…                                                             (the cookie banner, when a tool is on)
   <header>…</header>
   <main id="main">…</main>
@@ -10752,6 +11306,7 @@ export interface PageSpec {
 - The title and the description follow the rules in Appendix G.2.
 - The structured data of the home page says only what the client typed. It is a `@graph` of three linked descriptions: `LocalBusiness`, `WebSite` and `WebPage` (the shape is in G.2). A legal page has none.
 - Text in the JSON block is escaped so that `</script>` typed by a visitor cannot end it.
+- **Every value a visitor typed is written into the head as text, never as markup.** Six places hold one: `<title>`, and the `content` of `description`, `og:site_name`, `og:title`, `og:description` and `og:image:alt`. `renderDocument` writes all six through one escape, and nothing else writes them: in `<title>` and in the `content` of an attribute, `&`, `<`, `>` and `"` are written as entities (`&amp;`, `&lt;`, `&gt;` and `&quot;`), the four the builder's own pages escape (O.5). Written as it was typed, `We sell 24" pizzas` ends the `content` of `og:site_name` at its quote, and `">` followed by a tag puts a visitor's own markup into the head of every page of the site. The body needs no rule: preact shows typed text as text. The test of Task 1.11 that reads the head runs on the special wording of B.5, whose every text holds these characters.
 - The icon notice is the licence text that ships with the icons.
 - Every address in the body is relative, as the kit's Step 7 asks. Only what other sites read is absolute: the canonical address, the link-preview picture and the structured data.
 - On a legal page, the favicon, the stylesheet, the script and every image start with `../`, and a link to a section of the home page is `../#contact`.
@@ -10857,8 +11412,8 @@ import { FONTS } from '../fonts';
 import { LAYOUTS } from '../contract/catalog';
 import { PHOTO_SHAPES, type Behaviour, type RenderContext } from '../contract/section';
 import { sampleMarks } from '../spec/samples';
-import type { Content, OffersContent } from '../spec/content';
-import type { Design } from '../spec/design';
+import type { Content, OffersContent, SiteContent } from '../spec/content';
+import { isBlank, type Design } from '../spec/design';
 import { resolveColourSet } from '../tokens/presets';
 import { getTheme } from '../themes';
 import { consentBanner, heldScripts, type ActiveTool } from '../consent/banner';
@@ -10867,7 +11422,7 @@ import { legalPages } from './legal';
 import { prioritiseHero, relativeTo } from './head';
 import { renderBody, renderDocument } from './render';
 import { buildClientScript, INLINE_CLASS_SCRIPT } from './scripts';
-import { buildExportStyles, rolesAsStyle } from './styles';
+import { buildExportStyles } from './styles';
 // The templates, each as text.
 import checkSite from './check-site.mjs?raw';
 import siteConfig from './config/site.config.js?raw';
@@ -10928,7 +11483,6 @@ export interface GenerateInput {
 
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const escapeXml = (text: string): string => text.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]!);
-const escapeJsonForHtml = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\u003c');
 
 /** A stable number from the slug, so each site has its own rate-limit counter. */
 function namespaceOf(slug: string): string {
@@ -10939,6 +11493,56 @@ function namespaceOf(slug: string): string {
 
 const replaceAll = (text: string, values: Record<string, string>): string =>
   text.replace(/\{\{([a-zA-Z]+)\}\}/g, (whole, key: string) => (key in values ? values[key]! : whole));
+
+/** A marker in `site.config.js`: nothing when the value is set, and the `SAMPLE` comment when it is not. */
+const marker = (set: boolean, what: string): string => (set ? '' : `// SAMPLE: not set. ${what}`);
+
+/**
+ * Fills the template of `site.config.js` (G.3). Each typed value is made a string of JavaScript with `JSON.stringify`,
+ * which escapes a double quote, a backslash and a line break inside it and adds the quotes of its own, and it stands
+ * in place of the template's quotes. `replaceAll` alone would put a value in as the visitor typed it: then
+ * `We sell 24" pizzas` makes the file no script, so the Worker does not load, and a value written to be code runs
+ * when the Worker loads. A value the client did not give is left empty, and its line above carries the `SAMPLE` marker.
+ */
+function fillSiteConfig(template: string, site: SiteContent, input: GenerateInput): string {
+  // Not given is what B.3 counts as nothing: missing, empty, or only characters a reader cannot see. Every value
+  // comes out of here as a string, because `JSON.stringify(undefined)` is `undefined`, which replace would write as
+  // the word "undefined".
+  const typed = (value: string | undefined): string => (value !== undefined && !isBlank(value) ? value : '');
+  const email = typed(site.email);
+  const website = typed(input.domain);
+  const timeZone = typed(input.timeZone);
+  return replaceAll(template, {
+    businessName: JSON.stringify(typed(site.businessName)),
+    tagline: JSON.stringify(typed(site.tagline)),
+    phone: JSON.stringify(typed(site.phone)),
+    emailMarker: marker(email !== '', 'Type the email address enquiries should go to.'),
+    email: JSON.stringify(email),
+    websiteMarker: marker(website !== '', 'Type the site’s final address, starting with https://.'),
+    website: JSON.stringify(website),
+    timeZoneMarker: marker(timeZone !== '', 'Type the business’s time zone, such as America/Toronto.'),
+    timeZone: JSON.stringify(timeZone),
+  });
+}
+
+/**
+ * The headers that the rule for every path of `_headers` sets, as the text that fills `{{securityHeaders}}` in the
+ * Worker: JSON, written as the inside of the string that `JSON.parse` reads there. The Worker adds them to every
+ * answer it builds. (Appendix H)
+ */
+function headersForTheWorker(policy: string): string {
+  const lines = policy.split('\n');
+  const start = lines.indexOf('/*');
+  if (start === -1) throw new Error('_headers has no rule for every path.');
+  const headers: Record<string, string> = {};
+  for (const line of lines.slice(start + 1)) {
+    if (!/^\s+\S/.test(line)) break;
+    const colon = line.indexOf(':');
+    headers[line.slice(0, colon)!.trim()] = line.slice(colon + 1).trim();
+  }
+  // Said twice as JSON gives the string that holds the JSON, quotes and all. The Worker's own quotes are kept, so they are cut off here.
+  return JSON.stringify(JSON.stringify(headers)).slice(1, -1);
+}
 
 /** SHA-256 as base64, the form a security header names a script by. */
 async function sha256Base64(text: string): Promise<string> {
@@ -11046,8 +11650,8 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
     iconNotice: notice,
     icons,
     inlineScript: INLINE_CLASS_SCRIPT,
-    siteConfig: { phone: site.phone ?? '', email: site.email ?? '', inquiryPath: '/api/inquiry', turnstileSiteKey: '' },
     script: 'script.js',
+    og,
     preloadImage,
     bodyStart: tools.length ? consentBanner(tools, { policyUrl: 'cookies/' }) : undefined,
     heldScripts: heldScripts(tools) || undefined,
@@ -11075,7 +11679,9 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
   const initial = escapeXml((site.businessName.trim()[0] ?? 'W').toUpperCase());
   files.push({ path: 'public/favicon.svg', data: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${roles.action}"/><text x="32" y="44" font-family="${FONTS[theme.fonts.display]!.family}, Georgia, serif" font-size="36" font-weight="700" text-anchor="middle" fill="${roles.onAction}">${initial}</text></svg>` });
   // The security policy allows the servers of the tools that are on, and no others. (Task 1.16)
-  files.push({ path: 'public/_headers', data: replaceAll(headers, { inlineScriptHash: inlineHash, toolScriptOrigins: originsOf(tools, 'scriptOrigin'), toolConnectOrigins: originsOf(tools, 'connectOrigin') }) });
+  // It is written once: the same text goes into `_headers` and into the Worker's own answers. (Appendix H)
+  const policy = replaceAll(headers, { inlineScriptHash: inlineHash, toolScriptOrigins: originsOf(tools, 'scriptOrigin'), toolConnectOrigins: originsOf(tools, 'connectOrigin') });
+  files.push({ path: 'public/_headers', data: policy });
   files.push({ path: 'public/robots.txt', data: replaceAll(robots, { domain: input.domain }) });
   // Every page is in the sitemap: the home page, then the legal pages. (Task 1.15)
   const urls = ['', ...legal.map((file) => file.path.replace(/^public\//, '').replace(/index\.html$/, ''))];
@@ -11083,7 +11689,9 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
   files.push({ path: '.gitignore', data: gitignore });
   files.push({ path: 'wrangler.jsonc', data: replaceAll(wrangler, { workerName: input.slug, rateLimitNamespace: namespaceOf(input.slug) }) });
   files.push({ path: 'check-site.mjs', data: checkSite });
-  files.push({ path: 'src/index.js', data: workerIndex });
+  // The 404 page holds the business's name. It goes in as text, as Appendix H says: escaped for a page, then made a
+  // string of JavaScript. A backtick or "${" in the name would end the page or run inside it.
+  files.push({ path: 'src/index.js', data: replaceAll(workerIndex, { securityHeaders: headersForTheWorker(policy), businessName: JSON.stringify(escapeXml(site.businessName)) }) });
   files.push({ path: 'src/inquiry.js', data: workerInquiry });
   files.push({ path: 'src/emails.js', data: emails({ roles, content, samples }) });
   files.push({ path: 'site.config.js', data: fillSiteConfig(siteConfig, site, input) });
@@ -11136,37 +11744,34 @@ const originsOf = (tools: ActiveTool[], field: 'scriptOrigin' | 'connectOrigin')
 - `sha256Base64` is WebCrypto's `digest` in Node and in the browser alike.
 - `emails({ roles, content, samples })` in `src/site/emails/emails.ts` writes `src/emails.js` with the colour set and the email wording inside it.
 - `fillSiteConfig` and `fillHandoff` fill their templates from Appendix G.3 and G.5.
+- **A value a visitor typed is never put into a file the Worker runs as it was typed.** `site.config.js` and `src/emails.js` are JavaScript, and JavaScript reads a double quote, a backslash, a line break, a backtick and `${` in what it is given. `We sell 24" pizzas` put between the quotes of a template makes `site.config.js` no script at all, so the Worker does not load: the form answers nothing. A value written to be code runs when the Worker loads, where it can replace `fetch` and read the sending key from the header that carries it. So there is one rule: a typed value goes in through `JSON.stringify`, which makes it a string of JavaScript, and it stands in place of the template's own quotes. The template holds none around the blank (`fillSiteConfig` above, and G.6). `replaceAll` puts a value in as it is given, so it is never given a value a visitor typed as it was typed. It fills `src/index.js` with the name of the 404 page after `escapeXml` and `JSON.stringify` (Appendix H). It is for the templates that take no value a visitor typed: `_headers`, `robots.txt`, `sitemap.xml` and `wrangler.jsonc`. It is for the three guides of G.5 too, which are documents and not scripts. It is wrong for `site.config.js` and `src/emails.js`, and it is not used on them. Nothing is forbidden to a visitor to make this pass: a business may use a quote, and `validateContent` keeps passing one.
 - `imagePaths` is the set the callbacks filled, in the order the page first asked for them.
 - A path sorted once, at the end, is what makes the same design give the same files.
 
 ### G.3 `site.config.js`
 
-The template, `src/site/generator/config/site.config.js`. `fillSiteConfig` fills the eight values. A value the client did not give is left empty, and the line above it carries the `SAMPLE` marker.
+The template, `src/site/generator/config/site.config.js`. `fillSiteConfig` (G.2) fills it. **A typed value stands in the file as a string of JavaScript, and the template holds no quotes of its own around its blank:** `fillSiteConfig` writes `JSON.stringify` of the value, which escapes a double quote, a backslash and a line break inside it and adds the quotes. `replaceAll` on this template would put the value in as the visitor typed it, and `We sell 24" pizzas` is then no script. The test of Task 1.11 that would notice, "passes a syntax check on every script it ships", runs on the special wording of B.5 as well as on the ordinary one. A value the client did not give is left empty, and the line above it carries the `SAMPLE` marker.
 
 ```js
-// Generated by Website Creator. The page's script and the Worker both read this file.
-// Change anything marked SAMPLE before the website goes live.
+// Generated by Website Creator. Only the Worker (src/) reads this file. The page is a static file, and its script
+// takes what the form needs from the form's own data- attributes.
+// Change every line this file marks before the website goes live.
 
 export default {
   business: {
-    name: "{{businessName}}",
-    tagline: "{{tagline}}",
-    phone: "{{phone}}",
+    name: {{businessName}},
+    tagline: {{tagline}},
+    phone: {{phone}},
     // Enquiries are sent to this address.
     {{emailMarker}}
-    email: "{{email}}",
+    email: {{email}},
     // The site's final address. It also decides the address the two emails are sent from.
     {{websiteMarker}}
-    website: "{{website}}",
+    website: {{website}},
     // The business's time zone, for the time shown in the emails.
     {{timeZoneMarker}}
-    timeZone: "{{timeZone}}",
+    timeZone: {{timeZone}},
     currency: "$",
-  },
-  form: {
-    // The public key of a Cloudflare Turnstile widget, or "" to keep the bot check off.
-    // To switch it on, put a key here and add TURNSTILE_SECRET_KEY to the Worker in the Cloudflare dashboard.
-    turnstileSiteKey: "",
   },
 };
 ```
@@ -11205,14 +11810,14 @@ A marker is an empty string when the value is set, and otherwise a comment such 
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-{{inlineScriptHash}}' https://challenges.cloudflare.com{{toolScriptOrigins}}; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com{{toolConnectOrigins}}; frame-src https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-{{inlineScriptHash}}'{{toolScriptOrigins}}; font-src 'self'; connect-src 'self'{{toolConnectOrigins}}; frame-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 /images/*
   Cache-Control: public, max-age=604800
 ```
 
-The policy allows exactly one inline script: the line that adds the class `js`, by its hash. It allows Cloudflare's bot check only so that the owner can switch it on without touching the file. It allows the servers of the statistics tools the owner chose, and no others (Task 1.16). Both tokens are empty when no tool is on.
+The policy allows exactly one inline script: the line that adds the class `js`, by its hash. It allows the servers of the statistics tools the owner chose, and no others (Task 1.16). Both tokens are empty when no tool is on.
 
 `src/site/generator/worker/robots.txt`:
 
@@ -11249,7 +11854,7 @@ They are written in the kit's voice: plain words, one action per line, a thing t
 
 1. **What this folder holds.** The file list of G.1, one line each.
 2. **What you need first.** A GitHub account, a Cloudflare account, the email address enquiries go to, and a Resend account with this site's domain added.
-3. **Fix what the check lists.** Run `node check-site.mjs` in this folder. It lists example wording, grey placeholder photos and unset details. It must print `OK` before anything else is done.
+3. **Fix what the check lists.** Run `node check-site.mjs` in this folder. It lists example wording, grey placeholder photos, unset details and an email address that is not an address. It must print `OK` before anything else is done.
 4. **Put the site in a repository.** `git init -b main`, add, commit, then `gh repo create <name>-site --private --source=. --remote=origin --push`. A private repository works as long as the host's GitHub connection may read it.
 5. **Add it to Cloudflare as a Worker.** Log in to the account that will own the site. Import the repository. Check three settings before saving: the Worker's name is `{{workerName}}` and must match `wrangler.jsonc` exactly, the deploy command is `npx wrangler deploy`, and the production branch is `main`.
 6. **Add the sending key.** In the Worker's settings, under variables and secrets, add `RESEND_API_KEY`. Until it is there the form answers "Server not configured", which is right.
@@ -11281,44 +11886,67 @@ They are written in the kit's voice: plain words, one action per line, a thing t
 
 - There is no estimated price. Where the kit showed the price panel, the email shows what the visitor chose: the service, the date, the time and the number of people, each only when given.
 - The colours are the site's own. `emails({ roles })` writes the colour set into the file as constants.
-- The wording is the content's. The closing line of the visitor's email is the content's `successText`.
+- The wording is the content's. The closing line of the visitor's email is the content's `successText`. **Each typed value is written into the file through `JSON.stringify`, as G.2 says for `site.config.js`, in place of the template's own quotes.** The kit's blanks stand inside quotes (`const SIZE_LABEL = "{{size_label}}";`) and inside template literals (`}. {{confirmation_next}}`), which is right for a person who fills in `FILL-IN.json` and wrong for what a visitor typed: there `We sell 24" pizzas` makes the file no script, and a backtick or `${` would end a template literal or run inside it. So `replaceAll` is not used on this file either, and no typed value stands inside a template literal. `emails()` escapes nothing for a page: the Worker escapes each value when it puts it into an email, as the kit does.
 
-Both emails are escaped in the text version too, where a typed `<` could be mistaken for markup by an email program that shows text as HTML. That is what the Worker test checks.
+Only the HTML of the two emails is escaped. Their text version holds what was typed as it was typed, as the kit's emails do: a text version is shown as text, and an escaped `&lt;` would be shown as `&lt;`. The Worker tests check both, in both emails.
 
 ## Appendix H: The form endpoint of a client site
 
-`src/site/generator/worker/index.js` and `src/site/generator/worker/inquiry.js` start as copies of the kit's `starter/src/index.js` and `starter/src/inquiry.js`. The kit's order of checks, its trimming and its two-phase send are kept exactly. These are the changes:
+`src/site/generator/worker/index.js` and `src/site/generator/worker/inquiry.js` start as copies of the kit's `starter/src/index.js` and `starter/src/inquiry.js`. The kit's trimming and its two-phase send are kept exactly. The kit's order of checks is not kept: the three rules for the whole server hold here too (Part 4, in front of Task 4.1). `POST /api/inquiry` checks in this order, and no check reads the body:
+
+1. The method. Anything but `POST` answers 405 `method`.
+2. The sending key and the binding `INQUIRY_LIMITER`. Either one missing answers 500 `not-configured`. A missing setting never makes the route open.
+3. The size of the body. Over 512 KB answers 413 `too-large`. That is the cap of the builder's own server (J.1). The size is read from the `Content-Length` header. A request with no header has its bytes counted as it is read, and is refused as soon as the count passes the cap.
+4. The site the request comes from. Another site answers 403 `cross-origin`. An `Origin` header that is not a web address, such as `null`, is from another site too. A request with no `Origin` header is allowed.
+5. The rate limit. Over the limit answers 429 `too-many`.
+
+The body is read only after all five. Then come the spam field, the fields and the sending, as in the kit.
+
+The Worker reads no `TURNSTILE_SECRET_KEY` and no token, and calls no server but the sending service. The form's protection against spam is the hidden field and the limit of five requests a minute, which `wrangler.jsonc` sets. No file of a download names a bot check. If the owner asks for one, it is new work: its widget, its question at download and its line in the Cookie policy come with it.
+
+The changes from the kit:
 
 | # | Change | Why |
 |---|---|---|
 | 1 | The settings come from `site.config.js` at the folder's root, not from a price file | There is no price file. The recipient email lives where the owner asked for it |
-| 2 | After "is the key set" and "is the body readable", two more checks: the request comes from the site's own pages (403), and it is under the rate limit (429) | The kit had neither |
-| 3 | When `TURNSTILE_SECRET_KEY` is set on the Worker, the token in the body's `turnstileToken` is verified (403 when it fails). When no secret is set, this step is skipped | The bot check is off until the owner switches it on |
-| 4 | Fields: `name`, `email` and `message` as in the kit. `phone` up to 30. `service`, `date`, `time` and `party` are optional and unknown values become empty | The form can ask for more than a message |
-| 5 | A body that is a form post, not JSON, is accepted too | A visitor without JavaScript gets a real answer instead of the address bar |
-| 6 | The sender's name is quoted, with `"` and `\` removed | The kit's unquoted name can make the sending service refuse a business name with a comma |
-| 7 | The sending key goes in the `Authorization` header, as the kit does. A refusal is logged with its status and error code, never the visitor's text | The kit swallowed the reason |
-| 8 | The 404 page and the emails take their colours from the colour set | They follow the theme |
-| 9 | `console.log` one line per request: the method, the path and the status | The owner can see that the form is being used |
+| 2 | Fields: `name`, `email` and `message` as in the kit. `phone` up to 30. `service`, `date`, `time` and `party` are optional and unknown values become empty | The form can ask for more than a message |
+| 3 | A body that is a form post, not JSON, is accepted too | A visitor without JavaScript gets a real answer instead of the address bar |
+| 4 | The sender's name is quoted, with `"` and `\` removed | The kit's unquoted name can make the sending service refuse a business name with a comma |
+| 5 | The sending key goes in the `Authorization` header, as the kit does. A refusal is logged with its status and error code, never the visitor's text | The kit swallowed the reason |
+| 6 | The 404 page and the emails take their colours from the colour set | They follow the theme |
+| 7 | Every answer the Worker builds carries the five headers that `_headers` sets on every file (G.4), and an HTML answer also `Cache-Control: no-store`. `_headers` cannot do it: Cloudflare applies that file to the files it serves, never to what a Worker answers. The policy is written once: the generator fills `_headers` and the Worker from the same text (G.2). `src/index.js` holds `JSON.parse("{{securityHeaders}}")`, and one function makes every answer, with those headers | Security headers are present on every page and file (`vision.md`) |
+| 8 | `console.log` one line per request: the method, the path and the status | The owner can see that the form is being used |
+| 9 | The 404 page is joined from three pieces of the kit's own text, with the business's name between them as text, as G.2 wrote it. The kit's two `{{business_name}}` blanks are gone | A backtick or `${` in a name would end the page's template literal or run inside it, a `<` in it would be markup, and the kit's check reports a blank that is still there |
+
+**The 404 page of `src/index.js`.** The kit's file holds the page in one template literal, with the business's name in two places. The generator fills the name (G.2) with `JSON.stringify(escapeXml(site.businessName))`: a string of JavaScript that holds the name, with `<`, `>`, `&`, `'` and `"` escaped for a page. The port puts it in as text, and never inside a template literal. In place of the kit's `const NOT_FOUND_PAGE`, to the end of the file:
+
+```js
+// The business's name, as the generator wrote it (G.2): a string of JavaScript that holds the name, escaped for a page.
+const BUSINESS_NAME = {{businessName}};
+
+// The 404 page, joined from three pieces of the kit's own text, with the name between them. The name never stands
+// inside a template literal, where a backtick or "${" in it would end the page or run as code.
+const NOT_FOUND_PAGE = NOT_FOUND_HEAD + BUSINESS_NAME + NOT_FOUND_BODY + BUSINESS_NAME + NOT_FOUND_FOOT;
+```
+
+`NOT_FOUND_HEAD`, `NOT_FOUND_BODY` and `NOT_FOUND_FOOT` are the kit's own text of that literal, cut where its two blanks stand and with the blanks left out: the text before the first blank, the text between the two, and the text after the second. Row 6 changes the colours inside them.
 
 Every answer:
 
 | Request | Answer |
 |---|---|
 | Anything but POST to `/api/inquiry` | 405, `{ ok: false, error: "method" }` |
-| No sending key on the Worker | 500, `{ ok: false, error: "not-configured" }`, and the page says so |
-| A body that cannot be read | 400, `{ ok: false, error: "bad-request" }` |
+| No sending key on the Worker, or no `INQUIRY_LIMITER` binding | 500, `{ ok: false, error: "not-configured" }`, and the page says so |
+| A body over 512 KB | 413, `{ ok: false, error: "too-large" }` |
 | From another site | 403, `{ ok: false, error: "cross-origin" }` |
 | Over the limit | 429, `{ ok: false, error: "too-many" }` |
-| Bot check on, and the token missing or refused | 403, `{ ok: false, error: "bot" }` |
+| A body that cannot be read, or no body at all | 400, `{ ok: false, error: "bad-request" }` |
 | The spam field filled | 200, `{ ok: true }`, and nothing is sent |
 | Name under 2 characters, email missing or malformed | 400, `{ ok: false, error: "invalid", fields: ["name"] }` |
 | The email to the business refused | 502, `{ ok: false, error: "send-failed" }`, and nothing else is sent |
 | The email to the business sent | 200, `{ ok: true, copySent: true }` or `{ ok: true, copySent: false }` |
 
-A form post answers with a page: `Request received` on success, and otherwise a short page with a `mailto:` link and the business's phone number.
-
-When the binding `INQUIRY_LIMITER` is absent, which happens only outside Cloudflare, the request goes ahead. The kit's form had no limit.
+A form post answers with a page, on success and on every refusal, and the page keeps the status of the answer. `Request received` on success, and otherwise a short page that says `Your request was not sent`, with a `mailto:` link and the business's phone number. This holds before the body is read, for each of the five checks and for a body counted over the cap, because a form post is known by its `Content-Type` header, `application/x-www-form-urlencoded`. The page is built when it is asked for, from `site.config.js`, so it shows each value as text and never as markup: `<b>`, `"` and `'` typed in the business's name or phone number are characters on the page. It makes a link only from a value a link may hold, as a button's target may (B.3): an email address with no whitespace and none of `"`, `<`, `>`, a backtick or a backslash, and a phone number of digits, spaces, brackets, dots and dashes with a leading `+`. Any other value is shown as text, without a link.
 
 ## Appendix I: The database
 
@@ -11567,7 +12195,7 @@ The check works page by page (Task 1.15). A page is `public/index.html` or `publ
 | `FONT_NOT_HOSTED` | error | A font or stylesheet loaded from `fonts.googleapis.com`, `fonts.gstatic.com` or another host | yes |
 | `LEFTOVER_NOTE` | error | Visible text that is a note to the client: "replace this", "placeholder", "lorem ipsum", "todo" | yes |
 | `LEFTOVER_BLANK` | error | A `{{blank}}` left in any text file | yes |
-| `BAD_JSON` | error | A JSON block in the page that does not parse | no |
+| `BAD_JSON` | error | Structured data in the page, a block of `application/ld+json`, that does not parse | yes |
 | `MISSING_IMPORT` | error | A file that `src/*.js` imports does not exist | yes |
 | `FUNCTIONS_FOLDER` | error | An old Pages `functions/` folder | yes |
 | `BAD_WORKER_NAME` | error | A Worker name that is empty, over 63 characters, or not letters, digits and dashes | no |
@@ -11580,10 +12208,10 @@ The check works page by page (Task 1.15). A page is `public/index.html` or `publ
 | `DESCRIPTION_TOO_LONG` | error | A description over 160 characters | no |
 | `CANONICAL_MISSING` | error | A page with no canonical address | no |
 | `HERO_IMAGE_LAZY` | error | The first image of the first hero is loaded late, has no `fetchpriority="high"`, or has no preload in the head | no |
-| `TOOL_NOT_HELD` | error | (Task 1.16) A script from another server that the browser would run. The bot check is the one exception | no |
+| `TOOL_NOT_HELD` | error | (Task 1.16) A script from another server that the browser would run | no |
 | `sample` | mustFix | An element with `data-sample` and no `data-blank`, and a `SAMPLE` marker in `src/emails.js` | no |
 | `placeholder` | mustFix | A file named `placeholder-*` under `public/images/` | yes, by the photo's hash, for the shapes the kit has |
-| `config` | mustFix | A `SAMPLE` marker in `site.config.js` | no |
+| `config` | mustFix | A `SAMPLE` marker in `site.config.js`, and an email address that is not an address | no |
 | `legal` | mustFix | An element with `data-blank` in a legal page: a detail only the client can supply | no |
 | `description` | mustFix | No line of 70 to 160 characters was found for the page's description. The client writes one, or the owner shortens one | no |
 
@@ -11631,6 +12259,32 @@ for (const [path, what] of [['site.config.js', 'a business detail that is not se
     if (/SAMPLE/.test(line)) rows.push([what, `${path}:${index + 1}`, line.trim()]);
   });
 }
+// The address enquiries are sent to. It is read as text and never run. It must be one email address: the builder
+// accepts one address only, so an address that is not one was typed by hand, and a typo here fails every enquiry.
+// The line is read whatever quote the value is in, with a comma or not, and with a // comment after the value or not.
+// A line whose value is not one string is listed as an address that is not an address: the file is never run.
+// An address that is empty is listed as not set when the line above it is no SAMPLE marker. With the marker there,
+// the marker lists it, once. A file with no line for the address at all is listed as not set the same way.
+const ADDRESS = /^(?!.*[:\p{Cf}\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}])[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)*@[^\s@"<>`\\,;.]+(?:\.[^\s@"<>`\\,;.]+)+$/u;
+const configLines = read('site.config.js').split('\n');
+let addressFound = false;
+configLines.forEach((line, index) => {
+  if (!/^\s*email:\s*/.test(line)) return;
+  addressFound = true;
+  // The value stands between two quotes of a kind. After it come a comma or not, and a // comment or not.
+  const value = /^\s*email:\s*(["'])(.*?)\1\s*,?\s*(?:\/\/.*)?$/.exec(line);
+  if (value !== null && value[2] === '') {
+    // Not set. Its SAMPLE marker is on the line above it when it is there: then the marker lists it, and not this.
+    if (index === 0 || !/SAMPLE/.test(configLines[index - 1])) {
+      rows.push(['a business detail that is not set', `site.config.js:${index + 1}`, line.trim()]);
+    }
+  } else if (value === null || !ADDRESS.test(value[2])) {
+    rows.push(['an email address that is not an address', `site.config.js:${index + 1}`, line.trim()]);
+  }
+});
+if (!addressFound) {
+  rows.push(['a business detail that is not set', 'site.config.js', 'email: no line for the address enquiries are sent to']);
+}
 for (const file of filesUnder('public/images')) {
   if (file.includes('placeholder-')) rows.push(['a placeholder photo', file, 'Replace it with a real photo of the same size, keeping the file name']);
 }
@@ -11645,6 +12299,8 @@ process.exit(rows.length === 0 ? 0 : 1);
 ```
 
 The regex `/<([a-z0-9]+)([^>]*\sdata-sample…)([^>]*)>([\s\S]*?)<\/\1>/g` on `<h2 id="a" class="b" data-sample>Text</h2>` matches: group 1 `h2`, group 2 ` id="a" class="b" data-sample`, group 3 ``, group 4 `Text` ✓. On an element containing a child with the same tag name (`<div data-sample><div>x</div>text</div>`) it stops at the first closing tag ✓.
+
+The address is read from the line of `email:` as text, whatever quote the value is in, with a comma or not, and with a `//` comment after the value or not. The file is never run. A line whose value is not one string is listed too, as an address that is not an address. An address that is empty is listed here as a business detail that is not set when the line above it is no `SAMPLE` marker; with the marker there, the marker lists it, once. A file with no line for `email` is listed the same way. The rule is the one `validateContent` holds `site.email` to (B.3), and it is written once more here because the script runs with Node and nothing else: when one changes, the other changes with it, and a test reads both and holds them equal.
 
 ### K.3 The sweep harness, the gallery and the sheets
 
@@ -12051,7 +12707,7 @@ A footer that asks for the `dark` band gets the deeper colour.
 
 ## Appendix M: Consent
 
-Three files decide what may load before a visitor says yes. They are a protected area in `vision.md`.
+Three files decide what may load before a visitor says yes. They are not a protected area in `vision.md`: the factory merges a change to them on its own review, CI and tests.
 
 ### M.1 The tools
 
@@ -12284,7 +12940,7 @@ The pair `--ink` on `--surface` is 4.5:1 or better by the colour rules, and `--i
 
 - **No banner when nothing needs consent.** A site with no tool sets no cookie for a visitor and loads nothing from another server. A banner there would only teach people to click "Accept".
 - **No per-tool switches in the banner.** There are two tools, and both count visits. "Accept" and "Reject" cover every case. A third kind of tool would bring a third choice.
-- **No Google Analytics.** It needs a second piece of inline code. The owner can ask for it later: that means a nonce in the security policy, which is a protected area.
+- **No Google Analytics.** It needs a second piece of inline code. The owner can ask for it later: that means a nonce in the security policy, which is not a protected area.
 ---
 
 ## Appendix N: The legal pages
@@ -12502,7 +13158,7 @@ function cookieTable(tools: ActiveTool[]): string {
 
 ### N.3 The text of the four pages
 
-Four HTML fragments in `src/site/generator/legal/`. Each has no `h1`: `renderSubPage` writes it. They are the draft a lawyer reads. Change them only through the owner (they are a protected area).
+Four HTML fragments in `src/site/generator/legal/`. Each has no `h1`: `renderSubPage` writes it. They are a draft until the owner's lawyer has read them (`vision.md`, "A legal page tells the truth about its own site"). An agent may change a draft: they are not a protected area, and the factory merges the change on its own review, CI and tests.
 
 **`privacy.html`**
 
@@ -12644,7 +13300,7 @@ The styles for long text are added to `src/site/parts/parts.css`:
 
 The points are `LEGAL_POINTS` in `src/pages/legal.ts`. Each page's first line names its points: `<!-- covers: who-we-are, what-we-collect -->`. A test fails if a page misses one or adds one that is not on its list.
 
-The list is the owner's and the lawyer's to change. When they do, this list changes with it, and both are protected areas.
+The list is the owner's and the lawyer's to change. When they do, this list changes with it. Neither is a protected area: an agent may make the change, and the factory merges it on its own review, CI and tests. Each page is a draft until the lawyer has read it.
 
 ```ts
 export const LEGAL_POINTS: Record<'privacy' | 'terms' | 'service-agreement' | 'cookies' | 'accessibility', string[]> = {
