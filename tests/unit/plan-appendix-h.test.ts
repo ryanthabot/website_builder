@@ -426,7 +426,7 @@ function theSenderName(plan: Plan): string[] {
     ['that the name is in double quotes', /double quotes/],
     ['that a double quote is taken out of it', /`"`/],
     ['that a backslash is taken out of it', /`\\`/],
-    ['that a line break is taken out of it', /line break/],
+    ['that a line break in it becomes a space', /line break in it becomes a space/],
     ['that `<` is taken out of it', /`<`/],
   ];
   said.filter(([, need]) => !need.test(row)).forEach(([what]) => wrong.push(`Appendix H, row 4, does not say ${what}: ${row}`));
@@ -812,7 +812,7 @@ const FAULTS: Fault[] = [
       { from: '| 4 | The sender', to: BEFORE_105.row4 },
       { from: "it('quotes the sender’s name", until: '});', to: '' },
     ],
-    reports: [/row 4, does not say that the name is in double quotes/, /does not say that a line break is taken out of it/, /does not say that `<` is taken out of it/, /has no test of the sender’s name/],
+    reports: [/row 4, does not say that the name is in double quotes/, /does not say that a line break in it becomes a space/, /does not say that `<` is taken out of it/, /has no test of the sender’s name/],
   },
   {
     // The reading the plan had: the end of the address, which a port passes that flattens the line break and does neither of the other two.
