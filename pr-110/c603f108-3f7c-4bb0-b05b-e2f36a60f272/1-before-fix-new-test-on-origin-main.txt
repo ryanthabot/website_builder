@@ -1,0 +1,173 @@
+the plan of origin/main (sha256 bb6b1d082836) is put in place of HEAD's (sha256 8429ebc0f06e) for one run.
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/c603f108
+
+ ❯ tests/unit/plan-template-names.test.ts (19 tests | 8 failed) 929ms
+   ❯ the templates of Appendix G, at the paths the plan names them (14)
+     × are clean under the lint: src/site/generator/config/site.config.js 846ms
+     × are clean under the lint: src/site/generator/worker/index.js 12ms
+     × are clean under the lint: src/site/emails/emails.js 6ms
+     × and G.6 says where the template of src/emails.js stands 1ms
+   ❯ the same readings, on the plan as issue #104 found it (5)
+     × report the three templates named as scripts, and each a parsing error where its blank stands 1ms
+     × report a template the generator imports and nothing gives the text of, so the lint reading cannot pass on nothing 1ms
+     × report a G.3 that names its template by its old path: the plan then names one template by two paths 12ms
+     × report a G.6 that does not say where the template of src/emails.js stands 2ms
+
+ Test Files  1 failed (1)
+      Tests  8 failed | 11 passed (19)
+   Start at  15:10:17
+   Duration  1.32s (tests 82%, import 16%, transform 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > are clean under the lint: src/site/generator/config/site.config.js
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "src/site/generator/config/site.config.js: 7:11 Parsing error: Property assignment expected.",
++ ]
+
+ ❯ tests/unit/plan-template-names.test.ts:249:49
+    247| describe('the templates of Appendix G, at the paths the plan names the…
+    248|   it.each(templates(PLAN).map((one) => [one.path, one] as const))('are…
+    249|     expect(await templateProblems(eslint, one)).toEqual([]);
+       |                                                 ^
+    250|   });
+    251|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > are clean under the lint: src/site/generator/worker/index.js
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "src/site/generator/worker/index.js: 53:23 Parsing error: Property assignment expected.",
++ ]
+
+ ❯ tests/unit/plan-template-names.test.ts:249:49
+    247| describe('the templates of Appendix G, at the paths the plan names the…
+    248|   it.each(templates(PLAN).map((one) => [one.path, one] as const))('are…
+    249|     expect(await templateProblems(eslint, one)).toEqual([]);
+       |                                                 ^
+    250|   });
+    251|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > are clean under the lint: src/site/emails/emails.js
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "src/site/emails/emails.js: 8:22 Parsing error: Property assignment expected.",
++ ]
+
+ ❯ tests/unit/plan-template-names.test.ts:249:49
+    247| describe('the templates of Appendix G, at the paths the plan names the…
+    248|   it.each(templates(PLAN).map((one) => [one.path, one] as const))('are…
+    249|     expect(await templateProblems(eslint, one)).toEqual([]);
+       |                                                 ^
+    250|   });
+    251|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > and G.6 says where the template of src/emails.js stands
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "G.6 does not name the template at src/site/emails/emails.js, which the Files of Task 1.11 create. It says neither where the template of src/emails.js stands nor how it is named.",
++ ]
+
+ ❯ tests/unit/plan-template-names.test.ts:261:31
+    259|
+    260|   it('and G.6 says where the template of src/emails.js stands', () => {
+    261|     expect(emailsStand(PLAN)).toEqual([]);
+       |                               ^
+    262|   });
+    263| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  tests/unit/plan-template-names.test.ts > the same readings, on the plan as issue #104 found it > report the three templates named as scripts, and each a parsing error where its blank stands
+Error: "/^ {2}emails\/ +emails\.js\.template$/" is on 0 lines of the plan, not on one.
+ ❯ edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'…
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.l…
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ ❯ tests/unit/plan-template-names.test.ts:296:31
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  tests/unit/plan-template-names.test.ts > the same readings, on the plan as issue #104 found it > report a template the generator imports and nothing gives the text of, so the lint reading cannot pass on nothing
+Error: "/^import siteConfig from '\.\/config\/site\.config\.js\.template\?raw';$/" is on 0 lines of the plan, not on one.
+ ❯ edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'…
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.l…
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ ❯ tests/unit/plan-template-names.test.ts:318:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  tests/unit/plan-template-names.test.ts > the same readings, on the plan as issue #104 found it > report a G.3 that names its template by its old path: the plan then names one template by two paths
+AssertionError: expected [] to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ tests/unit/plan-template-names.test.ts:327:19
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  tests/unit/plan-template-names.test.ts > the same readings, on the plan as issue #104 found it > report a G.6 that does not say where the template of src/emails.js stands
+AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
+-   "G.6 does not name the template at src/site/emails/emails.js.template, which the Files of Task 1.11 create. It says neither where the template of src/emails.js stands nor how it is named.",
++   "G.6 does not name the template at src/site/emails/emails.js, which the Files of Task 1.11 create. It says neither where the template of src/emails.js stands nor how it is named.",
+  ]
+
+ ❯ tests/unit/plan-template-names.test.ts:334:102
+    332|
+    333|   it('report a G.6 that does not say where the template of src/emails.…
+    334|     expect(emailsStand(edited(PLAN, [{ from: /^`src\/site\/emails\/ema…
+       |                                                                                                      ^
+    335|       `G.6 does not name the template at ${EMAILS}.template, which the…
+    336|     ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
+
+vitest exit: 1
+the plan is put back: byte for byte. git status: clean
+

@@ -1,0 +1,757 @@
+the plan of origin/main (sha256 bb6b1d082836) is put in place of HEAD's (sha256 8429ebc0f06e) for one run.
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/c603f108
+
+ ❯ tests/unit/plan-appendix-h.test.ts (22 tests | 22 failed) 146ms
+   ❯ Appendix H of the plan, as issues #72 and #83 asked for it (10)
+     × is right about the order of the checks, the cap and a missing setting 16ms
+     × is right about the bot check 8ms
+     × is right about the settings block of the home page 5ms
+     × is right about the headers on what the Worker builds 6ms
+     × is right about what the client typed, on the page for a form post 9ms
+     × is right about the note of the form when sending fails 7ms
+     × is right about the page for a form post on every refusal 9ms
+     × is right about an Origin that is not a web address 8ms
+     × is right about a request with no body 5ms
+     × is right about the cap counting bytes 5ms
+   ❯ the same readings, on the plan as each issue found it (12)
+     × report the checks of another site and of the limit after the body is read 5ms
+     × report a table of answers with no 413 5ms
+     × report a missing limiter binding that lets the request through 5ms
+     × report the bot check, in every place the plan had it 11ms
+     × report a settings block in the home page that nothing reads 6ms
+     × report answers from the Worker with no security header 7ms
+     × report a page for a form post with no rule for typed text 5ms
+     × report a note that offers a call where there is no phone number 6ms
+     × report a form post answered with JSON before its body is read 4ms
+     × report an Origin that is not a web address, which throws 5ms
+     × report a POST with no body, which throws 3ms
+     × report a cap that a count of characters would satisfy 3ms
+ ❯ tests/unit/plan-template-names.test.ts (19 tests | 8 failed) 3910ms
+   ❯ the templates of Appendix G, at the paths the plan names them (14)
+     × are clean under the lint: src/site/generator/config/site.config.js 3663ms
+     × are clean under the lint: src/site/generator/worker/index.js 40ms
+     × are clean under the lint: src/site/emails/emails.js 11ms
+     × and G.6 says where the template of src/emails.js stands 2ms
+   ❯ the same readings, on the plan as issue #104 found it (5)
+     × report the three templates named as scripts, and each a parsing error where its blank stands 3ms
+     × report a template the generator imports and nothing gives the text of, so the lint reading cannot pass on nothing 3ms
+     × report a G.3 that names its template by its old path: the plan then names one template by two paths 37ms
+     × report a G.6 that does not say where the template of src/emails.js stands 6ms
+ ❯ tests/unit/plan-email-address.test.ts (37 tests | 18 failed) 5161ms
+   ❯ the address of a client site in plan.md, as issue #76 asked for it (15)
+     × is listed by check-site.mjs of K.2 when it is not an address, with the line it is on 7ms
+     × is read from the line of `email:` whatever quote its value is in, so that a line typed by hand in single quotes is checked 2ms
+     × is read from the line of `email:` with a comma or not, and with a comment after the value or not 1ms
+     × is read from the line of `email:` with a tab before the key, and on a line that ends in CR 1ms
+     × is listed by check-site.mjs of K.2 as a business detail that is not set when it is empty and no marker is above it 1ms
+     × is listed by check-site.mjs of K.2 as a business detail that is not set when the file has no line for `email` 1ms
+     × keeps check-site.mjs of K.2 printing OK for a real address, and listing an address that is not set once 1ms
+   ❯ the same readings, on copies of the plan with the faults of issues #76 and #93 put back (22)
+     × report a check-site.mjs that does not look at the address 4ms
+     × report a check-site.mjs that lists the address without the line it is on 2ms
+     × report a check-site.mjs that lists every address, a real one too, and one that is not set twice 3ms
+     × report a template whose own header says SAMPLE, so that every download is listed and the check never prints OK 2ms
+     × report an ADDRESS that lets a mailto: and a character a reader cannot see through, as before #93 2ms
+     × report the reader of K.2 as #93 found it: double quotes only, and a comma or the end of the line 3ms
+     × report the reader of K.2 as #93 found it, which prints OK for a comment after the value 5ms
+     × report the reader of K.2 as #93 found it, which lists an empty address only through its marker 3ms
+     × report a check-site.mjs that says nothing about a file with no line for the address 2ms
+     × report a reader of K.2 that wants four spaces before the key, and reads no line with a tab there 13ms
+     × report a reader of K.2 that reads no whitespace after the comma, so a line that ends in CR is not read 4ms
+
+ Test Files  3 failed | 38 passed (41)
+      Tests  48 failed | 660 passed | 2 skipped (710)
+   Start at  15:10:19
+   Duration  54.19s (tests 95%, import 4%)
+
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 48 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issues #72 and #83 asked for it > is right about the order of the checks, the cap and a missing setting
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ pieces tests/unit/plan-appendix-h.test.ts:53:17
+ ❯ theOrderOfChecks tests/unit/plan-appendix-h.test.ts:82:26
+ ❯ tests/unit/plan-appendix-h.test.ts:378:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/42]⎯
+
+ FAIL  tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issues #72 and #83 asked for it > is right about the bot check
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ pieces tests/unit/plan-appendix-h.test.ts:53:17
+ ❯ theBotCheck tests/unit/plan-appendix-h.test.ts:114:89
+ ❯ tests/unit/plan-appendix-h.test.ts:378:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/42]⎯
+
+ FAIL  tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issues #72 and #83 asked for it > is right about the settings block of the home page
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ pieces tests/unit/plan-appendix-h.test.ts:53:17
+ ❯ theSettingsBlock tests/unit/plan-appendix-h.test.ts:153:47
+ ❯ tests/unit/plan-appendix-h.test.ts:378:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/42]⎯
+
+ FAIL  tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issues #72 and #83 asked for it > is right about the headers on what the Worker builds
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ pieces tests/unit/plan-appendix-h.test.ts:53:17
+ ❯ theHeadersOnAnswers tests/unit/plan-appendix-h.test.ts:176:42
+ ❯ tests/unit/plan-appendix-h.test.ts:378:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/42]⎯
+
+ FAIL  tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issues #72 and #83 asked for it > is right about what the client typed, on the page for a form post
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ pieces tests/unit/plan-appendix-h.test.ts:53:17
+ ❯ typedTextOnThePage tests/unit/plan-appendix-h.test.ts:210:29
+ ❯ tests/unit/plan-appendix-h.test.ts:378:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/42]⎯
+
+ FAIL  tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issues #72 and #83 asked for it > is right about the note of the form when sending fails
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ pieces tests/unit/plan-appendix-h.test.ts:53:17
+ ❯ theFormNote tests/unit/plan-appendix-h.test.ts:233:40
+ ❯ tests/unit/plan-appendix-h.test.ts:378:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/42]⎯
+
+ FAIL  tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issues #72 and #83 asked for it > is right about the page for a form post on every refusal
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ pieces tests/unit/plan-appendix-h.test.ts:53:17
+ ❯ thePageOnEveryRefusal tests/unit/plan-appendix-h.test.ts:248:29
+ ❯ tests/unit/plan-appendix-h.test.ts:378:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/42]⎯
+
+ FAIL  tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issues #72 and #83 asked for it > is right about an Origin that is not a web address
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ pieces tests/unit/plan-appendix-h.test.ts:53:17
+ ❯ anOriginThatIsNotAnAddress tests/unit/plan-appendix-h.test.ts:285:49
+ ❯ tests/unit/plan-appendix-h.test.ts:378:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/42]⎯
+
+ FAIL  tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issues #72 and #83 asked for it > is right about a request with no body
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ pieces tests/unit/plan-appendix-h.test.ts:53:17
+ ❯ aRequestWithNoBody tests/unit/plan-appendix-h.test.ts:328:35
+ ❯ tests/unit/plan-appendix-h.test.ts:378:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/42]⎯
+
+ FAIL  tests/unit/plan-appendix-h.test.ts > Appendix H of the plan, as issues #72 and #83 asked for it > is right about the cap counting bytes
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ pieces tests/unit/plan-appendix-h.test.ts:53:17
+ ❯ theCapCountsBytes tests/unit/plan-appendix-h.test.ts:347:26
+ ❯ tests/unit/plan-appendix-h.test.ts:378:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/42]⎯
+
+ FAIL  tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as each issue found it > report the checks of another site and of the limit after the body is read
+ FAIL  tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as each issue found it > report a table of answers with no 413
+ FAIL  tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as each issue found it > report a missing limiter binding that lets the request through
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ pieces tests/unit/plan-appendix-h.test.ts:53:17
+ ❯ Object.theOrderOfChecks [as check] tests/unit/plan-appendix-h.test.ts:82:26
+ ❯ tests/unit/plan-appendix-h.test.ts:575:27
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/42]⎯
+
+ FAIL  tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as each issue found it > report the bot check, in every place the plan had it
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ pieces tests/unit/plan-appendix-h.test.ts:53:17
+ ❯ Object.theBotCheck [as check] tests/unit/plan-appendix-h.test.ts:114:89
+ ❯ tests/unit/plan-appendix-h.test.ts:575:27
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/42]⎯
+
+ FAIL  tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as each issue found it > report a settings block in the home page that nothing reads
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ pieces tests/unit/plan-appendix-h.test.ts:53:17
+ ❯ Object.theSettingsBlock [as check] tests/unit/plan-appendix-h.test.ts:153:47
+ ❯ tests/unit/plan-appendix-h.test.ts:575:27
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/42]⎯
+
+ FAIL  tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as each issue found it > report answers from the Worker with no security header
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ pieces tests/unit/plan-appendix-h.test.ts:53:17
+ ❯ Object.theHeadersOnAnswers [as check] tests/unit/plan-appendix-h.test.ts:176:42
+ ❯ tests/unit/plan-appendix-h.test.ts:575:27
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/42]⎯
+
+ FAIL  tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as each issue found it > report a page for a form post with no rule for typed text
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ pieces tests/unit/plan-appendix-h.test.ts:53:17
+ ❯ Object.typedTextOnThePage [as check] tests/unit/plan-appendix-h.test.ts:210:29
+ ❯ tests/unit/plan-appendix-h.test.ts:575:27
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/42]⎯
+
+ FAIL  tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as each issue found it > report a note that offers a call where there is no phone number
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ pieces tests/unit/plan-appendix-h.test.ts:53:17
+ ❯ Object.theFormNote [as check] tests/unit/plan-appendix-h.test.ts:233:40
+ ❯ tests/unit/plan-appendix-h.test.ts:575:27
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/42]⎯
+
+ FAIL  tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as each issue found it > report a form post answered with JSON before its body is read
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ pieces tests/unit/plan-appendix-h.test.ts:53:17
+ ❯ Object.thePageOnEveryRefusal [as check] tests/unit/plan-appendix-h.test.ts:248:29
+ ❯ tests/unit/plan-appendix-h.test.ts:575:27
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/42]⎯
+
+ FAIL  tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as each issue found it > report an Origin that is not a web address, which throws
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ pieces tests/unit/plan-appendix-h.test.ts:53:17
+ ❯ Object.anOriginThatIsNotAnAddress [as check] tests/unit/plan-appendix-h.test.ts:285:49
+ ❯ tests/unit/plan-appendix-h.test.ts:575:27
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/42]⎯
+
+ FAIL  tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as each issue found it > report a POST with no body, which throws
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ pieces tests/unit/plan-appendix-h.test.ts:53:17
+ ❯ Object.aRequestWithNoBody [as check] tests/unit/plan-appendix-h.test.ts:328:35
+ ❯ tests/unit/plan-appendix-h.test.ts:575:27
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/42]⎯
+
+ FAIL  tests/unit/plan-appendix-h.test.ts > the same readings, on the plan as each issue found it > report a cap that a count of characters would satisfy
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ pieces tests/unit/plan-appendix-h.test.ts:53:17
+ ❯ Object.theCapCountsBytes [as check] tests/unit/plan-appendix-h.test.ts:347:26
+ ❯ tests/unit/plan-appendix-h.test.ts:575:27
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/42]⎯
+
+ FAIL  tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is listed by check-site.mjs of K.2 when it is not an address, with the line it is on
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ templateOfSiteConfig tests/unit/plan-email-address.test.ts:286:56
+ ❯ siteConfig tests/unit/plan-email-address.test.ts:313:20
+ ❯ mustList tests/unit/plan-email-address.test.ts:351:18
+ ❯ theCheckOfTheDownload tests/unit/plan-email-address.test.ts:388:40
+ ❯ tests/unit/plan-email-address.test.ts:868:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/42]⎯
+
+ FAIL  tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is read from the line of `email:` whatever quote its value is in, so that a line typed by hand in single quotes is checked
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ templateOfSiteConfig tests/unit/plan-email-address.test.ts:286:56
+ ❯ siteConfig tests/unit/plan-email-address.test.ts:313:20
+ ❯ mustList tests/unit/plan-email-address.test.ts:351:18
+ ❯ theLineInSingleQuotes tests/unit/plan-email-address.test.ts:401:3
+ ❯ tests/unit/plan-email-address.test.ts:868:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/42]⎯
+
+ FAIL  tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is read from the line of `email:` with a comma or not, and with a comment after the value or not
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ templateOfSiteConfig tests/unit/plan-email-address.test.ts:286:56
+ ❯ siteConfig tests/unit/plan-email-address.test.ts:313:20
+ ❯ mustList tests/unit/plan-email-address.test.ts:351:18
+ ❯ theCommaAndTheComment tests/unit/plan-email-address.test.ts:412:3
+ ❯ tests/unit/plan-email-address.test.ts:868:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/42]⎯
+
+ FAIL  tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is read from the line of `email:` with a tab before the key, and on a line that ends in CR
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ templateOfSiteConfig tests/unit/plan-email-address.test.ts:286:56
+ ❯ siteConfig tests/unit/plan-email-address.test.ts:313:20
+ ❯ mustList tests/unit/plan-email-address.test.ts:351:18
+ ❯ theLineEndings tests/unit/plan-email-address.test.ts:426:3
+ ❯ tests/unit/plan-email-address.test.ts:868:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/42]⎯
+
+ FAIL  tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is listed by check-site.mjs of K.2 as a business detail that is not set when it is empty and no marker is above it
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ templateOfSiteConfig tests/unit/plan-email-address.test.ts:286:56
+ ❯ siteConfig tests/unit/plan-email-address.test.ts:313:20
+ ❯ theEmptyAddressWithNoMarker tests/unit/plan-email-address.test.ts:440:20
+ ❯ tests/unit/plan-email-address.test.ts:868:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/42]⎯
+
+ FAIL  tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > is listed by check-site.mjs of K.2 as a business detail that is not set when the file has no line for `email`
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ templateOfSiteConfig tests/unit/plan-email-address.test.ts:286:56
+ ❯ siteConfig tests/unit/plan-email-address.test.ts:313:20
+ ❯ noLineForTheAddress tests/unit/plan-email-address.test.ts:450:31
+ ❯ tests/unit/plan-email-address.test.ts:868:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[26/42]⎯
+
+ FAIL  tests/unit/plan-email-address.test.ts > the address of a client site in plan.md, as issue #76 asked for it > keeps check-site.mjs of K.2 printing OK for a real address, and listing an address that is not set once
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ templateOfSiteConfig tests/unit/plan-email-address.test.ts:286:56
+ ❯ siteConfig tests/unit/plan-email-address.test.ts:313:20
+ ❯ theCheckAsItIs tests/unit/plan-email-address.test.ts:458:32
+ ❯ tests/unit/plan-email-address.test.ts:868:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[27/42]⎯
+
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a check-site.mjs that does not look at the address
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a check-site.mjs that lists the address without the line it is on
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report an ADDRESS that lets a mailto: and a character a reader cannot see through, as before #93
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ templateOfSiteConfig tests/unit/plan-email-address.test.ts:286:56
+ ❯ siteConfig tests/unit/plan-email-address.test.ts:313:20
+ ❯ mustList tests/unit/plan-email-address.test.ts:351:18
+ ❯ Object.theCheckOfTheDownload [as reading] tests/unit/plan-email-address.test.ts:388:40
+ ❯ tests/unit/plan-email-address.test.ts:877:27
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[28/42]⎯
+
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a check-site.mjs that lists every address, a real one too, and one that is not set twice
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a template whose own header says SAMPLE, so that every download is listed and the check never prints OK
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ templateOfSiteConfig tests/unit/plan-email-address.test.ts:286:56
+ ❯ siteConfig tests/unit/plan-email-address.test.ts:313:20
+ ❯ Object.theCheckAsItIs [as reading] tests/unit/plan-email-address.test.ts:458:32
+ ❯ tests/unit/plan-email-address.test.ts:877:27
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[29/42]⎯
+
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report the reader of K.2 as #93 found it: double quotes only, and a comma or the end of the line
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ templateOfSiteConfig tests/unit/plan-email-address.test.ts:286:56
+ ❯ siteConfig tests/unit/plan-email-address.test.ts:313:20
+ ❯ mustList tests/unit/plan-email-address.test.ts:351:18
+ ❯ Object.theLineInSingleQuotes [as reading] tests/unit/plan-email-address.test.ts:401:3
+ ❯ tests/unit/plan-email-address.test.ts:877:27
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[30/42]⎯
+
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report the reader of K.2 as #93 found it, which prints OK for a comment after the value
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ templateOfSiteConfig tests/unit/plan-email-address.test.ts:286:56
+ ❯ siteConfig tests/unit/plan-email-address.test.ts:313:20
+ ❯ mustList tests/unit/plan-email-address.test.ts:351:18
+ ❯ Object.theCommaAndTheComment [as reading] tests/unit/plan-email-address.test.ts:412:3
+ ❯ tests/unit/plan-email-address.test.ts:877:27
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[31/42]⎯
+
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report the reader of K.2 as #93 found it, which lists an empty address only through its marker
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ templateOfSiteConfig tests/unit/plan-email-address.test.ts:286:56
+ ❯ siteConfig tests/unit/plan-email-address.test.ts:313:20
+ ❯ Object.theEmptyAddressWithNoMarker [as reading] tests/unit/plan-email-address.test.ts:440:20
+ ❯ tests/unit/plan-email-address.test.ts:877:27
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[32/42]⎯
+
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a check-site.mjs that says nothing about a file with no line for the address
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ templateOfSiteConfig tests/unit/plan-email-address.test.ts:286:56
+ ❯ siteConfig tests/unit/plan-email-address.test.ts:313:20
+ ❯ Object.noLineForTheAddress [as reading] tests/unit/plan-email-address.test.ts:450:31
+ ❯ tests/unit/plan-email-address.test.ts:877:27
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[33/42]⎯
+
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a reader of K.2 that wants four spaces before the key, and reads no line with a tab there
+ FAIL  tests/unit/plan-email-address.test.ts > the same readings, on copies of the plan with the faults of issues #76 and #93 put back > report a reader of K.2 that reads no whitespace after the comma, so a line that ends in CR is not read
+Error: plan.md has no block under /^### G\.3 / whose line above matches /`src\/site\/generator\/config\/site\.config\.js\.template`/.
+ ❯ block tests/unit/plan-read.ts:53:21
+     51| export function block(plan: Plan, heading: RegExp, named: RegExp): Blo…
+     52|   const found = blocks(section(plan, heading)).find((one) => named.tes…
+     53|   if (!found) throw new Error(`plan.md has no block under ${heading} w…
+       |                     ^
+     54|   return found;
+     55| }
+ ❯ templateOfSiteConfig tests/unit/plan-email-address.test.ts:286:56
+ ❯ siteConfig tests/unit/plan-email-address.test.ts:313:20
+ ❯ mustList tests/unit/plan-email-address.test.ts:351:18
+ ❯ Object.theLineEndings [as reading] tests/unit/plan-email-address.test.ts:426:3
+ ❯ tests/unit/plan-email-address.test.ts:877:27
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[34/42]⎯
+
+ FAIL  tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > are clean under the lint: src/site/generator/config/site.config.js
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "src/site/generator/config/site.config.js: 7:11 Parsing error: Property assignment expected.",
++ ]
+
+ ❯ tests/unit/plan-template-names.test.ts:249:49
+    247| describe('the templates of Appendix G, at the paths the plan names the…
+    248|   it.each(templates(PLAN).map((one) => [one.path, one] as const))('are…
+    249|     expect(await templateProblems(eslint, one)).toEqual([]);
+       |                                                 ^
+    250|   });
+    251|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[35/42]⎯
+
+ FAIL  tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > are clean under the lint: src/site/generator/worker/index.js
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "src/site/generator/worker/index.js: 53:23 Parsing error: Property assignment expected.",
++ ]
+
+ ❯ tests/unit/plan-template-names.test.ts:249:49
+    247| describe('the templates of Appendix G, at the paths the plan names the…
+    248|   it.each(templates(PLAN).map((one) => [one.path, one] as const))('are…
+    249|     expect(await templateProblems(eslint, one)).toEqual([]);
+       |                                                 ^
+    250|   });
+    251|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[36/42]⎯
+
+ FAIL  tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > are clean under the lint: src/site/emails/emails.js
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "src/site/emails/emails.js: 8:22 Parsing error: Property assignment expected.",
++ ]
+
+ ❯ tests/unit/plan-template-names.test.ts:249:49
+    247| describe('the templates of Appendix G, at the paths the plan names the…
+    248|   it.each(templates(PLAN).map((one) => [one.path, one] as const))('are…
+    249|     expect(await templateProblems(eslint, one)).toEqual([]);
+       |                                                 ^
+    250|   });
+    251|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[37/42]⎯
+
+ FAIL  tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > and G.6 says where the template of src/emails.js stands
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "G.6 does not name the template at src/site/emails/emails.js, which the Files of Task 1.11 create. It says neither where the template of src/emails.js stands nor how it is named.",
++ ]
+
+ ❯ tests/unit/plan-template-names.test.ts:261:31
+    259|
+    260|   it('and G.6 says where the template of src/emails.js stands', () => {
+    261|     expect(emailsStand(PLAN)).toEqual([]);
+       |                               ^
+    262|   });
+    263| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[38/42]⎯
+
+ FAIL  tests/unit/plan-template-names.test.ts > the same readings, on the plan as issue #104 found it > report the three templates named as scripts, and each a parsing error where its blank stands
+Error: "/^ {2}emails\/ +emails\.js\.template$/" is on 0 lines of the plan, not on one.
+ ❯ edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'…
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.l…
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ ❯ tests/unit/plan-template-names.test.ts:296:31
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[39/42]⎯
+
+ FAIL  tests/unit/plan-template-names.test.ts > the same readings, on the plan as issue #104 found it > report a template the generator imports and nothing gives the text of, so the lint reading cannot pass on nothing
+Error: "/^import siteConfig from '\.\/config\/site\.config\.js\.template\?raw';$/" is on 0 lines of the plan, not on one.
+ ❯ edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'…
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.l…
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ ❯ tests/unit/plan-template-names.test.ts:318:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[40/42]⎯
+
+ FAIL  tests/unit/plan-template-names.test.ts > the same readings, on the plan as issue #104 found it > report a G.3 that names its template by its old path: the plan then names one template by two paths
+AssertionError: expected [] to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ tests/unit/plan-template-names.test.ts:327:19
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[41/42]⎯
+
+ FAIL  tests/unit/plan-template-names.test.ts > the same readings, on the plan as issue #104 found it > report a G.6 that does not say where the template of src/emails.js stands
+AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
+-   "G.6 does not name the template at src/site/emails/emails.js.template, which the Files of Task 1.11 create. It says neither where the template of src/emails.js stands nor how it is named.",
++   "G.6 does not name the template at src/site/emails/emails.js, which the Files of Task 1.11 create. It says neither where the template of src/emails.js stands nor how it is named.",
+  ]
+
+ ❯ tests/unit/plan-template-names.test.ts:334:102
+    332|
+    333|   it('report a G.6 that does not say where the template of src/emails.…
+    334|     expect(emailsStand(edited(PLAN, [{ from: /^`src\/site\/emails\/ema…
+       |                                                                                                      ^
+    335|       `G.6 does not name the template at ${EMAILS}.template, which the…
+    336|     ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[42/42]⎯
+
+
+vitest exit: 1
+the plan is put back: byte for byte. git status: clean
+

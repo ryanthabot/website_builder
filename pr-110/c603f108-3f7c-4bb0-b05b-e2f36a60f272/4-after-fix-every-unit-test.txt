@@ -1,0 +1,10 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/c603f108
+
+
+ Test Files  41 passed (41)
+      Tests  708 passed | 2 skipped (710)
+   Start at  15:11:15
+   Duration  71.33s (tests 97%, import 2%)
+
+

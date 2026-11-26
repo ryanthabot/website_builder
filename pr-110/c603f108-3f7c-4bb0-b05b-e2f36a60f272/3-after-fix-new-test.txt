@@ -1,0 +1,29 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/c603f108
+
+ ✓ tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > are clean under the lint: src/site/generator/config/site.config.js.template 481ms
+ ✓ tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > are clean under the lint: src/site/generator/guides/README.md 0ms
+ ✓ tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > are clean under the lint: src/site/generator/guides/SETUP-GUIDE.md 0ms
+ ✓ tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > are clean under the lint: src/site/generator/guides/HANDOFF.md 0ms
+ ✓ tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > are clean under the lint: src/site/generator/worker/index.js.template 1ms
+ ✓ tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > are clean under the lint: src/site/generator/worker/_headers 0ms
+ ✓ tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > are clean under the lint: src/site/generator/worker/robots.txt 0ms
+ ✓ tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > are clean under the lint: src/site/generator/worker/sitemap.xml 0ms
+ ✓ tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > are clean under the lint: src/site/generator/worker/wrangler.jsonc 0ms
+ ✓ tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > are clean under the lint: src/site/generator/worker/gitignore 0ms
+ ✓ tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > are clean under the lint: src/site/emails/emails.js.template 1ms
+ ✓ tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > and the two that are scripts are still read by the lint: inquiry.js and check-site.mjs 352ms
+ ✓ tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > the plan names each by one path 26ms
+ ✓ tests/unit/plan-template-names.test.ts > the templates of Appendix G, at the paths the plan names them > and G.6 says where the template of src/emails.js stands 1ms
+ ✓ tests/unit/plan-template-names.test.ts > the same readings, on the plan as issue #104 found it > report the three templates named as scripts, and each a parsing error where its blank stands 38ms
+ ✓ tests/unit/plan-template-names.test.ts > the same readings, on the plan as issue #104 found it > report the two scripts when an ignore silences them, as one that silenced a template might 4ms
+ ✓ tests/unit/plan-template-names.test.ts > the same readings, on the plan as issue #104 found it > report a template the generator imports and nothing gives the text of, so the lint reading cannot pass on nothing 6ms
+ ✓ tests/unit/plan-template-names.test.ts > the same readings, on the plan as issue #104 found it > report a G.3 that names its template by its old path: the plan then names one template by two paths 12ms
+ ✓ tests/unit/plan-template-names.test.ts > the same readings, on the plan as issue #104 found it > report a G.6 that does not say where the template of src/emails.js stands 1ms
+
+ Test Files  1 passed (1)
+      Tests  19 passed (19)
+   Start at  15:11:14
+   Duration  1.29s (tests 81%, import 17%, transform 1%)
+
+
