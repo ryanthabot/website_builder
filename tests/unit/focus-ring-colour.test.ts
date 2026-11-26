@@ -20,9 +20,11 @@ import { REFERENCE_LAYOUTS } from './plan-reference-layouts';
  * Measured by this file before the change, in a card on the dark band. The ring of a link and of each of the three
  * buttons was `--action-light` on `--surface`. Under Sunlit, a light base, it was under 3:1 for 18 of 18 presets and
  * brand colours, Teal and sun at 1.49:1 and a white brand colour at 1.00:1, and for 10,000 of 10,000 random brand
- * colours, the lowest at 1.28:1. Under Bold, a dark base, Teal and sun alone was under it. The form card of E.6 had
- * the same ring on its select, its text area and its button: it is a light card too, which the contact layout fills,
- * and it is no `.ui-card`. Chromium drew the same from the plan's own blocks, with real Tab presses.
+ * colours, the lowest at 1.28:1. On a dark base the card is dark too, and every colour set passes by measurement,
+ * since issue #84 had Teal and sun worked out from its brand there. But no pair of the verifier holds the ring there
+ * either. The form card of E.6 had the same ring on its select, its text area and its button: it is a light card too,
+ * which the contact layout fills, and it is no `.ui-card`. Chromium drew the same from the plan's own blocks, with
+ * real Tab presses.
  *
  * The kit's baseline asks for a visible focus ring on every interactive element. Issue #55, whose fourth item this
  * is, holds the ring in a card on the dark band to 3:1 or more against what it sits on. 3:1 is the least that WCAG
@@ -913,18 +915,25 @@ describe('the same check on a scratch copy of the shared parts with the rule of 
       'Under "bold", the ring of a ghost button in a card on the dark band is --action-light on --surface, and the ring of a ghost button in a card on the surface band is --ink on --surface'
     );
     // Measured under Sunlit, as the issue measured it: on a light base every colour set is under 3:1, Teal and sun at
-    // 1.49:1 and a white brand colour at 1.00:1, in the card and in the form card alike. On a dark base only Teal and
-    // sun is under it.
+    // 1.49:1 and a white brand colour at 1.00:1, in the card and in the form card alike.
     const light = colourSets('light');
-    const dark = colourSets('dark');
     for (const place of [ON_THE_DARK_BAND, IN_THE_FORM_CARD] as const) {
       const run = runOf(found, 'sunlit', place, 'action-light on surface');
       expect(measure(light, run.ring, run.ground).under, place.name).toBe(light.length);
       expect(problems(run, light), place.name).toContain('  the preset Teal and sun: 1.49');
       expect(problems(run, light), place.name).toContain('  the brand colour #ffffff: 1.00');
-      expect(measure(dark, run.ring, run.ground).under, place.name).toBe(1);
     }
     expect(measure(randomOn('light'), 'action-light', 'surface').under).toBe(10_000);
+    // On a dark base every colour set passes by measurement, because the card is dark too. Since issue #84 Teal and sun
+    // is worked out from its brand and highlight there, as the nine other presets always were. So under Bold the fault
+    // is named by the pairs above, which no measurement holds, and by nothing measured.
+    const dark = colourSets('dark');
+    for (const place of [ON_THE_DARK_BAND, IN_THE_FORM_CARD] as const) {
+      const inBold = runOf(found, 'bold', place, 'action-light on surface');
+      expect(held(inBold.ring, inBold.ground), place.name).toBe(false);
+      expect(measure(dark, inBold.ring, inBold.ground).under, place.name).toBe(0);
+      expect(problems(inBold, dark), place.name).toEqual([]);
+    }
     expect(measure(randomOn('dark'), 'action-light', 'surface').under).toBe(0);
   });
 
