@@ -37,6 +37,13 @@ describe('validateDesign: the navigation label of a section', () => {
     expect(errorsOf(designWith('   '))).toEqual([REFUSED]);
   });
 
+  // Issue #50. The refusal stands, as the project manager decided on 2026-11-26, so a label a reader cannot see at
+  // all is refused the same way. Before, only `trim()` decided, and it keeps a zero-width space: the label counted
+  // as set, and the navigation got a link with no visible text.
+  it('refuses a label made only of characters a reader cannot see', () => {
+    expect(errorsOf(designWith('\u200B'))).toEqual([REFUSED]);
+  });
+
   it('still refuses a label of more than 24 characters, and says it the same way', () => {
     expect(errorsOf(designWith('x'.repeat(25)))).toEqual([REFUSED]);
   });
