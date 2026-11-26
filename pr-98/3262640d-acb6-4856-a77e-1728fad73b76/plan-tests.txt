@@ -1,0 +1,67 @@
+command:  npx vitest run tests/unit/plan-tasks-1-2-to-1-5.test.ts tests/unit/plan-tasks-1-6-to-1-9.test.ts --silent=false 
+commit: a6f7e7c; tree clean: True
+exit code: 0
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/3262640d
+
+stdout | tests/unit/plan-tasks-1-2-to-1-5.test.ts
+Task 1.2: 12 of 12 tests pass. The plan promises 12.
+Task 1.3: 9 of 9 tests pass. The plan promises 9.
+Task 1.4: 18 of 18 tests pass. The plan promises 18.
+Task 1.5: 16 of 16 tests pass. The plan promises 16.
+Type check: 0 errors.
+#2ec4b6 on a light base: 0 roles fell back (none). --action-text #007a71, --action-light #2ec4b6.
+#2ec4b6 on a dark base: 0 roles fell back (none). --action-text #2ec4b6, --action-light #2ec4b6.
+Random colours: 0 fallbacks across 20000 colour sets.
+Colour sets: 10 in the table of Task 2.1, 10 preset files in Appendix C.4.
+
+stdout | tests/unit/plan-tasks-1-6-to-1-9.test.ts
+The plan as it is:
+Task 1.6, at the end of the task: 17 of 17 tests pass. The plan promises 17.
+Task 1.7, at the end of the task: 25 of 25 tests pass. The plan promises 25.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 153 of 153 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.
+Stylesheets written for the check: 104 held up to the stylesheet check, 104 judged as they should be.
+Stylesheets on disk: 6 held up to the stylesheet check, 6 with no error.
+The same with the two faults of the links put back, and nothing else:
+The plan's own contract test of Task 1.9: 50 of 51 tests pass.
+tests/unit/contract.test.ts > the reference set writes no link to a section by hand: for a page in a folder, every layout goes through the context: AssertionError: expected 'header-1, default: href="#faq"' to be undefined (tests/unit/contract.test.ts, plan.md line 2251)
+header: 4 of 5 links to a section are bare, written without ctx.href: ["#faq","#contact"]. Appendix G.2 gives "../#faq" for "#faq" there.
+header: its links go to ["#contact","#faq","../#contact"], and not to ["../#contact","../#faq"].
+footer: 2 of 2 links to a section are bare, written without ctx.href: ["#faq","#contact"]. Appendix G.2 gives "../#faq" for "#faq" there.
+footer: its links go to ["#contact","#faq"], and not to ["../#contact","../#faq"].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "": ["#faq",""].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "   ": ["#faq","   "].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "\u200B": ["#faq","​"].
+The same with the two faults inside the reading of font put back, and nothing else:
+System fonts the check passed: 7 of 7.
+Fonts written with tokens the check refused: 4 of 4.
+Other stylesheets it judged wrongly: 0.
+The same with the old rule of a navigation label put back, and nothing else:
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "\u200B": ["#faq","​"].
+The same with 25 faults planted in it:
+Task 1.6, at the end of the task: 13 of 17 tests pass. The plan promises 17.
+Task 1.7, at the end of the task: 7 of 25 tests pass. The plan promises 25.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 41 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 120 of 153 tests pass.
+Fonts and icons: 2 font lines, then "Copied 43 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 1 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 1 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 3 errors in the files of Tasks 1.6 to 1.9.
+Lint: 3 problems in the files of Tasks 1.6 to 1.9.
+Stylesheets written for the check: 104 held up to the stylesheet check, 34 judged as they should be.
+Stylesheets on disk: 6 held up to the stylesheet check, 1 with no error.
+
+
+ Test Files  2 passed (2)
+      Tests  42 passed (42)
+   Start at  13:04:48
+   Duration  53.04s (tests 100%)
+

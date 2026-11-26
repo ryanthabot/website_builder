@@ -1,0 +1,110 @@
+command:  npx vitest run tests/unit/presets.test.ts --silent=false 
+the test file of commit a6f7e7c, against the presets source of main at 5d50619, put into the working tree for this run only
+exit code: 1
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/3262640d
+
+stdout | tests/unit/presets.test.ts > colour presets > gives Teal and sun on a dark base the set its brand and highlight give as a custom colour, and that set passes every pair
+Teal and sun on a dark base: --bg #fbfaf7, --surface #ffffff, --tint #e6f4f0, --ink #0a3a3e. 0 of 31 pairs fail, and 0 roles fell back.
+
+stdout | tests/unit/presets.test.ts > colour presets > gives Teal and sun on a light base the roles it writes by hand, value for value
+Teal and sun on a light base: --bg #fbfaf7, --surface #ffffff, --ink #0a3a3e. 23 roles are written by hand.
+
+ ❯ tests/unit/presets.test.ts (8 tests | 2 failed) 29ms
+   ❯ colour presets (7)
+     × gives Teal and sun on a dark base the set its brand and highlight give as a custom colour, and that set passes every pair 10ms
+     × has the base from every preset that gives roles, as the base they were written for 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/presets.test.ts > colour presets > gives Teal and sun on a dark base the set its brand and highlight give as a custom colour, and that set passes every pair
+AssertionError: expected { bg: '#fbfaf7', …(22) } to deeply equal { bg: '#001916', …(22) }
+
+- Expected
++ Received
+
+  {
+-   "action": "#007a71",
+-   "action-hover": "#007a71",
+-   "action-light": "#2ec4b6",
+-   "action-text": "#2ec4b6",
+-   "bg": "#001916",
+-   "body": "#d1dad8",
+-   "dark": "#000a08",
+-   "deeper": "#000303",
+-   "error": "#ff716b",
+-   "field": "#072a27",
++   "action": "#2ec4b6",
++   "action-hover": "#45d3c6",
++   "action-light": "#6ee7db",
++   "action-text": "#0b7a6e",
++   "bg": "#fbfaf7",
++   "body": "#2c5b5a",
++   "dark": "#0a3a3e",
++   "deeper": "#062a2d",
++   "error": "#b3261e",
++   "field": "#ffffff",
+    "highlight": "#f9d45c",
+-   "ink": "#eef7f6",
+-   "input-border": "#aab3b2",
+-   "line": "#1d3431",
+-   "line-strong": "#394e4c",
+-   "muted": "#aab3b2",
+-   "on-action": "#eef7f6",
+-   "on-dark": "#ebf4f3",
+-   "on-dark-soft": "#bdc6c5",
+-   "on-highlight": "#002e2a",
+-   "scrim": "#001b18",
+-   "surface": "#022522",
+-   "tint": "#00332f",
++   "ink": "#0a3a3e",
++   "input-border": "#76908a",
++   "line": "#e1e8e5",
++   "line-strong": "#cbd8d4",
++   "muted": "#556c6b",
++   "on-action": "#0a3a3e",
++   "on-dark": "#ffffff",
++   "on-dark-soft": "#c9dadb",
++   "on-highlight": "#0a3a3e",
++   "scrim": "#062a2d",
++   "surface": "#ffffff",
++   "tint": "#e6f4f0",
+  }
+
+ ❯ tests/unit/presets.test.ts:40:23
+     38|     );
+     39|     const custom = resolveColourSet({ brand: tealSun.brand, highlight:…
+     40|     expect(set.roles).toEqual(custom.roles);
+       |                       ^
+     41|     expect(set.fallbacks).toEqual(custom.fallbacks);
+     42|     expect(set.pairs.filter((p) => !p.pass)).toEqual([]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/unit/presets.test.ts > colour presets > has the base from every preset that gives roles, as the base they were written for
+AssertionError: expected [ 'teal-sun' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "teal-sun",
++ ]
+
+ ❯ tests/unit/presets.test.ts:55:25
+     53|   it('has the base from every preset that gives roles, as the base the…
+     54|     const withoutBase = COLOUR_PRESETS.filter((p) => p.roles && p.base…
+     55|     expect(withoutBase).toEqual([]);
+       |                         ^
+     56|   });
+     57| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 6 passed (8)
+   Start at  13:03:21
+   Duration  337ms (transform 47%, import 27%, tests 21%, worker 5%)
+

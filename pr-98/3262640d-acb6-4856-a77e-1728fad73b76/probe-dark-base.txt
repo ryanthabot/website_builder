@@ -1,0 +1,53 @@
+command:  npx vitest run --config artifacts/84/probe/vitest.config.ts --silent=false 
+commit: a6f7e7c; a scratch probe, not committed, under artifacts/84/probe/
+exit code: 0
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/3262640d
+
+stdout | artifacts/84/probe/probe.test.ts > probe of issue #84 > measures every colour set on both bases, and writes every set to a file
+===== light base: every preset and brand colour, in the order the tests' colourSets() lists them =====
+the preset Berry: bg #fff8f9 | --action-light on bg/surface/tint 2.74 / 2.87 / 2.41 | --action-text on dark/deeper 2.41 / 3.08 | --on-dark on surface 1.06 | --on-dark-soft on surface 1.54 | --action-light on surface 2.87 | 0 of 31 pairs fail | fell back: none
+the preset Copper: bg #fff8f5 | --action-light on bg/surface/tint 2.71 / 2.85 / 2.40 | --action-text on dark/deeper 2.40 / 3.07 | --on-dark on surface 1.06 | --on-dark-soft on surface 1.54 | --action-light on surface 2.85 | 0 of 31 pairs fail | fell back: none
+the preset Ember: bg #fff8f6 | --action-light on bg/surface/tint 2.66 / 2.79 / 2.36 | --action-text on dark/deeper 2.47 / 3.15 | --on-dark on surface 1.06 | --on-dark-soft on surface 1.53 | --action-light on surface 2.79 | 0 of 31 pairs fail | fell back: none
+the preset Forest: bg #f4fdf7 | --action-light on bg/surface/tint 2.08 / 2.16 / 1.88 | --action-text on dark/deeper 2.21 / 2.91 | --on-dark on surface 1.05 | --on-dark-soft on surface 1.52 | --action-light on surface 2.16 | 0 of 31 pairs fail | fell back: none
+the preset Ink: bg #f6fbff | --action-light on bg/surface/tint 2.57 / 2.68 / 2.28 | --action-text on dark/deeper 1.15 / 1.13 | --on-dark on surface 1.06 | --on-dark-soft on surface 1.53 | --action-light on surface 2.68 | 0 of 31 pairs fail | fell back: none
+the preset Ocean: bg #f7faff | --action-light on bg/surface/tint 2.63 / 2.76 / 2.34 | --action-text on dark/deeper 2.25 / 2.91 | --on-dark on surface 1.06 | --on-dark-soft on surface 1.53 | --action-light on surface 2.76 | 0 of 31 pairs fail | fell back: none
+the preset Olive: bg #f7fcf3 | --action-light on bg/surface/tint 2.53 / 2.64 / 2.29 | --action-text on dark/deeper 2.26 / 2.96 | --on-dark on surface 1.06 | --on-dark-soft on surface 1.53 | --action-light on surface 2.64 | 0 of 31 pairs fail | fell back: none
+the preset Plum: bg #faf9ff | --action-light on bg/surface/tint 2.64 / 2.77 / 2.35 | --action-text on dark/deeper 2.27 / 2.90 | --on-dark on surface 1.06 | --on-dark-soft on surface 1.53 | --action-light on surface 2.77 | 0 of 31 pairs fail | fell back: none
+the preset Slate and clay: bg #fff8f6 | --action-light on bg/surface/tint 2.05 / 2.15 / 1.82 | --action-text on dark/deeper 2.37 / 3.03 | --on-dark on surface 1.06 | --on-dark-soft on surface 1.53 | --action-light on surface 2.15 | 0 of 31 pairs fail | fell back: none
+the preset Teal and sun: bg #fbfaf7 | --action-light on bg/surface/tint 1.43 / 1.49 / 1.32 | --action-text on dark/deeper 2.38 / 2.92 | --on-dark on surface 1.00 | --on-dark-soft on surface 1.44 | --action-light on surface 1.49 | 0 of 31 pairs fail | fell back: none
+the brand colour #2ec4b6: bg #f2fdfb | --action-light on bg/surface/tint 2.09 / 2.17 / 1.89 | --action-text on dark/deeper 2.36 / 3.09 | --on-dark on surface 1.05 | --on-dark-soft on surface 1.53 | --action-light on surface 2.17 | 0 of 31 pairs fail | fell back: none
+the brand colour #f49a7a: bg #fff8f6 | --action-light on bg/surface/tint 2.05 / 2.15 / 1.82 | --action-text on dark/deeper 2.37 / 3.03 | --on-dark on surface 1.06 | --on-dark-soft on surface 1.53 | --action-light on surface 2.15 | 0 of 31 pairs fail | fell back: none
+the brand colour #111827: bg #f6fbff | --action-light on bg/surface/tint 2.66 / 2.78 / 2.37 | --action-text on dark/deeper 1.40 / 1.08 | --on-dark on surface 1.06 | --on-dark-soft on surface 1.53 | --action-light on surface 2.78 | 0 of 31 pairs fail | fell back: none
+the brand colour #facc15: bg #fdfaf1 | --action-light on bg/surface/tint 1.46 / 1.53 / 1.30 | --action-text on dark/deeper 2.30 / 2.98 | --on-dark on surface 1.06 | --on-dark-soft on surface 1.53 | --action-light on surface 1.53 | 0 of 31 pairs fail | fell back: none
+the brand colour #ffffff: bg #fafafa | --action-light on bg/surface/tint 1.04 / 1.00 / 1.17 | --action-text on dark/deeper 2.30 / 3.00 | --on-dark on surface 1.06 | --on-dark-soft on surface 1.53 | --action-light on surface 1.00 | 0 of 31 pairs fail | fell back: none
+the brand colour #000000: bg #fafafa | --action-light on bg/surface/tint 1.01 / 1.06 / 1.11 | --action-text on dark/deeper 1.66 / 1.27 | --on-dark on surface 1.06 | --on-dark-soft on surface 1.53 | --action-light on surface 1.06 | 0 of 31 pairs fail | fell back: action-light
+the brand colour #ff00ff: bg #fff7fe | --action-light on bg/surface/tint 2.71 / 2.84 / 2.38 | --action-text on dark/deeper 2.44 / 3.12 | --on-dark on surface 1.06 | --on-dark-soft on surface 1.53 | --action-light on surface 2.84 | 0 of 31 pairs fail | fell back: none
+the brand colour #65a30d: bg #f7fcf4 | --action-light on bg/surface/tint 2.55 / 2.66 / 2.30 | --action-text on dark/deeper 2.25 / 2.94 | --on-dark on surface 1.06 | --on-dark-soft on surface 1.53 | --action-light on surface 2.66 | 0 of 31 pairs fail | fell back: none
+===== dark base: every preset and brand colour, in the order the tests' colourSets() lists them =====
+the preset Berry: bg #220b12 | --action-light on bg/surface/tint 4.35 / 3.88 / 3.39 | --action-text on dark/deeper 6.53 / 6.70 | --on-dark on surface 14.75 | --on-dark-soft on surface 9.46 | --action-light on surface 3.88 | 0 of 31 pairs fail | fell back: none
+the preset Copper: bg #220e04 | --action-light on bg/surface/tint 4.37 / 3.93 / 3.39 | --action-text on dark/deeper 6.60 / 6.77 | --on-dark on surface 14.80 | --on-dark-soft on surface 9.49 | --action-light on surface 3.93 | 0 of 31 pairs fail | fell back: none
+the preset Ember: bg #230d07 | --action-light on bg/surface/tint 6.65 / 5.98 / 5.19 | --action-text on dark/deeper 7.25 / 7.42 | --on-dark on surface 14.83 | --on-dark-soft on surface 9.52 | --action-light on surface 5.98 | 0 of 31 pairs fail | fell back: none
+the preset Forest: bg #02190d | --action-light on bg/surface/tint 8.49 / 7.53 / 6.37 | --action-text on dark/deeper 9.28 / 9.57 | --on-dark on surface 14.50 | --on-dark-soft on surface 9.33 | --action-light on surface 7.53 | 0 of 31 pairs fail | fell back: none
+the preset Ink: bg #091521 | --action-light on bg/surface/tint 4.31 / 3.85 / 3.28 | --action-text on dark/deeper 6.46 / 6.67 | --on-dark on surface 14.64 | --on-dark-soft on surface 9.46 | --action-light on surface 3.85 | 0 of 31 pairs fail | fell back: none
+the preset Ocean: bg #0a1326 | --action-light on bg/surface/tint 4.17 / 3.71 / 3.20 | --action-text on dark/deeper 6.79 / 6.98 | --on-dark on surface 14.68 | --on-dark-soft on surface 9.44 | --action-light on surface 3.71 | 0 of 31 pairs fail | fell back: none
+the preset Olive: bg #0e1704 | --action-light on bg/surface/tint 5.52 / 4.90 / 4.16 | --action-text on dark/deeper 7.07 / 7.30 | --on-dark on surface 14.52 | --on-dark-soft on surface 9.34 | --action-light on surface 4.90 | 0 of 31 pairs fail | fell back: none
+the preset Plum: bg #151024 | --action-light on bg/surface/tint 4.14 / 3.71 / 3.23 | --action-text on dark/deeper 6.75 / 6.91 | --on-dark on surface 14.82 | --on-dark-soft on surface 9.51 | --action-light on surface 3.71 | 0 of 31 pairs fail | fell back: none
+the preset Slate and clay: bg #220d06 | --action-light on bg/surface/tint 8.64 / 7.74 / 6.73 | --action-text on dark/deeper 9.37 / 9.63 | --on-dark on surface 14.84 | --on-dark-soft on surface 9.52 | --action-light on surface 7.74 | 0 of 31 pairs fail | fell back: none
+the preset Teal and sun: bg #001916 | --action-light on bg/surface/tint 8.42 / 7.51 / 6.40 | --action-text on dark/deeper 9.25 / 9.55 | --on-dark on surface 14.54 | --on-dark-soft on surface 9.34 | --action-light on surface 7.51 | 0 of 31 pairs fail | fell back: none
+the brand colour #2ec4b6: bg #001916 | --action-light on bg/surface/tint 8.42 / 7.51 / 6.40 | --action-text on dark/deeper 9.25 / 9.55 | --on-dark on surface 14.54 | --on-dark-soft on surface 9.34 | --action-light on surface 7.51 | 0 of 31 pairs fail | fell back: none
+the brand colour #f49a7a: bg #220d06 | --action-light on bg/surface/tint 8.64 / 7.74 / 6.73 | --action-text on dark/deeper 9.37 / 9.63 | --on-dark on surface 14.84 | --on-dark-soft on surface 9.52 | --action-light on surface 7.74 | 0 of 31 pairs fail | fell back: none
+the brand colour #111827: bg #081521 | --action-light on bg/surface/tint 4.13 / 3.70 / 3.15 | --action-text on dark/deeper 6.72 / 6.93 | --on-dark on surface 14.65 | --on-dark-soft on surface 9.46 | --action-light on surface 3.70 | 0 of 31 pairs fail | fell back: none
+the brand colour #facc15: bg #1a1300 | --action-light on bg/surface/tint 12.09 / 10.73 / 9.24 | --action-text on dark/deeper 13.16 / 13.56 | --on-dark on surface 14.63 | --on-dark-soft on surface 9.39 | --action-light on surface 10.73 | 0 of 31 pairs fail | fell back: none
+the brand colour #ffffff: bg #141414 | --action-light on bg/surface/tint 18.42 / 16.48 / 14.16 | --action-text on dark/deeper 20.14 / 20.75 | --on-dark on surface 14.64 | --on-dark-soft on surface 9.46 | --action-light on surface 16.48 | 0 of 31 pairs fail | fell back: none
+the brand colour #000000: bg #141414 | --action-light on bg/surface/tint 16.37 / 14.64 / 12.58 | --action-text on dark/deeper 18.51 / 19.06 | --on-dark on surface 14.64 | --on-dark-soft on surface 9.46 | --action-light on surface 14.64 | 0 of 31 pairs fail | fell back: action-text, action-light
+the brand colour #ff00ff: bg #1d0d1d | --action-light on bg/surface/tint 6.55 / 5.85 / 5.10 | --action-text on dark/deeper 7.12 / 7.28 | --on-dark on surface 14.74 | --on-dark-soft on surface 9.51 | --action-light on surface 5.85 | 0 of 31 pairs fail | fell back: none
+the brand colour #65a30d: bg #0d1704 | --action-light on bg/surface/tint 5.92 / 5.26 / 4.46 | --action-text on dark/deeper 6.95 / 7.18 | --on-dark on surface 14.55 | --on-dark-soft on surface 9.36 | --action-light on surface 5.26 | 0 of 31 pairs fail | fell back: none
+===== colour sets written to the file: 436 (218 on each of 2 bases) =====
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  13:06:22
+   Duration  384ms (tests 41%, transform 37%, import 19%, worker 2%)
+

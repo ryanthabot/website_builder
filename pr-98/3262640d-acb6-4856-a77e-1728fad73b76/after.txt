@@ -1,0 +1,18 @@
+command:  npx vitest run tests/unit/presets.test.ts --silent=false 
+commit a6f7e7c, tree clean
+exit code: 0
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/3262640d
+
+stdout | tests/unit/presets.test.ts > colour presets > gives Teal and sun on a dark base the set its brand and highlight give as a custom colour, and that set passes every pair
+Teal and sun on a dark base: --bg #001916, --surface #022522, --tint #00332f, --ink #eef7f6. 0 of 31 pairs fail, and 0 roles fell back.
+
+stdout | tests/unit/presets.test.ts > colour presets > gives Teal and sun on a light base the roles it writes by hand, value for value
+Teal and sun on a light base: --bg #fbfaf7, --surface #ffffff, --ink #0a3a3e. 23 roles are written by hand.
+
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  13:03:24
+   Duration  321ms (transform 52%, import 28%, tests 15%, worker 4%)
+

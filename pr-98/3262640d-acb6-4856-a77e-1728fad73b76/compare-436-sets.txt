@@ -1,0 +1,7 @@
+Colour sets in "artifacts/84/probe/before.json": 436. In "artifacts/84/probe/after.json": 436.
+The same, value for value: 435.
+Only in the first: 0.
+Only in the second: 0.
+Different: 1 (dark | the preset Teal and sun).
+  dark | the preset Teal and sun: 22 of 23 roles differ; 0 pair(s) failed before and 0 after; fell back before: none; after: none.
+Sets with a failing pair, before: 0. After: 0.

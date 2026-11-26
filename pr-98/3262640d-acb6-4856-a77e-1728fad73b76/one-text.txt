@@ -1,0 +1,4 @@
+Blocks of plan.md compared with their files: 14. The same text: 14. Different: 0.
+Tests beginning with "it(": tests/unit/derive.test.ts: 7 in plan.md (line 1182), 7 in the file.
+Tests beginning with "it(": tests/unit/presets.test.ts: 8 in plan.md (line 1279), 8 in the file.
+What Task 1.5 promises: Expected: PASS, 16 tests. The random test prints how many roles fell back. That number belongs in your report.
