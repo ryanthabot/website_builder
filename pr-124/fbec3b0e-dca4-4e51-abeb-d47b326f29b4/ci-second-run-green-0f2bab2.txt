@@ -1,0 +1,11 @@
+check	Run npm run check	2026-11-26T22:33:43.5007521Z > website-creator@0.0.0 check
+check	Run npm run check	2026-11-26T22:33:43.5860382Z > website-creator@0.0.0 typecheck
+check	Run npm run check	2026-11-26T22:33:48.4786814Z > website-creator@0.0.0 lint
+check	Run npm run check	2026-11-26T22:33:51.4026645Z > website-creator@0.0.0 test
+check	Run npm run check	2026-11-26T22:35:47.9507401Z In the scratch copy: 100 passed, 0 failed, 2 skipped (102). Stood in: 21 files.
+check	Run npm run check	2026-11-26T22:36:06.9063558Z  Test Files  47 passed (47)
+check	Run npm run check	2026-11-26T22:36:06.9074638Z    Duration  135.12s (tests 97%, import 2%, transform 1%)
+check	Run npm run check	2026-11-26T22:36:07.0472801Z > website-creator@0.0.0 test:sweep
+check	Run npm run check	2026-11-26T22:36:10.4806351Z Running 2 tests using 1 worker
+check	Run npm run check	2026-11-26T22:36:11.2809098Z   2 passed (3.7s)
+check	Run npm run test:e2e	2026-11-26T22:36:11.4054473Z > website-creator@0.0.0 test:e2e
