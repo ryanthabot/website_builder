@@ -5242,7 +5242,7 @@ git commit -m "Task 4.2: rate limits, bot check, email and cleanup"
 - Wording with an issue that is not about something missing: 400 `invalid-content` with those `issues`. The codes are `BAD_FORMAT`, `TOO_LONG`, `TOO_MANY` and `EXAMPLE_FACT`.
 - Anything else is stored. A draft may still miss things, so `REQUIRED` and `TOO_FEW` are not a refusal here. `submit` is where they stop a design (400 `wording-incomplete`).
 
-**The shape.** `validateContent` reads the wording's shape and does not check it: on a wording with no `sections` it throws, and where a list should be it reports nothing. So `checkBody` reads the shape first, with `shapeIssues(content, design)`, which gives one issue of the code `BAD_FORMAT` for each of these:
+**The shape.** `validateContent` reads the wording's shape and does not check it: on a wording with no `sections` it throws, and where a list should be it reports nothing. So `checkBody` reads the shape before it calls `validateContent`, with `shapeIssues(content, design)`, which gives one issue of the code `BAD_FORMAT` for each of these:
 
 - `content` is missing or is not an object, or `content.site` is not an object. The issue is at `site`.
 - `content.sections` is not an object (the issue is at `site`, with the path `sections`), or a value in it is not an object (the issue is at that section).
