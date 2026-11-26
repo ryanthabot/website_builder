@@ -1,0 +1,182 @@
+import { describe, expect, it } from 'vitest';
+import type { Content } from '../../src/site/spec/content';
+import type { Design } from '../../src/site/spec/design';
+import { SITE_RULES, type FieldType } from '../../src/site/spec/schema';
+import { isBlocking, validateContent } from '../../src/site/spec/validate';
+
+// Issue #76. `site.email` is the address every enquiry of a client site is sent to. It is one of the three things a
+// client site needs to go live, and the only one of them a visitor types (vision.md, line 69). The rule for it was
+// the rule for text: the value is trimmed and measured, and nothing else looks. So a typo passed validateContent,
+// was written into `site.config.js`, and the form of the finished site failed every enquiry until someone found it.
+//
+// The first two blocks hold the known-bad examples: each typo the issue names in its table, then one value for each
+// thing the rule asks of an address. Each must be reported once, as BAD_FORMAT at site:email, with one message, and
+// must stop the design from being sent. The last block makes sure the rule stops there: the field stays optional, a
+// real address passes, and every other rule for the field is as it was.
+//
+// The rule, as the issue words it: an email field holds no whitespace; one `@`; a dot after it; and none of a double
+// quote, `<`, `>`, a backtick, a backslash, a comma and a semicolon. That is one address, and no more.
+//
+// One thing more is asked here. The issue's own table holds `hello@northside..com` as a typo, and the rule as worded
+// lets it through: there is a dot after the `@`. So a dot also never stands next to another dot, next to `@`, or at
+// either end. An address has no empty part. To take that back, move `hello@northside..com` and the four rows that ask
+// for no empty part among the addresses that are accepted.
+
+/** The type of a field has "email". This line is not compiled until it does. */
+const EMAIL: FieldType = 'email';
+
+const design: Design = {
+  v: 1,
+  theme: 'sunlit',
+  colours: { preset: 'teal-sun' },
+  sections: [{ id: 'header', type: 'header', layout: 1 }],
+};
+
+/** The wording the issue ran: the site with the given address, and one header section. */
+const withEmail = (email: string): Content => ({ site: { businessName: 'Northside', email }, sections: { header: {} } });
+
+const SAID = 'Email is one email address.';
+const REFUSED = { sectionId: 'site', path: 'email', code: 'BAD_FORMAT', message: SAID };
+
+/** What the issue's own run found, each with what is wrong with it. */
+const NAMED: [what: string, address: string][] = [
+  ['no dot after the @', 'jo@example'],
+  ['a dot typed twice', 'hello@northside..com'],
+  ['a space where the @ is', 'hello at northside.com'],
+  ['two addresses', 'a@b.com, c@d.com'],
+  ['no @ at all', 'northside.example'],
+  ['the crafted value of #70', '" + (globalThis.x = 1, "") + "'],
+];
+
+/** One value for each thing the rule asks. */
+const ASKED: [what: string, address: string][] = [
+  ['no whitespace: a space inside', 'hello@north side.example'],
+  ['no whitespace: a tab inside', 'hello@northside\t.example'],
+  ['no whitespace: a line break inside', 'hello@northside\n.example'],
+  ['one @: two in a row', 'jo@@northside.example'],
+  ['one @: one on each side', 'jo@northside@com'],
+  ['a dot after the @', 'jo@northside'],
+  ['no double quote', 'jo"@northside.example'],
+  ['no <', 'jo<@northside.example'],
+  ['no >', 'jo>@northside.example'],
+  ['no backtick', 'jo`@northside.example'],
+  ['no backslash', 'jo\\@northside.example'],
+  ['no comma', 'a@b.com,c@d.com'],
+  ['no semicolon', 'a@b.com;c@d.com'],
+  ['no empty part: a dot right after the @', 'jo@.northside.example'],
+  ['no empty part: a dot at the end', 'jo@northside.'],
+  ['no empty part: a dot right before the @', 'jo.@northside.example'],
+  ['no empty part: two dots in a row', 'jo..smith@northside.example'],
+];
+
+describe('site.email that is not an address', () => {
+  for (const [what, address] of NAMED) {
+    it(`refuses ${what}, ${JSON.stringify(address)}: it is reported at site:email, and that blocks sending`, () => {
+      const content = withEmail(address);
+      expect(validateContent(content, design)).toEqual([REFUSED]);
+      expect(isBlocking(validateContent(content, design))).toBe(true);
+    });
+  }
+});
+
+describe('one value for each thing the rule asks of an address', () => {
+  for (const [what, address] of ASKED) {
+    it(`refuses ${what}, ${JSON.stringify(address)}: it is reported at site:email, and that blocks sending`, () => {
+      const content = withEmail(address);
+      expect(validateContent(content, design)).toEqual([REFUSED]);
+      expect(isBlocking(validateContent(content, design))).toBe(true);
+    });
+  }
+});
+
+describe('the rule stops there', () => {
+  it('the rule of B.2 makes the address an email field: a fact that stays optional, with its hint and its limit', () => {
+    expect(SITE_RULES.find((rule) => rule.path === 'email')).toEqual({
+      path: 'email',
+      kind: 'fact',
+      type: EMAIL,
+      label: 'Email',
+      hint: 'Your email address',
+      max: 120,
+    });
+  });
+
+  it('accepts a real address, so sending is not blocked', () => {
+    // Capitals, digits, an underscore, a plus, a hyphen and an apostrophe are all part of real addresses.
+    const real = [
+      'hello@northside.example',
+      'Jo.Smith@Northside.Example',
+      'jo2@northside.example',
+      'jo_smith@northside.example',
+      'jo.smith+enquiries@northside-home.example',
+      "o'brien@northside.example",
+    ];
+    for (const good of real) {
+      const content = withEmail(good);
+      expect(validateContent(content, design), good).toEqual([]);
+      expect(isBlocking(validateContent(content, design)), good).toBe(false);
+    }
+  });
+
+  it('accepts an address as long as the limit allows, and one character more is still too long', () => {
+    const atTheLimit = `${'a'.repeat(102)}@northside.example`;
+    expect(atTheLimit).toHaveLength(120);
+    expect(validateContent(withEmail(atTheLimit), design)).toEqual([]);
+    expect(validateContent(withEmail(`${atTheLimit}a`), design)).toEqual([
+      { sectionId: 'site', path: 'email', code: 'TOO_LONG', message: 'Email is at most 120 characters.' },
+    ]);
+  });
+
+  it('an address with spaces around it is trimmed, as text is', () => {
+    expect(validateContent(withEmail('  hello@northside.example  '), design)).toEqual([]);
+  });
+
+  it('an empty address, or one of only spaces, is still left out, and does not block sending', () => {
+    for (const nothing of ['', '   ']) {
+      const content = withEmail(nothing);
+      expect(validateContent(content, design), JSON.stringify(nothing)).toEqual([]);
+      expect(isBlocking(validateContent(content, design)), JSON.stringify(nothing)).toBe(false);
+    }
+  });
+
+  it('the hint is still reported as the hint, and as nothing else', () => {
+    // "Your email address" is not an address either, but it is the hint, and it has its own message.
+    const content = withEmail('Your email address');
+    expect(validateContent(content, design)).toEqual([
+      {
+        sectionId: 'site',
+        path: 'email',
+        code: 'EXAMPLE_FACT',
+        message: 'Email still shows the hint. Type the real one, or leave it empty.',
+      },
+    ]);
+  });
+
+  it('a value that is not text is still reported as not text', () => {
+    const content = withEmail(42 as unknown as string);
+    expect(validateContent(content, design)).toEqual([
+      { sectionId: 'site', path: 'email', code: 'BAD_FORMAT', message: 'Email is text.' },
+    ]);
+  });
+
+  it('the phone number, which is free text, is not touched', () => {
+    for (const phone of ['javascript:alert(1)', '416 555 0134', 'northside.example']) {
+      const content = withEmail('hello@northside.example');
+      content.site.phone = phone;
+      expect(validateContent(content, design), phone).toEqual([]);
+    }
+  });
+
+  it('the same text in a web address keeps its own message', () => {
+    const content = withEmail('hello@northside.example');
+    content.site.social = [{ label: 'Instagram', url: 'jo@example' }];
+    expect(validateContent(content, design)).toEqual([
+      {
+        sectionId: 'site',
+        path: 'social.0.url',
+        code: 'BAD_FORMAT',
+        message: 'Link is a full web address, starting with http:// or https://.',
+      },
+    ]);
+  });
+});
