@@ -184,7 +184,7 @@ src/site/
   consent/     tools.ts  banner.ts  legal.ts
   generator/   render.tsx  styles.ts  scripts.ts  project.ts  head.ts  photos.ts
                worker/  config/  guides/  legal/  check-site.mjs
-  emails/      emails.js.template
+  emails/      emails.ts  emails.js.template
   fonts/  icons/  placeholders/  starters/
 ```
 
@@ -2489,8 +2489,8 @@ git commit -m "Task 1.10: the interactions and the client-site script"
 ### Task 1.11: The generator and the client-site Worker
 
 **Files:**
-- Create: `src/site/generator/project.ts`, `styles.ts`, `head.ts`, `photos.ts`, `guides.ts`
-- Create: `src/site/generator/worker/index.js.template`, `src/site/generator/worker/inquiry.js`
+- Create: `src/site/generator/project.ts`, `styles.ts`, `head.ts`, `photos.ts`, `guides.ts`, `src/site/emails/emails.ts`
+- Create: `src/site/generator/worker/index.js.template`, `src/site/generator/worker/inquiry.js`, `src/site/generator/worker/wrangler.jsonc`, `src/site/generator/worker/_headers`, `src/site/generator/worker/robots.txt`, `src/site/generator/worker/sitemap.xml`, `src/site/generator/worker/gitignore` (the last five are the templates of G.4, which the generator reads as text)
 - Create: `src/site/generator/check-site.mjs`
 - Create: `src/site/generator/config/site.config.js.template`, `src/site/emails/emails.js.template`
 - Create: `src/site/generator/guides/README.md`, `SETUP-GUIDE.md`, `HANDOFF.md`
@@ -2500,7 +2500,9 @@ git commit -m "Task 1.10: the interactions and the client-site script"
 - Test: `tests/generated/project.test.ts`, `tests/generated/worker.test.ts`
 
 **Needs:** Task 1.10.
-**Produces:** `ProjectFile`, `PhotoRendition`, `HandoffData`, `GenerateInput`, `generateProject(input): Promise<ProjectFile[]>`, `PLACEHOLDERS`, `isPlaceholder(bytes)`, `placeholderName(shapeId, width)`.
+**Produces:** `ProjectFile`, `PhotoRendition`, `HandoffData`, `GenerateInput`, `generateProject(input): Promise<ProjectFile[]>`, `PLACEHOLDERS`, `isPlaceholder(bytes)`, `placeholderName(shapeId, width)`, `emails({ roles, content, samples })`.
+
+**The generator works out the title and the description of the home page in this task**, as G.2 gives both, on the lines it marks "(Task 1.15)" for the title and for the description: the title in the kit's form when the client gave the parts, and never over 60 characters; the description, the first line of the client's own that is 70 to 160 characters, and none when there is not one. They cannot wait for Task 1.15, because the test of the head below reads both. Task 1.15 adds the legal pages and holds every page to the same rules (K.1).
 
 - [ ] **Step 1: Write the helpers**
 
@@ -3311,12 +3313,13 @@ git commit -m "Task 1.11: the generator and the client-site Worker"
 
 **Files:**
 - Create: `src/site/check/structure.ts`
+- Modify: `src/site/generator/check-site.mjs` (Task 1.11 writes it from K.2; the tests below run it as it is, and it is changed only to be K.2's text again)
 - Test: `tests/generated/checks.test.ts`
 
 **Needs:** Task 1.11.
 **Produces:** `CheckIssue { code: string; kind: 'error' | 'sample' | 'placeholder' | 'config'; path: string; detail: string }`, `checkStructure(files: ProjectFile[]): { errors: CheckIssue[]; mustFix: CheckIssue[] }`.
 
-This task writes one check and tests both. The structure check is TypeScript, runs in CI, and is written here. `check-site.mjs` ships inside every download and runs with Node and nothing else: Task 1.11 writes it from K.2, because the generator ships it, and its tests are here.
+This task writes one check and tests both. The structure check is TypeScript, runs in CI, and is written here. `check-site.mjs` ships inside every download and runs with Node and nothing else: Task 1.11 writes it from K.2, because the generator ships it, and its tests are here. The file is under Modify for its tests alone: the tests below run it as it is, and if one fails on what K.2 says, the fault is reported with the test that proves it and K.2 is not changed here (rule 4). The file is written again only from K.2, to be its text.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -3547,7 +3550,7 @@ Expected: PASS, 28 tests, or 27 when Python is missing and the "NOT RUN" test re
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/site/check tests/generated/checks.test.ts
+git add src/site/check src/site/generator/check-site.mjs tests/generated/checks.test.ts
 git commit -m "Task 1.12: the structure check and check-site.mjs"
 ```
 
@@ -11554,7 +11557,7 @@ import robots from './worker/robots.txt?raw';
 import sitemap from './worker/sitemap.xml?raw';
 import wrangler from './worker/wrangler.jsonc?raw';
 import gitignore from './worker/gitignore?raw';
-import { emails } from '../emails';
+import { emails } from '../emails/emails';
 
 export interface ProjectFile {
   path: string;
@@ -12341,7 +12344,7 @@ The kit's check reads `public/index.html` only. It does not read the legal pages
 
 ### K.2 `check-site.mjs`
 
-`src/site/generator/check-site.mjs`, copied into every download as it is.
+`src/site/generator/check-site.mjs`, copied into every download as it is. Task 1.11 makes the file from this block: the generator (G.2) reads it as text, and the tests of that task list it in a download and check its syntax. Task 1.12 gives it its tests, which run it as it is.
 
 ```js
 #!/usr/bin/env node

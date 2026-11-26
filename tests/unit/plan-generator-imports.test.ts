@@ -7,36 +7,45 @@ import { blocks, edited, readPlan, section, testsOf, type Block, type Edit, type
  * imports must be on a "Create" line of Task 1.11 or of a task before it, or be added by a later task that lists the
  * generator under "Modify": that is the only way such a task may add the import.
  *
- * Measured before the change, on `main` at c8d27a9:
+ * Measured before the change, on `main` at 989beee:
  *
- * - The generator has 29 imports that start with a dot. Six name no file that any "Create" line of Part 1 names:
+ * - The generator has 29 imports that start with a dot. Six named no file that any "Create" line of Part 1 named:
  *   `'../emails'`, and the five templates of G.4 that it reads as text, `_headers`, `robots.txt`, `sitemap.xml`,
- *   `wrangler.jsonc` and `gitignore`. Two of the five are on "Modify" lines of Tasks 1.15 and 1.16, which never
- *   create them. G.6 gives the emails in `src/site/emails/emails.ts`, which `'../emails'` does not name: an import
+ *   `wrangler.jsonc` and `gitignore`. Two of the five were on "Modify" lines of Tasks 1.15 and 1.16, which never
+ *   create them. G.6 gives the emails in `src/site/emails/emails.ts`, which `'../emails'` did not name: an import
  *   with no ending stands for `src/site/emails.ts` or `src/site/emails/index.ts`, and for no file inside a folder it
  *   does not name.
- * - One more is made too late. `'./check-site.mjs?raw'` names a file that only Task 1.12 creates, and Task 1.12 needs
+ * - One more is made too late. `'./check-site.mjs?raw'` named a file that only Task 1.12 created, and Task 1.12 needs
  *   Task 1.11. The test of Task 1.11 lists `check-site.mjs` among the files of a download and runs `node --check` on it.
- *   That the same test file imports `src/site/check/structure`, which Task 1.12 makes too, is issue #120's, and is not
- *   read here: this reads the imports of the generator.
- * - Run, not only read. A scratch folder held the 79 files the "Create" lines of Tasks 1.1 to 1.11 name (globs left
+ *   The same test file imported `src/site/check/structure`, which only Task 1.12 makes too (issue #120).
+ * - Run, not only read. A scratch folder held the 79 files the "Create" lines of Tasks 1.1 to 1.11 named (globs left
  *   out), each a stub that exports what the generator imports from it, and one test per import line, beside where
  *   `project.ts` stands and using what it imports. Under vitest 5.1.1, 19 of the 29 loaded and 10 did not: 3 that
- *   Tasks 1.15 and 1.16 add, as G.2 says, and the 7 above. With the 6 files nobody creates added, `'../emails'` still
+ *   Tasks 1.15 and 1.16 add, as G.2 says, and the 7 above. With the 6 files nobody created added, `'../emails'` still
  *   did not load.
- * - The picture of `src/site/` shows `emails/` with the template alone. The Produces line of Task 1.11 names no
+ * - The picture of `src/site/` showed `emails/` with the template alone. The Produces line of Task 1.11 named no
  *   `emails`.
  * - G.2 marks the title and the description "(Task 1.15)", and Task 1.15 gives the rule for the description. But the
- *   test of the head in Task 1.11 reads both on the home page, and no line of Task 1.11 outside its code says that its
+ *   test of the head in Task 1.11 reads both on the home page, and no line of Task 1.11 outside its code said that its
  *   generator works them out.
  *
- * Six readings, each of which stops on anything it cannot read, so none can pass by looking at nothing:
+ * `main` moved before this change was merged. #122 (issue #120) made `check-site.mjs` Task 1.11's and took the import
+ * of the structure check out of the test file of Task 1.11. So on `main` at 9de18cd, where this is rebased, the readings
+ * report six of the seven before this change, and the seventh is kept from going back. The reading "Given in time" below
+ * was written before #122. `plan-task-order.test.ts`, which came with it, now holds the order of these imports too, and
+ * reads more forms of import. This one is kept because it also reports a file that no task makes.
+ *
+ * Seven readings, each of which stops on anything it cannot read, so none can pass by looking at nothing:
  *
  * - **Created.** Every import of the generator that starts with a dot names a file that a "Create" line of a task of
  *   Part 1 names. An import that ends in `?raw` names one file. Another names the file it says with each ending the
  *   bundler looks for, then the `index` file of that folder, in Vite's own order.
  * - **In time.** That file is created by the task that makes the generator or by one before it, or by a later task
  *   that lists the generator under "Modify".
+ * - **Given in time.** The same for every file a task of Part 1 gives as a block of script, its tests and its helpers
+ *   included: each import that starts with a dot names a file the task makes or one before it, or a later task that
+ *   lists the file under "Modify". A file that no task makes is reported here. The line above a block names its file;
+ *   when it names none, the block is the one test file the task gives, if it imports a test runner.
  * - **G.6.** The import that brings `emails` in names the one file of TypeScript G.6 gives.
  * - **The picture.** The line of that file's folder in the picture of `src/site/` names it.
  * - **Produces.** The Produces line of the task that makes the generator names `emails`.
@@ -91,42 +100,36 @@ function tasksOfPart1(plan: Plan): Task[] {
   }));
 }
 
-/** The paths on the "Create" lines of a task's Files: the files it makes. */
+/** The paths on the "Create" lines of a task's Files: the files it creates. */
 const creates = (task: Task): string[] => task.part.lines.filter((line) => /^- Create: /.test(line)).flatMap(pathsOf);
 
-/** The paths on the "Modify" lines of a task's Files: the files already made that it may change. */
+/** The paths on the "Modify" lines of a task's Files: the files already made that it may change, its tests included. */
 const modifies = (task: Task): string[] => task.part.lines.filter((line) => /^- Modify( tests)?: /.test(line)).flatMap(pathsOf);
+
+/** The files a task makes: those on its "Create" lines, and the tests it gives on its "Test" lines. */
+const makes = (task: Task): string[] => [...creates(task), ...task.part.lines.filter((line) => /^- Test: /.test(line)).flatMap(pathsOf)];
 
 /** How a report names a task. */
 const named = (task: Task): string => `Task 1.${task.order}`;
 
-// ---------- The generator of G.2 and what it imports ----------
+// ---------- What a file imports ----------
 
-/** The generator of G.2: its block of TypeScript, and its path, which the line above the block names first under `src/`. */
-function generatorOf(plan: Plan): { path: string; block: Block } {
-  const block = blocks(section(plan, /^### G\.2 /)).find(
-    (one) => one.lang === 'ts' && one.body.some((line) => line.startsWith('export async function generateProject(')),
-  );
-  if (!block) throw new Error('plan.md gives no generator under G.2: no block of TypeScript there holds "export async function generateProject(".');
-  const path = quoted(block.before).find((word) => /^src\/\S+\.(?:ts|tsx)$/.test(word));
-  if (!path) throw new Error(`The line above the generator of G.2 names no file under src/: ${block.before}`);
-  return { path, block };
-}
-
-/** An import of the generator that starts with a dot: what it says, and its line in plan.md, counted from 1. */
+/** An import that starts with a dot: what it says, and its line in plan.md, counted from 1. */
 type Import = { specifier: string; line: number };
 
-/** Every import of the generator that starts with a dot. An import this cannot read stops the reading: it is never passed over. */
+/**
+ * Every import of a block that starts with a dot. An import this cannot read stops the reading: it is never passed
+ * over. One that does not start with a dot is a package or a module of the run time, and names no file of this project.
+ */
 function relativeImports(block: Block): Import[] {
   const out: Import[] = [];
   block.body.forEach((line, at) => {
+    // A line that opens with "import:" or "import." names a member of an object or a property, and is no import.
     if (!/^import /.test(line)) return;
-    const found = /^import .* from '([^']+)';$/.exec(line);
-    if (!found) throw new Error(`plan.md line ${block.line + at}: an import of the generator that this reading cannot read: ${line.trim()}`);
-    // One that does not start with a dot is a package or a module of the run time, and names no file of this project.
+    const found = /^import (?:.* from )?'([^']+)';$/.exec(line);
+    if (!found) throw new Error(`plan.md line ${block.line + at}: an import that this reading cannot read: ${line.trim()}`);
     if (found[1]!.startsWith('.')) out.push({ specifier: found[1]!, line: block.line + at });
   });
-  if (out.length === 0) throw new Error('The generator of G.2 imports nothing that starts with a dot, so this reading would read nothing.');
   return out;
 }
 
@@ -165,6 +168,27 @@ function standsFor(path: string, specifier: string): string {
     : `a file it can stand for. That is ${typeScriptFilesOf(path, specifier).join(' or ')}, or the same with another ending the bundler looks for`;
 }
 
+// ---------- The generator of G.2 ----------
+
+/** The generator of G.2: its block of TypeScript, and its path, which the line above the block names first under `src/`. */
+function generatorOf(plan: Plan): { path: string; block: Block } {
+  const block = blocks(section(plan, /^### G\.2 /)).find(
+    (one) => one.lang === 'ts' && one.body.some((line) => line.startsWith('export async function generateProject(')),
+  );
+  if (!block) throw new Error('plan.md gives no generator under G.2: no block of TypeScript there holds "export async function generateProject(".');
+  const path = quoted(block.before).find((word) => /^src\/\S+\.(?:ts|tsx)$/.test(word));
+  if (!path) throw new Error(`The line above the generator of G.2 names no file under src/: ${block.before}`);
+  return { path, block };
+}
+
+/** The generator and every import of it that starts with a dot. It stops when there is none, so no reading of them can pass on nothing. */
+function importsOfGenerator(plan: Plan): { path: string; imports: Import[] } {
+  const { path, block } = generatorOf(plan);
+  const imports = relativeImports(block);
+  if (imports.length === 0) throw new Error('The generator of G.2 imports nothing that starts with a dot, so this reading would read nothing.');
+  return { path, imports };
+}
+
 /** Each file a "Create" line of a task of Part 1 names, with the task that names it. */
 type Created = { path: string; task: Task };
 const createdOf = (plan: Plan): Created[] => tasksOfPart1(plan).flatMap((task) => creates(task).map((path) => ({ path, task })));
@@ -176,46 +200,103 @@ function makerOf(plan: Plan, path: string): Task {
   return found[0]!;
 }
 
-/** The tasks, each once, that create one of `files`. */
-const makersOf = (created: Created[], files: string[]): Task[] => [
-  ...new Map(created.filter((one) => files.includes(one.path)).map((one) => [one.task.order, one.task])).values(),
+/** The tasks, each once, that make one of `files`, by what `made` says each task makes. */
+const makersOf = (tasks: Task[], made: (task: Task) => string[], files: string[]): Task[] => [
+  ...new Map(tasks.filter((task) => made(task).some((file) => files.includes(file))).map((task) => [task.order, task])).values(),
 ];
+
+/** Whether a file is made in time for the task `reader` to import it: by that task or one before it, or by a later task that lists the reading file under "Modify", so it may add the import. */
+const madeInTime = (makers: Task[], reader: Task, path: string): boolean =>
+  makers.some((task) => task.order <= reader.order || modifies(task).includes(path));
+
+/** How a report says why the tasks that make a file cannot be the ones that add the import: each comes after the task that reads it, and none lists the file that reads it under "Modify". */
+function cannotAdd(makers: Task[], reader: Task, path: string): string {
+  const single = makers.length === 1;
+  return (
+    `${single ? 'It comes' : 'They come'} after ${named(reader)} and ${single ? 'it does not list' : 'none of them lists'} ${path} under "Modify", ` +
+    `so ${single ? 'it is not a task that adds' : 'none is a task that adds'} this import. The file is not there when the tests of ${named(reader)} run.`
+  );
+}
 
 // ---------- The readings. Each gives what is wrong, and nothing wrong gives an empty list. ----------
 
 /** Created: each import of the generator that names no file a "Create" line of a task of Part 1 names. */
 function notCreated(plan: Plan): string[] {
-  const { path, block } = generatorOf(plan);
+  const { path, imports } = importsOfGenerator(plan);
   const created = new Set(createdOf(plan).map((one) => one.path));
-  return relativeImports(block).flatMap((one) => {
+  return imports.flatMap((one) => {
     if (filesOf(path, one.specifier).some((file) => created.has(file))) return [];
     return [`plan.md line ${one.line}: G.2's generator imports '${one.specifier}', and no "Create" line of a task of Part 1 names ${standsFor(path, one.specifier)}.`];
   });
 }
 
 /**
- * In time: each import whose file only tasks after the generator's own create, when none of them lists the generator
- * under "Modify". Such a task may not add the import (0.3.2), and it starts after the generator's task is merged
- * (0.3.1). So the file is not there when the tests of the generator's task run.
+ * In time: each import of the generator whose file only tasks after the generator's own create, when none of them
+ * lists the generator under "Modify". Such a task may not add the import (0.3.2), and it starts after the generator's
+ * task is merged (0.3.1). So the file is not there when the tests of the generator's task run.
  */
 function notMadeInTime(plan: Plan): string[] {
-  const { path, block } = generatorOf(plan);
+  const { path, imports } = importsOfGenerator(plan);
   const maker = makerOf(plan, path);
-  const created = createdOf(plan);
-  return relativeImports(block).flatMap((one) => {
+  const tasks = tasksOfPart1(plan);
+  return imports.flatMap((one) => {
     const files = filesOf(path, one.specifier);
-    const makers = makersOf(created, files);
+    const makers = makersOf(tasks, creates, files);
     // Created by no task is the first reading's to report.
-    if (makers.length === 0) return [];
-    if (makers.some((task) => task.order <= maker.order || modifies(task).includes(path))) return [];
-    const file = files.find((candidate) => created.some((entry) => entry.path === candidate))!;
+    if (makers.length === 0 || madeInTime(makers, maker, path)) return [];
+    const file = files.find((candidate) => makers.some((task) => creates(task).includes(candidate)))!;
     const single = makers.length === 1;
     return [
       `plan.md line ${one.line}: G.2's generator imports '${one.specifier}', the file ${file}. Only ${makers.map(named).join(' and ')} create${single ? 's' : ''} that file. ` +
-        `${single ? 'It comes' : 'They come'} after ${named(maker)}, which makes the generator, and ${single ? 'it does not list' : 'none of them lists'} ${path} under "Modify", ` +
-        `so ${single ? 'it is not a task that adds' : 'none is a task that adds'} this import. The file is not there when the tests of ${named(maker)} run.`,
+        cannotAdd(makers, maker, path),
     ];
   });
+}
+
+/** A file a task gives: its path, and the block of script that is the file, or a part of it. */
+type Given = { path: string; block: Block };
+
+/** Whether a word in backticks is a file of the code: under `src/`, `tests/` or `scripts/`. */
+const isCode = (word: string): boolean => /^(?:src|tests|scripts)\//.test(word);
+
+/**
+ * Every file a task gives as a block of TypeScript or of JavaScript. The line above the block names the file: under
+ * `src/`, `tests/` or `scripts/`, or a file of the root alone on the line. A block of another language imports nothing.
+ * When the line above names no file, the block is the one test file the task gives, if it imports a test runner: a
+ * step that says "Write the failing test" opens it without naming it again.
+ */
+function filesGivenBy(task: Task): Given[] {
+  const tests = task.part.lines.filter((line) => /^- Test: /.test(line)).flatMap(pathsOf);
+  return blocks(task.part).flatMap((one) => {
+    if (!/^(?:ts|tsx|mts|js|jsx|mjs|cjs)$/.test(one.lang)) return [];
+    const named = quoted(one.before).find(isCode) ?? /^`([\w.-]+\.[a-z]+)`:$/.exec(one.before.trim())?.[1];
+    if (named) return [{ path: named, block: one }];
+    const ofTheRunner = tests.length === 1 && one.body.some((line) => /^import .* from '(?:vitest|@playwright\/test)';$/.test(line));
+    return ofTheRunner ? [{ path: tests[0]!, block: one }] : [];
+  });
+}
+
+/**
+ * Given in time: for every import that starts with a dot in every file a task of Part 1 gives, the file it names is
+ * made by that task or by one before it, or by a later task that lists the file under "Modify". A file that no task
+ * makes is reported here too. It stops when it would read nothing.
+ */
+function givenNotMadeInTime(plan: Plan): string[] {
+  const tasks = tasksOfPart1(plan);
+  const read = tasks.flatMap((task) => filesGivenBy(task).map((given) => ({ task, ...given, imports: relativeImports(given.block) })));
+  if (read.every((one) => one.imports.length === 0)) throw new Error('No file that a task of Part 1 gives imports anything that starts with a dot, so this reading would read nothing.');
+  return read.flatMap(({ task, path, imports }) =>
+    imports.flatMap((one) => {
+      const files = filesOf(path, one.specifier);
+      const makers = makersOf(tasks, makes, files);
+      if (madeInTime(makers, task, path)) return [];
+      const said = `plan.md line ${one.line}: ${named(task)} gives ${path}, which imports '${one.specifier}'`;
+      const file = files.find((candidate) => makers.some((other) => makes(other).includes(candidate)));
+      if (file === undefined) return [`${said}, and no task of Part 1 makes ${standsFor(path, one.specifier)}.`];
+      const single = makers.length === 1;
+      return [`${said}, the file ${file}. Only ${makers.map(named).join(' and ')} make${single ? 's' : ''} that file. ${cannotAdd(makers, task, path)}`];
+    }),
+  );
 }
 
 /** The import of the generator that brings `emails` in, as G.2 has it: `import { emails } from '…';`. */
@@ -360,39 +441,193 @@ describe('what the generator of G.2 imports, and the files the plan says a task 
   });
 });
 
-// What follows proves that each reading can fail. Each fault is put into a scratch copy of the plan, and the reading
-// that owns it must report it. `edited` throws when a line to change is not there, so a fault is never passed over as
-// planted. The plan as issue #118 found it is itself the fault of all six readings on the plan as it stands, and of
-// the readings on Produces and on the title and the description it is the only fault there is: their known-bad copies
-// are made from it, each fault put back at a time, when the plan is corrected.
+describe('what each file a task of Part 1 gives imports', () => {
+  it('names a file made in time: by that task or one before it, or by a later task that lists the file under "Modify", for every import that starts with a dot', () => {
+    expect(givenNotMadeInTime(PLAN)).toEqual([]);
+  });
 
-/** Where the generator imports `specifier` in `plan`, counted from 1. */
-function lineOfImport(plan: Plan, specifier: string): number {
-  const found = relativeImports(generatorOf(plan).block).find((one) => one.specifier === specifier);
-  if (!found) throw new Error(`G.2's generator no longer imports '${specifier}'.`);
-  return found.line;
-}
+  it('and the reading looks: it reads the test files of Task 1.11 and of Task 1.12, and a file of more than one task', () => {
+    const tasks = tasksOfPart1(PLAN);
+    const maker = makerOf(PLAN, generatorOf(PLAN).path);
+    const given = tasks.flatMap(filesGivenBy).map((one) => one.path);
+    // The check looked: the two test files that issues #118 and #120 are about are among them, named or not.
+    expect(filesGivenBy(maker).map((one) => one.path)).toContain('tests/generated/project.test.ts');
+    expect(given).toContain('tests/generated/checks.test.ts');
+    expect(tasks.filter((task) => filesGivenBy(task).length > 0).length).toBeGreaterThan(1);
+    expect(filesGivenBy(maker).flatMap((one) => relativeImports(one.block)).length).toBeGreaterThan(0);
+  });
+});
+
+// What follows proves that each reading can fail. First on the plan as issues #118 and #120 found it: each fault is put
+// back where the change took it out, with `edited`, which throws when a line to change is not there, so a fault is never
+// passed over as planted. Then with one fault at a time in the plan as it is.
+
+/** The seven files of the issue: what the generator reads, and no "Create" line of Task 1.11 named. */
+const SEVEN = [
+  'src/site/emails/emails.ts',
+  'src/site/generator/worker/wrangler.jsonc',
+  'src/site/generator/worker/_headers',
+  'src/site/generator/worker/robots.txt',
+  'src/site/generator/worker/sitemap.xml',
+  'src/site/generator/worker/gitignore',
+  'src/site/generator/check-site.mjs',
+];
+
+/** The test of the structure check that the test file of Task 1.11 held, as issue #120 found it. It is what two tests of Task 1.12 hold. */
+const STRUCTURE_TEST = [
+  "  it('has no structural errors, and lists what the owner must still fix', async () => {",
+  '    const result = checkStructure(await generateProject(projectInput(\'min\')));',
+  '    expect(result.errors).toEqual([]);',
+  "    expect(result.mustFix.some((m) => m.kind === 'sample')).toBe(true);",
+  "    expect(result.mustFix.some((m) => m.kind === 'placeholder')).toBe(true);",
+  "    expect(result.mustFix.some((m) => m.kind === 'config')).toBe(true);",
+  '  });',
+].join('\n');
+
+/** The plan as issues #118 and #120 found it: each fault put back where the change took it out. */
+const AS_FOUND: Edit[] = [
+  // The picture of src/site/ showed the folder with the template alone.
+  { from: /^ {2}emails\/ +emails\.ts {2}emails\.js\.template$/, to: '  emails/      emails.js.template' },
+  // The Files of Task 1.11 named neither emails.ts, nor the five templates of G.4, nor check-site.mjs.
+  { from: /^- Create: `src\/site\/generator\/project\.ts`, `styles\.ts`/, to: (line) => line.replace(', `src/site/emails/emails.ts`', '') },
+  { from: /^- Create: `src\/site\/generator\/worker\/index\.js\.template`/, to: '- Create: `src/site/generator/worker/index.js.template`, `src/site/generator/worker/inquiry.js`' },
+  { from: /^- Create: `src\/site\/generator\/check-site\.mjs`$/, to: '' },
+  // Its Produces line named no emails, and no line said that the generator works out the title and the description.
+  { from: /^\*\*Produces:\*\* `ProjectFile`/, to: (line) => line.replace(', `emails({ roles, content, samples })`', '') },
+  { from: /^\*\*The generator works out the title and the description of the home page in this task\*\*/, to: '' },
+  // G.2 imported the emails from '../emails', which names no file G.6 gives.
+  { from: /^import \{ emails \} from '\.\.\/emails\/emails';$/, to: "import { emails } from '../emails';" },
+  // Only Task 1.12 created check-site.mjs, and the test file of Task 1.11 read the structure check.
+  { from: /^- Create: `src\/site\/check\/structure\.ts`$/, to: '- Create: `src/site/check/structure.ts`, `src/site/generator/check-site.mjs`' },
+  { from: /^- Modify: `src\/site\/generator\/check-site\.mjs` \(Task 1\.11 writes it/, to: '' },
+  { from: /^import \{ projectInput, TEST_WEBP \} from '\.\.\/fixtures\/input';$/, to: (line) => `import { checkStructure } from '../../src/site/check/structure';\n${line}` },
+  { from: /^ {2}it\('keeps the first screen of a phone within 300 KB and 15 requests'/, to: (line) => `${STRUCTURE_TEST}\n\n${line}` },
+];
+
+/** What a report says an import is, of a fault that names one. */
+const imported = (fault: string): string => /imports '([^']+)'/.exec(fault)![1]!;
+
+describe('the same readings, on the plan as issues #118 and #120 found it', () => {
+  const found = edited(PLAN, AS_FOUND);
+
+  it('report the seven files: six that no "Create" line of a task of Part 1 names, and check-site.mjs, made only by Task 1.12', () => {
+    // `edited` throws when a line to change is not there, so a fault is never passed over as planted.
+    expect(found).not.toEqual(PLAN);
+    expect(notCreated(found).map(imported)).toEqual(['./worker/_headers?raw', './worker/robots.txt?raw', './worker/sitemap.xml?raw', './worker/wrangler.jsonc?raw', './worker/gitignore?raw', '../emails']);
+    const { imports } = importsOfGenerator(found);
+    const line = (specifier: string): number => imports.find((one) => one.specifier === specifier)!.line;
+    expect(notMadeInTime(found)).toEqual([
+      `plan.md line ${line('./check-site.mjs?raw')}: G.2's generator imports './check-site.mjs?raw', the file src/site/generator/check-site.mjs. Only Task 1.12 creates that file. ` +
+        'It comes after Task 1.11 and it does not list src/site/generator/project.ts under "Modify", so it is not a task that adds this import. The file is not there when the tests of Task 1.11 run.',
+    ]);
+    // Seven faults between the two readings, one for each file of the issue.
+    expect(notCreated(found).length + notMadeInTime(found).length).toBe(SEVEN.length);
+  });
+
+  it('report a test of Task 1.11 that reads the structure check, which only Task 1.12 makes', () => {
+    // The import was put back before the line of the fixtures, so it stands where that line stood.
+    const line = found.indexOf("import { projectInput, TEST_WEBP } from '../fixtures/input';");
+    expect(found[line - 1]).toBe("import { checkStructure } from '../../src/site/check/structure';");
+    expect(givenNotMadeInTime(found)).toEqual([
+      `plan.md line ${line}: Task 1.11 gives tests/generated/project.test.ts, which imports '../../src/site/check/structure', the file src/site/check/structure.ts. Only Task 1.12 makes that file. ` +
+        'It comes after Task 1.11 and it does not list tests/generated/project.test.ts under "Modify", so it is not a task that adds this import. The file is not there when the tests of Task 1.11 run.',
+    ]);
+  });
+
+  it('report G.2 importing the emails from a path that names no file G.6 gives', () => {
+    const { path, block } = generatorOf(found);
+    const one = emailsImport(block);
+    expect(emailsNotFromG6(found)).toEqual([
+      `plan.md line ${one.line}: G.2's generator imports emails from '../emails', which names no file G.6 gives. ` +
+        `G.6 gives the emails in src/site/emails/emails.ts, and '../emails' stands for ${typeScriptFilesOf(path, one.specifier).join(' or ')}, or the same with another ending the bundler looks for.`,
+    ]);
+  });
+
+  it('report the picture with the template alone, a Produces line that names no emails, and a task that does not say its generator works out the title and the description', () => {
+    const picture = pictureOf(PLAN);
+    const emails = picture.line + picture.body.findIndex((line) => line.trimStart().startsWith('emails/'));
+    expect(emailsNotInThePicture(found)).toEqual([`The picture of src/site/ (plan.md line ${emails}) names emails.js.template on the line of emails/, and not emails.ts, the file G.6 gives the emails in.`]);
+    expect(emailsNotProduced(found)).toEqual(['The Produces line of Task 1.11 does not name emails. G.2\'s generator imports it, and G.6 gives it in src/site/emails/emails.ts.']);
+    expect(titleNotSaid(found)).toEqual([
+      'No line of Task 1.11 outside its Files and its code blocks says that its generator works out the title and the description as G.2 does. ' +
+        'Its own test, "writes what the visitor typed into the head of a page as text, never as markup", reads both in the head of a page.',
+    ]);
+  });
+});
+
+/** The "Create" line of Task 1.11 that names the five templates of G.4. */
+const TEMPLATES = /^- Create: `src\/site\/generator\/worker\/index\.js\.template`, `src\/site\/generator\/worker\/inquiry\.js`, `src\/site\/generator\/worker\/wrangler\.jsonc`/;
+/** The "Create" line of Task 1.11 that names the generator, and the emails with it. */
+const CODE = /^- Create: `src\/site\/generator\/project\.ts`, `styles\.ts`, `head\.ts`, `photos\.ts`, `guides\.ts`, `src\/site\/emails\/emails\.ts`$/;
+
+/** Leaving each of the seven out of the Files of Task 1.11, one at a time. */
+const LEFT_OUT: [file: string, edit: Edit][] = [
+  ['src/site/emails/emails.ts', { from: CODE, to: (line) => line.replace(', `src/site/emails/emails.ts`', '') }],
+  ['src/site/generator/worker/wrangler.jsonc', { from: TEMPLATES, to: (line) => line.replace('`src/site/generator/worker/wrangler.jsonc`, ', '') }],
+  ['src/site/generator/worker/_headers', { from: TEMPLATES, to: (line) => line.replace(', `src/site/generator/worker/_headers`', '') }],
+  ['src/site/generator/worker/robots.txt', { from: TEMPLATES, to: (line) => line.replace(', `src/site/generator/worker/robots.txt`', '') }],
+  ['src/site/generator/worker/sitemap.xml', { from: TEMPLATES, to: (line) => line.replace(', `src/site/generator/worker/sitemap.xml`', '') }],
+  ['src/site/generator/worker/gitignore', { from: TEMPLATES, to: (line) => line.replace(', `src/site/generator/worker/gitignore`', '') }],
+  ['src/site/generator/check-site.mjs', { from: /^- Create: `src\/site\/generator\/check-site\.mjs`$/, to: '' }],
+];
 
 describe('the same readings, on a scratch copy of the plan with one fault put in', () => {
-  it('report a file left out of the "Create" lines of its task', () => {
+  it.each(LEFT_OUT)('report %s left out of the Files of Task 1.11', (file, edit) => {
+    // An edit that changed nothing would leave no fault, and fail here.
+    const faults = notCreated(edited(PLAN, [edit]));
+    expect(faults).toHaveLength(1);
+    expect(faults[0]).toContain(file);
+  });
+
+  it('report a file left out of the "Create" lines of its task that is no file of the issue', () => {
     // `src/site/generator/head.ts` stands beside `project.ts` on the first "Create" line of Task 1.11, and the generator imports './head'.
-    // Only what the reading says of that import is read here: the plan may have faults of its own on other lines.
-    const scratch = edited(PLAN, [{ from: /^- Create: `src\/site\/generator\/project\.ts`, `styles\.ts`, `head\.ts`, /, to: '- Create: `src/site/generator/project.ts`, `styles.ts`,' }]);
-    const line = lineOfImport(PLAN, './head');
-    expect(notCreated(scratch).filter((fault) => fault.startsWith(`plan.md line ${line}:`))).toEqual([
+    const scratch = edited(PLAN, [{ from: CODE, to: (line) => line.replace('`head.ts`, ', '') }]);
+    const line = importsOfGenerator(PLAN).imports.find((one) => one.specifier === './head')!.line;
+    expect(notCreated(scratch)).toEqual([
       `plan.md line ${line}: G.2's generator imports './head', and no "Create" line of a task of Part 1 names a file it can stand for. ` +
         'That is src/site/generator/head.ts or src/site/generator/head/index.ts, or the same with another ending the bundler looks for.',
+    ]);
+  });
+
+  it('report check-site.mjs made only by Task 1.12 again, which needs Task 1.11', () => {
+    const scratch = edited(PLAN, [
+      { from: /^- Create: `src\/site\/generator\/check-site\.mjs`$/, to: '' },
+      { from: /^- Create: `src\/site\/check\/structure\.ts`$/, to: '- Create: `src/site/check/structure.ts`, `src/site/generator/check-site.mjs`' },
+      { from: /^- Modify: `src\/site\/generator\/check-site\.mjs` \(Task 1\.11 writes it/, to: '' },
+    ]);
+    // A "Create" line names it, so the first reading is silent. It is made too late for the generator all the same.
+    expect(notCreated(scratch)).toEqual([]);
+    const line = importsOfGenerator(scratch).imports.find((one) => one.specifier === './check-site.mjs?raw')!.line;
+    expect(notMadeInTime(scratch)).toEqual([
+      `plan.md line ${line}: G.2's generator imports './check-site.mjs?raw', the file src/site/generator/check-site.mjs. Only Task 1.12 creates that file. ` +
+        'It comes after Task 1.11 and it does not list src/site/generator/project.ts under "Modify", so it is not a task that adds this import. The file is not there when the tests of Task 1.11 run.',
     ]);
   });
 
   it('report a file that only a later task makes, when that task does not list the generator under "Modify"', () => {
     // Task 1.15 creates src/site/generator/legal/index.ts. With the generator taken off its "Modify" line, Task 1.15 may not add the import of './legal'.
     const scratch = edited(PLAN, [{ from: /^- Modify: `src\/site\/generator\/project\.ts`, `render\.tsx`/, to: '- Modify: `src/site/generator/render.tsx`,' }]);
-    const line = lineOfImport(PLAN, './legal');
-    expect(notMadeInTime(scratch).filter((fault) => fault.startsWith(`plan.md line ${line}:`))).toEqual([
+    const line = importsOfGenerator(PLAN).imports.find((one) => one.specifier === './legal')!.line;
+    expect(notMadeInTime(scratch)).toEqual([
       `plan.md line ${line}: G.2's generator imports './legal', the file src/site/generator/legal/index.ts. Only Task 1.15 creates that file. ` +
-        'It comes after Task 1.11, which makes the generator, and it does not list src/site/generator/project.ts under "Modify", so it is not a task that adds this import. ' +
-        'The file is not there when the tests of Task 1.11 run.',
+        'It comes after Task 1.11 and it does not list src/site/generator/project.ts under "Modify", so it is not a task that adds this import. The file is not there when the tests of Task 1.11 run.',
+    ]);
+  });
+
+  it('report a file of a task that imports what no task makes, and one that imports what only a later task makes without listing it under "Modify"', () => {
+    // The test of Task 1.12 imports a helper that no task of Part 1 gives.
+    const noSuch = edited(PLAN, [{ from: /^import \{ writeProject \} from '\.\.\/helpers\/project';$/, to: (line) => `${line}\nimport noSuchHelper from '../helpers/no-such-helper';` }]);
+    const line = noSuch.indexOf("import noSuchHelper from '../helpers/no-such-helper';") + 1;
+    expect(givenNotMadeInTime(noSuch)).toEqual([
+      `plan.md line ${line}: Task 1.12 gives tests/generated/checks.test.ts, which imports '../helpers/no-such-helper', and no task of Part 1 makes a file it can stand for. ` +
+        'That is tests/helpers/no-such-helper.ts or tests/helpers/no-such-helper/index.ts, or the same with another ending the bundler looks for.',
+    ]);
+    // The helper of Task 1.11 imports the structure check. Task 1.12 makes it and lists nothing under "Modify", so it may not add the import.
+    const helper = edited(PLAN, [{ from: /^import type \{ ProjectFile \} from '\.\.\/\.\.\/src\/site\/generator\/project';$/, to: (line) => `${line}\nimport { checkStructure } from '../../src/site/check/structure';` }]);
+    const at = helper.indexOf("import { checkStructure } from '../../src/site/check/structure';") + 1;
+    expect(givenNotMadeInTime(helper)).toEqual([
+      `plan.md line ${at}: Task 1.11 gives tests/helpers/project.ts, which imports '../../src/site/check/structure', the file src/site/check/structure.ts. Only Task 1.12 makes that file. ` +
+        'It comes after Task 1.11 and it does not list tests/helpers/project.ts under "Modify", so it is not a task that adds this import. The file is not there when the tests of Task 1.11 run.',
     ]);
   });
 
