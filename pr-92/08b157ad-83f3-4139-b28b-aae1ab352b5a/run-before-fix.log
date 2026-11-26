@@ -1,0 +1,284 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/08b157ad
+
+stdout | tests/unit/intro-figure-label-colour.test.ts > the intro and the figure label on the dark band, as the stylesheets draw them > are drawn in a role that the verifier holds to 4.5:1 on what they are drawn on, in every theme and in every place
+The intro of "bold" in a section on the dark band is --body on --dark.
+The intro of "bold" in a footer on the dark band is --body on --deeper.
+The intro of "bold" in a card on the dark band is --body on --surface.
+The figure label of "bold" in a section on the dark band is --muted on --dark.
+The figure label of "bold" in a footer on the dark band is --muted on --deeper.
+The figure label of "bold" in a card on the dark band is --muted on --surface.
+The intro of "sunlit" in a section on the dark band is --body on --dark.
+The intro of "sunlit" in a footer on the dark band is --body on --deeper.
+The intro of "sunlit" in a card on the dark band is --body on --surface.
+The figure label of "sunlit" in a section on the dark band is --muted on --dark.
+The figure label of "sunlit" in a footer on the dark band is --muted on --deeper.
+The figure label of "sunlit" in a card on the dark band is --muted on --surface.
+
+stdout | tests/unit/intro-figure-label-colour.test.ts > the intro and the figure label on the dark band, as the stylesheets draw them > reach 4.5:1 there for every preset and common brand colour, on the base of each theme
+The intro of "bold", in a section on the dark band, --body on --dark, on a dark base. Over 18 presets and brand colours: 1 under 4.5:1 on the dark band. The lowest is 1.63:1, #2c5b5a on #0a3a3e (the preset Teal and sun).
+The intro of "bold", in a footer on the dark band, --body on --deeper, on a dark base. Over 18 presets and brand colours: 1 under 4.5:1 on the footer band. The lowest is 2.00:1, #2c5b5a on #062a2d (the preset Teal and sun).
+The intro of "bold", in a card on the dark band, --body on --surface, on a dark base. Over 18 presets and brand colours: 0 under 4.5:1 on the surface band. The lowest is 7.63:1, #2c5b5a on #ffffff (the preset Teal and sun).
+The figure label of "bold", in a section on the dark band, --muted on --dark, on a dark base. Over 18 presets and brand colours: 1 under 4.5:1 on the dark band. The lowest is 2.22:1, #556c6b on #0a3a3e (the preset Teal and sun).
+The figure label of "bold", in a footer on the dark band, --muted on --deeper, on a dark base. Over 18 presets and brand colours: 1 under 4.5:1 on the footer band. The lowest is 2.72:1, #556c6b on #062a2d (the preset Teal and sun).
+The figure label of "bold", in a card on the dark band, --muted on --surface, on a dark base. Over 18 presets and brand colours: 0 under 4.5:1 on the surface band. The lowest is 5.61:1, #556c6b on #ffffff (the preset Teal and sun).
+The intro of "sunlit", in a section on the dark band, --body on --dark, on a light base. Over 18 presets and brand colours: 18 under 4.5:1 on the dark band. The lowest is 1.48:1, #773912 on #542200 (the preset Copper).
+The intro of "sunlit", in a footer on the dark band, --body on --deeper, on a light base. Over 18 presets and brand colours: 18 under 4.5:1 on the footer band. The lowest is 1.89:1, #783248 on #3b091b (the preset Berry).
+The intro of "sunlit", in a card on the dark band, --body on --surface, on a light base. Over 18 presets and brand colours: 0 under 4.5:1 on the surface band. The lowest is 7.63:1, #2c5b5a on #ffffff (the preset Teal and sun).
+The figure label of "sunlit", in a section on the dark band, --muted on --dark, on a light base. Over 18 presets and brand colours: 18 under 4.5:1 on the dark band. The lowest is 2.22:1, #556c6b on #0a3a3e (the preset Teal and sun).
+The figure label of "sunlit", in a footer on the dark band, --muted on --deeper, on a light base. Over 18 presets and brand colours: 18 under 4.5:1 on the footer band. The lowest is 2.72:1, #556c6b on #062a2d (the preset Teal and sun).
+The figure label of "sunlit", in a card on the dark band, --muted on --surface, on a light base. Over 18 presets and brand colours: 0 under 4.5:1 on the surface band. The lowest is 5.32:1, #4a745c on #ffffff (the preset Forest).
+
+ × tests/unit/intro-figure-label-colour.test.ts > the intro and the figure label on the dark band, as the stylesheets draw them > are drawn in a role that the verifier holds to 4.5:1 on what they are drawn on, in every theme and in every place 49ms
+   → expected [ …(8) ] to deeply equal []
+stdout | tests/unit/intro-figure-label-colour.test.ts > the intro and the figure label on the dark band, as the stylesheets draw them > reach 4.5:1 there for 10,000 random brand colours, on the base of each theme
+The intro of "bold", in a section on the dark band, --body on --dark, on a dark base. Over 10,000 random brand colours: 0 under 4.5:1 on the dark band. The lowest is 13.94:1, #d0d9da on #000a0c (#00abb8).
+The intro of "bold", in a footer on the dark band, --body on --deeper, on a dark base. Over 10,000 random brand colours: 0 under 4.5:1 on the footer band. The lowest is 14.33:1, #dad5dc on #07000b (#cc54f4).
+The intro of "bold", in a card on the dark band, --body on --surface, on a dark base. Over 10,000 random brand colours: 0 under 4.5:1 on the surface band. The lowest is 11.27:1, #d3d9d4 on #112515 (#009f45).
+The figure label of "bold", in a section on the dark band, --muted on --dark, on a dark base. Over 10,000 random brand colours: 0 under 4.5:1 on the dark band. The lowest is 9.31:1, #b6afab on #120400 (#ffc6a3).
+The figure label of "bold", in a footer on the dark band, --muted on --deeper, on a dark base. Over 10,000 random brand colours: 0 under 4.5:1 on the footer band. The lowest is 9.57:1, #b6afab on #080100 (#ffc6a3).
+The figure label of "bold", in a card on the dark band, --muted on --surface, on a dark base. Over 10,000 random brand colours: 0 under 4.5:1 on the surface band. The lowest is 7.56:1, #afb2ab on #1b230d (#405800).
+The intro of "sunlit", in a section on the dark band, --body on --dark, on a light base. Over 10,000 random brand colours: 10,000 under 4.5:1 on the dark band. The lowest is 1.46:1, #773249 on #561b30 (#751f40).
+The intro of "sunlit", in a footer on the dark band, --body on --deeper, on a light base. Over 10,000 random brand colours: 10,000 under 4.5:1 on the footer band. The lowest is 1.87:1, #76324d on #3b091f (#d90079).
+The intro of "sunlit", in a card on the dark band, --body on --surface, on a light base. Over 10,000 random brand colours: 0 under 4.5:1 on the surface band. The lowest is 8.00:1, #065d35 on #ffffff (#00fc96).
+The figure label of "sunlit", in a section on the dark band, --muted on --dark, on a light base. Over 10,000 random brand colours: 10,000 under 4.5:1 on the dark band. The lowest is 2.27:1, #5c704c on #213c00 (#6a9049).
+The figure label of "sunlit", in a footer on the dark band, --muted on --deeper, on a light base. Over 10,000 random brand colours: 10,000 under 4.5:1 on the footer band. The lowest is 2.93:1, #855a6a on #361020 (#b18091).
+The figure label of "sunlit", in a card on the dark band, --muted on --surface, on a light base. Over 10,000 random brand colours: 0 under 4.5:1 on the surface band. The lowest is 5.31:1, #4c745b on #ffffff (#009a5b).
+
+ × tests/unit/intro-figure-label-colour.test.ts > the intro and the figure label on the dark band, as the stylesheets draw them > reach 4.5:1 there for every preset and common brand colour, on the base of each theme 59ms
+   → expected [ …(152) ] to deeply equal []
+ × tests/unit/intro-figure-label-colour.test.ts > the intro and the figure label on the dark band, as the stylesheets draw them > reach 4.5:1 there for 10,000 random brand colours, on the base of each theme 1791ms
+   → expected [ …(4) ] to deeply equal []
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the intro and the figure label on the dark band, as the stylesheets draw them > are drawn in a role that the verifier holds to 4.5:1 on what they are drawn on, in every theme and in every place
+AssertionError: expected [ …(8) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "\"bold\" draws the intro in --body in a section on the dark band, on --dark, and the verifier holds no pair for --body on --dark at 4.5:1",
++   "\"bold\" draws the intro in --body in a footer on the dark band, on --deeper, and the verifier holds no pair for --body on --deeper at 4.5:1",
++   "\"bold\" draws the figure label in --muted in a section on the dark band, on --dark, and the verifier holds no pair for --muted on --dark at 4.5:1",
++   "\"bold\" draws the figure label in --muted in a footer on the dark band, on --deeper, and the verifier holds no pair for --muted on --deeper at 4.5:1",
++   "\"sunlit\" draws the intro in --body in a section on the dark band, on --dark, and the verifier holds no pair for --body on --dark at 4.5:1",
++   "\"sunlit\" draws the intro in --body in a footer on the dark band, on --deeper, and the verifier holds no pair for --body on --deeper at 4.5:1",
++   "\"sunlit\" draws the figure label in --muted in a section on the dark band, on --dark, and the verifier holds no pair for --muted on --dark at 4.5:1",
++   "\"sunlit\" draws the figure label in --muted in a footer on the dark band, on --deeper, and the verifier holds no pair for --muted on --deeper at 4.5:1",
++ ]
+
+ ❯ tests/unit/intro-figure-label-colour.test.ts:556:37
+    554|     const found = everyReading();
+    555|     for (const one of found) console.log(`The ${one.text} of "${one.th…
+    556|     expect(darkPairProblems(found)).toEqual([]);
+       |                                     ^
+    557|   });
+    558|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the intro and the figure label on the dark band, as the stylesheets draw them > reach 4.5:1 there for every preset and common brand colour, on the base of each theme
+AssertionError: expected [ …(152) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "The intro of \"bold\", in a section on the dark band, --body on --dark, on a dark base: 1 of 18 colour sets put it under 4.5:1 on the dark band. Under 4.5:1: the preset Teal and sun. Ratios on the dark band:",
++   "  the preset Berry: 14.06 (passes)",
++   "  the preset Copper: 14.05 (passes)",
++   "  the preset Ember: 14.02 (passes)",
++   "  the preset Forest: 14.03 (passes)",
++   "  the preset Ink: 14.02 (passes)",
++   "  the preset Ocean: 14.09 (passes)",
++   "  the preset Olive: 14.02 (passes)",
++   "  the preset Plum: 14.06 (passes)",
++   "  the preset Slate and clay: 14.00 (passes)",
++   "  the preset Teal and sun: 1.63",
++   "  the brand colour #2ec4b6: 14.07 (passes)",
++   "  the brand colour #f49a7a: 14.00 (passes)",
++   "  the brand colour #111827: 14.01 (passes)",
++   "  the brand colour #facc15: 13.99 (passes)",
++   "  the brand colour #ffffff: 14.05 (passes)",
++   "  the brand colour #000000: 14.05 (passes)",
++   "  the brand colour #ff00ff: 14.03 (passes)",
++   "  the brand colour #65a30d: 14.02 (passes)",
++   "The intro of \"bold\", in a footer on the dark band, --body on --deeper, on a dark base: 1 of 18 colour sets put it under 4.5:1 on the footer band. Under 4.5:1: the preset Teal and sun. Ratios on the footer band:",
++   "  the preset Berry: 14.41 (passes)",
++   "  the preset Copper: 14.41 (passes)",
++   "  the preset Ember: 14.36 (passes)",
++   "  the preset Forest: 14.47 (passes)",
++   "  the preset Ink: 14.46 (passes)",
++   "  the preset Ocean: 14.49 (passes)",
++   "  the preset Olive: 14.48 (passes)",
++   "  the preset Plum: 14.37 (passes)",
++   "  the preset Slate and clay: 14.38 (passes)",
++   "  the preset Teal and sun: 2.00",
++   "  the brand colour #2ec4b6: 14.52 (passes)",
++   "  the brand colour #f49a7a: 14.38 (passes)",
++   "  the brand colour #111827: 14.46 (passes)",
++   "  the brand colour #facc15: 14.41 (passes)",
++   "  the brand colour #ffffff: 14.47 (passes)",
++   "  the brand colour #000000: 14.47 (passes)",
++   "  the brand colour #ff00ff: 14.35 (passes)",
++   "  the brand colour #65a30d: 14.48 (passes)",
++   "The figure label of \"bold\", in a section on the dark band, --muted on --dark, on a dark base: 1 of 18 colour sets put it under 4.5:1 on the dark band. Under 4.5:1: the preset Teal and sun. Ratios on the dark band:",
++   "  the preset Berry: 9.40 (passes)",
++   "  the preset Copper: 9.36 (passes)",
++   "  the preset Ember: 9.39 (passes)",
++   "  the preset Forest: 9.36 (passes)",
++   "  the preset Ink: 9.39 (passes)",
++   "  the preset Ocean: 9.39 (passes)",
++   "  the preset Olive: 9.34 (passes)",
++   "  the preset Plum: 9.42 (passes)",
++   "  the preset Slate and clay: 9.36 (passes)",
++   "  the preset Teal and sun: 2.22",
++   "  the brand colour #2ec4b6: 9.36 (passes)",
++   "  the brand colour #f49a7a: 9.36 (passes)",
++   "  the brand colour #111827: 9.38 (passes)",
++   "  the brand colour #facc15: 9.37 (passes)",
++   "  the brand colour #ffffff: 9.41 (passes)",
++   "  the brand colour #000000: 9.41 (passes)",
++   "  the brand colour #ff00ff: 9.41 (passes)",
++   "  the brand colour #65a30d: 9.34 (passes)",
++   "The figure label of \"bold\", in a footer on the dark band, --muted on --deeper, on a dark base: 1 of 18 colour sets put it under 4.5:1 on the footer band. Under 4.5:1: the preset Teal and sun. Ratios on the footer band:",
++   "  the preset Berry: 9.64 (passes)",
++   "  the preset Copper: 9.60 (passes)",
++   "  the preset Ember: 9.61 (passes)",
++   "  the preset Forest: 9.65 (passes)",
++   "  the preset Ink: 9.68 (passes)",
++   "  the preset Ocean: 9.65 (passes)",
++   "  the preset Olive: 9.65 (passes)",
++   "  the preset Plum: 9.64 (passes)",
++   "  the preset Slate and clay: 9.62 (passes)",
++   "  the preset Teal and sun: 2.72",
++   "  the brand colour #2ec4b6: 9.66 (passes)",
++   "  the brand colour #f49a7a: 9.62 (passes)",
++   "  the brand colour #111827: 9.68 (passes)",
++   "  the brand colour #facc15: 9.65 (passes)",
++   "  the brand colour #ffffff: 9.69 (passes)",
++   "  the brand colour #000000: 9.69 (passes)",
++   "  the brand colour #ff00ff: 9.62 (passes)",
++   "  the brand colour #65a30d: 9.65 (passes)",
++   "The intro of \"sunlit\", in a section on the dark band, --body on --dark, on a light base: 18 of 18 colour sets put it under 4.5:1 on the dark band. Under 4.5:1: the preset Berry, the preset Copper, the preset Ember, the preset Forest, the preset Ink, the preset Ocean, the preset Olive, the preset Plum, the preset Slate and clay, the preset Teal and sun, the brand colour #2ec4b6, the brand colour #f49a7a, the brand colour #111827, the brand colour #facc15, the brand colour #ffffff, the brand colour #000000, the brand colour #ff00ff, the brand colour #65a30d. Ratios on the dark band:",
++   "  the preset Berry: 1.48",
++   "  the preset Copper: 1.48",
++   "  the preset Ember: 1.49",
++   "  the preset Forest: 1.51",
++   "  the preset Ink: 1.51",
++   "  the preset Ocean: 1.50",
++   "  the preset Olive: 1.50",
++   "  the preset Plum: 1.50",
++   "  the preset Slate and clay: 1.49",
++   "  the preset Teal and sun: 1.63",
++   "  the brand colour #2ec4b6: 1.52",
++   "  the brand colour #f49a7a: 1.49",
++   "  the brand colour #111827: 1.51",
++   "  the brand colour #facc15: 1.50",
++   "  the brand colour #ffffff: 1.49",
++   "  the brand colour #000000: 1.49",
++   "  the brand colour #ff00ff: 1.49",
++   "  the brand colour #65a30d: 1.52",
++   "The intro of \"sunlit\", in a footer on the dark band, --body on --deeper, on a light base: 18 of 18 colour sets put it under 4.5:1 on the footer band. Under 4.5:1: the preset Berry, the preset Copper, the preset Ember, the preset Forest, the preset Ink, the preset Ocean, the preset Olive, the preset Plum, the preset Slate and clay, the preset Teal and sun, the brand colour #2ec4b6, the brand colour #f49a7a, the brand colour #111827, the brand colour #facc15, the brand colour #ffffff, the brand colour #000000, the brand colour #ff00ff, the brand colour #65a30d. Ratios on the footer band:",
++   "  the preset Berry: 1.89",
++   "  the preset Copper: 1.89",
++   "  the preset Ember: 1.90",
++   "  the preset Forest: 1.99",
++   "  the preset Ink: 1.96",
++   "  the preset Ocean: 1.94",
++   "  the preset Olive: 1.97",
++   "  the preset Plum: 1.92",
++   "  the preset Slate and clay: 1.90",
++   "  the preset Teal and sun: 2.00",
++   "  the brand colour #2ec4b6: 1.99",
++   "  the brand colour #f49a7a: 1.90",
++   "  the brand colour #111827: 1.96",
++   "  the brand colour #facc15: 1.95",
++   "  the brand colour #ffffff: 1.95",
++   "  the brand colour #000000: 1.95",
++   "  the brand colour #ff00ff: 1.90",
++   "  the brand colour #65a30d: 1.99",
++   "The figure label of \"sunlit\", in a section on the dark band, --muted on --dark, on a light base: 18 of 18 colour sets put it under 4.5:1 on the dark band. Under 4.5:1: the preset Berry, the preset Copper, the preset Ember, the preset Forest, the preset Ink, the preset Ocean, the preset Olive, the preset Plum, the preset Slate and clay, the preset Teal and sun, the brand colour #2ec4b6, the brand colour #f49a7a, the brand colour #111827, the brand colour #facc15, the brand colour #ffffff, the brand colour #000000, the brand colour #ff00ff, the brand colour #65a30d. Ratios on the dark band:",
++   "  the preset Berry: 2.33",
++   "  the preset Copper: 2.33",
++   "  the preset Ember: 2.34",
++   "  the preset Forest: 2.30",
++   "  the preset Ink: 2.32",
++   "  the preset Ocean: 2.33",
++   "  the preset Olive: 2.29",
++   "  the preset Plum: 2.35",
++   "  the preset Slate and clay: 2.32",
++   "  the preset Teal and sun: 2.22",
++   "  the brand colour #2ec4b6: 2.30",
++   "  the brand colour #f49a7a: 2.32",
++   "  the brand colour #111827: 2.32",
++   "  the brand colour #facc15: 2.31",
++   "  the brand colour #ffffff: 2.30",
++   "  the brand colour #000000: 2.30",
++   "  the brand colour #ff00ff: 2.34",
++   "  the brand colour #65a30d: 2.29",
++   "The figure label of \"sunlit\", in a footer on the dark band, --muted on --deeper, on a light base: 18 of 18 colour sets put it under 4.5:1 on the footer band. Under 4.5:1: the preset Berry, the preset Copper, the preset Ember, the preset Forest, the preset Ink, the preset Ocean, the preset Olive, the preset Plum, the preset Slate and clay, the preset Teal and sun, the brand colour #2ec4b6, the brand colour #f49a7a, the brand colour #111827, the brand colour #facc15, the brand colour #ffffff, the brand colour #000000, the brand colour #ff00ff, the brand colour #65a30d. Ratios on the footer band:",
++   "  the preset Berry: 2.97",
++   "  the preset Copper: 2.99",
++   "  the preset Ember: 2.98",
++   "  the preset Forest: 3.03",
++   "  the preset Ink: 3.01",
++   "  the preset Ocean: 3.01",
++   "  the preset Olive: 3.00",
++   "  the preset Plum: 3.00",
++   "  the preset Slate and clay: 2.97",
++   "  the preset Teal and sun: 2.72",
++   "  the brand colour #2ec4b6: 3.02",
++   "  the brand colour #f49a7a: 2.97",
++   "  the brand colour #111827: 3.01",
++   "  the brand colour #facc15: 2.99",
++   "  the brand colour #ffffff: 3.00",
++   "  the brand colour #000000: 3.00",
++   "  the brand colour #ff00ff: 2.99",
++   "  the brand colour #65a30d: 3.00",
++ ]
+
+ ❯ tests/unit/intro-figure-label-colour.test.ts:565:21
+    563|       return problems(group, sets);
+    564|     });
+    565|     expect(failing).toEqual([]);
+       |                     ^
+    566|   });
+    567|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the intro and the figure label on the dark band, as the stylesheets draw them > reach 4.5:1 there for 10,000 random brand colours, on the base of each theme
+AssertionError: expected [ …(4) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "The intro of \"sunlit\", in a section on the dark band, --body on --dark, on a light base. Over 10,000 random brand colours: 10,000 under 4.5:1 on the dark band. The lowest is 1.46:1, #773249 on #561b30 (#751f40).",
++   "The intro of \"sunlit\", in a footer on the dark band, --body on --deeper, on a light base. Over 10,000 random brand colours: 10,000 under 4.5:1 on the footer band. The lowest is 1.87:1, #76324d on #3b091f (#d90079).",
++   "The figure label of \"sunlit\", in a section on the dark band, --muted on --dark, on a light base. Over 10,000 random brand colours: 10,000 under 4.5:1 on the dark band. The lowest is 2.27:1, #5c704c on #213c00 (#6a9049).",
++   "The figure label of \"sunlit\", in a footer on the dark band, --muted on --deeper, on a light base. Over 10,000 random brand colours: 10,000 under 4.5:1 on the footer band. The lowest is 2.93:1, #855a6a on #361020 (#b18091).",
++ ]
+
+ ❯ tests/unit/intro-figure-label-colour.test.ts:577:21
+    575|       return measured.under ? [said] : [];
+    576|     });
+    577|     expect(failing).toEqual([]);
+       |                     ^
+    578|   });
+    579| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed (3)
+   Start at  11:03:10
+   Duration  2.26s (tests 92%, import 4%, transform 4%)
+
