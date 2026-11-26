@@ -385,11 +385,13 @@ const layout = (title, content) =>
     "<title>" + escapeXml(title) + "</title>",
     "</head>",
     '<body style="margin:0; padding:32px 12px 40px; background-color:' + DARK + ';">',
-    '  <div style="max-width:600px; margin:0 auto; background-color:' + BG + '; border-radius:24px; overflow:hidden; color:' + INK + '; font-family:Arial, Helvetica, sans-serif;">',
-    '    <div style="padding:40px 44px 36px;">',
+    // The kit's card: the content on the page background, rounded at the top, and the footer on the dark band, rounded at
+    // the bottom. Each carries its own fill, so no fill shows behind the other's corners.
+    '  <div style="max-width:600px; margin:0 auto; color:' + INK + '; font-family:Arial, Helvetica, sans-serif;">',
+    '    <div style="padding:40px 44px 36px; background-color:' + BG + '; border-radius:24px 24px 0 0;">',
     content,
     "    </div>",
-    '    <div style="padding:28px 44px 30px; background-color:' + DARK + ';">',
+    '    <div style="padding:28px 44px 30px; background-color:' + DARK + '; border-radius:0 0 24px 24px;">',
     signOffHtml(),
     "    </div>",
     "  </div>",
