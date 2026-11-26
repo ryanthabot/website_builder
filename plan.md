@@ -2872,11 +2872,11 @@ git commit -m "Task 1.14: the Bold theme"
 - Create: `src/site/generator/legal/index.ts`, `fields.ts`, `pages.ts`
 - Create: `src/site/generator/legal/privacy.html`, `terms.html`, `cookies.html`, `accessibility.html`
 - Modify: `src/site/generator/project.ts`, `render.tsx`, `head.ts`, `worker/sitemap.xml`, `guides/README.md`, `guides/SETUP-GUIDE.md`, `guides/HANDOFF.md`, `check-site.mjs`
-- Modify: `src/site/contract/section.ts` (`RenderContext` gains `href`), `src/site/parts/parts.css` (styles for long text), `src/site/parts/NavLinks.tsx`, the reference layouts of E.5 that link to a section, `src/site/check/structure.ts`
-- Modify tests: `tests/fixtures/input.ts`, `tests/generated/project.test.ts`, `tests/generated/checks.test.ts`, `tests/sweep/page.spec.ts`, `tests/helpers/serve.ts`, and every test that builds a `RenderContext`
+- Modify: `src/site/parts/index.tsx` (the `NavLinks` part), `src/site/parts/parts.css` (styles for long text), the reference layouts of E.5 that link to a section, `src/site/check/structure.ts`
+- Modify tests: `tests/fixtures/input.ts`, `tests/generated/project.test.ts`, `tests/generated/checks.test.ts`, `tests/sweep/page.spec.ts`, `tests/helpers/serve.ts`, `tests/unit/contract.test.ts` (it gains a check on links)
 - Test: `tests/generated/legal.test.ts`, `tests/sweep/legal.spec.ts`
 
-**Needs:** Task 1.14. **Protected:** `src/site/generator/guides/**`, `src/site/generator/legal/**`, `src/site/contract/**`, `src/site/check/**`, `src/site/generator/check-site.mjs`.
+**Needs:** Task 1.14. **Protected:** `src/site/generator/guides/**`, `src/site/generator/legal/**`, `src/site/check/**`, `src/site/generator/check-site.mjs`.
 **Produces:** `LEGAL_PAGES`, `formFieldsOf(body)`, `legalPages(input, home, remember)`, `prioritiseHero(body)`, `relativeTo(from, target)`, `appendLegalLinks(design, content, href)`, `renderSubPage(input, article)`, `GenerateInput.legal`.
 
 What this adds, and the rules it keeps:
@@ -3069,7 +3069,7 @@ Expected: FAIL, `Failed to resolve import` for `../../src/site/generator/legal`.
 
 The code is in Appendix N.2 and the text of the four templates is in Appendix N.3. Each `{{token}}` in a template is filled, or the build throws.
 
-- `render.tsx`: `RenderContext.href` (Appendix E.1). `renderBody` calls `appendLegalLinks` first. `renderSubPage` writes a legal page from the design's header, the article and the design's footer.
+- `render.tsx`: `renderBody` calls `appendLegalLinks` first. `renderSubPage` writes a legal page from the design's header, the article and the design's footer.
 - **Links are written with `ctx.href`.** The `NavLinks` part and every layout that links to a section (a header's button to the contact form, for example) call `ctx.href('#contact')` and never write `href="#…"` of their own. A link written by hand breaks on a legal page, where the section is on another page. The contract test of Task 1.9 gains a check: the reference layouts, rendered for a page in a folder, hold no bare `href="#section"`.
 - The builder's preview gives `href` its own answer: an in-page link that goes nowhere, because there is nowhere to go. So the preview shows the four legal links in the footer, and clicking one does nothing.
 - `head.ts`: `prioritiseHero` and `relativeTo` (Appendix G.2, under the generator).
@@ -7841,11 +7841,14 @@ export function verifyColourSet(roles: Partial<Record<string, string>>): PairRes
   });
 }
 
-/** The CSS variables for the see-through steps: { "--ink-15": "color-mix(in srgb, var(--ink) 15%, transparent)" }. */
+/**
+ * The CSS variables for the see-through steps. Every step is written with two digits, so that a step is named one way:
+ * { "--ink-05": "color-mix(in srgb, var(--ink) 5%, transparent)", "--ink-15": "color-mix(in srgb, var(--ink) 15%, transparent)" }.
+ */
 export function alphaSteps(): Record<string, string> {
   const out: Record<string, string> = {};
   for (const role of COLOUR_ROLES) {
-    for (const step of ALPHA_STEPS) out[`--${role}-${step}`] = `color-mix(in srgb, var(--${role}) ${step}%, transparent)`;
+    for (const step of ALPHA_STEPS) out[`--${role}-${String(step).padStart(2, '0')}`] = `color-mix(in srgb, var(--${role}) ${step}%, transparent)`;
   }
   return out;
 }
@@ -8623,6 +8626,16 @@ function imageProps(ctx: RenderContext, photo: PhotoRef | undefined, shapeId: st
   };
 }
 
+/**
+ * What the `<source>` of a photo at two shapes says: the files, and when. The description and how the image loads
+ * belong to the `<img>` alone. On a `<source>` they mean nothing, and an `<img>` without `alt` breaks the kit's
+ * baseline of a description on every image.
+ */
+function sourceProps(ctx: RenderContext, photo: PhotoRef | undefined, shapeId: string, sizes: string) {
+  const { src, srcset, width, height, style } = imageProps(ctx, photo, shapeId, sizes);
+  return { src, srcset, sizes, width, height, style };
+}
+
 /** A photo at one shape, or at two shapes when `slot` gives a phone shape and a wider one. */
 export function Photo({ ctx, photo, shape, slot, sizes, class: extra }: {
   ctx: RenderContext;
@@ -8637,7 +8650,7 @@ export function Photo({ ctx, photo, shape, slot, sizes, class: extra }: {
     const [narrow, wide] = slot.shapes as [{ shape: string; media?: string; sizes: string }, { shape: string; sizes: string }];
     return (
       <picture class={class_}>
-        <source media={narrow.media} {...imageProps(ctx, photo, narrow.shape, narrow.sizes)} />
+        <source media={narrow.media} {...sourceProps(ctx, photo, narrow.shape, narrow.sizes)} />
         <img {...imageProps(ctx, photo, wide.shape, wide.sizes)} />
       </picture>
     );

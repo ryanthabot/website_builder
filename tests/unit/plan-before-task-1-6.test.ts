@@ -5,12 +5,17 @@ import { COLOUR_ROLES, alphaSteps } from '../../src/site/tokens/roles';
 
 /**
  * plan.md gives its code as blocks in its text, and each task says which files it changes. Before Task 1.6 is built
- * from the plan, issue #36 found two kinds of fault there that running the plan's code does not show.
+ * from the plan, this holds it to three corrections that issue #36 asked for and that running the plan's code does not
+ * show:
  *
- * - Its stylesheets lean on see-through steps that `alphaSteps()` does not make, because the steps below 10 were
- *   spelled two ways: `--ink-5` in Appendix C.2 and in `roles.ts`, and `--ink-05` in every stylesheet.
- * - Task 1.15 says it adds `href` to `RenderContext`, which Task 1.6 already made, and it names a file that no task
- *   makes: `src/site/parts/NavLinks.tsx`. The `NavLinks` part is in `src/site/parts/index.tsx`.
+ * - Every see-through step that a stylesheet of the plan leans on is made by `alphaSteps()`. The steps below 10 are
+ *   written with two digits, `--ink-05` and `--ink-08`, as the stylesheets write them. Appendix C.2 and
+ *   `src/site/tokens/roles.ts` are one text.
+ * - Task 1.15 changes only files that were made before it. The `NavLinks` part is in `src/site/parts/index.tsx`.
+ * - Task 1.15 adds nothing to `RenderContext`: `href` is in the contract from Task 1.6 on.
+ *
+ * The fourth correction, the `Photo` part, is held by the plan's own test of the part, which the test of Tasks 1.6
+ * to 1.9 runs.
  *
  * The other tests of the plan copy its code and run it. These read what the plan says. A section is found by its
  * heading and a file by the line that names it, never by line number, so that editing the plan does not break this.
@@ -65,9 +70,14 @@ const quoted = (lines: string[]): string[] => lines.flatMap((line) => [...line.m
 const pathNamed = (line: string): string | undefined =>
   /`((?:src|tests|scripts|public)\/[^`\s]+|[\w.-]+\.[a-z]+)`/.exec(line)?.[1];
 
-/** Whether a word in backticks names a file: a path, or a name with an ending such as ".ts". "`href`" and "E.5" do not. */
+/**
+ * Whether a word in backticks names a file: a path, which always has a slash, or a bare name with an ending a file of
+ * this project has. "`href`", "`ctx.href`" and "E.5" name none.
+ */
 const isFile = (word: string | undefined): word is string =>
-  word !== undefined && /^[\w./@*<>-]+$/.test(word) && (word.includes('/') || /\.[a-z]{2,}$/.test(word));
+  word !== undefined &&
+  /^[\w./@*<>-]+$/.test(word) &&
+  (word.includes('/') || /\.(ts|tsx|js|mjs|cjs|json|jsonc|css|html|xml|md|txt|yml|yaml|svg|webp|woff2?)$/.test(word));
 
 // The see-through steps.
 
@@ -83,7 +93,7 @@ function stepsUsed(lines: string[]): { line: number; name: string }[] {
   return out;
 }
 
-/** The steps a line leans on that are not in a set of names, each as "plan.md line 8431: var(--ink-05)". */
+/** The steps that lines lean on and are not in a set of names, each as "plan.md line 1234: var(--ink-05)". */
 const notMade = (lines: string[], defined: Set<string>): string[] =>
   stepsUsed(lines)
     .filter((step) => !defined.has(step.name))
@@ -143,7 +153,7 @@ const speaksOfRenderContext = (task: string[]): string[] => task.filter((line) =
 describe('the see-through steps of the plan', () => {
   it('are made by alphaSteps() for every step its stylesheets lean on', () => {
     expect(notMade(PLAN, DEFINED)).toEqual([]);
-    // The check looked: these are the two that were spelled one way in the stylesheets and another in roles.ts.
+    // The check looked: these are the two that the stylesheets write with two digits and roles.ts wrote with one.
     expect(stepsUsed(PLAN).map((step) => step.name)).toEqual(expect.arrayContaining(['--ink-05', '--ink-08']));
   });
 
@@ -198,6 +208,8 @@ describe('the same checks on the faults of issue #36', () => {
     expect(
       notMadeBefore(['- Modify: `src/site/parts/index.tsx`, `head.ts`, `guides/README.md`, `guides/SETUP-GUIDE.md`'], made),
     ).toEqual([]);
+    // A word with a dot that is not a file is not taken for one.
+    expect(notMadeBefore(['- Modify: `src/site/parts/index.tsx` (its links go through `ctx.href`)'], made)).toEqual([]);
   });
 
   it('report a line of Task 1.15 that says RenderContext gains a field', () => {
