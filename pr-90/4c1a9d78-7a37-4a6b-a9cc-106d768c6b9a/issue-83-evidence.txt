@@ -1,0 +1,167 @@
+Environment: Windows, Node v24.21.0, vitest 5.1.1, TypeScript 6.0.3, ESLint 10.15.0, Playwright 1.65.1.
+Base: origin/main at 6418959. Line numbers of plan.md are those of 6418959; the issue's are those of 425794a.
+
+### 1. Before any change, at 6418959: the two files of Appendix H
+$ npx vitest run tests/unit/plan-appendix-h.test.ts tests/unit/plan-appendix-h-worker.test.ts
+ Test Files  2 passed (2)
+      Tests  31 passed (31)
+   Duration  32.82s (tests 100%)
+
+### 2. The reproduction, before the fix: the probe at 15eac6e, tests/unit/plan-appendix-h-issue-83.test.ts, on the reference as it stood
+$ npx vitest run tests/unit/plan-appendix-h-issue-83.test.ts
+  tests/unit/plan-appendix-h-issue-83.test.ts (3 tests | 3 failed) 47ms
+ Failed Tests 3 
+AssertionError: over the limit: a page, not JSON: expected 'application/json' to contain 'text/html'
+AssertionError: over the limit: the page for a refusal: expected '{"ok":false,"error":"too-many"}' to contain 'Your request was not sent'
+AssertionError: no sending key on the Worker: a page, not JSON: expected 'application/json' to contain 'text/html'
+AssertionError: no sending key on the Worker: the page for a refusal: expected '{"ok":false,"error":"not-configured"}' to contain 'Your request was not sent'
+AssertionError: no INQUIRY_LIMITER binding: a page, not JSON: expected 'application/json' to contain 'text/html'
+AssertionError: no INQUIRY_LIMITER binding: the page for a refusal: expected '{"ok":false,"error":"not-configured"}' to contain 'Your request was not sent'
+AssertionError: a Content-Length over the cap: a page, not JSON: expected 'application/json' to contain 'text/html'
+AssertionError: a Content-Length over the cap: the page for a refusal: expected '{"ok":false,"error":"too-large"}' to contain 'Your request was not sent'
+AssertionError: a body counted over the cap: a page, not JSON: expected 'application/json' to contain 'text/html'
+AssertionError: a body counted over the cap: the page for a refusal: expected '{"ok":false,"error":"too-large"}' to contain 'Your request was not sent'
+AssertionError: from another site: a page, not JSON: expected 'application/json' to contain 'text/html'
+AssertionError: from another site: the page for a refusal: expected '{"ok":false,"error":"cross-origin"}' to contain 'Your request was not sent'
+TypeError: Invalid URL
+TypeError: Cannot read properties of null (reading 'getReader')
+ Test Files  1 failed (1)
+      Tests  3 failed (3)
+   Duration  285ms (tests 51%, transform 28%, import 16%, worker 6%)
+
+### 3. The reproduction, before the fix: the whole unit suite at 15eac6e, the reference untouched
+$ npx vitest run
+  tests/unit/plan-appendix-h-issue-83.test.ts (3 tests | 3 failed) 118ms
+ Failed Tests 3 
+ FAIL  tests/unit/plan-appendix-h-issue-83.test.ts > issue #83: the reference against the answers Appendix H promises > answers 403 cross-origin to an Origin header that is not a web address
+ FAIL  tests/unit/plan-appendix-h-issue-83.test.ts > issue #83: the reference against the answers Appendix H promises > answers 400 bad-request to a POST with no body
+ Test Files  1 failed | 32 passed (33)
+      Tests  3 failed | 515 passed (518)
+   Duration  59.99s (tests 98%, import 2%)
+(The other failed test, 'answers a form post that is refused before its body is read with the page', is printed once per soft assertion: 12 lines.)
+
+### 4. The regression test as it is in this pull request, run BEFORE the fix (the file of the reference swapped for its text at 15eac6e for one run, and put back byte for byte)
+$ npx vitest run tests/unit/plan-appendix-h-answers.test.ts
+  tests/unit/plan-appendix-h-answers.test.ts (3 tests | 3 failed) 83ms
+ Failed Tests 3 
+AssertionError: over the limit: a page, not JSON: expected 'application/json' to contain 'text/html'
+AssertionError: over the limit: the page for a refusal: expected '{"ok":false,"error":"too-many"}' to contain 'Your request was not sent'
+AssertionError: over the limit: a mailto link: expected '{"ok":false,"error":"too-many"}' to contain 'mailto:'
+AssertionError: no sending key on the Worker: a page, not JSON: expected 'application/json' to contain 'text/html'
+AssertionError: no sending key on the Worker: the page for a refusal: expected '{"ok":false,"error":"not-configured"}' to contain 'Your request was not sent'
+AssertionError: no sending key on the Worker: a mailto link: expected '{"ok":false,"error":"not-configured"}' to contain 'mailto:'
+AssertionError: no INQUIRY_LIMITER binding: a page, not JSON: expected 'application/json' to contain 'text/html'
+AssertionError: no INQUIRY_LIMITER binding: the page for a refusal: expected '{"ok":false,"error":"not-configured"}' to contain 'Your request was not sent'
+AssertionError: no INQUIRY_LIMITER binding: a mailto link: expected '{"ok":false,"error":"not-configured"}' to contain 'mailto:'
+AssertionError: a Content-Length over the cap: a page, not JSON: expected 'application/json' to contain 'text/html'
+AssertionError: a Content-Length over the cap: the page for a refusal: expected '{"ok":false,"error":"too-large"}' to contain 'Your request was not sent'
+AssertionError: a Content-Length over the cap: a mailto link: expected '{"ok":false,"error":"too-large"}' to contain 'mailto:'
+AssertionError: a body counted over the cap: a page, not JSON: expected 'application/json' to contain 'text/html'
+AssertionError: a body counted over the cap: the page for a refusal: expected '{"ok":false,"error":"too-large"}' to contain 'Your request was not sent'
+AssertionError: a body counted over the cap: a mailto link: expected '{"ok":false,"error":"too-large"}' to contain 'mailto:'
+AssertionError: from another site: a page, not JSON: expected 'application/json' to contain 'text/html'
+AssertionError: from another site: the page for a refusal: expected '{"ok":false,"error":"cross-origin"}' to contain 'Your request was not sent'
+AssertionError: from another site: a mailto link: expected '{"ok":false,"error":"cross-origin"}' to contain 'mailto:'
+TypeError: Invalid URL
+TypeError: Cannot read properties of null (reading 'getReader')
+ Test Files  1 failed (1)
+      Tests  3 failed (3)
+   Duration  469ms (tests 64%, import 18%, transform 11%, worker 7%)
+
+### 5. AFTER the fix: the regression test
+$ npx vitest run tests/unit/plan-appendix-h-answers.test.ts
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Duration  297ms
+
+### 6. AFTER the fix: the harness that runs the plan's Worker test on the reference, and its faults
+$ npx vitest run tests/unit/plan-appendix-h-worker.test.ts --silent=false --reporter=verbose
+  tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > passes in full on the endpoint as Appendix H says, and has the number of tests the plan promises 995ms
+  tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > has a test file that passes the type check and the lint, with the stand-ins 3451ms
+FAULTS_TABLE the body read and understood before the caller is checked => refuses a request from another site, and one over the limit, before it reads the body | refuses a request whose Origin header is not a web address, and lets one through that has none
+FAULTS_TABLE no cap on the body, by its Content-Length header => refuses a body over the cap by its Content-Length header, and by counting its bytes when there is no header | answers a form post with the page on every refusal, before and after its body is read
+FAULTS_TABLE no cap on the body, when its bytes are counted => refuses a body over the cap by its Content-Length header, and by counting its bytes when there is no header | answers a form post with the page on every refusal, before and after its body is read
+FAULTS_TABLE a cap that counts characters, not bytes => refuses a body over the cap by its Content-Length header, and by counting its bytes when there is no header
+FAULTS_TABLE a missing limiter binding that lets the request through => says the server is not configured when the sending key is missing, and when the limiter binding is missing | answers a form post with the page on every refusal, before and after its body is read
+FAULTS_TABLE a rate limit that refuses nobody => refuses a request from another site, and one over the limit, before it reads the body | lets five requests a minute through from one visitor, and refuses the sixth | answers a form post with the page on every refusal, before and after its body is read
+FAULTS_TABLE no check of the site the request comes from => refuses a request from another site, and one over the limit, before it reads the body | refuses a request whose Origin header is not a web address, and lets one through that has none | answers a form post with the page on every refusal, before and after its body is read
+FAULTS_TABLE an Origin header that is not a web address, which throws => refuses a request whose Origin header is not a web address, and lets one through that has none
+FAULTS_TABLE a request with no Origin header, refused => refuses a request whose Origin header is not a web address, and lets one through that has none
+FAULTS_TABLE a POST with no body, which throws => answers a POST with no body as a body that cannot be read
+FAULTS_TABLE a form post answered with JSON before its body is read => answers a form post with the page on every refusal, before and after its body is read
+FAULTS_TABLE the bot check, switched on by a secret left on the Worker => is not changed by a bot-check secret left on the Worker
+FAULTS_TABLE answers with no security header => answers a form post with the page on every refusal, before and after its body is read | carries the headers of _headers on every answer it builds, and no-store on a page
+FAULTS_TABLE typed markup shown as markup on the page => shows typed markup as text on the page for a form post, and makes a link only from what a link may hold
+FAULTS_TABLE a link made from what a link may not hold => shows typed markup as text on the page for a form post, and makes a link only from what a link may hold
+FAULTS_TABLE a security policy of its own, and not the one of _headers => answers a form post with the page on every refusal, before and after its body is read | carries the headers of _headers on every answer it builds, and no-store on a page
+  tests/unit/plan-appendix-h-worker.test.ts > the tests of the interactions the plan gives (Task 1.10), on the pages as the plan gives them > pass, those about the form when sending fails, with the form script of F.2 and the helper that opens a fixture 1908ms
+  tests/unit/plan-appendix-h-worker.test.ts > the tests of the interactions the plan gives (Task 1.10), on the pages as the plan gives them > fail as they must on the note that offers a call with no phone number 12490ms
+  tests/unit/plan-appendix-h-worker.test.ts > the tests of the interactions the plan gives (Task 1.10), on the pages as the plan gives them > have a test file and a helper that pass the lint, with the stand-ins 2073ms
+ Test Files  1 passed (1)
+      Tests  22 passed (22)
+   Duration  38.25s (tests 100%)
+
+### 7. AFTER the fix: the readings of Appendix H
+$ npx vitest run tests/unit/plan-appendix-h.test.ts
+ Test Files  1 passed (1)
+      Tests  22 passed (22)
+   Duration  343ms
+
+### 8. AFTER the fix: npm run check, and npm run test:e2e
+$ npm run check
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/4c1a9d78
+
+
+ Test Files  33 passed (33)
+      Tests  531 passed (531)
+   Start at  10:51:36
+   Duration  67.41s (tests 98%, import 1%, transform 1%)
+
+
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+
+[WebServer] (node:32356) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 2 workers
+
+(node:35700) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28848) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [sweep]  tests\sweep\smoke.spec.ts:7:1  the sweep measures a page that is known to overflow (257ms)
+  ok 2 [sweep]  tests\sweep\smoke.spec.ts:13:1  the sweep measures a page that fits (283ms)
+
+  2 passed (5.5s)
+exit: 0
+
+$ npm run test:e2e
+
+> website-creator@0.0.0 test:e2e
+> playwright test --project=e2e --project=e2e-phone --pass-with-no-tests
+
+[WebServer] (node:34272) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+exit: 0 (the command has no test to run: --pass-with-no-tests)
+
+### 9. AFTER the fix: the protected areas
+$ git diff --stat origin/main -- vision.md "Website Redesign Kit"
+(prints nothing)
