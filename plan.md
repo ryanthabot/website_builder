@@ -1757,6 +1757,7 @@ import { renderSection } from '../../src/site/generator/render';
 import { buildFixtureContent } from '../../src/site/spec/fixtures';
 import { SECTION_RULES } from '../../src/site/spec/schema';
 import { iconSymbols } from '../../src/site/icons';
+import { SECTION_TYPES } from '../../src/site/spec/design';
 import type { Design, SectionInstance, SectionType } from '../../src/site/spec/design';
 import type { RenderContext } from '../../src/site/contract/section';
 
@@ -1855,13 +1856,41 @@ describe('the reference set', () => {
     expect(html).toMatch(/<a class="ui-btn ui-btn-primary[^"]*" href="#ask">Get a quote<\/a>/);
     expect(html).toMatch(/^<header[^>]*\sdata-nav[\s>]/);
   });
+
+  it('writes no link to a section by hand: for a page in a folder, every layout goes through the context', () => {
+    // A legal page sits one folder down (Task 1.15). There a link to a section of the home page is "../#contact",
+    // and a bare "#contact" goes nowhere. This context answers differently from its target, so a link that a layout
+    // writes by hand is seen. The page holds a section of every type that has a layout, so a header and a footer
+    // have sections to list.
+    const folder: RenderContext = { ...ctx, href: (target) => `../${target.replace(/^\//, '')}` };
+    const types = SECTION_TYPES.filter((type) => [...LAYOUTS.values()].some((mod) => mod.meta.type === type));
+    const design: Design = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: types.map((type) => ({ id: type, type, layout: 1 })) };
+    const written = (page: Design, type: SectionType, size: 'default' | 'min'): string =>
+      renderSection({ design: page, content: buildFixtureContent(page, size), mode: 'export', ctx: folder }, page.sections.find((section) => section.type === type)!);
+    // Every layout with every wording it can have, and with the least: a footer with links of its own does not list the sections.
+    const bare = [...LAYOUTS.values()].flatMap((mod) =>
+      (['default', 'min'] as const).flatMap((size) => {
+        const page: Design = { ...design, sections: design.sections.map((section) => (section.type === mod.meta.type ? { ...section, layout: mod.meta.layout } : section)) };
+        return [...written(page, mod.meta.type, size).matchAll(/<a\b[^>]*\shref="(#[^"]*)"/g)].map((m) => `${mod.meta.type}-${mod.meta.layout}, ${size}: href="${m[1]}"`);
+      }),
+    );
+    // The first one on its own, so that a failure says at once which layout wrote a link by hand.
+    expect(bare[0]).toBeUndefined();
+    expect(bare).toEqual([]);
+    // So that this does not pass by finding no link: the header and the footer list the sections, and each link goes to the home page.
+    for (const type of ['header', 'footer'] as const) {
+      const listed = [...written(design, type, 'min').matchAll(/<li><a href="([^"]*)">/g)].map((m) => m[1]!);
+      expect(listed.length, type).toBeGreaterThan(0);
+      expect(listed.filter((href) => !/^\.\.\/#[\w-]+$/.test(href)), type).toEqual([]);
+    }
+  });
 });
 ```
 
 - [ ] **Step 2: Run and see it fail**
 
 Run: `npx vitest run tests/unit/contract.test.ts`
-Expected: FAIL on "has six layouts, and the catalog lists them", with only `faq-1` found. The test of the whole design fails too, because there is no header yet. The eight tests of `faq-1` pass.
+Expected: FAIL on "has six layouts, and the catalog lists them", with only `faq-1` found. The test of the whole design fails too, because there is no header yet, and so does the test for a page in a folder, because there is no header and no footer. The eight tests of `faq-1` pass.
 
 - [ ] **Step 3: Build the five layouts**
 
@@ -1870,7 +1899,7 @@ Follow Appendix E.4 for the shape of the files, and Appendix E.6 for the form ma
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/unit/contract.test.ts`
-Expected: PASS, 50 tests: eight for each of the six layouts, one for the set, and one that shows a layout is given the whole design.
+Expected: PASS, 51 tests: eight for each of the six layouts, and two for the set: one that shows a layout is given the whole design, and one that shows no link to a section is written by hand.
 
 - [ ] **Step 5: Commit**
 
@@ -2920,6 +2949,24 @@ describe('the legal pages of a client site', () => {
       // The skip link to "#main" is the one in-page link a legal page may have.
       expect([...html.matchAll(/\shref="(#[a-z][^"]*)"/g)].map((m) => m[1])).toEqual(['#main']);
     }
+  });
+
+  it('points every link to a section on a legal page at the home page, and keeps it inside the home page', async () => {
+    // A footer with no links of its own lists the sections, as the header does.
+    const input = projectInputWithFittingWording();
+    input.content.sections.footer = { ...input.content.sections.footer, links: [] };
+    const own = await generateProject(input);
+    const linksToASection = (path: string): string[] => {
+      const html = textOf(own.find((f) => f.path === path)!.data);
+      return ['header', 'footer'].flatMap((tag) => {
+        const part = new RegExp(`<${tag}\\b[\\s\\S]*?</${tag}>`).exec(html)![0]!;
+        // Only a link counts. An icon is used through its own address, "#i-phone", and is no link.
+        return [...part.matchAll(/<a\b[^>]*\shref="([^"]*)"/g)].map((m) => m[1]!);
+      }).filter((href) => /^(\.\.\/)?#[a-z0-9-]+$/.test(href));
+    };
+    // The header writes its menu twice, in the bar and in the panel.
+    expect([...new Set(linksToASection('public/privacy/index.html'))]).toEqual(['../#faq', '../#contact']);
+    expect([...new Set(linksToASection('public/index.html'))]).toEqual(['#faq', '#contact']);
   });
 
   it('says what the form really asks for, read from the page itself', () => {
@@ -8644,14 +8691,26 @@ export function Field({ id, label, type = 'text', name, hint, required, error, m
   );
 }
 
-/** Links for every section that has a name in the navigation. */
-export function NavLinks({ design, class: extra }: { design: SectionInstance[]; class?: string }) {
-  const links = design.filter((s) => s.navLabel || DEFAULT_NAV_LABELS[s.type]);
+/**
+ * What a section is called in the navigation: its own label, or the default name of its type when the label is empty
+ * or only spaces. Both lines of `NavLinks` ask this one question, so a section is listed exactly when it has a name.
+ */
+function navLabelOf(section: SectionInstance): string | undefined {
+  const own = section.navLabel;
+  return own?.trim() ? own : DEFAULT_NAV_LABELS[section.type];
+}
+
+/**
+ * Links for every section that has a name in the navigation. Each address comes from the context, because the same
+ * part is written for the home page of a download and for a legal page, where the link is "../#section".
+ */
+export function NavLinks({ design, ctx, class: extra }: { design: SectionInstance[]; ctx: RenderContext; class?: string }) {
+  const links = design.filter((section) => navLabelOf(section));
   return (
     <ul class={`ui-nav${extra ? ` ${extra}` : ''}`}>
       {links.map((section) => (
         <li key={section.id}>
-          <a href={`#${section.id}`}>{section.navLabel ?? DEFAULT_NAV_LABELS[section.type]}</a>
+          <a href={ctx.href('#' + section.id)}>{navLabelOf(section)}</a>
         </li>
       ))}
     </ul>

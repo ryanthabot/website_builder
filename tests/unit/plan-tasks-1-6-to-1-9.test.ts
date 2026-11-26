@@ -47,6 +47,9 @@ function findNpm(): string | undefined {
 // Last, the same is run once more on a copy with faults planted in it. Each fault is one the issue found in the plan,
 // and the check that owns it must report it. So no check can pass by looking at nothing.
 //
+// On the plan as it is, as its last step, the two faults of the links that issue #38 found are put back, and nothing
+// else: the checks on the links must report them, and the plan's own contract test must report the first.
+//
 // The blocks are found by their headings and by the line that names them, not by line number, so that editing the
 // plan does not break this.
 
@@ -268,6 +271,8 @@ type Said = {
   lint: Reported;
   stylesheet?: LintSaid[];
   rendered?: RenderSaid[];
+  /** Only on the plan as it is, as its last step: the two faults of the links put back, and what the runs said then. */
+  oldLinks?: { contract: TestFile[]; rendered: RenderSaid[] };
   /** A step that could not be run, and why. What comes after it is not run either. */
   stopped: string[];
 };
@@ -834,6 +839,36 @@ function checkCatalogAndRenderer(): void {
   copy.said.rendered = probe<RenderSaid>('tests/unit/plan-render-probe.test.ts', RENDER_PROBE, 'PLAN-RENDER ');
 }
 
+/**
+ * The two faults of `NavLinks` that issue #38 found, and the lines of the plan that replaced them. They are put back
+ * into the plan as it is, as its last step, to show that the checks on the links can fail and that the plan's own
+ * contract test of Task 1.9 reports the first. They are not planted in the copy with every other fault: there a
+ * layout is no longer given the design, which stops the header and the footer from being written at all, and that
+ * would hide both of these.
+ */
+const OLD_LINKS = [
+  { good: "<a href={ctx.href('#' + section.id)}>", fault: "<a href={'#' + section.id}>" },
+  { good: '{navLabelOf(section)}</a>', fault: '{section.navLabel ?? DEFAULT_NAV_LABELS[section.type]}</a>' },
+];
+
+/** The last step on the plan as it is: the two faults of the links are put back, then the probe and the plan's own contract test are run once more. */
+function putTheOldLinksBack(): void {
+  const file = join(copy.folder, 'src/site/parts/index.tsx');
+  const fixed = readFileSync(file, 'utf8');
+  for (const fault of OLD_LINKS) {
+    if (!fixed.includes(fault.good)) throw new Error(`NavLinks of the plan no longer has ${fault.good}, the line this step puts back.`);
+  }
+  writeFileSync(file, OLD_LINKS.reduce((text, fault) => text.replace(fault.good, fault.fault), fixed));
+  try {
+    copy.said.oldLinks = {
+      contract: runTests(['tests/unit/contract.test.ts']).files,
+      rendered: probe<RenderSaid>('tests/unit/plan-render-probe.test.ts', RENDER_PROBE, 'PLAN-RENDER '),
+    };
+  } finally {
+    writeFileSync(file, fixed);
+  }
+}
+
 const STEPS: [string, () => void][] = [
   ['Tasks 1.2 to 1.5', start],
   // Task 1.6 makes the section contract, because the shared parts import it. Task 1.7 adds the lint, the bands and the catalog.
@@ -855,10 +890,10 @@ const STEPS: [string, () => void][] = [
   ['the catalog and the renderer', checkCatalogAndRenderer],
 ];
 
-/** Copies the plan into a new scratch folder, with the faults planted in it, and runs every step on it. */
-function runThePlan(faults: Fault[]): Copy {
+/** Copies the plan into a new scratch folder, with the faults planted in it, runs every step on it, and then the last steps given. */
+function runThePlan(faults: Fault[], last: [string, () => void][] = []): Copy {
   const made = newCopy(faults);
-  for (const [what, step] of STEPS) {
+  for (const [what, step] of [...STEPS, ...last]) {
     try {
       step();
     } catch (error) {
@@ -1105,9 +1140,23 @@ const elsewhere = (reported: Reported): string =>
     ? ` In the files of earlier tasks, which this test only reports: ${reported.ofEarlierTasks.length}: ${reported.ofEarlierTasks.join(' | ')}`
     : '';
 
+/** The numbers of the last step on the plan as it is, with the two faults of the links put back. */
+function oldLinksSummary(said: Said): string {
+  const old = said.oldLinks;
+  if (!old) return 'Not run.';
+  const withTheFaults: Said = { ...said, rendered: old.rendered };
+  return [
+    `The plan's own contract test of Task 1.9: ${passedIn(old.contract)} of ${totalIn(old.contract)} tests pass.`,
+    ...failingIn(old.contract),
+    ...linksFromFolder(withTheFaults),
+    ...namelessLinks(withTheFaults),
+  ].join('\n');
+}
+
 beforeAll(() => {
-  clean = runThePlan([]);
+  clean = runThePlan([], [['the two faults of the links, put back', putTheOldLinksBack]]);
   console.log(`The plan as it is:\n${summary(clean.said)}`);
+  console.log(`The same with the two faults of the links put back, and nothing else:\n${oldLinksSummary(clean.said)}`);
   faulty = runThePlan(FAULTS);
   console.log(`The same with ${FAULTS.length} faults planted in it:\n${summary(faulty.said)}`);
 }, 300_000);
@@ -1181,18 +1230,47 @@ describe('the links of the reference layouts: for a page in a folder, and for a 
     expect(found('links from a folder'), summary(clean.said)).toEqual([]);
   });
 
-  it('are held to it by the contract test of Task 1.9, which Task 1.15 says gains this check', () => {
-    // What the plan's own contract test said about the plan as it is. Where the layouts write a bare link, it must
-    // have a test that says so.
-    const contract = clean.said.all?.files.find((file) => file.file === 'tests/unit/contract.test.ts');
-    expect(
-      { bare: found('links from a folder'), failedInContractTest: contract?.failures.length ?? 'not run' },
-      summary(clean.said),
-    ).toEqual({ bare: [], failedInContractTest: 0 });
-  });
-
   it('name a section whose navigation label is empty, or only spaces, by the default for its type and never by a link with no text', () => {
     expect(found('empty navigation label'), summary(clean.said)).toEqual([]);
+  });
+});
+
+// What follows proves that the two checks above can fail, as vision.md asks of every check, and that the plan's own
+// contract test of Task 1.9 reports a link written by hand. The two faults of the links that issue #38 found are put
+// back into the plan as it is, as its last step, and nothing else is changed there.
+describe('the two faults of the links, put back into the plan as it is', () => {
+  /** What the runs said once the two faults were put back: the probe's answers as they were then, and the plan's own contract test. */
+  const asBefore = (): { said: Said; contract: TestFile[] } | undefined => {
+    const old = clean.said.oldLinks;
+    return old && { said: { ...clean.said, rendered: old.rendered }, contract: old.contract };
+  };
+  const notRun = ['Not run: the two faults of the links were not put back.'];
+
+  it('report a link whose address is written by hand, in the header and in the footer', () => {
+    const before = asBefore();
+    const lines = before ? linksFromFolder(before.said) : notRun;
+    for (const shows of [
+      /^header: 4 of 5 links to a section are bare, written without ctx\.href: \["#faq","#contact"\]/,
+      /^footer: 2 of 2 links to a section are bare, written without ctx\.href: \["#faq","#contact"\]/,
+    ]) {
+      expect(lines.find((line) => shows.test(line)), summary(clean.said)).toBeDefined();
+    }
+  });
+
+  it('report a link left without text, for a label that is empty and for one that is only spaces', () => {
+    const before = asBefore();
+    const lines = before ? namelessLinks(before.said) : notRun;
+    for (const label of ['""', '"   "']) {
+      const said = `2 of 2 links to the FAQ are not named "FAQ" when its navigation label is ${label}: ["#faq",${label}].`;
+      expect(lines.includes(said), summary(clean.said)).toBe(true);
+    }
+  });
+
+  it("and the plan's own contract test of Task 1.9 reports the link written by hand", () => {
+    const contract = asBefore()?.contract.find((file) => file.file === 'tests/unit/contract.test.ts');
+    const byHand = contract?.failures.filter((failure) => /writes no link to a section by hand/.test(failure.test)) ?? [];
+    expect(byHand.length, summary(clean.said)).toBe(1);
+    expect(byHand[0]?.reason, summary(clean.said)).toContain('href="#');
   });
 });
 
