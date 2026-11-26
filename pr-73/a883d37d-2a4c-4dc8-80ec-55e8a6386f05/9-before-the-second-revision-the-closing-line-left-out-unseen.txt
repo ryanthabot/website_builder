@@ -1,5 +1,5 @@
 The reproduction of the second review’s item, run again.
-The harness and the reference endpoint: the branch at 508e52c, as it is on disk. Its FAULTS list holds "the closing line left
+The harness and the reference endpoint: the branch at 0dcfbd9, as it is on disk. Its FAULTS list holds "the closing line left
   out of the visitor’s email", and its reference emails carry the kit’s footer, with the business’s email address.
 The plan’s Worker test: the one at 87a83ea, before the fix, put on disk for this one run and put back in a `finally`.
   At 87a83ea that test proves the closing line by the tail it holds past the business name, and under the special wording the
@@ -16,21 +16,26 @@ $ node node_modules/vitest/vitest.mjs run tests/unit/plan-appendix-h-worker.test
  ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the body read and understood before the caller is checked
  ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on no cap on the body, by its Content-Length header
  ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on no cap on the body, when its bytes are counted
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a cap that counts characters, not bytes
  ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a missing limiter binding that lets the request through
  ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a rate limit that refuses nobody
  ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on no check of the site the request comes from
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on an Origin header that is not a web address, which throws
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a request with no Origin header, refused
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a POST with no body, which throws
+ ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a form post answered with JSON before its body is read
  ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the bot check, switched on by a secret left on the Worker
  ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on answers with no security header
  ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on typed markup shown as markup on the page
  ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a link made from what a link may not hold
  ↓ tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a security policy of its own, and not the one of _headers
- × tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line left out of the visitor’s email 1102ms
+ × tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line left out of the visitor’s email 883ms
    → Failed: none
 : expected [] to deeply equal [ Array(1) ]
- × tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line’s line break flattened in the text version 1045ms
+ × tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line’s line break flattened in the text version 879ms
    → Failed: none
 : expected [] to deeply equal [ Array(1) ]
- × tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line’s line break flattened in the HTML 1037ms
+ × tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line’s line break flattened in the HTML 865ms
    → Failed: none
 : expected [] to deeply equal [ Array(1) ]
  ↓ tests/unit/plan-appendix-h-worker.test.ts > the tests of the interactions the plan gives (Task 1.10), on the pages as the plan gives them > pass, those about the form when sending fails, with the form script of F.2 and the helper that opens a fixture
@@ -39,9 +44,9 @@ $ node node_modules/vitest/vitest.mjs run tests/unit/plan-appendix-h-worker.test
  ↓ tests/unit/plan-appendix-h-worker.test.ts > what these runs copied from the plan > is the five interaction files of F.2, the five fixture pages of F.3, and two functions of the generator
 
  Test Files  1 failed (1)
-      Tests  3 failed | 17 skipped (20)
-   Start at  11:11:24
-   Duration  3.58s (tests 99%, import 1%)
+      Tests  3 failed | 22 skipped (25)
+   Start at  12:04:49
+   Duration  2.93s (tests 99%, import 1%)
 
 
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
@@ -60,13 +65,13 @@ AssertionError: Failed: none
 - ]
 + []
 
- ❯ tests/unit/plan-appendix-h-worker.test.ts:511:39
-    509|       const dir = planted(`worker-${at + 1}`, fault);
-    510|       const { failed, why } = await vitestIn(dir);
-    511|       expect([...failed].sort(), why).toEqual([...owners].sort());
+ ❯ tests/unit/plan-appendix-h-worker.test.ts:542:39
+    540|       const dir = planted(`worker-${at + 1}`, fault);
+    541|       const { failed, why } = await vitestIn(dir);
+    542|       expect([...failed].sort(), why).toEqual([...owners].sort());
        |                                       ^
-    512|     });
-    513|   }
+    543|     });
+    544|   }
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
 

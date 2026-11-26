@@ -21,10 +21,10 @@ $ npm run check
  RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/a883d37d
 
 
- Test Files  34 passed (34)
-      Tests  562 passed | 1 skipped (563)
-   Start at  11:09:11
-   Duration  58.59s (tests 97%, import 2%, transform 1%)
+ Test Files  37 passed (37)
+      Tests  598 passed | 1 skipped (599)
+   Start at  11:59:22
+   Duration  49.58s (tests 97%, import 2%, transform 1%)
 
 
 > website-creator@0.0.0 test:sweep
@@ -33,13 +33,13 @@ $ npm run check
 
 Running 2 tests using 2 workers
 
-  ok 1 [sweep] › tests\sweep\smoke.spec.ts:7:1 › the sweep measures a page that is known to overflow (170ms)
-  ok 2 [sweep] › tests\sweep\smoke.spec.ts:13:1 › the sweep measures a page that fits (166ms)
+  ok 2 [sweep] › tests\sweep\smoke.spec.ts:13:1 › the sweep measures a page that fits (114ms)
+  ok 1 [sweep] › tests\sweep\smoke.spec.ts:7:1 › the sweep measures a page that is known to overflow (125ms)
 
-  2 passed (4.9s)
-[WebServer] (node:38028) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+  2 passed (4.7s)
+[WebServer] (node:33932) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 [WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
-(node:28288) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:36932) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:18496) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:33216) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
