@@ -9,22 +9,22 @@ import { blocks, readPlan, section } from './plan-read';
 import { REFERENCE_LAYOUTS } from './plan-reference-layouts';
 
 /**
- * Issue #97. D.3 gives a card, a chip and the control of a field a border with
- * `border: var(--border-w) var(--border-style) solid var(--card-border)`. The line style is written twice: once as the
- * token of the theme, which Sunlit and Bold both set to `solid`, and once as the word. A border takes one width, one
- * line style and one colour, so once the tokens are put in the declaration reads `1px solid solid …`, and a browser
- * drops it.
+ * Issue #97. D.3 gave a card, a chip and the control of a field a border with the line style written twice: once as
+ * the token of the theme, `var(--border-style)`, which Sunlit and Bold both set to `solid`, and once as the word, as in
+ * `border: var(--border-w) var(--border-style) solid var(--card-border)`. A border takes one width, one line style and
+ * one colour, so once the tokens were put in the declaration read `1px solid solid …`, and a browser dropped it.
  *
  * A dropped declaration is not passed over. It leaves the border as it was before any stylesheet touched it, with no
- * line style and no width. So a card, a chip and a field are drawn with no border. The red edge D.3 gives a field in
- * error is not drawn either, because that rule sets only the colour of a border that is not there.
+ * line style and no width. So a card, a chip and a field were drawn with no border. The red edge D.3 gives a field in
+ * error was not drawn either, because that rule sets only the colour of a border that is not there.
  *
  * Measured by this file before the change, in Chromium 159 from the plan's own stylesheets, under Sunlit and under Bold:
  * a card, a chip, an input and a text area, on each of the four bands, and an input in error and a chip in a card on the
- * dark band, 42 readings in all, are each drawn with the line style "none" and a width of 0px. Ten declarations have
- * the fault, not three, of the 17 border declarations the stylesheets make. E.4, the example every one of the 150
- * layouts follows, writes it twice for the lines of an FAQ, and the five reference layouts of
- * tests/unit/plan-reference-layouts.ts, which are written like E.4, write it five times.
+ * dark band, 42 readings in all, were each drawn with the line style "none" and a width of 0px. Ten declarations had
+ * the fault, not three, of the 17 border declarations the stylesheets make: the card, the chip and the field of D.3;
+ * the two lines of the FAQ of E.4, the example every one of the 150 layouts follows; and five in the five reference
+ * layouts of tests/unit/plan-reference-layouts.ts, which are written like E.4. All ten now write the line style once, as
+ * the token, as M.4 and N.3 already did.
  *
  * The check reads the stylesheets of a page of a client site as F.5 stacks them: the theme, the base, the shared parts
  * and the stylesheet of each layout. A file a task has made is read; until then the plan's own block is, which is the
@@ -41,6 +41,9 @@ import { REFERENCE_LAYOUTS } from './plan-reference-layouts';
  * a colour role or a step of one, and a token a theme does not set exactly once. The focus ring is an outline, and this
  * check does not read it. A section of the plan is found by its heading and a stylesheet by its file, never by line
  * number.
+ *
+ * Last, the fault is put back into scratch copies of the stylesheets, and each check must report it as it did before
+ * the fix, for all ten declarations and for one alone. The plan's own text is never touched.
  */
 
 const ROOT = process.cwd();
@@ -594,33 +597,148 @@ const markupOfBands = (): string =>
     return `<section class="ui-band-${band}" data-band="${band}">${inside}</section>`;
   }).join('');
 
-describe('a card, a chip and a field, drawn by Chromium from the plan\'s own stylesheets', () => {
+/**
+ * Where Chromium draws a thing otherwise than with the edge D.3 means: the width and the line style of the theme, in
+ * the colour the plan names for that thing on that band. Empty when all is well. `shared` stands in for the base and
+ * the shared parts, as a scratch copy with a fault in it.
+ */
+async function edgesDrawnIn(page: Page, shared: Sheet[] = sharedSheets()): Promise<string[]> {
+  const problems: string[] = [];
+  for (const theme of THEMES) {
+    await page.setContent(pageOf(theme, `<main>${markupOfBands()}</main>`, shared));
+    const drawn = await page.evaluate(
+      (ids) =>
+        ids.map((id) => {
+          const style = getComputedStyle(document.getElementById(id)!);
+          return [style.borderTopStyle, style.borderTopWidth, style.borderTopColor] as [string, string, string];
+        }),
+      THINGS.map((_thing, at) => `thing-${at}`),
+    );
+    // What D.3 means for the edge of a thing: the width and the line style of the theme, in the colour it names.
+    const meant = await drawnIn(page, THINGS.map((thing) => ({ css: `border-top: var(--border-w) var(--border-style) ${thing.edge}`, side: 'top' as const })));
+    THINGS.forEach((thing, at) => {
+      if (drawn[at]!.every((value, side) => value === meant[at]![side])) return;
+      problems.push(`Under "${theme.id}", ${thing.name} is drawn with ${saidComputed(drawn[at]!)}. D.3 means it to be drawn with ${saidComputed(meant[at]!)}.`);
+    });
+  }
+  return problems;
+}
+
+describe("a card, a chip and a field, drawn by Chromium from the plan's own stylesheets", () => {
   it('are drawn with the edge D.3 means: the width and the line style of the theme, in the colour the plan names for that thing on that band, under every theme', async () => {
     const page = await open();
     try {
-      const problems: string[] = [];
-      for (const theme of THEMES) {
-        await page.setContent(pageOf(theme, `<main>${markupOfBands()}</main>`));
-        const drawn = await page.evaluate(
-          (ids) =>
-            ids.map((id) => {
-              const style = getComputedStyle(document.getElementById(id)!);
-              return [style.borderTopStyle, style.borderTopWidth, style.borderTopColor] as [string, string, string];
-            }),
-          THINGS.map((_thing, at) => `thing-${at}`),
-        );
-        // What D.3 means for the edge of a thing: the width and the line style of the theme, in the colour it names.
-        const meant = await drawnIn(page, THINGS.map((thing) => ({ css: `border-top: var(--border-w) var(--border-style) ${thing.edge}`, side: 'top' as const })));
-        THINGS.forEach((thing, at) => {
-          if (drawn[at]!.every((value, side) => value === meant[at]![side])) return;
-          problems.push(
-            `Under "${theme.id}", ${thing.name} is drawn with ${saidComputed(drawn[at]!)}. D.3 means it to be drawn with ${saidComputed(meant[at]!)}.`,
-          );
-        });
-      }
+      const problems = await edgesDrawnIn(page);
+      console.log(`Chromium draws ${THEMES.length * THINGS.length} things from the plan's own stylesheets, and ${problems.length} of them otherwise than with the edge D.3 means.`);
       expect(problems).toEqual([]);
     } finally {
       await page.close();
     }
+  });
+});
+
+// What follows proves that the checks can fail, as vision.md asks of every check. The fault of issue #97 is put back
+// into scratch copies of the stylesheets, so the plan's own text is never touched.
+
+/** The ten rules that wrote the line style twice before the fix, as a report writes their selectors. */
+const BEFORE_THE_FIX: string[] = [
+  '.ui-card',
+  '.ui-chip',
+  '.ui-field input, .ui-field textarea',
+  '.s-faq-1-list',
+  '.s-faq-1-item',
+  '.s-header-1.ui-nav-open .s-header-1-panel',
+  '.s-faq-2-list',
+  '.s-faq-2-item',
+  '.s-contact-1 select, .s-contact-1 textarea',
+  '.s-footer-1-copy',
+];
+
+/** The three of them in the shared parts, which give a card, a chip and a field their edge. */
+const OF_THE_PARTS: string[] = BEFORE_THE_FIX.slice(0, 3);
+
+/** How a report writes a selector: the words as they are, with one space between them. */
+const namedSelector = (selector: string): string => selector.replace(/\s+/g, ' ').trim();
+
+/**
+ * Copies of the stylesheets with the line style written twice in the border of each rule named: the word `solid` after
+ * the token of the theme, as the plan had it. It stops when a rule was not found, so a fault that was not planted is
+ * never passed off as one.
+ */
+function withTheLineStyleTwice(sheets: Sheet[], rules: string[]): Sheet[] {
+  const planted = new Set<string>();
+  const out = sheets.map((sheet) => {
+    const root = postcss.parse(sheet.css);
+    let changed = false;
+    root.walkRules((rule) => {
+      const name = namedSelector(rule.selector);
+      if (!rules.includes(name)) return;
+      rule.walkDecls((decl) => {
+        if (!decl.value.includes('var(--border-style) ')) return;
+        decl.value = decl.value.replace('var(--border-style) ', 'var(--border-style) solid ');
+        planted.add(name);
+        changed = true;
+      });
+    });
+    return changed ? { ...sheet, css: root.toString() } : sheet;
+  });
+  const missing = rules.filter((one) => !planted.has(one));
+  if (missing.length) {
+    throw new Error(`Nothing was planted in ${missing.join(', ')}: no stylesheet has that rule with a border in the line style of the theme.`);
+  }
+  return out;
+}
+
+describe('the same checks on scratch copies of the stylesheets with the line style written twice, as the plan had it before the fix', () => {
+  it('the reader reports the ten declarations under each theme, as it did before the fix', () => {
+    const problems = droppedProblems(everyReading(withTheLineStyleTwice(sheetsOf(), BEFORE_THE_FIX)));
+    expect(problems).toHaveLength(BEFORE_THE_FIX.length * THEMES.length);
+    // Every one of the ten is named under each theme, and nothing else is.
+    for (const theme of THEMES) {
+      const mine = problems.filter((one) => one.includes(`Under "${theme.id}"`));
+      expect(mine).toHaveLength(BEFORE_THE_FIX.length);
+      // A rule inside an at-rule is named with the at-rule after its selector, so the selector is looked for on its own.
+      for (const selector of BEFORE_THE_FIX) expect(mine.filter((one) => one.includes(`"${selector}"`))).toHaveLength(1);
+    }
+    // The first is the card, under the first theme, with the reason.
+    expect(problems[0]).toMatch(
+      /^src\/site\/parts\/parts\.css, (?:the file|plan\.md under D\.3), line \d+: "\.ui-card" declares "border: var\(--border-w\) var\(--border-style\) solid var\(--card-border\)"\. Under "bold" it comes to "border: 2px solid solid var\(--line-strong\)", and a browser drops it, because it takes the line style twice: "solid" from var\(--border-style\) and "solid"\. A border takes one width, one line style and one colour, so nothing of it is drawn\.$/,
+    );
+  });
+
+  it('Chromium draws no border from a card, a chip or a field on a page whose shared parts have the fault, as it did before the fix', async () => {
+    const page = await open();
+    try {
+      const problems = await edgesDrawnIn(page, withTheLineStyleTwice(sharedSheets(), OF_THE_PARTS));
+      expect(problems).toHaveLength(THEMES.length * THINGS.length);
+      expect(problems.filter((one) => !one.includes('is drawn with the line style "none", a width of "0px"'))).toEqual([]);
+      expect(problems[0]).toMatch(
+        /^Under "bold", a card on the page band is drawn with the line style "none", a width of "0px", the colour "[^"]+"\. D\.3 means it to be drawn with the line style "solid", a width of "2px", the colour "[^"]+"\.$/,
+      );
+    } finally {
+      await page.close();
+    }
+  });
+
+  it('fail for one declaration with the fault alone, naming that thing and nothing else', async () => {
+    const chip = BEFORE_THE_FIX[1]!;
+    const problems = droppedProblems(everyReading(withTheLineStyleTwice(sheetsOf(), [chip])));
+    expect(problems).toHaveLength(THEMES.length);
+    expect(problems.filter((one) => !one.includes('".ui-chip" declares "border: var(--border-w) var(--border-style) solid var(--chip-border)"'))).toEqual([]);
+    const page = await open();
+    try {
+      const drawn = await edgesDrawnIn(page, withTheLineStyleTwice(sharedSheets(), [chip]));
+      const chips = THINGS.filter((thing) => thing.classes.includes('ui-chip'));
+      expect(drawn).toHaveLength(THEMES.length * chips.length);
+      expect(drawn.filter((one) => !chips.some((thing) => one.includes(` ${thing.name} is drawn with`)))).toEqual([]);
+    } finally {
+      await page.close();
+    }
+  });
+
+  it('stops when a rule to plant the fault in is not in the stylesheets, so a fault that was not planted is never passed off as one', () => {
+    expect(() => withTheLineStyleTwice(sheetsOf(), ['.ui-card', '.ui-nothing'])).toThrow(
+      'Nothing was planted in .ui-nothing: no stylesheet has that rule with a border in the line style of the theme.',
+    );
   });
 });

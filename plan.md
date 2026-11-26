@@ -9710,7 +9710,7 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 
 .ui-card {
   background: var(--card-bg);
-  border: var(--border-w) var(--border-style) solid var(--card-border);
+  border: var(--border-w) var(--border-style) var(--card-border);
   border-radius: var(--card-radius);
   padding: var(--pad-card);
   box-shadow: var(--shadow-card);
@@ -9737,7 +9737,7 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
   gap: 0.4em;
   min-height: var(--tap-min);
   padding: 0.35rem 0.85rem;
-  border: var(--border-w) var(--border-style) solid var(--chip-border);
+  border: var(--border-w) var(--border-style) var(--chip-border);
   border-radius: var(--chip-radius);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
@@ -9767,7 +9767,7 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
   width: 100%;
   min-height: var(--tap-min);
   padding: var(--field-pad);
-  border: var(--border-w) var(--border-style) solid var(--input-border);
+  border: var(--border-w) var(--border-style) var(--input-border);
   border-radius: var(--field-radius);
   background: var(--field);
   color: var(--ink);
@@ -9789,6 +9789,8 @@ A card is drawn on `--card-bg`, which Sunlit and Bold fill with `--surface`, one
 The eyebrow is small text on whatever band a section has. On the dark band it takes `--action-light`, the accent colour of that band, because `--eyebrow-color` is held to 4.5:1 on the three light bands only. A card is drawn on `--card-bg`, so in a card on the dark band the eyebrow keeps `--eyebrow-color`. `tests/unit/eyebrow-colour.test.ts` reads both colours from these stylesheets and holds them to the pairs of the verifier.
 
 The intro and a figure's label are small text on whatever band a section has, in `--body` and in `--muted`. The verifier holds those two roles to 4.5:1 on the three light bands only, so on the dark band both take `--on-dark-soft`, the soft colour of that band. A card is drawn on `--card-bg`, so in a card on the dark band they keep `--body` and `--muted`. `tests/unit/intro-figure-label-colour.test.ts` reads both colours from these stylesheets and holds them to the pairs of the verifier.
+
+A card, a chip and the control of a field are drawn with the edge the theme gives them: `--border-w` wide, in the line style of `--border-style`, in the colour the rules give the edge of that thing. A border takes one width, one line style and one colour, so a stylesheet writes the line style once, as the token, and never again as a word. Written again as the word `solid`, as these rules had it until issue #97, a browser drops the whole declaration and not only the word: the card, the chip or the field then has no border at all. `tests/unit/border-declaration.test.ts` reads every border the stylesheets of a client site declare, with the tokens of each theme put in, and holds that a browser keeps each. It also draws a card, a chip and a field in Chromium from these stylesheets, and holds that each has the edge the theme and these rules mean.
 
 A form card on a dark band is a light card. It sets its own text colours, as the kit learned the hard way: `.s-contact-1 .ui-form-card { background: var(--surface); color: var(--body); }` in the layout that uses it, under the layout's own root class as the stylesheet check of E.2 requires.
 
@@ -10541,8 +10543,8 @@ export { meta };
 
 ```css
 .s-faq-1-inner { display: grid; gap: var(--space-content); }
-.s-faq-1-list { border-top: var(--border-w) var(--border-style) solid var(--line); }
-.s-faq-1-item { border-bottom: var(--border-w) var(--border-style) solid var(--line); }
+.s-faq-1-list { border-top: var(--border-w) var(--border-style) var(--line); }
+.s-faq-1-item { border-bottom: var(--border-w) var(--border-style) var(--line); }
 .s-faq-1-question {
   display: flex;
   align-items: center;
