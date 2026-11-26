@@ -1,0 +1,100 @@
+$ node node_modules/vitest/vitest.mjs run tests/unit/link-preview-picture.test.ts "-t" "in the generator of Appendix G.2" --reporter=verbose
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/dcf5d4a0
+
+ × tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > the generator passes the lint, under the settings of the repository 1022ms
+   → expected [ …(3) ] to deeply equal []
+ × tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > the page is given the picture, and the download ships it, only when one was drawn 2ms
+   → expected [ Array(1) ] to deeply equal []
+ × tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > the plan's project.test.ts holds the generator to it 1ms
+   → expected [ Array(1) ] to deeply equal []
+ ✓ tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > that file gives the number of tests Task 1.11 says it gives 1ms
+ ↓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report the generator as issue #82 found it: three names that nothing uses, and a page that is given no picture
+ ↓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a call that does not give the page the picture: the lint names `og`, and nothing else
+ ↓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a generator that no longer works the picture out, where the lint says nothing
+ ↓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report the import of rolesAsStyle again, and nothing else
+ ↓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report escapeJsonForHtml put back, and nothing else
+ ↓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a page that is given a picture when none was drawn, where the lint says nothing
+ ↓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a download that ships other bytes than the picture that was drawn, where the lint says nothing
+ ↓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a download that ships a picture when none was drawn, where the lint says nothing
+ ↓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report the plan's project.test.ts with no test of the picture
+ ↓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report the list of the files of Appendix G.1 with the picture in it
+ ↓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a test of the picture that holds one tag fewer, and does not read that a download with no picture names none
+ ↓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a number of tests that is not the number the file gives
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 1 passed | 12 skipped (16)
+   Start at  10:30:00
+   Duration  1.45s (tests 82%, import 16%, transform 1%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > the generator passes the lint, under the settings of the repository
+AssertionError: expected [ …(3) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "16:29 @typescript-eslint/no-unused-vars: 'rolesAsStyle' is defined but never used. Allowed unused vars must match /^_/u.",
++   "77:7 @typescript-eslint/no-unused-vars: 'escapeJsonForHtml' is assigned a value but never used. Allowed unused vars must match /^_/u.",
++   "203:9 @typescript-eslint/no-unused-vars: 'og' is assigned a value but never used. Allowed unused vars must match /^_/u.",
++ ]
+
+ ❯ tests/unit/link-preview-picture.test.ts:213:45
+    211| describe('the link-preview picture of a client site, in the generator …
+    212|   it('the generator passes the lint, under the settings of the reposit…
+    213|     expect(await lintProblems(generator())).toEqual([]);
+       |                                             ^
+    214|   });
+    215|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > the page is given the picture, and the download ships it, only when one was drawn
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "With a picture drawn, the page is given undefined as its link-preview picture, so its head names none.",
++ ]
+
+ ❯ tests/unit/link-preview-picture.test.ts:217:42
+    215|
+    216|   it('the page is given the picture, and the download ships it, only w…
+    217|     expect(pictureProblems(generator())).toEqual([]);
+       |                                          ^
+    218|   });
+    219|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > the plan's project.test.ts holds the generator to it
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "tests/generated/project.test.ts has no test that gives the generator a picture: none of its 16 tests names `ogImage`.",
++ ]
+
+ ❯ tests/unit/link-preview-picture.test.ts:221:32
+    219|
+    220|   it("the plan's project.test.ts holds the generator to it", () => {
+    221|     expect(testProblems(PLAN)).toEqual([]);
+       |                                ^
+    222|   });
+    223|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+[exit 1]

@@ -1,0 +1,29 @@
+$ node node_modules/vitest/vitest.mjs run tests/unit/link-preview-picture.test.ts --reporter=verbose
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/dcf5d4a0
+
+ ✓ tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > the generator passes the lint, under the settings of the repository 1029ms
+ ✓ tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > the page is given the picture, and the download ships it, only when one was drawn 2ms
+ ✓ tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > the plan's project.test.ts holds the generator to it 1ms
+ ✓ tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > that file gives the number of tests Task 1.11 says it gives 1ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report the generator as issue #82 found it: three names that nothing uses, and a page that is given no picture 41ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a call that does not give the page the picture: the lint names `og`, and nothing else 28ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a generator that no longer works the picture out, where the lint says nothing 41ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report the import of rolesAsStyle again, and nothing else 41ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report escapeJsonForHtml put back, and nothing else 21ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a page that is given a picture when none was drawn, where the lint says nothing 20ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a download that ships other bytes than the picture that was drawn, where the lint says nothing 20ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a download that ships a picture when none was drawn, where the lint says nothing 26ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report the plan's project.test.ts with no test of the picture 1ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report the list of the files of Appendix G.1 with the picture in it 1ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a test of the picture that holds one tag fewer, and does not read that a download with no picture names none 1ms
+ ✓ tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a number of tests that is not the number the file gives 1ms
+
+ Test Files  1 passed (1)
+      Tests  16 passed (16)
+   Start at  10:30:02
+   Duration  1.67s (tests 85%, import 13%, transform 1%)
+
+
+[exit 0]
