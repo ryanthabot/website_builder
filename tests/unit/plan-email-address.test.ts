@@ -43,11 +43,13 @@ import {
  * The template of G.3 carried the word `SAMPLE` in its own header, on the line that tells the owner what to change,
  * and the check lists every line with that word as a business detail that is not set. So it never printed `OK` on a
  * file written from the template with every value set: it exited 1 and listed `site.config.js:3`. Every download holds
- * that line. So `siteConfig` below begins with the template's header, as the block of G.3 gives it. Until #93 it left
- * the line out, on purpose, and so could not see this.
+ * that line. So `siteConfig` below is the template itself, read from the block of G.3 and written nowhere in this
+ * file. Until #93 it left that line out, on purpose, and so could not see this.
  *
  * The rule of the address let through a `mailto:` in front of it and a character a reader cannot see, here as in
- * validateContent (content-email-address.test.ts). K.2 wrote the same pattern once more, so it let them through too.
+ * validateContent (content-email-address.test.ts). K.2 writes the same pattern once more, because its script runs with
+ * Node and nothing else, so it let them through too. Only a sentence said that the two change together. A reading
+ * holds them equal now.
  *
  * And the reader of K.2 wanted `email: "…"` in double quotes, then a comma or the end of the line. So it printed `OK`
  * for a line typed by hand in single quotes, for a line with a comment after the value, for an empty address whose
@@ -280,38 +282,43 @@ function theControl(plan: Plan): string[] {
 
 // K.2: `check-site.mjs`.
 
-/** The template of `site.config.js`, as G.3 gives it: the block whose line above names the template's file. */
-const templateOfSiteConfig = (plan: Plan): Block => block(plan, /^### G\.3 /, /`src\/site\/generator\/config\/site\.config\.js`/);
+/** The template of `site.config.js`, as G.3 gives it, line by line: the block whose line above names the template's file. */
+const templateOfSiteConfig = (plan: Plan): string[] => block(plan, /^### G\.3 /, /`src\/site\/generator\/config\/site\.config\.js`/).body;
 
 /**
- * `site.config.js` as the template of G.3 writes it, with the given line for the address and the given line above it.
- * With `undefined` for the line, the file has no line for the address at all.
+ * Every blank of the template of G.3 but the two of the address, filled as `fillSiteConfig` of G.2 fills a value the
+ * client gave: a string of JavaScript, quotes and all. The marker of a value that is set is the empty string.
+ */
+const FILLED: Record<string, string> = {
+  businessName: '"Northside Home Services"',
+  tagline: '"A hand around the home."',
+  phone: '"416 555 0134"',
+  websiteMarker: '',
+  website: '"https://northside.example/"',
+  timeZoneMarker: '',
+  timeZone: '"America/Toronto"',
+};
+
+/**
+ * `site.config.js` as a download holds it when the client gave every value: the template of G.3, read from the plan
+ * and written nowhere here, with its blanks filled. The two blanks of the address are set from what is given: the line
+ * the address is written on, and the line above it, which holds the `SAMPLE` marker when the address is not set.
+ * `undefined` for the line leaves the file with no line for the address at all.
  *
- * The file begins with the template's own header: the comment lines G.3 puts above `export default {`. Every download
- * does, and the check reads the whole file. Until #93 the third line of the header was left out here, on purpose: it
- * carried the word `SAMPLE`, and the check lists every line with that word. So the check could not print `OK` on a
- * file written from the template with every value set, and leaving the line out kept this file from seeing it.
+ * Until #93 the header of the template was left out here, on purpose: its third line carried the word `SAMPLE`, and
+ * the check lists every line with that word. So the check could not print `OK` on a file written from the template
+ * with every value set, and leaving the line out kept this file from seeing it.
  */
 function siteConfig(plan: Plan, emailLine: string | undefined, lineAbove = '    '): string {
-  const template = templateOfSiteConfig(plan).body;
-  const body = template.findIndex((line) => line === 'export default {');
-  if (body === -1) throw new Error('The template of G.3 has no line "export default {".');
-  return [
-    ...template.slice(0, body),
-    'export default {',
-    '  business: {',
-    '    name: "Northside",',
-    '    tagline: "",',
-    '    phone: "",',
-    '    // Enquiries are sent to this address.',
-    ...(emailLine === undefined ? [] : [lineAbove, emailLine]),
-    '    website: "https://northside.example/",',
-    '    timeZone: "America/Toronto",',
-    '    currency: "$",',
-    '  },',
-    '};',
-    '',
-  ].join('\n');
+  const template = templateOfSiteConfig(plan);
+  const marker = template.findIndex((line) => /^\s*\{\{emailMarker\}\}$/.test(line));
+  const email = template.findIndex((line) => /^\s*email: \{\{email\}\},?$/.test(line));
+  if (marker === -1 || email !== marker + 1) throw new Error('The template of G.3 has no marker line above its line for the address.');
+  return template
+    .flatMap((line, at) => (at === marker ? (emailLine === undefined ? [] : [lineAbove, emailLine]) : at === email ? [] : [line]))
+    .map((line) => line.replace(/\{\{(\w+)\}\}/g, (whole, key: string) => (key in FILLED ? FILLED[key]! : whole)))
+    .concat('')
+    .join('\n');
 }
 
 /** The line a text is on in a file, counted from 1. */
@@ -397,15 +404,29 @@ function theLineInSingleQuotes(plan: Plan): string[] {
 }
 
 /**
- * K.2: the line of `email:` is read with a comma or not, and with a comment after the value or not. A reader that wants
- * a double quote and then a comma or the end of the line prints `OK` for a comment after a value that is wrong.
+ * K.2: the line of `email:` is read with a comma or not, and with a `//` comment after the value or not. A reader that
+ * wants a double quote and then a comma or the end of the line prints `OK` for a comment after a value that is wrong.
  */
 function theCommaAndTheComment(plan: Plan): string[] {
   const wrong: string[] = [];
   mustList(plan, wrong, '    email: "jo@example",', 'with a comma');
   mustList(plan, wrong, '    email: "jo@example"', 'with no comma');
   mustList(plan, wrong, '    email: "jo@example", // the owner', 'with a comment after the value');
+  mustPass(plan, wrong, siteConfig(plan, '    email: "hello@northside.example"'), 'a real address with no comma');
   mustPass(plan, wrong, siteConfig(plan, '    email: "hello@northside.example", // the owner'), 'a real address with a comment after it');
+  return wrong;
+}
+
+/**
+ * K.2: the line is read where a hand may have left it, with a tab before the key and on a line that ends in CR, as
+ * every line of a file saved on Windows does. The reader was written again for #93: this is what it must not lose.
+ */
+function theLineEndings(plan: Plan): string[] {
+  const wrong: string[] = [];
+  mustList(plan, wrong, '\temail: "jo@example",', 'a tab before the key');
+  mustList(plan, wrong, '    email: "jo@example",\r', 'a line that ends in CR');
+  mustPass(plan, wrong, siteConfig(plan, '\temail: "hello@northside.example",'), 'a real address with a tab before the key');
+  mustPass(plan, wrong, siteConfig(plan, '    email: "hello@northside.example",\r'), 'a real address on a line that ends in CR');
   return wrong;
 }
 
@@ -415,10 +436,10 @@ function theCommaAndTheComment(plan: Plan): string[] {
  */
 function theEmptyAddressWithNoMarker(plan: Plan): string[] {
   const wrong: string[] = [];
-  for (const emailLine of ['    email: "",', "    email: '',"]) {
+  for (const [quotes, emailLine] of [['in double quotes', '    email: "",'], ['in single quotes', "    email: '',"]] as const) {
     const config = siteConfig(plan, emailLine, '    ');
     const where = `site.config.js:${lineOf(config, emailLine)}`;
-    mustListNotSet(plan, wrong, config, `an empty address with no marker above it, ${emailLine.trim()}`, (row) => row.where === where);
+    mustListNotSet(plan, wrong, config, `an empty address with no marker above it, ${quotes}`, (row) => row.where === where);
   }
   return wrong;
 }
@@ -433,7 +454,7 @@ function noLineForTheAddress(plan: Plan): string[] {
 /** What `check-site.mjs` must keep doing: a real address is `OK`, and an address that is not set is listed once. */
 function theCheckAsItIs(plan: Plan): string[] {
   const wrong: string[] = [];
-  // The file holds the header of the template, as every download does. So this asks too that the check lists nothing in that header.
+  // The file is the template of G.3 with every value set, as a download holds it. So this asks too that the check lists nothing in the template's own header.
   const ok = checkSiteOn(plan, siteConfig(plan, '    email: "hello@northside.example",'));
   if (ok.status !== 0 || !ok.stdout.startsWith('OK.')) {
     wrong.push(`On a real address, check-site.mjs of K.2 exits ${ok.status} and prints ${JSON.stringify(ok.stdout.trim())}. It must print OK and exit 0.`);
@@ -447,6 +468,30 @@ function theCheckAsItIs(plan: Plan): string[] {
     );
   }
   return wrong;
+}
+
+/**
+ * The pattern a line of the plan gives to a name, as one text: the regular expression from its first slash to its
+ * last, with its flags. Undefined when the line is not one.
+ */
+const patternOn = (line: string): string | undefined => /^const [A-Z_]+ = (\/.*\/[a-z]*);$/.exec(line)?.[1];
+
+/**
+ * K.2 and B.3: `ADDRESS` of the check is the pattern of `EMAIL_RE` of the builder, flags and all. K.2 says that the two
+ * change together, because the script runs with Node and nothing else and cannot import the rule. Until #93 only that
+ * sentence kept it true.
+ */
+function theSamePattern(plan: Plan): string[] {
+  const { b3, checkSite } = pieces(plan);
+  const inB3 = b3.body.findIndex((line) => line.startsWith('const EMAIL_RE = '));
+  const inK2 = checkSite.body.findIndex((line) => line.startsWith('const ADDRESS = '));
+  if (inB3 === -1) return ['B.3 of the plan has no `EMAIL_RE`.'];
+  if (inK2 === -1) return ['K.2 of the plan has no `ADDRESS`.'];
+  const rule = patternOn(b3.body[inB3]!);
+  const again = patternOn(checkSite.body[inK2]!);
+  if (rule === undefined) return [`B.3: EMAIL_RE is not one regular expression, with its flags. ${inBlock(b3, inB3)}`];
+  if (again === undefined) return [`K.2: ADDRESS is not one regular expression, with its flags. ${inBlock(checkSite, inK2)}`];
+  return rule === again ? [] : [`K.2: ADDRESS is not the pattern of EMAIL_RE in B.3, so the two no longer change together. ${inBlock(checkSite, inK2)}`];
 }
 
 // Task 1.12: the tests of the check.
@@ -482,6 +527,41 @@ function theTestOfTheCheck(plan: Plan): string[] {
   // The line it is on, as the test's own text asks for it: "site.config.js:12", or a pattern that reads a number there.
   if (!/site\\?\.config\\?\.js:(\\d\+|\d+)/.test(planted.lines.join('\n'))) {
     wrong.push(`The test that plants a wrong address does not expect check-site.mjs to name the line it is on. ${inBlock(checksTest, at)}`);
+  }
+  return wrong;
+}
+
+/**
+ * Task 1.12: its tests of `check-site.mjs` plant what a hand typed after the download: a line in single quotes, a
+ * comment after the value, and the line for the address deleted. Each must be listed, and a line in single quotes
+ * with a real address must pass. The reading is on the test whose lines hold a line in single quotes.
+ */
+function theTestOfTheHandTypedLines(plan: Plan): string[] {
+  const { checksTest } = pieces(plan);
+  const tests = testsOf(checksTest);
+  const group = checksTest.body.findIndex((line) => /^describe\('check-site\.mjs', \(\) => \{$/.test(line));
+  if (group === -1) return ["Task 1.12's tests/generated/checks.test.ts has no tests of check-site.mjs."];
+  const inTheGroup = tests.filter((one) => lineOfTest(checksTest, one) > group);
+  const typed = inTheGroup.find((one) => one.lines.some((line) => /email: '[^']+@/.test(line)));
+  if (!typed) {
+    return [
+      "Task 1.12's tests/generated/checks.test.ts has no test of check-site.mjs with a line for the address in single quotes. "
+        + `Its tests of check-site.mjs: ${inTheGroup.map((one) => one.name).join(' ')}`,
+    ];
+  }
+  const at = lineOfTest(checksTest, typed);
+  const body = typed.lines.join('\n');
+  const wrong: string[] = [];
+  const needs: [need: RegExp, what: string][] = [
+    [/\/\/ the owner/, 'a comment after the value'],
+    [/email: "\[\^"\]\*",\\n\/, ''/, 'the line for the address deleted'],
+    [/\.status\)[^\n]*\.toBe\(1\)/, 'the check to exit 1'],
+    [/address that is not an address/, 'the check to name an address that is not an address'],
+    [/business detail that is not set/, 'the check to name a business detail that is not set'],
+    [/\.status\)\.toBe\(0\)/, 'the check to pass on a real address in single quotes'],
+  ];
+  for (const [need, what] of needs) {
+    if (!need.test(body)) wrong.push(`The test of Task 1.12 with a line in single quotes does not expect ${what}. ${inBlock(checksTest, at)}`);
   }
   return wrong;
 }
@@ -534,18 +614,21 @@ const READINGS: [string, (plan: Plan) => string[]][] = [
   ['is a real address at every size in the wording B.5 builds', theWordingOfB5],
   ['has a control in the table of Task 3.4', theControl],
   ['is listed by check-site.mjs of K.2 when it is not an address, with the line it is on', theCheckOfTheDownload],
+  ['is held by K.2 to the pattern of EMAIL_RE in B.3: written once more, and not another', theSamePattern],
   ['is read from the line of `email:` whatever quote its value is in, so that a line typed by hand in single quotes is checked', theLineInSingleQuotes],
   ['is read from the line of `email:` with a comma or not, and with a comment after the value or not', theCommaAndTheComment],
+  ['is read from the line of `email:` with a tab before the key, and on a line that ends in CR', theLineEndings],
   ['is listed by check-site.mjs of K.2 as a business detail that is not set when it is empty and no marker is above it', theEmptyAddressWithNoMarker],
   ['is listed by check-site.mjs of K.2 as a business detail that is not set when the file has no line for `email`', noLineForTheAddress],
   ['has that fault planted in the test of check-site.mjs that Task 1.12 gives', theTestOfTheCheck],
+  ['has the lines typed by hand and the missing line planted in the test of check-site.mjs that Task 1.12 gives', theTestOfTheHandTypedLines],
   ['is one of the faults Task 1.12 plants into a good site, for the structure check', thePlantedFault],
   ['is said to be listed by step 3 of the README and by the config row of K.1', theWordsOfTheGuides],
   ['keeps check-site.mjs of K.2 printing OK for a real address, and listing an address that is not set once', theCheckAsItIs],
 ];
 
-// What follows proves that each reading can fail. Each fault is the plan as issue #76 found it, put back into a
-// scratch copy of the plan's lines one finding at a time, and the reading that owns it must report it.
+// What follows proves that each reading can fail. Each fault is the plan as issue #76 or issue #93 found it, put back
+// into a scratch copy of the plan's lines one finding at a time, and the reading that owns it must report it.
 
 /** What the plan said at 72603e5, where a line is put back whole. */
 const OLD = {
@@ -555,6 +638,45 @@ const OLD = {
     '3. **Fix what the check lists.** Run `node check-site.mjs` in this folder. It lists example wording, grey placeholder photos and unset details. It must print `OK` before anything else is done.',
   configRow: '| `config` | mustFix | A `SAMPLE` marker in `site.config.js` | no |',
 };
+
+/** The third line of the template of G.3 as it was at 5d50619, before #93. Every download held it, and the check listed it. */
+const OLD_HEADER = '// Change anything marked SAMPLE before the website goes live.';
+
+/** `ADDRESS` as #85 gave it, before #93: it refused neither a colon nor a character a reader cannot see. */
+const OLD_ADDRESS = 'const ADDRESS = /^[^\\s@"<>`\\\\,;.]+(?:\\.[^\\s@"<>`\\\\,;.]+)*@[^\\s@"<>`\\\\,;.]+(?:\\.[^\\s@"<>`\\\\,;.]+)+$/;';
+
+/**
+ * The reader of the address in K.2 as #93 found it: it wanted `email: "…"` in double quotes, then a comma or the end of
+ * the line. So it printed `OK` for a line in single quotes, for a line with a comment after the value, for an empty
+ * address with no marker above it, and for a file with no line for the address at all.
+ */
+const OLD_READER: string[] = [
+  '// The address enquiries are sent to. It is read as text and never run. It must be one email address: the builder',
+  '// accepts one address only, so an address that is not one was typed by hand, and a typo here fails every enquiry.',
+  '// An address that is not set is not listed here: its SAMPLE marker is on the line above it.',
+  OLD_ADDRESS,
+  "read('site.config.js').split('\\n').forEach((line, index) => {",
+  '  const email = /^\\s*email:\\s*"(.*)",?\\s*$/.exec(line);',
+  "  if (email && email[1] !== '' && !ADDRESS.test(email[1])) {",
+  "    rows.push(['an email address that is not an address', `site.config.js:${index + 1}`, line.trim()]);",
+  '  }',
+  '});',
+];
+
+/**
+ * The edits that take the reader of the address in K.2 out of a copy of the plan, whole: from its first comment to the
+ * row it lists for a file with no line for the address. The tail goes first, so that the head then runs to the end of
+ * the reader's loop and no further.
+ */
+const TAKE_OUT_THE_READER: Edit[] = [
+  { from: 'if (!addressFound) {', until: '}', to: '' },
+  { from: '// The address enquiries are sent to.', until: '});', to: '' },
+];
+/** The same, with the reader as #93 found it put in the place of the one the plan has now. */
+const PUT_BACK_THE_READER: Edit[] = [
+  { from: 'if (!addressFound) {', until: '}', to: '' },
+  { from: '// The address enquiries are sent to.', until: '});', to: OLD_READER.join('\n') },
+];
 
 /** A fault put back into a copy of the plan: what is changed, and what the reading must then say. */
 type Fault = { name: string; reading: (plan: Plan) => string[]; edits: Edit[]; reports: RegExp[] };
@@ -602,7 +724,7 @@ const FAULTS: Fault[] = [
   {
     name: 'a check-site.mjs that does not look at the address',
     reading: theCheckOfTheDownload,
-    edits: [{ from: '// The address enquiries are sent to.', until: '});', to: '' }],
+    edits: TAKE_OUT_THE_READER,
     reports: [/\(no dot after the @\): check-site\.mjs of K\.2 exits 0 and prints "OK\. Nothing is left to fix before launch\."/],
   },
   {
@@ -619,13 +741,20 @@ const FAULTS: Fault[] = [
   {
     name: 'a check-site.mjs that lists every address, a real one too, and one that is not set twice',
     reading: theCheckAsItIs,
-    edits: [{ from: "if (email && email[1] !== '' && !ADDRESS.test(email[1])) {", to: 'if (email) {' }],
-    reports: [/On a real address, check-site\.mjs of K\.2 exits 1/, /On an address that is not set, check-site\.mjs of K\.2 exits 1 and lists \["- a business detail that is not set","- an email address that is not an address"\]/],
+    edits: [
+      // The row for an address that is not set, although its marker is on the line above; and every other address too.
+      { from: 'if (index === 0 || !/SAMPLE/.test(configLines[index - 1])) {', to: 'if (true) {' },
+      { from: '} else if (value === null || !ADDRESS.test(value[2])) {', to: '} else {' },
+    ],
+    reports: [/On a real address, check-site\.mjs of K\.2 exits 1/, /On an address that is not set, check-site\.mjs of K\.2 exits 1 and lists \["- a business detail that is not set","- a business detail that is not set"\]/],
   },
   {
     name: 'no test of check-site.mjs that plants a wrong address',
     reading: theTestOfTheCheck,
-    edits: [{ from: "it('lists an email address that is not an address, with the line it is on', async () => {", until: '});', to: '' }],
+    edits: [
+      { from: "it('lists an email address that is not an address, with the line it is on', async () => {", until: '});', to: '' },
+      { from: "it('lists a line for the address typed by hand, and a file with no line for it', async () => {", until: '});', to: '' },
+    ],
     reports: [/has no test of check-site\.mjs that plants a wrong address/],
   },
   {
@@ -652,6 +781,78 @@ const FAULTS: Fault[] = [
     ],
     reports: [/Step 3 of the README does not say/, /config row of K\.1 does not say/],
   },
+  // Issue #93.
+  {
+    name: 'a template whose own header says SAMPLE, so that every download is listed and the check never prints OK',
+    reading: theCheckAsItIs,
+    edits: [{ from: '// Change every line this file marks before the website goes live.', to: OLD_HEADER }],
+    reports: [
+      /On a real address, check-site\.mjs of K\.2 exits 1 and prints "Fix these 1 things[^\n]*- a business detail that is not set\\n {4}site\.config\.js:3\\n/,
+      /On an address that is not set, check-site\.mjs of K\.2 exits 1 and lists \["- a business detail that is not set","- a business detail that is not set"\]/,
+    ],
+  },
+  {
+    name: 'an ADDRESS that lets a mailto: and a character a reader cannot see through, as before #93',
+    reading: theCheckOfTheDownload,
+    edits: [{ from: /^const ADDRESS = \//, to: OLD_ADDRESS }],
+    reports: [/\(a `mailto:` before the address\): check-site\.mjs of K\.2 exits 0 and prints "OK\. Nothing is left to fix before launch\."/],
+  },
+  {
+    name: 'an ADDRESS that is not the pattern of EMAIL_RE',
+    reading: theSamePattern,
+    edits: [{ from: /^const ADDRESS = \//, to: OLD_ADDRESS }],
+    reports: [/K\.2: ADDRESS is not the pattern of EMAIL_RE in B\.3/],
+  },
+  {
+    name: 'the reader of K.2 as #93 found it: double quotes only, and a comma or the end of the line',
+    reading: theLineInSingleQuotes,
+    edits: PUT_BACK_THE_READER,
+    reports: [/\(in single quotes\): check-site\.mjs of K\.2 exits 0 and prints "OK\. Nothing is left to fix before launch\."/],
+  },
+  {
+    name: 'the reader of K.2 as #93 found it, which prints OK for a comment after the value',
+    reading: theCommaAndTheComment,
+    edits: PUT_BACK_THE_READER,
+    reports: [/\(with a comment after the value\): check-site\.mjs of K\.2 exits 0 and prints "OK\. Nothing is left to fix before launch\."/],
+  },
+  {
+    name: 'the reader of K.2 as #93 found it, which lists an empty address only through its marker',
+    reading: theEmptyAddressWithNoMarker,
+    edits: PUT_BACK_THE_READER,
+    reports: [
+      /On an empty address with no marker above it, in double quotes, check-site\.mjs of K\.2 exits 0 and lists \[\]/,
+      /On an empty address with no marker above it, in single quotes, check-site\.mjs of K\.2 exits 0 and lists \[\]/,
+    ],
+  },
+  {
+    name: 'a check-site.mjs that says nothing about a file with no line for the address',
+    reading: noLineForTheAddress,
+    edits: [{ from: 'if (!addressFound) {', until: '}', to: '' }],
+    reports: [/On a file with no line for `email`, check-site\.mjs of K\.2 exits 0 and lists \[\]/],
+  },
+  {
+    name: 'a reader of K.2 that wants four spaces before the key, and reads no line with a tab there',
+    reading: theLineEndings,
+    edits: [{ from: 'if (!/^\\s*email:\\s*/.test(line)) return;', to: 'if (!/^ {4}email: /.test(line)) return;' }],
+    reports: [/\(a tab before the key\): check-site\.mjs of K\.2 exits 1 and prints "Fix these 1 things[^\n]*- a business detail that is not set\\n {4}site\.config\.js\\n/],
+  },
+  {
+    name: 'a reader of K.2 that reads no whitespace after the comma, so a line that ends in CR is not read',
+    reading: theLineEndings,
+    edits: [
+      {
+        from: 'const value = /^\\s*email:\\s*(["\'])(.*?)\\1\\s*,?\\s*(?:\\/\\/.*)?$/.exec(line);',
+        to: 'const value = /^\\s*email:\\s*(["\'])(.*?)\\1,?(?:\\/\\/.*)?$/.exec(line);',
+      },
+    ],
+    reports: [/On a real address on a line that ends in CR, check-site\.mjs of K\.2 exits 1/],
+  },
+  {
+    name: 'no test of the lines typed by hand in the tests Task 1.12 gives',
+    reading: theTestOfTheHandTypedLines,
+    edits: [{ from: "it('lists a line for the address typed by hand, and a file with no line for it', async () => {", until: '});', to: '' }],
+    reports: [/has no test of check-site\.mjs with a line for the address in single quotes/],
+  },
 ];
 
 afterAll(() => {
@@ -669,7 +870,7 @@ describe('the address of a client site in plan.md, as issue #76 asked for it', (
   }
 });
 
-describe('the same readings, on copies of the plan with the faults of issue #76 put back', () => {
+describe('the same readings, on copies of the plan with the faults of issues #76 and #93 put back', () => {
   for (const fault of FAULTS) {
     it(`report ${fault.name}`, () => {
       // `edited` throws when a line to change is not there, so a fault is never passed over as planted.

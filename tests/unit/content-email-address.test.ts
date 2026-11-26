@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Content } from '../../src/site/spec/content';
-import type { Design } from '../../src/site/spec/design';
+import { isBlank, type Design } from '../../src/site/spec/design';
 import { SITE_RULES, type FieldType } from '../../src/site/spec/schema';
 import { isBlocking, validateContent } from '../../src/site/spec/validate';
 
@@ -25,7 +25,8 @@ import { isBlocking, validateContent } from '../../src/site/spec/validate';
 // `:` is an allowed character. And a character a reader cannot see, the set `INVISIBLE_RE` of design.ts names (a
 // zero-width space, a soft hyphen, a right-to-left mark), because `\s` is not one of them: it can stand before the
 // address, inside it or after it. `trim()` removes none of them, and `isBlank` does not count them as nothing when
-// something a reader can see is left. So the rule itself must refuse them, under the same message.
+// something a reader can see is left. So the rule itself must refuse them, under the same message. One test asks every
+// code point of that set, in each of the three places, so that the rule is held to the set and not to three examples.
 
 /** The type of a field has "email". This line is not compiled until it does. */
 const EMAIL: FieldType = 'email';
@@ -72,15 +73,26 @@ const ASKED: [what: string, address: string][] = [
   ['no empty part: a dot at the end', 'jo@northside.'],
   ['no empty part: a dot right before the @', 'jo.@northside.example'],
   ['no empty part: two dots in a row', 'jo..smith@northside.example'],
+  ['no colon, in the local part', 'jo:smith@northside.example'],
+  ['no colon, in the domain', 'jo@north:side.example'],
 ];
 
-/** The five values issue #93 ran, which the rule let through: each passes every thing the rule asks above. */
+/**
+ * The values of issue #93, which the rule let through: a `mailto:` in front of the address, and each of the three
+ * characters the issue names before the address, inside its domain and after it. Five of the ten are the five the issue
+ * ran. Each passes every thing the rule asks above.
+ */
 const LET_THROUGH: [what: string, address: string][] = [
   ['a `mailto:` before the address', 'mailto:hello@northside.example'],
+  ['a zero-width space before the address', '\u200bhello@northside.example'],
   ['a zero-width space inside the domain', 'hello@northside\u200b.example'],
-  ['a soft hyphen inside the domain', 'hello@northside\u00adexample.com'],
   ['a zero-width space after the address', 'hello@northside.example\u200b'],
+  ['a soft hyphen before the address', '\u00adhello@northside.example'],
+  ['a soft hyphen inside the domain', 'hello@northside\u00adexample.com'],
+  ['a soft hyphen after the address', 'hello@northside.example\u00ad'],
   ['a right-to-left mark before the address', '\u200fhello@northside.example'],
+  ['a right-to-left mark inside the domain', 'hello@northside\u200f.example'],
+  ['a right-to-left mark after the address', 'hello@northside.example\u200f'],
 ];
 
 /** A text as a report shows it: as JSON, with each character a reader cannot see written as its code. */
@@ -107,8 +119,8 @@ describe('one value for each thing the rule asks of an address', () => {
   }
 });
 
-// Issue #93. The five values above were run through validateContent and each came back with nothing wrong: the rule
-// let it through, so it was written into `site.config.js`, and every enquiry of the client site then fails.
+// Issue #93. The five values the issue ran were passed through validateContent and each came back with nothing wrong:
+// the rule let it through, so it was written into `site.config.js`, and every enquiry of the client site then fails.
 describe('what the rule let through: a `mailto:`, and a character a reader cannot see', () => {
   for (const [what, address] of LET_THROUGH) {
     it(`refuses ${what}, ${shown(address)}: it is reported at site:email, and that blocks sending`, () => {
@@ -117,6 +129,24 @@ describe('what the rule let through: a `mailto:`, and a character a reader canno
       expect(isBlocking(validateContent(content, design))).toBe(true);
     });
   }
+
+  it('refuses every character a reader cannot see, before the address, inside it and after it: the set INVISIBLE_RE of design.ts names', () => {
+    // Every code point that is a character of its own. One belongs to the set when isBlank counts it alone as nothing
+    // and it is no whitespace: the set is the one design.ts holds, and is not written here again. Whitespace was
+    // refused from the start, by `\s`.
+    let asked = 0;
+    for (let point = 0; point <= 0x10ffff; point += 1) {
+      if (point >= 0xd800 && point <= 0xdfff) continue;
+      const unseen = String.fromCodePoint(point);
+      if (!isBlank(unseen) || /\s/u.test(unseen)) continue;
+      for (const address of [`${unseen}hello@northside.example`, `hello@northside${unseen}.example`, `hello@northside.example${unseen}`]) {
+        asked += 1;
+        expect(validateContent(withEmail(address), design), shown(address)).toEqual([REFUSED]);
+      }
+    }
+    // The variation selectors alone are 256 code points. A sweep that asked nothing would pass as one that found nothing wrong.
+    expect(asked).toBeGreaterThanOrEqual(3 * 256);
+  });
 });
 
 describe('the rule stops there', () => {
