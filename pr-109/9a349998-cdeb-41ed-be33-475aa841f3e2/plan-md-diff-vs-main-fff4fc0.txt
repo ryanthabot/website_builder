@@ -1,0 +1,262 @@
+diff --git a/plan.md b/plan.md
+index 7e4558d..1c949c2 100644
+--- a/plan.md
++++ b/plan.md
+@@ -3338,6 +3338,7 @@ const faults: Fault[] = [
+   { name: 'two elements with the same id', code: 'DUPLICATE_ID', kit: true, plant: (f) => edit(f, 'public/index.html', '<main id="main">', '<main id="main"><p id="main"></p>') },
+   { name: 'a link with no target', code: 'DANGLING_LINK', kit: true, plant: (f) => edit(f, 'public/index.html', '</main>', '<a href="#nowhere">x</a></main>') },
+   { name: 'a second h1', code: 'MORE_THAN_ONE_H1', kit: true, plant: (f) => edit(f, 'public/index.html', '</main>', '<h1>Again</h1></main>') },
++  { name: 'a heading level skipped', code: 'HEADING_SKIPPED', plant: (f) => edit(f, 'public/index.html', '</h1>', '</h1><h4>A level is skipped</h4>') },
+   { name: 'an image without a description', code: 'IMG_WITHOUT_ALT', kit: true, plant: (f) => edit(f, 'public/index.html', / alt="[^"]*"/, '') },
+   { name: 'a field without a label', code: 'FIELD_WITHOUT_LABEL', kit: true, plant: (f) => edit(f, 'public/index.html', /<label for="contact-name">[^<]*<\/label>/, '') },
+   { name: 'a module script loaded the wrong way', code: 'SCRIPT_MODULE_NOT_MODULE', kit: true, plant: (f) => edit(f, 'public/index.html', '<script type="module" src="script.js"></script>', '<script src="script.js"></script>') },
+@@ -3481,7 +3482,7 @@ The kit's check reads the page's script for file names, and once reported `res.j
+ - [ ] **Step 4: Run and see it pass**
+ 
+ Run: `npx vitest run tests/generated/checks.test.ts`
+-Expected: PASS, 25 tests, or 24 when Python is missing and the "NOT RUN" test reports it.
++Expected: PASS, 26 tests, or 25 when Python is missing and the "NOT RUN" test reports it.
+ 
+ - [ ] **Step 5: Commit**
+ 
+@@ -3680,7 +3681,7 @@ git commit -m "Task 1.14: the Bold theme"
+ - Test: `tests/generated/legal.test.ts`, `tests/sweep/legal.spec.ts`
+ 
+ **Needs:** Task 1.14.
+-**Produces:** `LEGAL_PAGES`, `formFieldsOf(body)`, `legalPages(input, home, remember)`, `prioritiseHero(body)`, `relativeTo(from, target)`, `appendLegalLinks(design, content, href)`, `renderSubPage(input, article)`, `GenerateInput.legal`.
++**Produces:** `LEGAL_PAGES`, `legalTitle(pageTitle, businessName)`, `formFieldsOf(body)`, `legalPages(input, home, remember)`, `prioritiseHero(body)`, `relativeTo(from, target)`, `appendLegalLinks(design, content, href)`, `renderSubPage(input, article)`, `GenerateInput.legal`.
+ 
+ What this adds, and the rules it keeps:
+ 
+@@ -3693,7 +3694,9 @@ What this adds, and the rules it keeps:
+ - **The wording is a draft for a lawyer.** `HANDOFF.md` says so. The page itself reads as finished.
+ - **The head of every page follows the kit's Step 5.3, in its order.** This task adds a theme colour and the link-preview tags, which were missing from Appendix F.4.
+ - **The title follows the kit's form** when the client gave the parts: `<business name> ΓÇö <what it sells> in <area>`. If that is over 60 characters, then `<business name> ΓÇö <tagline>` if the tagline fits and is the client's own. Otherwise the business name.
++- **A legal page's title is never over 60 characters either.** `TITLE_TOO_LONG` is an error, and a business name may be 60 characters on its own. The title is `<page> | <business name>` while the whole fits in 60 characters. Otherwise it is `<page> | ` and as many whole words of the business's name as fit, cut between words, and a last word that only joins two others ("and", "for", "&") is left off. When not one word of the name fits, the title is `<page>` alone (N.2, `legalTitle`).
+ - **The description** is the first of these that is 70 to 160 characters and is not an example: the hero's sentence, then the tagline. If none fits, the page has no description and the structure check lists it as something to fix.
++- **Every page names the link-preview picture when one was drawn.** G.2 works `og` out once, gives it to the home page, and hands it to `legalPages` in `home`. Each legal page is given the same `og`, so the five tags of F.4 are on the home page and on the four legal pages alike. Without a picture, no page has them.
+ - **The hero's photo is fetched first.** It is never loaded late, it carries `fetchpriority="high"`, and the head holds a preload for it.
+ - **The sitemap lists every page.** The kit's document says "the one page". The owner asked for legal pages, so this is the one place where the plan adds to the kit's list.
+ - **The kit's check reads `public/index.html` only.** It was run on a stand-in site on 2026-11-24: it does not object to the extra pages, and it does not notice when one is missing. So the structure check reads every page.
+@@ -3706,25 +3709,65 @@ What this adds, and the rules it keeps:
+ import { describe, expect, it } from 'vitest';
+ import { checkStructure } from '../../src/site/check/structure';
+ import { LEGAL_PAGES } from '../../src/site/generator/legal';
+-import { generateProject, type GenerateInput } from '../../src/site/generator/project';
++import { generateProject, type GenerateInput, type ProjectFile } from '../../src/site/generator/project';
+ import { projectInput, projectInputWithFittingWording } from '../fixtures/input';
+ import { textOf } from '../helpers/project';
+ 
+ const heroId = (input: GenerateInput) => input.design.sections.find((section) => section.type === 'hero')!.id;
+ /** A hero sentence of a known length, so the description can be checked exactly. */
+ const SENTENCE = 'A sentence of a known length between seventy and one hundred and sixty characters.';
++/** A business name of 60 characters, the most the content step takes. A title has to stay within 60 with it. */
++const LONGEST_NAME = 'Northside Home Services and Repairs for Houses and Flats Ltd';
+ const FOLDERS = ['', ...LEGAL_PAGES.map((page) => `${page.slug}/`)];
+ const files = await generateProject(projectInputWithFittingWording());
+ const text = (path: string) => textOf(files.find((f) => f.path === path)!.data);
++/** The title of one page of a download, as a search engine reads it. `folder` is "" for the home page. */
++const titleOf = (made: ProjectFile[], folder: string): string =>
++  /<title>([^<]*)<\/title>/.exec(textOf(made.find((f) => f.path === `public/${folder}index.html`)!.data))![1]!;
+ 
+ describe('the legal pages of a client site', () => {
+-  it('has the four pages, each with one h1, its own title, its own description and its own address', () => {
++  it('has the four pages, each with one h1, its own title of at most 60 characters, its own description, its own address and the picture', async () => {
++    // A few bytes stand in for the picture the owner's browser draws.
++    const drawn = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
++    // The five tags the head of a page writes for the picture (F.4). The alt is the business name.
++    const tagsOf = (businessName: string): string[] => [
++      '<meta property="og:image" content="https://northside.example/og.jpg" />',
++      '<meta property="og:image:width" content="1200" />',
++      '<meta property="og:image:height" content="630" />',
++      `<meta property="og:image:alt" content="${businessName}" />`,
++      '<meta name="twitter:card" content="summary_large_image" />',
++    ];
++    // The second name is 60 characters. After a page's name come as many whole words of the business's name as fit
++    // in 60 characters, and a word that only joins two others is left off. So the Accessibility statement keeps
++    // "Northside Home Services": the next word would be "and", and nothing after it fits.
++    const names = [
++      { businessName: 'Northside Home Services', after: {} as Record<string, string> },
++      { businessName: LONGEST_NAME, after: { privacy: 'Northside Home Services and Repairs', terms: 'Northside Home Services and Repairs', cookies: 'Northside Home Services and Repairs', accessibility: 'Northside Home Services' } },
++    ];
++    for (const { businessName, after } of names) {
++      const input = projectInputWithFittingWording();
++      input.content.site.businessName = businessName;
++      const made = await generateProject({ ...input, ogImage: drawn });
++      const tags = tagsOf(businessName);
++      // No page's title is over 60 characters, and no two pages share one.
++      const titles = FOLDERS.map((folder) => titleOf(made, folder));
++      for (const title of titles) expect(title.length, title).toBeLessThanOrEqual(60);
++      expect(new Set(titles).size).toBe(5);
++      for (const page of LEGAL_PAGES) {
++        const html = textOf(made.find((f) => f.path === `public/${page.slug}/index.html`)!.data);
++        expect(html.match(/<h1[ >]/g), page.slug).toHaveLength(1);
++        expect(html, businessName).toContain(`<title>${page.title} | ${after[page.slug] ?? businessName}</title>`);
++        expect(html).toContain(`<meta name="description" content="${page.description}" />`);
++        expect(html).toContain(`<link rel="canonical" href="https://northside.example/${page.slug}/" />`);
++        // Every legal page names the picture, with the five tags the home page has.
++        for (const tag of tags) expect(html, `${businessName}: ${page.slug}`).toContain(tag);
++      }
++    }
++    // No picture drawn: no legal page names one.
++    const bare = await generateProject(projectInputWithFittingWording());
+     for (const page of LEGAL_PAGES) {
+-      const html = text(`public/${page.slug}/index.html`);
+-      expect(html.match(/<h1[ >]/g), page.slug).toHaveLength(1);
+-      expect(html).toContain(`<title>${page.title} | Northside Home Services</title>`);
+-      expect(html).toContain(`<meta name="description" content="${page.description}" />`);
+-      expect(html).toContain(`<link rel="canonical" href="https://northside.example/${page.slug}/" />`);
++      const html = textOf(bare.find((f) => f.path === `public/${page.slug}/index.html`)!.data);
++      for (const tag of tagsOf('Northside Home Services')) expect(html, page.slug).not.toContain(tag);
+     }
+   });
+ 
+@@ -3894,7 +3937,7 @@ The code is in Appendix N.2 and the text of the four templates is in Appendix N.
+ - **Links are written with `ctx.href`.** The `NavLinks` part and every layout that links to a section (a header's button to the contact form, for example) call `ctx.href('#contact')` and never write `href="#ΓÇª"` of their own. A link written by hand breaks on a legal page, where the section is on another page. The contract test of Task 1.9 gains a check: the reference layouts, rendered for a page in a folder, hold no bare `href="#section"`.
+ - The builder's preview gives `href` its own answer: an in-page link that goes nowhere, because there is nowhere to go. So the preview shows the four legal links in the footer, and clicking one does nothing.
+ - `head.ts`: `prioritiseHero` and `relativeTo` (Appendix G.2, under the generator).
+-- `project.ts`: the title, the description, the theme colour, the preload for the hero, the four pages and the sitemap (Appendix G.2).
++- `project.ts`: the title, the description, the theme colour, the preload for the hero, the four pages with the picture each is given, and the sitemap (Appendix G.2).
+ - `renderDocument`: the head in the order of Appendix F.4, and two new fields on `page`: `bodyStart` and `heldScripts`. Both are left empty here. Task 1.16 fills them.
+ - `tests/fixtures/input.ts` gains a second fixture, because a test of the title and the description must know their length:
+ 
+@@ -3909,11 +3952,11 @@ export function projectInputWithFittingWording(size: 'default' | 'long' | 'min'
+ }
+ ```
+ 
+-- `tests/generated/project.test.ts`: the list of files that "writes exactly the files of Appendix G.1" expects gains the four legal pages. In sorted order they are `public/accessibility/index.html` and `public/cookies/index.html`, then, after the images, `public/privacy/index.html` and `public/terms/index.html`. The test "writes what the visitor typed into the head of a page as text, never as markup" reads the head of the four pages as well. The file gains `import { LEGAL_PAGES } from '../../src/site/generator/legal';`, and the test gains one line after `pages` is made. A legal page is given no picture, so on each of the four the test expects no `og:image` tag:
++- `tests/generated/project.test.ts`: the list of files that "writes exactly the files of Appendix G.1" expects gains the four legal pages. In sorted order they are `public/accessibility/index.html` and `public/cookies/index.html`, then, after the images, `public/privacy/index.html` and `public/terms/index.html`. The test "writes what the visitor typed into the head of a page as text, never as markup" reads the head of the four pages as well. The file gains `import { LEGAL_PAGES, legalTitle } from '../../src/site/generator/legal';`, and the test gains one line after `pages` is made. A legal page is given the picture the home page was given (N.2), so each of the four has the typed name in the alt of the picture too. Its title is what `legalTitle` makes of the page's name and the business name, which is not the two laid end to end once that is over 60 characters:
+ 
+ ```ts
+-    // The legal pages of Task 1.15. Each has the typed name in its title and in the name of its site, and no picture.
+-    pages.push(...LEGAL_PAGES.map((page) => ({ path: `public/${page.slug}/index.html`, title: `${page.title} | ${site.businessName}`, description: page.description })));
++    // The legal pages of Task 1.15. Each has the typed name in its title, cut to 60 characters, in the name of its site and in the alt of its picture.
++    pages.push(...LEGAL_PAGES.map((page) => ({ path: `public/${page.slug}/index.html`, title: legalTitle(page.title, site.businessName), description: page.description, alt: site.businessName })));
+ ```
+ - `tests/helpers/serve.ts`: a path that ends in `/` is a page. Serve `<path>index.html` for it.
+ - The guides: Appendix G.5 gains a section in each of the three.
+@@ -3940,10 +3983,15 @@ const drop = (path: string) => (files: ProjectFile[]) => {
+   { name: 'a page with no canonical address', code: 'CANONICAL_MISSING', plant: (f) => edit(f, 'public/terms/index.html', /<link rel="canonical" href="[^"]*" \/>/, '') },
+   { name: 'a hero photo that loads late', code: 'HERO_IMAGE_LAZY', plant: (f) => edit(f, 'public/index.html', 'loading="eager" fetchpriority="high"', 'loading="lazy"') },
+   { name: 'a page the sitemap leaves out', code: 'PAGE_NOT_LISTED', plant: (f) => edit(f, 'public/sitemap.xml', /<url>\s*<loc>https:\/\/northside\.example\/privacy\/<\/loc>[\s\S]*?<\/url>/, '') },
++  { name: 'a title that another page uses', code: 'TITLE_USED', plant: (f) => edit(f, 'public/terms/index.html', '<title>Terms of use | Northside Home Services</title>', '<title>Privacy policy | Northside Home Services</title>') },
++  { name: 'a description that another page uses', code: 'DESCRIPTION_USED', plant: (f) => edit(f, 'public/terms/index.html', /<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${LEGAL_PAGES[0]!.description}" />`) },
++  { name: 'a site that ships a picture no page names', code: 'SHARE_TAGS', plant: add('public/og.jpg', 'a picture, standing in') },
+ ```
+ 
+ These faults are planted into the site that `projectInputWithFittingWording()` makes, so the one that edits the description finds a description to edit. `planted` in `tests/generated/checks.test.ts` uses that fixture from this task on. One test changes its expectation, "lists samples, placeholders and unset settings as things to fix, not as errors": it now expects the kinds `sample`, `placeholder`, `config`, `legal` and `description`.
+ 
++The last three faults are here and not in Task 1.12, because they need what this task first makes: a second page, and the tags for link previews. `tests/generated/checks.test.ts` imports `LEGAL_PAGES` for the one that copies a page's description onto another. The one for `SHARE_TAGS` needs a picture, and the fixture draws none, so no page names one: it ships `public/og.jpg` itself. Every page then lacks the five tags of the picture while it keeps `og:title` and `og:url`, so what is reported is the picture's rule alone.
++
+ `src/site/generator/check-site.mjs` reads every page, and lists a blank in a legal page as "a detail in a legal page that is not set". Its new loop is in Appendix K.2. Add one assertion to its test: the output of `projectInput()` contains that sentence, because the default site carries all five blanks.
+ 
+ - [ ] **Step 5: Run everything**
+@@ -11662,8 +11710,8 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
+   files.push({ path: 'public/index.html', data: page });
+   files.push({ path: 'public/styles.css', data: buildExportStyles(design, theme.id) });
+   files.push({ path: 'public/script.js', data: buildClientScript(behaviours) });
+-  // The legal pages, each with the site's own header and footer. (Task 1.15)
+-  const legal = input.legal === false ? [] : legalPages(input, { body, tools, today: lastmod }, remember);
++  // The legal pages, each with the site's own header and footer, and each given the picture the home page was given. (Task 1.15)
++  const legal = input.legal === false ? [] : legalPages(input, { body, tools, today: lastmod, og }, remember);
+   files.push(...legal);
+   for (const path of [...imagePaths].sort()) {
+     const cut = renditions.find((r) => path === `images/${r.photoId}-${r.shapeId}-${r.width}.webp`);
+@@ -12188,6 +12236,7 @@ The check works page by page (Task 1.15). A page is `public/index.html` or `publ
+ | `HTML_TAG_NOT_CLOSED` | error | A tag that opens and never closes, or closes without opening | yes |
+ | `DUPLICATE_ID` | error | Two elements with the same `id` | yes |
+ | `MORE_THAN_ONE_H1` | error | Not exactly one `h1` | yes |
++| `HEADING_SKIPPED` | error | A heading more than one level below the one before it, as O.7 reads it: a page's first heading is read as coming after its `h1` | no |
+ | `DANGLING_LINK` | error | An in-page link whose target does not exist | yes |
+ | `IMG_WITHOUT_ALT` | error | An `<img>` with no `alt` attribute | yes |
+ | `FIELD_WITHOUT_LABEL` | error | An `<input>`, `<select>` or `<textarea>` with no `<label for>` | yes |
+@@ -12205,8 +12254,11 @@ The check works page by page (Task 1.15). A page is `public/index.html` or `publ
+ | `PAGE_NOT_LISTED` | error | A page the sitemap leaves out, or a sitemap address with no page | no |
+ | `TITLE_MISSING` | error | A page with no title | no |
+ | `TITLE_TOO_LONG` | error | A title over 60 characters | no |
++| `TITLE_USED` | error | A title that another page of the site has | no |
+ | `DESCRIPTION_TOO_LONG` | error | A description over 160 characters | no |
++| `DESCRIPTION_USED` | error | A description that another page of the site has | no |
+ | `CANONICAL_MISSING` | error | A page with no canonical address | no |
++| `SHARE_TAGS` | error | (Task 1.15) A page with no `og:title` or no `og:url`, and no `og:description` while it has a description. When the download ships `public/og.jpg`: a page with no `og:image`, `og:image:width`, `og:image:height`, `og:image:alt` or `twitter:card` | no |
+ | `HERO_IMAGE_LAZY` | error | The first image of the first hero is loaded late, has no `fetchpriority="high"`, or has no preload in the head | no |
+ | `TOOL_NOT_HELD` | error | (Task 1.16) A script from another server that the browser would run | no |
+ | `sample` | mustFix | An element with `data-sample` and no `data-blank`, and a `SAMPLE` marker in `src/emails.js` | no |
+@@ -12961,7 +13013,7 @@ The wording is a draft everywhere. Whether a page is legally enough is a lawyer'
+ `src/site/generator/legal/index.ts`:
+ 
+ ```ts
+-import { legalPages } from './pages';
++import { legalPages, legalTitle } from './pages';
+ 
+ export interface LegalPage {
+   /** The folder and the address: "privacy" is at /privacy/. */
+@@ -12981,7 +13033,7 @@ export const LEGAL_PAGES: readonly LegalPage[] = [
+   { slug: 'accessibility', title: 'Accessibility statement', navLabel: 'Accessibility', description: 'What this website does to be easy for everyone to use, and how to ask for help if it is not.' },
+ ];
+ 
+-export { legalPages };
++export { legalPages, legalTitle };
+ ```
+ 
+ `src/site/generator/legal/fields.ts`:
+@@ -13072,11 +13124,40 @@ const dayWords = (day: string): string => new Date(`${day}T12:00:00Z`).toLocaleD
+ /** The sentence that says how to contact the business, or a blank when the client gave no address. */
+ const writeTo = (email: string): string => (email ? `Write to ${esc(email)}.` : blank('email', 'the address that enquiries and requests are sent to'));
+ 
++/**
++ * A word that only joins two others: in English, and in the few other languages an English business name borrows from.
++ * A title cut between words is not left ending in one.
++ */
++const JOINER = /^(and|or|nor|for|of|the|at|in|on|to|by|from|with|en|et|de|du|des|la|le|les|del|della|di|van|von|der|den|und|&|\+|[-ΓÇôΓÇö/|])$|[,;:]$/i;
++
++/**
++ * The title of a legal page. It is never over 60 characters, as the home page's is not (G.2), because
++ * `TITLE_TOO_LONG` is an error and a business name may be 60 characters on its own. It is the page's name, a bar and
++ * the business's name while the whole fits. Otherwise it is the page's name, a bar and as many whole words of the
++ * business's name as fit, and a last word that only joins two others is left off: "Northside Home Services and" is
++ * not a name. When not one word of the name fits, it is the page's name alone. It is exported for the test of
++ * Task 1.11 that reads the head of the legal pages, which needs the title as the generator writes it.
++ */
++export function legalTitle(pageTitle: string, businessName: string): string {
++  const whole = `${pageTitle} | ${businessName}`;
++  if (whole.length <= 60) return whole;
++  const room = 60 - pageTitle.length - 3;
++  const words: string[] = [];
++  for (const word of businessName.split(/\s+/).filter(Boolean)) {
++    // The words so far, a space for each join, and this word.
++    if (words.join(' ').length + words.length + word.length > room) break;
++    words.push(word);
++  }
++  while (words.length && JOINER.test(words.at(-1)!)) words.pop();
++  return words.length ? `${pageTitle} | ${words.join(' ')}` : pageTitle;
++}
++
+ /**
+  * The four legal pages, each with the site's own header and footer.
+  * `home.body` is the rendered home page: what the form asks for is read from it.
++ * `home.og` is the link-preview picture the home page was given, when one was drawn. Every legal page is given the same.
+  */
+-export function legalPages(input: GenerateInput, home: { body: string; tools: ActiveTool[]; today: string }, remember: (path: string) => void): ProjectFile[] {
++export function legalPages(input: GenerateInput, home: { body: string; tools: ActiveTool[]; today: string; og?: { url: string; width: number; height: number; alt: string } }, remember: (path: string) => void): ProjectFile[] {
+   const { design, content, examples } = input;
+   const site = content.site;
+   const theme = getTheme(design.theme);
+@@ -13121,7 +13202,7 @@ export function legalPages(input: GenerateInput, home: { body: string; tools: Ac
+     const icons = [...new Set([...body.matchAll(/<use href="#i-([a-z0-9-]+)"/g)].map((m) => m[1]!))];
+     const isPolicy = page.slug === 'cookies';
+     const document = renderDocument(render, {
+-      title: `${page.title} | ${site.businessName}`,
++      title: legalTitle(page.title, site.businessName),
+       description: page.description,
+       url: `${input.domain}/${page.slug}/`,
+       themeColor: roles.bg,
+@@ -13131,6 +13212,8 @@ export function legalPages(input: GenerateInput, home: { body: string; tools: Ac
+       icons,
+       inlineScript: INLINE_CLASS_SCRIPT,
+       script: '../script.js',
++      // The picture the home page was given, so a link to this page shows it too.
++      og: home.og,
+       // The banner waits on the other three pages. On the Cookie policy page it is part of the text, open.
+       bodyStart: tools.length && !isPolicy ? consentBanner(tools, { policyUrl: '../cookies/' }) : undefined,
+     });
