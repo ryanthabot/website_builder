@@ -210,7 +210,7 @@ const writeFunction = (path: string, name: string, template: string, more = ''):
 
 type Generator = {
   writeSiteConfig(template: string, site: SiteContent, given: Given): string;
-  writeWorkerIndex(template: string, site: SiteContent, given: Given, policy: string, roles: Record<string, string>): string;
+  writeWorkerIndex(template: string, site: SiteContent, given: Given, policy: string): string;
 };
 
 /** The plan's code that writes a Worker file of the client site: G.2 as given, then one function for each of the two files. */
@@ -219,14 +219,11 @@ function generator(g2: string): Generator {
     [
       ...g2.split('\n'),
       ...writeFunction('site.config.js', 'writeSiteConfig', 'siteConfig'),
-      ...writeFunction('src/index.js', 'writeWorkerIndex', 'workerIndex', ', policy: string, roles: Record<string, string>'),
+      ...writeFunction('src/index.js', 'writeWorkerIndex', 'workerIndex', ', policy: string'),
     ].join('\n'),
     G2_FILE,
   ) as unknown as Generator;
 }
-
-/** The colour set of Teal and sun for the five colours the kit's 404 page uses (Appendix H, row 6): the kit's own, so that page comes out as the kit wrote it. */
-const KIT_COLOURS: Record<string, string> = { bg: '#fbfaf7', ink: '#0a3a3e', body: '#2c5b5a', action: '#2ec4b6', 'on-action': '#0a3a3e' };
 
 /**
  * The security policy of `_headers` as the generator writes it when no tool is on: the template of G.4 with its three
@@ -296,9 +293,8 @@ const NOT_FOUND_PAGE = blocks(section(/^## Appendix H: /)).find((one) => one.lan
  *
  * Appendix H also says the port holds `JSON.parse("{{securityHeaders}}")` for the headers of every answer, so the
  * copy holds that line, as G.2 fills it. When Appendix H gives the 404 page in pieces, the kit's template literal is
- * cut where its two blanks stand, as the plan says to cut it, and the plan's lines take the place of the kit's. Since
- * #105 each colour the kit's page holds becomes the blank of its role (Appendix H, row 6), as G.2 fills it. The kit's
- * text is never changed: the copy is in a scratch folder.
+ * cut where its two blanks stand, as the plan says to cut it, and the plan's lines take the place of the kit's. The
+ * kit's text is never changed: the copy is in a scratch folder.
  */
 function workerIndexTemplate(): { text: string; page: 'the kit’s page' | 'the plan’s pieces' } {
   const headers = 'const SECURITY_HEADERS = JSON.parse("{{securityHeaders}}");';
@@ -306,17 +302,6 @@ function workerIndexTemplate(): { text: string; page: 'the kit’s page' | 'the 
   const at = KIT_INDEX.indexOf(KIT_PAGE);
   const pieces = KIT_INDEX.slice(at + KIT_PAGE.length, KIT_INDEX.lastIndexOf('`;')).split(KIT_BLANK);
   if (at === -1 || pieces.length !== 3) throw new Error('The kit’s src/index.js no longer holds its 404 page in one template literal with two blanks.');
-  // The kit's four colours, where its style holds them, and the blank each becomes: the table of Appendix H, row 6.
-  let styled = pieces[1] ?? '';
-  for (const [colour, blank] of [
-    ['background: #FBFAF7; color: #0A3A3E;', 'background: {{bg}}; color: {{ink}};'],
-    ['color: #2C5B5A;', 'color: {{body}};'],
-    ['background: #2EC4B6; color: #0A3A3E;', 'background: {{action}}; color: {{onAction}};'],
-  ] as const) {
-    if (!styled.includes(colour)) throw new Error(`The kit’s 404 page no longer holds "${colour}", so it cannot become a blank.`);
-    styled = styled.replace(colour, blank);
-  }
-  pieces[1] = styled;
   const literals = ['NOT_FOUND_HEAD', 'NOT_FOUND_BODY', 'NOT_FOUND_FOOT'].map((name, at) => `const ${name} = \`${pieces[at]}\`;`).join('\n');
   return { text: `${KIT_INDEX.slice(0, at)}${headers}\n${literals}\n${NOT_FOUND_PAGE.body.join('\n')}\n`, page: 'the plan’s pieces' };
 }
@@ -552,13 +537,12 @@ describe('the 404 page of src/index.js, as the plan ships it', () => {
   const { text: template, page } = workerIndexTemplate();
 
   it('ships with no blank left in it', () => {
-    // The name of the page and its five colours are filled (Appendix H, row 6).
-    expect(blanksIn(plan.writeWorkerIndex(template, ORDINARY, GIVEN, POLICY, KIT_COLOURS)), `404 page: ${page}`).toEqual([]);
+    expect(blanksIn(plan.writeWorkerIndex(template, ORDINARY, GIVEN, POLICY)), `404 page: ${page}`).toEqual([]);
   });
 
   it('is a script for any business name; the Worker loads, shows the name as text, and still answers the form', () => {
     for (const [what, value] of AWKWARD) {
-      const folder = workerFolder(plan.writeWorkerIndex(template, { ...ORDINARY, businessName: value }, GIVEN, POLICY, KIT_COLOURS));
+      const folder = workerFolder(plan.writeWorkerIndex(template, { ...ORDINARY, businessName: value }, GIVEN, POLICY));
       expect(notAScript(join(folder, 'src', 'index.js')), `${what}: as a script`).toBeNull();
       const said = loadWorker(folder);
       expect(said.error, `${what}: the Worker loads`).toBeNull();
@@ -580,7 +564,7 @@ describe('the 404 page of src/index.js, as the plan ships it', () => {
     const folder = scratch();
     put(folder, 'public/index.html', '<!doctype html>\n<html lang="en"><head><title>Starter</title></head><body><h1>Starter</h1></body></html>\n');
     put(folder, 'wrangler.jsonc', '{ "name": "northside-home-services", "main": "src/index.js", "assets": { "directory": "./public" } }\n');
-    put(folder, 'src/index.js', plan.writeWorkerIndex(template, ORDINARY, GIVEN, POLICY, KIT_COLOURS));
+    put(folder, 'src/index.js', plan.writeWorkerIndex(template, ORDINARY, GIVEN, POLICY));
     put(folder, 'src/inquiry.js', 'export async function handleInquiry() { return new Response("{}"); }\n');
     expect(kitCheck(folder)).toBe('OK');
   });
@@ -693,7 +677,7 @@ describe('the wording of the plan’s own tests', () => {
       config: { business: { name: site.businessName, tagline: site.tagline, phone: site.phone, email: site.email } },
     });
     const { text } = workerIndexTemplate();
-    const said = loadWorker(workerFolder(plan.writeWorkerIndex(text, site, GIVEN, POLICY, KIT_COLOURS)));
+    const said = loadWorker(workerFolder(plan.writeWorkerIndex(text, site, GIVEN, POLICY)));
     expect(said.error).toBeNull();
     expect(said.status).toBe(404);
     expect(shownBy(said.html ?? '').split(site.businessName).length, 'the name as text, in the title and in the link').toBe(3);
