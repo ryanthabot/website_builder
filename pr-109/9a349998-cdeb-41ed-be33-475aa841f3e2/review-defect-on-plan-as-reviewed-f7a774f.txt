@@ -1,0 +1,208 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/9a349998
+
+ Γ¥» tests/unit/client-site-search-rules.test.ts (65 tests | 9 failed) 2321ms
+   Γ¥» the title of a legal page, on the lines of N.2 and G.2 (18)
+     ├ù is at most 60 characters, cut between words, and one of five that differ, for a business name of 48 characters: "Maintenance" fills the Terms of use exactly 21ms
+     ├ù is at most 60 characters, cut between words, and one of five that differ, for a business name of 48 characters: "Clinic" fills the Terms of use and the Cookie policy 13ms
+     ├ù is at most 60 characters, cut between words, and one of five that differ, for a business name of 47 characters: "School" fits on every page 25ms
+     ├ù Task 1.15's test expects the titles the generator writes, and one of its names has a cut that counts a space once 12ms
+     ├ù is at most 60 characters, cut between words, and one of five that differ, for the special wording of B.5 25ms
+   Γ¥» the title of a legal page, on a scratch copy with a fault put in (8)
+     ├ù report a title left ending in a word that only joins, such as "and" or "for" 126ms
+     ├ù report a cut title that leaves out words that fit: the line of legalTitle as the review found it 1ms
+     ├ù report a test that expects another title than the generator writes, on one of the names it tries 1ms
+     ├ù report a test whose names all cut the same with a space counted once and with it counted twice 1ms
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 9 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/unit/client-site-search-rules.test.ts > the title of a legal page, on the lines of N.2 and G.2 > is at most 60 characters, cut between words, and one of five that differ, for a business name of 48 characters: "Maintenance" fills the Terms of use exactly
+AssertionError: expected [ ΓÇª(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "With a business name of 48 characters, the terms page's title is \"Terms of use | Green Acre Landscaping and Garden\": \"Maintenance\" fits after the words it keeps, and is left out.",
++   "With a business name of 48 characters, the accessibility page's title is \"Accessibility statement | Green Acre Landscaping\": \"and Garden\" fit after the words it keeps, and are left out.",
++ ]
+
+ Γ¥» tests/unit/client-site-search-rules.test.ts:960:87
+    958|   for (const named of NAMES) {
+    959|     it(`is at most ${TITLE_MAX} characters, cut between words, and oneΓÇª
+    960|       expect(titleProblems(pagesSource(), indexSource(), generatorSourΓÇª
+       |                                                                                       ^
+    961|     });
+    962|   }
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/9]ΓÄ»
+
+ FAIL  tests/unit/client-site-search-rules.test.ts > the title of a legal page, on the lines of N.2 and G.2 > is at most 60 characters, cut between words, and one of five that differ, for a business name of 48 characters: "Clinic" fills the Terms of use and the Cookie policy
+AssertionError: expected [ ΓÇª(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "With a business name of 48 characters, the terms page's title is \"Terms of use | Bright Smile Dental Care and Cosmetic\": \"Clinic\" fits after the words it keeps, and is left out.",
++   "With a business name of 48 characters, the cookies page's title is \"Cookie policy | Bright Smile Dental Care and Cosmetic\": \"Clinic\" fits after the words it keeps, and is left out.",
++ ]
+
+ Γ¥» tests/unit/client-site-search-rules.test.ts:960:87
+    958|   for (const named of NAMES) {
+    959|     it(`is at most ${TITLE_MAX} characters, cut between words, and oneΓÇª
+    960|       expect(titleProblems(pagesSource(), indexSource(), generatorSourΓÇª
+       |                                                                                       ^
+    961|     });
+    962|   }
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[2/9]ΓÄ»
+
+ FAIL  tests/unit/client-site-search-rules.test.ts > the title of a legal page, on the lines of N.2 and G.2 > is at most 60 characters, cut between words, and one of five that differ, for a business name of 47 characters: "School" fits on every page
+AssertionError: expected [ ΓÇª(4) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "With a business name of 47 characters, the privacy page's title is \"Privacy policy | St Marys Church of England Primary\": \"School\" fits after the words it keeps, and is left out.",
++   "With a business name of 47 characters, the terms page's title is \"Terms of use | St Marys Church of England Primary\": \"School\" fits after the words it keeps, and is left out.",
++   "With a business name of 47 characters, the cookies page's title is \"Cookie policy | St Marys Church of England Primary\": \"School\" fits after the words it keeps, and is left out.",
++   "With a business name of 47 characters, the accessibility page's title is \"Accessibility statement | St Marys Church of England\": \"Primary\" fits after the words it keeps, and is left out.",
++ ]
+
+ Γ¥» tests/unit/client-site-search-rules.test.ts:960:87
+    958|   for (const named of NAMES) {
+    959|     it(`is at most ${TITLE_MAX} characters, cut between words, and oneΓÇª
+    960|       expect(titleProblems(pagesSource(), indexSource(), generatorSourΓÇª
+       |                                                                                       ^
+    961|     });
+    962|   }
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[3/9]ΓÄ»
+
+ FAIL  tests/unit/client-site-search-rules.test.ts > the title of a legal page, on the lines of N.2 and G.2 > Task 1.15's test expects the titles the generator writes, and one of its names has a cut that counts a space once
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "No name the test \"has the four pages\" tries has a cut that tells a space counted once from a space counted twice.",
++ ]
+
+ Γ¥» tests/unit/client-site-search-rules.test.ts:969:63
+    967|
+    968|   it("Task 1.15's test expects the titles the generator writes, and onΓÇª
+    969|     expect(triedProblems(PLAN, pagesSource(), indexSource())).toEqual(ΓÇª
+       |                                                               ^
+    970|   });
+    971|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[4/9]ΓÄ»
+
+ FAIL  tests/unit/client-site-search-rules.test.ts > the title of a legal page, on the lines of N.2 and G.2 > is at most 60 characters, cut between words, and one of five that differ, for the special wording of B.5
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "With a business name of 60 characters, the accessibility page's title is \"Accessibility statement | \"<b> `\\${</script>\": \"and the words\" fit after the words it keeps, and are left out.",
++ ]
+
+ Γ¥» tests/unit/client-site-search-rules.test.ts:977:109
+    975|     expect(name.length).toBe(NAME_MAX);
+    976|     for (const character of ['\n', '"', '<b>', '</script>']) expect(naΓÇª
+    977|     expect(titleProblems(pagesSource(), indexSource(), generatorSourceΓÇª
+       |                                                                                                             ^
+    978|   });
+    979| });
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[5/9]ΓÄ»
+
+ FAIL  tests/unit/client-site-search-rules.test.ts > the title of a legal page, on a scratch copy with a fault put in > report a title left ending in a word that only joins, such as "and" or "for"
+AssertionError: expected [ ΓÇª(26) ] to deeply equal [ ΓÇª(18) ]
+
+- Expected
++ Received
+
+@@ -14,7 +14,15 @@
+    "With a business name of 60 characters, the terms page's title is \"Terms of use | Northside Home Services and Repairs for\": what follows the page's name is not a run of whole words of the business's name, or ends in a word that only joins.",
+    "With a business name of 60 characters, the cookies page's title is \"Cookie policy | Northside Home Services and Repairs for\": what follows the page's name is not a run of whole words of the business's name, or ends in a word that only joins.",
+    "With a business name of 60 characters, the accessibility page's title is \"Accessibility statement | Northside Home Services and\": what follows the page's name is not a run of whole words of the business's name, or ends in a word that only joins.",
+    "With a business name of 39 characters, the accessibility page's title is \"Accessibility statement | Harrington, Watkins, Templeton &\": what follows the page's name is not a run of whole words of the business's name, or ends in a word that only joins.",
+    "With a business name of 42 characters, the accessibility page's title is \"Accessibility statement | Fitzgerald, Worthington,\": what follows the page's name is not a run of whole words of the business's name, or ends in a word that only joins.",
++   "With a business name of 48 characters, the terms page's title is \"Terms of use | Green Acre Landscaping and Garden\": \"Maintenance\" fits after the words it keeps, and is left out.",
++   "With a business name of 48 characters, the accessibility page's title is \"Accessibility statement | Green Acre Landscaping and\": what follows the page's name is not a run of whole words of the business's name, or ends in a word that only joins.",
++   "With a business name of 48 characters, the terms page's title is \"Terms of use | Bright Smile Dental Care and Cosmetic\": \"Clinic\" fits after the words it keeps, and is left out.",
++   "With a business name of 48 characters, the cookies page's title is \"Cookie policy | Bright Smile Dental Care and Cosmetic\": \"Clinic\" fits after the words it keeps, and is left out.",
+    "With a business name of 48 characters, the accessibility page's title is \"Accessibility statement | Bright Smile Dental Care and\": what follows the page's name is not a run of whole words of the business's name, or ends in a word that only joins.",
++   "With a business name of 47 characters, the privacy page's title is \"Privacy policy | St Marys Church of England Primary\": \"School\" fits after the words it keeps, and is left out.",
++   "With a business name of 47 characters, the terms page's title is \"Terms of use | St Marys Church of England Primary\": \"School\" fits after the words it keeps, and is left out.",
++   "With a business name of 47 characters, the cookies page's title is \"Cookie policy | St Marys Church of England Primary\": \"School\" fits after the words it keeps, and is left out.",
++   "With a business name of 47 characters, the accessibility page's title is \"Accessibility statement | St Marys Church of England\": \"Primary\" fits after the words it keeps, and is left out.",
+  ]
+
+ Γ¥» tests/unit/client-site-search-rules.test.ts:1106:119
+    1104|   it('report a title left ending in a word that only joins, such as "aΓÇª
+    1105|     const title = (slug: string, name: string, last: string): string =ΓÇª
+    1106|     expect(titleProblems(reEdited(pagesSource(), TITLE_FAULT.aJoinerLeΓÇª
+       |                                                                                                                       ^
+    1107|       NAMES.flatMap(({ length, name }) => (LEFT_ENDING_IN_A_JOINER[namΓÇª
+    1108|     );
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[6/9]ΓÄ»
+
+ FAIL  tests/unit/client-site-search-rules.test.ts > the title of a legal page, on a scratch copy with a fault put in > report a cut title that leaves out words that fit: the line of legalTitle as the review found it
+Error: "/^ {4}if \(words\.join\(' '\)\.length \+ 1 \+ word\.length > room\) break;$/" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ Γ¥» reEdited tests/unit/client-site-search-rules.test.ts:1012:61
+ Γ¥» tests/unit/client-site-search-rules.test.ts:1112:33
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[7/9]ΓÄ»
+
+ FAIL  tests/unit/client-site-search-rules.test.ts > the title of a legal page, on a scratch copy with a fault put in > report a test that expects another title than the generator writes, on one of the names it tries
+Error: "{ businessName: EXACT_NAME, after:" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ Γ¥» tests/unit/client-site-search-rules.test.ts:1124:26
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[8/9]ΓÄ»
+
+ FAIL  tests/unit/client-site-search-rules.test.ts > the title of a legal page, on a scratch copy with a fault put in > report a test whose names all cut the same with a space counted once and with it counted twice
+Error: "{ businessName: EXACT_NAME, after:" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ Γ¥» tests/unit/client-site-search-rules.test.ts:1131:26
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[9/9]ΓÄ»
+
+
+ Test Files  1 failed (1)
+      Tests  9 failed | 56 passed (65)
+   Start at  15:22:25
+   Duration  3.04s (tests 82%, import 16%, transform 2%)
+
+
