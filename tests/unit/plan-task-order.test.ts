@@ -240,7 +240,7 @@ describe('no task of Part 1 reads a file that only a later task makes', () => {
     expect(reads.some((read) => read.reader.id === 'Task 1.12' && read.where === 'a test in tests/generated/')).toBe(true);
     // The test file of Task 1.11, named on the line above its block: its import of the generator is made by Task 1.11 itself.
     expect(reads).toContainEqual({ reader: expect.objectContaining({ id: 'Task 1.11' }), at: expect.any(Number), where: 'tests/generated/project.test.ts', spec: '../../src/site/generator/project', path: 'src/site/generator/project.ts', maker: expect.objectContaining({ id: 'Task 1.11' }) });
-    // G.2's import of check-site.mjs is read, and made out.
+    // G.2's import of check-site.mjs is read, and the task that makes the file is found.
     expect(readsInGenerator(tasks, PLAN)).toContainEqual({ reader: expect.objectContaining({ id: 'Task 1.11' }), at: expect.any(Number), where: 'src/site/generator/project.ts', spec: './check-site.mjs?raw', path: 'src/site/generator/check-site.mjs', maker: expect.any(Object) });
   });
 });
