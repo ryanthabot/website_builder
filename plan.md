@@ -3718,6 +3718,11 @@ const heroId = (input: GenerateInput) => input.design.sections.find((section) =>
 const SENTENCE = 'A sentence of a known length between seventy and one hundred and sixty characters.';
 /** A business name of 60 characters, the most the content step takes. A title has to stay within 60 with it. */
 const LONGEST_NAME = 'Northside Home Services and Repairs for Houses and Flats Ltd';
+/**
+ * A business name of 48 characters. On the Terms of use, "Maintenance" fills the room exactly when each space between
+ * two words is counted once. It is kept, and it would be left out if a space were counted twice.
+ */
+const EXACT_NAME = 'Green Acre Landscaping and Garden Maintenance Co';
 const FOLDERS = ['', ...LEGAL_PAGES.map((page) => `${page.slug}/`)];
 const files = await generateProject(projectInputWithFittingWording());
 const text = (path: string) => textOf(files.find((f) => f.path === path)!.data);
@@ -3739,10 +3744,12 @@ describe('the legal pages of a client site', () => {
     ];
     // The second name is 60 characters. After a page's name come as many whole words of the business's name as fit
     // in 60 characters, and a word that only joins two others is left off. So the Accessibility statement keeps
-    // "Northside Home Services": the next word would be "and", and nothing after it fits.
+    // "Northside Home Services": the next word would be "and", and nothing after it fits. The third name shows that
+    // every word that fits is kept: on the Terms of use, "Maintenance" fills the room exactly.
     const names = [
       { businessName: 'Northside Home Services', after: {} as Record<string, string> },
       { businessName: LONGEST_NAME, after: { privacy: 'Northside Home Services and Repairs', terms: 'Northside Home Services and Repairs', cookies: 'Northside Home Services and Repairs', accessibility: 'Northside Home Services' } },
+      { businessName: EXACT_NAME, after: { privacy: 'Green Acre Landscaping and Garden', terms: 'Green Acre Landscaping and Garden Maintenance', cookies: 'Green Acre Landscaping and Garden', accessibility: 'Green Acre Landscaping and Garden' } },
     ];
     for (const { businessName, after } of names) {
       const input = projectInputWithFittingWording();
@@ -3990,7 +3997,7 @@ const drop = (path: string) => (files: ProjectFile[]) => {
 
 These faults are planted into the site that `projectInputWithFittingWording()` makes, so the one that edits the description finds a description to edit. `planted` in `tests/generated/checks.test.ts` uses that fixture from this task on. One test changes its expectation, "lists samples, placeholders and unset settings as things to fix, not as errors": it now expects the kinds `sample`, `placeholder`, `config`, `legal` and `description`.
 
-The last three faults are here and not in Task 1.12, because they need what this task first makes: a second page, and the tags for link previews. `tests/generated/checks.test.ts` imports `LEGAL_PAGES` for the one that copies a page's description onto another. The one for `SHARE_TAGS` needs a picture, and the fixture draws none, so no page names one: it ships `public/og.jpg` itself. Every page then lacks the five tags of the picture while it keeps `og:title` and `og:url`, so what is reported is the picture's rule alone.
+The last three faults are here and not in Task 1.12, because they need what this task first makes: a second page, and the tags for link previews. `tests/generated/checks.test.ts` imports `LEGAL_PAGES` for the one that copies a page's description onto another. The one for `SHARE_TAGS` needs a picture, and the fixture draws none, so no page names one: it ships `public/og.jpg` itself. Every page then lacks the five tags of the picture while it keeps `og:title` and `og:url`, so what is reported is the picture's rule alone. The stray file is an `UNUSED_FILE` as well, because no page refers to it: the test looks for `SHARE_TAGS` only.
 
 `src/site/generator/check-site.mjs` reads every page, and lists a blank in a legal page as "a detail in a legal page that is not set". Its new loop is in Appendix K.2. Add one assertion to its test: the output of `projectInput()` contains that sentence, because the default site carries all five blanks.
 
@@ -13144,8 +13151,8 @@ export function legalTitle(pageTitle: string, businessName: string): string {
   const room = 60 - pageTitle.length - 3;
   const words: string[] = [];
   for (const word of businessName.split(/\s+/).filter(Boolean)) {
-    // The words so far, a space for each join, and this word.
-    if (words.join(' ').length + words.length + word.length > room) break;
+    // The words so far, a space, and this word. The spaces between the words so far are counted once, by `join`.
+    if (words.join(' ').length + 1 + word.length > room) break;
     words.push(word);
   }
   while (words.length && JOINER.test(words.at(-1)!)) words.pop();

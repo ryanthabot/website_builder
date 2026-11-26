@@ -41,6 +41,13 @@ import { block, blocks, edited, readPlan, section, table, testsOf, type Edit, ty
  * so Task 1.15 lists them as the generator writes them: `legalTitle` is exported for it, and each page carries the
  * alt of the picture.
  *
+ * The review of the first pull request found a defect in that rule. The line that measures the room counted the
+ * spaces between the words kept twice, because `join` already counts them, so a word that fitted was left out. On
+ * "Green Acre Landscaping and Garden Maintenance Co" the Terms of use lost "Maintenance", which fills its room
+ * exactly. None of the eleven names the list had shows it, because on each the two counts cut at the same word. So
+ * the list has three more names, a reading holds every cut title to keeping each word that fits, and Task 1.15's own
+ * test tries `EXACT_NAME`, whose cut comes out right only with a space counted once.
+ *
  * The plan is read as `link-preview-picture.test.ts` reads the generator: from the file when the repository has it,
  * and until then from its block. The code is run as the plan writes it, with stand-ins for everything it reads that
  * is not looked for here, and each reading stops on anything it cannot read, so none can pass by looking at nothing:
@@ -364,17 +371,50 @@ const NAMES: { length: number; name: string; why: string }[] = [
   { length: 44, name: 'NorthsideandSurroundingAreasHomeServices Ltd', why: 'a first word too long for the Accessibility statement to hold' },
   { length: 39, name: 'Harrington, Watkins, Templeton & Barnes', why: 'a name the cut leaves right after "&"' },
   { length: 42, name: 'Fitzgerald, Worthington, Pennington and Co', why: 'a name whose words before the cut all end in a comma' },
+  // The three the review of the first pull request brought: a word that fits is left out when a space is counted twice.
+  { length: 48, name: 'Green Acre Landscaping and Garden Maintenance Co', why: '"Maintenance" fills the Terms of use exactly' },
+  { length: 48, name: 'Bright Smile Dental Care and Cosmetic Clinic Ltd', why: '"Clinic" fills the Terms of use and the Cookie policy' },
+  { length: 47, name: 'St Marys Church of England Primary School Trust', why: '"School" fits on every page' },
 ];
 
-/** A word that only joins two others. A title cut between words is not left ending in one: "Northside Home Services and" is not a name. */
+/** A word that only joins two others, or one that ends in a comma. A title cut between words is not left ending in one: "Northside Home Services and" is not a name. */
 const JOINER = /^(and|or|nor|for|of|the|at|in|on|to|by|from|with|en|et|de|du|des|la|le|les|del|della|di|van|von|der|den|und|&|\+|[-–—/|])$|[,;:]$/i;
 
-/** Whether what follows a page's name in a title is the business's name, or a run of whole words from its start that is not left ending in a word that only joins. */
-const isCutBetweenWords = (after: string, businessName: string): boolean => {
-  const words = businessName.split(/\s+/).filter(Boolean);
-  const kept = after.split(' ');
-  return kept.every((word, at) => word === words[at]) && !JOINER.test(kept.at(-1) ?? '');
-};
+/** The words of a business name, as a cut title keeps them one by one. */
+const wordsOf = (businessName: string): string[] => businessName.split(/\s+/).filter(Boolean);
+
+/**
+ * The words that fit and are not in a cut title, or undefined when there are none. What a cut title keeps has to be
+ * the longest run of whole words of the business's name that fits in `room` characters, counted as the client typed
+ * them, with a joining word left off its end. `kept` is a run of those words from the start.
+ */
+function wordsLeftOut(words: string[], kept: string[], room: number): string[] | undefined {
+  const fit: string[] = [];
+  for (const word of words) {
+    // The words so far, with a space between each two, a space, and this word.
+    if (fit.join(' ').length + 1 + word.length > room) break;
+    fit.push(word);
+  }
+  const leftOut = fit.slice(kept.length);
+  return leftOut.every((word) => JOINER.test(word)) ? undefined : leftOut;
+}
+
+/**
+ * The title of a legal page as the rule of N.2 says it, written here for comparison: the whole while it fits in 60
+ * characters, otherwise the words that fit, with a joining word left off the end. A fault counts a space once too
+ * often, as the review of the first pull request found the plan doing.
+ */
+function cutTitle(pageTitle: string, businessName: string, aSpaceTooMany: boolean): string {
+  const whole = `${pageTitle} | ${businessName}`;
+  if (whole.length <= TITLE_MAX) return whole;
+  const words: string[] = [];
+  for (const word of wordsOf(businessName)) {
+    if (words.join(' ').length + (aSpaceTooMany ? words.length : 1) + word.length > TITLE_MAX - pageTitle.length - 3) break;
+    words.push(word);
+  }
+  while (words.length && JOINER.test(words.at(-1)!)) words.pop();
+  return words.length ? `${pageTitle} | ${words.join(' ')}` : pageTitle;
+}
 
 /** The titles of a site for one business name: the home page's, then each legal page's, each with the page it is on. */
 function titlesOf(pages: string, index: string, generator: string, businessName: string): [page: string, title: unknown][] {
@@ -394,10 +434,14 @@ const notDifferent = (length: number, distinct: number, of: number): string => `
 const notWholeWords = (length: number, slug: string, title: string): string =>
   `With a business name of ${length} characters, the ${slug} page's title is "${title}": what follows the page's name is not a run of whole words of the business's name, or ends in a word that only joins.`;
 
+/** The message of a cut title that leaves out words that fit, as the reading writes it. */
+const wordsMissed = (length: number, slug: string, title: string, leftOut: string[]): string =>
+  `With a business name of ${length} characters, the ${slug} page's title is "${title}": ${show(leftOut.join(' '))} ${leftOut.length === 1 ? 'fits' : 'fit'} after the words it keeps, and ${leftOut.length === 1 ? 'is' : 'are'} left out.`;
+
 /**
  * What is wrong with the titles of a site's five pages for each business name of `cases`, as a report says it.
  * Nothing wrong gives an empty list: every title is at most 60 characters, the five differ, and a legal page's title
- * is its own name, then the business's name cut between words.
+ * is its own name and then whole words of the business's name, every one that fits and none that does not.
  */
 function titleProblems(pages: string, index: string, generator: string, cases: { length: number; name: string }[] = NAMES): string[] {
   const wrong: string[] = [];
@@ -411,11 +455,19 @@ function titleProblems(pages: string, index: string, generator: string, cases: {
     const texts = titled.map(([, title]) => String(title));
     const distinct = new Set(texts).size;
     if (distinct !== texts.length) wrong.push(notDifferent(length, distinct, texts.length));
+    const words = wordsOf(name);
     legal.forEach((page, at) => {
       const title = texts[at + 1] ?? '';
-      if (title.length > TITLE_MAX || title === page.title) return;
-      const after = title.startsWith(`${page.title} | `) ? title.slice(page.title.length + 3) : '';
-      if (after === '' || !isCutBetweenWords(after, name)) wrong.push(notWholeWords(length, page.slug, title));
+      if (title.length > TITLE_MAX) return;
+      // The page's name alone, or its name, a bar, and what follows.
+      const after = title.startsWith(`${page.title} | `) ? title.slice(page.title.length + 3) : title === page.title ? '' : undefined;
+      const kept = after === '' ? [] : after?.split(' ');
+      if (!kept || !kept.every((word, at) => word === words[at]) || (kept.length > 0 && JOINER.test(kept.at(-1)!))) {
+        wrong.push(notWholeWords(length, page.slug, title));
+        return;
+      }
+      const leftOut = wordsLeftOut(words, kept, TITLE_MAX - page.title.length - 3);
+      if (leftOut) wrong.push(wordsMissed(length, page.slug, title, leftOut));
     });
   }
   return wrong;
@@ -735,6 +787,50 @@ function testProblems(plan: Plan): string[] {
   return wrong;
 }
 
+/** The line of a plan as JavaScript gives it: a value, with the names the file of the test holds in `constants`. */
+const valueOf = (text: string, constants: Record<string, string> = {}): unknown =>
+  new Function(...Object.keys(constants), `return (${text});`)(...Object.values(constants));
+
+/**
+ * What is wrong with the names the test "has the four pages" of Task 1.15 tries, read against `legalTitle` as the
+ * plan writes it, as a report says it. Nothing wrong gives an empty list: the title the test expects is the one the
+ * generator writes, and one cut at least tells a space counted once from a space counted twice, so that the test
+ * cannot pass with a line that counts a space twice.
+ */
+function triedProblems(plan: Plan, pages: string, index: string): string[] {
+  const wrong: string[] = [];
+  const test = fourPages(plan);
+  if (!test) return wrong;
+  // The names the file holds in a line of its own, such as LONGEST_NAME.
+  const constants: Record<string, string> = {};
+  for (const line of block(plan, /^### Task 1\.15: /, LEGAL_TEST).body) {
+    const found = /^const (\w+) = '([^'\n]+)';$/.exec(line);
+    if (found) constants[found[1]!] = found[2]!;
+  }
+  const { LEGAL_PAGES, legalTitle } = legalModule(pages, index);
+  let tried = 0;
+  let telling = 0;
+  for (const line of test.lines) {
+    const found = /^ +\{ businessName: (.+), after: (\{.*\}) \},$/.exec(line);
+    if (!found) continue;
+    const businessName = valueOf(found[1]!, constants) as string;
+    const after = valueOf(found[2]!.replace(/ as Record<string, string>$/, '')) as Record<string, string>;
+    tried += 1;
+    for (const page of LEGAL_PAGES) {
+      // What the test looks for in the page: the page's name, a bar, and what the entry says stands after it.
+      const expected = `${page.title} | ${after[page.slug] ?? businessName}`;
+      const written = legalTitle(page.title, businessName);
+      if (expected !== written) {
+        wrong.push(`The test "has the four pages" expects the title of the ${page.slug} page for the business name ${show(businessName)} to be ${show(expected)}, and the generator writes ${show(written)}.`);
+      }
+      if (written !== cutTitle(page.title, businessName, true)) telling += 1;
+    }
+  }
+  if (tried === 0) wrong.push('The test "has the four pages" tries no business name: its list of names is not one this check reads.');
+  else if (telling === 0) wrong.push('No name the test "has the four pages" tries has a cut that tells a space counted once from a space counted twice.');
+  return wrong;
+}
+
 // ---------- The test of the head of Task 1.11, which Task 1.15 gives the legal pages ----------
 
 /** One page as the test of the head of Task 1.11 lists it: where it is, and the typed values its head holds. */
@@ -876,6 +972,10 @@ describe('the title of a legal page, on the lines of N.2 and G.2', () => {
     for (const { length, name } of NAMES) expect([name.length, name.length <= NAME_MAX], name).toEqual([length, true]);
   });
 
+  it("Task 1.15's test expects the titles the generator writes, and one of its names has a cut that counts a space once", () => {
+    expect(triedProblems(PLAN, pagesSource(), indexSource())).toEqual([]);
+  });
+
   it(`is at most ${TITLE_MAX} characters, cut between words, and one of five that differ, for the special wording of B.5`, () => {
     const name = specialName();
     // The name of that wording is as long as a name may be, and holds what ends a tag and an attribute.
@@ -932,6 +1032,32 @@ const TITLE_FAULT = {
   aJoinerLeftAtTheEnd: [{ from: /^ {2}while \(words\.length && JOINER/, to: '' }],
 } satisfies Record<string, Edit[]>;
 
+/** The line of `legalTitle` as the review of the first pull request found it: `join` already counts the spaces between the words kept, and the line counts them again. */
+const SPACES_TWICE: Edit[] = [
+  {
+    from: /^ {4}if \(words\.join\(' '\)\.length \+ 1 \+ word\.length > room\) break;$/,
+    to: "    if (words.join(' ').length + words.length + word.length > room) break;",
+  },
+];
+
+/** For each name, the pages where that line leaves out words that fit: the page, the words, and the title that line writes. */
+const LEFT_OUT_BY_THE_REVIEW: Record<string, [slug: string, leftOut: string, title: string][]> = {
+  'Green Acre Landscaping and Garden Maintenance Co': [
+    ['terms', 'Maintenance', 'Terms of use | Green Acre Landscaping and Garden'],
+    ['accessibility', 'and Garden', 'Accessibility statement | Green Acre Landscaping'],
+  ],
+  'Bright Smile Dental Care and Cosmetic Clinic Ltd': [
+    ['terms', 'Clinic', 'Terms of use | Bright Smile Dental Care and Cosmetic'],
+    ['cookies', 'Clinic', 'Cookie policy | Bright Smile Dental Care and Cosmetic'],
+  ],
+  'St Marys Church of England Primary School Trust': [
+    ['privacy', 'School', 'Privacy policy | St Marys Church of England Primary'],
+    ['terms', 'School', 'Terms of use | St Marys Church of England Primary'],
+    ['cookies', 'School', 'Cookie policy | St Marys Church of England Primary'],
+    ['accessibility', 'Primary', 'Accessibility statement | St Marys Church of England'],
+  ],
+};
+
 /** What stands before the business's name in each legal page's title, as issue #95 measured it from the plan's own list. */
 const BEFORE = { privacy: 17, terms: 15, cookies: 16, accessibility: 26 };
 
@@ -954,13 +1080,14 @@ const LEFT_ENDING_IN_A_JOINER: Record<string, [slug: string, last: string][]> = 
   'Northside Home Services and Repairs for Houses and Flats Ltd': [['privacy', 'for'], ['terms', 'for'], ['cookies', 'for'], ['accessibility', 'and']],
   'Harrington, Watkins, Templeton & Barnes': [['accessibility', '&']],
   'Fitzgerald, Worthington, Pennington and Co': [['accessibility', 'Worthington,']],
+  'Bright Smile Dental Care and Cosmetic Clinic Ltd': [['accessibility', 'and']],
 };
 
 describe('the title of a legal page, on a scratch copy with a fault put in', () => {
-  it("report the title as issue #95 found it: over 60 on 19 pages' worth of names, and on the longest name on all four", () => {
+  it("report the title as issue #95 found it: over 60 on 31 pages' worth of names, and on the longest name on all four", () => {
     expect(Object.fromEntries(legal.map((page) => [page.slug, `${page.title} | `.length]))).toEqual(BEFORE);
     expect(notHeldWhole.filter((one) => one.length === NAME_MAX).map((one) => one.page.slug)).toEqual(['privacy', 'terms', 'cookies', 'accessibility']);
-    expect(notHeldWhole).toHaveLength(19);
+    expect(notHeldWhole).toHaveLength(31);
     expect(titleProblems(reEdited(pagesSource(), TITLE_AS_FOUND), indexSource(), generatorSource())).toEqual(
       notHeldWhole.map(({ length, name, page }) => tooLong(length, page.slug, `${page.title} | ${name}`)),
     );
@@ -973,8 +1100,11 @@ describe('the title of a legal page, on a scratch copy with a fault put in', () 
   });
 
   it('report a title cut inside a word, where none is over 60', () => {
+    // On three pages the cut at the 60th character lands between two words, and on those it is what the rule gives.
+    const cutInside = notHeldWhole.filter(({ name, page }) => `${page.title} | ${name}`.slice(0, TITLE_MAX) !== cutTitle(page.title, name, false));
+    expect(cutInside).toHaveLength(28);
     expect(titleProblems(reEdited(pagesSource(), TITLE_FAULT.cutInsideAWord), indexSource(), generatorSource())).toEqual(
-      notHeldWhole.map(({ length, name, page }) => notWholeWords(length, page.slug, `${page.title} | ${name}`.slice(0, TITLE_MAX))),
+      cutInside.map(({ length, name, page }) => notWholeWords(length, page.slug, `${page.title} | ${name}`.slice(0, TITLE_MAX))),
     );
   });
 
@@ -983,6 +1113,31 @@ describe('the title of a legal page, on a scratch copy with a fault put in', () 
     expect(titleProblems(reEdited(pagesSource(), TITLE_FAULT.aJoinerLeftAtTheEnd), indexSource(), generatorSource())).toEqual(
       NAMES.flatMap(({ length, name }) => (LEFT_ENDING_IN_A_JOINER[name] ?? []).map(([slug, last]) => notWholeWords(length, slug, title(slug, name, last)))),
     );
+  });
+
+  it('report a cut title that leaves out words that fit: the line of legalTitle as the review found it', () => {
+    const found = titleProblems(reEdited(pagesSource(), SPACES_TWICE), indexSource(), generatorSource());
+    expect(found).toEqual(
+      NAMES.flatMap(({ length, name }) => (LEFT_OUT_BY_THE_REVIEW[name] ?? []).map(([slug, leftOut, title]) => wordsMissed(length, slug, title, leftOut.split(' ')))),
+    );
+    // The three names of the review, on eight pages. The eleven names the list had before show nothing: that is why nothing saw it.
+    expect(found).toHaveLength(8);
+  });
+
+  it("report a test that expects another title than the generator writes, on one of the names it tries", () => {
+    const asTwice: Edit[] = [
+      { from: '{ businessName: EXACT_NAME, after:', to: (line: string) => line.replace("terms: 'Green Acre Landscaping and Garden Maintenance'", "terms: 'Green Acre Landscaping and Garden'") },
+    ];
+    expect(triedProblems(edited(PLAN, asTwice), pagesSource(), indexSource())).toEqual([
+      'The test "has the four pages" expects the title of the terms page for the business name "Green Acre Landscaping and Garden Maintenance Co" to be "Terms of use | Green Acre Landscaping and Garden", and the generator writes "Terms of use | Green Acre Landscaping and Garden Maintenance".',
+    ]);
+  });
+
+  it("report a test whose names all cut the same with a space counted once and with it counted twice", () => {
+    const withoutTheExactName: Edit[] = [{ from: '{ businessName: EXACT_NAME, after:', to: '' }];
+    expect(triedProblems(edited(PLAN, withoutTheExactName), pagesSource(), indexSource())).toEqual([
+      'No name the test "has the four pages" tries has a cut that tells a space counted once from a space counted twice.',
+    ]);
   });
 
   it('report a module of N.2 with a name nothing uses', async () => {
