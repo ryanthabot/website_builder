@@ -1,0 +1,64 @@
+[data-theme="sunlit"] {
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --weight-display: 580;
+  --weight-body: 400;
+  --weight-medium: 500;
+  --weight-bold: 600;
+  --tracking-heading: -0.02em;
+  --tracking-wide: 0.14em;
+  --heading-transform: none;
+  --eyebrow-transform: uppercase;
+  --text-xs: 0.8rem;
+  --text-sm: 0.92rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.125rem;
+  --text-xl: clamp(1.4rem, 1rem + 1vw, 1.8rem);
+  --text-2xl: clamp(2rem, 1.25rem + 2.6vw, 3.5rem);
+  --text-3xl: clamp(2.6rem, 0.4rem + 9vw, 5.4rem);
+  --leading-tight: 1.06;
+  --leading-snug: 1.25;
+  --leading-normal: 1.6;
+  --container: 1180px;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --space-section: clamp(3.25rem, 8vw, 6.5rem);
+  --space-content: clamp(2rem, 4.5vw, 3rem);
+  --space-gap: clamp(0.7rem, 1.5vw, 1.25rem);
+  --pad-card: clamp(1.25rem, 3vw, 2rem);
+  --pad-item: 1rem;
+  --pad-btn-y: 0.95rem;
+  --pad-btn-x: 1.7rem;
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-pill: 999px;
+  --btn-radius: var(--radius-pill);
+  --btn-border-w: 0px;
+  --btn-weight: var(--weight-bold);
+  --btn-transform: none;
+  --border-w: 1px;
+  --border-style: solid;
+  --shadow-sm: 0 1px 2px var(--ink-05), 0 8px 24px -12px var(--ink-18);
+  --shadow-md: 0 24px 48px -24px var(--ink-28);
+  --shadow-lg: 0 12px 32px -8px var(--ink-24);
+  --shadow-card: var(--shadow-sm);
+  --shadow-hover: var(--shadow-md);
+  --card-hover-lift: 4px;
+  --card-hover-border: transparent;
+  --card-radius: var(--radius-lg);
+  --card-bg: var(--surface);
+  --card-border: var(--line);
+  --eyebrow-color: var(--action-text);
+  --chip-radius: var(--radius-pill);
+  --chip-border: var(--line-strong);
+  --field-radius: var(--radius-md);
+  --field-pad: 0.85rem 1rem;
+  --header-bg: var(--bg-90);
+  --header-ink: var(--ink);
+  --reveal-distance: 16px;
+  --reveal-time: 0.55s;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Links: a quiet underline that appears on hover. */
+[data-theme="sunlit"] a.ui-link:hover { text-decoration: underline; text-underline-offset: 0.2em; }
