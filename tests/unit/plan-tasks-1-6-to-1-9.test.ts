@@ -37,8 +37,11 @@ function findNpm(): string | undefined {
 // - a task creates the files it lists, and nothing else, and defines the names it says it produces;
 // - the files pass the type check and the lint;
 // - the catalog gives a layout the stylesheet that is on disk;
-// - the stylesheet check accepts the class names the plan tells layouts to use, and still refuses what it must;
+// - the stylesheet check accepts the class names the plan tells layouts to use, and what a layout may write, such as
+//   a font written with tokens and a see-through step of a colour role, and still refuses what it must, such as a
+//   system font, a step that nothing makes, an address in url() and a backslash (issue #44);
 // - a layout is given the whole design, so a header can list the sections that have a navigation label;
+// - the Photo part writes on the <source> of a photo at two shapes only what belongs there (issue #44);
 // - the links of the reference layouts go to a section through the context. Written for a page in a folder, as a
 //   legal page is written, none of them is a bare `href="#section"`, which goes nowhere there (Task 1.15);
 // - a section whose navigation label is empty is named by the default for its type, and never left as a link with
@@ -289,7 +292,11 @@ type Check =
   | 'stylesheet accepts'
   | 'stylesheet refuses other layouts'
   | 'stylesheet refuses colours and fonts'
+  | 'stylesheet refuses an unknown step'
+  | 'stylesheet refuses an address'
+  | 'stylesheet refuses an escape'
   | 'stylesheet on disk'
+  | 'photo part'
   | 'header links'
   | 'links from a folder'
   | 'empty navigation label';
@@ -657,11 +664,14 @@ function checkAll(): void {
   }
 }
 
-type LintCase = { group: 'accept' | 'another layout' | 'font' | 'colour'; what: string; css: string };
+type LintCase = { group: 'accept' | 'another layout' | 'font' | 'colour' | 'step' | 'address' | 'escape'; what: string; css: string };
 
 // What is held up to the stylesheet check of the plan, one stylesheet at a time. The first group is what the plan
-// tells every layout to write, starting with the class names of the worked example of E.4. The other three are
+// tells every layout to write, starting with the class names of the worked example of E.4. The other groups are
 // what the vision says the check refuses: "No raw colour and no hard-coded font", and nothing outside its own root.
+// The last three are what issue #44 found the check passing: a step is one of the eleven of ALPHA_STEPS, as
+// `alphaSteps()` makes it, with two digits; an address in url() and an escape hide a colour from a check that
+// reads words.
 const LINT_CASES: LintCase[] = [
   { group: 'accept', what: 'the root class on its own', css: '.s-faq-1 { color: var(--ink); background: var(--bg); }' },
   { group: 'accept', what: 'the root class followed by a hyphen', css: '.s-faq-1-inner { display: grid; gap: var(--space-content); }' },
@@ -676,6 +686,15 @@ const LINT_CASES: LintCase[] = [
   { group: 'accept', what: 'a colour mixed from two tokens', css: '.s-faq-1:hover { color: color-mix(in srgb, var(--ink) 80%, var(--bg)); }' },
   { group: 'accept', what: 'a rule that sets no colour of its own', css: '.s-faq-1 { background: transparent; color: currentColor; border-color: inherit; }' },
   { group: 'accept', what: 'a font that is a token', css: '.s-faq-1-title { font-family: var(--font-display); font-weight: var(--weight-display); }' },
+  { group: 'accept', what: 'a font written with tokens, the short way', css: '.s-faq-1-title { font: var(--weight-display) var(--text-2xl)/var(--leading-tight) var(--font-display); }' },
+  { group: 'accept', what: 'a font written with a token, a number and a font that is a token', css: '.s-faq-1 { font: var(--weight-bold) 1.5rem/1.25 var(--font-body); }' },
+  {
+    group: 'accept',
+    what: 'a font whose family is a variable of the layout that holds one',
+    css: '.s-faq-1 { --s-faq-1-face: var(--font-body); font: normal var(--text-lg)/var(--leading-snug) var(--s-faq-1-face); }',
+  },
+  { group: 'accept', what: 'a see-through step of a colour role', css: '.s-faq-1 { color: var(--ink-15); background: var(--on-dark-30); border-color: var(--line-strong-50); }' },
+  { group: 'accept', what: 'a see-through step below ten, which two digits write', css: '.s-faq-1 { box-shadow: 0 1px 2px var(--ink-05); }' },
   { group: 'accept', what: 'a keyframe named after the layout', css: '@keyframes s-faq-1-spin { to { rotate: 90deg; } }' },
   { group: 'accept', what: 'an empty stylesheet', css: '' },
   { group: 'another layout', what: 'the class of another layout number', css: '.s-faq-10-x { color: var(--ink); }' },
@@ -689,6 +708,10 @@ const LINT_CASES: LintCase[] = [
   { group: 'font', what: 'a hard-coded font', css: '.s-faq-1 { font-family: Georgia, serif; }' },
   { group: 'font', what: 'a hard-coded font, the short way', css: '.s-faq-1 { font: bold 1rem Arial; }' },
   { group: 'font', what: 'a system font', css: '.s-faq-1 { font-family: system-ui, sans-serif; }' },
+  { group: 'font', what: 'a system font, the short way', css: '.s-faq-1 { font: caption; }' },
+  ...['caption', 'icon', 'menu', 'message-box', 'small-caption', 'status-bar'].map(
+    (word): LintCase => ({ group: 'font', what: `the system font ${word}, after a size`, css: `.s-faq-1 { font: 1rem ${word}; }` }),
+  ),
   ...['aqua', 'fuchsia', 'snow', 'lightblue', 'coral', 'rebeccapurple'].map(
     (keyword): LintCase => ({ group: 'colour', what: `the colour keyword ${keyword}`, css: `.s-faq-1 { color: ${keyword}; }` }),
   ),
@@ -699,6 +722,27 @@ const LINT_CASES: LintCase[] = [
   { group: 'colour', what: 'a see-through raw colour', css: '.s-faq-1 { background: rgba(0, 0, 0, 0.5); }' },
   { group: 'colour', what: 'a named colour', css: '.s-faq-1 { border-color: white; }' },
   { group: 'colour', what: 'a named colour inside a mix of tokens', css: '.s-faq-1 { color: color-mix(in srgb, var(--ink) 80%, red); }' },
+  { group: 'step', what: 'a step written with one digit, which nothing makes', css: '.s-faq-1 { color: var(--ink-5); }' },
+  { group: 'step', what: 'a step that none of the eleven is', css: '.s-faq-1 { color: var(--ink-07); }' },
+  { group: 'step', what: 'a name that starts like a role and a hyphen', css: '.s-faq-1 { color: var(--action-hover-x); }' },
+  { group: 'step', what: 'a step that none of the eleven is, as what a var() falls back to', css: '.s-faq-1 { color: var(--ink, var(--ink-99)); }' },
+  {
+    group: 'address',
+    what: 'a colour inside an address',
+    css: `.s-faq-1 { mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><path fill='%23c0ffee'/></svg>"); }`,
+  },
+  {
+    group: 'address',
+    what: 'a colour named with a word inside an address',
+    css: `.s-faq-1 { mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><path fill='white'/></svg>"); }`,
+  },
+  { group: 'address', what: 'a colour named with a word inside an address that is not quoted', css: '.s-faq-1 { mask-image: url(data:image/svg+xml,<path fill=white/>); }' },
+  { group: 'address', what: 'a file linked from a layout', css: '.s-faq-1 { mask-image: url(./arrow.svg); }' },
+  { group: 'address', what: 'an address in a variable of the layout', css: '.s-faq-1 { --s-faq-1-mask: url(./arrow.svg); mask-image: var(--s-faq-1-mask); }' },
+  { group: 'escape', what: 'a colour written with an escape', css: '.s-faq-1 { color: \\72 ed; }' },
+  { group: 'escape', what: 'a colour named with a word and written with an escape', css: '.s-faq-1 { color: r\\65 d; }' },
+  { group: 'escape', what: 'the class of another layout, written with an escape in a selector', css: '.s-faq-1 .s-faq-\\32 -x { color: var(--ink); }' },
+  { group: 'escape', what: 'a class written with an escape in a selector', css: '.s-faq-1 .it\\65 m { margin: 0; }' },
 ];
 
 /** The probe for the stylesheet check. It gives the plan's own check each stylesheet and prints what the check said. */
@@ -753,21 +797,28 @@ const RELATIVE_TO = (() => {
   return block.body.slice(block.body[signature - 1]?.startsWith('/**') ? signature - 1 : signature, close + 1);
 })();
 
-// The probe for the catalog and the renderer. It asks three things and prints what came out.
+// The probe for the catalog, the renderer and the Photo part. It asks these things and prints what came out.
 //
 // - Whether the catalog gives each layout the stylesheet that is on disk. A stylesheet that comes out empty lets
 //   the contract test of Task 1.9 pass without looking at one rule, and hides a check that refuses every layout.
 // - Whether a header can list the sections of a page, and link to its first contact section. It can only do that
 //   when the renderer tells it what the other sections are.
+// - What the Photo part writes on the <source> of a photo at two shapes, with a photo and without one. The HTML
+//   standard forbids src on a <source> inside a <picture> and asks for srcset; style does nothing there.
 // - Where the links of a header and a footer go when they are written for a page in a folder, as a legal page is
 //   written (Appendix F.1), and what a section with no navigation label of its own is called there.
 const RENDER_PROBE = [
   "import { readFileSync } from 'node:fs';",
   "import { describe, it } from 'vitest';",
+  "import { h } from 'preact';",
+  "import { render } from 'preact-render-to-string';",
   "import { getLayout } from '../../src/site/contract/catalog';",
   "import { DEFAULT_NAV_LABELS } from '../../src/site/contract/section';",
   "import { renderSection } from '../../src/site/generator/render';",
+  "import { Photo } from '../../src/site/parts';",
   "import { buildFixtureContent } from '../../src/site/spec/fixtures';",
+  "import type { PhotoRef } from '../../src/site/spec/content';",
+  "import type { SlotSpec } from '../../src/site/contract/section';",
   "import type { Design, SectionInstance, SectionType } from '../../src/site/spec/design';",
   '',
   `const REFERENCE: string[] = ${JSON.stringify(REFERENCE)};`,
@@ -807,7 +858,15 @@ const RENDER_PROBE = [
   '/** The context of a page that sits in a folder, such as `privacy/`. Its links are worked out from its folder, as the plan does it for a legal page. */',
   "const folder = { ...ctx, href: (target: string) => relativeTo('privacy/', target) };",
   '',
-  "describe('the catalog and the renderer, as the plan gives them', () => {",
+  '/** The tags the Photo part writes at two shapes: the narrow shape’s <source>, and the <img>. */',
+  'function photoOf(photo: PhotoRef | undefined): Record<string, unknown> {',
+  '  // The photo slot of hero-1 in Appendix E.5: a phone shape below 880px, and a tall one from 880px.',
+  "  const slot: SlotSpec = { name: 'photo', shapes: [{ shape: 'hero-phone', media: '(max-width: 879px)', sizes: '100vw' }, { shape: 'hero-tall', sizes: '(min-width: 880px) 45vw' }] };",
+  '  const html = render(h(Photo, { ctx, photo, slot }));',
+  "  return { source: /<source\\b[^>]*>/.exec(html)?.[0] ?? '', img: /<img\\b[^>]*>/.exec(html)?.[0] ?? '' };",
+  '}',
+  '',
+  "describe('the catalog, the renderer and the Photo part, as the plan gives them', () => {",
   "  it('gives each layout its stylesheet as it is on disk', () => say('stylesheets', () => ({",
   '    differ: REFERENCE.filter((key) => {',
   "      const [type, n] = key.split('/');",
@@ -821,6 +880,8 @@ const RENDER_PROBE = [
   "  it('links its button to the first contact section', () => say('button', () => headerOf([",
   "    { id: 'ask', type: 'contact', layout: 1 }, { id: 'write', type: 'contact', layout: 1 }, { id: 'footer', type: 'footer', layout: 1 },",
   '  ])));',
+  "  it('the <source> of a photo at two shapes', () => say('photo', () => photoOf({ photoId: 'p1', alt: 'A bright kitchen', focus: { x: 30, y: 40 } })));",
+  "  it('the <source> of a missing photo at two shapes', () => say('placeholder', () => photoOf(undefined)));",
   "  it('gives the address of a link from the home page, and from a page in a folder', () => say('address', () => ({",
   "    home: relativeTo('', '#faq'), folder: relativeTo('privacy/', '#faq'),",
   '  })));',
@@ -835,7 +896,7 @@ const RENDER_PROBE = [
   '',
 ].join('\n');
 
-function checkCatalogAndRenderer(): void {
+function checkCatalogRendererAndPhoto(): void {
   copy.said.rendered = probe<RenderSaid>('tests/unit/plan-render-probe.test.ts', RENDER_PROBE, 'PLAN-RENDER ');
 }
 
@@ -887,7 +948,7 @@ const STEPS: [string, () => void][] = [
   ['Task 1.9', () => build('1.9', filesOf('1.9'), true)],
   ['the type check, the lint and every test file', checkAll],
   ['the stylesheet check', checkStylesheets],
-  ['the catalog and the renderer', checkCatalogAndRenderer],
+  ['the catalog, the renderer and the Photo part', checkCatalogRendererAndPhoto],
 ];
 
 /** Copies the plan into a new scratch folder, with the faults planted in it, runs every step on it, and then the last steps given. */
@@ -1025,6 +1086,38 @@ function namelessLinks(said: Said): string[] {
   });
 }
 
+/** Whether a tag carries an attribute, as ` name="…"`. A name is found whole: `src` is not found inside `srcset`. */
+const carries = (tag: string, name: string): boolean => new RegExp(`\\s${name}="[^"]*"`).test(tag);
+
+/**
+ * What is wrong with the tags the Photo part writes at two shapes (issue #44). The narrow shape's `<source>` names
+ * its files and says when, and nothing else: the HTML standard forbids `src` there and asks for `srcset`, `style`
+ * does nothing there, and a browser skips a `<source>` that names no file. The focus point belongs to the `<img>`.
+ */
+function sourceWrong(answer: Record<string, unknown>, photo: boolean): string[] {
+  if ('said' in answer || 'nothing' in answer) return [String(answer['said'] ?? answer['nothing'])];
+  const what = photo ? 'a photo' : 'a missing photo';
+  const source = String(answer['source'] ?? '');
+  const img = String(answer['img'] ?? '');
+  // The files of the narrow shape: a photo's, or the ones of its placeholder.
+  const narrow = `${photo ? 'p1' : 'placeholder'}-hero-phone-`;
+  return [
+    ...(source && img ? [] : [`The part writes "${source}" and "${img}" for ${what}.`]),
+    ...(carries(source, 'src') ? [`The <source> of ${what} carries src, which is not allowed there: ${source}`] : []),
+    ...(carries(source, 'style') ? [`The <source> of ${what} carries style, which does nothing there: ${source}`] : []),
+    ...(source.includes(`srcset="${narrow}`)
+      ? []
+      : [`The <source> of ${what} names no file of the narrow shape, so a browser skips it: ${source}`]),
+    ...(photo
+      ? img.includes('object-position:30% 40%')
+        ? []
+        : [`The <img> of a photo with a focus point lost it: ${img}`]
+      : /\s(?:src|srcset)="placeholder-hero-tall-/.test(img)
+        ? []
+        : [`The <img> of a missing photo names no file of the wide shape's placeholder: ${img}`]),
+  ];
+}
+
 /** What is wrong with the fonts and the icons Step 3 of Task 1.6 brought in. */
 function fontsWrong(said: Said): string[] {
   if (said.notBroughtIn) return [said.notBroughtIn];
@@ -1096,12 +1189,16 @@ function findings(said: Said): Record<Check, string[]> {
     'stylesheet accepts': [...stopped, ...stylesheets('accept')],
     'stylesheet refuses other layouts': [...stopped, ...stylesheets('another layout')],
     'stylesheet refuses colours and fonts': [...stopped, ...stylesheets('font'), ...stylesheets('colour')],
+    'stylesheet refuses an unknown step': [...stopped, ...stylesheets('step')],
+    'stylesheet refuses an address': [...stopped, ...stylesheets('address')],
+    'stylesheet refuses an escape': [...stopped, ...stylesheets('escape')],
     'stylesheet on disk': [
       ...stopped,
       ...(Array.isArray(disk['differ'])
         ? (disk['differ'] as string[]).map((key) => `${key}: the catalog does not give the stylesheet that is on disk.`)
         : [JSON.stringify(disk)]),
     ],
+    'photo part': [...stopped, ...sourceWrong(answered(said, 'photo'), true), ...sourceWrong(answered(said, 'placeholder'), false)],
     'header links': [...stopped, ...(JSON.stringify(headers) === JSON.stringify(HEADERS) ? [] : [`The headers came out as ${JSON.stringify(headers)}.`])],
     'links from a folder': [...stopped, ...linksFromFolder(said)],
     'empty navigation label': [...stopped, ...namelessLinks(said)],
@@ -1202,7 +1299,7 @@ describe('plan.md Tasks 1.6 to 1.9, copied as the tasks say', () => {
 });
 
 describe('the stylesheet check of the plan', () => {
-  it('accepts the class names the plan tells layouts to use, and its own faq/1 stylesheet without an error', () => {
+  it('accepts the class names the plan tells layouts to use, a font written with tokens and a see-through step, and its own faq/1 stylesheet without an error', () => {
     expect(found('stylesheet accepts'), summary(clean.said)).toEqual([]);
   });
 
@@ -1210,18 +1307,109 @@ describe('the stylesheet check of the plan', () => {
     expect(found('stylesheet refuses other layouts'), summary(clean.said)).toEqual([]);
   });
 
-  it('refuses a hard-coded font, a colour keyword and every colour function', () => {
+  it('refuses a hard-coded font, a system font, a colour keyword and every colour function', () => {
     expect(found('stylesheet refuses colours and fonts'), summary(clean.said)).toEqual([]);
+  });
+
+  it('refuses a see-through step that nothing makes, and the name of no token at all', () => {
+    expect(found('stylesheet refuses an unknown step'), summary(clean.said)).toEqual([]);
+  });
+
+  it('refuses an address in url(), whatever is inside it', () => {
+    expect(found('stylesheet refuses an address'), summary(clean.said)).toEqual([]);
+  });
+
+  it('refuses a backslash in a value and in a selector', () => {
+    expect(found('stylesheet refuses an escape'), summary(clean.said)).toEqual([]);
   });
 });
 
-describe('the catalog and the renderer of the plan', () => {
+describe('the catalog, the renderer and the Photo part of the plan', () => {
   it('give each layout the stylesheet that is on disk, so that no check looks at an empty one', () => {
     expect(found('stylesheet on disk'), summary(clean.said)).toEqual([]);
   });
 
   it('let a header list the sections that have a navigation label, and link its button to the first contact section', () => {
     expect(found('header links'), summary(clean.said)).toEqual([]);
+  });
+
+  it('writes on the <source> of a photo at two shapes the files only, with a photo and without one', () => {
+    expect(found('photo part'), summary(clean.said)).toEqual([]);
+  });
+});
+
+// Reading what the plan says, where running its code shows nothing (issue #44): the test a builder is told to write
+// for the stylesheet check, and what Task 1.7 says it makes.
+
+/** The test of the stylesheet check as Task 1.7 gives it: `tests/unit/lint.test.ts`. */
+const PLAN_LINT_TEST = filesOf('1.7').find((file) => file.file === 'tests/unit/lint.test.ts')?.body.join('\n') ?? '';
+
+/**
+ * What the plan's own test of the stylesheet check must hold: a known-bad example of each fault the check was
+ * written for, and each thing it must accept. A check that has no known-bad example is never proven to fail.
+ * Which side of the plan's test an example is on, its own run says: this test runs that test too.
+ */
+const EXAMPLES: [string, RegExp][] = [
+  ['a system font, refused', /font:\s*(?:[\w.]+\s+)?(?:caption|icon|menu|message-box|small-caption|status-bar);/],
+  // The names issue #44 gives: one digit, a step that is not one of the eleven, and a name that is no token.
+  ['a step that nothing makes, refused', /var\(--(?:ink-5|ink-07|ink-99|action-hover-x)\)/],
+  ['an address in url(), refused', /url\(/],
+  ['a backslash, refused', /\\[0-9a-f]{2} /],
+  [
+    'a font written with tokens, accepted',
+    /font:\s*var\(--weight-\w+\)\s+var\(--text-\w+\)\/var\(--leading-\w+\)\s+var\(--font-(?:display|body)\);/,
+  ],
+  ['a see-through step, accepted', /var\(--ink-15\)/],
+  ['a see-through step of a role that a hyphen writes, accepted', /var\(--on-dark-30\)/],
+];
+
+/** The examples a test holds none of, by name. */
+const withoutExamples = (test: string): string[] => EXAMPLES.filter(([, example]) => !example.test(test)).map(([kind]) => kind);
+
+/** The lines of a task that say in a word what it makes: its title, and the message of its commit. */
+const saysItMakes = (task: string[]): string[] => task.filter((line) => /^### Task [\d.]+: /.test(line) || /git commit -m/.test(line));
+/** Which of those lines name the section contract. Task 1.6 makes `src/site/contract/section.ts`, and Task 1.7 does not touch it. */
+const namesTheSectionContract = (lines: string[]): string[] => lines.filter((line) => /section contract/i.test(line));
+
+describe('what the plan says about Task 1.7', () => {
+  it('gives its test of the stylesheet check an example of each fault the check must refuse, and of each thing it must accept', () => {
+    // The premise: the plan's test was found, and it is the one that tries the stylesheet check.
+    expect(PLAN_LINT_TEST).toMatch(/describe\('lintLayoutCss'/);
+    expect(withoutExamples(PLAN_LINT_TEST)).toEqual([]);
+  });
+
+  it('does not say in the title of Task 1.7, or in its commit message, that the task makes the section contract', () => {
+    // The premise: Task 1.6 creates the file, and Task 1.7 neither creates it nor modifies it.
+    expect(listed('1.6').create).toContain('src/site/contract/section.ts');
+    expect([...listed('1.7').create, ...listed('1.7').modify]).not.toContain('src/site/contract/section.ts');
+    expect(namesTheSectionContract(saysItMakes(partOf('1.7').lines))).toEqual([]);
+  });
+});
+
+// The same two checks on text that has the fault, so that neither can pass by reading nothing.
+describe('the same two checks on a test and a title that have the fault', () => {
+  it('name every kind of which a test holds no example', () => {
+    expect(withoutExamples('')).toEqual(EXAMPLES.map(([kind]) => kind));
+    // A test that refuses a system font and an address, and holds nothing of the rest.
+    const partly = [
+      "['.s-faq-1 { font: 1rem menu; }', /hard-coded font/]",
+      "['.s-faq-1 { mask-image: url(./arrow.svg); }', /address/]",
+    ].join('\n');
+    expect(withoutExamples(partly)).toEqual(
+      EXAMPLES.map(([kind]) => kind).filter((kind) => !/system font|^an address/.test(kind)),
+    );
+  });
+
+  it('report a title and a commit message that name the section contract', () => {
+    const asItWas = [
+      '### Task 1.7: The section contract, the catalog, the lint and the band rhythm',
+      'git commit -m "Task 1.7: section contract, catalog, lint and band rhythm"',
+    ];
+    expect(namesTheSectionContract(saysItMakes(asItWas))).toEqual(asItWas);
+    // A line that is neither a title nor a commit message is not read, whatever it names.
+    expect(
+      namesTheSectionContract(saysItMakes(['The section contract came with Task 1.6.', '### Task 1.7: The catalog, the lint and the band rhythm'])),
+    ).toEqual([]);
   });
 });
 
