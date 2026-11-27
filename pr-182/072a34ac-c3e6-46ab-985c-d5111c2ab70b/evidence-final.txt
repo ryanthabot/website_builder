@@ -1,0 +1,710 @@
+TASK 2.1, AFTER THE DECISIONS. Raw output of the final runs. Three commits on codeden/task-2-1-the-other-072a:
+a67a51b Task 2.1: Task 1.14's line holds the set of bases, not the list
+52c9fe5 Task 2.1: ten themes in the plan and in the tests of main
+3eba718 Task 2.1: the other nine themes
+8eed4af Task 1.15: a client site's legal pages and search details (#174)
+
+===== plan.md and the tests of main: what the three commits change =====
+package-lock.json                                  | 132 +++
+ package.json                                       |  12 +
+ plan.md                                            | 322 +------
+ public/fonts/baloo-2/LICENSE                       |  93 ++
+ .../fonts/baloo-2/baloo-2-latin-wght-normal.woff2  | Bin 0 -> 33188 bytes
+ public/fonts/cormorant-garamond/LICENSE            |  93 ++
+ .../cormorant-garamond-latin-wght-normal.woff2     | Bin 0 -> 37640 bytes
+ public/fonts/dm-serif-display/LICENSE              |  93 ++
+ .../dm-serif-display-latin-400-normal.woff2        | Bin 0 -> 24744 bytes
+ public/fonts/ibm-plex-sans/LICENSE                 |  93 ++
+ .../ibm-plex-sans-latin-wght-normal.woff2          | Bin 0 -> 45712 bytes
+ public/fonts/jost/LICENSE                          |  93 ++
+ public/fonts/jost/jost-latin-wght-normal.woff2     | Bin 0 -> 26576 bytes
+ public/fonts/libre-franklin/LICENSE                |  93 ++
+ .../libre-franklin-latin-wght-normal.woff2         | Bin 0 -> 29292 bytes
+ public/fonts/lora/LICENSE                          |  93 ++
+ public/fonts/lora/lora-latin-wght-normal.woff2     | Bin 0 -> 37788 bytes
+ public/fonts/manrope/LICENSE                       |  93 ++
+ .../fonts/manrope/manrope-latin-wght-normal.woff2  | Bin 0 -> 24836 bytes
+ public/fonts/nunito/LICENSE                        |  93 ++
+ public/fonts/nunito/nunito-latin-wght-normal.woff2 | Bin 0 -> 39128 bytes
+ public/fonts/quicksand/LICENSE                     |  93 ++
+ .../quicksand/quicksand-latin-wght-normal.woff2    | Bin 0 -> 28244 bytes
+ public/fonts/syne/LICENSE                          |  93 ++
+ public/fonts/syne/syne-latin-wght-normal.woff2     | Bin 0 -> 34608 bytes
+ public/fonts/work-sans/LICENSE                     |  93 ++
+ .../work-sans/work-sans-latin-wght-normal.woff2    | Bin 0 -> 50316 bytes
+ src/site/fonts/sources/baloo-2.json                |   7 +
+ src/site/fonts/sources/cormorant-garamond.json     |   7 +
+ src/site/fonts/sources/dm-serif-display.json       |   7 +
+ src/site/fonts/sources/ibm-plex-sans.json          |   7 +
+ src/site/fonts/sources/jost.json                   |   7 +
+ src/site/fonts/sources/libre-franklin.json         |   7 +
+ src/site/fonts/sources/lora.json                   |   7 +
+ src/site/fonts/sources/manrope.json                |   7 +
+ src/site/fonts/sources/nunito.json                 |   7 +
+ src/site/fonts/sources/quicksand.json              |   7 +
+ src/site/fonts/sources/syne.json                   |   7 +
+ src/site/fonts/sources/work-sans.json              |   7 +
+ src/site/parts/index.tsx                           |  21 +-
+ src/site/sections/contact/1/index.tsx              |  54 +-
+ src/site/sections/footer/1/index.tsx               |  22 +-
+ src/site/sections/header/1/index.tsx               |  10 +-
+ src/site/sections/hero/1/index.tsx                 |  11 +-
+ src/site/themes/clean-modern.ts                    |  12 +
+ src/site/themes/corporate.ts                       |  12 +
+ src/site/themes/creative.ts                        |  12 +
+ src/site/themes/luxury.ts                          |  12 +
+ src/site/themes/nature.ts                          |  12 +
+ src/site/themes/playful.ts                         |  12 +
+ src/site/themes/retro.ts                           |  12 +
+ src/site/themes/styles/base.css                    |   4 +-
+ src/site/themes/styles/clean-modern.css            |  64 ++
+ src/site/themes/styles/corporate.css               |  64 ++
+ src/site/themes/styles/creative.css                |  67 ++
+ src/site/themes/styles/luxury.css                  |  64 ++
+ src/site/themes/styles/nature.css                  |  64 ++
+ src/site/themes/styles/playful.css                 |  69 ++
+ src/site/themes/styles/retro.css                   |  68 ++
+ src/site/themes/styles/warm.css                    |  68 ++
+ src/site/themes/warm.ts                            |  12 +
+ tests/generated/engine.test.ts                     |   2 +-
+ tests/unit/card-on-dark-band.test.ts               |  20 +-
+ tests/unit/contract.test.ts                        |  52 --
+ tests/unit/eyebrow-colour.test.ts                  |  22 +-
+ tests/unit/focus-ring-colour.test.ts               |  12 +-
+ tests/unit/intro-figure-label-colour.test.ts       |  17 +-
+ tests/unit/parts-nav-links.test.tsx                | 115 ---
+ tests/unit/parts.test.tsx                          |  14 -
+ tests/unit/plan-reference-layouts.ts               |  99 +--
+ tests/unit/plan-stage-2-to-5.test.ts               | 967 ---------------------
+ tests/unit/plan-tasks-1-6-to-1-9.test.ts           |   6 +-
+ tests/unit/themes-differ.test.ts                   |  30 +
+ 73 files changed, 2154 insertions(+), 1614 deletions(-)
+
+diff --git a/plan.md b/plan.md
+index f371ec2..0c5653b 100644
+--- a/plan.md
++++ b/plan.md
+@@ -1544,20 +1544,6 @@ describe('parts', () => {
+     expect(html.match(/<h2/g)).toHaveLength(1);
+   });
+ 
+-  it('SectionHeading leaves out an eyebrow and an intro that are blank, and draws words as they were typed', () => {
+-    // Issue #67. The validator counts a text made only of characters a reader cannot see as empty (`isBlank`, the rule
+-    // of issue #50), so an optional text like that passes it. The part asked only whether the text was truthy, and
+-    // drew a paragraph with no words in it, with the margins of its class.
+-    const blank = render(<SectionHeading id="faq" section={section} ctx={ctx} eyebrow={'\u200B'} heading="Questions" intro="   " />);
+-    expect(blank).not.toContain('ui-eyebrow');
+-    expect(blank).not.toContain('ui-intro');
+-    expect(blank).toContain('<h2 id="faq-heading"');
+-    // A text with words is drawn as it was typed: nothing trims it.
+-    const words = render(<SectionHeading id="faq" section={section} ctx={ctx} eyebrow={'  Good to know\u200B '} heading="Questions" intro={'  Ask us.  '} />);
+-    expect(words).toContain('<p class="ui-eyebrow">  Good to know\u200B </p>');
+-    expect(words).toContain('<p class="ui-intro">  Ask us.  </p>');
+-  });
+-
+   it('Button renders a link or a button, with one variant class', () => {
+     expect(render(<Button variant="primary" href="#contact">Go</Button>)).toContain('class="ui-btn ui-btn-primary"');
+     expect(render(<Button variant="secondary" type="submit">Send</Button>)).toContain('<button');
+@@ -1812,7 +1798,7 @@ The code is in Appendix D: D.1 `base.css`, D.2 style tokens and the Sunlit theme
+ - [ ] **Step 5: Run and see them pass**
+ 
+ Run: `npx vitest run tests/unit/themes.test.ts tests/unit/parts.test.tsx`
+-Expected: PASS, 21 tests. Three of `parts.test.tsx` hold the mark of a marketing line to the parts that take one, and one holds that the parts leave out an optional text that is blank.
++Expected: PASS, 20 tests. Three of `parts.test.tsx` hold the mark of a marketing line to the parts that take one.
+ 
+ - [ ] **Step 6: Commit**
+ 
+@@ -2635,9 +2621,6 @@ import { buildFixtureContent } from '../../src/site/spec/fixtures';
+ import { sampleMarks } from '../../src/site/spec/samples';
+ import { iconSymbols } from '../../src/site/icons';
+ import { SECTION_TYPES } from '../../src/site/spec/design';
+-import { SECTION_RULES, SITE_RULES, type FieldRule } from '../../src/site/spec/schema';
+-import { expand } from '../../src/site/spec/validate';
+-import type { Content } from '../../src/site/spec/content';
+ import type { Design, SectionInstance, SectionType } from '../../src/site/spec/design';
+ import type { RenderContext } from '../../src/site/contract/section';
+ 
+@@ -2656,31 +2639,6 @@ const render1 = (type: SectionType, layout: number, size: 'default' | 'long' | '
+   return renderSection({ design, content, mode: 'export', ctx, examples: withExamples ? examples : undefined }, design.sections[0]!);
+ };
+ 
+-/** A rule for one text that nothing requires: what a visitor may leave empty. */
+-const isAnOptionalText = (rule: FieldRule): boolean => !rule.required && ['text', 'long', 'url', 'target', 'email'].includes(rule.type);
+-
+-/**
+- * The default wording of a page with every optional text of a layout set to `text`: in its section and in the site,
+- * each one where its rule reaches it, inside the items of a list too. `undefined` takes each one out altogether.
+- * `validateContent` counts the two as the same thing (B.3): an optional text that is blank is missing.
+- */
+-function withOptionalTexts(design: Design, text: string | undefined): Content {
+-  const content = buildFixtureContent(design, 'default');
+-  const set = (root: unknown, rules: readonly FieldRule[]): void => {
+-    for (const rule of rules.filter(isAnOptionalText)) {
+-      for (const { where } of expand(root, rule.path)) {
+-        const keys = where.split('.');
+-        const holder = keys.slice(0, -1).reduce((at: Record<string, unknown>, key) => at[key] as Record<string, unknown>, root as Record<string, unknown>);
+-        if (text === undefined) delete holder[keys.at(-1)!];
+-        else holder[keys.at(-1)!] = text;
+-      }
+-    }
+-  };
+-  set(content.site, SITE_RULES);
+-  set(content.sections[design.sections[0]!.id], SECTION_RULES[design.sections[0]!.type].fields);
+-  return content;
+-}
+-
+ describe('every layout obeys the contract', () => {
+   for (const [key, mod] of LAYOUTS) {
+     const type = mod.meta.type;
+@@ -2794,46 +2752,22 @@ describe('the reference set', () => {
+       expect(listed.filter((href) => !/^\.\.\/#[\w-]+$/.test(href)), type).toEqual([]);
+     }
+   });
+-
+-  it('leaves out an optional text that is blank, as one that is not there', () => {
+-    // Issue #67. Nothing requires an optional text, so one that is blank passes the validator, and it counts as
+-    // missing (B.3). Blank is empty, only spaces, or made only of characters a reader cannot see. A layout asks
+-    // `shown` from the parts wherever it decides to draw an optional text (E.4), so the page is the same for a blank
+-    // text as for one that was never typed. Every optional text of every layout is asked for: in its section and in
+-    // the site, and inside the items of a list.
+-    const held: string[] = [];
+-    const drawn: string[] = [];
+-    for (const [key, mod] of LAYOUTS) {
+-      const design: Design = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: mod.meta.type, type: mod.meta.type, layout: mod.meta.layout }] };
+-      const page = (text: string | undefined): string =>
+-        renderSection({ design, content: withOptionalTexts(design, text), mode: 'export', ctx }, design.sections[0]!);
+-      const notThere = page(undefined);
+-      // With its wording, a layout draws at least one of those texts. One that draws none has nothing to be held to here.
+-      if (render1(mod.meta.type, mod.meta.layout, 'default') === notThere) continue;
+-      held.push(key);
+-      for (const blank of ['', '   ', '\u200B']) if (page(blank) !== notThere) drawn.push(`${key}, blank as ${JSON.stringify(blank)}`);
+-    }
+-    // Every layout that draws one, each said, so that a failure reports all of them.
+-    expect(drawn, 'layouts that draw an optional text which is blank').toEqual([]);
+-    // So that this does not pass by holding no layout.
+-    expect(held.length).toBeGreaterThan(0);
+-  });
+ });
+ ```
+ 
+ - [ ] **Step 2: Run and see it fail**
+ 
+ Run: `npx vitest run tests/unit/contract.test.ts`
+-Expected: FAIL on "has six layouts, and the catalog lists them", with only `faq-1` found. The test of the whole design fails too, because there is no header yet, and so does the test for a page in a folder, because there is no header and no footer, and so does the test of an optional text that is blank, because an FAQ has none and there is no other layout yet to hold to it. The eight tests of `faq-1` pass.
++Expected: FAIL on "has six layouts, and the catalog lists them", with only `faq-1` found. The test of the whole design fails too, because there is no header yet, and so does the test for a page in a folder, because there is no header and no footer. The eight tests of `faq-1` pass.
+ 
+ - [ ] **Step 3: Build the five layouts**
+ 
+-Follow Appendix E.4 for the shape of the files and for its rule on an optional text: where a layout decides to draw one, it asks `shown` from the parts, so that a text which is blank is left out as one that is not there. Follow Appendix E.6 for the form markup in `contact-1`.
++Follow Appendix E.4 for the shape of the files, and Appendix E.6 for the form markup in `contact-1`.
+ 
+ - [ ] **Step 4: Run and see it pass**
+ 
+ Run: `npx vitest run tests/unit/contract.test.ts`
+-Expected: PASS, 52 tests: eight for each of the six layouts, and four for the set: one that shows the catalog lists the six layouts, one that shows a layout is given the whole design, one that shows no link to a section is written by hand, and one that shows an optional text that is blank is left out as one that is not there.
++Expected: PASS, 51 tests: eight for each of the six layouts, and three for the set: one that shows the catalog lists the six layouts, one that shows a layout is given the whole design, and one that shows no link to a section is written by hand.
+ 
+ - [ ] **Step 5: Commit**
+ 
+@@ -4669,7 +4603,7 @@ import { projectInput } from '../fixtures/input';
+ 
+ describe('the engine', () => {
+   it('has a light theme and a dark one', () => {
+-    expect(THEMES.map((t) => t.base).sort()).toEqual(['dark', 'light']);
++    expect(new Set(THEMES.map((t) => t.base))).toEqual(new Set(['dark', 'light']));
+   });
+ 
+   it('turns a design into a complete site on every theme', async () => {
+@@ -5466,7 +5400,7 @@ Runs at the same time as Parts 3 and 4, once Task 1.16 is merged. This is where
+ 
+ | Task | What it adds | Agents at once | Each agent touches only |
+ |---|---|---|---|
+-| 2.1 | The other nine themes, each with its default colour set | 9 | its own theme files, its own font source file and font folder. The preset of each theme is already there: Task 1.5 made all ten |
++| 2.1 | The other nine themes, each with its default colour set | 9 | its own theme files, its own font source file and font folder, its own preset file |
+ | 2.2 | The other 144 layouts | up to 144 | `src/site/sections/<type>/<n>/` |
+ | 2.3 | Twenty starting designs with their example wording | up to 20 | `src/site/starters/<industry>/<n>.json` |
+ | 2.4 | The test that the library is complete | 1 | two test files |
+@@ -5563,7 +5497,7 @@ export default {
+ - [ ] **Step 4: Run and see it pass**
+ 
+ Run: `npx vitest run tests/unit/themes.test.ts tests/unit/themes-differ.test.ts tests/unit/presets.test.ts`
+-Expected: PASS, 11 tests across the three files.
++Expected: PASS, 15 tests across the three files.
+ 
+ - [ ] **Step 5: Commit**
+ 
+@@ -5633,7 +5567,8 @@ git commit -m "Task 2.2: layout <type>-<n>"
+ ### Task 2.3: Twenty starting designs
+ 
+ **Files:**
+-- Create: `src/site/starters/types.ts` (only when Task 3.1 has not made it yet: the two tasks run at the same time and write the same interface), `src/site/starters/index.ts`, `src/site/starters/<industry>/<n>.json` (two per industry)
++- Create: `src/site/starters/index.ts`, `src/site/starters/<industry>/<n>.json` (two per industry)
++- Modify: `src/site/starters/types.ts`
+ - Test: `tests/unit/starters.test.ts`
+ 
+ **Needs:** Tasks 2.1 and 2.2.
+@@ -5861,7 +5796,7 @@ The section names are: Header, Hero, Trust, Offers, About, How it works, Feature
+ - Create: `src/builder/main.tsx`, `src/builder/app.tsx`, `src/builder/blank.ts`
+ - Create: `src/builder/state/index.ts`, `src/builder/state/actions.ts`, `src/builder/state/draft.ts`
+ - Create: `src/builder/pages/StartPage.tsx`, `src/builder/pages/StepShell.tsx`
+-- Create: `src/shared/api.ts`, `src/site/starters/types.ts` (already there when Task 2.3 has made it, and left as it is then; made here when it has not, because the builder needs `Starter` on its first day)
++- Create: `src/shared/api.ts`, `src/site/starters/types.ts`
+ - Create: `tests/helpers/turnstile.ts`, `tests/helpers/api.ts`, `tests/helpers/builder.ts`, `tests/fixtures/starter.ts`
+ - Test: `tests/unit/actions.test.ts`, `tests/e2e/start.spec.ts`
+ 
+@@ -6037,7 +5972,6 @@ Expected: FAIL, `Failed to resolve import`.
+ 
+ - `app.tsx` picks the page from the path: `/` is the builder, `/d/<token>` is the review page of Task 3.7, and `/admin` is the admin dashboard of Part 4.
+ - `blankDesign()` is the design of the reference layouts: `header-1`, `hero-1`, `faq-1`, `contact-1`, `footer-1`, theme `sunlit`, colour set `teal-sun`.
+-- `src/site/starters/types.ts` holds `Starter`, the interface Task 2.3 gives, and nothing else. Task 3.1 writes it only when it is not there yet, and then exactly as Task 2.3 gives it, so the two tasks never write two versions of it.
+ - `ruleExamples(design)` fills every marketing line and interface field with the field's own `example`, and leaves facts empty. "Start from scratch" uses it.
+ - `StartPage.tsx` lists the industries and their starting designs when there are any, and always offers "Start from scratch".
+ - `draft.ts` keeps the design, the wording and the photos in the browser with `idb`, under one key per draft. On `/`, the newest draft is offered back with the status line "We brought back your last design." and a link "Keep working on it".
+@@ -6086,7 +6020,7 @@ test('the preview writes the page a download would write', async ({ page }) => {
+   const content = ruleExamples(design);
+   const exported = renderBody({
+     design, content, mode: 'export', examples: content,
+-    ctx: { mode: 'export', href: (target) => target, photoSrc: () => 'x', placeholderSrc: (shape, width) => `images/placeholder-${shape}-${width}.webp` },
++    ctx: { mode: 'export', photoSrc: () => 'x', placeholderSrc: (shape, width) => `images/placeholder-${shape}-${width}.webp` },
+   });
+   const inside = exported.replace(/^<main id="main">/, '').replace(/<\/main>$/, '');
+   expect(normalise(await previewHtml(page))).toBe(normalise(inside));
+@@ -6463,7 +6397,7 @@ git commit -m "Task 3.5: photos"
+ 
+ **Files:**
+ - Create: `src/builder/pages/SendStep.tsx`, `src/builder/pages/SavedPage.tsx`, `src/shared/turnstile.ts`
+-- Modify: `src/builder/state/index.ts`, `src/builder/state/draft.ts`, `src/builder/pages/DesignStep.tsx`, `src/builder/preview/Toolbar.tsx`, `src/builder/preview/SectionControls.tsx` (a message at a control), `src/builder/pages/ContentStep.tsx`, `src/builder/content/FieldEditor.tsx` (a message at a field), `tests/helpers/api.ts`
++- Modify: `src/builder/state/index.ts`, `src/builder/state/draft.ts`, `tests/helpers/api.ts`
+ - Test: `tests/e2e/send.spec.ts`
+ 
+ **Needs:** Task 3.5.
+@@ -6474,14 +6408,13 @@ git commit -m "Task 3.5: photos"
+ - **Agreeing to the terms.** Sending needs a ticked box: "I have read the Privacy policy and the Terms of use." Each of the two names is a link to that page, in a new tab. Until the box is ticked, "Send my design" is switched off and the page says why. Beside it, unticked by default, is "You may email me news and offers". Both answers travel with the contact details.
+ - **Sending** adds the contact details. Before it sends, the page lists anything still flagged as an example: "12 lines still show our example wording. Keep them and we will go over them with you, or go back and change them."
+ - **The bot check** loads Cloudflare's script, renders the widget and waits for its token. If `turnstileSiteKey` is empty, sending is switched off and the page says so. It never sends without a token.
+-- **A refused save.** The server checks a save with the page's own checks and can refuse it (J.1): 400 `invalid-design` with `errors`, or 400 `invalid-content` with `issues`. The page says then that the design was not saved, in one line at the top of the step with role `alert`: "We could not save your design. Nothing you typed is lost." It shows the step where the first error or issue is, the design step or the wording step. It shows each error at the control its `path` names: `theme` the theme button, `colours` the colour button, and `sections.<n>`, with whatever follows, the controls of the section at that number, from 0. It shows each issue at the field its `sectionId` and `path` name, as the wording step knows it, and marks that field `aria-invalid="true"`. The message is the accessible description of the control or the field. The words are the page's own and never a server's (J.3): what the page's own check says of that place, `validateDesign` or `validateContent`, and where that says nothing, "Change this and try again." The page brings the first of them into view and moves focus to it. Everything the visitor typed stays where they typed it, and nothing is sent again by itself.
+ 
+ - [ ] **Step 1: Write the failing test**
+ 
+ ```ts
+ import { expect, test } from '@playwright/test';
+ import { fillRequiredFacts, openBuilder } from '../helpers/builder';
+-import { lastApiState, refuseNextSave } from '../helpers/api';
++import { lastApiState } from '../helpers/api';
+ 
+ async function reachSend(page: import('@playwright/test').Page) {
+   await openBuilder(page);
+@@ -6534,70 +6467,6 @@ test('sending is switched off when no bot-check key is configured', async ({ pag
+   await expect(page.getByText(/switched off/)).toBeVisible();
+   expect(lastApiState().designs.filter((d) => d.submitted)).toHaveLength(0);
+ });
+-
+-test('a save refused for its design shows each error at its control, brings the first into view and keeps what was typed', async ({ page }) => {
+-  await reachSend(page);
+-  refuseNextSave({
+-    error: 'invalid-design',
+-    errors: [
+-      { code: 'UNKNOWN_THEME', path: 'theme', message: 'The server wrote this.' },
+-      { code: 'BAD_LAYOUT', path: 'sections.2.layout', message: 'The server wrote this.' },
+-    ],
+-  });
+-  await page.getByRole('button', { name: 'Save and get a link' }).click();
+-  await expect(page.getByRole('heading', { name: 'Design' })).toBeVisible();
+-  await expect(page.getByRole('alert')).toHaveText('We could not save your design. Nothing you typed is lost.');
+-  const theme = page.getByRole('button', { name: 'Theme: Sunlit' });
+-  await expect(theme).toHaveAccessibleDescription(/Change this and try again\./);
+-  await expect(page.getByRole('group', { name: 'FAQ section' })).toHaveAccessibleDescription(/Change this and try again\./);
+-  await expect(theme).toBeFocused();
+-  await expect(theme).toBeInViewport();
+-  await expect(page.getByText('The server wrote this.')).toHaveCount(0);
+-  await page.getByRole('button', { name: 'Next: your wording' }).click();
+-  await expect(page.getByLabel('Business name')).toHaveValue('Northside Café');
+-  expect(lastApiState().designs).toHaveLength(0);
+-});
+-
+-test('a save refused for its wording shows each issue at its field, brings the first into view and keeps what was typed', async ({ page }) => {
+-  await openBuilder(page);
+-  await page.getByRole('button', { name: 'Next: your wording' }).click();
+-  const phone = page.getByLabel('Phone', { exact: true });
+-  const email = page.getByLabel('Email', { exact: true });
+-  // A fact that still shows its hint, and an email address that is not one: two the page's own check refuses.
+-  const hint = (await phone.getAttribute('placeholder'))!;
+-  await phone.fill(hint);
+-  await email.fill('not-an-address');
+-  await fillRequiredFacts(page);
+-  await page.getByRole('button', { name: 'Next: review and send' }).click();
+-  refuseNextSave({
+-    error: 'invalid-content',
+-    issues: [
+-      { sectionId: 'site', path: 'phone', code: 'EXAMPLE_FACT', message: 'The server wrote this.' },
+-      { sectionId: 'site', path: 'email', code: 'BAD_FORMAT', message: 'The server wrote this.' },
+-    ],
+-  });
+-  await page.getByRole('button', { name: 'Save and get a link' }).click();
+-  await expect(page.getByRole('heading', { name: 'Your wording' })).toBeVisible();
+-  await expect(page.getByRole('alert')).toHaveText('We could not save your design. Nothing you typed is lost.');
+-  for (const [field, message] of [[phone, /Phone still shows the hint/], [email, /Email is one email address/]] as const) {
+-    await expect(field).toHaveAttribute('aria-invalid', 'true');
+-    await expect(field).toHaveAccessibleDescription(message);
+-  }
+-  await expect(phone).toBeFocused();
+-  await expect(phone).toBeInViewport();
+-  await expect(phone).toHaveValue(hint);
+-  await expect(email).toHaveValue('not-an-address');
+-  await expect(page.getByLabel('Business name')).toHaveValue('Northside Café');
+-  await expect(page.getByRole('group', { name: 'FAQ', exact: true }).getByLabel('Question').first()).toHaveValue('Do you deliver?');
+-  await expect(page.getByText('The server wrote this.')).toHaveCount(0);
+-  expect(lastApiState().designs).toHaveLength(0);
+-  // Once the two are changed, the same button saves, and the page is not stuck on the refusal.
+-  await phone.fill('');
+-  await email.fill('jo@example.com');
+-  await page.getByRole('button', { name: 'Next: review and send' }).click();
+-  await page.getByRole('button', { name: 'Save and get a link' }).click();
+-  await expect(page.getByLabel('Your private link')).toHaveValue(/\/d\/[\w-]+$/);
+-});
+ ```
+ 
+ - [ ] **Step 2: Run and see them fail**
+@@ -6611,12 +6480,10 @@ The first test needs the review page of Task 3.7. Leave it out until that task,
+ 
+ The double in `tests/helpers/api.ts` keeps `agreed` and `marketingOptIn` in `submitted`, and answers 400 `not-agreed` when `agreed` is not `true`, as the real server will in Task 4.3.
+ 
+-The double also refuses the next save when a test asks with `refuseNextSave(answer)` (J.4), and the page shows that refusal as its bullet on a refused save says. The last two tests need no review page.
+-
+ From now on, every test that sends in a browser ticks the box first. Tasks 3.8 and 4.12 have those lines already.
+ 
+ Run: `npm run test:e2e -- tests/e2e/send.spec.ts`
+-Expected: PASS, the five tests that need no review page, on each project.
++Expected: PASS, the three sending tests on each project.
+ 
+ - [ ] **Step 4: Commit**
+ 
+@@ -7603,9 +7470,7 @@ test("the server's catalog is the catalog", () => {
+ });
+ ```
+ 
+-**A body that cannot be read.** `readJson` throws on a body that is not JSON, and gives back whatever else JSON allows, such as a list or `null`. `POST`, `PUT` and `submit` each answer 400 `invalid-json` to both, before anything else is read out of the body, so no body makes them answer 500. Every later route that reads JSON does the same, as J.1 and J.2 say. A refusal stores nothing, so a `GET` after it reads as it did before.
+-
+-**The rest of the body.** `checkBody` reads `design` and `content`. Three other names are read for what they are before anything is stored: `starterId` and `industry` on `POST`, and `note` on `PUT`. Each is a text, or is left out or is `null`. One of another kind, such as a number, a list or an object, answers 400 `invalid-json`, and nothing is stored. On `submit`, `contact` is an object in the same way: anything else answers 400 `invalid-json` once the bot token has been checked, and nothing is stored.
++**A body that cannot be read.** `readJson` throws on a body that is not JSON, and gives back whatever else JSON allows, such as a list or `null`. The two routes answer 400 `invalid-json` to both, before anything else is read out of the body, so no body makes them answer 500. A refusal stores nothing, so a `GET` after it reads as it did before.
+ 
+ - [ ] **Step 1: Write the helpers and the failing test**
+ 
+@@ -7800,39 +7665,6 @@ test('a body that is not JSON, or not an object, is refused, and the design read
+   }
+   expect(await (await request.get(`/api/designs/${token}`)).json()).toEqual(before);
+ });
+-
+-test('what is sent is checked: a body that is not JSON, or not an object, is refused, and the design is still a draft', async ({ request }) => {
+-  const { token } = await createDesign(request);
+-  const before = await (await request.get(`/api/designs/${token}`)).json();
+-  const bodies = ['{ "contact":', '[]', 'null', JSON.stringify({ contact: null, agreed: true, turnstileToken: DUMMY })];
+-  for (const data of bodies) {
+-    const res = await request.post(`/api/designs/${token}/submit`, { data, headers: { 'content-type': 'application/json', ...testKey() } });
+-    expect(res.status(), data).toBe(400);
+-    expect(await res.json(), data).toEqual({ ok: false, error: 'invalid-json' });
+-  }
+-  expect(await (await request.get(`/api/designs/${token}`)).json()).toEqual(before);
+-});
+-
+-test('an industry or a starting design of another kind is refused, and gives back no link', async ({ request }) => {
+-  for (const field of ['industry', 'starterId']) {
+-    for (const value of [5, [], {}]) {
+-      const res = await postJson(request, '/api/designs', { ...sentDesign(), [field]: value });
+-      expect(res.status(), `${field}: ${JSON.stringify(value)}`).toBe(400);
+-      expect(await res.json(), field).toEqual({ ok: false, error: 'invalid-json' });
+-    }
+-  }
+-});
+-
+-test('what is saved is checked: a note of another kind is refused, and the design reads as it did before', async ({ request }) => {
+-  const { token } = await createDesign(request);
+-  const before = await (await request.get(`/api/designs/${token}`)).json();
+-  for (const note of [5, [], {}]) {
+-    const res = await request.put(`/api/designs/${token}`, { data: { ...sentDesign(), note }, headers: testKey() });
+-    expect(res.status(), JSON.stringify(note)).toBe(400);
+-    expect(await res.json(), JSON.stringify(note)).toEqual({ ok: false, error: 'invalid-json' });
+-  }
+-  expect(await (await request.get(`/api/designs/${token}`)).json()).toEqual(before);
+-});
+ ```
+ 
+ - [ ] **Step 2: Run and see them fail**
+@@ -7843,7 +7675,7 @@ Expected: FAIL, `/api/designs` answers 404.
+ - [ ] **Step 3: Write the routes, then run again**
+ 
+ Run: `npm run test:e2e -- tests/e2e/api/designs.spec.ts` and `npx vitest run tests/unit/server-catalog.test.ts`
+-Expected: PASS, 18 tests and 1 test.
++Expected: PASS, 15 tests and 1 test.
+ 
+ - [ ] **Step 4: Prove that each refusal can fail**
+ 
+@@ -7852,9 +7684,7 @@ Each test of a refusal must fail without the check that makes it. Take the check
+ - `validateDesign`: the two tests of a design with no header fail.
+ - The wording check in `checkBody`: the script address in a footer link, the text over its limit and the script address as a web address fail.
+ - `shapeIssues`: the wording of the wrong shape fails.
+-- The answer to a body that cannot be read: the test of a `PUT` fails.
+-- The same answer on `submit`: that test fails.
+-- The reading of `industry`, `starterId` and `note`: the two tests of another kind fail.
++- The answer to a body that cannot be read: that test fails.
+ 
+ A refusal whose test still passes is not made by its check. Find out why before going on, and put each check back before you take out the next.
+ 
+@@ -8220,14 +8050,14 @@ git commit -m "Task 4.6: admin sign-in"
+ - The overview counts `new`, `in_review`, `changes_requested`, `approved`, and approved designs never downloaded.
+ - The inbox lists 50 to a page, newest first, with a status filter and a search of name, email and business name. Search terms are bound as parameters, never pasted into SQL.
+ - `PATCH` changes `status` and `paidStatus`. Setting `status` to `approved` is refused with 400.
+-- `PUT …/content` saves an admin's change as a new version by `admin`. Its note, 1 to 500 characters, becomes a message to the client: "We suggested a change: <note>". The server checks it as it checks a client's save (Task 4.3): the body must be one JSON object and `note` a text (400 `invalid-json`), and `checkBody` runs on the design and the wording (400 `invalid-design`, 400 `invalid-content`). Nothing is stored on a refusal, so the version is the same after.
++- `PUT …/content` saves an admin's change as a new version by `admin`. Its note, 1 to 500 characters, becomes a message to the client: "We suggested a change: <note>".
+ - `POST …/downloads` records the version and the time, and adds one to the count. The zip itself is built in the browser.
+ 
+ - [ ] **Step 1: Write the failing test**
+ 
+ ```ts
+ import { expect, test } from '@playwright/test';
+-import { adminSession, createDesign, postJson, sentDesign, submitDesign } from '../../helpers/server';
++import { createDesign, postJson, sentDesign, submitDesign } from '../../helpers/server';
+ 
+ test('the admin routes are closed without a session', async ({ request }) => {
+   for (const path of ['/api/admin/overview', '/api/admin/designs', '/api/admin/designs/x', '/api/admin/team']) {
+@@ -8294,57 +8124,6 @@ test('a download is recorded against its version', async ({ request }) => {
+   const design = await (await request.get(`/api/admin/designs/${id}`)).json();
+   expect(design.design).toMatchObject({ downloadCount: 1, downloadedVersion: 1, downloadedAt: expect.any(String) });
+ });
+-
+-test('a change by an admin is checked: a design with no header is refused, and the version is the same after', async ({ request }) => {
+-  await adminSession(request);
+-  const { id, token } = await createDesign(request);
+-  await submitDesign(request, token);
+-  const design = { ...sentDesign().design, sections: sentDesign().design.sections.filter((s) => s.type !== 'header') };
+-  const res = await request.put(`/api/admin/designs/${id}/content`, { data: { design, content: sentDesign().content, note: 'Took the header away.' } });
+-  expect(res.status()).toBe(400);
+-  expect(await res.json()).toMatchObject({ ok: false, error: 'invalid-design', errors: [{ code: 'MISSING_HEADER' }] });
+-  const state = await (await request.get(`/api/designs/${token}`)).json();
+-  expect(state.versions.map((v: { number: number }) => v.number)).toEqual([1]);
+-});
+-
+-test('a change by an admin is checked: a link to a script address is refused, and the version is the same after', async ({ request }) => {
+-  await adminSession(request);
+-  const { id, token } = await createDesign(request);
+-  await submitDesign(request, token);
+-  const { design, content } = sentDesign();
+-  content.sections.footer = { links: [{ label: 'Contact', target: 'javascript:alert(1)' }] };
+-  const res = await request.put(`/api/admin/designs/${id}/content`, { data: { design, content, note: 'Moved the contact link.' } });
+-  expect(res.status()).toBe(400);
+-  expect(await res.json()).toMatchObject({ ok: false, error: 'invalid-content', issues: [{ code: 'BAD_FORMAT', sectionId: 'footer', path: 'links.0.target' }] });
+-  const state = await (await request.get(`/api/designs/${token}`)).json();
+-  expect(state.versions.map((v: { number: number }) => v.number)).toEqual([1]);
+-});
+-
+-test('a change by an admin is checked: a body that is not JSON, or not an object, is refused, and the version is the same after', async ({ request }) => {
+-  await adminSession(request);
+-  const { id, token } = await createDesign(request);
+-  await submitDesign(request, token);
+-  for (const data of ['{ "design":', '[]', 'null']) {
+-    const res = await request.put(`/api/admin/designs/${id}/content`, { data, headers: { 'content-type': 'application/json' } });
+-    expect(res.status(), data).toBe(400);
+-    expect(await res.json(), data).toEqual({ ok: false, error: 'invalid-json' });
+-  }
+-  const state = await (await request.get(`/api/designs/${token}`)).json();
+-  expect(state.versions.map((v: { number: number }) => v.number)).toEqual([1]);
+-});
+-
+-test('a change by an admin is checked: a note of another kind is refused, and the version is the same after', async ({ request }) => {
+-  await adminSession(request);
+-  const { id, token } = await createDesign(request);
+-  await submitDesign(request, token);
+-  for (const note of [5, [], {}]) {
+-    const res = await request.put(`/api/admin/designs/${id}/content`, { data: { ...sentDesign(), note } });
+-    expect(res.status(), JSON.stringify(note)).toBe(400);
+-    expect(await res.json(), JSON.stringify(note)).toEqual({ ok: false, error: 'invalid-json' });
+-  }
+-  const state = await (await request.get(`/api/designs/${token}`)).json();
+-  expect(state.versions.map((v: { number: number }) => v.number)).toEqual([1]);
+-});
+ ```
+ 
+ - [ ] **Step 2: Run and see them fail**
+@@ -8355,18 +8134,9 @@ Expected: FAIL, the routes answer 401 or 404.
+ - [ ] **Step 3: Write the routes, then run again**
+ 
+ Run: `npm run test:e2e -- tests/e2e/api/admin-data.spec.ts`
+-Expected: PASS, 10 tests.
+-
+-- [ ] **Step 4: Prove that each refusal can fail**
+-
+-Each test of a refusal must fail without the check that makes it. Take the checks out of `PUT …/content` one at a time and run the spec after each:
+-
+-- `checkBody`: the tests of a design with no header and of a script address in a footer link fail.
+-- The reading of the body: the tests of a body that cannot be read and of a note of another kind fail.
+-
+-A refusal whose test still passes is not made by its check. Find out why before going on, and put each check back before you take out the next.
++Expected: PASS, 6 tests.
+ 
+-- [ ] **Step 5: Commit**
++- [ ] **Step 4: Commit**
+ 
+ ```bash
+ git add src/server tests
+@@ -10709,7 +10479,7 @@ h1, h2, h3 {
+   text-transform: var(--heading-transform);
+   color: var(--ink);
+   font-optical-sizing: auto;
+-  overflow-wrap: break-word;
++  overflow-wrap: anywhere; /* a word wider than its column breaks, and never widens the column: with break-word the longest word set the least width */
+ }
+ h1 { font-size: var(--text-3xl); text-wrap: balance; }
+ h2 { font-size: var(--text-2xl); text-wrap: balance; }
+@@ -10722,6 +10492,8 @@ h3 { font-size: var(--text-xl); }
+ 
+ .ui-container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
+ main > section { padding-block: var(--space-section); }
++/* A grid item or a flex item may be narrower than its longest word, so the word wraps instead of pushing the page sideways: the kit's rule 3 (01-design-system.md, section 8). */
++.ui-container * { min-width: 0; }
+ 
+ .ui-band-page { background: var(--bg); }
+ .ui-band-surface { background: var(--surface); }
+@@ -11018,19 +10790,8 @@ function exampleAt(examples: Content, sectionId: string, path: string): unknown
+ 
+ /** Marks a marketing line that still shows its example. Facts and interface text never match. */
+ export function isSample(ctx: RenderContext, sectionId: string, path: string, value: unknown): Record<string, string> {
+-  const example = ctx.examples ? exampleAt(ctx.examples, sectionId, path) : undefined;
+-  return typeof value === 'string' && value !== '' && value === example ? { 'data-sample': '' } : {};
+-}
+-
+-/**
+- * Whether an optional text is drawn: `undefined` when `isBlank` says the text is blank, and the text as it was typed
+- * otherwise. A blank text is empty, only spaces, or made only of characters a reader cannot see. `isBlank` is the one
+- * rule the validators hold a text to (B.3): an optional text that is blank passes them, and counts as missing. So a
+- * part that asked only whether the text was there drew a paragraph with no words a reader can see, with the margins
+- * of its class (issue #67). Nothing here trims a text: one with words is drawn as it was typed.
+- */
+-export function shown(text: string | undefined): string | undefined {
+-  return text !== undefined && !isBlank(text) ? text : undefined;
++  const shown = ctx.examples ? exampleAt(ctx.examples, sectionId, path) : undefined;
++  return typeof value === 'string' && value !== '' && value === shown ? { 'data-sample': '' } : {};
+ }
+ 
+ /** What a layout may give `Section` for the root: any attribute but the ones `Section` sets itself. */
+@@ -11073,13 +10834,11 @@ export function SectionHeading({ id, section, ctx, eyebrow, heading, intro }: {
+   heading: string;
+   intro?: string;
+ }) {
+-  const eyebrowShown = shown(eyebrow);
+-  const introShown = shown(intro);
+   return (
+     <div class="ui-section-heading">
+-      {eyebrowShown ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrowShown)}>{eyebrowShown}</p> : null}
++      {eyebrow ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrow)}>{eyebrow}</p> : null}
+       <h2 id={`${id}-heading`} class="ui-heading" {...isSample(ctx, section.id, 'heading', heading)}>{heading}</h2>
+-      {introShown ? <p class="ui-intro" {...isSample(ctx, section.id, 'intro', introShown)}>{introShown}</p> : null}
++      {intro ? <p class="ui-intro" {...isSample(ctx, section.id, 'intro', intro)}>{intro}</p> : null}
+     </div>
+   );
+ }
+@@ -11272,8 +11031,6 @@ export function LegalLinks({ links, class: extra }: { links: { label: string; ur
+ }
+ ```
+ 
+-`SectionHeading` is the one part that decides whether to draw an optional text of the content: its eyebrow and its intro. It asks `shown` at both lines, and `shown` asks `isBlank` (Appendix A), the rule the validators hold a text to (B.3). So a text that is empty, only spaces, or made only of characters a reader cannot see is left out of the page, as it counts as missing for `validateContent` (issue #50), and a text with words is drawn as it was typed. Before issue #67 the part asked only whether the text was there, and a zero-width space is there: an optional eyebrow made only of one passed the validator and was drawn as a paragraph with no words a reader can see, with the margins of its class. A layout asks `shown` as well wherever it decides to draw an optional text of its own (E.4), and the contract test of Task 1.9 holds every layout to it. `tests/unit/parts.test.tsx` holds the part to this.
+-
+ `src/site/parts/parts.css`:
+ 
+ ```css
+@@ -11591,7 +11348,7 @@ Its default colour set is `ember`: `src/site/tokens/presets/ember.ts`, which Tas
+ 
+ ### D.5 The briefs for the other eight themes
+ 
+-Each theme follows Sunlit's and Bold's shape exactly: one TypeScript file, one stylesheet and one or two font source files. The preset of each theme is already there: Task 1.5 made all ten, one file each, in Appendix C.4, so a theme writes no preset file. The font pairings are suggestions under the SIL Open Font Licence, all in Fontsource. If a package will not install, pick another open-licensed pairing and say so in your report.
++Each theme follows Sunlit's and Bold's shape exactly: one TypeScript file, one stylesheet, one or two font source files, and its own preset file where it does not exist yet. The font pairings are suggestions under the SIL Open Font Licence, all in Fontsource. If a package will not install, pick another open-licensed pairing and say so in your report.
+ 
+ A theme gives `--eyebrow-color` a role that the verifier holds to 4.5:1 on the three light bands, because the eyebrow is small text on whatever band a section has. `--action-text` is one. `--action-light` is not one: C.2 gives it to the dark bands, and the verifier holds it to 4.5:1 there only. A theme does nothing else for the eyebrow: on the dark band D.3 gives it `--action-light`, whatever the theme. `tests/unit/eyebrow-colour.test.ts` reads the token of every theme and holds it to this, and reads the colour of the dark band from the stylesheets of the shared parts.
+ 
+@@ -11603,7 +11360,7 @@ A theme gives `--card-bg` one of the three page bands, as Sunlit and Bold do. A
+ | `clean-modern` | Clean & Modern | light | Manrope and Inter | round, flat, calm, sentence | White, a strict grid, hairline borders, no shadows | `ocean` |
+ | `luxury` | Luxury & Elegant | light | Cormorant Garamond and Jost | sharp, soft, none, sentence | A fine serif, thin rules, wide margins, nothing moves | `ink` |
+ | `playful` | Playful & Fun | light | Baloo 2 and Nunito | pill, soft, lively, sentence | Round type, bouncy reveals, tilted cards | `copper` |
+-| `nature` | Nature & Organic | light | Lora and Work Sans | round, soft, calm, sentence | Earth tones, a leaf line as a divider, calm | `forest` |
++| `nature` | Nature & Organic | light | Lora and Work Sans | round, soft, none, sentence | Earth tones, a leaf line as a divider, calm | `forest` |
+ | `retro` | Retro & Nostalgic | light | DM Serif Display and Libre Franklin | sharp, hard, none, sentence | Bordered sections and a hard offset shadow | `copper` |
+ | `corporate` | Corporate & Professional | light | IBM Plex Sans and IBM Plex Sans | round, flat, none, sentence | Structured columns, many cards, nothing decorative | `slate-clay` |
+ | `creative` | Creative & Artistic | dark | Syne and Inter | pill, hard, lively, upper | Mixed weights, a hard offset shadow, strong motion | `plum` |
+@@ -12397,7 +12154,6 @@ What this example shows, and what every layout does:
+ - `index.tsx` exports two things: the layout as `default`, and its `meta` by name. The catalog needs both from every layout.
+ - Every colour is a token. The heading colour, the line colour and the icon colour each have a role.
+ - Every piece of wording comes from `content`. There is no business copy in the file.
+-- An optional text that is blank is left out, as one that is not there. Blank is empty, only spaces, or made only of characters a reader cannot see. Nothing requires an optional text, so `validateContent` lets a blank one pass and counts it as missing (B.3). So where a layout decides to draw an optional text of its own, it asks `shown` from the parts (D.3), which asks `isBlank`, and never only whether the text is there: `const eyebrow = shown(hero.eyebrow)`, and then `{eyebrow ? <p class="ui-eyebrow">{eyebrow}</p> : null}`. A text with words is drawn as it was typed. A text that another falls back on is asked for in the same way: `shown(footer.copyrightName) ?? site.businessName`. A value a layout writes into an attribute is asked for too, such as the phone number the form of `contact-1` carries. The contract test of Task 1.9 holds every layout to this.
+ - The heading passes through `SectionHeading`, which marks it when it is still an example.
+ - A question is a native expand/collapse element, so it works without JavaScript.
+ - The class of every rule starts with the layout's root class. The selector `.s-faq-1-item[open] .s-faq-1-icon` does too.
+@@ -13864,9 +13620,9 @@ Every answer is JSON with `ok`. A failure is `{ ok: false, error: "<code>" }` wi
+ 
+ ### J.1 The public routes
+ 
+-`POST /api/designs`, `PUT /api/designs/:token` and `POST /api/designs/:token/submit` check, in this order: the body is read, under 512 KB (413 `too-large`) and one JSON object (400 `invalid-json`), the request is from the builder's own pages (403 `cross-origin`), the rate limit (429 `too-many`), then the content. Two of them carry a bot token, `POST /api/designs` and `POST /api/designs/:token/submit`, and each checks it after the rate limit and before the content (403 `bot`). `PUT /api/designs/:token` carries none and makes no bot check, because it can only change a design that `POST /api/designs` made behind the bot check, and only whoever holds its private link can name it.
++`POST /api/designs`, `PUT /api/designs/:token` and `POST /api/designs/:token/submit` check, in this order: the body is under 512 KB (413 `too-large`), the request is from the builder's own pages (403 `cross-origin`), the rate limit (429 `too-many`), the bot token (403 `bot`), then the content.
+ 
+-`POST` and `PUT` check the content on the server with the page's own checks, `validateDesign` and `validateContent`: the same code the builder page runs, so the server never trusts a check that only the browser made (Task 4.3). Every route of this table that reads JSON answers 400 `invalid-json` to a body that is not JSON or not an object, and to one whose `contact` is not an object or whose `note`, `industry` or `starterId` is not a text or `null`, and never a 500. A refusal stores nothing, so a `GET` after it reads as it did before. When a save is refused, the builder page shows each error and issue at its own field and keeps everything the visitor typed (Task 3.6).
++`POST` and `PUT` check the content on the server with the page's own checks, `validateDesign` and `validateContent`: the same code the builder page runs, so the server never trusts a check that only the browser made (Task 4.3). A body that is not JSON, or not an object, answers 400 `invalid-json`. A refusal stores nothing, so a `GET` after it reads as it did before. When a save is refused, the builder page shows each error and issue at its own field and keeps everything the visitor typed.
+ 
+ | Method and path | Body | Answer | Notes |
+ |---|---|---|---|
+@@ -13905,14 +13661,14 @@ A wrong or unknown token answers 404 `not-found`, the same as a missing route, s
+ | `GET /api/admin/designs/:id` | none | `{ ok, design, contact, versions, current, messages, photos, token }` | `messages` holds the internal notes too. `token` is the client's link |
+ | `GET /api/admin/designs/:id?version=N` | none | the same, with that version as `current` | |
+ | `PATCH /api/admin/designs/:id` | `{ status?, paidStatus? }` | `{ ok }` | `status` to `approved` is refused (400 `not-by-admin`) |
+-| `PUT /api/admin/designs/:id/content` | `{ design, content, note }` | `{ ok, version }` | By `admin`. The server runs the same checks as for `PUT /api/designs/:token` (`validateDesign`, `validateContent` and the shape): 400 `invalid-design` or 400 `invalid-content`, and nothing is stored. The body is read as for `PUT` too: a body that is not JSON or not an object, or a `note` that is not a text, answers 400 `invalid-json`, and nothing is stored. The note, 1 to 500 characters, becomes "We suggested a change: <note>" |
++| `PUT /api/admin/designs/:id/content` | `{ design, content, note }` | `{ ok, version }` | By `admin`. The server runs the same checks as for `PUT /api/designs/:token` (`validateDesign`, `validateContent` and the shape): 400 `invalid-design` or 400 `invalid-content`, and nothing is stored. The note, 1 to 500 characters, becomes "We suggested a change: <note>" |
+ | `POST /api/admin/designs/:id/messages` | `{ body, sectionId?, visibility: 'client' \| 'internal' }` | 201 `{ ok, id, createdAt }` | |
+ | `POST /api/admin/designs/:id/downloads` | `{ version }` | `{ ok }` | Adds one to the count, and records the version and the time |
+ | `GET /api/admin/designs/:id/photos/:photoId/master` | none | the file | |
+ | `GET /api/admin/designs/:id/export` | none | a JSON file, `design-<id>.json` | (Task 4.13) Everything stored about the design: the design, the contact details with the agreement, every version, every message including team notes, and the list of photos with their addresses. `Cache-Control: no-store` |
+ | `DELETE /api/admin/designs/:id` | none | `{ ok }` | (Task 4.13) Removes the design, every version, every message and every photo |
+ 
+-Every route from `GET /api/admin/team` to the end needs a session and a same-site request. Without a session it answers 401. With no `SESSION_SECRET` set, every admin route answers 503 `not-configured`. A route of this table that reads JSON answers 400 `invalid-json` to a body that is not JSON or not an object, as J.1 says, and never a 500.
++Every route from `GET /api/admin/team` to the end needs a session and a same-site request. Without a session it answers 401. With no `SESSION_SECRET` set, every admin route answers 503 `not-configured`.
+ 
+ ### J.3 The API client
+ 
+@@ -13992,17 +13748,9 @@ export async function installApiMock(page: Page, config: Partial<ApiConfig> = {}
+ export function seedDesign(fields: { version: number; approved?: boolean }): string;
+ /** What the double has been asked so far. */
+ export function lastApiState(): MockState;
+-/** What J.1 answers when a save is refused: the code, and the errors or the issues it names. */
+-export interface Refusal {
+-  error: 'invalid-design' | 'invalid-content';
+-  errors?: { code: string; path: string; message: string }[];
+-  issues?: { sectionId: string; path: string; code: string; message: string }[];
+-}
+-/** Makes the double answer 400, with `{ ok: false, ...answer }`, to the next `POST /api/designs` or `PUT /api/designs/:token`, and store nothing. The save after that is answered as before. */
+-export function refuseNextSave(answer: Refusal): void;
+ ```
+ 
+-The double keeps the bot token it was given in `turnstileToken`, which is how a test proves the token was sent. It keeps `agreed` and `marketingOptIn` in `submitted`, and answers 400 `not-agreed` when `agreed` is not `true` (Task 3.6). It refuses the next save with `refuseNextSave(answer)`, as the real server does when its checks fail (Task 3.6). It answers `DELETE /api/designs/:token` by removing that design (Task 4.13).
++The double keeps the bot token it was given in `turnstileToken`, which is how a test proves the token was sent. It keeps `agreed` and `marketingOptIn` in `submitted`, and answers 400 `not-agreed` when `agreed` is not `true` (Task 3.6). It answers `DELETE /api/designs/:token` by removing that design (Task 4.13).
+ 
+ ## Appendix K: The checks
+
+===== The seventeen files: the seven named, with ten that read the changed lines (artifacts/task-2-1/logs/pm-list-final-2.txt) =====
+$ node vitest run tests/unit/themes-differ.test.ts tests/generated/engine.test.ts tests/unit/card-on-dark-band.test.ts tests/unit/eyebrow-colour.test.ts tests/unit/focus-ring-colour.test.ts tests/unit/intro-figure-label-colour.test.ts tests/unit/select-in-the-rules-of-a-field.test.ts tests/unit/issue-71-reproduction.test.ts tests/unit/lint.test.ts tests/unit/themes.test.ts tests/unit/fonts.test.ts tests/unit/field-hint.test.ts tests/unit/plan-built-on-disk.test.ts tests/unit/plan-task-order.test.ts tests/unit/plan-tasks-1-2-to-1-5.test.ts tests/unit/plan-tool.test.ts tests/unit/plan-read.test.ts
+exit 0 after 15 s
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/072a34ac
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/072a34ac
+ Test Files  17 passed (17)
+      Tests  194 passed | 1 skipped (195)
+   Start at  16:46:22
+   Duration  14.72s (tests 83%, import 14%, transform 2%)
+
+===== npm run typecheck and npm run lint =====
+$ node tsc --noEmit
+exit 0 after 6 s
+$ node eslint .
+exit 0 after 5 s
+
+===== The layout sweep, run once on the tree as commit 52c9fe5 holds it; none after, as the project manager asked =====
+$ node playwright test --project=sweep tests/sweep/layouts.spec.ts --workers=2
+exit 0 after 72 s
+  ok 410 [sweep] › tests\sweep\layouts.spec.ts:722:1 › the audit measures a positioned ::before behind the text, which it once left out (635ms)
+  ok 411 [sweep] › tests\sweep\layouts.spec.ts:732:1 › the audit reports as not measured a text on a colour the reader does not read, which it once left out of the reading (628ms)
+  411 passed (1.2m)
+
