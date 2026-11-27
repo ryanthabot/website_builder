@@ -296,7 +296,9 @@ import preact from '@preact/preset-vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  plugins: [preact(), cloudflare()],
+  // `inspectorPort: 0` gives the Worker's inspector any free port. Four sweeps may start a dev server on one machine at
+  // once. Each would else look for 9229 first, two find it free together, and one fails on `EADDRINUSE 127.0.0.1:9229`.
+  plugins: [preact(), cloudflare({ inspectorPort: 0 })],
 });
 ```
 
@@ -318,7 +320,27 @@ export default defineConfig({
 `playwright.config.ts`:
 
 ```ts
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
+
+/**
+ * The port of the dev server a run of Playwright starts, from 10000 to 19999. It is `DEV_SERVER_PORT` when that is set,
+ * and otherwise one drawn from the folder, so that two trees on one machine draw two ports. One fixed port for every
+ * tree let a second sweep use the first one's server, and pass or fail on that tree's code. The range is clear of
+ * Vite's own ports, of wrangler's 8787 and of the ports a system gives out on its own (32768 and up). When a port of
+ * this range cannot be opened on a machine, set `DEV_SERVER_PORT`.
+ */
+export function portOf(folder: string, setting: string | undefined = process.env.DEV_SERVER_PORT): number {
+  if (setting !== undefined && setting !== '') {
+    const port = Number(setting);
+    if (!Number.isInteger(port) || port < 1024 || port > 65_535) throw new Error(`DEV_SERVER_PORT is "${setting}", and it must be a port from 1024 to 65535.`);
+    return port;
+  }
+  return 10_000 + (createHash('sha256').update(folder).digest().readUInt32BE(0) % 10_000);
+}
+
+const port = portOf(fileURLToPath(new URL('.', import.meta.url)));
 
 export default defineConfig({
   testDir: './tests',
@@ -328,13 +350,19 @@ export default defineConfig({
   use: { trace: 'retain-on-failure' },
   projects: [
     { name: 'sweep', testMatch: /tests\/sweep\/.*\.spec\.ts/ },
+    // No end-to-end test exists until Task 4.12. Until then `npm run test:e2e` (package.json)
+    // passes with none, because Playwright 1.65.1 has no passWithNoTests for one project.
+    // Task 4.12 removes that flag from the script.
     { name: 'e2e', testMatch: /tests\/e2e\/.*\.spec\.ts/, use: { ...devices['Desktop Chrome']! } },
     { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, use: { ...devices['Pixel 5']! } },
   ],
+  // `--strictPort`: a taken port stops Vite. It never moves to the next one, which no run would read.
+  // `reuseExistingServer: false`: a taken port stops the run, with the port in its message. A run never tests a server
+  // it did not start.
   webServer: {
-    command: 'npm run dev -- --port 5199',
-    port: 5199,
-    reuseExistingServer: true,
+    command: `npm run dev -- --port ${port} --strictPort`,
+    port,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });
@@ -2342,7 +2370,7 @@ const builder = (): Promise<typeof import('../../src/site/generator/scripts')> =
     root: fileURLToPath(new URL('../../', import.meta.url)),
     configFile: false,
     logLevel: 'error',
-    server: { middlewareMode: true },
+    server: { middlewareMode: true, ws: false },
     appType: 'custom',
   }).then((vite) => vite.ssrLoadModule('/src/site/generator/scripts.ts') as Promise<typeof import('../../src/site/generator/scripts')>));
 
@@ -2504,6 +2532,8 @@ Expected: FAIL, 11 tests. Each says `Failed to load url /src/site/generator/scri
 The five fixture pages are in Appendix F.3. The contract of each interaction is in Appendix F.2. `buildClientScript` puts `boot.js` first, then each requested interaction in the order of `BEHAVIOURS`, and wraps the lot in one IIFE, one file on a line after the other.
 
 **How the sweep gets the script.** `src/site/generator/scripts.ts` reads each interaction with `?raw`. That is Vite's, and it stays: the builder is bundled by Vite, and nothing is copied. The loader of Playwright is not Vite. It does not read `?raw`: it loads a `.js?raw` file as code, and it cannot load the file at all when one is missing. So `tests/helpers/page.ts` never imports `scripts.ts` the plain way. It loads it through Vite, with `createServer` and `ssrLoadModule`, once for each worker. The sweep therefore calls the plan's own `buildClientScript`.
+
+**Why the server opens no socket.** `createServer` is given `ws: false`. A Vite server in middleware mode opens its hot-reload socket on one fixed port, 24678, and each worker of Playwright starts its own server: every worker after the first fails to open it, and Vite prints `WebSocket server error: Port 24678 is already in use`, in red, on a run that passes. A server of another tree on the same machine takes that port too. Nothing in the sweep reads that socket, so it is not opened.
 
 **`consent` at this point.** `BEHAVIOURS` (Appendix E.1) names `consent`, whose script Task 1.16 writes. There is no `consent.js` to import at Task 1.10, so `SOURCES` holds an empty string for it, and nothing asks for it.
 
@@ -6347,7 +6377,7 @@ Expected: FAIL, `/api/config` lacks the settings and `/api/designs` answers 404.
 
 - [ ] **Step 3: Write the skeleton, then run again**
 
-Add `baseURL: 'http://localhost:5199'` to `use` in `playwright.config.ts`, and remove `passWithNoTests`.
+Add `baseURL` to `use` in `playwright.config.ts`, as `http://localhost:` followed by the `port` the config draws for its tree (Task 1.1), which is the port `webServer` starts the dev server on, and remove `passWithNoTests`.
 
 Run: `npm run test:e2e -- tests/e2e/api/server.spec.ts`
 Expected: PASS, 6 tests.
@@ -12679,7 +12709,7 @@ A line of `site.config.js` or of `src/emails.js` is listed when `SAMPLE` stands 
 - A helper of the tests that imports the library (`serve.ts`, `sweep.ts`) keeps its imports. The test loads the helper through `library()` too.
 - `src/site/` does not change for a test. `import.meta.glob` and `?raw` stay where the browser needs them.
 
-Why this way: Vite is what gives the browser its modules, so a test reads the same files through the same transformations, and nothing of the library is copied into a test. The server is started once in each worker, the first time the worker asks for a module, and with the same options as in Task 1.10's helper.
+Why this way: Vite is what gives the browser its modules, so a test reads the same files through the same transformations, and nothing of the library is copied into a test. The server is started once in each worker, the first time the worker asks for a module, and with the same options as in Task 1.10's helper. So its server opens no hot-reload socket (`ws: false`), for the reason Task 1.10 gives: in middleware mode that socket takes one fixed port, 24678, in each worker, and Vite prints `WebSocket server error: Port 24678 is already in use` on a run that passes.
 
 `tests/helpers/vite.ts`:
 
@@ -12695,7 +12725,7 @@ const server = (): Promise<ViteDevServer> =>
     root: fileURLToPath(new URL('../../', import.meta.url)),
     configFile: false,
     logLevel: 'error',
-    server: { middlewareMode: true },
+    server: { middlewareMode: true, ws: false },
     appType: 'custom',
   }));
 
@@ -12875,7 +12905,7 @@ for (const theme of THEMES) {
 }
 ```
 
-The project `tools` in `playwright.config.ts` is `{ name: 'tools', testMatch: /tests\/tools\/.*\.spec\.ts/, workers: 4 }`. It is not part of `npm run check`.
+The project `tools` in `playwright.config.ts` is `{ name: 'tools', testMatch: /tests\/tools\/.*\.spec\.ts/, workers: 4 }`. It is not part of `npm run check`. The `webServer` of the same file stays as Task 1.1 gives it: the dev server runs on a port of the tree's own, and a run never uses a server that another tree started.
 
 The accessibility scan of Task 1.13 reports `bypass` as a violation on no layout page, so the scan keeps its tags and a layout page gets no shell of a page around it. A run on 2026-11-26 with `@axe-core/playwright` 4.14.1, on the six layouts at 390px and at 1280px, found the rule `passes` on `hero-1`, `contact-1` and `footer-1`, `inapplicable` on `faq-1` and `faq-2`, and `incomplete` on `header-1`, whose page holds a header and no `main`. The scan reads violations only.
 
