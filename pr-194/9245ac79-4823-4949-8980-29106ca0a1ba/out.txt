@@ -1,0 +1,11 @@
+[390] start page: h1 = ["Design your one-page website"]; links = ["Start from scratch"]; status = 0
+[390] design step: h1 = ["Design"]; frame title = "Preview of your website"; frame css width = 350px; sideways scroll = false
+[390] frame main: {"children":["section#hero.s-hero-1","section#faq.s-faq-1","section#contact.s-contact-1"],"sample":8}
+[390] console and page errors: 0
+[1280] start page: h1 = ["Design your one-page website"]; links = ["Start from scratch"]; status = 0
+[1280] design step: h1 = ["Design"]; frame title = "Preview of your website"; frame css width = 1100px; sideways scroll = false
+[1280] frame main: {"children":["section#hero.s-hero-1","section#faq.s-faq-1","section#contact.s-contact-1"],"sample":8}
+[1280] console and page errors: 0
+as the plan extracts it: starts with "<header id=\"header\" class=\"s-header-1 ui", length 4821
+the preview writes the page a download would write: equal after normalise
+[with public/_headers] the preview frame loaded: true; main = {"children":["section#hero.s-hero-1","section#faq.s-faq-1","section#contact.s-contact-1"],"sample":8}; errors: 0
