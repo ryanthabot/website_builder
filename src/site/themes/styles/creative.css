@@ -1,0 +1,72 @@
+[data-theme="creative"] {
+  --font-display: "Syne", Verdana, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --weight-display: 800;
+  --weight-body: 400;
+  --weight-medium: 500;
+  --weight-bold: 700;
+  --tracking-heading: 0;
+  --tracking-wide: 0.16em;
+  --heading-transform: uppercase;
+  --eyebrow-transform: uppercase;
+  --text-xs: 0.8rem;
+  --text-sm: 0.92rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: clamp(1.35rem, 1.15rem + 0.7vw, 1.65rem);
+  --text-2xl: clamp(1.7rem, 1.2rem + 2.2vw, 3.2rem);
+  --text-3xl: clamp(2.3rem, 0.8rem + 7.2vw, 5rem);
+  --leading-tight: 1.05;
+  --leading-snug: 1.2;
+  --leading-normal: 1.55;
+  --container: 1280px;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --space-section: clamp(3.5rem, 9vw, 7.5rem);
+  --space-content: clamp(2.25rem, 5vw, 3.5rem);
+  --space-gap: clamp(0.8rem, 1.6vw, 1.3rem);
+  --pad-card: clamp(1.25rem, 3vw, 2rem);
+  --pad-item: 1rem;
+  --pad-btn-y: 0.9rem;
+  --pad-btn-x: 1.8rem;
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-pill: 999px;
+  --btn-radius: var(--radius-pill);
+  --btn-border-w: 2px;
+  --btn-weight: var(--weight-bold);
+  --btn-transform: uppercase;
+  --border-w: 2px;
+  --border-style: solid;
+  --shadow-sm: 3px 3px 0 var(--line-strong);
+  --shadow-md: 8px 8px 0 var(--line-strong);
+  --shadow-lg: 10px 10px 0 var(--action);
+  --shadow-card: 6px 6px 0 var(--action);
+  --shadow-hover: 10px 10px 0 var(--action);
+  --card-hover-lift: 0px;
+  --card-hover-border: var(--line-strong);
+  --card-radius: var(--radius-md);
+  --card-bg: var(--surface);
+  --card-border: var(--line-strong);
+  --eyebrow-color: var(--action-text);
+  --chip-radius: var(--radius-pill);
+  --chip-border: var(--line-strong);
+  --field-radius: var(--radius-sm);
+  --field-pad: 0.85rem 1rem;
+  --header-bg: var(--bg-85);
+  --header-ink: var(--ink);
+  --reveal-distance: 32px;
+  --reveal-time: 0.55s;
+  --ease-out: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Lines on the slant behind the page, and links that are always underlined. */
+[data-theme="creative"] .ui-band-page {
+  background-image: repeating-linear-gradient(135deg, var(--line-15) 0 2px, transparent 2px 22px);
+}
+[data-theme="creative"] a.ui-link { text-decoration: underline; text-decoration-color: var(--action-light); text-underline-offset: 0.25em; }
+
+/* A heading in capitals, in so wide a face, holds words a phone cannot fit on one line. It may break inside a word,
+   as the base lets any heading do once its box is narrower than the word: a grid track grows to the longest word
+   otherwise, and the page scrolls sideways (hero-1 and faq-1 at 320px). */
+[data-theme="creative"] h1, [data-theme="creative"] h2, [data-theme="creative"] h3 { overflow-wrap: anywhere; }

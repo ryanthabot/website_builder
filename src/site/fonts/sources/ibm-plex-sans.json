@@ -1,0 +1,7 @@
+{
+  "id": "ibm-plex-sans",
+  "family": "IBM Plex Sans",
+  "package": "@fontsource-variable/ibm-plex-sans",
+  "file": "ibm-plex-sans-latin-wght-normal.woff2",
+  "weight": "100 700"
+}

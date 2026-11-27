@@ -1,0 +1,64 @@
+[data-theme="clean-modern"] {
+  --font-display: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --weight-display: 700;
+  --weight-body: 400;
+  --weight-medium: 500;
+  --weight-bold: 700;
+  --tracking-heading: -0.025em;
+  --tracking-wide: 0.1em;
+  --heading-transform: none;
+  --eyebrow-transform: uppercase;
+  --text-xs: 0.8rem;
+  --text-sm: 0.9rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: clamp(1.35rem, 1.15rem + 0.7vw, 1.65rem);
+  --text-2xl: clamp(1.9rem, 1.3rem + 2.2vw, 3.1rem);
+  --text-3xl: clamp(2.5rem, 0.8rem + 7.4vw, 4.8rem);
+  --leading-tight: 1.1;
+  --leading-snug: 1.3;
+  --leading-normal: 1.6;
+  --container: 1200px;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --space-section: clamp(3.5rem, 8vw, 6.5rem);
+  --space-content: clamp(2rem, 4.5vw, 3rem);
+  --space-gap: clamp(0.75rem, 1.5vw, 1.25rem);
+  --pad-card: clamp(1.25rem, 3vw, 2rem);
+  --pad-item: 1rem;
+  --pad-btn-y: 0.85rem;
+  --pad-btn-x: 1.5rem;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+  --btn-radius: var(--radius-md);
+  --btn-border-w: 1px;
+  --btn-weight: var(--weight-medium);
+  --btn-transform: none;
+  --border-w: 1px;
+  --border-style: solid;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-card: none;
+  --shadow-hover: none;
+  --card-hover-lift: 0px;
+  --card-hover-border: var(--line-strong);
+  --card-radius: var(--radius-md);
+  --card-bg: var(--surface);
+  --card-border: var(--line-strong);
+  --eyebrow-color: var(--action-text);
+  --chip-radius: var(--radius-sm);
+  --chip-border: var(--line-strong);
+  --field-radius: var(--radius-sm);
+  --field-pad: 0.8rem 1rem;
+  --header-bg: var(--surface);
+  --header-ink: var(--ink);
+  --reveal-distance: 12px;
+  --reveal-time: 0.45s;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* A hairline above and below each section on the page, as a strict grid draws them. */
+[data-theme="clean-modern"] .ui-band-page { border-block: var(--border-w) var(--border-style) var(--line); }
