@@ -1,0 +1,16 @@
+
+Running 11 tests using 8 workers
+
+  ok  3 [sweep] › tests\sweep\behaviours.spec.ts:28:1 › the page does not scroll behind an open menu (1.2s)
+  ok  1 [sweep] › tests\sweep\behaviours.spec.ts:18:1 › the header knows when it is scrolled and which link is current (1.3s)
+  ok  2 [sweep] › tests\sweep\behaviours.spec.ts:4:1 › the menu opens, closes on Escape and gives focus back to its button (1.4s)
+  ok  4 [sweep] › tests\sweep\behaviours.spec.ts:46:1 › the carousel moves one item at a time and skips what is off screen (1.4s)
+  ok  5 [sweep] › tests\sweep\behaviours.spec.ts:34:1 › reveal shows what is in view, and everything at once under reduced motion (1.4s)
+  ok  8 [sweep] › tests\sweep\behaviours.spec.ts:86:1 › the form falls back to the email program when sending fails, and can be used again (1.2s)
+  ok  6 [sweep] › tests\sweep\behaviours.spec.ts:57:1 › the form names a missing field and sends nothing (1.3s)
+  ok  9 [sweep] › tests\sweep\behaviours.spec.ts:95:1 › the note offers no call when the business gave no phone number (328ms)
+  ok  7 [sweep] › tests\sweep\behaviours.spec.ts:69:1 › the form promises a copy only when the server sent one (1.5s)
+  ok 10 [sweep] › tests\sweep\behaviours.spec.ts:104:1 › the note gives the phone number when the business has one (354ms)
+  ok 11 [sweep] › tests\sweep\behaviours.spec.ts:113:1 › the action bar appears after the main button and hides at the form (376ms)
+
+  11 passed (5.9s)
