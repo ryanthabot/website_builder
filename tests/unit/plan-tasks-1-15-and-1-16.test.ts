@@ -16,10 +16,16 @@ import { blocks, edited, readPlan, section, testsOf, type Block, type Edit, type
  *   the icons' `href="#i-phone"` as in-page links.
  * - `npx vitest run tests/unit/consent.test.ts`: 1 of 4 fails. The test reads a closed banner by `tabindex="-1" hidden>`
  *   and the banner wrote two attributes after `hidden`.
- * - The sweep was not run: Playwright cannot load the plan's specs, which import the generator, which imports its
- *   templates with `?raw`.
+ * - The sweep was not run: the sweep specs of Tasks 1.15 and 1.16 imported the library directly, which Playwright
+ *   cannot read. Since #131 a test in Playwright gets the library through `library()` (K.3).
  * - K.2's `check-site.mjs` read `data-blank` from the second group of its regex alone, where it never is: every blank
  *   was listed as example wording, and Task 1.15's own assertion on "a detail in a legal page that is not set" failed.
+ *
+ * In the third round the two sweeps ran for the first time, in the copy, with the specs loading through `library()`:
+ * `legal.spec.ts` 3 of 3 and `consent.spec.ts` 9 of 9 pass. Before M.4 was changed, its own test "Accept and Reject
+ * are the same size and sit on the same line" failed at 1280px: with `grid-template-columns: 1fr auto` the choices'
+ * column was as wide as the two labels, under 230px, and the row of two bases wrapped. M.4 now gives that column at
+ * least two bases and the gap, and each button starts from 8rem, so that the two share one line from 320px.
  *
  * After the change, the same run gives, on this branch rebased on `main`: 0 errors from `tsc` in the whole copy;
  * 10 of 11 in `legal.test.ts` (the one that fails reads the structure check, a stand-in written for the copy); 4 of 4
@@ -60,6 +66,10 @@ const generator = (plan: Plan): string => appendix(plan, /^### G\.2 /, (block) =
 const head = (plan: Plan): string => appendix(plan, /^### G\.2 /, is('ts', '// head.ts'));
 const legalTest = (plan: Plan): string => taskBlocks(plan, '1.15')[0]!.body.join('\n');
 const legalSweep = (plan: Plan): string => taskBlocks(plan, '1.15')[1]!.body.join('\n');
+const consentSweep = (plan: Plan): string => taskBlocks(plan, '1.16')[0]!.body.join('\n');
+/** The imports of a test in Playwright that load the library or its helpers directly. Playwright cannot read those: it gets them through `library()` (K.3). */
+const directImports = (spec: string): string[] =>
+  spec.split('\n').filter((line) => /^import .* from '\.\.?\//.test(line) && !line.endsWith("from '../helpers/vite';"));
 const banner = (plan: Plan): string => appendix(plan, /^### M\.2 /, is('ts'));
 const consentTools = (plan: Plan): string => appendix(plan, /^### M\.1 /, is('ts'));
 const bannerStyles = (plan: Plan): string => appendix(plan, /^### M\.4 /, is('css'));
@@ -423,6 +433,32 @@ const FAULTS: Fault[] = [
       const without = clientScript(plan, ['nav']);
       return withTool.includes('data-consent-tool') && withTool.includes('[data-consent]') && !without.includes('data-consent') ? [] : ['Task 1.16, Step 3: nothing says how `scripts.ts` gains `consent.js`, so the script of a client site holds no consent interaction and the test "holds a tool until the visitor says yes" fails on `script.js`.'];
     },
+  },
+  {
+    name: "at a desktop width the banner's column for the choices is wide enough for both on one line",
+    was: [{ from: /^ {2}\.ui-consent:not\(\[data-consent-always\]\) \{ grid-template-columns: 1fr minmax\(calc\(16rem \+ var\(--space-gap\)\), auto\); align-items: center; \}$/, to: '  .ui-consent:not([data-consent-always]) { grid-template-columns: 1fr auto; align-items: center; }' }],
+    finds: (plan) => {
+      const css = bannerStyles(plan);
+      const basis = Number(/\.ui-consent button \{\s*flex: 1 1 ([\d.]+)rem;/.exec(css)?.[1]);
+      const column = Number(/@media \(min-width: 60rem\) \{\s*\.ui-consent:not\(\[data-consent-always\]\) \{ grid-template-columns: 1fr minmax\(calc\((\d+)rem \+ var\(--space-gap\)\), auto\); align-items: center; \}/.exec(css)?.[1]);
+      // With `auto` alone, Chromium gives the column the width of the two labels, under 230px, and the row of two bases wraps.
+      return basis > 0 && column === 2 * basis ? [] : ['M.4: from 60rem the banner gives the choices a column narrower than two bases and the gap, so "Reject" wraps under "Accept".'];
+    },
+  },
+  {
+    name: 'the sweep specs of Tasks 1.15 and 1.16 load the library through `library()`, as every test in Playwright does',
+    was: [
+      { from: /^const \{ LEGAL_PAGES \} = await library<typeof import\('\.\.\/\.\.\/src\/site\/generator\/legal'\)>\('\/src\/site\/generator\/legal\/index\.ts'\);$/, to: "import { LEGAL_PAGES } from '../../src/site/generator/legal';" },
+      { from: /^const BANNER = \{ name: 'Cookies on this website' \};$/, to: "import { THEMES } from '../../src/site/themes';\nconst BANNER = { name: 'Cookies on this website' };" },
+    ],
+    finds: (plan) => [
+      ...directImports(legalSweep(plan)).map((line) => `Task 1.15, tests/sweep/legal.spec.ts: ${line.trim()} loads the library directly, which Playwright cannot read.`),
+      ...directImports(consentSweep(plan)).map((line) => `Task 1.16, tests/sweep/consent.spec.ts: ${line.trim()} loads the library directly, which Playwright cannot read.`),
+      ...(['1.15', '1.16'].flatMap((id) => {
+        const spec = id === '1.15' ? legalSweep(plan) : consentSweep(plan);
+        return spec.includes("import { library } from '../helpers/vite';") && spec.includes('await library<') ? [] : [`Task ${id}: its sweep spec does not load what it needs through library().`];
+      })),
+    ],
   },
   {
     name: "every import of Task 1.15's and Task 1.16's files names a file made in time",

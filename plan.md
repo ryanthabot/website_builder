@@ -4116,12 +4116,16 @@ describe('the legal pages of a client site', () => {
 ```ts
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { THEMES } from '../../src/site/themes';
-import { LEGAL_PAGES } from '../../src/site/generator/legal';
-import { generateProject } from '../../src/site/generator/project';
-import { projectInput } from '../fixtures/input';
-import { serveProject } from '../helpers/serve';
-import { WIDTHS, measure } from './sweep';
+import { library } from '../helpers/vite';
+
+// The library and its helpers come through Vite, because Playwright cannot import them (K.3). The types are named
+// with `typeof import(...)`, which TypeScript erases.
+const { THEMES } = await library<typeof import('../../src/site/themes')>('/src/site/themes/index.ts');
+const { LEGAL_PAGES } = await library<typeof import('../../src/site/generator/legal')>('/src/site/generator/legal/index.ts');
+const { generateProject } = await library<typeof import('../../src/site/generator/project')>('/src/site/generator/project.ts');
+const { projectInput } = await library<typeof import('../fixtures/input')>('/tests/fixtures/input.ts');
+const { serveProject } = await library<typeof import('../helpers/serve')>('/tests/helpers/serve.ts');
+const { WIDTHS, measure } = await library<typeof import('./sweep')>('/tests/sweep/sweep.ts');
 
 const FOLDERS = ['', ...LEGAL_PAGES.map((page) => `${page.slug}/`)];
 
@@ -4276,11 +4280,15 @@ The two tools' addresses come from each service's own instructions. The first ti
 ```ts
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { THEMES } from '../../src/site/themes';
-import { generateProject } from '../../src/site/generator/project';
-import { projectInput } from '../fixtures/input';
-import { serveProject } from '../helpers/serve';
-import { WIDTHS, measure } from './sweep';
+import { library } from '../helpers/vite';
+
+// The library and its helpers come through Vite, because Playwright cannot import them (K.3). The types are named
+// with `typeof import(...)`, which TypeScript erases.
+const { THEMES } = await library<typeof import('../../src/site/themes')>('/src/site/themes/index.ts');
+const { generateProject } = await library<typeof import('../../src/site/generator/project')>('/src/site/generator/project.ts');
+const { projectInput } = await library<typeof import('../fixtures/input')>('/tests/fixtures/input.ts');
+const { serveProject } = await library<typeof import('../helpers/serve')>('/tests/helpers/serve.ts');
+const { WIDTHS, measure } = await library<typeof import('./sweep')>('/tests/sweep/sweep.ts');
 
 const BANNER = { name: 'Cookies on this website' };
 
@@ -13296,9 +13304,10 @@ Added to `src/site/parts/parts.css`. Tokens only, as everywhere.
 .ui-consent-text a { color: var(--action-text); }
 .ui-consent-state { margin: 0; font-weight: 600; color: var(--ink); }
 .ui-consent-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
-/* The two choices have the same size. Only the fill differs. */
+/* The two choices have the same size. Only the fill differs. Each starts from 8rem, so that the two share one line
+   from the narrowest width the sweep names, 320px, where the banner is 280px wide inside its padding. */
 .ui-consent button {
-  flex: 1 1 9rem;
+  flex: 1 1 8rem;
   min-block-size: 44px;
   padding: var(--pad-btn-y) var(--pad-btn-x);
   font: inherit;
@@ -13318,8 +13327,12 @@ Added to `src/site/parts/parts.css`. Tokens only, as everywhere.
   border: var(--border-w) var(--border-style) var(--line);
   box-shadow: var(--shadow-sm);
 }
+/* From 60rem the sentence and the two choices sit side by side. The choices' column is at least two bases and the
+   gap (8rem each, above). With `auto` alone it is only as wide as the two labels, under 230px, which is less: the
+   row wrapped and "Reject" dropped under "Accept". The vision forbids that, and the plan's own test "the same size
+   and sit on the same line" catches it at 1280px. */
 @media (min-width: 60rem) {
-  .ui-consent:not([data-consent-always]) { grid-template-columns: 1fr auto; align-items: center; }
+  .ui-consent:not([data-consent-always]) { grid-template-columns: 1fr minmax(calc(16rem + var(--space-gap)), auto); align-items: center; }
 }
 ```
 
