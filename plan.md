@@ -4231,12 +4231,14 @@ test.describe.configure({ mode: 'parallel' });
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 /**
- * Measures, in the page, a text that axe could not read: one with a gradient behind it. The colour of the text is
- * held against every colour that can be behind it, and the lowest ratio is the reading. Those colours are each solid
- * background colour of the element and of its ancestors up to the band, and, for each gradient behind it, each of its
- * colour stops and nine points sampled between two stops. What the text needs is what the rule of axe asks of it:
- * 4.5:1, or 3:1 for large text, which is 14pt bold or 18pt. A gradient that is not read in srgb, and a background
- * image that is no gradient, are not measured, and the reading says so. Runs in the page.
+ * Measures, in the page, a text that axe could not read for a gradient behind it. The colour of the text is held
+ * against every colour that can be behind it, and the lowest ratio is the reading. Those colours are each solid
+ * background colour of the element and of its ancestors up to the band, each gradient behind it, by its colour stops
+ * and nine points sampled between two stops, and the same of a `::before` or `::after` of the element or of an
+ * ancestor that is positioned, as a browser can paint it behind the text. The text is read too, at its own rects: an
+ * element that is neither the element nor an ancestor of it, and that has a background or is an image, stands behind
+ * the text. What the text needs is what the rule of axe asks of it: 4.5:1, or 3:1 for large text, which is 14pt bold
+ * or 18pt. Anything here that is not read is "not measured", and the reading says what. Runs in the page.
  */
 function measureContrast(target: string): { measured: boolean; minimum: number; ratio: number; text: string; ground: string; where: string; why: string } {
   type Rgba = { r: number; g: number; b: number; a: number };
@@ -4244,7 +4246,7 @@ function measureContrast(target: string): { measured: boolean; minimum: number; 
   const el = document.querySelector(target);
   if (!el) return { ...none, why: 'no element answers its selector' };
   const style = getComputedStyle(el);
-  // As the rule of axe defines large text: 14pt bold or 18pt, with the size in points rounded up.
+  // As the rule of axe defines large text: 14pt bold or 18pt, with the size in points as axe works it out, 72 times the size in px, rounded up to a whole number and divided by 96.
   const weight = style.fontWeight;
   const bold = parseFloat(weight) >= 700 || weight === 'bold';
   const points = Math.ceil(parseFloat(style.fontSize) * 72) / 96;
@@ -4331,24 +4333,92 @@ function measureContrast(target: string): { measured: boolean; minimum: number; 
   const text = colour(style.color);
   if (!text) return { ...none, why: `its colour is written as "${style.color}"` };
   // What stands behind the text, from the element up to the band: the topmost layer of the element first. Beneath the
-  // fill of a band nothing shows, so the walk ends there.
+  // fill of a band nothing shows, so the walk ends there. A layer carries the opacity of the box that paints it.
   const layers: { paint: Rgba[]; where: string }[] = [];
+  const ancestors = new Set<Element>();
+  for (let at = el.parentElement; at; at = at.parentElement) ancestors.add(at);
   let opacity = 1;
   let unreadable = '';
+  // What one box paints behind the text of the element: its images, then its fill. A colour that is not read is said.
+  const painted = (own: CSSStyleDeclaration, whose: string): Rgba | null => {
+    const alpha = parseFloat(own.opacity);
+    for (const image of own.backgroundImage === 'none' ? [] : list(own.backgroundImage)) {
+      const paint = gradient(image);
+      if (paint) layers.push({ paint: paint.map((part) => ({ ...part, a: part.a * alpha })), where: `a gradient on ${whose}` });
+      else unreadable = `${whose} draws a background image that is not read here: "${image.slice(0, 40)}"`;
+    }
+    const fill = colour(own.backgroundColor);
+    if (fill === null) unreadable = `${whose} fills with a colour that is not read here: "${own.backgroundColor}"`;
+    else if (fill.a > 0) layers.push({ paint: [{ ...fill, a: fill.a * alpha }], where: `the fill of ${whose}` });
+    return fill;
+  };
   for (let at: Element | null = el; at && unreadable === ''; at = at.parentElement) {
     const own = getComputedStyle(at);
     opacity *= parseFloat(own.opacity);
     // A browser paints the last image first and the first on top, and the colour beneath them all.
-    for (const image of own.backgroundImage === 'none' ? [] : list(own.backgroundImage)) {
-      const paint = gradient(image);
-      if (paint) layers.push({ paint, where: `a gradient on ${name(at)}` });
-      else unreadable = `${name(at)} draws a background image that is not read here: "${image.slice(0, 40)}"`;
+    const fill = painted(own, name(at));
+    // A ::before or ::after that a browser can paint behind the text: one that is positioned. One in the flow is painted beside the text.
+    for (const pseudo of ['::before', '::after']) {
+      const box = getComputedStyle(at, pseudo);
+      if (unreadable !== '' || box.content === 'none' || box.content === 'normal' || box.display === 'none' || box.visibility === 'hidden') continue;
+      if (box.position === 'absolute' || box.position === 'fixed' || (box.position === 'relative' && parseFloat(box.zIndex) < 0)) painted(box, `the ${pseudo} of ${name(at)}`);
     }
-    const fill = colour(own.backgroundColor);
-    if (fill && fill.a > 0) layers.push({ paint: [fill], where: `the fill of ${name(at)}` });
-    if (fill && fill.a === 1) break;
+    if (fill !== null && fill.a === 1) break;
   }
   if (unreadable !== '') return { ...none, why: unreadable };
+  // What stands behind the text and the walk never visits, read at the text itself: the elements a browser stacks at
+  // the rects of the text, from the top down. One that is neither the element nor an ancestor of it, and that has a
+  // background or is an image, an svg, a canvas, a video, an object or an iframe, is named. A line is brought into the
+  // viewport to be read, and the page is scrolled back after.
+  const behind = (): string[] => {
+    const rectsOf = (): DOMRect[] => {
+      const range = document.createRange();
+      const rects: DOMRect[] = [];
+      for (const child of el.childNodes) {
+        if (child.nodeType === 3 && (child.nodeValue ?? '').trim() !== '') {
+          range.selectNodeContents(child);
+          rects.push(...range.getClientRects());
+        }
+      }
+      return rects;
+    };
+    const hasABackground = (at: Element): boolean => {
+      for (const pseudo of [null, '::before', '::after']) {
+        const own = getComputedStyle(at, pseudo);
+        const fill = colour(own.backgroundColor);
+        if (pseudo !== null && own.content === 'none') continue;
+        if (own.backgroundImage !== 'none' || fill === null || fill.a > 0) return true;
+      }
+      return false;
+    };
+    const graphic = (at: Element): boolean => at instanceof SVGElement || ['IMG', 'CANVAS', 'VIDEO', 'OBJECT', 'IFRAME'].includes(at.tagName);
+    const said: string[] = [];
+    const seen = new Set<Element>();
+    const was = { left: window.scrollX, top: window.scrollY };
+    try {
+      const count = rectsOf().length;
+      for (let line = 0; line < count; line++) {
+        let rect = rectsOf()[line]!;
+        if (rect.width === 0 || rect.height === 0) continue;
+        if (rect.top < 0 || rect.bottom > window.innerHeight) {
+          window.scrollTo({ left: was.left, top: was.top + rect.top - window.innerHeight / 2, behavior: 'instant' });
+          rect = rectsOf()[line]!;
+        }
+        for (const part of [0.02, 0.25, 0.5, 0.75, 0.98]) {
+          for (const other of document.elementsFromPoint(rect.left + rect.width * part, rect.top + rect.height / 2)) {
+            if (seen.has(other) || other === el || ancestors.has(other)) continue;
+            seen.add(other);
+            if (graphic(other) || hasABackground(other)) said.push(`${name(other)}${graphic(other) ? ', an image,' : ''} stands behind the text, and it is neither the element nor an ancestor of it`);
+          }
+        }
+      }
+    } finally {
+      window.scrollTo({ left: was.left, top: was.top, behavior: 'instant' });
+    }
+    return said;
+  };
+  const stray = behind();
+  if (stray.length > 0) return { ...none, why: stray.join(', and ') };
   const over = (top: Rgba, bottom: Rgba): Rgba => {
     const alpha = top.a + bottom.a * (1 - top.a);
     if (alpha === 0) return { r: 0, g: 0, b: 0, a: 0 };
@@ -4391,9 +4461,10 @@ function measureContrast(target: string): { measured: boolean; minimum: number; 
 /**
  * What the audit reports of a page: `found`, which must be empty, and what it measured. Every violation is in `found`,
  * as "rule: how many nodes: the elements", and so is an incomplete result of any rule but `color-contrast`: text at
- * 1:1 with its background is one, and it is invisible. That rule it measures where the page is, for axe stops at a
- * text with a gradient behind it and reports the result as incomplete. A node under what the rule asks of it is in
- * `found`, with its reading; one at or above it is in `measured`, with the same.
+ * 1:1 with its background is one, and it is invisible. That rule it measures where the page is, and only where axe
+ * stopped for a gradient on the node or on an ancestor, as its result says. A node whose incomplete result is about
+ * anything else is reported as "not measured", and that fails the audit as an incomplete result does. A node under
+ * what the rule asks of it is in `found`, with its reading; one at or above it is in `measured`, with the same.
  */
 async function audit(page: import('@playwright/test').Page): Promise<{ found: string[]; measured: string[] }> {
   const scan = await new AxeBuilder({ page }).withTags(TAGS).analyze();
@@ -4408,7 +4479,14 @@ async function audit(page: import('@playwright/test').Page): Promise<{ found: st
     }
     for (const node of rule.nodes) {
       const target = node.target.join(' ');
-      const one = await page.evaluate(measureContrast, target);
+      // What made axe stop, as its result says it. "bgGradient" is a gradient on the node or on an ancestor, which is read here. Anything else is not.
+      const check = node.any.find((one: { id: string }) => one.id === 'color-contrast');
+      const key = (check?.data as { messageKey?: string } | undefined)?.messageKey;
+      const message: string = check?.message ?? key ?? 'no reason';
+      const forAGradient = key === 'bgGradient' || (key === undefined && /background gradient/.test(message));
+      const one = forAGradient
+        ? await page.evaluate(measureContrast, target)
+        : { measured: false, minimum: 0, ratio: 0, text: '', ground: '', where: '', why: `axe stopped for another reason: "${message}"` };
       if (!one.measured) unreadable.push(`${target}: ${one.why}`);
       else {
         const reading = `${target}: ${one.ratio.toFixed(2)}:1, ${one.text} on ${one.ground} (${one.where}), the least ${one.minimum}:1`;
@@ -13835,7 +13913,7 @@ for (const theme of THEMES) {
 
 The project `tools` in `playwright.config.ts` is `{ name: 'tools', testMatch: /tests\/tools\/.*\.spec\.ts/, workers: 4 }`. It is not part of `npm run check`. The `webServer` of the same file stays as Task 1.1 gives it: the dev server runs on a port of the tree's own, and a run never uses a server that another tree started.
 
-The accessibility scan of Task 1.13 reports `bypass` as a violation on no layout page, so the scan keeps its tags and a layout page gets no shell of a page around it. A run on 2026-11-26 with `@axe-core/playwright` 4.14.1, on the six layouts at 390px and at 1280px, found the rule `passes` on `hero-1`, `contact-1` and `footer-1`, `inapplicable` on `faq-1` and `faq-2`, and `incomplete` on `header-1`, whose page holds a header and no `main`. The scan reads the incomplete results of axe too, and fails on any of them as on a violation, each with its rule and its elements: text at 1:1 with its background is one, and it is invisible. One incomplete result is measured before it is read (Task 1.14, issue #169): axe stops at a text with a gradient behind it, as the grid of D.4 is behind the text of the page band, and reports `color-contrast` as incomplete. For each node of that result the audit reads, in the page, the colour of the text against every colour that can be behind it: each solid background colour of the node and of its ancestors up to the band, and, for each gradient behind it, each of its colour stops and nine points sampled between two stops. The lowest ratio is the reading, held to what the rule of axe asks of that text: 4.5:1, or 3:1 for large text, which is 14pt bold or 18pt. Under it the node is reported as a violation is, with its ratio and its two colours; at or above it the node passes, and the audit says that it measured the node and what it read. A gradient that is not in srgb, or a background image that is no gradient, is reported as not measured. An incomplete result of any other rule fails as it did. On 2026-11-27, with the two blocks above corrected, a run on the six layouts under Sunlit at 390px and at 1280px found no violation and no incomplete result. On 2026-11-27, under Bold (Task 1.14) and with that measurement in place, the same run passed its 12 audits: axe found no violation and reported `color-contrast` as incomplete on 6 of the 12 pages, those of `header-1`, `hero-1` and `faq-1` at each width, and the audit measured their 30 nodes over the grid, the lowest at 6.21:1.
+The accessibility scan of Task 1.13 reports `bypass` as a violation on no layout page, so the scan keeps its tags and a layout page gets no shell of a page around it. A run on 2026-11-26 with `@axe-core/playwright` 4.14.1, on the six layouts at 390px and at 1280px, found the rule `passes` on `hero-1`, `contact-1` and `footer-1`, `inapplicable` on `faq-1` and `faq-2`, and `incomplete` on `header-1`, whose page holds a header and no `main`. The scan reads the incomplete results of axe too, and fails on any of them as on a violation, each with its rule and its elements: text at 1:1 with its background is one, and it is invisible. One incomplete result is measured before it is read (Task 1.14, issue #169): axe stops at a text with a gradient behind it, as the grid of D.4 is behind the text of the page band, and reports `color-contrast` as incomplete. Only that result is measured: a node whose incomplete result is not about a gradient on the node or on an ancestor is reported as not measured. For each node of the gradient's result the audit reads, in the page, the colour of the text against every colour that can be behind it: each solid background colour of the node and of its ancestors up to the band, each gradient behind it by its colour stops and nine points sampled between two stops, and the same of a `::before` or `::after` of the node or of an ancestor that is positioned. It reads the text too, at its own rects: an element that is neither the node nor an ancestor of it, and that has a background or is an image, stands behind the text. The lowest ratio is the reading, held to what the rule of axe asks of that text: 4.5:1, or 3:1 for large text, which is 14pt bold or 18pt. Under it the node is reported as a violation is, with its ratio and its two colours; at or above it the node passes, and the audit says that it measured the node and what it read. A gradient that is not in srgb, a background image that is no gradient, a colour that is not read, and an element that stands behind the text are reported as not measured, and that fails the audit as an incomplete result does. An incomplete result of any other rule fails as it did. On 2026-11-27, with the two blocks above corrected, a run on the six layouts under Sunlit at 390px and at 1280px found no violation and no incomplete result. On 2026-11-27, under Bold (Task 1.14) and with that measurement in place, the same run passed its 12 audits: axe found no violation and reported `color-contrast` as incomplete on 6 of the 12 pages, those of `header-1`, `hero-1` and `faq-1` at each width, and the audit measured their 30 nodes over the grid, the lowest at 6.21:1.
 
 ## Appendix L: The briefs for the 150 layouts
 

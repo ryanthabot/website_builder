@@ -19,12 +19,14 @@ test.describe.configure({ mode: 'parallel' });
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 /**
- * Measures, in the page, a text that axe could not read: one with a gradient behind it. The colour of the text is
- * held against every colour that can be behind it, and the lowest ratio is the reading. Those colours are each solid
- * background colour of the element and of its ancestors up to the band, and, for each gradient behind it, each of its
- * colour stops and nine points sampled between two stops. What the text needs is what the rule of axe asks of it:
- * 4.5:1, or 3:1 for large text, which is 14pt bold or 18pt. A gradient that is not read in srgb, and a background
- * image that is no gradient, are not measured, and the reading says so. Runs in the page.
+ * Measures, in the page, a text that axe could not read for a gradient behind it. The colour of the text is held
+ * against every colour that can be behind it, and the lowest ratio is the reading. Those colours are each solid
+ * background colour of the element and of its ancestors up to the band, each gradient behind it, by its colour stops
+ * and nine points sampled between two stops, and the same of a `::before` or `::after` of the element or of an
+ * ancestor that is positioned, as a browser can paint it behind the text. The text is read too, at its own rects: an
+ * element that is neither the element nor an ancestor of it, and that has a background or is an image, stands behind
+ * the text. What the text needs is what the rule of axe asks of it: 4.5:1, or 3:1 for large text, which is 14pt bold
+ * or 18pt. Anything here that is not read is "not measured", and the reading says what. Runs in the page.
  */
 function measureContrast(target: string): { measured: boolean; minimum: number; ratio: number; text: string; ground: string; where: string; why: string } {
   type Rgba = { r: number; g: number; b: number; a: number };
@@ -32,7 +34,7 @@ function measureContrast(target: string): { measured: boolean; minimum: number; 
   const el = document.querySelector(target);
   if (!el) return { ...none, why: 'no element answers its selector' };
   const style = getComputedStyle(el);
-  // As the rule of axe defines large text: 14pt bold or 18pt, with the size in points rounded up.
+  // As the rule of axe defines large text: 14pt bold or 18pt, with the size in points as axe works it out, 72 times the size in px, rounded up to a whole number and divided by 96.
   const weight = style.fontWeight;
   const bold = parseFloat(weight) >= 700 || weight === 'bold';
   const points = Math.ceil(parseFloat(style.fontSize) * 72) / 96;
@@ -119,24 +121,92 @@ function measureContrast(target: string): { measured: boolean; minimum: number; 
   const text = colour(style.color);
   if (!text) return { ...none, why: `its colour is written as "${style.color}"` };
   // What stands behind the text, from the element up to the band: the topmost layer of the element first. Beneath the
-  // fill of a band nothing shows, so the walk ends there.
+  // fill of a band nothing shows, so the walk ends there. A layer carries the opacity of the box that paints it.
   const layers: { paint: Rgba[]; where: string }[] = [];
+  const ancestors = new Set<Element>();
+  for (let at = el.parentElement; at; at = at.parentElement) ancestors.add(at);
   let opacity = 1;
   let unreadable = '';
+  // What one box paints behind the text of the element: its images, then its fill. A colour that is not read is said.
+  const painted = (own: CSSStyleDeclaration, whose: string): Rgba | null => {
+    const alpha = parseFloat(own.opacity);
+    for (const image of own.backgroundImage === 'none' ? [] : list(own.backgroundImage)) {
+      const paint = gradient(image);
+      if (paint) layers.push({ paint: paint.map((part) => ({ ...part, a: part.a * alpha })), where: `a gradient on ${whose}` });
+      else unreadable = `${whose} draws a background image that is not read here: "${image.slice(0, 40)}"`;
+    }
+    const fill = colour(own.backgroundColor);
+    if (fill === null) unreadable = `${whose} fills with a colour that is not read here: "${own.backgroundColor}"`;
+    else if (fill.a > 0) layers.push({ paint: [{ ...fill, a: fill.a * alpha }], where: `the fill of ${whose}` });
+    return fill;
+  };
   for (let at: Element | null = el; at && unreadable === ''; at = at.parentElement) {
     const own = getComputedStyle(at);
     opacity *= parseFloat(own.opacity);
     // A browser paints the last image first and the first on top, and the colour beneath them all.
-    for (const image of own.backgroundImage === 'none' ? [] : list(own.backgroundImage)) {
-      const paint = gradient(image);
-      if (paint) layers.push({ paint, where: `a gradient on ${name(at)}` });
-      else unreadable = `${name(at)} draws a background image that is not read here: "${image.slice(0, 40)}"`;
+    const fill = painted(own, name(at));
+    // A ::before or ::after that a browser can paint behind the text: one that is positioned. One in the flow is painted beside the text.
+    for (const pseudo of ['::before', '::after']) {
+      const box = getComputedStyle(at, pseudo);
+      if (unreadable !== '' || box.content === 'none' || box.content === 'normal' || box.display === 'none' || box.visibility === 'hidden') continue;
+      if (box.position === 'absolute' || box.position === 'fixed' || (box.position === 'relative' && parseFloat(box.zIndex) < 0)) painted(box, `the ${pseudo} of ${name(at)}`);
     }
-    const fill = colour(own.backgroundColor);
-    if (fill && fill.a > 0) layers.push({ paint: [fill], where: `the fill of ${name(at)}` });
-    if (fill && fill.a === 1) break;
+    if (fill !== null && fill.a === 1) break;
   }
   if (unreadable !== '') return { ...none, why: unreadable };
+  // What stands behind the text and the walk never visits, read at the text itself: the elements a browser stacks at
+  // the rects of the text, from the top down. One that is neither the element nor an ancestor of it, and that has a
+  // background or is an image, an svg, a canvas, a video, an object or an iframe, is named. A line is brought into the
+  // viewport to be read, and the page is scrolled back after.
+  const behind = (): string[] => {
+    const rectsOf = (): DOMRect[] => {
+      const range = document.createRange();
+      const rects: DOMRect[] = [];
+      for (const child of el.childNodes) {
+        if (child.nodeType === 3 && (child.nodeValue ?? '').trim() !== '') {
+          range.selectNodeContents(child);
+          rects.push(...range.getClientRects());
+        }
+      }
+      return rects;
+    };
+    const hasABackground = (at: Element): boolean => {
+      for (const pseudo of [null, '::before', '::after']) {
+        const own = getComputedStyle(at, pseudo);
+        const fill = colour(own.backgroundColor);
+        if (pseudo !== null && own.content === 'none') continue;
+        if (own.backgroundImage !== 'none' || fill === null || fill.a > 0) return true;
+      }
+      return false;
+    };
+    const graphic = (at: Element): boolean => at instanceof SVGElement || ['IMG', 'CANVAS', 'VIDEO', 'OBJECT', 'IFRAME'].includes(at.tagName);
+    const said: string[] = [];
+    const seen = new Set<Element>();
+    const was = { left: window.scrollX, top: window.scrollY };
+    try {
+      const count = rectsOf().length;
+      for (let line = 0; line < count; line++) {
+        let rect = rectsOf()[line]!;
+        if (rect.width === 0 || rect.height === 0) continue;
+        if (rect.top < 0 || rect.bottom > window.innerHeight) {
+          window.scrollTo({ left: was.left, top: was.top + rect.top - window.innerHeight / 2, behavior: 'instant' });
+          rect = rectsOf()[line]!;
+        }
+        for (const part of [0.02, 0.25, 0.5, 0.75, 0.98]) {
+          for (const other of document.elementsFromPoint(rect.left + rect.width * part, rect.top + rect.height / 2)) {
+            if (seen.has(other) || other === el || ancestors.has(other)) continue;
+            seen.add(other);
+            if (graphic(other) || hasABackground(other)) said.push(`${name(other)}${graphic(other) ? ', an image,' : ''} stands behind the text, and it is neither the element nor an ancestor of it`);
+          }
+        }
+      }
+    } finally {
+      window.scrollTo({ left: was.left, top: was.top, behavior: 'instant' });
+    }
+    return said;
+  };
+  const stray = behind();
+  if (stray.length > 0) return { ...none, why: stray.join(', and ') };
   const over = (top: Rgba, bottom: Rgba): Rgba => {
     const alpha = top.a + bottom.a * (1 - top.a);
     if (alpha === 0) return { r: 0, g: 0, b: 0, a: 0 };
@@ -179,9 +249,10 @@ function measureContrast(target: string): { measured: boolean; minimum: number; 
 /**
  * What the audit reports of a page: `found`, which must be empty, and what it measured. Every violation is in `found`,
  * as "rule: how many nodes: the elements", and so is an incomplete result of any rule but `color-contrast`: text at
- * 1:1 with its background is one, and it is invisible. That rule it measures where the page is, for axe stops at a
- * text with a gradient behind it and reports the result as incomplete. A node under what the rule asks of it is in
- * `found`, with its reading; one at or above it is in `measured`, with the same.
+ * 1:1 with its background is one, and it is invisible. That rule it measures where the page is, and only where axe
+ * stopped for a gradient on the node or on an ancestor, as its result says. A node whose incomplete result is about
+ * anything else is reported as "not measured", and that fails the audit as an incomplete result does. A node under
+ * what the rule asks of it is in `found`, with its reading; one at or above it is in `measured`, with the same.
  */
 async function audit(page: import('@playwright/test').Page): Promise<{ found: string[]; measured: string[] }> {
   const scan = await new AxeBuilder({ page }).withTags(TAGS).analyze();
@@ -196,7 +267,14 @@ async function audit(page: import('@playwright/test').Page): Promise<{ found: st
     }
     for (const node of rule.nodes) {
       const target = node.target.join(' ');
-      const one = await page.evaluate(measureContrast, target);
+      // What made axe stop, as its result says it. "bgGradient" is a gradient on the node or on an ancestor, which is read here. Anything else is not.
+      const check = node.any.find((one: { id: string }) => one.id === 'color-contrast');
+      const key = (check?.data as { messageKey?: string } | undefined)?.messageKey;
+      const message: string = check?.message ?? key ?? 'no reason';
+      const forAGradient = key === 'bgGradient' || (key === undefined && /background gradient/.test(message));
+      const one = forAGradient
+        ? await page.evaluate(measureContrast, target)
+        : { measured: false, minimum: 0, ratio: 0, text: '', ground: '', where: '', why: `axe stopped for another reason: "${message}"` };
       if (!one.measured) unreadable.push(`${target}: ${one.why}`);
       else {
         const reading = `${target}: ${one.ratio.toFixed(2)}:1, ${one.text} on ${one.ground} (${one.where}), the least ${one.minimum}:1`;
@@ -403,7 +481,7 @@ const KNOWN_BAD: [tag: string, what: string, reported: string, html: string][] =
   ['wcag21aa', 'a violation', 'autocomplete-valid: 1 nodes', '<p style="margin:0"><label>Known bad <input autocomplete="emal" /></label></p>'],
   // Two small targets side by side: one alone passes, for the space around it.
   ['wcag22aa', 'a violation', 'target-size: 2 nodes', '<p style="margin:0"><button type="button" aria-label="Known bad" style="display:inline-block;width:12px;height:12px;background:#000;border:0"></button><button type="button" aria-label="Known bad too" style="display:inline-block;width:12px;height:12px;background:#000;border:0"></button></p>'],
-  // Axe cannot tell it from text hidden on purpose, so it is an incomplete result; the audit measures it, at 1.00:1, and reports it as it does a violation.
+  // Axe cannot tell it from text hidden on purpose, so it is an incomplete result; the audit reports it as not measured, and that fails as a violation does.
   ['wcag2aa', 'an incomplete result, a sentence at 1:1 with its background', 'color-contrast: 1 nodes', '<p style="margin:0;padding:16px;color:#767676;background:#767676">A sentence known to be invisible on its background</p>'],
 ];
 for (const [tag, what, reported, html] of KNOWN_BAD) {
@@ -608,3 +686,54 @@ for (const theme of OVER_A_GRADIENT) {
     }
   });
 }
+
+// ---------- The review of PR #168: a text over something the walk never visited was measured against the wrong ground, and passed ----------
+
+/** A grey image, 10 by 10, as a file in the page itself. */
+const GREY_IMAGE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="#949494"/></svg>')}`;
+
+test('the audit reports as not measured a text over an image, which it once measured against the fill behind the image', async ({ page }) => {
+  // #767676 is 4.54:1 on the white fill of the div, and 1.50:1 on the grey of the image the text stands on.
+  const overAnImage = `<div class="s-known-bad" style="position:relative;background:#ffffff"><img alt="" src="${GREY_IMAGE}" style="position:absolute;inset:0;width:100%;height:100%" /><p style="position:relative;margin:0;padding:16px;color:#767676">A sentence over an image</p></div>`;
+  await serveGallery(page, (html) => html.replace('<body>', `<body>${overAnImage}`));
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(pageOf(firstLayout));
+  expect(await foundOf(page)).toEqual([expect.stringMatching(/^color-contrast: 1 nodes: not measured: \.s-known-bad > p: /)]);
+});
+
+test('the audit reports as not measured a text over the gradient of its own ::before, which it once measured against the ground behind it', async ({ page }) => {
+  // The ::before is #ffffff for 60 percent of its height and #949494 after: #767676 is 4.54:1 on the first and 1.50:1 on the second.
+  const rule = '<style>.s-known-bad{position:relative;z-index:0;margin:0;padding:16px;color:#767676}.s-known-bad::before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#ffffff 0 60%,#949494 60%)}</style>';
+  await serveGallery(page, (html) => html.replace('</head>', `${rule}</head>`).replace('<body>', '<body><p class="s-known-bad">A sentence over the gradient of its own ::before</p>'));
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(pageOf(firstLayout));
+  expect(await foundOf(page)).toEqual([expect.stringMatching(/^color-contrast: 1 nodes: not measured: \.s-known-bad: /)]);
+});
+
+test('the audit reports as not measured a text over an image under a gradient, where axe stops for the gradient alone', async ({ page }) => {
+  // The gradient of the inner div is white at 60 percent, so axe stops there and reads no further down. The text stands on the image, under 4.5:1; over the white fill alone it would be 4.54:1.
+  const underAGradient = `<div class="s-known-bad" style="position:relative;background:#ffffff"><img alt="" src="${GREY_IMAGE}" style="position:absolute;inset:0;width:100%;height:100%" /><div style="position:relative;background-image:linear-gradient(rgba(255,255,255,0.6),rgba(255,255,255,0.6))"><p style="margin:0;padding:16px;color:#767676">A sentence over an image, under a gradient that lets it show</p></div></div>`;
+  await serveGallery(page, (html) => html.replace('<body>', `<body>${underAGradient}`));
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(pageOf(firstLayout));
+  expect(await foundOf(page)).toEqual([expect.stringMatching(/^color-contrast: 1 nodes: not measured: \.s-known-bad > div > p: img, an image, stands behind the text/)]);
+});
+
+test('the audit measures a positioned ::before behind the text, which it once left out', async ({ page }) => {
+  // Fixed and not absolute, the ::before is not one the rule of axe reads: axe stops for the grid of the band, and the walk reads the ::before. #767676 on its #949494 is 1.50:1.
+  const rule = '<style>.s-known-bad{position:relative;z-index:0;transform:translate(0);margin:0;padding:16px;color:#767676}.s-known-bad::before{content:"";position:fixed;left:0;top:0;width:100%;height:100%;z-index:-1;background:#949494}</style>';
+  const itsBefore = '<p class="s-known-bad">A sentence over the ::before of its own paragraph</p>';
+  await serveGallery(page, onTheGrid(`${rule}${itsBefore}`));
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(pageOf(ON_THE_PAGE[0]!));
+  expect(await foundOf(page)).toEqual([expect.stringMatching(/^color-contrast: 1 nodes: under what the rule asks, measured: \.s-known-bad: 1\.50:1, #767676 on #949494 \(the fill of the ::before of p\.s-known-bad\)/)]);
+});
+
+test('the audit reports as not measured a text on a colour the reader does not read, which it once left out of the reading', async ({ page }) => {
+  // Half transparent, the colour lets axe read on to the grid of the band, where axe stops. The reader reads no oklch.
+  const oklch = '<p class="s-known-bad" style="margin:0;padding:16px;color:#000000;background:oklch(0.4 0.1 200 / 0.5)">A sentence on a colour written in oklch</p>';
+  await serveGallery(page, onTheGrid(oklch));
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(pageOf(ON_THE_PAGE[0]!));
+  expect(await foundOf(page)).toEqual([expect.stringMatching(/^color-contrast: 1 nodes: not measured: \.s-known-bad: p\.s-known-bad fills with a colour that is not read here: "oklch\(/)]);
+});
