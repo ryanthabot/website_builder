@@ -133,6 +133,25 @@
 .ui-field-error select:focus-visible { outline-color: var(--error); }
 .ui-field-message { font-size: var(--text-sm); color: var(--error); }
 
+/* A page of mostly words: the legal pages. One column, 68ch wide at the size of the body and centred, with the
+   gutter at the sides on a phone. The headings sit in the column of the text: a heading's own "ch" would be wider. */
+.ui-prose {
+  display: grid;
+  grid-template-columns: minmax(0, 68ch);
+  justify-content: center;
+  gap: var(--space-gap);
+  padding-block: var(--space-section);
+  padding-inline: var(--gutter);
+}
+.ui-prose h2 { margin-block-start: var(--space-section); }
+.ui-prose li { margin-block-start: var(--space-gap); }
+.ui-prose li:first-child { margin-block-start: 0; }
+.ui-prose-date { color: var(--muted); }
+.ui-form-fields li::marker { color: var(--action-text); }
+.ui-prose-table { width: 100%; border-collapse: collapse; font-size: inherit; }
+.ui-prose-table caption { text-align: start; font-weight: 600; color: var(--ink); padding-block-end: var(--space-gap); }
+.ui-prose-table th,
+.ui-prose-table td { text-align: start; vertical-align: top; padding: var(--space-gap) var(--pad-item); border-block-end: var(--border-w) var(--border-style) var(--line); }
 /* The bar for phones (F.2), drawn as the kit draws its own action bar (the starter's styles.css, 1210 to 1237) and in
    tokens (#137). The kit fixes its bar over the bottom of the window and gives its footer room, so that no line of the
    footer lies under it. Here those are one rule: the bar is the last thing in the body, and it sticks to the bottom of

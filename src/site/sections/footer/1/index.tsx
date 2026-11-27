@@ -1,4 +1,4 @@
-import { Container, Icon, NavLinks, Section, isSample } from '../../../parts';
+import { Container, Icon, LegalLinks, NavLinks, Section, isSample } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { ContentOf } from '../../../spec/content';
 import { meta } from './meta';
@@ -32,6 +32,7 @@ export default function Footer1({ design, section, content, site, ctx }: LayoutP
           ) : (
             <NavLinks design={design.sections} ctx={ctx} class="s-footer-1-list" />
           )}
+          {footer.legalLinks && footer.legalLinks.length > 0 ? <LegalLinks links={footer.legalLinks} class="s-footer-1-list" /> : null}
         </nav>
         <div class="s-footer-1-contact">
           <ul class="s-footer-1-details">

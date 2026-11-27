@@ -7,6 +7,7 @@ This guide has the same steps as `README.md`, for someone who has never used Git
 - `site.config.js`: the business details, and the address enquiries go to.
 - `wrangler.jsonc`: the settings for Cloudflare.
 - `public/index.html`: the page.
+- `public/privacy/`, `public/terms/`, `public/cookies/`, `public/accessibility/`: the four legal pages.
 - `public/styles.css`, `public/script.js`: the page's styles and script.
 - `public/favicon.svg`: the favicon, made from the first letter of the business's name.
 - `public/fonts/`, `public/images/`: the fonts and the photos, hosted on the site.
@@ -57,3 +58,11 @@ Send one real request from a phone. Both emails must arrive: the business's and 
 ## 10. If a push is not live after ten minutes
 
 Look at the Worker's build history in Cloudflare. Check that the name matches. Ask whoever built this site to deploy it by hand.
+
+## 11. The legal pages
+
+The pages `privacy`, `terms`, `cookies` and `accessibility` are in the `public` folder. They are the four pages most websites are expected to have: the privacy policy, the terms of use, the cookie policy and the accessibility statement. They were written from this website's own form and settings.
+
+The check (step 3) lists the few details only the business can give. Each is marked `[SAMPLE: …]` in its page. Ask whoever built this site to fill those in, and give them what they ask for: how long enquiries are kept, how quickly they are answered, the address, the region whose law applies, and the day someone checked the accessibility by hand.
+
+Then someone who knows the law where the business operates reads all four, before the website is announced. Until then this wording is a draft.

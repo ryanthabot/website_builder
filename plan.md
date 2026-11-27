@@ -3965,7 +3965,7 @@ git commit -m "Task 1.11: the generator and the client-site Worker"
 - Test: `tests/generated/checks.test.ts`
 
 **Needs:** Task 1.11.
-**Produces:** `CheckIssue { code: string; kind: 'error' | 'sample' | 'placeholder' | 'config'; path: string; detail: string }`, `checkStructure(files: ProjectFile[]): { errors: CheckIssue[]; mustFix: CheckIssue[] }`.
+**Produces:** `CheckIssue { code: string; kind: 'error' | 'sample' | 'placeholder' | 'config' | 'legal' | 'description'; path: string; detail: string }`, `checkStructure(files: ProjectFile[]): { errors: CheckIssue[]; mustFix: CheckIssue[] }`.
 
 This task writes one check and tests both. The structure check is TypeScript, runs in CI, and is written here. `check-site.mjs` ships inside every download and runs with Node and nothing else: Task 1.11 writes it from K.2, because the generator ships it, and its tests are here. The file is under Modify for its tests alone: the tests below run it as it is, and if one fails on what K.2 says, the fault is reported with the test that proves it and K.2 is not changed here (rule 4). The file is written again only from K.2, to be its text.
 
@@ -4689,7 +4689,7 @@ git commit -m "Task 1.14: the Bold theme"
 - Create: `src/site/consent/tools.ts`, `src/site/consent/banner.ts` (M.1 and M.2, copied whole: `pages.ts` imports `consentBanner` and `heldScripts` from `./banner`, and a task may not import a file a later task makes. Task 1.16 lists `banner.ts` under Modify)
 - Create: `src/site/generator/legal/privacy.html`, `terms.html`, `cookies.html`, `accessibility.html`
 - Modify: `src/site/generator/project.ts`, `render.tsx`, `head.ts`, `worker/sitemap.xml`, `guides/README.md`, `guides/SETUP-GUIDE.md`, `guides/HANDOFF.md`, `check-site.mjs`
-- Modify: `src/site/parts/index.tsx` (the `NavLinks` part), `src/site/parts/parts.css` (styles for long text), the reference layouts of E.5 that link to a section, `src/site/check/structure.ts`
+- Modify: `src/site/parts/index.tsx` (the `LegalLinks` part, which draws a footer's legal links: D.3 and E.5), `src/site/sections/footer/1/index.tsx` (it draws them with that part), `src/site/parts/parts.css` (styles for long text), the reference layouts of E.5 that link to a section, `src/site/check/structure.ts`
 - Modify tests: `tests/fixtures/input.ts`, `tests/generated/project.test.ts`, `tests/generated/checks.test.ts`, `tests/sweep/page.spec.ts`, `tests/helpers/serve.ts`, `tests/unit/contract.test.ts` (it gains a check on links)
 - Test: `tests/generated/legal.test.ts`, `tests/sweep/legal.spec.ts`
 
@@ -4701,7 +4701,7 @@ What this adds, and the rules it keeps:
 - **Four pages in every download:** `public/privacy/index.html`, `public/terms/index.html`, `public/cookies/index.html` and `public/accessibility/index.html`. `GenerateInput.legal` is on unless it is set to `false`.
 - **Each page uses the site's own header and footer**, so it looks like the site and its links work. Between them are one `h1` and the text.
 - **The text is built from the site.** What the form asks for is read from the rendered home page. The business name and the contact email come from the content. The date is the day of the download.
-- **What only the client can know is a marked blank:** `<span data-sample data-blank="retention">[SAMPLE: how long enquiries are kept]</span>`. There are five: `retention`, `response`, `address`, `region` and `checked`. The structure check lists them as things to fix. `check-site.mjs` does not pass while one remains.
+- **What only the client can know is a marked blank:** `<span data-sample data-blank="retention">[SAMPLE: how long enquiries are kept]</span>`. There are six, as N.3's table counts them: `retention`, `response`, `address`, `region` and `checked`, and `email` when the client gave no address. The structure check lists them as things to fix. `check-site.mjs` does not pass while one remains.
 - **Addresses are relative**, as the kit's Step 7 asks. From the home page a legal page is `privacy/`. From a legal page the home page's sections are `../#contact`. Every stylesheet, script and image on a legal page starts with `../`.
 - **The footer links to all four pages**, on every page. What the client typed as legal links comes first. The preview shows the same links, so the client sees what they will get.
 - **The wording is a draft for a lawyer.** `HANDOFF.md` says so. The page itself reads as finished.
@@ -4739,9 +4739,11 @@ const EXACT_NAME = 'Green Acre Landscaping and Garden Maintenance Co';
 const FOLDERS = ['', ...LEGAL_PAGES.map((page) => `${page.slug}/`)];
 const files = await generateProject(projectInputWithFittingWording());
 const text = (path: string) => textOf(files.find((f) => f.path === path)!.data);
-/** The title of one page of a download, as a search engine reads it. `folder` is "" for the home page. */
+/** The entities the head writes, as a browser reads them. The ampersand is read last, so that "&amp;lt;" stays "&lt;". */
+const unescape = (text: string): string => text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+/** The title of one page of a download, as a search engine reads it: its entities read as their characters. `folder` is "" for the home page. */
 const titleOf = (made: ProjectFile[], folder: string): string =>
-  /<title>([^<]*)<\/title>/.exec(textOf(made.find((f) => f.path === `public/${folder}index.html`)!.data))![1]!;
+  unescape(/<title>([^<]*)<\/title>/.exec(textOf(made.find((f) => f.path === `public/${folder}index.html`)!.data))![1]!);
 
 describe('the legal pages of a client site', () => {
   it('has the four pages, each with one h1, its own title of at most 60 characters, its own description, its own address and the picture', async () => {
@@ -4791,6 +4793,19 @@ describe('the legal pages of a client site', () => {
     }
   });
 
+  it('measures a title as a visitor reads it: a name with a quote and an ampersand gives no TITLE_TOO_LONG on any page', async () => {
+    // The head writes the name as entities, and the title is cut to 60 characters as typed. Northside "Homes" &
+    // Gardens is 27 characters to a reader and 41 on the page, so measured raw the Accessibility statement's title
+    // would be 67. The structure check reads it as a reader does.
+    const input = projectInputWithFittingWording();
+    input.content.site.businessName = 'Northside "Homes" & Gardens';
+    const made = await generateProject(input);
+    expect(checkStructure(made).errors).toEqual([]);
+    expect(textOf(made.find((f) => f.path === 'public/accessibility/index.html')!.data)).toContain('<title>Accessibility statement | Northside &quot;Homes&quot; &amp; Gardens</title>');
+    for (const folder of FOLDERS) expect(titleOf(made, folder).length, folder).toBeLessThanOrEqual(60);
+    expect(titleOf(made, 'accessibility/')).toBe('Accessibility statement | Northside "Homes" & Gardens');
+  });
+
   it('gives every legal page a description a search engine can show', () => {
     for (const page of LEGAL_PAGES) {
       expect(page.description.length, page.slug).toBeGreaterThanOrEqual(70);
@@ -4800,12 +4815,17 @@ describe('the legal pages of a client site', () => {
 
   it('links all four pages from the footer of every page, with relative addresses', () => {
     for (const from of FOLDERS) {
-      const html = text(`public/${from}index.html`);
-      for (const page of LEGAL_PAGES) expect(html, `${from} to ${page.slug}`).toContain(`href="${from ? '../' : ''}${page.slug}/"`);
+      // Only the footer counts, so four links drawn in a header's menu do not pass this (the `LegalLinks` part, D.3).
+      const footer = /<footer\b[\s\S]*?<\/footer>/.exec(text(`public/${from}index.html`))![0]!;
+      for (const page of LEGAL_PAGES) expect(footer, `${from} to ${page.slug}`).toContain(`href="${from ? '../' : ''}${page.slug}/"`);
     }
     for (const page of LEGAL_PAGES) {
       const html = text(`public/${page.slug}/index.html`);
       expect(html).toContain('href="../styles.css"');
+      // The two fonts are preloaded from the folder above too (F.4): no preload names "fonts/…" from the page's own folder.
+      const fonts = [...html.matchAll(/<link rel="preload" href="([^"]+)" as="font"/g)].map((m) => m[1]!);
+      expect(fonts.length, page.slug).toBeGreaterThan(0);
+      for (const font of fonts) expect(font, page.slug).toMatch(/^\.\.\/fonts\/[\w.-]+\/[\w.-]+\.woff2$/);
       // The skip link to "#main" is the one in-page link a legal page may have.
       // Only an <a> is a link: an icon is used through its own address, "#i-phone", and is no link.
       expect([...html.matchAll(/<a\b[^>]*\shref="(#[a-z][^"]*)"/g)].map((m) => m[1])).toEqual(['#main']);
@@ -5014,11 +5034,29 @@ const drop = (path: string) => (files: ProjectFile[]) => {
   { name: 'a title that another page uses', code: 'TITLE_USED', plant: (f) => edit(f, 'public/terms/index.html', '<title>Terms of use | Northside Home Services</title>', '<title>Privacy policy | Northside Home Services</title>') },
   { name: 'a description that another page uses', code: 'DESCRIPTION_USED', plant: (f) => edit(f, 'public/terms/index.html', /<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${LEGAL_PAGES[0]!.description}" />`) },
   { name: 'a site that ships a picture no page names', code: 'SHARE_TAGS', plant: add('public/og.jpg', 'a picture, standing in') },
+  // A legal page preloads its fonts from the folder above (F.4). Without the "../" the page asks for a file that is not there.
+  { name: 'a font of a legal page preloaded from its own folder', code: 'MISSING_FILE', plant: (f) => edit(f, 'public/privacy/index.html', 'href="../fonts/', 'href="fonts/') },
 ```
 
 These faults are planted into the site that `projectInputWithFittingWording()` makes, so the one that edits the description finds a description to edit. `planted` in `tests/generated/checks.test.ts` uses that fixture from this task on. One test changes its expectation, "lists samples, placeholders and unset settings as things to fix, not as errors": it now expects the kinds `sample`, `placeholder`, `config`, `legal` and `description`.
 
 The last three faults are here and not in Task 1.12, because they need what this task first makes: a second page, and the tags for link previews. `tests/generated/checks.test.ts` imports `LEGAL_PAGES` for the one that copies a page's description onto another. The one for `SHARE_TAGS` needs a picture, and the fixture draws none, so no page names one: it ships `public/og.jpg` itself. Every page then lacks the five tags of the picture while it keeps `og:title` and `og:url`, so what is reported is the picture's rule alone. The stray file is an `UNUSED_FILE` as well, because no page refers to it: the test looks for `SHARE_TAGS` only.
+
+A title is measured as a visitor reads it (K.1): the text of `<title>` is unescaped first, so `&quot;` is one character and not six. Measured raw, a title of 60 characters as typed with entities in it was reported, and so was the Accessibility statement of a business whose name holds a quote. `tests/generated/checks.test.ts` gains one test of its own, beside its faults:
+
+```ts
+  it('measures a title as a visitor reads it: 60 characters as typed, with entities in it, is not too long, and 61 is', async () => {
+    // The head writes a quote as "&quot;" and an ampersand as "&amp;": one character to a reader, and more on the page.
+    // Measured raw, the first title would be 74 characters and the second 75 (K.1).
+    const typed = 'A "quoted" title of sixty characters, with an & within it!!!';
+    expect(typed.length).toBe(60);
+    const escaped = (value: string): string => value.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+    expect(escaped(typed).length).toBe(74);
+    const titled = async (title: string) => checkStructure(await planted((f) => edit(f, 'public/terms/index.html', /<title>[^<]*<\/title>/, `<title>${escaped(title)}</title>`)));
+    expect((await titled(typed)).errors).toEqual([]);
+    expect((await titled(`${typed}!`)).errors.map((e) => e.code)).toEqual(['TITLE_TOO_LONG']);
+  });
+```
 
 `src/site/generator/check-site.mjs` reads every page, and lists a blank in a legal page as "a detail in a legal page that is not set". Its new loop is in Appendix K.2. Add one assertion to its test: the output of `projectInput()` contains that sentence, because the default site carries all five blanks.
 
@@ -10971,6 +11009,24 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
     </ul>
   );
 }
+
+/**
+ * The legal links of a footer (Task 1.15): what the client typed, then the four legal pages of the site, which
+ * `appendLegalLinks` appends to the footer's content, each page at the address `ctx.href` gives, so from a legal page
+ * it is "../privacy/". A list of its own, beside the footer's own links or its sections. Only a footer uses it: a
+ * header's menu lists the sections and nothing else.
+ */
+export function LegalLinks({ links, class: extra }: { links: { label: string; url: string }[]; class?: string }) {
+  return (
+    <ul class={`ui-nav${extra ? ` ${extra}` : ''}`}>
+      {links.map((link, index) => (
+        <li key={index}>
+          <a href={link.url}>{link.label}</a>
+        </li>
+      ))}
+    </ul>
+  );
+}
 ```
 
 `src/site/parts/parts.css`:
@@ -11111,6 +11167,25 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 .ui-field-error select:focus-visible { outline-color: var(--error); }
 .ui-field-message { font-size: var(--text-sm); color: var(--error); }
 
+/* A page of mostly words: the legal pages. One column, 68ch wide at the size of the body and centred, with the
+   gutter at the sides on a phone. The headings sit in the column of the text: a heading's own "ch" would be wider. */
+.ui-prose {
+  display: grid;
+  grid-template-columns: minmax(0, 68ch);
+  justify-content: center;
+  gap: var(--space-gap);
+  padding-block: var(--space-section);
+  padding-inline: var(--gutter);
+}
+.ui-prose h2 { margin-block-start: var(--space-section); }
+.ui-prose li { margin-block-start: var(--space-gap); }
+.ui-prose li:first-child { margin-block-start: 0; }
+.ui-prose-date { color: var(--muted); }
+.ui-form-fields li::marker { color: var(--action-text); }
+.ui-prose-table { width: 100%; border-collapse: collapse; font-size: inherit; }
+.ui-prose-table caption { text-align: start; font-weight: 600; color: var(--ink); padding-block-end: var(--space-gap); }
+.ui-prose-table th,
+.ui-prose-table td { text-align: start; vertical-align: top; padding: var(--space-gap) var(--pad-item); border-block-end: var(--border-w) var(--border-style) var(--line); }
 /* The bar for phones (F.2), drawn as the kit draws its own action bar (the starter's styles.css, 1210 to 1237) and in
    tokens (#137). The kit fixes its bar over the bottom of the window and gives its footer room, so that no line of the
    footer lies under it. Here those are one rule: the bar is the last thing in the body, and it sticks to the bottom of
@@ -12102,7 +12177,7 @@ Built in Task 1.8 and Task 1.9, exactly like E.4.
 | `faq-1` "Single column list" | `page` | `reveal` | none | E.4 |
 | `faq-2` "Two columns, heading stays in view" | `surface` | `reveal` | none | From 900px the heading stays in view on the left while the list scrolls on the right. An FAQ has no small label and no sentence under its heading, so the left column holds the heading alone |
 | `contact-1` "Dark band with a form card" | `dark` | `form`, `action-bar` | none | The heading and its sentence, the numbered steps when there are any, and the phone, email and hours from the site. A white card with the form of E.6 |
-| `footer-1` "Three columns" | `dark` | none | none | The business name and tagline. The links, or the automatic ones. The phone, the email and the hours, each beside its icon on a line that wraps inside its column (`overflow-wrap: anywhere`, as the kit's own contact line does), so a long address never sticks out of the column. The social links when the site has them, on lines that wrap the same way. The copyright line with the year |
+| `footer-1` "Three columns" | `dark` | none | none | The business name and tagline. The links, or the automatic ones. The legal links, drawn by the `LegalLinks` part of D.3: what the client typed, then the four legal pages of the site, each page at the address `ctx.href` gives (Task 1.15). The phone, the email and the hours, each beside its icon on a line that wraps inside its column (`overflow-wrap: anywhere`, as the kit's own contact line does), so a long address never sticks out of the column. The social links when the site has them, on lines that wrap the same way. The copyright line with the year |
 
 **A layout that asks for `dark` is drawn on `page` too.** The rhythm of E.2 gives the page band to the second of two neighbours that ask for the same band, so a `contact-1` under a dark section and a `footer-1` under a dark section are both drawn on `page`. A layout's stylesheet writes no colour of the dark band outside `.ui-band-dark`: it writes the colours of a page band first, with no band in the selector, and the colours of the dark band after them, under `.ui-band-dark`, as the shared parts do for a sentence under a heading. The band is the root of the layout, so a rule that needs the layout's own class beside the band writes the two as one: `.s-footer-1.ui-band-dark .ui-nav a`, never `.ui-band-dark .s-footer-1 .ui-nav a`, which matches nothing. `tests/unit/layout-draws-on-its-band.test.ts` reads what Chromium draws on both bands.
 
@@ -12693,6 +12768,12 @@ export interface PageSpec {
   styles: string[];
   /** The favicon, relative to the page. "favicon.svg" unless a page sits in a folder. (Task 1.15) */
   icon?: string;
+  /**
+   * The folder of the theme's fonts, relative to the page, with its slash at the end: "fonts/" on the home page and
+   * "../fonts/" on a legal page. The two preloads of the head are written from it, as the stylesheet is from `styles`
+   * and the favicon from `icon`. Left as "fonts/" when a page gives none. (Task 1.15)
+   */
+  fonts?: string;
   structuredData?: object;
   iconNotice: string;
   icons: string[];
@@ -12737,8 +12818,8 @@ export interface PageSpec {
   <meta property="og:image:height" content="<height>" />
   <meta property="og:image:alt" content="…" />
   <meta name="twitter:card" content="summary_large_image" />              (only when there is a picture)
-  <link rel="preload" href="fonts/<font id>/<display font file>" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="fonts/<font id>/<body font file>" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="<the fonts' folder, relative to the page><font id>/<display font file>" as="font" type="font/woff2" crossorigin />   ("fonts/" on the home page, "../fonts/" on a legal page)
+  <link rel="preload" href="<the fonts' folder, relative to the page><font id>/<body font file>" as="font" type="font/woff2" crossorigin />
   <link rel="preload" as="image" imagesrcset="…" imagesizes="…" fetchpriority="high" />   (only when the hero has a photo)
   <link rel="stylesheet" href="<first stylesheet>" /> …one a page
   <script>…the one line that adds the class "js"…</script>
@@ -12766,7 +12847,7 @@ export interface PageSpec {
 - **Every value a visitor typed is written into the head as text, never as markup.** Six places hold one: `<title>`, and the `content` of `description`, `og:site_name`, `og:title`, `og:description` and `og:image:alt`. `renderDocument` writes all six through one escape, and nothing else writes them: in `<title>` and in the `content` of an attribute, `&`, `<`, `>` and `"` are written as entities (`&amp;`, `&lt;`, `&gt;` and `&quot;`), the four the builder's own pages escape (O.5). Written as it was typed, `We sell 24" pizzas` ends the `content` of `og:site_name` at its quote, and `">` followed by a tag puts a visitor's own markup into the head of every page of the site. The body needs no rule: preact shows typed text as text. The test of Task 1.11 that reads the head runs on the special wording of B.5, whose every text holds these characters.
 - The icon notice is the licence text that ships with the icons.
 - Every address in the body is relative, as the kit's Step 7 asks. Only what other sites read is absolute: the canonical address, the link-preview picture and the structured data.
-- On a legal page, the favicon, the stylesheet, the script and every image start with `../`, and a link to a section of the home page is `../#contact`.
+- On a legal page, the favicon, the two font preloads, the stylesheet, the script and every image start with `../`, and a link to a section of the home page is `../#contact`. The two font preloads are written from `PageSpec.fonts`, as the stylesheet is from `styles` and the favicon from `icon` (Task 1.15): `fonts/<font id>/<file>` on the home page, and `../fonts/<font id>/<file>` on a legal page. A page that gives none is written with `fonts/`, so the head of the home page is the same text as before.
 
 ### F.5 The stylesheets
 
@@ -13701,8 +13782,8 @@ The check works page by page (Task 1.15). A page is `public/index.html` or `publ
 | `LEGAL_PAGE_MISSING` | error | A legal page is expected and is missing, or the home page does not link to it | no |
 | `PAGE_NOT_LISTED` | error | A page the sitemap leaves out, or a sitemap address with no page | no |
 | `TITLE_MISSING` | error | A page with no title | no |
-| `TITLE_TOO_LONG` | error | A title over 60 characters | no |
-| `TITLE_USED` | error | A title that another page of the site has | no |
+| `TITLE_TOO_LONG` | error | A title over 60 characters, counted as a visitor reads it: the text of `<title>` is unescaped first, so an entity is one character and not six | no |
+| `TITLE_USED` | error | A title that another page of the site has, read the same way | no |
 | `DESCRIPTION_TOO_LONG` | error | A description over 160 characters | no |
 | `DESCRIPTION_USED` | error | A description that another page of the site has | no |
 | `CANONICAL_MISSING` | error | A page with no canonical address | no |
@@ -14372,7 +14453,7 @@ export function consentBanner(tools: ActiveTool[], { policyUrl, open = false }: 
   return [
     // When it is closed, "hidden" is the last attribute, so the unit test of Task 1.16 reads the closed banner by it.
     `<div class="ui-consent" data-consent${open ? ' data-consent-always' : ''} role="region" aria-label="${BANNER_TEXT.title}" data-accepted="${BANNER_TEXT.accepted}" data-rejected="${BANNER_TEXT.rejected}"${open ? '' : ' tabindex="-1" hidden'}>`,
-    `  <p class="ui-consent-text">${BANNER_TEXT.sentence(tools.map((tool) => tool.name))}.${link}</p>`,
+    `  <p class="ui-consent-text">${BANNER_TEXT.sentence(tools.map((tool) => tool.name))}${link}</p>`,
     '  <p class="ui-consent-state" data-consent-state hidden></p>',
     '  <div class="ui-consent-actions">',
     `    <button type="button" class="ui-consent-accept" data-consent-accept>${BANNER_TEXT.accept}</button>`,
@@ -14463,7 +14544,7 @@ What holds, and why:
 
 ### M.4 The styles
 
-Added to `src/site/parts/parts.css`. Tokens only, as everywhere.
+These rules stand in `src/site/parts/parts.css` and in the block of D.3 that gives it, alike: before the rules of the action bar, where the styles of N.3 stand. Task 1.16 writes them in both with its file. Tokens only, as everywhere.
 
 ```css
 /* The cookie banner. It sits over the bottom of the window until the visitor chooses. */
@@ -14754,6 +14835,7 @@ export function legalPages(input: GenerateInput, home: { body: string; tools: Ac
       url: `${input.domain}/${page.slug}/`,
       themeColor: roles.bg,
       icon: '../favicon.svg',
+      fonts: '../fonts/',
       styles: ['../styles.css'],
       iconNotice: notice,
       icons,
@@ -14915,21 +14997,7 @@ The six blanks:
 | `checked` | Accessibility | The owner or the client, on the day of the check |
 | `email` | Anywhere the contact address is given, when the client gave none | The client |
 
-The styles for long text are added to `src/site/parts/parts.css`:
-
-```css
-/* A page of mostly words: the legal pages. */
-.ui-prose { padding-block: var(--space-section); }
-.ui-prose > * { max-inline-size: 68ch; margin-inline: auto; }
-.ui-prose h2 { margin-block-start: var(--space-section); }
-.ui-prose li + li { margin-block-start: var(--space-gap); }
-.ui-prose-date { color: var(--muted); }
-.ui-form-fields li::marker { color: var(--action-text); }
-.ui-prose-table { width: 100%; border-collapse: collapse; font-size: inherit; }
-.ui-prose-table caption { text-align: start; font-weight: 600; color: var(--ink); padding-block-end: var(--space-gap); }
-.ui-prose-table th,
-.ui-prose-table td { text-align: start; vertical-align: top; padding: var(--space-gap) var(--pad-item); border-block-end: var(--border-w) var(--border-style) var(--line); }
-```
+The styles for long text (`.ui-prose`, `.ui-prose-date`, `.ui-form-fields li::marker` and `.ui-prose-table`) stand in the stylesheet of the shared parts, `src/site/parts/parts.css`, and in the block of D.3 that gives it, alike: before the rules of the action bar. Task 1.15 writes them in both, so the file stays its block.
 
 ### N.4 What each page of the owner's site must cover
 

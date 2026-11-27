@@ -21,7 +21,9 @@ const fromDisk = (path: string): Buffer | null => {
 export async function serveProject(page: Page, files: ProjectFile[], transform: (html: string) => string = (html) => html): Promise<void> {
   const table = new Map(files.map((file) => [file.path.replace(/^public\//, ''), file.data]));
   await page.route('http://site.test/**', (route) => {
-    const path = new URL(route.request().url()).pathname.replace(/^\//, '') || 'index.html';
+    const asked = new URL(route.request().url()).pathname.replace(/^\//, '');
+    // A path that ends in "/" is a page (Task 1.15): "/privacy/" is served as "privacy/index.html".
+    const path = asked === '' || asked.endsWith('/') ? `${asked}index.html` : asked;
     const data = table.get(path) ?? fromDisk(join('public', path));
     if (data === undefined || data === null) return route.fulfill({ status: 404, body: 'Not found' });
     const body = typeof data === 'string' ? (path.endsWith('.html') ? transform(data) : data) : Buffer.from(data);

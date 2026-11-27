@@ -48,6 +48,7 @@ Run each of these from the project folder, and write down what each one said:
 - `site.config.js`: the business details, and the address enquiries go to.
 - `wrangler.jsonc`: the settings for Cloudflare.
 - `public/index.html`: the page.
+- `public/privacy/`, `public/terms/`, `public/cookies/`, `public/accessibility/`: the four legal pages.
 - `public/styles.css`, `public/script.js`: the page's styles and script.
 - `public/favicon.svg`: the favicon, made from the first letter of the business's name.
 - `public/fonts/`, `public/images/`: the fonts and the photos, hosted on the site.
@@ -62,3 +63,24 @@ A colour comes from one of three places, and from nowhere else:
 - the colours inside `src/emails.js`, which the two emails use because an email cannot read a page's variables.
 
 Never write a colour of your own into a stylesheet. Use the role.
+
+## 10. The legal pages
+
+Four legal pages are in `public/`, each with the site's own header and footer, and each written from what this website does:
+
+- `public/privacy/index.html`, the Privacy policy: what the form asks for, why, where it goes, how long it is kept, and how to ask for it to be deleted.
+- `public/terms/index.html`, the Terms of use: the rules for using the website, and what its owner is and is not responsible for.
+- `public/cookies/index.html`, the Cookie policy: every cookie the website sets, and how to say no to the ones that are not needed.
+- `public/accessibility/index.html`, the Accessibility statement: what the website does to be easy for everyone to use, and how to ask for help if it is not.
+
+Every line marked `[SAMPLE: …]` in them is wording to obtain from the client. `node check-site.mjs` lists each one as "a detail in a legal page that is not set", with its file and the words of the marked line. They are:
+
+- how long enquiries are kept (`retention`, on the Privacy policy);
+- how quickly they are answered (`response`, on the Privacy policy and the Accessibility statement);
+- the postal address, or the region, where the business operates (`address`, on the Privacy policy and the Terms of use);
+- the province, state or country whose law applies (`region`, on the Privacy policy and the Terms of use);
+- the day someone checked the accessibility by hand (`checked`, on the Accessibility statement).
+
+This wording is a draft. Have a lawyer read it before the website is announced. No agent decides whether a page is legally enough.
+
+When the download was made with a statistics tool, the Cookie policy page names the tool and says what it keeps, and the visitor is asked before anything from it is loaded.

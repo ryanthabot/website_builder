@@ -11,18 +11,21 @@ import type { ProjectFile } from '../generator/project';
  * rule that reads a page resolves its addresses from the page's own folder. A page is `public/index.html` or
  * `public/<name>/index.html`.
  *
- * Two rows of K.1 are left to Task 1.15, which lists this file under "Modify", because no site of Task 1.11 can pass
- * them while the test of Task 1.12 says the untouched site has no error:
+ * Two rows of K.1 came with Task 1.15, which makes the generator fetch the hero's photo first and gives every page a
+ * title and a description:
  *
- * - `description`: K.1 marks it for Task 1.15. The smallest site has no description, and the test of Task 1.12 lists
- *   no such thing to fix.
- * - `HERO_IMAGE_LAZY`: K.1 marks it for no task. But the generator of Task 1.11 loads the hero's photo late, with no
- *   `fetchpriority="high"` and no preload. Task 1.15 makes it load first and plants the fault.
+ * - `description`: no line of 70 to 160 characters was found for a page's description. It is something the owner must
+ *   still fix, never an error: the client writes one, or the owner shortens one.
+ * - `HERO_IMAGE_LAZY`: the first image of the first hero is loaded late, has no `fetchpriority="high"`, or the head
+ *   holds no preload for it.
+ *
+ * With the same task a blank in a legal page is reported as code `legal`, kind `legal`, and a missing description as
+ * code `description`, kind `description`. `CheckIssue.kind` names six kinds, as the Produces line of Task 1.12 does.
  */
 
 export interface CheckIssue {
   code: string;
-  kind: 'error' | 'sample' | 'placeholder' | 'config';
+  kind: 'error' | 'sample' | 'placeholder' | 'config' | 'legal' | 'description';
   path: string;
   detail: string;
 }
@@ -508,11 +511,16 @@ export function checkStructure(files: ProjectFile[]): CheckResult {
     if (notes.length > 0) error('LEFTOVER_NOTE', path, `Notes left in visible text: ${notes.join(', ')}`);
 
     // ---- The head (K.1) ----
-    const title = page.elements.find((element) => element.tag === 'title')?.inner ?? '';
+    // A title is measured as a visitor reads it. The text of <title> is read raw, and there a quote is "&quot;": one
+    // character to a reader and six on the page. The description needs no such reading: it is the value of an
+    // attribute, which the reader of a page already unescapes.
+    const title = unescape(page.elements.find((element) => element.tag === 'title')?.inner ?? '');
     if (!title.trim()) error('TITLE_MISSING', path, 'A page with no title');
     if (title.length > 60) error('TITLE_TOO_LONG', path, `${title.length} characters, over 60: ${title}`);
     const description = meta(page, 'name', 'description') ?? '';
     if (description.length > 160) error('DESCRIPTION_TOO_LONG', path, `${description.length} characters, over 160`);
+    // No line of the right length was found for the description (K.1, Task 1.15). The client writes one.
+    if (!description) mustFix.push({ code: 'description', kind: 'description', path, detail: 'No line of 70 to 160 characters was found for the description of this page. The client writes one, or the owner shortens one.' });
     if (!page.elements.some((element) => element.tag === 'link' && relOf(element).includes('canonical') && Boolean(element.attrs.get('href')))) error('CANONICAL_MISSING', path, 'A page with no canonical address');
     // The tags for link previews (K.1, Task 1.15).
     const share = ['og:title', 'og:url'].filter((tag) => meta(page, 'property', tag) === undefined);
@@ -523,6 +531,14 @@ export function checkStructure(files: ProjectFile[]): CheckResult {
       }
     }
     if (share.length > 0) error('SHARE_TAGS', path, `A page with no ${share.join(', ')}`);
+
+    // ---- The hero's photo is fetched first (K.1, Task 1.15). The root of the first hero is written class="s-hero-1 ui-band-page", so the class is read by its own edges. ----
+    const heroAt = page.elements.findIndex((element) => element.tag === 'section' && /\bs-hero-\d+\b/.test(element.attrs.get('class') ?? ''));
+    const heroImage = heroAt === -1 ? undefined : page.elements.slice(heroAt + 1).find((element) => element.tag === 'img');
+    const preloaded = page.elements.some((element) => element.tag === 'link' && relOf(element).includes('preload') && element.attrs.get('as') === 'image');
+    if (heroImage && (heroImage.attrs.get('loading') === 'lazy' || heroImage.attrs.get('fetchpriority') !== 'high' || !preloaded)) {
+      error('HERO_IMAGE_LAZY', path, 'The first image of the first hero is not fetched first: it is loaded late, it has no fetchpriority="high", or the head holds no preload for it');
+    }
     if (title) {
       if (titles.has(title)) error('TITLE_USED', path, `The title of ${titles.get(title)} is used again: ${title}`);
       titles.set(title, path);
@@ -535,8 +551,9 @@ export function checkStructure(files: ProjectFile[]): CheckResult {
     // ---- What the owner must still fix ----
     for (const element of page.elements) {
       if (element.attrs.has('data-blank')) {
-        // A detail only the client can supply, in a legal page.
-        if (path !== HOME) mustFix.push({ code: 'legal', kind: 'config', path, detail: `A detail only the client can supply, and it is not set: ${element.attrs.get('data-blank') ?? ''}` });
+        // A detail only the client can supply, in a legal page: code `legal`, kind `legal`, and the blank's name as the
+        // detail (K.1, Task 1.15).
+        if (path !== HOME) mustFix.push({ code: 'legal', kind: 'legal', path, detail: element.attrs.get('data-blank') ?? '' });
       } else if (element.attrs.has('data-sample')) fix('sample', 'sample', path, `Still example wording: ${wordsOf(element.inner).slice(0, 70)}`);
     }
 

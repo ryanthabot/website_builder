@@ -162,15 +162,19 @@ describe('the row and the plan’s stand-in for the structure check, on a site t
     const home = files.find((file) => file.path === 'public/index.html')!;
     expect(text(home.data)).toContain('<link rel="canonical" href="https://northside.example/');
     expect(text(home.data)).toContain('<meta property="og:image" content="https://northside.example/og.jpg"');
-    // No page, stylesheet or script names the picture by a relative address: the absolute address alone names it.
+    // No stylesheet or script names the picture by a relative address, and no page but the pages of the download:
+    // the absolute address alone names it. Since Task 1.15 every legal page names it too (N.2), not the home page alone.
+    const pages = files.filter((one) => /^public\/.*\.html$/.test(one.path)).map((one) => one.path);
+    expect(pages.length).toBeGreaterThan(1);
     const namers = files.filter((file) => /^public\/.*\.(html|css|js)$/.test(file.path) && text(file.data).includes('og.jpg'));
-    expect(namers.map((file) => file.path)).toEqual(['public/index.html']);
+    expect(namers.map((file) => file.path)).toEqual(pages);
     expect(reported(files)).toEqual([]);
   });
 
   it('and an absolute address of another host names no file: with only another site addressing the picture, it is reported', async () => {
+    // The address is put on every page of the download, since every page names the picture (Task 1.15).
     const files = (await generateProject({ ...projectInput(), ogImage: TEST_WEBP })).map((file) =>
-      file.path === 'public/index.html' ? { ...file, data: text(file.data).replaceAll('https://northside.example/og.jpg', 'https://elsewhere.example/og.jpg') } : file,
+      file.path.endsWith('.html') ? { ...file, data: text(file.data).replaceAll('https://northside.example/og.jpg', 'https://elsewhere.example/og.jpg') } : file,
     );
     expect(reported(files)).toHaveLength(1);
     expect(reported(files)[0]).toContain('og.jpg');
