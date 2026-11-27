@@ -47,6 +47,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test
+      # The end-to-end tests talk to the real local dev server, which reads its settings from `.dev.vars`. That file
+      # is never committed, so it is written here from the committed example. The example holds test values only:
+      # Cloudflare's published test keys, local keys made up for the tests, and no sending key at all.
+      - run: cp .dev.vars.example .dev.vars
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()

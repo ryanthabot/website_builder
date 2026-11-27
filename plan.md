@@ -649,7 +649,7 @@ Expected: `Recorded 46 files.`
 
 - [ ] **Step 9: Create the CI workflow**
 
-`.github/workflows/ci.yml`. The three actions were at their seventh major version on 2026-11-24, which is what the file uses. If a newer major exists when you write it, use that one and list it in your report.
+`.github/workflows/ci.yml`. The three actions were at their seventh major version on 2026-11-24, which is what the file uses. If a newer major exists when you write it, use that one and list it in your report. Before `npm run test:e2e`, one step writes `.dev.vars` from `.dev.vars.example`, because the dev server reads its settings from that file and the file is never committed. The example holds test values only, and the end-to-end tests assert the site key it gives (issue #183).
 
 ```yaml
 name: CI
@@ -701,6 +701,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test
+      # The end-to-end tests talk to the real local dev server, which reads its settings from `.dev.vars`. That file
+      # is never committed, so it is written here from the committed example. The example holds test values only:
+      # Cloudflare's published test keys, local keys made up for the tests, and no sending key at all.
+      - run: cp .dev.vars.example .dev.vars
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -8670,7 +8674,7 @@ function localDatabase() {
 }
 ```
 
-`tests/unit/plan-task-4-2.test.ts` holds the four files above, and `.dev.vars.example`, to the blocks of the plan:
+`tests/unit/plan-task-4-2.test.ts` holds the four files above, `.dev.vars.example` and the workflow of CI to the blocks of the plan, and holds the example to test values only, since CI gives it to the dev server:
 
 ```ts
 import { readFileSync } from 'node:fs';
@@ -8679,9 +8683,13 @@ import { describe, expect, it } from 'vitest';
 import { blocks, prose, readPlan, section, testsOf, type Part, type Plan } from './plan-read';
 
 /**
- * Issue #183, Task 4.2. The test files the plan gives, and `.dev.vars.example`, are the blocks of the plan, line for
- * line. And the number of tests Step 3 expects is the number the four test blocks hold: the plan said ten, where its
- * own blocks held eleven. Each reading is proven to fail on a copy that differs.
+ * Issue #183, Task 4.2. The test files the plan gives, `.dev.vars.example` and the workflow of CI are the blocks of
+ * the plan, line for line. And the number of tests Step 3 expects is the number the test blocks hold: the plan said
+ * ten, where its own blocks held eleven. Each reading is proven to fail on a copy that differs.
+ *
+ * CI writes the dev server's `.dev.vars` from the committed example, so that example is held to test values only: a
+ * key of the sending service in it would be a key CI holds, and a Turnstile key that is not one of Cloudflare's
+ * published test keys would be one of the owner's.
  */
 
 const ROOT = process.cwd();
@@ -8691,6 +8699,8 @@ const SKELETON = /^### Task 1\.1: /;
 const OWN = 'tests/unit/plan-task-4-2.test.ts';
 const TESTS = ['tests/unit/ratelimit.test.ts', 'tests/unit/turnstile.test.ts', 'tests/unit/mailer.test.ts', 'tests/unit/cleanup.test.ts', OWN];
 const EXAMPLE = '.dev.vars.example';
+const WORKFLOW = '.github/workflows/ci.yml';
+const SPEC = 'tests/e2e/api/server.spec.ts';
 
 /** The text of a file of the repository, with LF line endings. */
 const file = (path: string): string => readFileSync(join(ROOT, path), 'utf8').replaceAll('\r\n', '\n');
@@ -8710,10 +8720,28 @@ function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
   const example = blocks(section(plan, SKELETON)).find((one) => one.before.startsWith(`\`${EXAMPLE}\`.`));
   if (!example) wrong.push(`Task 1.1 gives no block whose line above names ${EXAMPLE}.`);
   else if ((files[EXAMPLE] ?? file(EXAMPLE)) !== text(example.body)) wrong.push(`${EXAMPLE} is not the block of Task 1.1 that gives it, line for line.`);
+  // The workflow of CI is a block of Task 1.1 too: it writes the settings of the dev server from the example.
+  const workflow = blocks(section(plan, SKELETON)).find((one) => one.before.startsWith(`\`${WORKFLOW}\`.`));
+  if (!workflow) wrong.push(`Task 1.1 gives no block whose line above names ${WORKFLOW}.`);
+  else if ((files[WORKFLOW] ?? file(WORKFLOW)) !== text(workflow.body)) wrong.push(`${WORKFLOW} is not the block of Task 1.1 that gives it, line for line.`);
+  for (const said of realKeysIn(files[EXAMPLE] ?? file(EXAMPLE))) wrong.push(`${EXAMPLE}: ${said}`);
   const said = prose(task).find(({ text }) => /^Expected: PASS, \d+ tests\./.test(text));
   const expected = said ? /\d+/.exec(said.text)![0] : '';
   if (!said) wrong.push('Step 3 of Task 4.2 does not say how many tests it expects.');
   else if (Number(expected) !== held) wrong.push(`plan.md line ${said.line}: Step 3 of Task 4.2 expects ${expected} tests, and the test blocks of Task 4.2 hold ${held}.`);
+  return wrong;
+}
+
+/**
+ * What a `.dev.vars.example` holds that is not a test value. Nothing wrong gives an empty list. A name that is not
+ * there at all is wrong too: the tests need each of these three.
+ */
+function realKeysIn(example: string): string[] {
+  const value = (name: string): string | undefined => example.split(/\r?\n/).find((line) => line.startsWith(`${name}=`))?.slice(name.length + 1);
+  const wrong: string[] = [];
+  if (value('RESEND_API_KEY') !== '') wrong.push('RESEND_API_KEY holds a key, where the tests need none.');
+  if (value('TURNSTILE_SITE_KEY') !== '1x00000000000000000000AA') wrong.push('TURNSTILE_SITE_KEY is not the site key Cloudflare publishes for tests.');
+  if (value('TURNSTILE_SECRET_KEY') !== '1x0000000000000000000000000000000AA') wrong.push('TURNSTILE_SECRET_KEY is not the secret key Cloudflare publishes for tests.');
   return wrong;
 }
 
@@ -8729,8 +8757,8 @@ describe('the files of Task 4.2 are the plan\'s text', () => {
     expect(wrongIn(PLAN)).toEqual([]);
   });
 
-  it('report a test file or an example of settings that differs from the plan', () => {
-    for (const path of TESTS) {
+  it('report a test file, an example of settings or a workflow that differs from the plan', () => {
+    for (const path of [...TESTS, WORKFLOW]) {
       const asFound = `${file(path)}\n// one line more\n`;
       expect(asFound, path).not.toBe(file(path));
       expect(wrongIn(PLAN, { [path]: asFound }), path).toEqual([expect.stringContaining(path)]);
@@ -8738,6 +8766,27 @@ describe('the files of Task 4.2 are the plan\'s text', () => {
     const example = file(EXAMPLE).replace('MAIL_FROM=onboarding@resend.dev\n', '');
     expect(example).not.toBe(file(EXAMPLE));
     expect(wrongIn(PLAN, { [EXAMPLE]: example })).toEqual([expect.stringContaining(EXAMPLE)]);
+  });
+
+  it('and the example of the settings holds test values only, which CI gives to the dev server and the end-to-end test reads', () => {
+    // Cloudflare's two published test keys, development, and no sending key at all.
+    expect(realKeysIn(file(EXAMPLE))).toEqual([]);
+    expect(file(EXAMPLE).split('\n')).toEqual(expect.arrayContaining(['ENV=development', 'TURNSTILE_SITE_KEY=1x00000000000000000000AA', 'TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA']));
+    // A key of the sending service, a site key that is not Cloudflare's, or a name that is not there: each is reported.
+    expect(realKeysIn(file(EXAMPLE).replace('RESEND_API_KEY=', 'RESEND_API_KEY=re_abcdefghijklmnop'))).toEqual(['RESEND_API_KEY holds a key, where the tests need none.']);
+    expect(realKeysIn(file(EXAMPLE).replace('TURNSTILE_SITE_KEY=1x00000000000000000000AA', 'TURNSTILE_SITE_KEY=0x4AAAAAAAnotatest0000'))).toEqual(['TURNSTILE_SITE_KEY is not the site key Cloudflare publishes for tests.']);
+    expect(realKeysIn(file(EXAMPLE).replace('TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA', 'TURNSTILE_SECRET_KEY=0x4AAAAAAAnotatest0000'))).toEqual(['TURNSTILE_SECRET_KEY is not the secret key Cloudflare publishes for tests.']);
+    expect(realKeysIn('')).toEqual(['RESEND_API_KEY holds a key, where the tests need none.', 'TURNSTILE_SITE_KEY is not the site key Cloudflare publishes for tests.', 'TURNSTILE_SECRET_KEY is not the secret key Cloudflare publishes for tests.']);
+    // Planted into the example, the key makes two readings speak: the file is no longer its block, and it holds a key.
+    expect(wrongIn(PLAN, { [EXAMPLE]: file(EXAMPLE).replace('RESEND_API_KEY=', 'RESEND_API_KEY=re_abcdefghijklmnop') })).toEqual([
+      `${EXAMPLE} is not the block of Task 1.1 that gives it, line for line.`,
+      `${EXAMPLE}: RESEND_API_KEY holds a key, where the tests need none.`,
+    ]);
+    // The workflow writes the settings from the example before the end-to-end tests, and the spec reads the example's site key.
+    const written = file(WORKFLOW).indexOf('cp .dev.vars.example .dev.vars');
+    expect(written).toBeGreaterThan(-1);
+    expect(written).toBeLessThan(file(WORKFLOW).indexOf('npm run test:e2e'));
+    expect(file(SPEC)).toContain(`turnstileSiteKey: '1x00000000000000000000AA'`);
   });
 
   it('report the plan as it was, which said ten tests', () => {
@@ -8763,7 +8812,7 @@ Expected: FAIL, `Failed to resolve import`.
 Add `MAIL_FROM=onboarding@resend.dev` to `.dev.vars.example` and to your `.dev.vars`.
 
 Run: `npx vitest run tests/unit/ratelimit.test.ts tests/unit/turnstile.test.ts tests/unit/mailer.test.ts tests/unit/cleanup.test.ts tests/unit/plan-task-4-2.test.ts`
-Expected: PASS, 31 tests. Eleven are those the four test blocks held when this task was written (the plan first said ten), seventeen were added with them, and three are the reading file's.
+Expected: PASS, 32 tests. Eleven are those the four test blocks held when this task was written (the plan first said ten), seventeen were added with them, and four are the reading file's.
 
 - [ ] **Step 4: Commit**
 
