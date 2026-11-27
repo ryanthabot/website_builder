@@ -432,8 +432,8 @@ describe('the same readings on a scratch copy of the plan with a fault put in', 
 
 /** The plan as issue #24 found it: the imports of G.2 that name the files of Tasks 1.15 and 1.16, marked for no task. */
 const UNMARKED: Edit[] = [
-  "import { consentBanner, heldScripts, type ActiveTool } from '../consent/banner'; // (Task 1.16)",
-  "import { CONSENT_TOOLS } from '../consent/tools'; // (Task 1.16)",
+  "import { consentBanner, heldScripts, type ActiveTool } from '../consent/banner'; // (Task 1.15)",
+  "import { CONSENT_TOOLS } from '../consent/tools'; // (Task 1.15)",
   "import { legalPages } from './legal'; // (Task 1.15)",
   "import { prioritiseHero, relativeTo } from './head'; // (Task 1.15)",
 ].map((line) => ({ from: line, to: line.replace(/ \/\/ \(Task 1\.\d+\)$/, '') }));

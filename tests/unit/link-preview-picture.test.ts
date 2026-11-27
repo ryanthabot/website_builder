@@ -109,6 +109,8 @@ function run(code: string, ogImage: Uint8Array | undefined): Given {
     icons: [],
     INLINE_CLASS_SCRIPT: 'INLINE_CLASS_SCRIPT',
     preloadImage: undefined,
+    // Since #25 the call also gives the page the body the generator worked on.
+    body: 'BODY',
     renderDocument: (_render: unknown, page: Record<string, unknown>): string => {
       given.page = page;
       return '<!doctype html>';

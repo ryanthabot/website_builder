@@ -3921,6 +3921,7 @@ git commit -m "Task 1.14: the Bold theme"
 
 **Files:**
 - Create: `src/site/generator/legal/index.ts`, `fields.ts`, `pages.ts`
+- Create: `src/site/consent/tools.ts`, `src/site/consent/banner.ts` (M.1 and M.2, copied whole: `pages.ts` imports `consentBanner` and `heldScripts` from `./banner`, and a task may not import a file a later task makes. Task 1.16 lists `banner.ts` under Modify)
 - Create: `src/site/generator/legal/privacy.html`, `terms.html`, `cookies.html`, `accessibility.html`
 - Modify: `src/site/generator/project.ts`, `render.tsx`, `head.ts`, `worker/sitemap.xml`, `guides/README.md`, `guides/SETUP-GUIDE.md`, `guides/HANDOFF.md`, `check-site.mjs`
 - Modify: `src/site/parts/index.tsx` (the `NavLinks` part), `src/site/parts/parts.css` (styles for long text), the reference layouts of E.5 that link to a section, `src/site/check/structure.ts`
@@ -3928,7 +3929,7 @@ git commit -m "Task 1.14: the Bold theme"
 - Test: `tests/generated/legal.test.ts`, `tests/sweep/legal.spec.ts`
 
 **Needs:** Task 1.14.
-**Produces:** `LEGAL_PAGES`, `legalTitle(pageTitle, businessName)`, `formFieldsOf(body)`, `legalPages(input, home, remember)`, `prioritiseHero(body)`, `relativeTo(from, target)`, `appendLegalLinks(design, content, href)`, `renderSubPage(input, article)`, `GenerateInput.legal`.
+**Produces:** `LEGAL_PAGES`, `legalTitle(pageTitle, businessName)`, `formFieldsOf(body)`, `legalPages(input, home, remember)`, `prioritiseHero(body)`, `relativeTo(from, target)`, `appendLegalLinks(design, content, href, legal)`, `renderSubPage(input, article)`, `GenerateInput.legal`, `GenerateInput.tools`; and, because `pages.ts` imports them and this task makes their files, `ConsentTool`, `ActiveTool`, `CONSENT_TOOLS`, `consentBanner(tools, options)`, `heldScripts(tools)` (M.1 and M.2).
 
 What this adds, and the rules it keeps:
 
@@ -4041,7 +4042,8 @@ describe('the legal pages of a client site', () => {
       const html = text(`public/${page.slug}/index.html`);
       expect(html).toContain('href="../styles.css"');
       // The skip link to "#main" is the one in-page link a legal page may have.
-      expect([...html.matchAll(/\shref="(#[a-z][^"]*)"/g)].map((m) => m[1])).toEqual(['#main']);
+      // Only an <a> is a link: an icon is used through its own address, "#i-phone", and is no link.
+      expect([...html.matchAll(/<a\b[^>]*\shref="(#[a-z][^"]*)"/g)].map((m) => m[1])).toEqual(['#main']);
     }
   });
 
@@ -4098,7 +4100,8 @@ describe('the legal pages of a client site', () => {
 
   it('fetches the hero photo first and never late', () => {
     const html = text('public/index.html');
-    const hero = /<section[^>]*\ss-hero-\d+[^>]*>/.exec(html);
+    // The root is written class="s-hero-1 ui-band-page" (D.3, `Section`), so the class is found by its own edges and not by a space before it.
+    const hero = /<section\b[^>]*\bs-hero-\d+\b[^>]*>/.exec(html);
     expect(hero).not.toBeNull();
     const image = /<img\b[^>]*>/.exec(html.slice(hero!.index))![0];
     expect(image).toContain('fetchpriority="high"');
@@ -4119,7 +4122,7 @@ describe('the legal pages of a client site', () => {
   it('leaves the description out rather than use one that is too long, and says so', async () => {
     const long = projectInput();
     const id = heroId(long);
-    long.content.sections[id] = { ...long.content.sections[id], subheadline: 'x'.repeat(200) };
+    long.content.sections[id] = { ...long.content.sections[id], subheadline: 'x'.repeat(200) } as (typeof long.content.sections)[string];
     long.content.site.tagline = 'x'.repeat(200);
     const made = await generateProject(long);
     expect(textOf(made.find((f) => f.path === 'public/index.html')!.data)).not.toContain('name="description"');
@@ -4138,12 +4141,16 @@ describe('the legal pages of a client site', () => {
 ```ts
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { THEMES } from '../../src/site/themes';
-import { LEGAL_PAGES } from '../../src/site/generator/legal';
-import { generateProject } from '../../src/site/generator/project';
-import { projectInput } from '../fixtures/input';
-import { serveProject } from '../helpers/serve';
-import { WIDTHS, measure } from './sweep';
+import { library } from '../helpers/vite';
+
+// The library and its helpers come through Vite, because Playwright cannot import them (K.3). The types are named
+// with `typeof import(...)`, which TypeScript erases.
+const { THEMES } = await library<typeof import('../../src/site/themes')>('/src/site/themes/index.ts');
+const { LEGAL_PAGES } = await library<typeof import('../../src/site/generator/legal')>('/src/site/generator/legal/index.ts');
+const { generateProject } = await library<typeof import('../../src/site/generator/project')>('/src/site/generator/project.ts');
+const { projectInput } = await library<typeof import('../fixtures/input')>('/tests/fixtures/input.ts');
+const { serveProject } = await library<typeof import('../helpers/serve')>('/tests/helpers/serve.ts');
+const { WIDTHS, measure } = await library<typeof import('./sweep')>('/tests/sweep/sweep.ts');
 
 const FOLDERS = ['', ...LEGAL_PAGES.map((page) => `${page.slug}/`)];
 
@@ -4160,8 +4167,10 @@ for (const theme of THEMES) {
       }
     }
     await page.goto('http://site.test/');
-    await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy', exact: true }).click();
-    await expect(page).toHaveURL('http://site.test/privacy/');
+    // The default wording gives the footer three legal links of its own, and all three say "Privacy" (B.5: the label's
+    // example). The link to the Accessibility statement is the one that is on the page once.
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Accessibility', exact: true }).click();
+    await expect(page).toHaveURL('http://site.test/accessibility/');
     await page.getByRole('banner').getByRole('link', { name: 'Contact', exact: true }).click();
     await expect(page).toHaveURL('http://site.test/#contact');
   });
@@ -4185,14 +4194,14 @@ Expected: FAIL, `Failed to resolve import` for `../../src/site/generator/legal`.
 
 - [ ] **Step 3: Write the pages and the search details**
 
-The code is in Appendix N.2 and the text of the four templates is in Appendix N.3. Each `{{token}}` in a template is filled, or the build throws.
+The code is in Appendix N.2 and the text of the four templates is in Appendix N.3. Each `{{token}}` in a template is filled, or the build throws. `src/site/consent/tools.ts` and `src/site/consent/banner.ts` are Appendix M.1 and M.2, copied whole in this task, because N.2's `pages.ts` imports them.
 
 - `render.tsx`: `renderBody` calls `appendLegalLinks` first. `renderSubPage` writes a legal page from the design's header, the article and the design's footer.
 - **Links are written with `ctx.href`.** The `NavLinks` part and every layout that links to a section (a header's button to the contact form, for example) call `ctx.href('#contact')` and never write `href="#…"` of their own. A link written by hand breaks on a legal page, where the section is on another page. The contract test of Task 1.9 gains a check: the reference layouts, rendered for a page in a folder, hold no bare `href="#section"`.
 - The builder's preview gives `href` its own answer: an in-page link that goes nowhere, because there is nowhere to go. So the preview shows the four legal links in the footer, and clicking one does nothing.
 - `head.ts`: `prioritiseHero` and `relativeTo` (Appendix G.2, under the generator).
-- `project.ts`: every line of Appendix G.2 marked `(Task 1.15)`, written where it stands in the block: the preload for the hero, the four pages with the picture each is given, the addresses relative to a page's own folder, and the sitemap. The title and the description are Task 1.11's already, because the test of the head there reads them. This task holds every page to the same rules.
-- `renderDocument`: the head in the order of Appendix F.4, and two new fields on `page`: `bodyStart` and `heldScripts`. Both are left empty here. Task 1.16 fills them.
+- `project.ts`: every line of Appendix G.2 marked `(Task 1.15)`, written where it stands in the block: the preload for the hero, the four pages with the picture each is given, the addresses relative to a page's own folder, the sitemap, and the lines that hold a tool, because this task makes `tools.ts` and `banner.ts`: the `tools` field of `GenerateInput`, the tools the owner chose, the banner and the held tools given to a page, and the origins of the security policy (`originsOf`, G.2). The title and the description are Task 1.11's already, because the test of the head there reads them. This task holds every page to the same rules.
+- `renderDocument`: the head in the order of Appendix F.4, and three new fields on `page`: `body`, `bodyStart` and `heldScripts`. `bodyStart` is the banner and `heldScripts` the tools, held, both written where a tool is switched on.
 - `tests/fixtures/input.ts` gains a second fixture, because a test of the title and the description must know their length:
 
 ```ts
@@ -4201,7 +4210,7 @@ export function projectInputWithFittingWording(size: 'default' | 'long' | 'min' 
   const input = projectInput(size);
   const hero = input.design.sections.find((section) => section.type === 'hero')!;
   input.content.site.tagline = 'Done well, every time.';
-  input.content.sections[hero.id] = { ...input.content.sections[hero.id], subheadline: 'A sentence of a known length between seventy and one hundred and sixty characters.' };
+  input.content.sections[hero.id] = { ...input.content.sections[hero.id], subheadline: 'A sentence of a known length between seventy and one hundred and sixty characters.' } as (typeof input.content.sections)[string];
   return input;
 }
 ```
@@ -4248,6 +4257,8 @@ The last three faults are here and not in Task 1.12, because they need what this
 
 `src/site/generator/check-site.mjs` reads every page, and lists a blank in a legal page as "a detail in a legal page that is not set". Its new loop is in Appendix K.2. Add one assertion to its test: the output of `projectInput()` contains that sentence, because the default site carries all five blanks.
 
+From this task on, four tests of `check-site.mjs` add `legal: false` to their call of `generateProject`: "lists a line for the address typed by hand, and a file with no line for it", "prints OK for a site whose typed name, tagline and closing line hold SAMPLE, and lists the marker alone", "reads a file written with CR LF as one with LF, with a comment after the address and without", and "passes once they are gone". A download with its legal pages carries blanks by design, so with the pages on the check never prints `OK`, and four of those tests expect a status of 0. The call in the first test of `check-site.mjs`, "does not pass while a sample, a placeholder or an unset setting remains", is left as it is, because that test needs the legal pages: with `legal: false` its download has no blank to list, and the assertion this step adds to it would fail.
+
 - [ ] **Step 5: Run everything**
 
 Run: `npm run check`
@@ -4263,14 +4274,15 @@ git commit -m "Task 1.15: legal pages and search details for a client site"
 ### Task 1.16: The cookie banner and the consent interaction
 
 **Files:**
-- Create: `src/site/consent/tools.ts`, `src/site/consent/banner.ts`, `src/site/behaviours/consent.js`
+- Create: `src/site/behaviours/consent.js`
+- Modify: `src/site/consent/banner.ts` (Task 1.15 made it from M.2; it is listed here because this task owns the banner's tests and may change it)
 - Modify: `src/site/contract/section.ts` (`BEHAVIOURS` gains `consent`), `src/site/generator/scripts.ts`, `project.ts`, `legal/pages.ts`, `worker/_headers`, `guides/README.md`, `guides/SETUP-GUIDE.md`, `guides/HANDOFF.md`
 - Modify: `src/site/parts/parts.css` (the banner's styles), `src/site/check/structure.ts`
 - Modify tests: `tests/generated/project.test.ts`, `tests/generated/checks.test.ts`
 - Test: `tests/sweep/consent.spec.ts`, `tests/unit/consent.test.ts`
 
 **Needs:** Task 1.15.
-**Produces:** `ConsentTool`, `ActiveTool`, `CONSENT_TOOLS`, `consentBanner(tools, options)`, `heldScripts(tools)`, the `consent` interaction, `GenerateInput.tools`.
+**Produces:** the `consent` interaction. `ConsentTool`, `ActiveTool`, `CONSENT_TOOLS`, `consentBanner(tools, options)`, `heldScripts(tools)` and `GenerateInput.tools` are Task 1.15's, since it makes `tools.ts` and `banner.ts` and the lines of G.2 that hold a tool.
 
 The rules of consent. The code is in Appendix M.
 
@@ -4281,7 +4293,7 @@ The rules of consent. The code is in Appendix M.
 - **"Accept" and "Reject" have the same markup** apart from their names. A unit test proves it, so neither can quietly become smaller or paler.
 - **A choice is kept for a year**, in the cookie `consent`. It is set only by a click. The page then loads again, so what runs matches the choice.
 - **The security policy of the site allows the origins of the tools that are on, and no others.**
-- **The generator takes the lines of Appendix G.2 marked `(Task 1.16)`**, written where they stand in the block, in place of the `// Task 1.11 writes:` line where there is one. Task 1.11 left them out (G.2, at its head).
+- **The generator takes no line of Appendix G.2 in this task.** Its lines for the tools, the banner and the security policy are marked `(Task 1.15)`: Task 1.15 makes the two consent files they need, so it writes them, where they stand in the block (G.2, at its head).
 - **The preview never shows the banner and never loads a tool.** The choice is made at download. The banner is not part of a design.
 - **Google Analytics is not on the list.** It needs a second piece of inline code, and the policy allows exactly one inline script. The list is data: a tool can be added later with its origin and its script.
 
@@ -4294,11 +4306,15 @@ The two tools' addresses come from each service's own instructions. The first ti
 ```ts
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { THEMES } from '../../src/site/themes';
-import { generateProject } from '../../src/site/generator/project';
-import { projectInput } from '../fixtures/input';
-import { serveProject } from '../helpers/serve';
-import { WIDTHS, measure } from './sweep';
+import { library } from '../helpers/vite';
+
+// The library and its helpers come through Vite, because Playwright cannot import them (K.3). The types are named
+// with `typeof import(...)`, which TypeScript erases.
+const { THEMES } = await library<typeof import('../../src/site/themes')>('/src/site/themes/index.ts');
+const { generateProject } = await library<typeof import('../../src/site/generator/project')>('/src/site/generator/project.ts');
+const { projectInput } = await library<typeof import('../fixtures/input')>('/tests/fixtures/input.ts');
+const { serveProject } = await library<typeof import('../helpers/serve')>('/tests/helpers/serve.ts');
+const { WIDTHS, measure } = await library<typeof import('./sweep')>('/tests/sweep/sweep.ts');
 
 const BANNER = { name: 'Cookies on this website' };
 
@@ -4468,11 +4484,13 @@ Add to `tests/generated/project.test.ts`:
 - [ ] **Step 2: Run and see them fail**
 
 Run: `npx vitest run tests/unit/consent.test.ts && npx playwright test --project=sweep tests/sweep/consent.spec.ts`
-Expected: FAIL, `Failed to resolve import` for `../../src/site/consent/banner`, and the sweep finds no banner.
+Expected: the sweep fails, because no page holds a banner until this task. `tests/unit/consent.test.ts` passes 4 of 4: Task 1.15 already made `banner.ts` (M.2) and `tools.ts` (M.1), and its four tests read those two files alone.
 
 - [ ] **Step 3: Write the tools, the banner and the script**
 
 Appendix M has all three files, the styles for `parts.css` and the changes in the generator. `GenerateInput` gains `tools?: { id: string; account: string }[]`.
+
+`src/site/generator/scripts.ts` changes in this task, as its Files line says. It gains `import consent from '../behaviours/consent.js?raw';` under its import of `action-bar.js`, and its `SOURCES` gives `consent` that text, where F.2 writes `consent: ''` above a line of comment that goes with it. Until then the script of a client site holds no consent interaction: the banner never opens, and the test "holds a tool until the visitor says yes" fails on `script.js`.
 
 - [ ] **Step 4: Prove the new check fails**
 
@@ -11162,9 +11180,9 @@ export function renderBody(input: RenderInput): string {
 
 Task 1.15 adds three things to this file:
 
-- `renderBody` first calls `appendLegalLinks(input.design, input.content, input.ctx.href)`, from `./legal/pages`, and renders the footer from what it returns.
-- `renderSubPage(input, article)` writes a legal page: the design's header, then `<main id="main" class="ui-prose">` with an `h1`, the `intro` as `<p class="ui-lede">` when there is one, and the `html`; then the design's footer. It is called with a context whose `href` and photo paths start from the page's own folder (Appendix N.2).
-- `renderDocument` writes the head in the order of Appendix F.4, and takes the new fields of `PageSpec`.
+- `renderBody` first calls `appendLegalLinks(input.design, input.content, input.ctx.href, legal)`, from `./legal/pages`, and renders the footer from what it returns. It takes `legal` as a second argument, `true` unless it is given: the generator passes `input.legal !== false`, so a download made with `legal: false` has no legal links.
+- `renderSubPage(input, article)` writes a legal page: the design's header, then `<main id="main" class="ui-prose">` with an `h1`, the `intro` as `<p class="ui-lede">` when there is one, and the `html`; then the design's footer. It is called with a context whose `href` and photo paths start from the page's own folder (Appendix N.2). What it returns is given to `renderDocument` as `page.body`. Its footer lists the four legal pages like the home page's does, each relative to the page it is on (`../privacy/`): it renders the header and the footer from `appendLegalLinks(design, content, ctx.href)` too.
+- `renderDocument` writes the head in the order of Appendix F.4, and takes the new fields of `PageSpec`. A page with a `body` is written with that body where the skeleton has `<header>…</header><main id="main">…</main><footer>…</footer>`, after `bodyStart` and before the action bar. A page with none is written with `renderBody(input)` there.
 
 ### F.2 The interactions
 
@@ -11570,10 +11588,16 @@ export interface PageSpec {
   og?: { url: string; width: number; height: number; alt: string };
   /** A preload for the hero's photo, as `prioritiseHero` writes it. (Task 1.15) */
   preloadImage?: string;
-  /** HTML placed before the header: the cookie banner. (Task 1.16) */
+  /** HTML placed before the header: the cookie banner. (Task 1.15) */
   bodyStart?: string;
-  /** HTML placed after the page's script: each tool, held. (Task 1.16) */
+  /** HTML placed after the page's script: each tool, held. (Task 1.15) */
   heldScripts?: string;
+  /**
+   * The body of the page as the generator worked on it. For the home page, what `renderBody` wrote, with the hero's
+   * photo fetched first. For a legal page, what `renderSubPage` writes: its own header, article and footer.
+   * A page that is given none is written with `renderBody(input)`. (Task 1.15)
+   */
+  body?: string;
 }
 ```
 
@@ -11734,8 +11758,8 @@ import type { Content, OffersContent, SiteContent } from '../spec/content';
 import { isBlank, type Design } from '../spec/design';
 import { resolveColourSet } from '../tokens/presets';
 import { getTheme } from '../themes';
-import { consentBanner, heldScripts, type ActiveTool } from '../consent/banner'; // (Task 1.16)
-import { CONSENT_TOOLS } from '../consent/tools'; // (Task 1.16)
+import { consentBanner, heldScripts, type ActiveTool } from '../consent/banner'; // (Task 1.15)
+import { CONSENT_TOOLS } from '../consent/tools'; // (Task 1.15)
 import { legalPages } from './legal'; // (Task 1.15)
 import { prioritiseHero, relativeTo } from './head'; // (Task 1.15)
 import { renderBody, renderDocument } from './render';
@@ -11793,8 +11817,8 @@ export interface GenerateInput {
   ogImage?: Uint8Array;
   /** The four legal pages. On, unless this is `false`. */ // (Task 1.15)
   legal?: boolean; // (Task 1.15)
-  /** The statistics tools the owner chose for this site. Each one waits for the visitor's yes. */ // (Task 1.16)
-  tools?: { id: string; account: string }[]; // (Task 1.16)
+  /** The statistics tools the owner chose for this site. Each one waits for the visitor's yes. */ // (Task 1.15)
+  tools?: { id: string; account: string }[]; // (Task 1.15)
   /** Reads a binary file of the builder, by its path from the repository root. */
   assets: { read(path: string): Promise<Uint8Array> };
 }
@@ -11890,10 +11914,10 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
     return mod;
   });
   // Task 1.11 writes: const behaviours = [...new Set(modules.flatMap((mod) => mod.meta.behaviours))];
-  // The tools the owner chose. One that is not on the list stops the build. (Task 1.16)
-  const tools: ActiveTool[] = (input.tools ?? []).map((setting) => ({ ...CONSENT_TOOLS[setting.id]!, account: setting.account })); // (Task 1.16)
-  if (tools.some((tool) => !tool.id)) throw new Error('A tool was chosen that is not a tool on the list.'); // (Task 1.16)
-  const behaviours = [...new Set([...modules.flatMap((mod) => mod.meta.behaviours), ...(tools.length ? (['consent'] as Behaviour[]) : [])])]; // (Task 1.16)
+  // The tools the owner chose. One that is not on the list stops the build. (Task 1.15)
+  const tools: ActiveTool[] = (input.tools ?? []).map((setting) => ({ ...CONSENT_TOOLS[setting.id]!, account: setting.account })); // (Task 1.15)
+  if (tools.some((tool) => !tool.id)) throw new Error('A tool was chosen that is not a tool on the list.'); // (Task 1.15)
+  const behaviours = [...new Set([...modules.flatMap((mod) => mod.meta.behaviours), ...(tools.length ? (['consent'] as Behaviour[]) : [])])]; // (Task 1.15)
 
   // Photos. Before rendering, read every placeholder the shapes can need.
   const placeholders = new Map<string, Uint8Array>();
@@ -11949,7 +11973,7 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
   const render = { design, content, mode: 'export' as const, ctx, examples };
   // The hero's photo is fetched first. (Task 1.15)
   // Task 1.11 writes: const body = renderBody(render);
-  const { body, preloadImage } = prioritiseHero(renderBody(render)); // (Task 1.15)
+  const { body, preloadImage } = prioritiseHero(renderBody(render, input.legal !== false)); // (Task 1.15)
   const icons = [...new Set([...body.matchAll(/<use href="#i-([a-z0-9-]+)"/g)].map((m) => m[1]!))];
   // Three linked descriptions, each saying only what the client typed.
   const structuredData = {
@@ -11985,8 +12009,11 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
     script: 'script.js',
     og,
     preloadImage, // (Task 1.15)
-    bodyStart: tools.length ? consentBanner(tools, { policyUrl: 'cookies/' }) : undefined, // (Task 1.16)
-    heldScripts: heldScripts(tools) || undefined, // (Task 1.16)
+    // The body as `renderBody` wrote it above, with the hero's photo fetched first and the footer's legal links as
+    // `legal` says. Left out, `renderDocument` would write the body again without either (Task 1.15).
+    body, // (Task 1.15)
+    bodyStart: tools.length ? consentBanner(tools, { policyUrl: 'cookies/' }) : undefined, // (Task 1.15)
+    heldScripts: heldScripts(tools) || undefined, // (Task 1.15)
   });
   const inlineHash = await sha256Base64(INLINE_CLASS_SCRIPT);
   const lastmod = handoff.createdAt.slice(0, 10);
@@ -12010,13 +12037,13 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
   }
   const initial = escapeXml((site.businessName.trim()[0] ?? 'W').toUpperCase());
   files.push({ path: 'public/favicon.svg', data: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${roles.action}"/><text x="32" y="44" font-family="${FONTS[theme.fonts.display]!.family}, Georgia, serif" font-size="36" font-weight="700" text-anchor="middle" fill="${roles['on-action']}">${initial}</text></svg>` });
-  // The security policy allows the servers of the tools that are on, and no others. (Task 1.16)
+  // The security policy allows the servers of the tools that are on, and no others. (Task 1.15)
   // It is written once: the same text goes into `_headers` and into the Worker's own answers. (Appendix H)
-  // Task 1.11 fills both blanks of the tools with nothing, because no tool is on before Task 1.16, and Task 1.16 fills
+  // Task 1.11 fills both blanks of the tools with nothing, because no tool is on before Task 1.15, and Task 1.15 fills
   // them with the servers of its tools. A blank left in the policy is no source a browser can read: it takes the one
   // inline script down with it.
   // Task 1.11 writes: const policy = replaceAll(headers, { inlineScriptHash: inlineHash, toolScriptOrigins: '', toolConnectOrigins: '' });
-  const policy = replaceAll(headers, { inlineScriptHash: inlineHash, toolScriptOrigins: originsOf(tools, 'scriptOrigin'), toolConnectOrigins: originsOf(tools, 'connectOrigin') }); // (Task 1.16)
+  const policy = replaceAll(headers, { inlineScriptHash: inlineHash, toolScriptOrigins: originsOf(tools, 'scriptOrigin'), toolConnectOrigins: originsOf(tools, 'connectOrigin') }); // (Task 1.15)
   files.push({ path: 'public/_headers', data: policy });
   files.push({ path: 'public/robots.txt', data: replaceAll(robots, { domain: input.domain }) });
   // Every page is in the sitemap: the home page and, from Task 1.15, each legal page.
@@ -12047,7 +12074,8 @@ Three things in it come from the tasks that add them:
 // head.ts (Task 1.15)
 /** The first image of the first hero is usually the largest thing on the first screen. The browser is told to fetch it first. */
 export function prioritiseHero(body: string): { body: string; preloadImage?: string } {
-  const hero = /<section[^>]*\ss-hero-\d+[^>]*>/.exec(body);
+  // The root is written class="s-hero-1 ui-band-page" (D.3, `Section`), so the class is found by its own edges and not by a space before it.
+  const hero = /<section\b[^>]*\bs-hero-\d+\b[^>]*>/.exec(body);
   if (!hero) return { body };
   const start = hero.index;
   const image = /<img\b[^>]*>/.exec(body.slice(start))?.[0];
@@ -12073,7 +12101,7 @@ export function relativeTo(from: string, target: string): string {
 ```
 
 ```ts
-// project.ts (Task 1.16)
+// project.ts (Task 1.15)
 /** The servers the tools load from, or send to, as text for the security policy: " https://…" for each, or "". */
 const originsOf = (tools: ActiveTool[], field: 'scriptOrigin' | 'connectOrigin'): string =>
   [...new Set(tools.map((tool) => tool[field]).filter(Boolean))].map((origin) => ` ${origin}`).join('');
@@ -12156,7 +12184,7 @@ A marker is an empty string when the value is set, and otherwise a comment such 
   Cache-Control: public, max-age=604800
 ```
 
-The policy allows exactly one inline script: the line that adds the class `js`, by its hash. It allows the servers of the statistics tools the owner chose, and no others (Task 1.16). Both tokens are empty when no tool is on.
+The policy allows exactly one inline script: the line that adds the class `js`, by its hash. It allows the servers of the statistics tools the owner chose, and no others (Task 1.15, which writes the line of G.2 that fills them). Both tokens are empty when no tool is on.
 
 `src/site/generator/worker/robots.txt`:
 
@@ -12605,7 +12633,9 @@ const rows = [];
 const pages = ['public/index.html', ...filesUnder('public').filter((file) => /[\\/]index\.html$/.test(file) && join('public', 'index.html') !== file)];
 for (const page of pages) {
   for (const match of read(page).matchAll(/<([a-z0-9]+)([^>]*\sdata-sample(?:=""|="[^"]*")?)([^>]*)>([\s\S]*?)<\/\1>/g)) {
-    const blank = /\sdata-blank=/.test(match[2]);
+    // Whether the mark is a blank is read from the whole opening tag: group 2 ends at "data-sample" and what follows,
+    // such as data-blank="email", is in group 3. Read from group 2 alone, every blank is listed as example wording.
+    const blank = /\sdata-blank=/.test(match[2] + match[3]);
     rows.push([blank ? 'a detail in a legal page that is not set' : 'still example wording', page, asText(match[4]).slice(0, 70)]);
   }
 }
@@ -12672,7 +12702,7 @@ if (rows.length === 0) {
 process.exit(rows.length === 0 ? 0 : 1);
 ```
 
-The regex `/<([a-z0-9]+)([^>]*\sdata-sample…)([^>]*)>([\s\S]*?)<\/\1>/g` on `<h2 id="a" class="b" data-sample>Text</h2>` matches: group 1 `h2`, group 2 ` id="a" class="b" data-sample`, group 3 ``, group 4 `Text` ✓. On an element containing a child with the same tag name (`<div data-sample><div>x</div>text</div>`) it stops at the first closing tag ✓.
+The regex `/<([a-z0-9]+)([^>]*\sdata-sample…)([^>]*)>([\s\S]*?)<\/\1>/g` on `<h2 id="a" class="b" data-sample>Text</h2>` matches: group 1 `h2`, group 2 ` id="a" class="b" data-sample`, group 3 ``, group 4 `Text` ✓. On an element containing a child with the same tag name (`<div data-sample><div>x</div>text</div>`) it stops at the first closing tag ✓. Whether a mark is a blank is read from the whole opening tag, group 2 and group 3 together: on `<span data-sample data-blank="email">[SAMPLE: …]</span>` group 2 is ` data-sample` and ` data-blank="email"` is in group 3. Read from group 2 alone, every blank is listed as example wording and "a detail in a legal page that is not set" is never printed, which is what Task 1.15's own assertion on that sentence finds (issue #25).
 
 The address is read from the line of `email:` as text, whatever quote the value is in, with a comma or not, and with a `//` comment after the value or not. The file is never run. A line whose value is not one string is listed too, as an address that is not an address. An address that is empty is listed here as a business detail that is not set when the line above it is no `SAMPLE` marker; with the marker there, the marker lists it, once. A file with no line for `email` is listed the same way. The rule is the one `validateContent` holds `site.email` to (B.3), and it is written once more here because the script runs with Node and nothing else: when one changes, the other changes with it, and a test reads both and holds them equal.
 
@@ -13222,7 +13252,8 @@ function list(names: string[]): string {
 export function consentBanner(tools: ActiveTool[], { policyUrl, open = false }: BannerOptions = {}): string {
   const link = policyUrl ? ` <a href="${esc(policyUrl)}">${BANNER_TEXT.policy}</a>` : '';
   return [
-    `<div class="ui-consent" data-consent${open ? ' data-consent-always' : ''} role="region" aria-label="${BANNER_TEXT.title}" tabindex="-1"${open ? '' : ' hidden'} data-accepted="${BANNER_TEXT.accepted}" data-rejected="${BANNER_TEXT.rejected}">`,
+    // When it is closed, "hidden" is the last attribute, so the unit test of Task 1.16 reads the closed banner by it.
+    `<div class="ui-consent" data-consent${open ? ' data-consent-always' : ''} role="region" aria-label="${BANNER_TEXT.title}" data-accepted="${BANNER_TEXT.accepted}" data-rejected="${BANNER_TEXT.rejected}"${open ? '' : ' tabindex="-1" hidden'}>`,
     `  <p class="ui-consent-text">${BANNER_TEXT.sentence(tools.map((tool) => tool.name))}.${link}</p>`,
     '  <p class="ui-consent-state" data-consent-state hidden></p>',
     '  <div class="ui-consent-actions">',
@@ -13320,12 +13351,16 @@ Added to `src/site/parts/parts.css`. Tokens only, as everywhere.
 }
 .ui-consent[hidden] { display: none; }
 .ui-consent-text { margin: 0; max-inline-size: 68ch; }
-.ui-consent-text a { color: var(--action-text); }
+/* The link to the Cookie policy is told apart from the sentence by an underline, never by its colour alone: the base
+   takes the underline off every link, and the link's colour is held to 4.5:1 against the banner's fill, not against
+   the sentence around it. Without the underline the plan's axe scan of the banner reports `link-in-text-block`. */
+.ui-consent-text a { color: var(--action-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
 .ui-consent-state { margin: 0; font-weight: 600; color: var(--ink); }
 .ui-consent-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
-/* The two choices have the same size. Only the fill differs. */
+/* The two choices have the same size. Only the fill differs. Each starts from 8rem, so that the two share one line
+   from the narrowest width the sweep names, 320px, where the banner is 280px wide inside its padding. */
 .ui-consent button {
-  flex: 1 1 9rem;
+  flex: 1 1 8rem;
   min-block-size: 44px;
   padding: var(--pad-btn-y) var(--pad-btn-x);
   font: inherit;
@@ -13345,12 +13380,16 @@ Added to `src/site/parts/parts.css`. Tokens only, as everywhere.
   border: var(--border-w) var(--border-style) var(--line);
   box-shadow: var(--shadow-sm);
 }
+/* From 60rem the sentence and the two choices sit side by side. The choices' column is at least two bases and the
+   gap (8rem each, above). With `auto` alone it is only as wide as the two labels, under 230px, which is less: the
+   row wrapped and "Reject" dropped under "Accept". The vision forbids that, and the plan's own test "the same size
+   and sit on the same line" catches it at 1280px. */
 @media (min-width: 60rem) {
-  .ui-consent:not([data-consent-always]) { grid-template-columns: 1fr auto; align-items: center; }
+  .ui-consent:not([data-consent-always]) { grid-template-columns: 1fr minmax(calc(16rem + var(--space-gap)), auto); align-items: center; }
 }
 ```
 
-The pair `--ink` on `--surface` is 4.5:1 or better by the colour rules, and `--input-border` on `--surface` is 3:1 or better, because that is the rule for a field's border.
+The pair `--ink` on `--surface` is 4.5:1 or better by the colour rules, and `--input-border` on `--surface` is 3:1 or better, because that is the rule for a field's border. The link to the Cookie policy is underlined because a link is never told apart by colour alone: the base takes the underline off every link, and the link's colour is held to 4.5:1 against the banner's fill, not against the sentence around it, where it is under 3:1, so without the underline the plan's axe scan of the banner (Task 1.16) reports `link-in-text-block`.
 
 ### M.5 Where it is switched on
 
@@ -13450,7 +13489,7 @@ export function formFieldsOf(body: string): FormField[] {
 
 ```ts
 import notice from '../../icons/LICENSE?raw';
-import { consentBanner, type ActiveTool } from '../../consent/banner';
+import { consentBanner, heldScripts, type ActiveTool } from '../../consent/banner';
 import type { Content, FooterContent } from '../../spec/content';
 import type { Design } from '../../spec/design';
 import { resolveColourSet } from '../../tokens/presets';
@@ -13480,10 +13519,13 @@ function fill(template: string, values: Record<string, string>): string {
   });
 }
 
-/** The footer's legal links: what the client typed, then the four pages this site ships with. */
-export function appendLegalLinks(design: Design, content: Content, href: (target: string) => string): Content {
+/**
+ * The footer's legal links: what the client typed, then the four pages this site ships with. Nothing is appended when
+ * the download is made with `legal: false`: then there are no pages to link to (Task 1.15's test, "can be switched off").
+ */
+export function appendLegalLinks(design: Design, content: Content, href: (target: string) => string, legal = true): Content {
   const footer = design.sections.find((section) => section.type === 'footer');
-  if (!footer) return content;
+  if (!footer || !legal) return content;
   const typed = (content.sections[footer.id] as FooterContent | undefined)?.legalLinks ?? [];
   const made = LEGAL_PAGES.map((page) => ({ label: page.navLabel, url: href(`/${page.slug}/`) }));
   return { ...content, sections: { ...content.sections, [footer.id]: { ...content.sections[footer.id], legalLinks: [...typed, ...made] } } };
@@ -13491,6 +13533,9 @@ export function appendLegalLinks(design: Design, content: Content, href: (target
 
 /** "24 November 2026" from "2026-11-24". */
 const dayWords = (day: string): string => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** A detail only a person can supply: the kit's own mark, with what is missing. It is reported and never filled with something plausible. */
+const blank = (name: string, text: string): string => `<span data-sample data-blank="${name}">[SAMPLE: ${text}]</span>`;
 
 /** The sentence that says how to contact the business, or a blank when the client gave no address. */
 const writeTo = (email: string): string => (email ? `Write to ${esc(email)}.` : blank('email', 'the address that enquiries and requests are sent to'));
@@ -13587,6 +13632,11 @@ export function legalPages(input: GenerateInput, home: { body: string; tools: Ac
       og: home.og,
       // The banner waits on the other three pages. On the Cookie policy page it is part of the text, open.
       bodyStart: tools.length && !isPolicy ? consentBanner(tools, { policyUrl: '../cookies/' }) : undefined,
+      // Every page holds its tools, held. The Cookie policy page is where a choice is changed, so it is where "Accept"
+      // must find them: without this line a visitor who says yes there never gets the tool (Task 1.16's sweep test).
+      heldScripts: tools.length ? heldScripts(tools) : undefined,
+      // The page's own header, article and footer. Without it `renderDocument` writes the home page's body (F.4).
+      body,
     });
     return { path: `public/${page.slug}/index.html`, data: document };
   });
@@ -13608,7 +13658,7 @@ function cookieTable(tools: ActiveTool[]): string {
 }
 ```
 
-`blank(name, text)` is the same as in N.3: `<span data-sample data-blank="${name}">[SAMPLE: ${text}]</span>`.
+`blank(name, text)` is defined above `writeTo`, in the code of `pages.ts`: `<span data-sample data-blank="${name}">[SAMPLE: ${text}]</span>`, the mark N.3 writes by hand.
 
 ### N.3 The text of the four pages
 
