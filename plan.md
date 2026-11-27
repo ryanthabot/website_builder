@@ -6075,6 +6075,7 @@ git commit -m "Task 3.1: app shell, routes, state and local draft"
 
 **Files:**
 - Create: `src/shared/preview/PreviewFrame.tsx`, `src/shared/preview/context.ts`, `src/shared/preview/updates.ts`
+- Modify: `src/builder/app.tsx` (the design step shows the frame: the spec can pass only when the page renders `PreviewFrame`, and the page is Task 3.1's file)
 - Test: `tests/e2e/preview.spec.ts`
 
 **Needs:** Task 3.1.
@@ -6090,11 +6091,12 @@ import { renderBody } from '../../src/site/generator/render';
 import { blankDesign, ruleExamples } from '../../src/builder/blank';
 import { openBuilder, previewHtml } from '../helpers/builder';
 
-/** Two writings of the same markup differ only in these, which a browser rewrites when it reads markup. */
+/** Two writings of the same markup differ only in these, which a browser rewrites when it reads markup: an attribute written with no value comes back as `name=""`, a tag closed with a slash comes back without it, and the four attributes below are filled in. */
 const normalise = (html: string): string =>
   html
+    .replaceAll('/>', '>')
     .replace(/ (src|srcset|sizes|style)="[^"]*"/g, '')
-    .replace(/ (required|hidden|open|inert|disabled)(?=[ >])/g, ' $1=""');
+    .replace(/ ([a-z][a-z0-9-]*)(?=[ >])/g, ' $1=""');
 
 test('the preview writes the page a download would write', async ({ page }) => {
   await openBuilder(page);
@@ -6104,7 +6106,9 @@ test('the preview writes the page a download would write', async ({ page }) => {
     design, content, mode: 'export', examples: content,
     ctx: { mode: 'export', href: (target) => target, photoSrc: () => 'x', placeholderSrc: (shape, width) => `images/placeholder-${shape}-${width}.webp` },
   });
-  const inside = exported.replace(/^<main id="main">/, '').replace(/<\/main>$/, '');
+  // What `renderBody` wrote inside <main>: the header stands before it and the footer after it.
+  const open = '<main id="main">';
+  const inside = exported.slice(exported.indexOf(open) + open.length, exported.lastIndexOf('</main>'));
   expect(normalise(await previewHtml(page))).toBe(normalise(inside));
 });
 ```
@@ -6122,7 +6126,7 @@ Expected: PASS on the desktop project and on the phone project.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add src/shared/preview tests/e2e/preview.spec.ts
+git add src/shared/preview src/builder/app.tsx tests/e2e/preview.spec.ts
 git commit -m "Task 3.2: the preview frame"
 ```
 

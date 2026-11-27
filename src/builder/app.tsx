@@ -1,7 +1,8 @@
 import { useEffect } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { effect } from '@preact/signals';
-import { snapshot, step } from './state';
+import { PreviewFrame } from '../shared/preview/PreviewFrame';
+import { content, design, examples, snapshot, step } from './state';
 import { saveLocalDraft } from './state/draft';
 import { StartPage } from './pages/StartPage';
 import { StepShell } from './pages/StepShell';
@@ -23,6 +24,7 @@ const SHELL_CSS = `
 .b-status{margin:0}
 .b-status a{text-decoration:underline;text-underline-offset:.2em}
 .b-frame{display:block;width:100%;height:calc(100vh - 12rem);min-height:24rem;border:0;border-radius:var(--radius-md);background:var(--surface)}
+.b-step-title{margin:0 0 1.25rem}
 `;
 
 function Shell({ children }: { children: ComponentChildren }) {
@@ -63,8 +65,7 @@ function Builder() {
         <StartPage />
       ) : at === 'design' ? (
         <StepShell title="Design">
-          {/* Task 3.2 replaces this frame with `PreviewFrame`, which writes the site into it. */}
-          <iframe name="preview" title="Preview of your website" class="b-frame" />
+          <PreviewFrame design={design.value} content={content.value} examples={examples.value} mode="edit" width="full" />
         </StepShell>
       ) : at === 'wording' ? (
         <StepShell title="Your wording" />
