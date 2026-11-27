@@ -1,12 +1,11 @@
 import { createHash, pbkdf2Sync, randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import type { Content } from '../../src/site/spec/content';
 import { SECTION_TYPES, validateDesign, type Catalog, type Design, type DesignError, type SectionType } from '../../src/site/spec/design';
 import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type ListRule } from '../../src/site/spec/schema';
 import { validateContent, type ContentIssue, type IssueCode } from '../../src/site/spec/validate';
+import { blocks, readPlan, section as sectionOf } from './plan-read';
 
 // Issue #39. Task 4.3 of plan.md gives the tests of the routes that store a design, and Appendix J.1 says what each
 // route answers. Before it was fixed, the row of `PUT /api/designs/:token` told the server to check nothing about the
@@ -26,20 +25,14 @@ import { validateContent, type ContentIssue, type IssueCode } from '../../src/si
 //
 // The blocks are found by their headings, not by line number, so that editing the plan does not break this.
 
-const ROOT = process.cwd();
-const PLAN = readFileSync(join(ROOT, 'plan.md'), 'utf8').split(/\r?\n/);
+const PLAN = readPlan();
 
 // ---- reading the plan ----
 
-/** The level of a Markdown heading, or 0 for a line that is not one. */
-const levelOf = (line: string): number => line.match(/^(#+) /)?.[1]?.length ?? 0;
-
 /** Where a section of the plan is: from its heading to before the next heading of the same or a higher level. */
 function rangeOf(lines: string[], heading: RegExp): [number, number] {
-  const start = lines.findIndex((line) => heading.test(line));
-  if (start === -1) throw new Error(`plan.md has no heading that matches ${heading}.`);
-  const end = lines.findIndex((line, at) => at > start && levelOf(line) >= levelOf(lines[start]!));
-  return [start + 1, end === -1 ? lines.length : end];
+  const part = sectionOf(lines, heading);
+  return [part.at + 1, part.at + part.lines.length];
 }
 
 /** One section of the plan, without its heading. */
@@ -53,10 +46,11 @@ const SPEC_FILE = 'tests/e2e/api/designs.spec.ts';
 /** Where the TypeScript block is that follows the line of a plan which names a file. */
 function blockRange(lines: string[], file: string): [number, number] {
   const named = lines.findIndex((line) => line === `\`${file}\`:`);
-  const open = named === -1 ? -1 : lines.findIndex((line, at) => at > named && /^```ts\s*$/.test(line));
-  const close = open === -1 ? -1 : lines.findIndex((line, at) => at > open && line.startsWith('```'));
-  if (named === -1 || open === -1 || close === -1) throw new Error(`plan.md does not give a closed TypeScript block for ${file}.`);
-  return [open + 1, close];
+  // The blocks from the line that names the file on: the first of TypeScript is the file's.
+  const first = named === -1 ? undefined : blocks({ at: named, lines: lines.slice(named) }).find((one) => one.lang === 'ts');
+  if (named === -1 || !first) throw new Error(`plan.md does not give a closed TypeScript block for ${file}.`);
+  const open = first.line - 2;
+  return [open + 1, open + 1 + first.body.length];
 }
 
 /** A TypeScript block of the plan as the plan gives it. */

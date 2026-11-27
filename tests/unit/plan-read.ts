@@ -15,14 +15,38 @@ export const readPlan = (): Plan => readFileSync(join(process.cwd(), 'plan.md'),
 /** The level of a Markdown heading, or 0 for a line that is not one. */
 const levelOf = (line: string): number => line.match(/^(#+) /)?.[1]?.length ?? 0;
 
+/** The line that opens a fenced block: three or more backticks or three or more tildes, then the language it names, or nothing. */
+const FENCE = /^(`{3,}|~{3,})(\S*)\s*$/;
+
+/**
+ * Whether each line of a plan is inside a fenced block, its two fences included. A line that looks like a heading
+ * there is not one: it is what the block shows. A block that is never closed runs on to the end of the plan.
+ */
+function fenced(plan: Plan): boolean[] {
+  const inside = plan.map(() => false);
+  for (let at = 0; at < plan.length; at++) {
+    const open = FENCE.exec(plan[at]!);
+    if (!open) continue;
+    let close = at + 1;
+    for (; close < plan.length && !plan[close]!.startsWith(open[1]!); close++);
+    inside.fill(true, at, Math.min(close + 1, plan.length));
+    at = close;
+  }
+  return inside;
+}
+
 /** A run of lines of the plan. `at` is where the first line is, counted from 0. */
 export type Part = { at: number; lines: string[] };
 
-/** One section of the plan: from a heading to the next heading of the same or a higher level. */
+/**
+ * One section of the plan: from a heading to the next heading of the same or a higher level.
+ * A heading inside a fenced block is not a heading, so a section is neither ended nor begun by one.
+ */
 export function section(plan: Plan, heading: RegExp): Part {
-  const at = plan.findIndex((line) => heading.test(line));
+  const inside = fenced(plan);
+  const at = plan.findIndex((line, i) => !inside[i] && heading.test(line));
   if (at === -1) throw new Error(`plan.md has no heading that matches ${heading}.`);
-  const end = plan.findIndex((line, i) => i > at && levelOf(line) >= levelOf(plan[at]!));
+  const end = plan.findIndex((line, i) => i > at && !inside[i] && levelOf(line) >= levelOf(plan[at]!));
   return { at, lines: plan.slice(at, end === -1 ? undefined : end) };
 }
 
@@ -33,7 +57,7 @@ export type Block = { lang: string; body: string[]; line: number; before: string
 export function blocks(part: Part): Block[] {
   const out: Block[] = [];
   for (let at = 0; at < part.lines.length; at++) {
-    const open = /^(`{3,}|~{3,})(\S*)\s*$/.exec(part.lines[at]!);
+    const open = FENCE.exec(part.lines[at]!);
     if (!open) continue;
     const body: string[] = [];
     let close = at + 1;
@@ -54,6 +78,18 @@ export function block(plan: Plan, heading: RegExp, named: RegExp): Block {
   return found;
 }
 
+/** The blocks of one language under a heading of the plan, in the order the plan has them. */
+export function blocksIn(plan: Plan, heading: RegExp, lang: string): Block[] {
+  return blocks(section(plan, heading)).filter((one) => one.lang === lang);
+}
+
+/** The first block of one language under a heading of the plan. It throws when the plan gives none there. */
+export function firstBlock(plan: Plan, heading: RegExp, lang: string): Block {
+  const first = blocksIn(plan, heading, lang)[0];
+  if (!first) throw new Error(`plan.md gives no ${lang} block under ${heading}.`);
+  return first;
+}
+
 /** The rows of a Markdown table of a section, each as its cells. The header and the line of dashes are left out. */
 export function table(part: Part, header: RegExp): string[][] {
   const at = part.lines.findIndex((line) => header.test(line));
@@ -70,7 +106,7 @@ export function table(part: Part, header: RegExp): string[][] {
 export function codeBlocks(plan: Plan): { at: number; lines: string[] }[] {
   const out: { at: number; lines: string[] }[] = [];
   for (let at = 0; at < plan.length; at++) {
-    const open = /^(`{3,}|~{3,})\S*\s*$/.exec(plan[at]!);
+    const open = FENCE.exec(plan[at]!);
     if (!open) continue;
     const end = plan.findIndex((line, i) => i > at && line.startsWith(open[1]!));
     if (end === -1) throw new Error(`A code block of plan.md is not closed: ${plan[at]}.`);

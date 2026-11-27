@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { COLOUR_ROLES, alphaSteps } from '../../src/site/tokens/roles';
+import { blocks as blocksOf, codeBlocks, readPlan, section, type Block } from './plan-read';
 
 /**
  * plan.md gives its code as blocks in its text, and each task says which files it changes. Before Task 1.6 is built
@@ -22,46 +23,16 @@ import { COLOUR_ROLES, alphaSteps } from '../../src/site/tokens/roles';
  */
 
 const ROOT = process.cwd();
-const PLAN = readFileSync(join(ROOT, 'plan.md'), 'utf8').split(/\r?\n/);
-
-/** The level of a Markdown heading, or 0 for a line that is not one. */
-const levelOf = (line: string): number => line.match(/^(#+) /)?.[1]?.length ?? 0;
+const PLAN = readPlan();
 
 /** Where a heading is in the plan, counted from 0. */
-function atOf(heading: RegExp): number {
-  const at = PLAN.findIndex((line) => heading.test(line));
-  if (at === -1) throw new Error(`plan.md has no heading that matches ${heading}.`);
-  return at;
-}
-
-/** One section of the plan: from a heading to the next heading of the same or a higher level. */
-function section(heading: RegExp): string[] {
-  const start = atOf(heading);
-  const end = PLAN.findIndex((line, at) => at > start && levelOf(line) >= levelOf(PLAN[start]!));
-  return PLAN.slice(start, end === -1 ? undefined : end);
-}
+const atOf = (heading: RegExp): number => section(PLAN, heading).at;
 
 /** The lines of the plan from one heading up to another. */
 const between = (from: RegExp, to: RegExp): string[] => PLAN.slice(atOf(from), atOf(to));
 
-/** A fenced block of a run of lines: what language it names, what is inside it, and the nearest line above that says something. */
-type Block = { lang: string; body: string[]; before: string };
-
-function blocks(lines: string[]): Block[] {
-  const out: Block[] = [];
-  for (let at = 0; at < lines.length; at++) {
-    const open = /^(`{3,}|~{3,})(\S*)\s*$/.exec(lines[at]!);
-    if (!open) continue;
-    const body: string[] = [];
-    let close = at + 1;
-    for (; close < lines.length && !lines[close]!.startsWith(open[1]!); close++) body.push(lines[close]!);
-    let above = at - 1;
-    while (above >= 0 && lines[above]!.trim() === '') above--;
-    out.push({ lang: open[2] ?? '', body, before: above === -1 ? '' : lines[above]! });
-    at = close;
-  }
-  return out;
-}
+/** The fenced blocks of a run of lines: what language each names, what is inside it, and the nearest line above that says something. */
+const blocks = (lines: string[]): Block[] => blocksOf({ at: 0, lines });
 
 /** Every word in backticks on a run of lines. */
 const quoted = (lines: string[]): string[] => lines.flatMap((line) => [...line.matchAll(/`([^`]+)`/g)].map((m) => m[1]!));
@@ -102,20 +73,6 @@ const notMade = (used: { line: number; name: string }[], defined: Set<string>): 
  * example. Such a line may name a step that nothing makes, because it says that the step must be refused (issue #44).
  */
 const isKnownBad = (line: string): boolean => /\[\s*(['"`])[^'"`]*\1\s*,\s*\/[^\n]*?\/[a-z]*\s*\]/.test(line);
-
-/** Every code block of the plan, of any language: the lines inside it, and the line its first line is on, counted from 1. */
-function codeBlocks(lines: string[] = PLAN): { at: number; lines: string[] }[] {
-  const out: { at: number; lines: string[] }[] = [];
-  for (let at = 0; at < lines.length; at++) {
-    const open = /^(`{3,}|~{3,})\S*\s*$/.exec(lines[at]!);
-    if (!open) continue;
-    const end = lines.findIndex((line, i) => i > at && line.startsWith(open[1]!));
-    if (end === -1) throw new Error(`A code block of plan.md is not closed: ${lines[at]}.`);
-    out.push({ at: at + 2, lines: lines.slice(at + 1, end) });
-    at = end;
-  }
-  return out;
-}
 
 /**
  * Every see-through step that the plan leans on, with its line in plan.md. Every code block is read, a block of CSS, a
@@ -191,7 +148,7 @@ describe('the see-through steps of the plan', () => {
   });
 
   it('are made the same way in Appendix C.2 and in roles.ts, which are one text', () => {
-    const block = blocks(section(/^### C\.2 /)).find((one) => one.lang === 'ts');
+    const block = blocks(section(PLAN, /^### C\.2 /).lines).find((one) => one.lang === 'ts');
     const onDisk = readFileSync(join(ROOT, 'src/site/tokens/roles.ts'), 'utf8').replaceAll('\r\n', '\n');
     expect(block && `${block.body.join('\n')}\n`).toBe(onDisk);
   });
@@ -200,21 +157,21 @@ describe('the see-through steps of the plan', () => {
 describe('Task 1.15 of the plan', () => {
   it('names on its "Modify" lines only files that were made before it, and the file that NavLinks is in', () => {
     // Appendix D.3 gives the shared parts in one file, and `NavLinks` is one of them.
-    const parts = blocks(section(/^### D\.3 /)).find((block) => block.body.some((line) => line.startsWith('export function NavLinks')));
+    const parts = blocks(section(PLAN, /^### D\.3 /).lines).find((block) => block.body.some((line) => line.startsWith('export function NavLinks')));
     const file = parts ? pathNamed(parts.before) : undefined;
     expect(file).toBe('src/site/parts/index.tsx');
-    expect(notMadeBefore(section(TASK_1_15), madeBefore())).toEqual([]);
-    expect(filesModified(section(TASK_1_15))).toContain(file);
+    expect(notMadeBefore(section(PLAN, TASK_1_15).lines, madeBefore())).toEqual([]);
+    expect(filesModified(section(PLAN, TASK_1_15).lines)).toContain(file);
   });
 
   it('leaves RenderContext alone, because Task 1.6 already made href part of it', () => {
     // The premise: Task 1.6 creates src/site/contract/section.ts, and the block it copies has href.
-    const made = quoted(section(/^### Task 1\.6: /).filter((line) => /^- Create: /.test(line)));
-    const contract = blocks(section(/^### E\.1 /)).find((block) => block.lang === 'ts');
+    const made = quoted(section(PLAN, /^### Task 1\.6: /).lines.filter((line) => /^- Create: /.test(line)));
+    const contract = blocks(section(PLAN, /^### E\.1 /).lines).find((block) => block.lang === 'ts');
     expect(made).toContain('src/site/contract/section.ts');
     expect(contract && contract.body.join('\n')).toMatch(/export interface RenderContext \{[^}]*\bhref: \(target: string\) => string;/);
     // So nothing in Task 1.15 adds to it, and no test changes because of it.
-    expect(speaksOfRenderContext(section(TASK_1_15))).toEqual([]);
+    expect(speaksOfRenderContext(section(PLAN, TASK_1_15).lines)).toEqual([]);
   });
 });
 
