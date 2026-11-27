@@ -17,6 +17,10 @@ const TSC = join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc');
 // own standard: its code passes its tests, both pass the type check, the accent text gets the visitor's colour,
 // and every colour set in its table has its preset file. The blocks are found by their headings, not by line
 // number, so that editing the plan does not break this.
+//
+// The five checks on the plan's own copy are the first `describe`. Each has a known-bad example in the last one: a
+// copy with one fault planted in it, which the check must report. So a check that stops reporting its bad example
+// turns the run red.
 
 const PLAN = readPlan();
 
@@ -276,9 +280,9 @@ function setsInTheTable(): string[] {
   });
 }
 
-/** The preset files Appendix C.4 gives, each as "id: brand highlight", in alphabetical order. */
-function setsInC4(): string[] {
-  return [...SAID.fromPlan]
+/** The preset files Appendix C.4 gives in a copy, each as "id: brand highlight", in alphabetical order. */
+function setsInC4(fromPlan: Map<string, FromPlan>): string[] {
+  return [...fromPlan]
     .filter(([file]) => file.startsWith(`${PRESETS}/`) && !/\/(index|types)\.ts$/.test(file))
     .map(([, { body }]) => {
       const said = (key: string): string => new RegExp(`^  ${key}: '([^']*)',$`, 'm').exec(body)?.[1] ?? '';
@@ -305,8 +309,73 @@ function summary(): string {
     SAID.random
       ? `Random colours: ${SAID.random.fellBack} fallbacks across ${SAID.random.sets} colour sets.`
       : "Random colours: the plan's test printed no number.",
-    `Colour sets: ${setsInTheTable().length} in the table of Task 2.1, ${setsInC4().length} preset files in Appendix C.4.`,
+    `Colour sets: ${setsInTheTable().length} in the table of Task 2.1, ${setsInC4(SAID.fromPlan).length} preset files in Appendix C.4.`,
   ].join('\n');
+}
+
+/**
+ * How many roles may fall back to a neutral across the plan's 20,000 random colour sets.
+ *
+ * The plan's code gave 0 when this was written, on `main` at d380a88, and in the CI run that issue #139 quotes. The
+ * plan's own test prints the number and asks for nothing, so this check is where a fallback is reported. A fallback
+ * is reported, never hidden (vision.md), so the bound is 0. A change that must allow some raises it here, and says
+ * why, in the same change.
+ */
+const FALLBACKS_ALLOWED = 0;
+
+// The three colour checks, each written once. Each is given what the runs said about one copy of the plan, and
+// returns what it reports for that copy: nothing when the copy passes it. The first `describe` calls them on the
+// plan's own copy. The known-bad examples in the last call them on a copy with a fault planted in it, and require
+// the report.
+
+/** What the accent check reports: the probe's own failures, a base it says nothing about, and each role that fell back. */
+function accentReport({ probe, accents: printed }: Said): string[] {
+  const bases = ['light', 'dark'];
+  return [
+    ...probe.flatMap((file) => file.failures.map((f) => `${f.test}: ${f.reason}`)),
+    ...(JSON.stringify(printed.map((accent) => accent.base)) === JSON.stringify(bases)
+      ? []
+      : [`The probe printed a line for these bases, and not one for light and one for dark: ${printed.map((accent) => accent.base).join(', ') || 'none'}.`]),
+    ...bases.flatMap((base) => {
+      const accent = printed.find((one) => one.base === base);
+      if (!accent) return []; // A base with no line is reported above.
+      if (accent.fallbacks === undefined) return [`#2ec4b6 on a ${base} base: the probe's line does not say which roles fell back.`];
+      return accent.fallbacks.map((role) => `#2ec4b6 on a ${base} base: the ${role} role fell back to a neutral.`);
+    }),
+  ];
+}
+
+/** What the random check reports: no number to read, or more fallbacks than are allowed. */
+function randomReport(said: Said): string[] {
+  const { random } = said;
+  if (!random) return ["The plan's random test printed no number, so no one can say how many roles fell back."];
+  // Printed when the check passes as well, so that a report gives the number without a failure.
+  console.log(`Random colours, against the bound: ${random.fellBack} fallbacks across ${random.sets} colour sets. ${FALLBACKS_ALLOWED} are allowed.`);
+  return random.fellBack <= FALLBACKS_ALLOWED
+    ? []
+    : [
+        `${random.fellBack} roles fell back to a neutral across ${random.sets} colour sets, and ${FALLBACKS_ALLOWED} are allowed. `
+        + 'A fallback is reported, never hidden.',
+      ];
+}
+
+/** What the preset check reports: fewer than 8 sets in the table, and each set whose preset file is missing or says another colour. */
+function presetReport({ fromPlan }: Said): string[] {
+  const table = setsInTheTable();
+  const given = setsInC4(fromPlan);
+  const id = (set: string): string => set.slice(0, set.indexOf(':'));
+  const missing = table.filter((set) => !given.includes(set));
+  const extra = given.filter((set) => !table.includes(set));
+  const other = (set: string): string | undefined => extra.find((one) => id(one) === id(set));
+  return [
+    ...(table.length >= 8 ? [] : [`The table of Task 2.1 lists ${table.length} colour sets, and the plan promises at least 8.`]),
+    ...missing.map((set) =>
+      other(set)
+        ? `The table of Task 2.1 lists "${set}", and the preset file in Appendix C.4 says "${other(set)}".`
+        : `The table of Task 2.1 lists "${set}", and Appendix C.4 gives no preset file for it.`,
+    ),
+    ...extra.filter((set) => !missing.some((one) => id(one) === id(set))).map((set) => `Appendix C.4 gives a preset file for "${set}", and the table of Task 2.1 does not list it.`),
+  ];
 }
 
 beforeAll(() => {
@@ -350,26 +419,59 @@ describe('plan.md Tasks 1.2 to 1.5, copied as the tasks say', () => {
   });
 
   it("give the accent text the visitor's colour for #2ec4b6", () => {
-    const failing = SAID.probe.flatMap((file) => file.failures.map((f) => `${f.test}: ${f.reason}`));
-    expect(failing, summary()).toEqual([]);
-    expect(SAID.accents.map((accent) => accent.base), summary()).toEqual(['light', 'dark']);
-    expect(SAID.accents.map((accent) => accent.fallbacks), summary()).toEqual([[], []]);
+    expect(accentReport(SAID), summary()).toEqual([]);
   });
 
-  it('do not fall back on both accent roles for every random colour', () => {
-    if (!SAID.random) throw new Error("The plan's random test did not print how many roles fell back.");
-    expect(SAID.random.fellBack, summary()).toBeLessThan(2 * SAID.random.sets);
+  it('give no random colour a role that falls back to a neutral', () => {
+    expect(randomReport(SAID), summary()).toEqual([]);
   });
 
   it("give every colour set of the plan's table its own preset file, with the same brand and highlight", () => {
     // A table that could not be read would make this pass with nothing to compare, so the plan's own minimum holds.
-    expect(setsInTheTable().length, 'the colour sets in the table of Task 2.1').toBeGreaterThanOrEqual(8);
-    expect(setsInC4(), summary()).toEqual(setsInTheTable().sort());
+    expect(presetReport(SAID), summary()).toEqual([]);
   });
 });
 
 // What follows proves that the checks above can fail, as vision.md asks of every check. The faults are planted in
 // a second copy, so the plan's own files are never touched. Each planting proves that its fault is in the copy.
+
+/** A copy of what the plan gives for `file`, with its line `good` replaced by `fault`. The plan's own text is not touched. */
+function withFault(file: string, good: string, fault: string): FromPlan {
+  const fromPlan = SAID.fromPlan.get(file);
+  if (!fromPlan) throw new Error(`The plan gives no ${file} to plant a fault in.`);
+  if (!fromPlan.body.includes(good) || fromPlan.body.includes(fault)) {
+    throw new Error(
+      `${file} of plan.md does not have "${good}", or already has the fault "${fault}". `
+        + 'So this known-bad example cannot be planted in a copy of it.',
+    );
+  }
+  return { body: fromPlan.body.replace(good, fault), line: fromPlan.line };
+}
+
+/** Proves that `fault` is in the copy in `folder`, for `file`, and that the plan's own text still has `good` and not `fault`. */
+function faultIsInTheCopy(folder: string, file: string, good: string, fault: string): void {
+  expect(readFileSync(join(folder, file), 'utf8')).toContain(fault);
+  expect(SAID.fromPlan.get(file)?.body).toContain(good);
+  expect(SAID.fromPlan.get(file)?.body).not.toContain(fault);
+}
+
+/** What the runs say about a copy whose files are in `folder`: its tests in `files`, and the probe. Nothing is type-checked. */
+function lookAt(folder: string, fromPlan: Map<string, FromPlan>, files: string[]): Said {
+  writeInto(folder, new Map([[PROBE_FILE, { body: PROBE, line: 0 }]]));
+  const ran = test([...files, PROBE_FILE], folder);
+  const of = (name: string): TestFile[] => ran.files.filter((file) => file.file === name);
+  return {
+    fromPlan,
+    tests: files.flatMap(of),
+    probe: of(PROBE_FILE),
+    accents: accents(ran.printed),
+    random: randomFallbacks(ran.printed),
+    typeErrors: [],
+  };
+}
+
+/** What the runs say about a copy that nothing was run on: only what the plan gives for it is known. */
+const nothingRun = (fromPlan: Map<string, FromPlan>): Said => ({ fromPlan, tests: [], probe: [], accents: [], typeErrors: [] });
 
 describe('the same checks on a copy with faults planted in it', () => {
   it('report a test that disagrees with the code, and a type error', () => {
@@ -410,6 +512,88 @@ describe('the same checks on a copy with faults planted in it', () => {
     );
     expect(typeErrors(folder)).toEqual([
       expect.stringMatching(/^src\/site\/spec\/samples\.ts, plan\.md line \d+: error TS2322: /),
+    ]);
+  });
+
+  it("report an accent text that fell back to a neutral for #2ec4b6", () => {
+    // The fault issue #4 found, in one role: the accent text is never the visitor's colour. It is what the ink is,
+    // and it says so.
+    const file = 'src/site/tokens/derive.ts';
+    const good = "  settle('action-text', towardText, readable, roles.ink);";
+    const fault = "  roles['action-text'] = roles.ink; fallbacks.push('action-text');";
+    const broken = new Map(SAID.fromPlan);
+    broken.set(file, withFault(file, good, fault));
+
+    const folder = newScratch();
+    writeInto(folder, broken);
+    faultIsInTheCopy(folder, file, good, fault);
+
+    const report = accentReport(lookAt(folder, broken, []));
+    expect(report).toHaveLength(4);
+    expect(report[0]).toContain("for #2ec4b6 on a light base: AssertionError: expected [ 'action-text' ] to deeply equal []");
+    expect(report[1]).toContain("for #2ec4b6 on a dark base: AssertionError: expected [ 'action-text' ] to deeply equal []");
+    expect(report.slice(2)).toEqual([
+      '#2ec4b6 on a light base: the action-text role fell back to a neutral.',
+      '#2ec4b6 on a dark base: the action-text role fell back to a neutral.',
+    ]);
+  });
+
+  it('report a role that falls back to a neutral for random colours', () => {
+    // For brands of one hue in six, a neutral stands in for the accent text on dark bands, and says so. The plan's
+    // own tests allow a role to fall back, so only this check can see it.
+    const file = 'src/site/tokens/derive.ts';
+    const good = '  return { roles, pairs: verifyColourSet(roles), fallbacks };';
+    const fault = "  if (brand.H >= 200 && brand.H < 260) { roles['action-light'] = roles['on-dark']; fallbacks.push('action-light'); }";
+    const broken = new Map(SAID.fromPlan);
+    broken.set(file, withFault(file, good, `${fault}\n${good}`));
+
+    const folder = newScratch();
+    writeInto(folder, broken);
+    faultIsInTheCopy(folder, file, good, fault);
+
+    const said = lookAt(folder, broken, ['tests/unit/derive.test.ts']);
+    expect(said.tests.flatMap((one) => one.failures.map((f) => `${one.file} > ${f.test}`))).toEqual([]);
+    if (!said.random) throw new Error("The plan's random test printed no number on the copy.");
+    const { fellBack, sets } = said.random;
+    // More than the bound allows, and few enough that the old bound, fewer than 2 roles for every colour set, passed it.
+    expect(fellBack).toBeGreaterThan(FALLBACKS_ALLOWED);
+    expect(fellBack).toBeLessThan(2 * sets);
+    expect(randomReport(said)).toEqual([
+      `${fellBack} roles fell back to a neutral across ${sets} colour sets, and ${FALLBACKS_ALLOWED} are allowed. `
+        + 'A fallback is reported, never hidden.',
+    ]);
+  });
+
+  it('report a colour set of the table that has no preset file', () => {
+    const file = `${PRESETS}/olive.ts`;
+    if (!SAID.fromPlan.has(file)) throw new Error('The plan gives no olive.ts, so there is no preset file to leave out of a copy.');
+    const broken = new Map(SAID.fromPlan);
+    broken.delete(file);
+
+    const folder = newScratch();
+    writeInto(folder, broken);
+    // The fault is in the copy, and nowhere else: the plan's own copy still has the file.
+    expect(existsSync(join(folder, file))).toBe(false);
+    expect(existsSync(join(scratch, file))).toBe(true);
+
+    expect(presetReport(nothingRun(broken))).toEqual([
+      'The table of Task 2.1 lists "olive: #6b9a2f #fcd34d", and Appendix C.4 gives no preset file for it.',
+    ]);
+  });
+
+  it('report a preset file whose brand is not the one the table gives', () => {
+    const file = `${PRESETS}/forest.ts`;
+    const good = "  brand: '#5bc48f',";
+    const fault = "  brand: '#5bc490',";
+    const broken = new Map(SAID.fromPlan);
+    broken.set(file, withFault(file, good, fault));
+
+    const folder = newScratch();
+    writeInto(folder, broken);
+    faultIsInTheCopy(folder, file, good, fault);
+
+    expect(presetReport(nothingRun(broken))).toEqual([
+      'The table of Task 2.1 lists "forest: #5bc48f #f9d45c", and the preset file in Appendix C.4 says "forest: #5bc490 #f9d45c".',
     ]);
   });
 });
