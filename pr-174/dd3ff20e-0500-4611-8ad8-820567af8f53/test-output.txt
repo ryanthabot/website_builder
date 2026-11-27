@@ -90,6 +90,24 @@ With a tool switched on: the banner and the held script are on the home page; th
    The banner's sentence ends with one period: "…Nothing is loaded until you say yes. "
 The footer's links on a legal page (the default wording): Services ×3 -> ../#hero; Privacy ×3 (typed) -> https://example.com/0..2; Privacy -> ../privacy/; Terms -> ../terms/; Cookies -> ../cookies/; Accessibility -> ../accessibility/.
 
+== The correction asked by the review of PR #174 (head e6b3fff)
+The structure check measured the raw text of <title>: an entity counted as its characters. With the business name
+Northside "Homes" & Gardens the Accessibility statement's title is 53 characters as typed and 67 on the page, and was reported.
+The check now reads the title through its own unescape. The description is the value of an attribute, which the reader of a
+page already unescapes, so it needed no change. Neither check-site.mjs nor the kit's check_site.py measures a title.
+npx vitest run tests/generated/checks.test.ts tests/generated/legal.test.ts
+   on the raw title (a scratch copy):   52 passed, 2 failed, 1 skipped
+      legal.test.ts  "measures a title as a visitor reads it: a name with a quote and an ampersand gives no TITLE_TOO_LONG on any page": one TITLE_TOO_LONG
+      checks.test.ts "measures a title as a visitor reads it: 60 characters as typed, with entities in it, is not too long, and 61 is": one TITLE_TOO_LONG
+   on the head:                        54 passed, 0 failed, 1 skipped   (legal.test.ts 12, checks.test.ts 42 + 1 skipped)
+   A title of 60 characters as typed, with entities in it (74 on the page): not reported. The same with one more character (61 and 75): TITLE_TOO_LONG.
+npm run typecheck            nothing
+npm run lint                 nothing
+npx vitest run <the seven plan tests, the two of parts.css, plan-k1-unused-file, plan-before-task-1-6> --maxWorkers=4
+ Test Files  11 passed (11)      Tests  232 passed | 7 skipped (239)
+   (the ten the review named: 224 passed, 7 skipped, as before)
+plan.md changed with the file: K.1's rows for TITLE_TOO_LONG and TITLE_USED; the titleOf of Task 1.15's test; two known-bads in Step 4.
+
 == Not run
    npm run check as a whole, and the whole sweep, as the brief asks (the machine runs several agents at once). tests/unit and tests/generated ran whole, once, in 141 s.
    behaviours.spec.ts and smoke.spec.ts: not changed, not run.
