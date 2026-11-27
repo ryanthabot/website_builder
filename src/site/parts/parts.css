@@ -1,6 +1,11 @@
 .ui-section-heading { display: grid; gap: var(--space-gap); }
 .ui-heading { color: var(--ink); }
 .ui-intro { color: var(--body); }
+/* --body and --muted are held to 4.5:1 on the three light bands only, so on the dark band the intro and a figure's
+   label take the soft colour of that band. A card is drawn on --card-bg, so in a card they keep the colours of the
+   three light bands. */
+.ui-band-dark .ui-intro { color: var(--on-dark-soft); }
+.ui-band-dark .ui-card .ui-intro { color: var(--body); }
 .ui-eyebrow {
   font-family: var(--font-body);
   font-size: var(--text-xs);
@@ -9,6 +14,10 @@
   text-transform: var(--eyebrow-transform);
   color: var(--eyebrow-color);
 }
+/* --eyebrow-color names a role that the verifier holds to 4.5:1 on the three light bands only, so on the dark band the
+   eyebrow takes the accent colour of that band. A card is drawn on --card-bg, so in a card it keeps --eyebrow-color. */
+.ui-band-dark .ui-eyebrow { color: var(--action-light); }
+.ui-band-dark .ui-card .ui-eyebrow { color: var(--eyebrow-color); }
 
 .ui-btn {
   display: inline-flex;
@@ -36,7 +45,7 @@
 
 .ui-card {
   background: var(--card-bg);
-  border: var(--border-w) var(--border-style) solid var(--card-border);
+  border: var(--border-w) var(--border-style) var(--card-border);
   border-radius: var(--card-radius);
   padding: var(--pad-card);
   box-shadow: var(--shadow-card);
@@ -44,13 +53,33 @@
 .ui-card-hover { transition: translate 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out), border-color 0.3s var(--ease-out); }
 .ui-card-hover:hover { translate: 0 calc(0px - var(--card-hover-lift)); box-shadow: var(--shadow-hover); border-color: var(--card-hover-border); }
 
+/* A card is drawn on --card-bg, a role of the three page bands, so a card on the dark band is a piece of a page band
+   set into it. Without a colour of its own the card leaves what it holds in the colours of the dark band, and those
+   are held to 4.5:1 on the two dark bands only: under a light-base theme the card is light, and its text cannot be
+   read on it. So in a card everything takes the colour it has on a page band. The eyebrow keeps --eyebrow-color in
+   its own rule above. tests/unit/card-on-dark-band.test.ts reads what a card holds, through the cascade. */
+.ui-band-dark .ui-card { color: var(--body); }
+.ui-band-dark .ui-card h1, .ui-band-dark .ui-card h2, .ui-band-dark .ui-card h3 { color: var(--ink); }
+.ui-band-dark .ui-card .ui-btn-secondary { color: var(--ink); border-color: var(--input-border); }
+.ui-band-dark .ui-card .ui-btn-secondary:hover { background: var(--ink-08); }
+.ui-band-dark .ui-card .ui-btn-ghost { color: var(--action-text); }
+.ui-band-dark .ui-card .ui-chip { color: var(--ink); border-color: var(--chip-border); }
+.ui-band-dark .ui-card .ui-figure-value { color: var(--ink); }
+/* The ring of what has the keyboard focus is drawn outside the thing, on what is behind it. In a card that is the
+   card's fill, a role of the three page bands. The base gives the dark band a ring in --action-light, and that rule
+   reached into a card, where under a light-base theme the ring was --action-light on --surface. So a card takes the
+   ring of a page band. This rule has the weight of the base's rule for the dark band and comes after it in the stack
+   of F.5, so it wins there. It is no heavier than that, so the two rings a field sets for itself still win in a card.
+   The form card of E.6 is a light card too. tests/unit/focus-ring-colour.test.ts reads these rings through the cascade. */
+.ui-card :focus-visible, .ui-form-card :focus-visible { outline-color: var(--ink); }
+
 .ui-chip {
   display: inline-flex;
   align-items: center;
   gap: 0.4em;
   min-height: var(--tap-min);
   padding: 0.35rem 0.85rem;
-  border: var(--border-w) var(--border-style) solid var(--chip-border);
+  border: var(--border-w) var(--border-style) var(--chip-border);
   border-radius: var(--chip-radius);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
@@ -62,6 +91,8 @@
 .ui-figure-value { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: var(--weight-display); color: var(--ink); line-height: 1; }
 .ui-band-dark .ui-figure-value { color: var(--on-dark); }
 .ui-figure-label { font-size: var(--text-sm); color: var(--muted); }
+.ui-band-dark .ui-figure-label { color: var(--on-dark-soft); }
+.ui-band-dark .ui-card .ui-figure-label { color: var(--muted); }
 
 .ui-icon { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ui-photo { width: 100%; height: auto; object-fit: cover; background: var(--tint); }
@@ -70,17 +101,34 @@
 
 .ui-field { display: grid; gap: 0.4rem; }
 .ui-field label { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--ink); }
-.ui-field input {
+/* Every control of a field has the fill of the field and the colour of the typed text, on every band. A text area
+   too: a browser fills a text area with white unless a stylesheet fills it, that white is no role, and a hint in
+   --muted cannot be read on it on a dark base. A select too: with no rule of its own a browser draws it with its
+   own border, square corners and no least height (issue #71). */
+.ui-field input,
+.ui-field textarea,
+.ui-field select {
   width: 100%;
   min-height: var(--tap-min);
   padding: var(--field-pad);
-  border: var(--border-w) var(--border-style) solid var(--input-border);
+  border: var(--border-w) var(--border-style) var(--input-border);
   border-radius: var(--field-radius);
   background: var(--field);
   color: var(--ink);
 }
+/* The hint of a field is placeholder text, and it takes a role: --muted, at full strength. A browser draws a hint
+   in its own grey unless a rule gives it a colour, and that grey is no role. axe does not read a placeholder:
+   tests/unit/field-hint.test.ts reads the hint from these stylesheets. */
+.ui-field input::placeholder,
+.ui-field textarea::placeholder { color: var(--muted); opacity: 1; }
 .ui-band-dark .ui-field label { color: var(--ink); }
-.ui-field input:focus-visible { outline: 3px solid var(--action-text); outline-offset: 2px; }
-.ui-field-error input { border-color: var(--error); }
-.ui-field-error input:focus-visible { outline-color: var(--error); }
+.ui-field input:focus-visible,
+.ui-field textarea:focus-visible,
+.ui-field select:focus-visible { outline: 3px solid var(--action-text); outline-offset: 2px; }
+.ui-field-error input,
+.ui-field-error textarea,
+.ui-field-error select { border-color: var(--error); }
+.ui-field-error input:focus-visible,
+.ui-field-error textarea:focus-visible,
+.ui-field-error select:focus-visible { outline-color: var(--error); }
 .ui-field-message { font-size: var(--text-sm); color: var(--error); }

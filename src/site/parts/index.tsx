@@ -2,7 +2,7 @@ import { createContext, h, type ComponentChildren, type HTMLAttributes } from 'p
 import { useContext } from 'preact/hooks';
 import { DEFAULT_NAV_LABELS, PHOTO_SHAPES, type LayoutMeta, type PhotoShape, type RenderContext, type SlotSpec } from '../contract/section';
 import type { Content, PhotoRef } from '../spec/content';
-import type { SectionInstance } from '../spec/design';
+import { isBlank, type SectionInstance } from '../spec/design';
 
 /** The band a section ended up with, after the rhythm rule. */
 export const BandContext = createContext<string | undefined>(undefined);
@@ -96,19 +96,30 @@ export function Card({ children, class: extra, hover = false }: { children?: Com
   return <div class={`ui-card${hover ? ' ui-card-hover' : ''}${extra ? ` ${extra}` : ''}`}>{children}</div>;
 }
 
-export function Eyebrow({ children }: { children?: ComponentChildren }) {
-  return <p class="ui-eyebrow">{children}</p>;
+/**
+ * What the three parts take beside their text: the mark that `isSample` gives a marketing line (E.4), and anything
+ * else an element takes. It goes on the element that holds the text. A class is added to the part's own. No ref is
+ * taken: it is typed for one kind of element, and the part decides the element.
+ */
+type MarkedProps = { class?: string } & Omit<HTMLAttributes<HTMLElement>, 'class' | 'children' | 'ref'>;
+
+export function Eyebrow({ children, class: extra, ...attributes }: { children?: ComponentChildren } & MarkedProps) {
+  return <p class={extra ? `ui-eyebrow ${extra}` : 'ui-eyebrow'} {...attributes}>{children}</p>;
 }
 
-export function Chip({ children }: { children?: ComponentChildren }) {
-  return <span class="ui-chip">{children}</span>;
+export function Chip({ children, class: extra, ...attributes }: { children?: ComponentChildren } & MarkedProps) {
+  return <span class={extra ? `ui-chip ${extra}` : 'ui-chip'} {...attributes}>{children}</span>;
 }
 
-export function Figure({ value, label }: { value: string; label: string }) {
+/**
+ * A figure with its label. The label is a marketing line (B.2) and the figure is a fact, so what the layout gives
+ * beside the two goes on the element that holds the label and nowhere else: facts are never marked.
+ */
+export function Figure({ value, label, class: extra, ...attributes }: { value: string; label: string } & MarkedProps) {
   return (
     <div class="ui-figure">
       <span class="ui-figure-value">{value}</span>
-      <span class="ui-figure-label">{label}</span>
+      <span class={extra ? `ui-figure-label ${extra}` : 'ui-figure-label'} {...attributes}>{label}</span>
     </div>
   );
 }
@@ -208,12 +219,14 @@ export function Field({ id, label, type = 'text', name, hint, required, error, m
 }
 
 /**
- * What a section is called in the navigation: its own label, or the default name of its type when the label is empty
- * or only spaces. Both lines of `NavLinks` ask this one question, so a section is listed exactly when it has a name.
+ * What a section is called in the navigation: its own label, or the default name of its type when the label is blank:
+ * empty, only spaces, or made only of characters a reader cannot see. `isBlank` decides, the same rule that
+ * `validateDesign` holds a label to. Both lines of `NavLinks` ask this one question, so a section is listed exactly
+ * when it has a name.
  */
 function navLabelOf(section: SectionInstance): string | undefined {
   const own = section.navLabel;
-  return own?.trim() ? own : DEFAULT_NAV_LABELS[section.type];
+  return own !== undefined && !isBlank(own) ? own : DEFAULT_NAV_LABELS[section.type];
 }
 
 /**
