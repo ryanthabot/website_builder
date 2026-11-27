@@ -11186,6 +11186,9 @@ export function LegalLinks({ links, class: extra }: { links: { label: string; ur
 .ui-prose-table caption { text-align: start; font-weight: 600; color: var(--ink); padding-block-end: var(--space-gap); }
 .ui-prose-table th,
 .ui-prose-table td { text-align: start; vertical-align: top; padding: var(--space-gap) var(--pad-item); border-block-end: var(--border-w) var(--border-style) var(--line); }
+/* A table is wider than a phone's column. It sits in a box that scrolls inside the column, so that the page does not
+   scroll sideways; the box takes the keyboard's focus (N.2). */
+.ui-prose-scroll { overflow-x: auto; }
 /* The cookie banner. It sits over the bottom of the window until the visitor chooses. */
 .ui-consent {
   position: fixed;
@@ -11209,7 +11212,9 @@ export function LegalLinks({ links, class: extra }: { links: { label: string; ur
 .ui-consent-state { margin: 0; font-weight: 600; color: var(--ink); }
 .ui-consent-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
 /* The two choices have the same size. Only the fill differs. Each starts from 8rem, so that the two share one line
-   from the narrowest width the sweep names, 320px, where the banner is 280px wide inside its padding. */
+   from the narrowest width the sweep names, 320px, where the banner over the window is 280px wide inside its padding
+   in Sunlit and 288px in Bold. On the Cookie policy page the banner is narrower, and its choices start from less:
+   the rule with data-consent-always below says by how much. */
 .ui-consent button {
   flex: 1 1 8rem;
   min-block-size: 44px;
@@ -11231,6 +11236,10 @@ export function LegalLinks({ links, class: extra }: { links: { label: string; ur
   border: var(--border-w) var(--border-style) var(--line);
   box-shadow: var(--shadow-sm);
 }
+/* There the banner sits in a column of text, and is narrower than the one over the window: at 320px its two choices
+   have 238px between them in Sunlit and 252px in Bold, where two bases of 8rem and the gap need 267px and 272px. So
+   each choice on that page starts from 6rem, and the two still share one line. */
+.ui-consent[data-consent-always] button { flex-basis: 6rem; }
 /* From 60rem the sentence and the two choices sit side by side. The choices' column is at least two bases and the
    gap (8rem each, above). With `auto` alone it is only as wide as the two labels, under 230px, which is less: the
    row wrapped and "Reject" dropped under "Accept". The vision forbids that, and the plan's own test "the same size
@@ -14624,7 +14633,9 @@ These rules stand in `src/site/parts/parts.css` and in the block of D.3 that giv
 .ui-consent-state { margin: 0; font-weight: 600; color: var(--ink); }
 .ui-consent-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
 /* The two choices have the same size. Only the fill differs. Each starts from 8rem, so that the two share one line
-   from the narrowest width the sweep names, 320px, where the banner is 280px wide inside its padding. */
+   from the narrowest width the sweep names, 320px, where the banner over the window is 280px wide inside its padding
+   in Sunlit and 288px in Bold. On the Cookie policy page the banner is narrower, and its choices start from less:
+   the rule with data-consent-always below says by how much. */
 .ui-consent button {
   flex: 1 1 8rem;
   min-block-size: 44px;
@@ -14646,6 +14657,10 @@ These rules stand in `src/site/parts/parts.css` and in the block of D.3 that giv
   border: var(--border-w) var(--border-style) var(--line);
   box-shadow: var(--shadow-sm);
 }
+/* There the banner sits in a column of text, and is narrower than the one over the window: at 320px its two choices
+   have 238px between them in Sunlit and 252px in Bold, where two bases of 8rem and the gap need 267px and 272px. So
+   each choice on that page starts from 6rem, and the two still share one line. */
+.ui-consent[data-consent-always] button { flex-basis: 6rem; }
 /* From 60rem the sentence and the two choices sit side by side. The choices' column is at least two bases and the
    gap (8rem each, above). With `auto` alone it is only as wide as the two labels, under 230px, which is less: the
    row wrapped and "Reject" dropped under "Accept". The vision forbids that, and the plan's own test "the same size
@@ -14911,18 +14926,25 @@ export function legalPages(input: GenerateInput, home: { body: string; tools: Ac
   });
 }
 
-/** The table of every cookie, for the Cookie policy. It is never typed by hand. */
+/**
+ * The table of every cookie, for the Cookie policy. It is never typed by hand.
+ * A table is wider than a phone's column, so it sits in a box that scrolls inside the column (`ui-prose-scroll`, D.3).
+ * The box takes the keyboard's focus and is named by the heading of its section (`cookies.html`), so that a visitor
+ * who cannot use a touch screen can scroll it too: a box that scrolls and takes no focus is a fault an audit reports.
+ */
 function cookieTable(tools: ActiveTool[]): string {
   const rows = [
     ['<code>consent</code>', 'Remembers that you said yes.', 'Needed, to remember your choice', 'One year'],
     ...tools.map((tool) => [`none (${esc(tool.name)})`, esc(tool.stores), 'Statistics', 'Nothing is stored on your device']),
   ];
   return [
+    '<div class="ui-prose-scroll" role="region" aria-labelledby="cookies-table" tabindex="0">',
     '<table class="ui-prose-table">',
     '  <caption>Cookies this website sets</caption>',
     '  <thead><tr><th scope="col">Cookie</th><th scope="col">What it is for</th><th scope="col">Kind</th><th scope="col">How long it lasts</th></tr></thead>',
     `  <tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody>`,
     '</table>',
+    '</div>',
   ].join('\n');
 }
 ```
@@ -15000,7 +15022,7 @@ Four HTML fragments in `src/site/generator/legal/`. Each has no `h1`: `renderSub
 <p class="ui-prose-date">Last updated: {{today}}</p>
 <p>A cookie is a small file that a website stores in your browser. This page lists every cookie this website sets. The list is written from the website's own settings, so it is complete.</p>
 
-<h2>Cookies this website sets</h2>
+<h2 id="cookies-table">Cookies this website sets</h2>
 {{cookieTable}}
 
 <h2>Your choice</h2>

@@ -236,20 +236,28 @@ test('known-bad, rule 3: without JavaScript the banner never opens and nothing i
   await context.close();
 });
 
+/** The reading of the plan's test "the same size and sit on the same line": Reject is as high and as wide as Accept, and on the same line. */
+async function sameSizeAndLine(page: import('@playwright/test').Page): Promise<boolean> {
+  const accept = (await page.getByRole('button', { name: 'Accept' }).boundingBox())!;
+  const reject = (await page.getByRole('button', { name: 'Reject' }).boundingBox())!;
+  return Math.abs(reject.height - accept.height) < 1 && Math.abs(reject.width - accept.width) < 2 && Math.abs(reject.y - accept.y) < 1;
+}
+
+/** A download with one tool on under a theme, served as the sweep serves a site. */
+async function siteUnderTheme(page: import('@playwright/test').Page, theme: { id: string; colours: { preset: string } }): Promise<void> {
+  const input = projectInput();
+  const design = { ...input.design, theme: theme.id, colours: { preset: theme.colours.preset } };
+  await serveProject(page, await generateProject({ ...input, design, tools: [{ id: 'cloudflare', account: 'abc123' }] }));
+}
+
 test('known-bad, rule 5: a Reject made smaller by a rule is reported by the reading of the two sizes', async ({ page }) => {
-  /** The reading of the test above: Reject is as high and as wide as Accept, and on the same line. */
-  const sameSize = async (): Promise<boolean> => {
-    const accept = (await page.getByRole('button', { name: 'Accept' }).boundingBox())!;
-    const reject = (await page.getByRole('button', { name: 'Reject' }).boundingBox())!;
-    return Math.abs(reject.height - accept.height) < 1 && Math.abs(reject.width - accept.width) < 2 && Math.abs(reject.y - accept.y) < 1;
-  };
   await siteWithTool(page);
   await expect(page.getByRole('region', BANNER)).toBeVisible();
-  expect(await sameSize()).toBe(true);
+  expect(await sameSizeAndLine(page)).toBe(true);
   // A rule after all the others, which makes Reject smaller, narrower and paler.
   await siteWithFault(page, 'public/styles.css', (css) => `${css}\n.ui-consent .ui-consent-reject { flex: 0 0 4rem; min-block-size: 24px; padding: 0; font-size: 0.75rem; opacity: 0.6; }\n`);
   await expect(page.getByRole('region', BANNER)).toBeVisible();
-  expect(await sameSize(), 'the reading of the sizes let a smaller Reject pass').toBe(false);
+  expect(await sameSizeAndLine(page), 'the reading of the sizes let a smaller Reject pass').toBe(false);
 });
 
 test('known-bad, rule 6: a script that loads the page again on a first choice is reported: the page is thrown away and the sentence is gone', async ({ page }) => {
@@ -305,4 +313,70 @@ test('known-bad, the two rules of M.4 (#176): from 60rem the banner has two colu
   await siteWithFault(page, 'public/styles.css', (css) => css.replace('  .ui-consent[data-consent-always] { grid-template-columns: none; align-items: normal; }\n', ''));
   await page.setViewportSize({ width: 1280, height: 800 });
   expect(await oneColumn(), 'the Cookie policy page’s banner was left in two columns').toBe(false);
+});
+
+test('Accept and Reject are the same size and sit on the same line on the home page and on the Cookie policy page, at 320px and at 1280px, under both themes', async ({ page }) => {
+  for (const theme of THEMES) {
+    await siteUnderTheme(page, theme);
+    for (const path of ['/', '/cookies/']) {
+      for (const width of [320, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`http://site.test${path}`);
+        await expect(page.getByRole('region', BANNER)).toBeVisible();
+        expect(await sameSizeAndLine(page), `${theme.id}, ${path}, ${width}px`).toBe(true);
+      }
+    }
+  }
+});
+
+test('known-bad, the two choices on the Cookie policy page: with the rule that lets them start from less taken out, the reading reports two lines', async ({ page }) => {
+  await siteWithFault(page, 'public/styles.css', (css) => css.replace('.ui-consent[data-consent-always] button { flex-basis: 6rem; }\n', ''));
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('http://site.test/cookies/');
+  await expect(page.getByRole('region', BANNER)).toBeVisible();
+  expect(await sameSizeAndLine(page), 'the reading let Accept and Reject sit on two lines').toBe(false);
+});
+
+/** The reading: the box of the table is focusable by its markup, so in every browser, and takes the focus; and the right arrow scrolls it, as a swipe does on a touch screen. (Chromium alone makes a scroller reachable without a tabindex, which is why the markup is read too.) */
+async function scrollsByKeyboard(page: import('@playwright/test').Page): Promise<boolean> {
+  const box = page.locator('.ui-prose-scroll');
+  const byMarkup = await box.evaluate((el) => el.tabIndex >= 0);
+  await box.focus();
+  const focused = await box.evaluate((el) => document.activeElement === el);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  return byMarkup && focused && (await box.evaluate((el) => el.scrollLeft)) > 0;
+}
+
+test('the Cookie policy page with a tool on does not scroll sideways on a phone: its table scrolls inside a box the keyboard can reach, and axe finds nothing', async ({ page }) => {
+  for (const theme of THEMES) {
+    await siteUnderTheme(page, theme);
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('http://site.test/cookies/');
+      await page.locator('table.ui-prose-table').waitFor({ state: 'attached' });
+      expect((await page.evaluate(measure)).overflow, `${theme.id} at ${width}px`).toBe(0);
+      expect(await scrollsByKeyboard(page), `${theme.id} at ${width}px`).toBe(true);
+      const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(scan.violations.map((v) => `${v.id}: ${v.nodes.length} nodes`), `${theme.id} at ${width}px`).toEqual([]);
+    }
+  }
+});
+
+test('known-bad, the table: with the box’s scroll taken away the page scrolls sideways again, and with its focus taken away the keyboard cannot scroll it', async ({ page }) => {
+  await siteUnderTheme(page, THEMES[0]!);
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('http://site.test/cookies/');
+    expect((await page.evaluate(measure)).overflow, `at ${width}px`).toBe(0);
+    expect(await scrollsByKeyboard(page), `at ${width}px`).toBe(true);
+    // The scroll taken from the box: the table is as wide as its content, and the page with it.
+    const away = await page.addStyleTag({ content: '.ui-prose-scroll { overflow: visible !important; }' });
+    expect((await page.evaluate(measure)).overflow, `the reading let the page scroll sideways at ${width}px`).toBeGreaterThan(0);
+    await away.evaluate((style) => style.parentNode?.removeChild(style));
+    // The focus taken from the box: the arrow keys reach nothing.
+    await page.goto('http://site.test/cookies/');
+    await page.locator('.ui-prose-scroll').evaluate((el) => el.removeAttribute('tabindex'));
+    expect(await scrollsByKeyboard(page), `the reading let a box that takes no focus pass at ${width}px`).toBe(false);
+  }
 });
