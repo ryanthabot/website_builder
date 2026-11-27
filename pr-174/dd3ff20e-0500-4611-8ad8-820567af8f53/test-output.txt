@@ -1,4 +1,4 @@
-Task 1.15, numbers from runs made on this machine (Windows, Node 24.21.0, Python present), on head 159668b.
+Task 1.15, numbers from runs made on this machine (Windows, Node 24.21.0, Python present), on head f258455, which holds PR #168's head 315eccf and main 5746091.
 
 == Before the implementation
 npx vitest run tests/generated/legal.test.ts
@@ -6,48 +6,61 @@ npx vitest run tests/generated/legal.test.ts
 Error: Cannot find module '../../src/site/generator/legal' imported from .../tests/generated/legal.test.ts
  Test Files  1 failed (1)      Tests  no tests
 
-Baselines on main's tests before any change (PR #168's head 437d52b with main merged):
- project.test.ts + checks.test.ts: 49 passed, 1 skipped (50)
- client-site-search-rules: 65 passed; link-preview-picture: 16 passed
- typed-text-in-the-head: 35 passed, 2 skipped (37); generator-files-on-disk: 3 passed, 2 skipped (5)
- parts-stylesheet-is-the-plan + plan-tasks-1-15-and-1-16 + plan-generator-imports + plan-task-order: 92 passed, 1 skipped (93)
-
 == On the head
 npm run typecheck            tsc --noEmit: nothing
 npm run lint                 eslint .: nothing
-npx vitest run tests/generated/legal.test.ts tests/generated/checks.test.ts tests/generated/engine.test.ts tests/generated/project.test.ts
- Test Files  4 passed (4)      Tests  75 passed | 1 skipped (76)
-   legal.test.ts 11 passed; checks.test.ts 41 passed, 1 skipped (before 30 and 1: +11 faults); engine.test.ts 4 passed (0 errors under Sunlit and under Bold); project.test.ts 19 passed.
-   The kit's own check ran here (Python is present): "passes on an untouched generated site" and "fails on every fault it covers" both pass.
-npx vitest run <the seven tests of decision 2> tests/unit/parts-stylesheet-is-the-plan.test.ts tests/unit/action-bar-style.test.ts
- Test Files  9 passed (9)      Tests  215 passed | 7 skipped (222)
-   client-site-search-rules 65 -> 65; link-preview-picture 16 -> 16; generator-files-on-disk 3 passed 2 skipped -> 1 passed 4 skipped (NOT RUN: the repository has each file; no line of the test changed);
-   typed-text-in-the-head 35 passed 2 skipped -> the same; plan-tasks-1-15-and-1-16 46 -> 46; plan-generator-imports 24 -> 24; plan-task-order 15 -> 15;
-   parts-stylesheet-is-the-plan 7 passed 1 skipped -> the same, no change; action-bar-style 6 -> 6, no change. No switch condition changed.
-npx vitest run tests/unit --maxWorkers=4
- Test Files  7 failed | 64 passed (71)      Tests  54 failed | 1185 passed | 11 skipped (1250)
-   card-on-dark-band 13 failed, eyebrow-colour 5, field-hint 8, focus-ring-colour 18, intro-figure-label-colour 7, select-in-the-rules-of-a-field 1:
-      first line: Error: This check cannot read the selector ".ui-prose li + li".
-   plan-k1-unused-file 2 failed:
-      first line: AssertionError: expected [ 'public/index.html', …(4) ] to deeply equal [ 'public/index.html' ]
+npx vitest run tests/unit tests/generated --maxWorkers=4
+ Test Files  76 passed (76)
+      Tests  1345 passed | 12 skipped (1357)
+   tests/unit: 1239 passed, 11 skipped (1250). Before the three corrections: 54 failed, 1185 passed, 11 skipped (1250).
+   tests/generated: legal.test.ts 11, checks.test.ts 41 + 1 skipped, engine.test.ts 4, project.test.ts 19, worker.test.ts 31.
+   The kit's own check ran (Python is present): "passes on an untouched generated site" and "fails on every fault it covers" pass.
+
+== The three corrections, before and after
+1. The list rule ".ui-prose li + li" written as ".ui-prose li { margin-block-start: var(--space-gap); }" and
+   ".ui-prose li:first-child { margin-block-start: 0; }", in parts.css and in the block of D.3 alike.
+   The seven files, once on their own: 70 passed, 1 skipped (71).
+     card-on-dark-band              13 failed            -> 13 passed
+     eyebrow-colour                 5 passed, 5 failed   -> 10 passed
+     field-hint                     8 failed             -> 8 passed
+     focus-ring-colour              18 failed            -> 18 passed
+     intro-figure-label-colour      7 failed             -> 7 passed
+     select-in-the-rules-of-a-field 4 passed, 1 failed   -> 5 passed, 1 skipped
+     plan-k1-unused-file            7 passed, 2 failed   -> 9 passed   (correction 3)
+   parts-stylesheet-is-the-plan 7 passed, 1 skipped, and action-bar-style 6 passed: the file is still its block.
+2. The stylesheet of a legal page: .ui-prose as one grid column of 68ch at the size of the body, centred, with the gutter.
+   The Privacy policy, the box of the first paragraph and the left edge of the headings:
+                                             before                         after
+     Sunlit, 390px     paragraph  0px to 390px                  20px to 370px
+                       h1, h2     0px                             20px
+     Sunlit, 1280px    paragraph  275.36px to 1005px              275.36px to 1004.63px
+                       h1, h2     0px                             275.36px
+     Bold, 390px       paragraph  0px to 390px                  16px to 374px
+                       h1, h2     0px                             16px
+     Bold, 1280px      paragraph  328.28px to 952px              328.28px to 951.7px
+                       h1, h2     0px                             328.28px
+   Sideways scroll at the 13 widths (320px to 1920px), both themes, the 5 pages: 0px.
+   (The "before" edge of a heading is read from the before pictures, where the heading begins at the edge of the page.)
+3. tests/unit/plan-k1-unused-file.test.ts: its two tests read on every page of a download: 7 passed, 2 failed -> 9 passed.
 
 == The sweep, each file on its own
 npx playwright test --project=sweep tests/sweep/legal.spec.ts        3 passed (7.4s)
    Sunlit and Bold: 5 pages at 13 widths each (130 measurements), 0 sideways scroll; the footer's link to the Accessibility statement followed to /accessibility/, the header's link to Contact followed to /#contact.
    axe (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) on the four legal pages at 390px: 0 violations.
-npx playwright test --project=sweep tests/sweep/page.spec.ts         2 passed (6.1s)   [run before the rebase on PR #168's new head]
-npx playwright test --project=sweep tests/sweep/layouts.spec.ts       112 passed (15.5s)  [on the final head; footer-1 at 13 widths under both themes, axe at 390px and 1280px]
+npx playwright test --project=sweep tests/sweep/layouts.spec.ts      112 passed (15.5s)
+npx playwright test --project=sweep tests/sweep/page.spec.ts         2 passed
 
-== The two corrections of #172, A and B, on "the plan's text as it was", in scratch copies (artifacts/task-1-15/probe/run.mjs)
-   A as it was (no footer draws its legal links):  50 passed, 6 failed: legal.test.ts 2 ("links all four pages from the footer of every page", "marks what only the client can know"), checks.test.ts 3, engine.test.ts 1. errors hold 4 LEGAL_PAGE_MISSING.
-   B as it was (fonts preloaded with no "../"):    49 passed, 7 failed: legal.test.ts 2, checks.test.ts 4 (the known-bad does not apply), engine.test.ts 1. errors hold 8 MISSING_FILE under Sunlit.
+== The seven tests of decision 2 and the two that hold parts.css to its block, on the previous head (159668b); none changed since
+   9 files: 215 passed, 7 skipped.
+   client-site-search-rules 65 -> 65; link-preview-picture 16 -> 16; generator-files-on-disk 3 passed 2 skipped -> 1 passed 4 skipped (NOT RUN: the repository has each file);
+   typed-text-in-the-head 35 passed 2 skipped -> the same; plan-tasks-1-15-and-1-16 46 -> 46; plan-generator-imports 24 -> 24; plan-task-order 15 -> 15;
+   parts-stylesheet-is-the-plan 7 passed 1 skipped -> the same; action-bar-style 6 -> 6. No switch condition changed.
+
+== The two corrections of #172, A and B, on "the plan's text as it was", in scratch copies (artifacts/task-1-15/probe/run.mjs ab)
+   A as it was (no footer draws its legal links):  50 passed, 6 failed. errors hold 4 LEGAL_PAGE_MISSING.
+   B as it was (fonts preloaded with no "../"):    49 passed, 7 failed. errors hold 8 MISSING_FILE under Sunlit.
    A and B as they were:                           49 passed, 7 failed. errors hold 12.
-   The head:                                       56 passed, 0 failed, 1 skipped (legal 11, checks 41 + 1 skipped, engine 4).
-
-== What would make the seven files green, in scratch copies only (nothing tracked was touched)
-   1. ".ui-prose li + li { … }" written as ".ui-prose li { margin-block-start: var(--space-gap); }" and ".ui-prose li:first-child { margin-block-start: 0; }", in the file and in D.3's block:
-      card-on-dark-band 13, eyebrow-colour 10, field-hint 8, focus-ring-colour 18, intro-figure-label-colour 7, parts-stylesheet-is-the-plan 7 (+1 skipped), action-bar-style 6, border-declaration 8: all passed. select-in-the-rules-of-a-field could not run in the scratch copy.
-   2. The two tests of plan-k1-unused-file.test.ts read on every page of the download: 9 passed.
+   The head:                                      56 passed, 0 failed, 1 skipped (legal 11, checks 41 + 1 skipped, engine 4).
 
 == The numbers of a download (artifacts/task-1-15/shots/legal-shots.spec.ts)
 Sunlit: 32 files. Bold: 30 files (Archivo is both the display font and the body font).
@@ -77,11 +90,7 @@ With a tool switched on: the banner and the held script are on the home page; th
    The banner's sentence ends with one period: "…Nothing is loaded until you say yes. "
 The footer's links on a legal page (the default wording): Services ×3 -> ../#hero; Privacy ×3 (typed) -> https://example.com/0..2; Privacy -> ../privacy/; Terms -> ../terms/; Cookies -> ../cookies/; Accessibility -> ../accessibility/.
 
-== A legal page as the plan's stylesheet draws it
-   privacy at 390px: the first paragraph runs from 0px to 390px in 390px (no gutter); at 1280px from 275px to 1005px, while the headings start at 0px.
-   With the proposed stylesheet (scratch copy): from 20px to 370px at 390px under Sunlit (16px to 374px under Bold), and the headings in the column of the text; the eight checks above pass (77 passed).
-
 == Not run
-   npm run check as a whole, and the whole sweep, as the brief asks (the machine runs several agents at once).
+   npm run check as a whole, and the whole sweep, as the brief asks (the machine runs several agents at once). tests/unit and tests/generated ran whole, once, in 141 s.
    behaviours.spec.ts and smoke.spec.ts: not changed, not run.
    A person's look at the legal pages with the keyboard, at 200% zoom, with a screen reader and with reduced motion.
