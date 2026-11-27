@@ -18,15 +18,22 @@ import { blocks, edited, readPlan, section, type Block, type Edit, type Plan } f
  *   and the banner wrote two attributes after `hidden`.
  * - The sweep was not run: Playwright cannot load the plan's specs, which import the generator, which imports its
  *   templates with `?raw`.
+ * - K.2's `check-site.mjs` read `data-blank` from the second group of its regex alone, where it never is: every blank
+ *   was listed as example wording, and Task 1.15's own assertion on "a detail in a legal page that is not set" failed.
  *
- * After the change, the same run gives: 0 errors on the lines of these two tasks (1 remains in Task 1.10's helper);
+ * After the change, the same run gives, on this branch rebased on `main`: 0 errors from `tsc` in the whole copy;
  * 10 of 11 in `legal.test.ts` (the one that fails reads the structure check, a stand-in written for the copy); 4 of 4
- * in `consent.test.ts`.
+ * in `consent.test.ts`; and in `checks.test.ts` and `project.test.ts` every test that Tasks 1.15 and 1.16 add passes.
+ * The tests that still fail in those two files read a stand-in, the kit's own check, or a line of Tasks 1.11 and 1.12.
  *
- * This test holds the plan to each correction by reading it, and runs what can be run: the banner's own code against
- * the assertions of its own test. Each fault is then put back into the plan, in memory only, and the reading must
- * report it: so no reading passes by looking at nothing. A section is found by its heading and a block by what it
- * holds, never by line number.
+ * In the revise round the run showed one more fault of Task 1.16's own: since #130, F.2's `scripts.ts` gives the
+ * consent interaction no text, and Task 1.16 did not say that it changes that. So `script.js` held no consent
+ * interaction and the test "holds a tool until the visitor says yes" failed. Task 1.16 Step 3 now says what changes.
+ *
+ * This test holds the plan to each correction by reading it, and runs what can be run: the banner's own code, the
+ * script of a client site and `check-site.mjs` on a download held in memory, each against the assertions of the plan's
+ * own tests. Each fault is then put back into the plan, in memory only, and the reading must report it: so no reading
+ * passes by looking at nothing. A section is found by its heading and a block by what it holds, never by line number.
  */
 
 const PLAN = readPlan();
@@ -53,6 +60,9 @@ const consentTools = (plan: Plan): string => appendix(plan, /^### M\.1 /, is('ts
 const bannerStyles = (plan: Plan): string => appendix(plan, /^### M\.4 /, is('css'));
 const contentRules = (plan: Plan): string => appendix(plan, /^### B\.2 /, is('ts'));
 const sweepHarness = (plan: Plan): string => appendix(plan, /^### K\.3 /, (block) => block.lang === 'ts' && block.body.some((line) => line.startsWith('export function layoutDocument(')));
+const scripts = (plan: Plan): string => appendix(plan, /^### F\.2 /, is('ts', 'import { BEHAVIOURS, type Behaviour }'));
+const consentScript = (plan: Plan): string => appendix(plan, /^### M\.3 /, is('js'));
+const contract = (plan: Plan): string => appendix(plan, /^### E\.1 /, is('ts', "import type { VNode } from 'preact';"));
 const checkSite = (plan: Plan): string => appendix(plan, /^### K\.2 /, is('js'));
 
 /** A download held in memory, by its path, with `/` between its folders. */
@@ -116,6 +126,32 @@ type Banner = (tools: unknown[], options?: Record<string, unknown>) => string;
 /** The banner as the plan writes it: M.2 run on M.1. */
 const bannerOf = (plan: Plan): Banner => run(banner(plan), { './tools': run(consentTools(plan), {}) }).consentBanner as Banner;
 const cloudflareOf = (plan: Plan): Record<string, unknown> => (run(consentTools(plan), {}).CONSENT_TOOLS as Record<string, Record<string, unknown>>).cloudflare!;
+
+/**
+ * The script of a client site for the interactions named, built by F.2's `scripts.ts` as Task 1.16 says it changes it.
+ * The other five interactions stand in as one line each; the consent interaction is M.3 as the plan writes it.
+ */
+function clientScript(plan: Plan, behaviours: string[]): string {
+  const said = taskOf(plan, '1.16');
+  const gainsImport = said.some((line) => line.includes("import consent from '../behaviours/consent.js?raw';"));
+  const givesSource = said.some((line) => line.includes('`consent` that text') && line.includes("`consent: ''`"));
+  let code = scripts(plan);
+  if (gainsImport) code = code.replace("import actionBar from '../behaviours/action-bar.js?raw';\n", "import actionBar from '../behaviours/action-bar.js?raw';\nimport consent from '../behaviours/consent.js?raw';\n");
+  if (givesSource) code = code.replace("consent: ''", 'consent');
+  // A default import of a file read as text: the module is the text itself.
+  const text = (line: string): string => line;
+  const built = run(code, {
+    '../contract/section': run(contract(plan), {}),
+    '../behaviours/boot.js?raw': text("'use strict';"),
+    '../behaviours/nav.js?raw': text('// nav'),
+    '../behaviours/reveal.js?raw': text('// reveal'),
+    '../behaviours/carousel.js?raw': text('// carousel'),
+    '../behaviours/form.js?raw': text('// form'),
+    '../behaviours/action-bar.js?raw': text('// the action bar'),
+    '../behaviours/consent.js?raw': text(consentScript(plan)),
+  });
+  return (built.buildClientScript as (names: string[]) => string)(behaviours);
+}
 
 // ---------- What each task creates, for the reading of imports ----------
 
@@ -334,6 +370,15 @@ const FAULTS: Fault[] = [
     finds: (plan) => {
       const said = taskOf(plan, '1.15').some((line) => line.startsWith('From this task on, every call of `generateProject` in the tests of `check-site.mjs` adds `legal: false`.'));
       return said ? [] : ['Task 1.15, Step 4: nothing says that the tests of `check-site.mjs` build their site with `legal: false`, and a download with its legal pages carries blanks by design.'];
+    },
+  },
+  {
+    name: 'Task 1.16 says how `scripts.ts` gains the consent interaction, and the script of a client site then holds it',
+    was: [{ from: /^`src\/site\/generator\/scripts\.ts` changes in this task, as its Files line says\./, to: '' }],
+    finds: (plan) => {
+      const withTool = clientScript(plan, ['nav', 'consent']);
+      const without = clientScript(plan, ['nav']);
+      return withTool.includes('data-consent-tool') && withTool.includes('[data-consent]') && !without.includes('data-consent') ? [] : ['Task 1.16, Step 3: nothing says how `scripts.ts` gains `consent.js`, so the script of a client site holds no consent interaction and the test "holds a tool until the visitor says yes" fails on `script.js`.'];
     },
   },
   {

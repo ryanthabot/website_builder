@@ -4456,6 +4456,8 @@ Expected: the sweep fails, because no page holds a banner until this task. `test
 
 Appendix M has all three files, the styles for `parts.css` and the changes in the generator. `GenerateInput` gains `tools?: { id: string; account: string }[]`.
 
+`src/site/generator/scripts.ts` changes in this task, as its Files line says. It gains `import consent from '../behaviours/consent.js?raw';` under its import of `action-bar.js`, and its `SOURCES` gives `consent` that text, where F.2 writes `consent: ''` above a line of comment that goes with it. Until then the script of a client site holds no consent interaction: the banner never opens, and the test "holds a tool until the visitor says yes" fails on `script.js`.
+
 - [ ] **Step 4: Prove the new check fails**
 
 Add to `tests/generated/checks.test.ts`:
