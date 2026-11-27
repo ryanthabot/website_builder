@@ -51,8 +51,10 @@ import { block, blocks, edited, readPlan, section, type Edit, type Plan } from '
  * finish. A global of a Worker that the port uses and the list does not name is added, and one it does not use is taken
  * out. By rule 0.3.2 it may touch only the paths its Files list.
  *
- * The interaction files of Task 1.10 (`src/site/behaviours/*.js`) fail the same way, and so does the consent script of
- * M.3 that Task 1.16 gives. They are not read here: the first are issue #26's.
+ * Task 1.10 lists the config too, for the interaction files of a client site (`src/site/behaviours/*.js`), which fail
+ * the same way (#26). They are not read here: plan-task-1-10.test.ts reads them in a copy of Tasks 1.1 to 1.10, under
+ * the repository's config, and proves that `no-undef` is still on for them. The consent script of M.3 that Task 1.16
+ * gives fails the same way, and is not read anywhere yet.
  */
 
 const ROOT = process.cwd();
@@ -348,7 +350,8 @@ const AS_THE_ISSUE_FOUND_IT: Edit[] = [
   ...[/^ {4}files: \[.*scripts\/\*\*\/\*\.mjs/, /^ {4}files: \[.*scripts\/make-placeholders\.mjs/, /^ {4}files: \[.*generator\/worker\/inquiry\.js/].map(
     (from) => ({ from, to: '  },', until: '},' }),
   ),
-  { from: /^- Modify: `eslint\.config\.js`/, to: '' },
+  // Task 1.10 lists the config too, for the interactions of a client site (#26). This is Task 1.11's line alone.
+  { from: /^- Modify: `eslint\.config\.js` \(the list of globals for `src\/site\/generator\/worker\/inquiry\.js`/, to: '' },
 ];
 
 describe('the same readings, on the config and the plan as issue #113 found it', () => {

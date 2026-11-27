@@ -403,6 +403,11 @@ export default tseslint.config(
     files: ['src/site/generator/worker/inquiry.js'],
     languageOptions: { globals: { console: 'readonly', fetch: 'readonly', Response: 'readonly', TextDecoder: 'readonly', URL: 'readonly', URLSearchParams: 'readonly' } },
   },
+  // The interactions of a client site run in a browser page.
+  {
+    files: ['src/site/behaviours/*.js'],
+    languageOptions: { globals: { document: 'readonly', window: 'readonly', location: 'readonly', fetch: 'readonly', getComputedStyle: 'readonly', IntersectionObserver: 'readonly' } },
+  },
   {
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
@@ -2302,10 +2307,11 @@ git commit -m "Task 1.9: the reference layouts and the contract test"
 ### Task 1.10: The interactions and the client-site script
 
 **Files:**
-- Create: `src/site/behaviours/boot.js`, `nav.js`, `reveal.js`, `carousel.js`, `form.js`, `action-bar.js`, `src/site/behaviours/index.ts`
+- Create: `src/site/behaviours/boot.js`, `nav.js`, `reveal.js`, `carousel.js`, `form.js`, `action-bar.js`
 - Create: `src/site/generator/scripts.ts`
 - Create: `tests/fixtures/pages/nav.html`, `reveal.html`, `carousel.html`, `form.html`, `action-bar.html`
 - Create: `tests/helpers/page.ts`
+- Modify: `eslint.config.js` (the globals of the five interactions, only as Step 3 says)
 - Test: `tests/sweep/behaviours.spec.ts`
 
 **Needs:** Task 1.9.
@@ -2320,20 +2326,38 @@ The five files are plain JavaScript with no imports and no dependencies. They sh
 ```ts
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import type { Behaviour } from '../../src/site/contract/section';
-import { buildClientScript } from '../../src/site/generator/scripts';
+import { createServer } from 'vite';
+
+/**
+ * The plan's own script builder. `scripts.ts` reads each interaction with `?raw`, which only Vite resolves, and the
+ * loader of Playwright is not Vite. So the module is loaded through Vite, once for each worker, and never copied.
+ */
+let loading: Promise<typeof import('../../src/site/generator/scripts')> | undefined;
+const builder = (): Promise<typeof import('../../src/site/generator/scripts')> =>
+  (loading ??= createServer({
+    root: fileURLToPath(new URL('../../', import.meta.url)),
+    configFile: false,
+    logLevel: 'error',
+    server: { middlewareMode: true },
+    appType: 'custom',
+  }).then((vite) => vite.ssrLoadModule('/src/site/generator/scripts.ts') as Promise<typeof import('../../src/site/generator/scripts')>));
 
 /** Opens a fixture page with the given interactions wired in, served from memory. `transform` changes the page before it is served. */
 export async function openFixture(page: Page, name: string, behaviours: Behaviour[], respond?: () => Response, transform?: (html: string) => string) {
+  const { buildClientScript } = await builder();
   const html = readFileSync(join('tests/fixtures/pages', `${name}.html`), 'utf8').replace(
     '/*__SCRIPT__*/',
     buildClientScript(behaviours),
   );
-  await page.route('http://site.test/**', (route) => {
+  await page.route('http://site.test/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === '/api/inquiry') {
-      return route.fulfill({ response: respond ? respond() : new Response('{"ok":false}', { status: 502 }) });
+      // A fetch `Response` is not what `fulfill` reads: it takes the status, the type and the text apart.
+      const answer = await (respond ? respond() : new Response('{"ok":false}', { status: 502 }));
+      return route.fulfill({ status: answer.status, contentType: 'application/json', body: await answer.text() });
     }
     return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: transform ? transform(html) : html });
   });
@@ -2407,7 +2431,8 @@ test('the form names a missing field and sends nothing', async ({ page }) => {
     return Response.json({ ok: true, copySent: true });
   });
   await page.getByRole('button', { name: 'Send' }).click();
-  expect(await page.evaluate(() => [...document.querySelectorAll(':invalid')].map((e) => (e as HTMLElement).id))).toEqual(['name', 'email']);
+  // A form whose fields are invalid counts as `:invalid` itself in Chromium, so only its fields are read.
+  expect(await page.evaluate(() => [...document.querySelectorAll('form :invalid')].map((e) => (e as HTMLElement).id))).toEqual(['name', 'email']);
   expect(sent).toBe(0);
 });
 
@@ -2459,7 +2484,9 @@ test('the action bar appears after the main button and hides at the form', async
   await openFixture(page, 'action-bar', ['action-bar']);
   const bar = page.locator('[data-action-bar]');
   await expect(bar).toBeHidden();
-  await page.locator('#middle').scrollIntoViewIfNeeded();
+  // Centred, so that the button has left the screen. Scrolled "if needed", the middle only comes to the top of the
+  // screen, the button stays on its edge, and the bar stays hidden.
+  await page.locator('#middle').evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await expect(bar).toBeVisible();
   await page.locator('#form').scrollIntoViewIfNeeded();
   await expect(bar).toBeHidden();
@@ -2469,11 +2496,17 @@ test('the action bar appears after the main button and hides at the form', async
 - [ ] **Step 2: Run and see them fail**
 
 Run: `npx playwright test --project=sweep tests/sweep/behaviours.spec.ts`
-Expected: FAIL, `Failed to resolve import` for `scripts.ts`.
+Expected: FAIL, 11 tests. Each says `Failed to load url /src/site/generator/scripts.ts`, because the helper loads that file through Vite and it does not exist yet.
 
 - [ ] **Step 3: Write the fixture pages, the interactions and the script builder**
 
-The five fixture pages are in Appendix F.3. The contract of each interaction is in Appendix F.2. `buildClientScript` puts `boot.js` first, then each requested interaction in the order of `BEHAVIOURS`, and wraps the lot in one IIFE with `;` between files.
+The five fixture pages are in Appendix F.3. The contract of each interaction is in Appendix F.2. `buildClientScript` puts `boot.js` first, then each requested interaction in the order of `BEHAVIOURS`, and wraps the lot in one IIFE, one file on a line after the other.
+
+**How the sweep gets the script.** `src/site/generator/scripts.ts` reads each interaction with `?raw`. That is Vite's, and it stays: the builder is bundled by Vite, and nothing is copied. The loader of Playwright is not Vite. It does not read `?raw`: it loads a `.js?raw` file as code, and it cannot load the file at all when one is missing. So `tests/helpers/page.ts` never imports `scripts.ts` the plain way. It loads it through Vite, with `createServer` and `ssrLoadModule`, once for each worker. The sweep therefore calls the plan's own `buildClientScript`.
+
+**`consent` at this point.** `BEHAVIOURS` (Appendix E.1) names `consent`, whose script Task 1.16 writes. There is no `consent.js` to import at Task 1.10, so `SOURCES` holds an empty string for it, and nothing asks for it.
+
+**The lint reads the five interactions as code.** `npm run lint` is `eslint .`, and a flat config assumes no global, so each interaction fails with `no-undef` (`document`, `window`, `location`, `fetch`, `getComputedStyle`, `IntersectionObserver`) until the config names the globals of a browser page that it uses. `eslint.config.js` (Task 1.1, Step 4) names them for `src/site/behaviours/*.js`. Each is `readonly`, and the folder is given only the names its five files use: `no-undef` stays on, and a mistyped name is still reported. The report names each. Never make the lint pass by ignoring a script or by switching `no-undef` off.
 
 - [ ] **Step 4: Run and see them pass**
 
@@ -2483,7 +2516,7 @@ Expected: PASS, 11 tests.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/site/behaviours src/site/generator/scripts.ts tests
+git add src/site/behaviours src/site/generator/scripts.ts tests eslint.config.js
 git commit -m "Task 1.10: the interactions and the client-site script"
 ```
 
@@ -11295,7 +11328,7 @@ Six plain JavaScript files in `src/site/behaviours/`, with no imports and no dep
         }
         form.replaceWith(done);
         done.focus();
-      } catch (error) {
+      } catch {
         fallback();
       }
     });
@@ -11338,19 +11371,23 @@ import reveal from '../behaviours/reveal.js?raw';
 import carousel from '../behaviours/carousel.js?raw';
 import form from '../behaviours/form.js?raw';
 import actionBar from '../behaviours/action-bar.js?raw';
-import consent from '../behaviours/consent.js?raw';
 
 /** The one inline line of every page: it says JavaScript is running, so hidden things may be hidden. */
 export const INLINE_CLASS_SCRIPT = "document.documentElement.classList.add('js')";
 
-const SOURCES: Record<Behaviour, string> = { nav, reveal, carousel, form, 'action-bar': actionBar, consent };
+// `consent.js` is written by Task 1.16, so there is no file to import until then, and nothing asks for it.
+const SOURCES: Record<Behaviour, string> = { nav, reveal, carousel, form, 'action-bar': actionBar, consent: '' };
 
-/** The whole script of a client site: only the interactions the design uses, each once. */
+/** The whole script of a client site: only the interactions the design uses, each once, inside one function. */
 export function buildClientScript(behaviours: Behaviour[]): string {
   const wanted = BEHAVIOURS.filter((name) => behaviours.includes(name));
-  return ['// Generated by Website Creator. No dependencies.', `(${boot}\n${wanted.map((name) => SOURCES[name]).join('\n')}\n})();`].join('\n');
+  return ['// Generated by Website Creator. No dependencies.', `(function () {\n${boot}\n${wanted.map((name) => SOURCES[name]).join('\n')}\n})();`].join('\n');
 }
 ```
+
+Each interaction is one block in braces and ends with a line break, so one function holds all of them with no separator between files. `boot.js` ends in `'use strict';`, the first statement of the function, so every interaction runs in strict mode.
+
+Task 1.16 changes two lines of this file, as its Files line says: it imports `consent.js` as the others are imported, and `SOURCES` holds `consent` in place of the empty string.
 
 ### F.3 The fixture pages
 
