@@ -337,46 +337,82 @@ test('known-bad, the two choices on the Cookie policy page: with the rule that l
   expect(await sameSizeAndLine(page), 'the reading let Accept and Reject sit on two lines').toBe(false);
 });
 
-/** The reading: the box of the table is focusable by its markup, so in every browser, and takes the focus; and the right arrow scrolls it, as a swipe does on a touch screen. (Chromium alone makes a scroller reachable without a tabindex, which is why the markup is read too.) */
-async function scrollsByKeyboard(page: import('@playwright/test').Page): Promise<boolean> {
+/**
+ * What the keyboard can do with the box of the table, as a report: it is focusable by its markup, it takes the focus,
+ * and the right arrow scrolls it; or which of the three fails. (Chromium alone makes a scroller reachable without a
+ * tabindex, which is why the markup is read too.) A key's scroll is animated: the box moves over the next frames, and
+ * later on a slow machine, so the reading waits for it instead of reading the box at once.
+ */
+async function keyboardReachesTheBox(page: import('@playwright/test').Page): Promise<string> {
   const box = page.locator('.ui-prose-scroll');
-  const byMarkup = await box.evaluate((el) => el.tabIndex >= 0);
+  if ((await box.evaluate((el) => el.tabIndex)) < 0) return 'the box takes no focus by its markup: no tabindex';
   await box.focus();
-  const focused = await box.evaluate((el) => document.activeElement === el);
+  if (!(await box.evaluate((el) => document.activeElement === el))) return 'the box is focusable by its markup, but takes no focus';
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
-  return byMarkup && focused && (await box.evaluate((el) => el.scrollLeft)) > 0;
+  let moved = 0;
+  try {
+    await expect.poll(async () => (moved = await box.evaluate((el) => el.scrollLeft)), { message: 'the right arrow scrolls the box' }).toBeGreaterThan(0);
+  } catch {
+    // Reported by what follows: the box did not move in the time the reading waits.
+  }
+  return moved > 0 ? `the box is focusable by its markup, takes the focus, and the right arrow scrolls it (${Math.round(moved)}px after two presses)` : 'the box takes the focus, but the right arrow does not scroll it';
+}
+const KEYBOARD_REACHES = /^the box is focusable by its markup, takes the focus, and the right arrow scrolls it/;
+
+/**
+ * What is wider than the viewport, as a report: how far the page runs past it, and the first elements whose right edge
+ * is beyond it, each with its width. So that a machine difference is reported with its cause, and not as a bare number.
+ */
+async function widerThanTheViewport(page: import('@playwright/test').Page): Promise<{ overflow: number; report: string }> {
+  return page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const overflow = document.documentElement.scrollWidth - width;
+    const name = (el: Element): string => `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${typeof el.className === 'string' && el.className ? `.${el.className.trim().split(/\s+/).join('.')}` : ''}`;
+    const clipped = (el: Element): boolean => {
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (/(hidden|clip|auto|scroll)/.test(getComputedStyle(p).overflowX)) return true;
+      return false;
+    };
+    const wide = [...document.querySelectorAll('body *')]
+      .filter((el) => el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().right > width + 0.5 && !clipped(el))
+      .slice(0, 5)
+      .map((el) => `${name(el)}, ${Math.round(el.getBoundingClientRect().width)}px wide, its right edge at ${Math.round(el.getBoundingClientRect().right)}px`);
+    return { overflow, report: `the page runs ${overflow}px past the viewport of ${width}px${wide.length ? `: ${wide.join('; ')}` : ''}` };
+  });
 }
 
 test('the Cookie policy page with a tool on does not scroll sideways on a phone: its table scrolls inside a box the keyboard can reach, and axe finds nothing', async ({ page }) => {
   for (const theme of THEMES) {
     await siteUnderTheme(page, theme);
-    for (const width of [320, 390]) {
+    for (const width of [300, 320, 390]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto('http://site.test/cookies/');
       await page.locator('table.ui-prose-table').waitFor({ state: 'attached' });
-      expect((await page.evaluate(measure)).overflow, `${theme.id} at ${width}px`).toBe(0);
-      expect(await scrollsByKeyboard(page), `${theme.id} at ${width}px`).toBe(true);
+      const found = await widerThanTheViewport(page);
+      expect(found.overflow, `${theme.id} at ${width}px: ${found.report}`).toBe(0);
+      expect(await keyboardReachesTheBox(page), `${theme.id} at ${width}px`).toMatch(KEYBOARD_REACHES);
       const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       expect(scan.violations.map((v) => `${v.id}: ${v.nodes.length} nodes`), `${theme.id} at ${width}px`).toEqual([]);
     }
   }
 });
 
-test('known-bad, the table: with the box’s scroll taken away the page scrolls sideways again, and with its focus taken away the keyboard cannot scroll it', async ({ page }) => {
+test('known-bad, the table: with the box’s scroll taken away the page runs past the viewport and names the table, and with its focus taken away the keyboard reading says why', async ({ page }) => {
   await siteUnderTheme(page, THEMES[0]!);
-  for (const width of [320, 390]) {
+  for (const width of [300, 320, 390]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('http://site.test/cookies/');
-    expect((await page.evaluate(measure)).overflow, `at ${width}px`).toBe(0);
-    expect(await scrollsByKeyboard(page), `at ${width}px`).toBe(true);
-    // The scroll taken from the box: the table is as wide as its content, and the page with it.
+    expect((await widerThanTheViewport(page)).overflow, `at ${width}px`).toBe(0);
+    expect(await keyboardReachesTheBox(page), `at ${width}px`).toMatch(KEYBOARD_REACHES);
+    // The scroll taken from the box: the table is as wide as its content, and the page with it. The reading names it.
     const away = await page.addStyleTag({ content: '.ui-prose-scroll { overflow: visible !important; }' });
-    expect((await page.evaluate(measure)).overflow, `the reading let the page scroll sideways at ${width}px`).toBeGreaterThan(0);
+    const run = await widerThanTheViewport(page);
+    expect(run.overflow, `the reading let the page scroll sideways at ${width}px`).toBeGreaterThan(0);
+    expect(run.report, `the reading did not name what is wider at ${width}px`).toMatch(/runs \d+px past the viewport of \d+px: (div\.ui-prose-scroll|table\.ui-prose-table), \d+px wide/);
     await away.evaluate((style) => style.parentNode?.removeChild(style));
-    // The focus taken from the box: the arrow keys reach nothing.
+    // The focus taken from the box: the reading fails for its own reason.
     await page.goto('http://site.test/cookies/');
     await page.locator('.ui-prose-scroll').evaluate((el) => el.removeAttribute('tabindex'));
-    expect(await scrollsByKeyboard(page), `the reading let a box that takes no focus pass at ${width}px`).toBe(false);
+    expect(await keyboardReachesTheBox(page), `the reading let a box that takes no focus pass at ${width}px`).toBe('the box takes no focus by its markup: no tabindex');
   }
 });
