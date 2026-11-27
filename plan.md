@@ -4751,7 +4751,7 @@ git commit -m "Task 1.15: legal pages and search details for a client site"
 **Files:**
 - Create: `src/site/behaviours/consent.js`
 - Modify: `src/site/consent/banner.ts` (Task 1.15 made it from M.2; it is listed here because this task owns the banner's tests and may change it)
-- Modify: `src/site/contract/section.ts` (`BEHAVIOURS` gains `consent`), `src/site/generator/scripts.ts`, `project.ts`, `legal/pages.ts`, `worker/_headers`, `guides/README.md`, `guides/SETUP-GUIDE.md`, `guides/HANDOFF.md`
+- Modify: `src/site/generator/scripts.ts` (it gains the import of `consent.js`, and `SOURCES` gives that interaction its text, as Step 3 says. `BEHAVIOURS` names `consent` from E.1 on, so `src/site/contract/section.ts` does not change in this task, #137), `project.ts`, `legal/pages.ts`, `worker/_headers`, `guides/README.md`, `guides/SETUP-GUIDE.md`, `guides/HANDOFF.md`
 - Modify: `src/site/parts/parts.css` (the banner's styles), `src/site/check/structure.ts`
 - Modify tests: `tests/generated/project.test.ts`, `tests/generated/checks.test.ts`
 - Test: `tests/sweep/consent.spec.ts`, `tests/unit/consent.test.ts`
