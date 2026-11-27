@@ -1,0 +1,150 @@
+
+== location-1: Address card (page, no behaviour), pictures with the default wording
+  sunlit: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  sunlit at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  bold at 390px, default wording: axe 0 to report, 2 texts over a gradient measured, the least 12.02:1
+  bold at 1280px, default wording: axe 0 to report, 2 texts over a gradient measured, the least 12.02:1
+
+== location-2: Hours table (surface, no behaviour), pictures with the default wording
+  sunlit: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  sunlit at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  bold at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+
+== location-3: Area pills (tint, no behaviour), pictures with the default wording
+  sunlit: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  sunlit at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  bold at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+
+== location-4: Address and hours (page, no behaviour), pictures with the default wording
+  sunlit: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  sunlit at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  bold at 390px, default wording: axe 0 to report, 13 texts over a gradient measured, the least 6.21:1
+  bold at 1280px, default wording: axe 0 to report, 13 texts over a gradient measured, the least 6.21:1
+
+== cta-1: Highlight band (page, no behaviour), pictures with the default wording
+  sunlit: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  sunlit at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  bold at 390px, default wording: axe 0 to report, 1 texts over a gradient measured, the least 6.21:1
+  bold at 1280px, default wording: axe 0 to report, 1 texts over a gradient measured, the least 6.21:1
+
+== cta-2: Dark band (dark, no behaviour), pictures with the default wording
+  sunlit: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  sunlit at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 390px, on the page band: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 1280px, on the page band: axe 0 to report, 0 texts over a gradient measured
+  bold: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  bold at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold at 390px, on the page band: axe 0 to report, 3 texts over a gradient measured
+  bold at 1280px, on the page band: axe 0 to report, 3 texts over a gradient measured
+
+== cta-3: Text and button (surface, no behaviour), pictures with the default wording
+  sunlit: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  sunlit at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  bold at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+
+== cta-4: Photo with scrim (dark, no behaviour), pictures with the default wording
+  sunlit: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  sunlit at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 390px, on the page band: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 1280px, on the page band: axe 0 to report, 0 texts over a gradient measured
+  bold: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  bold at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold at 390px, on the page band: axe 0 to report, 0 texts over a gradient measured
+  bold at 1280px, on the page band: axe 0 to report, 0 texts over a gradient measured
+
+== trust-1: Figure row (page, reveal), pictures with the default wording
+  sunlit: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  sunlit at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  bold at 390px, default wording: axe 0 to report, 7 texts over a gradient measured, the least 8.05:1
+  bold at 1280px, default wording: axe 0 to report, 7 texts over a gradient measured, the least 8.05:1
+
+== trust-2: Logo strip (surface, no behaviour), pictures with the default wording
+  sunlit: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  sunlit at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  bold at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+
+== trust-3: Badge row (page, reveal), pictures with the default wording
+  sunlit: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  sunlit at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  bold at 390px, default wording: axe 0 to report, 4 texts over a gradient measured, the least 12.02:1
+  bold at 1280px, default wording: axe 0 to report, 4 texts over a gradient measured, the least 12.02:1
+
+== trust-4: Tinted band (tint, no behaviour), pictures with the default wording
+  sunlit: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  sunlit at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  bold at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+
+== footer-2: One row (surface, no behaviour), pictures with the default wording
+  sunlit: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  sunlit at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  bold at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+
+== footer-3: Large wordmark (dark, no behaviour), pictures with the default wording
+  sunlit: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  sunlit at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 390px, on the page band: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 1280px, on the page band: axe 0 to report, 0 texts over a gradient measured
+  bold: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  bold at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold at 390px, on the page band: axe 0 to report, 13 texts over a gradient measured
+  bold at 1280px, on the page band: axe 0 to report, 13 texts over a gradient measured
+
+== footer-4: Centred stack (surface, no behaviour), pictures with the default wording
+  sunlit: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  sunlit at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  bold at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+
+== faq-3: Grid of open cards (page, reveal), pictures with the default wording
+  sunlit: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  sunlit at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  bold at 390px, default wording: axe 0 to report, 1 texts over a gradient measured, the least 15.86:1
+  bold at 1280px, default wording: axe 0 to report, 1 texts over a gradient measured, the least 15.86:1
+
+== faq-4: By group (surface, reveal), pictures with the default wording
+  sunlit: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  sunlit at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  sunlit at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold: sideways scroll read 52 times (4 wordings x 13 widths): 0 readings over 0 so far
+  bold at 390px, default wording: axe 0 to report, 0 texts over a gradient measured
+  bold at 1280px, default wording: axe 0 to report, 0 texts over a gradient measured
+
+== 80 pages read by axe; 0 readings to report.
