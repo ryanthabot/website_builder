@@ -24,8 +24,8 @@ function exampleAt(examples: Content, sectionId: string, path: string): unknown 
 
 /** Marks a marketing line that still shows its example. Facts and interface text never match. */
 export function isSample(ctx: RenderContext, sectionId: string, path: string, value: unknown): Record<string, string> {
-  const shown = ctx.examples ? exampleAt(ctx.examples, sectionId, path) : undefined;
-  return typeof value === 'string' && value !== '' && value === shown ? { 'data-sample': '' } : {};
+  const example = ctx.examples ? exampleAt(ctx.examples, sectionId, path) : undefined;
+  return typeof value === 'string' && value !== '' && value === example ? { 'data-sample': '' } : {};
 }
 
 /**

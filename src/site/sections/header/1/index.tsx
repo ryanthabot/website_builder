@@ -1,4 +1,4 @@
-import { Button, Container, NavLinks, Photo, Section, isSample } from '../../../parts';
+import { Button, Container, NavLinks, Photo, Section, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { ContentOf } from '../../../spec/content';
 import { meta } from './meta';
@@ -16,11 +16,13 @@ export default function Header1(props: LayoutProps) {
   const header = content as ContentOf<'header'>;
   const href = header.button ? target(props) : undefined;
   const menuId = section.id + '-menu';
+  // An optional text that is blank counts as missing (E.4), so it is asked for before it is drawn.
+  const announcement = shown(header.announcement);
   return (
     <Section section={section} meta={meta} data-nav="">
-      {header.announcement ? (
-        <p class="s-header-1-announcement" {...isSample(ctx, section.id, 'announcement', header.announcement)}>
-          {header.announcement}
+      {announcement ? (
+        <p class="s-header-1-announcement" {...isSample(ctx, section.id, 'announcement', announcement)}>
+          {announcement}
         </p>
       ) : null}
       <Container class="s-header-1-bar">
