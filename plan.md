@@ -14365,22 +14365,33 @@ A line of `site.config.js` or of `src/emails.js` is listed when `SAMPLE` stands 
 - A helper of the tests that imports the library (`serve.ts`, `sweep.ts`) keeps its imports. The test loads the helper through `library()` too.
 - `src/site/` does not change for a test. `import.meta.glob` and `?raw` stay where the browser needs them.
 
-Why this way: Vite is what gives the browser its modules, so a test reads the same files through the same transformations, and nothing of the library is copied into a test. The server is started once in each worker, the first time the worker asks for a module, and with the same options as in Task 1.10's helper. So its server opens no hot-reload socket (`ws: false`), for the reason Task 1.10 gives: in middleware mode that socket takes one fixed port, 24678, in each worker, and Vite prints `WebSocket server error: Port 24678 is already in use` on a run that passes.
+Why this way: Vite is what gives the browser its modules, so a test reads the same files through the same transformations, and nothing of the library is copied into a test. The server is started once in each worker, the first time the worker asks for a module, with the options of Task 1.10's helper and two of its own. So its server opens no hot-reload socket (`ws: false`), for the reason Task 1.10 gives: in middleware mode that socket takes one fixed port, 24678, in each worker, and Vite prints `WebSocket server error: Port 24678 is already in use` on a run that passes. Of its own: it is told to look for no dependencies to bundle (`noDiscovery`), because it loads modules through `ssrLoadModule` only, and with nothing telling it where to start it would crawl `index.html` and so the whole builder. And it keeps its cache in a folder made for its process under the system's temp folder, never `node_modules/.vite`: that one is the test server's, and a server in each worker writing into it left the page under test unsettled, on pull request #194.
 
 `tests/helpers/vite.ts`:
 
 ```ts
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer, type ViteDevServer } from 'vite';
 
 let started: Promise<ViteDevServer> | undefined;
 
-/** One Vite server for this process, started as `tests/helpers/page.ts` starts its own. */
+/**
+ * One Vite server for this process, started as `tests/helpers/page.ts` starts its own, and with two options of its own.
+ * It loads modules through `ssrLoadModule` only, so it is told to look for no dependencies to bundle: with nothing
+ * telling it where to start, it would crawl `index.html`, and so the whole builder. And it keeps its cache in a folder
+ * made for this process under the system's temp folder: `node_modules/.vite` is the test server's, and a server in each
+ * worker writing into it left the page under test unsettled (pull request #194).
+ */
 const server = (): Promise<ViteDevServer> =>
   (started ??= createServer({
     root: fileURLToPath(new URL('../../', import.meta.url)),
     configFile: false,
     logLevel: 'error',
+    cacheDir: mkdtempSync(join(tmpdir(), 'website-creator-library-')),
+    optimizeDeps: { noDiscovery: true },
     server: { middlewareMode: true, ws: false },
     appType: 'custom',
   }));

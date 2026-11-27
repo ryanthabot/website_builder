@@ -613,6 +613,25 @@ function serverOptions(one: { body: string[] } | undefined): string[] | undefine
   return one.body.slice(at + 1, end === -1 ? undefined : end).map((line) => line.trim());
 }
 
+/**
+ * What is wrong with the loader of K.3, given the options the helper of Task 1.10 gives its own server, line by line.
+ * It gives every one of them, and two of its own: nothing to look for to bundle, and a cache folder made for its process
+ * and never under `node_modules`. Nothing wrong gives an empty list.
+ */
+function wrongLoader(loader: { body: string[] } | undefined, asPage: string[] | undefined): string[] {
+  if (!loader) return ['K.3 gives no `tests/helpers/vite.ts`, so a sweep, gallery or sheet test cannot load the library.'];
+  const wrong: string[] = [];
+  const given = serverOptions(loader) ?? [];
+  for (const line of asPage ?? []) {
+    if (!given.includes(line)) wrong.push(`\`tests/helpers/vite.ts\` starts its Vite server without an option \`tests/helpers/page.ts\` of Task 1.10 gives: ${line}`);
+  }
+  if (!loader.body.some((line) => line.trim() === 'optimizeDeps: { noDiscovery: true },')) wrong.push('`tests/helpers/vite.ts` does not tell its Vite server to look for no dependencies to bundle: with nothing telling it where to start, the server crawls `index.html`, and so the whole builder.');
+  const cache = loader.body.find((line) => line.trimStart().startsWith('cacheDir:'));
+  if (!cache) wrong.push('`tests/helpers/vite.ts` gives its Vite server no cache folder of its own.');
+  else if (!cache.includes('mkdtempSync(') || cache.includes('node_modules')) wrong.push(`\`tests/helpers/vite.ts\` keeps its cache in a folder that is not made for its process, or that is under \`node_modules\`: ${cache.trim()}`);
+  return wrong;
+}
+
 /** What is wrong with Task 1.14 and the two helpers, as a reading of the plan. Nothing wrong gives an empty list. */
 function readWrongly(plan: Plan): string[] {
   const wrong: string[] = [];
@@ -625,8 +644,7 @@ function readWrongly(plan: Plan): string[] {
   if (section(plan, headingOfTask('1.14')).lines.some((line) => /\*\*Protected:\*\*/.test(line))) wrong.push('Task 1.14 has a **Protected:** part, and the vision protects none of its files.');
   const pageHelper = blockOf(plan, headingOfTask('1.10'), ['`tests/helpers/page.ts`'], 'tests/helpers/page.ts');
   const loader = blockOf(plan, headingOf('K.3'), ['`tests/helpers/vite.ts`:'], VITE);
-  if (!loader) wrong.push('K.3 gives no `tests/helpers/vite.ts`, so a sweep, gallery or sheet test cannot load the library.');
-  else if (JSON.stringify(serverOptions(loader)) !== JSON.stringify(serverOptions(needed(pageHelper, 'tests/helpers/page.ts')))) wrong.push('`tests/helpers/vite.ts` starts its Vite server with other options than `tests/helpers/page.ts` of Task 1.10.');
+  wrong.push(...wrongLoader(loader, serverOptions(needed(pageHelper, 'tests/helpers/page.ts'))));
   return wrong;
 }
 
@@ -662,9 +680,14 @@ describe('Task 1.14 and the two helpers, read in the plan', () => {
     ]);
     expect(readWrongly(edited(PLAN, [{ from: /^- Create: `src\/site\/fonts\/sources\/archivo\.json`, `public\/fonts\/archivo\/\*`$/, to: (line: string) => `${line}\n**Protected:** \`public/fonts/**\`.` }]))).toContain('Task 1.14 has a **Protected:** part, and the vision protects none of its files.');
     const loader = needed(blockOf(PLAN, headingOf('K.3'), ['`tests/helpers/vite.ts`:'], VITE), VITE);
-    // The loader with `ws: false` taken out again, as it was before issue #143: its server then has other options than the helper of Task 1.10.
-    const otherOptions = { ...loader, body: loader.body.map((line: string) => line.replace('server: { middlewareMode: true, ws: false },', 'server: { middlewareMode: true },')) };
-    expect(serverOptions(otherOptions)).not.toEqual(serverOptions(needed(blockOf(PLAN, headingOfTask('1.10'), ['`tests/helpers/page.ts`'], 'tests/helpers/page.ts'), 'tests/helpers/page.ts')));
+    const asPage = serverOptions(needed(blockOf(PLAN, headingOfTask('1.10'), ['`tests/helpers/page.ts`'], 'tests/helpers/page.ts'), 'tests/helpers/page.ts'));
+    // The loader with `ws: false` taken out again, as it was before issue #143: its server then lacks an option of Task 1.10's helper.
+    const withoutSocket = { ...loader, body: loader.body.map((line: string) => line.replace('server: { middlewareMode: true, ws: false },', 'server: { middlewareMode: true },')) };
+    expect(wrongLoader(withoutSocket, asPage)).toEqual(['`tests/helpers/vite.ts` starts its Vite server without an option `tests/helpers/page.ts` of Task 1.10 gives: server: { middlewareMode: true, ws: false },']);
+    // With nothing said about dependencies, the server would crawl the builder again (pull request #194).
+    expect(wrongLoader({ ...loader, body: loader.body.filter((line: string) => !line.includes('optimizeDeps:')) }, asPage)).toEqual(['`tests/helpers/vite.ts` does not tell its Vite server to look for no dependencies to bundle: with nothing telling it where to start, the server crawls `index.html`, and so the whole builder.']);
+    // With its cache where the test server keeps its own, a server in a worker would write over what that one bundled (pull request #194).
+    expect(wrongLoader({ ...loader, body: loader.body.map((line: string) => (line.trimStart().startsWith('cacheDir:') ? "    cacheDir: 'node_modules/.vite'," : line)) }, asPage)).toEqual(['`tests/helpers/vite.ts` keeps its cache in a folder that is not made for its process, or that is under `node_modules`: cacheDir: \'node_modules/.vite\',']);
     expect(readWrongly(edited(PLAN, [{ from: /^`tests\/helpers\/vite\.ts`:$/, to: '`tests/helpers/none.ts`:' }]))).toEqual(['K.3 gives no `tests/helpers/vite.ts`, so a sweep, gallery or sheet test cannot load the library.']);
   });
 });
