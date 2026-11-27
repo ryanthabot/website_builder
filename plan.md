@@ -3868,7 +3868,7 @@ for (const theme of THEMES) {
 }
 ```
 
-`page.spec.ts` loads `src/site/generator/project.ts` through `library()` (K.3): the generator as Task 1.11 leaves it, on the day Task 1.11 is built. Nothing that a later task adds to the generator is there yet.
+`page.spec.ts` loads `src/site/generator/project.ts` through `library()` (K.3). It is the generator as Task 1.11 leaves it on its own day: as G.2 prints it, `project.ts` imports `./legal`, `../consent/banner` and `../consent/tools`, which later tasks make, and #24 settles which of its lines Task 1.11 leaves out until each file exists.
 
 - [ ] **Step 2: Run and see them fail**
 
@@ -3882,7 +3882,7 @@ Add `src/site/fonts/sources/archivo.json` with `@fontsource-variable/archivo` an
 - [ ] **Step 4: Run everything**
 
 Run: `npm run check`
-Expected: all green once #24 has settled what the generator of Task 1.11 imports. Record the numbers from the sweep and from the random colour test in your report. Not run on 2026-11-26: the two page tests of `tests/sweep/page.spec.ts`. In a copy of the plan's files they could not be loaded, because `project.ts` as G.2 prints it imports `../consent/banner`, `../consent/tools` and `./legal`, which Task 1.15 makes. That is the generator's fault, and it is #24's to settle. Until #24 is merged, a run of this step stops at that import.
+Expected: all green once #24 has settled what the generator of Task 1.11 imports. Record the numbers from the sweep and from the random colour test in your report. Not run on 2026-11-26: the two page tests of `tests/sweep/page.spec.ts`. A copy of the plan's files cannot load them: `project.ts` as G.2 prints it imports modules that later tasks make, as said under `page.spec.ts`, and the run stops at the first, `../consent/banner`.
 
 - [ ] **Step 5: Commit**
 
