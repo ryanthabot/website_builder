@@ -1,0 +1,31 @@
+plan.md: C:\Users\ourde\.codeden\wt\website-builder\e613278e\plan.md
+Task 1.4. The files a builder has, from the plan: tests/unit/design.test.ts, tests/unit/content.test.ts, src/site/spec/design.ts, src/site/spec/content.ts, src/site/spec/schema.ts, src/site/spec/validate.ts, src/site/spec/samples.ts, tsconfig.json, vitest.config.ts
+The task's test, from the plan: tests/unit/colour.test.ts
+The plan says, at its Step 2:
+  Run: `npx vitest run tests/unit/colour.test.ts`
+  Expected: FAIL, `Failed to resolve import`.
+----- vitest 5.1.1, in <repo>\artifacts\issue-68\step2-1.4-tz41rS -----
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/e613278e/artifacts/issue-68/step2-1.4-tz41rS
+
+ Γ¥» tests/unit/colour.test.ts (0 test)
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  21:27:57
+   Duration  309ms (worker 98%, environment 2%)
+----- stderr -----
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Suites 1 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/unit/colour.test.ts [ tests/unit/colour.test.ts ]
+Error: Cannot find module '../../src/site/tokens/colour' imported from C:/Users/ourde/.codeden/wt/website-builder/e613278e/artifacts/issue-68/step2-1.4-tz41rS/tests/unit/colour.test.ts
+ Γ¥» tests/unit/colour.test.ts:2:1
+      1| import { describe, expect, it } from 'vitest';
+      2| import { contrast, fromLch, hexToRgb, isHex, mix, rgbToHex, toLch } frΓÇª
+       | ^
+      3| import { ALPHA_STEPS, COLOUR_ROLES, REQUIRED_PAIRS, alphaSteps, verifyΓÇª
+      4|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/1]ΓÄ»
+----- exit 1 -----
