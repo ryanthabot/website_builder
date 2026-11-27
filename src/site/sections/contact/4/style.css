@@ -39,6 +39,8 @@
 .s-contact-4-details { display: flex; flex-wrap: wrap; gap: var(--space-gap) var(--space-content); }
 .s-contact-4-details li { display: inline-flex; align-items: start; gap: 0.5rem; min-height: var(--tap-min); color: var(--ink); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
 .s-contact-4-details .ui-icon { flex: none; margin-block-start: 0.3em; color: var(--action-text); }
+/* A link takes a target of the least size. Its room reaches above and below its words, which keeps their place. */
+.s-contact-4-details a { display: inline-flex; align-items: center; min-height: var(--tap-min); margin-block: -0.5rem; }
 .s-contact-4-details a:hover { color: var(--action-text); }
 .s-contact-4-address { display: grid; }
 
