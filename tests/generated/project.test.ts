@@ -245,4 +245,24 @@ describe('generateProject', () => {
     execFileSync(process.execPath, ['--check', join(dir, 'public/script.js')]);
     rmSync(modules, { recursive: true, force: true });
   });
+
+  it('holds a tool until the visitor says yes, and only then shows the banner', async () => {
+    const on = await generateProject({ ...projectInput(), tools: [{ id: 'cloudflare', account: 'abc123' }] });
+    const home = text(on, 'public/index.html');
+    expect(home).toContain('<script type="text/plain" data-consent-tool="cloudflare" src="https://static.cloudflareinsights.com/beacon.min.js"');
+    expect(home).toContain('data-consent');
+    expect(text(on, 'public/script.js')).toContain('data-consent-tool');
+    expect(text(on, 'public/_headers')).toContain(' https://static.cloudflareinsights.com;');
+    expect(text(on, 'public/_headers')).toContain(' https://cloudflareinsights.com;');
+    expect(text(on, 'public/cookies/index.html')).toContain('data-consent-always');
+    const off = await generateProject(projectInput());
+    expect(text(off, 'public/index.html')).not.toContain('data-consent');
+    expect(text(off, 'public/script.js')).not.toContain('data-consent-tool');
+    expect(text(off, 'public/_headers')).not.toContain('cloudflareinsights');
+    expect(text(off, 'public/cookies/index.html')).toContain('sets no cookies');
+  });
+
+  it('refuses a tool that is not on the list', async () => {
+    await expect(generateProject({ ...projectInput(), tools: [{ id: 'ga4', account: 'G-XXXX' }] })).rejects.toThrow(/not a tool/);
+  });
 });

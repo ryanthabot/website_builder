@@ -116,6 +116,12 @@ describe('the structure check', () => {
     expect((await titled(typed)).errors).toEqual([]);
     expect((await titled(`${typed}!`)).errors.map((e) => e.code)).toEqual(['TITLE_TOO_LONG']);
   });
+
+  it('reports a tool that loads before a yes', async () => {
+    const files = (await generateProject({ ...projectInput(), tools: [{ id: 'cloudflare', account: 'abc123' }] })).map((f) => ({ ...f, data: typeof f.data === 'string' ? f.data : f.data.slice() }));
+    edit(files, 'public/index.html', '<script type="text/plain" data-consent-tool=', '<script data-consent-tool=');
+    expect(checkStructure(files).errors.map((e) => e.code)).toContain('TOOL_NOT_HELD');
+  });
 });
 
 describe('the kit’s own structure check', () => {
