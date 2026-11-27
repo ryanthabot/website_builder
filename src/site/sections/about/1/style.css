@@ -22,18 +22,19 @@
 .s-about-1-text { display: grid; gap: var(--space-content); }
 .s-about-1-story { display: grid; gap: var(--pad-item); }
 .s-about-1-para { max-width: 55ch; }
-/* The figures go two by two on a phone, and in one row from 640px. */
+/* The figures take as many columns as fit, each at least 8rem wide, so a long figure wraps inside its own and never
+   carries the row past the edge. On a phone that is two by two. */
 .s-about-1-figures {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
   gap: var(--space-gap) var(--pad-item);
   padding-block-start: var(--space-content);
   border-top: var(--border-w) var(--border-style) var(--line-strong);
 }
+.s-about-1-figures .ui-figure { grid-template-columns: minmax(0, 1fr); }
 
 @media (min-width: 640px) {
   .s-about-1-frame .ui-photo { aspect-ratio: 4 / 5; object-position: 50% 50%; }
-  .s-about-1-figures { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 }
 
 @media (min-width: 880px) {
