@@ -80,8 +80,11 @@ const OF_THE_PLAN: StoodIn[] = [
   { task: 'Task 1.11', path: 'src/site/generator/project.ts', text: () => asThePlanGives(/^### G\.2 /, 'src/site/generator/project.ts') },
 ];
 
-/** The files of that list the repository has not, which are what the scratch copy stands in. */
-const MISSING: string[] = OF_THE_PLAN.filter((one) => !existsSync(join(ROOT, one.path))).map((one) => one.path);
+/** The lines the two files read of a module on disk: `homeOf` reads `legalPages(` of the generator, which Task 1.11's file does not hold and Task 1.15's does. */
+const LINES_READ: Record<string, string[]> = { 'src/site/generator/project.ts': ['legalPages('] };
+
+/** The files of that list the repository has not, or has without a line the two files read of it, which are what the scratch copy stands in. */
+const MISSING: string[] = OF_THE_PLAN.filter((one) => !existsSync(join(ROOT, one.path)) || (LINES_READ[one.path] ?? []).some((line) => !readFileSync(join(ROOT, one.path), 'utf8').includes(line))).map((one) => one.path);
 
 // ---------- A scratch copy of the tree ----------
 

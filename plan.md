@@ -3006,6 +3006,7 @@ git commit -m "Task 1.10: the interactions and the client-site script"
 - Create: `tests/fixtures/input.ts`, `tests/helpers/project.ts`
 - Modify: `eslint.config.js` (the list of globals for `src/site/generator/worker/inquiry.js`, only as Step 5 says)
 - Modify: `src/site/contract/catalog.ts` (gains `ALL_LAYOUT_CSS`, as F.5 gives it), `src/site/generator/render.tsx` (gains `PageSpec` and `renderDocument`, finished from the skeleton of F.4)
+- Modify: `tests/unit/client-site-search-rules.test.ts`, `tests/unit/link-preview-picture.test.ts`, `tests/unit/generator-files-on-disk.test.ts` (the condition alone by which each reads a file under `src/site/` from the day it exists: a file is read when it holds the lines the test reads, and until then the plan’s text is)
 - Test: `tests/generated/project.test.ts`, `tests/generated/worker.test.ts`
 
 **Needs:** Task 1.10.

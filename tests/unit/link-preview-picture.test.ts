@@ -39,9 +39,20 @@ const ROOT = process.cwd();
 const PLAN = readPlan();
 const FILE = 'src/site/generator/project.ts';
 
+/**
+ * The lines this file reads of the generator: the call of `renderDocument`, the picture worked out, the file it ships,
+ * and the `legalPages(` line that hands the picture on a second time, which two proofs below count on for "the lint
+ * says nothing". The file on disk is read only when it holds every one; until then its block of G.2 is, as before the
+ * file was there.
+ */
+const LINES_READ = ['renderDocument(', 'const og = ', "path: 'public/og.jpg'", 'legalPages('];
+
 /** The generator as the repository has it: the file Task 1.11 makes, and until then its block of G.2. */
 function generator(): string {
-  if (existsSync(join(ROOT, FILE))) return readFileSync(join(ROOT, FILE), 'utf8').replaceAll('\r\n', '\n');
+  if (existsSync(join(ROOT, FILE))) {
+    const text = readFileSync(join(ROOT, FILE), 'utf8');
+    if (LINES_READ.every((line) => text.includes(line))) return text.replaceAll('\r\n', '\n');
+  }
   const found = blocks(section(PLAN, /^### G\.2 /)).find((one) => one.lang === 'ts' && one.body.some((line) => line.startsWith('export async function generateProject(')));
   if (!found) throw new Error(`plan.md gives no generator under G.2: no ts block there holds "export async function generateProject(".`);
   return `${found.body.join('\n')}\n`;

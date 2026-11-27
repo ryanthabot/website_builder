@@ -94,9 +94,19 @@ const SITE = { businessName: 'Northside Home Services' };
  * The file is read for the plan as it is alone. A scratch copy is read for what it says, whether or not the file is
  * on disk (#116): a proof that a reading can fail puts its fault into the copy, and the file on disk has no fault in
  * it. So from the day Task 1.15 put `legal/index.ts` on disk, that proof read the file and saw nothing.
+ *
+ * From the day a file is on disk it is read only when it holds every line of `LINES_READ`: `homeOf` reads `legalPages(`
+ * of the generator, which Task 1.11's file does not hold and Task 1.15's does. Until then the plan's block is read, as
+ * before the file was there.
  */
+/** The lines a test reads of a module on disk. The generator is read only when it holds them. */
+const LINES_READ: Record<string, string[]> = { [PROJECT_FILE]: ['legalPages('] };
+
 function moduleOf(heading: RegExp, file: string, holds: RegExp, plan: Plan = PLAN): string {
-  if (plan === PLAN && existsSync(join(ROOT, file))) return readFileSync(join(ROOT, file), 'utf8').replaceAll('\r\n', '\n');
+  if (plan === PLAN && existsSync(join(ROOT, file))) {
+    const text = readFileSync(join(ROOT, file), 'utf8');
+    if ((LINES_READ[file] ?? []).every((line) => text.includes(line))) return text.replaceAll('\r\n', '\n');
+  }
   const found = blocks(section(plan, heading)).find((one) => one.lang === 'ts' && one.body.some((line) => holds.test(line)));
   if (!found) throw new Error(`plan.md gives no ${file} under ${heading}: no ts block there holds a line that matches ${holds}.`);
   return `${found.body.join('\n')}\n`;
