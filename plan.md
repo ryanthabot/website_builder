@@ -3698,11 +3698,11 @@ git commit -m "Task 1.12: the structure check and check-site.mjs"
 **Files:**
 - Create: `tests/tools/gallery.spec.ts`, `tests/tools/sheets.spec.ts`
 - Modify: `playwright.config.ts` (adds a project `tools` for those two files)
-- Create: `tests/helpers/serve.ts`, `tests/sweep/sweep.ts`, `tests/sweep/a11y.ts`
+- Create: `tests/helpers/vite.ts`, `tests/helpers/serve.ts`, `tests/sweep/sweep.ts`
 - Test: `tests/sweep/layouts.spec.ts`
 
 **Needs:** Task 1.12.
-**Produces:** `serveGallery(page, transform?)` and `serveProject(page, files)` in `tests/helpers/serve.ts`; `WIDTHS`, `layoutDocument(key, themeId, size)` and `measure()` in `tests/sweep/sweep.ts`.
+**Produces:** `library(path)` in `tests/helpers/vite.ts`, the one way a test in Playwright loads the library (K.3); `serveGallery(page, transform?)` and `serveProject(page, files)` in `tests/helpers/serve.ts`; `WIDTHS`, `layoutDocument(key, themeId, size)` and `measure()` in `tests/sweep/sweep.ts`.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -3711,14 +3711,22 @@ git commit -m "Task 1.12: the structure check and check-site.mjs"
 ```ts
 import { expect, test } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
-import { LAYOUTS } from '../../src/site/contract/catalog';
-import { THEMES } from '../../src/site/themes';
-import { serveGallery } from '../helpers/serve';
-import { WIDTHS, measure } from './sweep';
+import { library } from '../helpers/vite';
+
+type Catalog = typeof import('../../src/site/contract/catalog');
+type Themes = typeof import('../../src/site/themes');
+type Serve = typeof import('../helpers/serve');
+type Sweep = typeof import('./sweep');
+
+// A test in Playwright gets the library through Vite, never by importing it (K.3).
+const { LAYOUTS } = await library<Catalog>('/src/site/contract/catalog.ts');
+const { THEMES } = await library<Themes>('/src/site/themes/index.ts');
+const { serveGallery } = await library<Serve>('/tests/helpers/serve.ts');
+const { WIDTHS, measure } = await library<Sweep>('/tests/sweep/sweep.ts');
 
 test.describe.configure({ mode: 'parallel' });
 
-for (const [key, mod] of LAYOUTS) {
+for (const key of LAYOUTS.keys()) {
   for (const theme of THEMES) {
     for (const size of ['default', 'long', 'min', 'many'] as const) {
       test(`${key} on ${theme.id}, ${size} wording: no sideways scroll at ${WIDTHS.length} widths`, async ({ page }) => {
@@ -3755,21 +3763,21 @@ test('the sweep itself reports a layout known to overflow', async ({ page }) => 
 - [ ] **Step 2: Run and see it fail**
 
 Run: `npx playwright test --project=sweep tests/sweep/layouts.spec.ts`
-Expected: FAIL, `Failed to resolve import` for `../helpers/serve`.
+Expected: FAIL, `Cannot find module '<root>\tests\helpers\vite' imported from <root>\tests\sweep\layouts.spec.ts`, then `No tests found`, because the harness of K.3 is not written yet. `<root>` is the folder of the project. Node writes it with `\` on Windows and with `/` on Linux.
 
 - [ ] **Step 3: Write the harness and the gallery**
 
-The harness is in Appendix K.3. `npm run gallery` writes one page per layout and theme to `gallery-out/`, plus an index page a person can open. `npm run sheets` screenshots one sheet per theme and section type, at 390px and at 1280px, into `artifacts/sheets/<theme>/<type>-<width>.png`. Each sheet shows every layout of that type in a column. `THEME=bold npm run sheets` and `LAYOUT=offers-3 npm run sheets` narrow it to one theme or one layout.
+The harness is in Appendix K.3. It begins with `tests/helpers/vite.ts`: `library(path)`, which loads a module of the project through Vite, as `tests/helpers/page.ts` of Task 1.10 does, because the loader of Playwright cannot read `import.meta.glob` or `?raw`. `npm run gallery` writes one page per layout and theme to `gallery-out/`, plus an index page a person can open. `npm run sheets` screenshots one sheet per theme and section type, at 390px and at 1280px, into `artifacts/sheets/<theme>/<type>-<width>.png`. Each sheet shows every layout of that type in a column. A section type that has no layout yet is skipped with a reason, as `THEME` and `LAYOUT` narrow it. `THEME=bold npm run sheets` and `LAYOUT=offers-3 npm run sheets` narrow it to one theme or one layout.
 
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx playwright test --project=sweep`
-Expected: PASS. Six layouts, one theme: 24 sweep tests, 12 accessibility tests and 1 test of the sweep.
+Expected: PASS. 50 tests in 3 files, and all of them pass: this task's `layouts.spec.ts` runs 37 (six layouts, one theme, so 24 sweep tests, 12 accessibility tests and 1 test of the sweep), Task 1.10's `behaviours.spec.ts` 11 and Task 1.1's `smoke.spec.ts` 2. That is what a run showed on 2026-11-26, on `main` after Task 1.10 was corrected (#130).
 
 - [ ] **Step 5: Look at the result**
 
 Run: `npm run gallery && npm run sheets`
-Expected: sheets in `artifacts/sheets/sunlit/`. Put them in your report.
+Expected: both exit with 0. `npm run sheets` runs 15 tests: 5 pass and write `artifacts/sheets/sunlit/<type>-390.png` and `-1280.png` for `header`, `hero`, `faq`, `contact` and `footer`, and 10 are skipped, each with the reason that its type has no layout yet. Put the sheets in your report.
 
 - [ ] **Step 6: Commit**
 
@@ -3831,11 +3839,20 @@ describe('the engine', () => {
 
 ```ts
 import { expect, test } from '@playwright/test';
-import { THEMES } from '../../src/site/themes';
-import { generateProject } from '../../src/site/generator/project';
-import { projectInput } from '../fixtures/input';
-import { serveProject } from '../helpers/serve';
-import { WIDTHS, measure } from './sweep';
+import { library } from '../helpers/vite';
+
+type Themes = typeof import('../../src/site/themes');
+type Project = typeof import('../../src/site/generator/project');
+type Input = typeof import('../fixtures/input');
+type Serve = typeof import('../helpers/serve');
+type Sweep = typeof import('./sweep');
+
+// A test in Playwright gets the library through Vite, never by importing it (K.3).
+const { THEMES } = await library<Themes>('/src/site/themes/index.ts');
+const { generateProject } = await library<Project>('/src/site/generator/project.ts');
+const { projectInput } = await library<Input>('/tests/fixtures/input.ts');
+const { serveProject } = await library<Serve>('/tests/helpers/serve.ts');
+const { WIDTHS, measure } = await library<Sweep>('/tests/sweep/sweep.ts');
 
 for (const theme of THEMES) {
   test(`${theme.id}: the reference layouts together do not scroll sideways`, async ({ page }) => {
@@ -3851,6 +3868,8 @@ for (const theme of THEMES) {
 }
 ```
 
+`page.spec.ts` loads `src/site/generator/project.ts` through `library()` (K.3). It is the generator as Task 1.11 leaves it on its own day: as G.2 prints it, `project.ts` imports `./legal`, `../consent/banner` and `../consent/tools`, which later tasks make, and #24 settles which of its lines Task 1.11 leaves out until each file exists.
+
 - [ ] **Step 2: Run and see them fail**
 
 Run: `npx vitest run tests/generated/engine.test.ts`
@@ -3858,12 +3877,12 @@ Expected: FAIL on "has a light theme and a dark one", because only Sunlit exists
 
 - [ ] **Step 3: Add the theme**
 
-Add `src/site/fonts/sources/archivo.json` with `@fontsource-variable/archivo` and the file `archivo-latin-wght-normal.woff2`, install that package, and run `node scripts/copy-fonts.mjs`. The theme is Appendix D.4. Its default colour set is `ember`, which Task 1.5 made in Appendix C.4, and it must pass on both bases.
+Add `src/site/fonts/sources/archivo.json` with `@fontsource-variable/archivo` and the file `archivo-latin-wght-normal.woff2`. Install that package at the version the table of Global Constraints gives for the Fontsource packages, 5.3.0, which the npm registry still showed on 2026-11-26: `npm install --save-dev @fontsource-variable/archivo@5.3.0`. Then run `node scripts/copy-fonts.mjs`. The theme is Appendix D.4. Its default colour set is `ember`: `src/site/tokens/presets/ember.ts`, which Task 1.5 made from Appendix C.4, so it is not made again here. It must pass on both bases.
 
 - [ ] **Step 4: Run everything**
 
 Run: `npm run check`
-Expected: all green. Record the numbers from the sweep and from the random colour test in your report.
+Expected: all green once #24 has settled what the generator of Task 1.11 imports. Record the numbers from the sweep and from the random colour test in your report. Not run on 2026-11-26: the two page tests of `tests/sweep/page.spec.ts`. A copy of the plan's files cannot load them: `project.ts` as G.2 prints it imports modules that later tasks make, as said under `page.spec.ts`, and the run stops at the first, `../consent/banner`.
 
 - [ ] **Step 5: Commit**
 
@@ -10214,18 +10233,7 @@ export default {
 } satisfies Theme;
 ```
 
-`src/site/tokens/presets/ember.ts`:
-
-```ts
-import type { ColourPreset } from './types';
-
-export default {
-  id: 'ember',
-  name: 'Ember',
-  brand: '#ff6a3d',
-  highlight: '#ffd166',
-} satisfies ColourPreset;
-```
+Its default colour set is `ember`: `src/site/tokens/presets/ember.ts`, which Task 1.5 made from Appendix C.4. It is not made again here.
 
 `src/site/themes/styles/bold.css`:
 
@@ -12617,6 +12625,42 @@ A line of `site.config.js` or of `src/emails.js` is listed when `SAMPLE` stands 
 
 ### K.3 The sweep harness, the gallery and the sheets
 
+**How a test in Playwright loads the library.** Playwright runs a test file in Node, where `import.meta.glob` is `undefined` and `?raw` is not resolved. So a test cannot import the library as the browser has it: on 2026-11-26 `npx playwright test --project=sweep --list` on the plan's files answered `Total: 0 tests in 0 files` and `TypeError: (intermediate value).glob is not a function` in `src/site/fonts/index.ts`. Vitest can, because it runs on Vite. So a test in Playwright never imports `src/site/` as a value. It asks Vite, as `tests/helpers/page.ts` of Task 1.10 asks it for `scripts.ts`: a Vite server started with `createServer`, with no config file and in middleware mode, and `ssrLoadModule`. That is the one way. This task puts it in one helper, `library(path)`, for any module of the project. Every sweep, gallery and sheet test uses it. The helper of Task 1.10 stays as it is.
+
+- A test file calls `library()` at its top, as `layouts.spec.ts`, `sheets.spec.ts` and `page.spec.ts` do, and names the types with `typeof import(...)`, which TypeScript erases.
+- A helper of the tests that imports the library (`serve.ts`, `sweep.ts`) keeps its imports. The test loads the helper through `library()` too.
+- `src/site/` does not change for a test. `import.meta.glob` and `?raw` stay where the browser needs them.
+
+Why this way: Vite is what gives the browser its modules, so a test reads the same files through the same transformations, and nothing of the library is copied into a test. The server is started once in each worker, the first time the worker asks for a module, and with the same options as in Task 1.10's helper.
+
+`tests/helpers/vite.ts`:
+
+```ts
+import { fileURLToPath } from 'node:url';
+import { createServer, type ViteDevServer } from 'vite';
+
+let started: Promise<ViteDevServer> | undefined;
+
+/** One Vite server for this process, started as `tests/helpers/page.ts` starts its own. */
+const server = (): Promise<ViteDevServer> =>
+  (started ??= createServer({
+    root: fileURLToPath(new URL('../../', import.meta.url)),
+    configFile: false,
+    logLevel: 'error',
+    server: { middlewareMode: true },
+    appType: 'custom',
+  }));
+
+/**
+ * A module of the project as Vite loads it: the one way a test in Playwright gets the library. Vite resolves what
+ * Node cannot: `import.meta.glob`, `?raw`, a JSON file and the JSX of a TSX file, each as the browser gets it.
+ * `path` starts from the root of the project, as `/src/site/contract/catalog.ts`.
+ */
+export async function library<T>(path: string): Promise<T> {
+  return (await (await server()).ssrLoadModule(path)) as T;
+}
+```
+
 `tests/helpers/serve.ts`:
 
 ```ts
@@ -12702,7 +12746,7 @@ export function layoutDocument(layout: string, themeId: string, size: FixtureSiz
     design,
     content: buildFixtureContent(design, size),
     mode: 'preview',
-    ctx: { mode: 'preview', photoSrc: (_id, shape, width) => STAND_IN(width), placeholderSrc: (shape, width) => STAND_IN(width) },
+    ctx: { mode: 'preview', href: (target: string) => target, photoSrc: (_id, shape, width) => STAND_IN(width), placeholderSrc: (shape, width) => STAND_IN(width) },
   });
   const icons = [...new Set([...body.matchAll(/<use href="#i-([a-z0-9-]+)"/g)].map((m) => m[1]!))];
   const roles = rolesAsStyle(resolveColourSet(design.colours, theme.base).roles);
@@ -12747,20 +12791,29 @@ export function measure(): { overflow: number; offenders: string[] } {
 
 `ProjectFile` is re-exported from `sweep.ts` so the helpers import one file for everything a sweep needs.
 
-`tests/tools/gallery.spec.ts` writes every layout page and every sheet page to `gallery-out/`, and an `index.html` that links to them. `tests/tools/sheets.spec.ts` screenshots the sheets:
+`tests/tools/gallery.spec.ts` writes every layout page and every sheet page to `gallery-out/`, and an `index.html` that links to them. Both it and `tests/tools/sheets.spec.ts` get the library through `library()`, the way the start of K.3 gives, as every test in Playwright does. `tests/tools/sheets.spec.ts` screenshots the sheets. A section type that has no layout yet has no sheet, so its test is skipped with a reason instead of waiting for an `iframe` that is not there:
 
 ```ts
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { SECTION_TYPES } from '../../src/site/spec/design';
-import { THEMES } from '../../src/site/themes';
-import { serveGallery } from '../helpers/serve';
+import { library } from '../helpers/vite';
+
+type Catalog = typeof import('../../src/site/contract/catalog');
+type Themes = typeof import('../../src/site/themes');
+type Design = typeof import('../../src/site/spec/design');
+type Serve = typeof import('../helpers/serve');
+
+const { LAYOUTS } = await library<Catalog>('/src/site/contract/catalog.ts');
+const { THEMES } = await library<Themes>('/src/site/themes/index.ts');
+const { SECTION_TYPES } = await library<Design>('/src/site/spec/design.ts');
+const { serveGallery } = await library<Serve>('/tests/helpers/serve.ts');
 
 for (const theme of THEMES) {
   for (const type of SECTION_TYPES) {
     test(`sheet: ${theme.id} ${type}`, async ({ page }) => {
       test.skip(process.env.THEME !== undefined && process.env.THEME !== theme.id);
       test.skip(process.env.LAYOUT !== undefined && !process.env.LAYOUT.startsWith(`${type}-`));
+      test.skip(![...LAYOUTS.keys()].some((key) => key.startsWith(`${type}-`)), `no layout of the type ${type} is built yet`);
       await serveGallery(page);
       for (const width of [390, 1280]) {
         await page.setViewportSize({ width, height: 800 });
@@ -12775,6 +12828,8 @@ for (const theme of THEMES) {
 ```
 
 The project `tools` in `playwright.config.ts` is `{ name: 'tools', testMatch: /tests\/tools\/.*\.spec\.ts/, workers: 4 }`. It is not part of `npm run check`.
+
+The accessibility scan of Task 1.13 reports `bypass` as a violation on no layout page, so the scan keeps its tags and a layout page gets no shell of a page around it. A run on 2026-11-26 with `@axe-core/playwright` 4.14.1, on the six layouts at 390px and at 1280px, found the rule `passes` on `hero-1`, `contact-1` and `footer-1`, `inapplicable` on `faq-1` and `faq-2`, and `incomplete` on `header-1`, whose page holds a header and no `main`. The scan reads violations only.
 
 ## Appendix L: The briefs for the 150 layouts
 
