@@ -379,9 +379,10 @@ const FAULTS: Fault[] = [
     },
   },
   {
+    // #131 reached main first with the same `href`, written with its type. The reading follows main's text.
     name: 'the harness of the sweep gives its context an `href`',
-    was: [{ from: /ctx: \{ mode: 'preview', href: \(target\) => target,/, to: (line) => line.replace('href: (target) => target, ', '') }],
-    finds: (plan) => (sweepHarness(plan).includes("ctx: { mode: 'preview', href: (target) => target,") ? [] : ['K.3: `layoutDocument` gives a context with no `href`, which `RenderContext` has asked for since E.1.']),
+    was: [{ from: /ctx: \{ mode: 'preview', href: \(target: string\) => target,/, to: (line) => line.replace('href: (target: string) => target, ', '') }],
+    finds: (plan) => (sweepHarness(plan).includes("ctx: { mode: 'preview', href: (target: string) => target,") ? [] : ['K.3: `layoutDocument` gives a context with no `href`, which `RenderContext` has asked for since E.1.']),
   },
   {
     name: "the banner's styles name the see-through steps with two digits",
