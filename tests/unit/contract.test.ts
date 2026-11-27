@@ -56,6 +56,29 @@ describe('every layout obeys the contract', () => {
   for (const [key, mod] of LAYOUTS) {
     const type = mod.meta.type;
     const n = mod.meta.layout;
+    // Every marketing rule is read the way sampleMarks reads them (B.4): each item of a list by its own path, such as
+    // "items.0.description", each nested field, and the rules of the site. Each one is asked for its own line.
+    const designOf = (): Design => ({ v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: type, type, layout: n }] });
+    const marksOf = () => {
+      const design = designOf();
+      const content = buildFixtureContent(design, 'default');
+      return sampleMarks(content, content, design);
+    };
+    /**
+     * The lines of a page that show an example without the mark, each as "section.path: what is wrong", so that a
+     * failure names every one. Every time the example opens a text of the page, that text is on an element that carries
+     * the mark. A line of this section at a plain path is drawn: with content of the default size, a layout leaves none out.
+     */
+    const unmarked = (html: string, marks: ReturnType<typeof sampleMarks>): string[] => {
+      const wrong: string[] = [];
+      for (const { sectionId, path, text } of marks) {
+        const shown = html.split(`>${text}`).length - 1;
+        const marked = html.split(new RegExp(` data-sample[^>]*>${escapeRegExp(text)}`)).length - 1;
+        if (marked !== shown) wrong.push(`${sectionId}.${path}: ${shown - marked} of ${shown} times on the page without the mark`);
+        if (sectionId === type && !/[.*]/.test(path) && marked === 0) wrong.push(`${sectionId}.${path}: the line is not drawn with the mark`);
+      }
+      return wrong;
+    };
     describe(`${key}: ${mod.meta.name}`, () => {
       it('has a meta that matches its folder, and a stylesheet that uses tokens only', () => {
         expect(key).toBe(`${type}-${n}`);
@@ -85,20 +108,25 @@ describe('every layout obeys the contract', () => {
 
       it('marks every marketing line that still shows its example', () => {
         const html = render1(type, n, 'default', true);
-        // Every marketing rule, the way sampleMarks reads them (B.4): each item of a list by its own path, such as
-        // "items.0.description", each nested field, and the rules of the site. Each one is asked for its own line.
-        const design: Design = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: type, type, layout: n }] };
-        const content = buildFixtureContent(design, 'default');
-        const marks = sampleMarks(content, content, design);
+        const marks = marksOf();
+        // So that this does not pass by holding no line.
         expect(marks.length).toBeGreaterThan(0);
-        for (const { sectionId, path, text } of marks) {
-          // Every time the example opens a text of the page, that text is on an element that carries the mark.
-          const shown = html.split(`>${text}`).length - 1;
-          const marked = html.split(new RegExp(` data-sample[^>]*>${escapeRegExp(text)}`)).length - 1;
-          expect(marked, `${sectionId}.${path}: ${shown - marked} of ${shown} times on the page without the mark`).toBe(shown);
-          // A line of this section at a plain path is drawn: with content of the default size, a layout leaves none out.
-          if (sectionId === type && !/[.*]/.test(path)) expect(html, path).toMatch(new RegExp(` data-sample[^>]*>${escapeRegExp(text)}`));
-        }
+        expect(unmarked(html, marks)).toEqual([]);
+      });
+
+      it('reports a line of this layout that shows its example with the mark left out', () => {
+        // The reading above, on the page of the layout with the mark taken off its first marked element. Before #184 this
+        // was held only by a run of the plan's own contract test on a copy of a layout (plan-tasks-1-6-to-1-9.test.ts).
+        const html = render1(type, n, 'default', true);
+        const marks = marksOf();
+        const without = html.replace(' data-sample', '');
+        // The mark was on the page, so one was taken.
+        expect(without).not.toBe(html);
+        const reported = unmarked(without, marks);
+        expect(reported.length).toBeGreaterThan(0);
+        // Each line it reports is one of the layout's own, by its path.
+        const paths = marks.map(({ sectionId, path }) => `${sectionId}.${path}:`);
+        for (const line of reported) expect(paths.some((path) => line.startsWith(path)), line).toBe(true);
       });
 
       it('uses only icons that exist, and no emoji as an icon', () => {

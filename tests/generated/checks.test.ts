@@ -196,6 +196,57 @@ describe('check-site.mjs', () => {
     expect(real.status).toBe(0);
   });
 
+  it('lists every wrong address a hand can type: the typos, and twelve characters a reader cannot see', async () => {
+    // Issues #76, #93 and #117. The builder refuses each of these (tests/unit/content-email-address.test.ts). The owner
+    // types the address into site.config.js by hand, so the download is checked again. Each is typed in single quotes,
+    // as a hand may write it. Before #184 these were asked only of a copy of the script (plan-email-address.test.ts).
+    const wrong: [what: string, address: string][] = [
+      ['no dot after the @', 'jo@example'],
+      ['a dot typed twice', 'hello@northside..com'],
+      ['a space where the @ is', 'hello at northside.com'],
+      ['two addresses', 'a@b.com, c@d.com'],
+      ['no @ at all', 'northside.example'],
+      ['the crafted value of #70, written as it was typed', '" + (globalThis.x = 1, "") + "'],
+      ['a `mailto:` before the address', 'mailto:hello@northside.example'],
+      ['a zero-width space inside the domain', 'hello@northside\u200b.example'],
+      ['a soft hyphen inside the domain', 'hello@northside\u00adexample.com'],
+      ['a zero-width space after the address', 'hello@northside.example\u200b'],
+      ['a right-to-left mark before the address', '\u200fhello@northside.example'],
+      ['a C0 control before the address, U+0000', '\u0000hello@northside.example'],
+      ['a C0 control inside the local part, U+0001', 'hello\u0001@northside.example'],
+      ['a C0 control inside the domain, U+001B', 'hello@northside\u001b.example'],
+      ['a C0 control after the address, U+007F', 'hello@northside.example\u007f'],
+      ['a C1 control before the address, U+0085', '\u0085hello@northside.example'],
+      ['a C1 control inside the domain, U+009F', 'hello@northside\u009f.example'],
+      ['the combining grapheme joiner, U+034F, after the address', 'hello@northside.example\u034f'],
+      ['a Hangul choseong filler, U+115F, before the address', '\u115fhello@northside.example'],
+      ['a Hangul jungseong filler, U+1160, inside the domain', 'hello@northside\u1160.example'],
+      ['a Hangul filler, U+3164, after the address', 'hello@northside.example\u3164'],
+      ['a halfwidth Hangul filler, U+FFA0, inside the local part', 'hello\uffa0@northside.example'],
+      ['the blank Braille pattern, U+2800, after the address', 'hello@northside.example\u2800'],
+    ];
+    const files = await generateProject({ ...projectInput(), examples: undefined, legal: false });
+    const config = files.find((f) => f.path === 'site.config.js')!;
+    const written = typeof config.data === 'string' ? config.data : new TextDecoder().decode(config.data);
+    /** The check on the file with the line of the address replaced by `line`: what it printed. */
+    const on = (line: string): string => {
+      config.data = written.replace(/ {4}email: "[^"]*",/, () => `    ${line}`);
+      if (config.data === written) throw new Error(`The line of the address was not rewritten as "${line}".`);
+      const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-check-')), files);
+      const out = spawnSync(process.execPath, ['check-site.mjs'], { cwd: dir, encoding: 'utf8' });
+      rmSync(dir, { recursive: true, force: true });
+      return out.status === 1 && /an email address that is not an address\n {4}site\.config\.js:\d+/.test(out.stdout) ? '' : `exit ${out.status}, and it printed ${JSON.stringify(out.stdout.trim())}`;
+    };
+    // Every one, each said, so that a failure reports all of them.
+    const notListed = wrong.flatMap(([what, address]) => {
+      const found = on(`email: '${address}',`);
+      return found === '' ? [] : [`${what}: ${found}`];
+    });
+    expect(notListed).toEqual([]);
+    // So that this does not pass by listing every address: the same line with a real address passes, the whole sentence.
+    expect(on("email: 'hello@northside.example',")).toBe('exit 0, and it printed "OK. Nothing is left to fix before launch."');
+  });
+
   it('prints OK for a site whose typed name, tagline and closing line hold SAMPLE, and lists the marker alone', async () => {
     // A marker is a // comment that holds the word SAMPLE (K.2). A visitor may type the word as well, and nothing holds a
     // business back from it: the name is the name. The generator writes each typed value into its file as it was typed.

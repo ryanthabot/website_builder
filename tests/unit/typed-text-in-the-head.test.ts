@@ -29,9 +29,8 @@ import { RENDER_DOCUMENT } from './plan-reference-render-document';
  *   special wording of B.5 with a picture, and reads the six places of the head of the home page. Task 1.15, which
  *   makes the legal pages, gives that test a legal page to read.
  * - **`renderDocument`.** It is run where it is written: the file `src/site/generator/render.tsx` when the repository
- *   has it, and until then the reference of plan-reference-render-document.ts, written by hand from F.4's skeleton,
- *   as plan-appendix-h-worker.test.ts runs the plan's Worker test against a reference Worker. Three wordings are
- *   written into the head and read back with the readings the plan's own test uses.
+ *   has it, and until then the reference of plan-reference-render-document.ts, written by hand from F.4's skeleton.
+ *   Three wordings are written into the head and read back with the readings the plan's own test uses.
  *
  * A section of the plan is found by its heading and a block by the line above it, never by line number.
  */

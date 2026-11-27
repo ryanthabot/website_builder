@@ -180,19 +180,12 @@ describe('the reader of plan.md, on a small document with a section inside a sec
 });
 
 describe('one reader of plan.md, beside the known files that still open plan.md themselves', () => {
-  /** The plan tests that issue #51 names. Each used to open plan.md and find its sections and blocks its own way. */
-  const THROUGH_THE_READER = [
-    'plan-appendix-b.test.ts',
-    'plan-before-task-1-6.test.ts',
-    'plan-task-4-3-server-checks.test.ts',
-    'plan-tasks-1-2-to-1-5.test.ts',
-    'plan-tasks-1-6-to-1-9.test.ts',
-  ];
+  /** The plan tests that issue #51 names and that are left: each reads a task that is not built yet. */
+  const THROUGH_THE_READER = ['plan-task-4-3-server-checks.test.ts'];
   /**
-   * The known files that still open plan.md themselves, each by name. Seven are on `main`: each came after issue #51
-   * was written, and the comment of 02:30 UTC on it leaves them for a later issue. Two are in open pull requests, #134
-   * and #129. One came with pull request #77, which is open too. The guard fails only for a file under tests/unit that
-   * is neither the reader nor on this list, and it names that file.
+   * The known files that still open plan.md themselves, each by name. They came after issue #51 was written, and the
+   * comment of 02:30 UTC on it leaves them for a later issue. One came with pull request #77. The guard fails only for
+   * a file under tests/unit that is neither the reader nor on this list, and it names that file.
    */
   const KNOWN_EXCEPTIONS = [
     'card-on-dark-band.test.ts',
@@ -200,9 +193,6 @@ describe('one reader of plan.md, beside the known files that still open plan.md 
     'field-hint.test.ts',
     'focus-ring-colour.test.ts',
     'intro-figure-label-colour.test.ts',
-    'parts-stylesheet-is-the-plan.test.ts',
-    'plan-task-1-11-typed-values.test.ts',
-    'plan-tasks-1-11-to-1-12.test.ts',
     'plan-tasks-1-15-and-1-16.test.ts',
     // Pull request #77 brought this file. It opens plan.md itself.
     'issue-71-reproduction.test.ts',
@@ -217,7 +207,7 @@ describe('one reader of plan.md, beside the known files that still open plan.md 
   const opensItself = (source: string): boolean => /readFiles?Sync\([^\n]*['"]plan\.md['"]/.test(source);
   const usesTheReader = (source: string): boolean => /from '[^']*plan-read'/.test(source);
 
-  it('is how the five plan tests read it: each imports it, and none opens plan.md itself', () => {
+  it('is how each plan test of a task not built yet reads it: each imports it, and none opens plan.md itself', () => {
     const found = sources
       .filter((one) => THROUGH_THE_READER.includes(one.name))
       .flatMap((one) => [

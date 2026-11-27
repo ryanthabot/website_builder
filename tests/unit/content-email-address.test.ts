@@ -95,7 +95,7 @@ const LET_THROUGH: [what: string, address: string][] = [
   ['a right-to-left mark after the address', 'hello@northside.example\u200f'],
   // Issue #117. The twelve characters the rule still let through after #93: four C0 controls, two C1 controls, the
   // combining grapheme joiner, three Hangul fillers and the blank Braille pattern. The same twelve are typed by hand
-  // into `site.config.js` for the check of K.2, in plan-email-address.test.ts. None is whitespace (`\s`), none is in
+  // into `site.config.js` for the check of K.2, in tests/generated/checks.test.ts. None is whitespace (`\s`), none is in
   // the set `INVISIBLE_RE` of design.ts names, and `isBlank` counts none of them as nothing. So each one passed the
   // builder and the check of the download, and every enquiry then failed, as in #85.
   ['a C0 control before the address: U+0000', '\u0000hello@northside.example'],
