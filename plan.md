@@ -12522,7 +12522,8 @@ The home page is the only page until Task 1.15, and the only one the kit's own c
 import notice from '../icons/LICENSE?raw';
 import { FONTS } from '../fonts';
 import { LAYOUTS } from '../contract/catalog';
-import { PHOTO_SHAPES, type Behaviour, type RenderContext } from '../contract/section';
+import { PHOTO_SHAPES, type RenderContext } from '../contract/section';
+import type { Behaviour } from '../contract/section'; // (Task 1.15)
 import { sampleMarks } from '../spec/samples';
 import type { Content, OffersContent, SiteContent } from '../spec/content';
 import { isBlank, type Design } from '../spec/design';
