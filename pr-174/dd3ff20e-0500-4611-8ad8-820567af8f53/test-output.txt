@@ -1,0 +1,87 @@
+Task 1.15, numbers from runs made on this machine (Windows, Node 24.21.0, Python present), on head 159668b.
+
+== Before the implementation
+npx vitest run tests/generated/legal.test.ts
+ FAIL  tests/generated/legal.test.ts [ tests/generated/legal.test.ts ]
+Error: Cannot find module '../../src/site/generator/legal' imported from .../tests/generated/legal.test.ts
+ Test Files  1 failed (1)      Tests  no tests
+
+Baselines on main's tests before any change (PR #168's head 437d52b with main merged):
+ project.test.ts + checks.test.ts: 49 passed, 1 skipped (50)
+ client-site-search-rules: 65 passed; link-preview-picture: 16 passed
+ typed-text-in-the-head: 35 passed, 2 skipped (37); generator-files-on-disk: 3 passed, 2 skipped (5)
+ parts-stylesheet-is-the-plan + plan-tasks-1-15-and-1-16 + plan-generator-imports + plan-task-order: 92 passed, 1 skipped (93)
+
+== On the head
+npm run typecheck            tsc --noEmit: nothing
+npm run lint                 eslint .: nothing
+npx vitest run tests/generated/legal.test.ts tests/generated/checks.test.ts tests/generated/engine.test.ts tests/generated/project.test.ts
+ Test Files  4 passed (4)      Tests  75 passed | 1 skipped (76)
+   legal.test.ts 11 passed; checks.test.ts 41 passed, 1 skipped (before 30 and 1: +11 faults); engine.test.ts 4 passed (0 errors under Sunlit and under Bold); project.test.ts 19 passed.
+   The kit's own check ran here (Python is present): "passes on an untouched generated site" and "fails on every fault it covers" both pass.
+npx vitest run <the seven tests of decision 2> tests/unit/parts-stylesheet-is-the-plan.test.ts tests/unit/action-bar-style.test.ts
+ Test Files  9 passed (9)      Tests  215 passed | 7 skipped (222)
+   client-site-search-rules 65 -> 65; link-preview-picture 16 -> 16; generator-files-on-disk 3 passed 2 skipped -> 1 passed 4 skipped (NOT RUN: the repository has each file; no line of the test changed);
+   typed-text-in-the-head 35 passed 2 skipped -> the same; plan-tasks-1-15-and-1-16 46 -> 46; plan-generator-imports 24 -> 24; plan-task-order 15 -> 15;
+   parts-stylesheet-is-the-plan 7 passed 1 skipped -> the same, no change; action-bar-style 6 -> 6, no change. No switch condition changed.
+npx vitest run tests/unit --maxWorkers=4
+ Test Files  7 failed | 64 passed (71)      Tests  54 failed | 1185 passed | 11 skipped (1250)
+   card-on-dark-band 13 failed, eyebrow-colour 5, field-hint 8, focus-ring-colour 18, intro-figure-label-colour 7, select-in-the-rules-of-a-field 1:
+      first line: Error: This check cannot read the selector ".ui-prose li + li".
+   plan-k1-unused-file 2 failed:
+      first line: AssertionError: expected [ 'public/index.html', …(4) ] to deeply equal [ 'public/index.html' ]
+
+== The sweep, each file on its own
+npx playwright test --project=sweep tests/sweep/legal.spec.ts        3 passed (7.4s)
+   Sunlit and Bold: 5 pages at 13 widths each (130 measurements), 0 sideways scroll; the footer's link to the Accessibility statement followed to /accessibility/, the header's link to Contact followed to /#contact.
+   axe (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) on the four legal pages at 390px: 0 violations.
+npx playwright test --project=sweep tests/sweep/page.spec.ts         2 passed (6.1s)   [run before the rebase on PR #168's new head]
+npx playwright test --project=sweep tests/sweep/layouts.spec.ts       112 passed (15.5s)  [on the final head; footer-1 at 13 widths under both themes, axe at 390px and 1280px]
+
+== The two corrections of #172, A and B, on "the plan's text as it was", in scratch copies (artifacts/task-1-15/probe/run.mjs)
+   A as it was (no footer draws its legal links):  50 passed, 6 failed: legal.test.ts 2 ("links all four pages from the footer of every page", "marks what only the client can know"), checks.test.ts 3, engine.test.ts 1. errors hold 4 LEGAL_PAGE_MISSING.
+   B as it was (fonts preloaded with no "../"):    49 passed, 7 failed: legal.test.ts 2, checks.test.ts 4 (the known-bad does not apply), engine.test.ts 1. errors hold 8 MISSING_FILE under Sunlit.
+   A and B as they were:                           49 passed, 7 failed. errors hold 12.
+   The head:                                       56 passed, 0 failed, 1 skipped (legal 11, checks 41 + 1 skipped, engine 4).
+
+== What would make the seven files green, in scratch copies only (nothing tracked was touched)
+   1. ".ui-prose li + li { … }" written as ".ui-prose li { margin-block-start: var(--space-gap); }" and ".ui-prose li:first-child { margin-block-start: 0; }", in the file and in D.3's block:
+      card-on-dark-band 13, eyebrow-colour 10, field-hint 8, focus-ring-colour 18, intro-figure-label-colour 7, parts-stylesheet-is-the-plan 7 (+1 skipped), action-bar-style 6, border-declaration 8: all passed. select-in-the-rules-of-a-field could not run in the scratch copy.
+   2. The two tests of plan-k1-unused-file.test.ts read on every page of the download: 9 passed.
+
+== The numbers of a download (artifacts/task-1-15/shots/legal-shots.spec.ts)
+Sunlit: 32 files. Bold: 30 files (Archivo is both the display font and the body font).
+.gitignore, HANDOFF.md, README.md, SETUP-GUIDE.md, check-site.mjs, site.config.js, wrangler.jsonc,
+public/_headers, public/accessibility/index.html, public/cookies/index.html, public/favicon.svg,
+public/fonts/<font>/LICENSE, public/fonts/<font>/<file> (fraunces and inter under Sunlit; archivo under Bold),
+public/images/p-logo-0-avatar-160.webp, public/images/p-photo-0-hero-phone-{640,750,960}.webp, public/images/p-photo-0-hero-tall-{640,960,1280}.webp,
+public/index.html, public/privacy/index.html, public/robots.txt, public/script.js, public/styles.css, public/sitemap.xml, public/terms/index.html,
+src/emails.js, src/index.js, src/inquiry.js
+Structure check, both themes: 0 errors; mustFix: sample 25, legal 8, description 1.
+   legal: accessibility response, checked; privacy retention, response, address, region; terms address, region.
+   description: the home page, because the default wording has no line of 70 to 160 characters that is the client's own.
+   On the smallest wording: legal 11 (the same 8 and the email blank on the Privacy policy, the Terms of use and the Cookie policy), description 1.
+Blanks marked data-sample data-blank: 8. Pages with a data-blank not marked data-sample at once: 0.
+check-site.mjs on the download: exits 1; 33 things to fix: 25 "still example wording", 8 "a detail in a legal page that is not set".
+With legal: false: Sunlit 28 files, Bold 26; pages: public/index.html alone; no href="privacy/" on the home page; 0 errors; no legal blank.
+Sitemap: /, /privacy/, /terms/, /cookies/, /accessibility/.
+The head of each page:
+   public/index.html: title "Northside Home Services" (23); no description (listed); canonical https://northside.example/; fonts fonts/…; 1 h1.
+   accessibility: "Accessibility statement | Northside Home Services" (49); description 92; canonical …/accessibility/; fonts ../fonts/…; 1 h1.
+   cookies: "Cookie policy | Northside Home Services" (39); description 104; fonts ../fonts/…
+   privacy: "Privacy policy | Northside Home Services" (40); description 87; fonts ../fonts/…
+   terms: "Terms of use | Northside Home Services" (38); description 83; fonts ../fonts/…
+   On no legal page does a stylesheet, script, favicon, font or image start without "../".
+With a picture drawn (the wording that fits): 5 picture tags on each of the five pages; the hero's image is eager with fetchpriority="high" and the head holds its preload.
+With a tool switched on: the banner and the held script are on the home page; the policy reads script-src 'self' 'sha256-…' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; 0 errors.
+   The banner's sentence ends with one period: "…Nothing is loaded until you say yes. "
+The footer's links on a legal page (the default wording): Services ×3 -> ../#hero; Privacy ×3 (typed) -> https://example.com/0..2; Privacy -> ../privacy/; Terms -> ../terms/; Cookies -> ../cookies/; Accessibility -> ../accessibility/.
+
+== A legal page as the plan's stylesheet draws it
+   privacy at 390px: the first paragraph runs from 0px to 390px in 390px (no gutter); at 1280px from 275px to 1005px, while the headings start at 0px.
+   With the proposed stylesheet (scratch copy): from 20px to 370px at 390px under Sunlit (16px to 374px under Bold), and the headings in the column of the text; the eight checks above pass (77 passed).
+
+== Not run
+   npm run check as a whole, and the whole sweep, as the brief asks (the machine runs several agents at once).
+   behaviours.spec.ts and smoke.spec.ts: not changed, not run.
+   A person's look at the legal pages with the keyboard, at 200% zoom, with a screen reader and with reduced motion.
