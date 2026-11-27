@@ -14,7 +14,7 @@
 
 .s-contact-3-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-content); font-weight: var(--weight-medium); color: var(--ink); text-align: center; }
 .s-contact-3-ways li { display: inline-flex; align-items: center; min-height: var(--tap-min); overflow-wrap: anywhere; }
-.s-contact-3-ways a { color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
+.s-contact-3-ways a { display: inline-flex; align-items: center; min-height: var(--tap-min); color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
 .s-contact-3-ways a:hover { color: var(--action-text); }
 
 @media (min-width: 560px) {
