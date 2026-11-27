@@ -1,0 +1,333 @@
+Built 155 files in C:\Users\ourde\.codeden\wt\website-builder\faa1487e\artifacts\plan-1-1-to-1-16-1FJzUJ.
+NOT RUN: Appendix F.1 and F.4 give no code for renderDocument and renderSubPage. They stand in as text, written from the skeleton of F.4.
+MENDED IN THE COPY, not at issue here: scripts/make-placeholders.mjs (Task 1.11): it stops on a name of the kit that has two words before its width, so its files were renamed to what the generator asks for.
+npx tsc --noEmit: exit 0
+
+npx vitest run tests/generated/legal.test.ts: exit 1
+tests/generated/legal.test.ts: failed, 11 tests, 10 passed
+  [passed] the legal pages of a client site has the four pages, each with one h1, its own title of at most 60 characters, its own description, its own address and the picture
+  [passed] the legal pages of a client site gives every legal page a description a search engine can show
+  [passed] the legal pages of a client site links all four pages from the footer of every page, with relative addresses
+  [passed] the legal pages of a client site points every link to a section on a legal page at the home page, and keeps it inside the home page
+  [passed] the legal pages of a client site says what the form really asks for, read from the page itself
+  [failed] the legal pages of a client site marks what only the client can know, and the check lists every mark
+AssertionError: expected [ …(33) ] to deeply equal []
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-1FJzUJ/tests/generated/legal.test.ts:126:20
+  [passed] the legal pages of a client site can be switched off, and then there are no legal pages and no legal links
+  [passed] the legal pages of a client site fetches the hero photo first and never late
+  [passed] the legal pages of a client site keeps the title within 60 characters, and finds a description of 70 to 160
+  [passed] the legal pages of a client site leaves the description out rather than use one that is too long, and says so
+  [passed] the legal pages of a client site lists every page in the sitemap, once
+npx vitest run tests/unit/consent.test.ts: exit 0
+tests/unit/consent.test.ts: passed, 4 tests, 4 passed
+  [passed] the cookie banner names the tool and gives Accept and Reject the same markup apart from their names
+  [passed] the cookie banner is open on the Cookie policy page, and needs no link to itself
+  [passed] the cookie banner holds a tool as a script the browser will not run
+  [passed] the cookie banner refuses a tool that is not on the list
+npx vitest run tests/generated/checks.test.ts: exit 1
+tests/generated/checks.test.ts: failed, 40 tests, 34 passed
+  [passed] the structure check reports an unclosed tag
+  [passed] the structure check reports two elements with the same id
+  [passed] the structure check reports a link with no target
+  [passed] the structure check reports a second h1
+  [passed] the structure check reports a heading level skipped
+  [passed] the structure check reports an image without a description
+  [passed] the structure check reports a field without a label
+  [passed] the structure check reports a module script loaded the wrong way
+  [passed] the structure check reports a file that is missing
+  [passed] the structure check reports a file that nobody uses
+  [passed] the structure check reports a font loaded from another server
+  [passed] the structure check reports a note to the client left in the text
+  [passed] the structure check reports a blank left in
+  [passed] the structure check reports an import that does not exist
+  [passed] the structure check reports an old Pages functions folder
+  [passed] the structure check reports a Worker name Cloudflare would refuse
+  [passed] the structure check reports broken structured data
+  [failed] the structure check reports an email address that is not an address
+AssertionError: expected [ …(33) ] to deeply equal []
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-1FJzUJ/tests/generated/checks.test.ts:81:37
+  [passed] the structure check reports a legal page that is missing
+  [passed] the structure check reports a title that is too long for a results page
+  [passed] the structure check reports a description that is too long for a results page
+  [passed] the structure check reports a page with no title
+  [passed] the structure check reports a page with no canonical address
+  [passed] the structure check reports a hero photo that loads late
+  [passed] the structure check reports a page the sitemap leaves out
+  [passed] the structure check reports a title that another page uses
+  [passed] the structure check reports a description that another page uses
+  [passed] the structure check reports a site that ships a picture no page names
+  [failed] the structure check reports nothing structural on an untouched generated site
+AssertionError: expected [ …(33) ] to deeply equal []
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-1FJzUJ/tests/generated/checks.test.ts:86:74
+  [failed] the structure check lists samples, placeholders and unset settings as things to fix, not as errors
+AssertionError: expected [ …(25) ] to deeply equal []
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-1FJzUJ/tests/generated/checks.test.ts:91:20
+  [passed] the structure check reports a tool that loads before a yes
+  [failed] the kit’s own structure check passes on an untouched generated site
+AssertionError: python3: can't open file 'C:\\Users\\ourde\\.codeden\\wt\\website-builder\\faa1487e\\artifacts\\plan-1-1-to-1-16-1FJzUJ\\Website Redesign Kit\\scripts\\check_site.py': [Errno 2] No such file or directory
+: expected 2 to be +0 // Object.is equality
+  [failed] the kit’s own structure check fails on every fault it covers
+AssertionError: an unclosed tag
+python3: can't open file 'C:\\Users\\ourde\\.codeden\\wt\\website-builder\\faa1487e\\artifacts\\plan-1-1-to-1-16-1FJzUJ\\Website Redesign Kit\\scripts\\check_site.py': [Errno 2] No such file or directory
+  [skipped] the kit’s own structure check NOT RUN: Python is missing on this machine
+undefined
+  [passed] check-site.mjs does not pass while a sample, a placeholder or an unset setting remains
+  [passed] check-site.mjs lists an email address that is not an address, with the line it is on
+  [passed] check-site.mjs lists a line for the address typed by hand, and a file with no line for it
+  [passed] check-site.mjs prints OK for a site whose typed name, tagline and closing line hold SAMPLE, and lists the marker alone
+  [passed] check-site.mjs reads a file written with CR LF as one with LF, with a comment after the address and without
+  [passed] check-site.mjs passes once they are gone
+npx vitest run tests/generated/project.test.ts: exit 1
+tests/generated/project.test.ts: failed, 21 tests, 20 passed
+  [passed] generateProject gives the same design the same files every time
+  [passed] generateProject writes exactly the files of Appendix G.1
+  [passed] generateProject names the link-preview picture in the page, and ships it, only when one was drawn
+  [passed] generateProject writes what the visitor typed into the head of a page as text, never as markup
+  [passed] generateProject uses a grey placeholder for a photo slot the client left empty
+  [passed] generateProject names the Worker after the slug
+  [passed] generateProject sets the theme and the colours on the page
+  [passed] generateProject ships only the layouts and interactions the design uses
+  [passed] generateProject ships the theme’s two fonts with their licences
+  [passed] generateProject has one h1, working in-page links, alt text on every image and a label on every field
+  [passed] generateProject adds the js class with one inline script, and allows exactly that script in its security header
+  [failed] generateProject leaves no blank of a template in any text file of the download
+AssertionError: src/emails.js: expected 'import CONFIG from "../site.config.js…' not to match /\{\{[a-zA-Z][a-zA-Z0-9_]*\}\}/
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-1FJzUJ/tests/generated/project.test.ts:172:76
+  [passed] generateProject marks marketing lines that still show their example
+  [passed] generateProject puts the business details in site.config.js and marks the ones the client did not give
+  [passed] generateProject writes what the visitor typed into site.config.js as text and never as code
+  [passed] generateProject names no bot check in any file, and writes no settings block into the home page
+  [passed] generateProject writes the three guides from the handover details
+  [passed] generateProject keeps the first screen of a phone within 300 KB and 15 requests
+  [passed] generateProject passes a syntax check on every script it ships, on the ordinary wording and on the special one
+  [passed] generateProject holds a tool until the visitor says yes, and only then shows the banner
+  [passed] generateProject refuses a tool that is not on the list
+PROBE {"legal":false,"status":0,"stdout":"OK. Nothing is left to fix before launch.\n","stderr":""}
+PROBE {"legal":true,"status":1,"stdout":"Fix these 8 things before this website goes live:\n\n- a detail in a legal page that is not set\n    public\\accessibility\\index.html\n    [SAMPLE: how quickly you answer, for example \"You will have an answer \n- a detail in a legal page that is not set\n    public\\accessibility\\index.html\n    [SAMPLE: the day someone checked the website by hand, for example \"12 \n- a detail in a legal page that is not set\n    public\\privacy\\index.html\n    [SAMPLE: how long enquiries are kept, for example \"for two years, and \n- a detail in a legal page that is not set\n    public\\privacy\\index.html\n    [SAMPLE: how quickly you answer, for example \"You will have an answer \n- a detail in a legal page that is not set\n    public\\privacy\\index.html\n    [SAMPLE: the postal address, or the region, where the business operate\n- a detail in a legal page that is not set\n    public\\privacy\\index.html\n    [SAMPLE: the province, state or country whose law applies]\n- a detail in a legal page that is not set\n    public\\terms\\index.html\n    [SAMPLE: the postal address, or the region, where the business operate\n- a detail in a legal page that is not set\n    public\\terms\\index.html\n    [SAMPLE: the province, state or country whose law applies]\n","stderr":""}
+npx playwright test --project=sweep tests/sweep/legal.spec.ts: exit 1
+
+Running 3 tests using 2 workers
+
+  ok 2 [sweep] › tests\sweep\legal.spec.ts:17:3 › bold: the legal pages do not scroll sideways, and their links work (2.2s)
+  ok 1 [sweep] › tests\sweep\legal.spec.ts:17:3 › sunlit: the legal pages do not scroll sideways, and their links work (2.4s)
+  x  3 [sweep] › tests\sweep\legal.spec.ts:38:1 › the legal pages have no accessibility violations (931ms)
+
+
+  1) [sweep] › tests\sweep\legal.spec.ts:38:1 › the legal pages have no accessibility violations ───
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "privacy/ color-contrast: 21 nodes",
+    + ]
+
+      42 |     await page.goto(`http://site.test/${path}`);
+      43 |     const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    > 44 |     expect(scan.violations.map((v) => `${path} ${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
+         |                                                                                    ^
+      45 |   }
+      46 | });
+      47 |
+        at C:\Users\ourde\.codeden\wt\website-builder\faa1487e\artifacts\plan-1-1-to-1-16-1FJzUJ\tests\sweep\legal.spec.ts:44:84
+
+    Error Context: test-results\sweep-legal-the-legal-pages-have-no-accessibility-violations-sweep\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\sweep-legal-the-legal-pages-have-no-accessibility-violations-sweep\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\sweep-legal-the-legal-pages-have-no-accessibility-violations-sweep\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [sweep] › tests\sweep\legal.spec.ts:38:1 › the legal pages have no accessibility violations ────
+  2 passed (6.1s)
+(node:3984) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:36988) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+WebSocket server error: Port 24678 is already in use
+WebSocket server error: Port 24678 is already in use
+
+npx playwright test --project=sweep tests/sweep/consent.spec.ts: exit 1
+
+Running 9 tests using 2 workers
+
+  ok 1 [sweep] › tests\sweep\consent.spec.ts:31:1 › with no choice stored, the banner shows and nothing has been asked for (433ms)
+  ok 2 [sweep] › tests\sweep\consent.spec.ts:39:1 › Reject stores the choice, asks for nothing, and the banner stays closed on the next visit (604ms)
+  ok 3 [sweep] › tests\sweep\consent.spec.ts:52:1 › Accept stores the choice, and the tool loads from then on (481ms)
+  ok 4 [sweep] › tests\sweep\consent.spec.ts:60:1 › Accept and Reject are the same size and sit on the same line (338ms)
+  ok 5 [sweep] › tests\sweep\consent.spec.ts:69:1 › with no tool switched on, there is no banner and no cookie (283ms)
+  ok 6 [sweep] › tests\sweep\consent.spec.ts:78:1 › the Cookie policy page keeps the banner open, so a choice can be changed (357ms)
+  x  7 [sweep] › tests\sweep\consent.spec.ts:90:1 › the banner has no accessibility violations and does not make a phone page scroll sideways (1.1s)
+  ok 8 [sweep] › tests\sweep\consent.spec.ts:99:3 › sunlit: the banner does not make the site scroll sideways (1.5s)
+  ok 9 [sweep] › tests\sweep\consent.spec.ts:99:3 › bold: the banner does not make the site scroll sideways (1.4s)
+
+
+  1) [sweep] › tests\sweep\consent.spec.ts:90:1 › the banner has no accessibility violations and does not make a phone page scroll sideways 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "color-contrast: 21 nodes",
+    + ]
+
+      92 |   await siteWithTool(page);
+      93 |   const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    > 94 |   expect(scan.violations.map((v) => `${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
+         |                                                                          ^
+      95 |   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+      96 | });
+      97 |
+        at C:\Users\ourde\.codeden\wt\website-builder\faa1487e\artifacts\plan-1-1-to-1-16-1FJzUJ\tests\sweep\consent.spec.ts:94:74
+
+    Error Context: test-results\sweep-consent-the-banner-h-8dba1--phone-page-scroll-sideways-sweep\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\sweep-consent-the-banner-h-8dba1--phone-page-scroll-sideways-sweep\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\sweep-consent-the-banner-h-8dba1--phone-page-scroll-sideways-sweep\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [sweep] › tests\sweep\consent.spec.ts:90:1 › the banner has no accessibility violations and does not make a phone page scroll sideways 
+  8 passed (8.7s)
+(node:18316) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28384) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+WebSocket server error: Port 24678 is already in use
+WebSocket server error: Port 24678 is already in use
+(node:21508) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+WebSocket server error: Port 24678 is already in use
+
+npx playwright test --project=sweep tests/sweep/zz-measure.spec.ts: exit 0
+MEASURE {"theme":"sunlit","width":320,"accept":{"x":20,"y":726.4,"w":134.4,"h":57.6},"reject":{"x":165.6,"y":726.4,"w":134.4,"h":57.6},"overflow":0}
+MEASURE {"theme":"bold","width":320,"accept":{"x":16,"y":726.4,"w":136,"h":57.6},"reject":{"x":168,"y":726.4,"w":136,"h":57.6},"overflow":0}
+MEASURE {"theme":"sunlit","width":390,"accept":{"x":20,"y":726.4,"w":169.4,"h":57.6},"reject":{"x":200.6,"y":726.4,"w":169.4,"h":57.6},"overflow":0}
+MEASURE {"theme":"bold","width":390,"accept":{"x":16,"y":726.4,"w":171,"h":57.6},"reject":{"x":203,"y":726.4,"w":171,"h":57.6},"overflow":0}
+MEASURE {"theme":"sunlit","width":960,"accept":{"x":651.2,"y":726.4,"w":128,"h":57.6},"reject":{"x":793.6,"y":726.4,"w":128,"h":57.6},"overflow":0}
+MEASURE {"theme":"bold","width":960,"accept":{"x":646.4,"y":726.4,"w":128,"h":57.6},"reject":{"x":793.6,"y":726.4,"w":128,"h":57.6},"overflow":0}
+MEASURE {"theme":"sunlit","width":1280,"accept":{"x":964.8,"y":726.4,"w":128,"h":57.6},"reject":{"x":1112,"y":726.4,"w":128,"h":57.6},"overflow":0}
+MEASURE {"theme":"bold","width":1280,"accept":{"x":960,"y":726.4,"w":128,"h":57.6},"reject":{"x":1112,"y":726.4,"w":128,"h":57.6},"overflow":0}
+MEASURE {"theme":"sunlit","width":1920,"accept":{"x":1604,"y":726.4,"w":128,"h":57.6},"reject":{"x":1752,"y":726.4,"w":128,"h":57.6},"overflow":0}
+MEASURE {"theme":"bold","width":1920,"accept":{"x":1600,"y":726.4,"w":128,"h":57.6},"reject":{"x":1752,"y":726.4,"w":128,"h":57.6},"overflow":0}
+npx playwright test --project=sweep tests/sweep/zz-axe.spec.ts (a probe of this harness): exit 0
+AXE {"theme":"sunlit","width":390,"violations":["color-contrast: 21"],"linkRule":["passes: 1 nodes"],"contrast":[".s-footer-1-name Element has insufficient color contrast of 1.04 (foreground color: #ffffff, background color: #fbfaf7, font si",".s-footer-1-tagline Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","li:nth-child(1) > a[href$=\"#hero\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","li:nth-child(2) > a[href$=\"#hero\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","li:nth-child(3) > a[href$=\"#hero\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-details > li:nth-child(1) > a[href$=\"tel:0\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-details > li:nth-child(2) > a[href=\"mailto:hello@northside.example\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-details > li:nth-child(3) > span Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-details > li:nth-child(4) > span Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-details > li:nth-child(5) > span Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-social > li:nth-child(1) > a[href=\"https://example.com/0\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-social > li:nth-child(2) > a[href=\"https://example.com/1\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-social > li:nth-child(3) > a[href=\"https://example.com/2\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-legal > li:nth-child(1) > a[href=\"https://example.com/0\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-legal > li:nth-child(2) > a[href=\"https://example.com/1\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-legal > li:nth-child(3) > a[href=\"https://example.com/2\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","a[href$=\"privacy/\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","a[href$=\"terms/\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","li:nth-child(6) > a[href$=\"cookies/\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","a[href$=\"accessibility/\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-copy Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si"],"styles":{"link":{"color":"rgb(11, 122, 110)","decoration":"underline","thickness":"1px","offset":"4.25px","weight":"400","font":"Inter, system-ui, -apple","size":"17px"},"sentence":{"color":"rgb(44, 91, 90)","decoration":"none","thickness":"auto","offset":"auto","weight":"400","font":"Inter, system-ui, -apple","size":"17px"},"text":"Cookie policy","decorated":true}}
+AXE {"theme":"bold","width":390,"violations":[],"linkRule":["passes: 1 nodes"],"contrast":[],"styles":{"link":{"color":"rgb(232, 125, 94)","decoration":"underline","thickness":"1px","offset":"4px","weight":"400","font":"Archivo, system-ui, sans","size":"16px"},"sentence":{"color":"rgb(222, 213, 211)","decoration":"none","thickness":"auto","offset":"auto","weight":"400","font":"Archivo, system-ui, sans","size":"16px"},"text":"Cookie policy","decorated":true}}
+AXE {"theme":"sunlit","width":1280,"violations":["color-contrast: 21"],"linkRule":["passes: 1 nodes"],"contrast":[".s-footer-1-name Element has insufficient color contrast of 1.04 (foreground color: #ffffff, background color: #fbfaf7, font si",".s-footer-1-tagline Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","li:nth-child(1) > a[href$=\"#hero\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","li:nth-child(2) > a[href$=\"#hero\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","li:nth-child(3) > a[href$=\"#hero\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-details > li:nth-child(1) > a[href$=\"tel:0\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-details > li:nth-child(2) > a[href=\"mailto:hello@northside.example\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-details > li:nth-child(3) > span Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-details > li:nth-child(4) > span Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-details > li:nth-child(5) > span Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-social > li:nth-child(1) > a[href=\"https://example.com/0\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-social > li:nth-child(2) > a[href=\"https://example.com/1\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-social > li:nth-child(3) > a[href=\"https://example.com/2\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-legal > li:nth-child(1) > a[href=\"https://example.com/0\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-legal > li:nth-child(2) > a[href=\"https://example.com/1\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-legal > li:nth-child(3) > a[href=\"https://example.com/2\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","a[href$=\"privacy/\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","a[href$=\"terms/\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","li:nth-child(6) > a[href$=\"cookies/\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","a[href$=\"accessibility/\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-copy Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si"],"styles":{"link":{"color":"rgb(11, 122, 110)","decoration":"underline","thickness":"1px","offset":"4.25px","weight":"400","font":"Inter, system-ui, -apple","size":"17px"},"sentence":{"color":"rgb(44, 91, 90)","decoration":"none","thickness":"auto","offset":"auto","weight":"400","font":"Inter, system-ui, -apple","size":"17px"},"text":"Cookie policy","decorated":true}}
+AXE {"theme":"bold","width":1280,"violations":[],"linkRule":["passes: 1 nodes"],"contrast":[],"styles":{"link":{"color":"rgb(232, 125, 94)","decoration":"underline","thickness":"1px","offset":"4px","weight":"400","font":"Archivo, system-ui, sans","size":"16px"},"sentence":{"color":"rgb(222, 213, 211)","decoration":"none","thickness":"auto","offset":"auto","weight":"400","font":"Archivo, system-ui, sans","size":"16px"},"text":"Cookie policy","decorated":true}}
+BEFORE, M.4 as it was: npx playwright test --project=sweep tests/sweep/consent.spec.ts: exit 1
+t.spec.ts:39:1 › Reject stores the choice, asks for nothing, and the banner stays closed on the next visit (649ms)
+  ok 3 [sweep] › tests\sweep\consent.spec.ts:52:1 › Accept stores the choice, and the tool loads from then on (443ms)
+  x  4 [sweep] › tests\sweep\consent.spec.ts:60:1 › Accept and Reject are the same size and sit on the same line (330ms)
+  ok 5 [sweep] › tests\sweep\consent.spec.ts:69:1 › with no tool switched on, there is no banner and no cookie (289ms)
+  x  6 [sweep] › tests\sweep\consent.spec.ts:90:1 › the banner has no accessibility violations and does not make a phone page scroll sideways (1.1s)
+  ok 7 [sweep] › tests\sweep\consent.spec.ts:78:1 › the Cookie policy page keeps the banner open, so a choice can be changed (561ms)
+  ok 8 [sweep] › tests\sweep\consent.spec.ts:99:3 › bold: the banner does not make the site scroll sideways (1.5s)
+  ok 9 [sweep] › tests\sweep\consent.spec.ts:99:3 › sunlit: the banner does not make the site scroll sideways (1.7s)
+
+
+  1) [sweep] › tests\sweep\consent.spec.ts:60:1 › Accept and Reject are the same size and sit on the same line 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 1
+    Received:   76.75
+
+      64 |   expect(Math.abs(reject.height - accept.height)).toBeLessThan(1);
+      65 |   expect(Math.abs(reject.width - accept.width)).toBeLessThan(2);
+    > 66 |   expect(Math.abs(reject.y - accept.y)).toBeLessThan(1);
+         |                                         ^
+      67 | });
+      68 |
+      69 | test('with no tool switched on, there is no banner and no cookie', async ({ page }) => {
+        at C:\Users\ourde\.codeden\wt\website-builder\faa1487e\artifacts\plan-1-1-to-1-16-before-cgOBzO\tests\sweep\consent.spec.ts:66:41
+
+    Error Context: test-results\sweep-consent-Accept-and-R-68a89-ze-and-sit-on-the-same-line-sweep\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\sweep-consent-Accept-and-R-68a89-ze-and-sit-on-the-same-line-sweep\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\sweep-consent-Accept-and-R-68a89-ze-and-sit-on-the-same-line-sweep\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [sweep] › tests\sweep\consent.spec.ts:90:1 › the banner has no accessibility violations and does not make a phone page scroll sideways 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 4
+
+    - Array []
+    + Array [
+    +   "color-contrast: 21 nodes",
+    +   "link-in-text-block: 1 nodes",
+    + ]
+
+      92 |   await siteWithTool(page);
+      93 |   const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    > 94 |   expect(scan.violations.map((v) => `${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
+         |                                                                          ^
+      95 |   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+      96 | });
+      97 |
+        at C:\Users\ourde\.codeden\wt\website-builder\faa1487e\artifacts\plan-1-1-to-1-16-before-cgOBzO\tests\sweep\consent.spec.ts:94:74
+
+    Error Context: test-results\sweep-consent-the-banner-h-8dba1--phone-page-scroll-sideways-sweep\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\sweep-consent-the-banner-h-8dba1--phone-page-scroll-sideways-sweep\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\sweep-consent-the-banner-h-8dba1--phone-page-scroll-sideways-sweep\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [sweep] › tests\sweep\consent.spec.ts:60:1 › Accept and Reject are the same size and sit on the same line 
+    [sweep] › tests\sweep\consent.spec.ts:90:1 › the banner has no accessibility violations and does not make a phone page scroll sideways 
+  7 passed (9.1s)
+(node:18856) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:20940) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+WebSocket server error: Port 24678 is already in use
+WebSocket server error: Port 24678 is already in use
+(node:27960) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+WebSocket server error: Port 24678 is already in use
+(node:38036) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+WebSocket server error: Port 24678 is already in use
+
+BEFORE, M.4 as it was: npx playwright test --project=sweep tests/sweep/zz-axe.spec.ts: exit 0
+AXE {"theme":"bold","width":390,"violations":["link-in-text-block: 1"],"linkRule":["violations: 1 nodes"],"contrast":[],"styles":{"link":{"color":"rgb(232, 125, 94)","decoration":"none","thickness":"auto","offset":"auto","weight":"400","font":"Archivo, system-ui, sans","size":"16px"},"sentence":{"color":"rgb(222, 213, 211)","decoration":"none","thickness":"auto","offset":"auto","weight":"400","font":"Archivo, system-ui, sans","size":"16px"},"text":"Cookie policy","decorated":false}}
+AXE {"theme":"sunlit","width":390,"violations":["color-contrast: 21","link-in-text-block: 1"],"linkRule":["violations: 1 nodes"],"contrast":[".s-footer-1-name Element has insufficient color contrast of 1.04 (foreground color: #ffffff, background color: #fbfaf7, font si",".s-footer-1-tagline Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","li:nth-child(1) > a[href$=\"#hero\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","li:nth-child(2) > a[href$=\"#hero\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","li:nth-child(3) > a[href$=\"#hero\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-details > li:nth-child(1) > a[href$=\"tel:0\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-details > li:nth-child(2) > a[href=\"mailto:hello@northside.example\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-details > li:nth-child(3) > span Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-details > li:nth-child(4) > span Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-details > li:nth-child(5) > span Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-social > li:nth-child(1) > a[href=\"https://example.com/0\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-social > li:nth-child(2) > a[href=\"https://example.com/1\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-social > li:nth-child(3) > a[href=\"https://example.com/2\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-legal > li:nth-child(1) > a[href=\"https://example.com/0\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-legal > li:nth-child(2) > a[href=\"https://example.com/1\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-legal > li:nth-child(3) > a[href=\"https://example.com/2\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","a[href$=\"privacy/\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","a[href$=\"terms/\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","li:nth-child(6) > a[href$=\"cookies/\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","a[href$=\"accessibility/\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-copy Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si"],"styles":{"link":{"color":"rgb(11, 122, 110)","decoration":"none","thickness":"auto","offset":"auto","weight":"400","font":"Inter, system-ui, -apple","size":"17px"},"sentence":{"color":"rgb(44, 91, 90)","decoration":"none","thickness":"auto","offset":"auto","weight":"400","font":"Inter, system-ui, -apple","size":"17px"},"text":"Cookie policy","decorated":false}}
+AXE {"theme":"bold","width":1280,"violations":["link-in-text-block: 1"],"linkRule":["violations: 1 nodes"],"contrast":[],"styles":{"link":{"color":"rgb(232, 125, 94)","decoration":"none","thickness":"auto","offset":"auto","weight":"400","font":"Archivo, system-ui, sans","size":"16px"},"sentence":{"color":"rgb(222, 213, 211)","decoration":"none","thickness":"auto","offset":"auto","weight":"400","font":"Archivo, system-ui, sans","size":"16px"},"text":"Cookie policy","decorated":false}}
+AXE {"theme":"sunlit","width":1280,"violations":["color-contrast: 21","link-in-text-block: 1"],"linkRule":["violations: 1 nodes"],"contrast":[".s-footer-1-name Element has insufficient color contrast of 1.04 (foreground color: #ffffff, background color: #fbfaf7, font si",".s-footer-1-tagline Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","li:nth-child(1) > a[href$=\"#hero\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","li:nth-child(2) > a[href$=\"#hero\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","li:nth-child(3) > a[href$=\"#hero\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-details > li:nth-child(1) > a[href$=\"tel:0\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-details > li:nth-child(2) > a[href=\"mailto:hello@northside.example\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-details > li:nth-child(3) > span Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-details > li:nth-child(4) > span Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-details > li:nth-child(5) > span Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-social > li:nth-child(1) > a[href=\"https://example.com/0\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-social > li:nth-child(2) > a[href=\"https://example.com/1\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-social > li:nth-child(3) > a[href=\"https://example.com/2\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-legal > li:nth-child(1) > a[href=\"https://example.com/0\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-legal > li:nth-child(2) > a[href=\"https://example.com/1\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-legal > li:nth-child(3) > a[href=\"https://example.com/2\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","a[href$=\"privacy/\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","a[href$=\"terms/\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","li:nth-child(6) > a[href$=\"cookies/\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si","a[href$=\"accessibility/\"] Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si",".s-footer-1-copy Element has insufficient color contrast of 1.38 (foreground color: #c9dadb, background color: #fbfaf7, font si"],"styles":{"link":{"color":"rgb(11, 122, 110)","decoration":"none","thickness":"auto","offset":"auto","weight":"400","font":"Inter, system-ui, -apple","size":"17px"},"sentence":{"color":"rgb(44, 91, 90)","decoration":"none","thickness":"auto","offset":"auto","weight":"400","font":"Inter, system-ui, -apple","size":"17px"},"text":"Cookie policy","decorated":false}}
+BEFORE, M.4 as it was: npx playwright test --project=sweep tests/sweep/zz-measure.spec.ts: exit 0
+MEASURE {"theme":"sunlit","width":320,"accept":{"x":20,"y":657.7,"w":280,"h":57.6},"reject":{"x":20,"y":726.4,"w":280,"h":57.6},"overflow":0}
+MEASURE {"theme":"bold","width":320,"accept":{"x":16,"y":652.8,"w":288,"h":57.6},"reject":{"x":16,"y":726.4,"w":288,"h":57.6},"overflow":0}
+MEASURE {"theme":"bold","width":390,"accept":{"x":16,"y":726.4,"w":171,"h":57.6},"reject":{"x":203,"y":726.4,"w":171,"h":57.6},"overflow":0}
+MEASURE {"theme":"sunlit","width":390,"accept":{"x":20,"y":726.4,"w":169.4,"h":57.6},"reject":{"x":200.6,"y":726.4,"w":169.4,"h":57.6},"overflow":0}
+MEASURE {"theme":"bold","width":960,"accept":{"x":694.9,"y":649.7,"w":226.7,"h":57.6},"reject":{"x":694.9,"y":726.4,"w":226.7,"h":57.6},"overflow":0}
+MEASURE {"theme":"sunlit","width":960,"accept":{"x":688.5,"y":654.5,"w":233.1,"h":57.6},"reject":{"x":688.5,"y":726.4,"w":233.1,"h":57.6},"overflow":0}
+MEASURE {"theme":"bold","width":1280,"accept":{"x":1008.5,"y":644.8,"w":231.5,"h":57.6},"reject":{"x":1008.5,"y":726.4,"w":231.5,"h":57.6},"overflow":0}
+MEASURE {"theme":"sunlit","width":1280,"accept":{"x":1002.1,"y":649.7,"w":237.9,"h":57.6},"reject":{"x":1002.1,"y":726.4,"w":237.9,"h":57.6},"overflow":0}
+MEASURE {"theme":"bold","width":1920,"accept":{"x":1648.5,"y":644.8,"w":231.5,"h":57.6},"reject":{"x":1648.5,"y":726.4,"w":231.5,"h":57.6},"overflow":0}
+MEASURE {"theme":"sunlit","width":1920,"accept":{"x":1641.3,"y":648.9,"w":238.7,"h":57.6},"reject":{"x":1641.3,"y":726.4,"w":238.7,"h":57.6},"overflow":0}
