@@ -10,9 +10,9 @@
   padding-block-end: var(--space-content);
 }
 .s-process-2-step:last-child { padding-block-end: 0; }
-/* The line of the timeline, from under one marker to the top of the next. */
-.s-process-2-step:not(:last-child)::before {
-  content: "";
+/* The line of the timeline, from under one marker to the top of the next. It is an element and not a pseudo-element,
+   so that nothing a screen reader's audit reads as "a text over something it cannot measure" stands over this step. */
+.s-process-2-line {
   position: absolute;
   top: var(--s-process-2-mark);
   bottom: 0;

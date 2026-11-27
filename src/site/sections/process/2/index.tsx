@@ -24,6 +24,8 @@ export default function Process2({ section, content, ctx }: LayoutProps) {
             const text = shown(step.text);
             return (
               <li class="s-process-2-step" key={index} data-reveal={index < 6 ? '' : undefined}>
+                {/* The line from this marker to the next. It is drawn, and says nothing. */}
+                {index < steps.length - 1 ? <span class="s-process-2-line" aria-hidden="true"></span> : null}
                 <span class="s-process-2-marker" aria-hidden="true">{index + 1}</span>
                 <div class="s-process-2-body">
                   {title ? (
