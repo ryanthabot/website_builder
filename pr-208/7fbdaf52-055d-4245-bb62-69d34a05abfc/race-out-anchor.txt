@@ -1,0 +1,6 @@
+desk (1280x720), first round: before {"scrollY":1500,"faqHeight":276.5,"contactTop":-360.64}; after {"scrollY":1503,"faqHeight":279,"contactTop":-361.14}
+desk: the scroll number is the same after the change in 0 of 10 rounds
+desk: the next section stands in the same place in the viewport, to the pixel, in 10 of 10 rounds
+phone (393x851), first round: before {"scrollY":1500,"faqHeight":204.81,"contactTop":-253.11}; after {"scrollY":1500,"faqHeight":204.81,"contactTop":-253.11}
+phone: the scroll number is the same after the change in 10 of 10 rounds
+phone: the next section stands in the same place in the viewport, to the pixel, in 10 of 10 rounds

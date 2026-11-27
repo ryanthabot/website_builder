@@ -1,0 +1,26 @@
+
+### Task 3.3: The design step: 3 TypeScript block(s) in the plan
+  tests/e2e/design.spec.ts: the whole file is one block. 0 line(s) differ.
+  tests/e2e/preview.spec.ts: 1 block(s) of the task are in the file, line for line (1 expected).
+  tests/e2e/start.spec.ts: 1 block(s) of the task are in the file, line for line (1 expected).
+  src/builder/pages/DesignStep.tsx: the plan gives no block for it
+  src/builder/preview/SectionControls.tsx: the plan gives no block for it
+  src/builder/preview/Toolbar.tsx: the plan gives no block for it
+  src/builder/controls/ThemeMenu.tsx: the plan gives no block for it
+  src/builder/controls/ColourPanel.tsx: the plan gives no block for it
+  src/builder/controls/DeviceToggle.tsx: the plan gives no block for it
+  src/builder/controls/AddSection.tsx: the plan gives no block for it
+  src/builder/app.tsx: the plan gives no block for it
+
+### Task 3.4: The wording step: 2 TypeScript block(s) in the plan
+  tests/helpers/builder.ts: 1 block(s) of the task are in the file, line for line (1 expected).
+  tests/e2e/content.spec.ts: the whole file is one block. 0 line(s) differ.
+  src/builder/pages/ContentStep.tsx: the plan gives no block for it
+  src/builder/content/SectionForm.tsx: the plan gives no block for it
+  src/builder/content/FieldEditor.tsx: the plan gives no block for it
+  src/builder/content/ListEditor.tsx: the plan gives no block for it
+  src/builder/content/PriceEditor.tsx: the plan gives no block for it
+  src/builder/content/ButtonEditor.tsx: the plan gives no block for it
+  src/builder/content/IconPicker.tsx: the plan gives no block for it
+
+Files whose comparison is not clean: 0

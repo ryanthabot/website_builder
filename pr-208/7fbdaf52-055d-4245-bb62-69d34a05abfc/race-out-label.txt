@@ -1,0 +1,6 @@
+Before a question is added, getByLabel('Question') finds: nothing
+After one is added, getByLabel('Question') finds: input: "" | button: "Move question 1 up" | button: "Move question 1 down" | button: "Remove question 1"
+After one is added, getByRole('textbox', { name: 'Question', exact: true }) finds: input
+The whole step, getByLabel('Phone', { exact: true }) finds: input
+The whole step, getByLabel('Headline', { exact: true }) finds: input
+The whole step, getByLabel('Business name') finds: input

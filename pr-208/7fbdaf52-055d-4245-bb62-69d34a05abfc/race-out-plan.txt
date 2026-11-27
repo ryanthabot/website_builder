@@ -1,0 +1,9 @@
+Mode "plan", viewport 1280x720, 20 rounds. Each line is replayed with Playwright's own expect. A round is counted when the line does not hold.
+design 1: the preview shows layout 2 of the FAQ: not held in 15 of 20
+design 1: the preview shows layout 1 of the FAQ again: not held in 17 of 20
+design 3: the preset reaches the page (--action-text differs from before): not held in 14 of 20
+design 3: the brand colour reaches the page (--action-text differs from the preset): not held in 6 of 20
+preview 2: the scroll position is kept through a layout change: not held in 4 of 20
+design 5: the section added is in the preview: not held in 16 of 20
+design 5: the section moved above the FAQ: not held in 16 of 20
+design 5: the section removed is gone from the preview: not held in 16 of 20

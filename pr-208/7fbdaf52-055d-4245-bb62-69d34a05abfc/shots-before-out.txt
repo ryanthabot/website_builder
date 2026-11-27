@@ -1,0 +1,19 @@
+The dev server answered on port 21431 (stage: before).
+
+== 390px x 844px ==
+  start from scratch: done
+  what the design step holds: button "Theme: Sunlit" x0; button "Colours" x0; radio "Phone" x0; radio "Tablet" x0; button "Add a section" x0; button "Next: your wording" x0; group "Header section" x0; group "FAQ section" x0; group "Footer section" x0; button "Next: review and send" x0
+  open the colours: NOT DONE, locator.click: Timeout 5000ms exceeded.
+  open the theme menu: NOT DONE, locator.click: Timeout 5000ms exceeded.
+  hover the FAQ section, for its bar: NOT DONE, locator.waitFor: Timeout 5000ms exceeded.
+  go on to the wording: NOT DONE, locator.click: Timeout 5000ms exceeded.
+  errors: none
+
+== 1280px x 800px ==
+  start from scratch: done
+  what the design step holds: button "Theme: Sunlit" x0; button "Colours" x0; radio "Phone" x0; radio "Tablet" x0; button "Add a section" x0; button "Next: your wording" x0; group "Header section" x0; group "FAQ section" x0; group "Footer section" x0; button "Next: review and send" x0
+  open the colours: NOT DONE, locator.click: Timeout 5000ms exceeded.
+  open the theme menu: NOT DONE, locator.click: Timeout 5000ms exceeded.
+  hover the FAQ section, for its bar: NOT DONE, locator.waitFor: Timeout 5000ms exceeded.
+  go on to the wording: NOT DONE, locator.click: Timeout 5000ms exceeded.
+  errors: none

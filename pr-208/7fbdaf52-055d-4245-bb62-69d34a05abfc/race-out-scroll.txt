@@ -1,0 +1,4 @@
+scroll-behavior of the frame's html, as the page computes it: smooth
+The plan's line "window.scrollTo(0, 1500)", then scrollY read at once, ten rounds: 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500
+scrollY a second later, ten rounds: 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500
+After the layout change is in the frame, the position of a second before: moved to 1503

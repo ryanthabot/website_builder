@@ -1,0 +1,41 @@
+The dev server answered on port 21431 (stage: after).
+
+== 390px x 844px ==
+  start from scratch: done
+  what the design step holds: button "Theme: Sunlit" x1; button "Colours" x1; radio "Phone" x1; radio "Tablet" x1; button "Add a section" x1; button "Next: your wording" x1; group "Header section" x1; group "FAQ section" x1; group "Footer section" x1; button "Next: review and send" x0
+  open the colours: done
+  the contrast line: Text contrast 7.3:1. Passes.
+  open the theme menu: done
+  the themes offered: Sunlit Aa, Bold Aa
+  hover the FAQ section, for its bar: bars with their pointer over them or in view, shown: Header section, Hero section, FAQ section, Contact and booking section, Footer section; FAQ bar at y=874, frame from y=366 to 1018
+  go on to the wording: done
+  what the wording step holds: button "Theme: Sunlit" x0; button "Colours" x0; radio "Phone" x0; radio "Tablet" x0; button "Add a section" x0; button "Next: your wording" x0; group "Header section" x0; group "FAQ section" x0; group "Footer section" x0; button "Next: review and send" x1
+  what is still needed: Your wording needs 2 more answers.
+  type a business name with a quote and a tag, and a headline: done
+  typed text in the step, as text: {"inputHolds":true,"valueAsAttribute":null,"tagMadeInStep":false,"headlineMaxLength":"90"}
+  typed text in the preview, as text: {"businessName":{"words":true,"writtenAsText":false,"tagMade":false},"headline":{"words":true,"writtenAsText":false,"tagMade":false},"headlineHtml":"Coffee &lt;i&gt;the way&lt;/i&gt; you \"like\" it &amp; more"}
+  scroll to the top of the wording step, for the picture: done
+  add a question: done
+  scroll the question into the picture: done
+  a quote and a tag typed in a question, in the preview: {"words":true,"writtenAsText":false,"tagMade":false}
+  errors: none
+
+== 1280px x 800px ==
+  start from scratch: done
+  what the design step holds: button "Theme: Sunlit" x1; button "Colours" x1; radio "Phone" x1; radio "Tablet" x1; button "Add a section" x1; button "Next: your wording" x1; group "Header section" x1; group "FAQ section" x1; group "Footer section" x1; button "Next: review and send" x0
+  open the colours: done
+  the contrast line: Text contrast 7.3:1. Passes.
+  open the theme menu: done
+  the themes offered: Sunlit Aa, Bold Aa
+  hover the FAQ section, for its bar: bars with their pointer over them or in view, shown: Hero section; FAQ bar at y=764, frame from y=300 to 908
+  go on to the wording: done
+  what the wording step holds: button "Theme: Sunlit" x0; button "Colours" x0; radio "Phone" x0; radio "Tablet" x0; button "Add a section" x0; button "Next: your wording" x0; group "Header section" x0; group "FAQ section" x0; group "Footer section" x0; button "Next: review and send" x1
+  what is still needed: Your wording needs 2 more answers.
+  type a business name with a quote and a tag, and a headline: done
+  typed text in the step, as text: {"inputHolds":true,"valueAsAttribute":null,"tagMadeInStep":false,"headlineMaxLength":"90"}
+  typed text in the preview, as text: {"businessName":{"words":true,"writtenAsText":false,"tagMade":false},"headline":{"words":true,"writtenAsText":false,"tagMade":false},"headlineHtml":"Coffee &lt;i&gt;the way&lt;/i&gt; you \"like\" it &amp; more"}
+  scroll to the top of the wording step, for the picture: done
+  add a question: done
+  scroll the question into the picture: done
+  a quote and a tag typed in a question, in the preview: {"words":true,"writtenAsText":false,"tagMade":false}
+  errors: none
