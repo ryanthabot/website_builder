@@ -66,6 +66,15 @@ const COLOUR_FUNCTIONS = new Set([
 const CSS_WIDE = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
 
 /**
+ * The words that name the style of a line, as a border and an outline take them. `--border-style` holds one of them,
+ * so a second one written beside it makes a value that no browser draws.
+ */
+const LINE_STYLES = new Set(['none', 'hidden', 'dotted', 'dashed', 'solid', 'double', 'groove', 'ridge', 'inset', 'outset']);
+
+/** A value that takes the style of its line from the token. */
+const TAKES_STYLE = /var\(\s*--border-style\b/i;
+
+/**
  * What the `font` shorthand may hold besides a family: its style, its weight, its stretch and its size.
  * The system fonts are not here. Each of them sets the family to one of the system's own.
  */
@@ -300,6 +309,16 @@ function lintSheet(css: string, whose: Sheet): LintError[] {
       }
       readFallback(decl, fallback);
     });
+    // --border-style is the style of the line itself. A line-style word written beside it makes "1px solid solid",
+    // which no browser draws, and every word of that value is still a token or a word this check reads, so nothing
+    // else here could see it (issue #71).
+    const twice = TAKES_STYLE.test(decl.value) ? words(rest).find((word) => !word.isFunction && LINE_STYLES.has(word.name)) : undefined;
+    if (twice) {
+      errors.push({
+        line: lineOf(decl),
+        message: `"${decl.prop}" names the style of the line twice: var(--border-style) is that style, and "${twice.name}" is written beside it. A browser reads "1px solid solid" and draws no border. Write var(--border-w) var(--border-style) var(--line).`,
+      });
+    }
     // Inside an address this check would read nothing, so a colour could hide there.
     if (words(rest).some((word) => word.isFunction && word.name === 'url')) {
       errors.push({

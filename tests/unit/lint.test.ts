@@ -353,6 +353,20 @@ describe('lintLayoutCss', () => {
     // In `font` a word is a font and not also a colour, although "menu" names a system colour in any other property.
     expect(lint('.s-faq-1 { font: 1rem menu; }')).toEqual(['A font of the system (menu) is not allowed in "font". Use var(--font-display) or var(--font-body).']);
   });
+
+  it('refuses a border that names the style of its line twice, and accepts one that takes it from --border-style', () => {
+    // --border-style holds "solid" in every theme. A line-style word written beside it made "1px solid solid", which no
+    // browser draws, and every other word of the value was a token, so the check saw nothing wrong (issue #71).
+    eachRefused([
+      ['.s-faq-1-list { border-top: var(--border-w) var(--border-style) solid var(--line); }', /style of the line twice/],
+      ['.s-faq-1 { border: var(--border-w) var(--border-style) dashed var(--line-strong); }', /style of the line twice/],
+      ['@media (min-width: 600px) { .s-faq-1 { border-block-end: var(--border-w) var(--border-style) none var(--line); } }', /style of the line twice/],
+    ]);
+    // What Appendix D.3, E.4 and M write: the token is the style of the line, and nothing beside it names one.
+    expect(lint('.s-faq-1-list { border-top: var(--border-w) var(--border-style) var(--line); }')).toEqual([]);
+    expect(lint('.s-faq-1 { border: var(--btn-border-w) solid transparent; }')).toEqual([]);
+    expect(lint('.s-faq-1-question { border-top: none; }')).toEqual([]);
+  });
 });
 
 /** The second way into the check, as the first is written above: what it says to one stylesheet. */
