@@ -48,6 +48,10 @@
 .s-contact-2-item dt { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--muted); }
 .s-contact-2-item dd { color: var(--ink); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
 .s-contact-2-line { display: block; }
+/* A row that holds one link, as a phone number or an email address: the link takes a target of the least size, and the
+   label stands in the middle of it. */
+.s-contact-2-one { align-items: center; }
+.s-contact-2-link { display: inline-flex; align-items: center; min-height: var(--tap-min); }
 .s-contact-2-link:hover { color: var(--action-text); }
 
 @media (min-width: 880px) {

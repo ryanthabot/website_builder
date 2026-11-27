@@ -120,7 +120,7 @@ export default function Contact2({ section, content, site, ctx }: LayoutProps) {
           {phone || email || hours.length > 0 || lines.length > 0 ? (
             <dl class="s-contact-2-list">
               {phone ? (
-                <div class="s-contact-2-item">
+                <div class="s-contact-2-item s-contact-2-one">
                   <dt>Phone</dt>
                   <dd>
                     <a class="s-contact-2-link" href={tel(phone)}>{phone}</a>
@@ -128,7 +128,7 @@ export default function Contact2({ section, content, site, ctx }: LayoutProps) {
                 </div>
               ) : null}
               {email ? (
-                <div class="s-contact-2-item">
+                <div class="s-contact-2-item s-contact-2-one">
                   <dt>Email</dt>
                   <dd>
                     <a class="s-contact-2-link" href={'mailto:' + email}>{email}</a>
