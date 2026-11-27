@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest';
+import { LAYOUTS, layoutCss } from '../../src/site/contract/catalog';
+import { lintLayoutCss } from '../../src/site/contract/lint';
+import { renderSection } from '../../src/site/generator/render';
+import { buildFixtureContent } from '../../src/site/spec/fixtures';
+import { sampleMarks } from '../../src/site/spec/samples';
+import { iconSymbols } from '../../src/site/icons';
+import { SECTION_TYPES } from '../../src/site/spec/design';
+import type { Design, SectionInstance, SectionType } from '../../src/site/spec/design';
+import type { RenderContext } from '../../src/site/contract/section';
+
+const ctx: RenderContext = {
+  mode: 'export',
+  href: (target) => target,
+  photoSrc: (id, shape, width) => `${id}-${shape}-${width}.webp`,
+  placeholderSrc: (shape, width) => `placeholder-${shape}-${width}.webp`,
+};
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const count = (html: string, tag: string) => (html.match(new RegExp(`<${tag}[ >]`, 'g')) ?? []).length;
+const render1 = (type: SectionType, layout: number, size: 'default' | 'long' | 'min' | 'many', withExamples = false) => {
+  const design: Design = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: type, type, layout }] };
+  const content = buildFixtureContent(design, size);
+  const examples = buildFixtureContent(design, 'default');
+  return renderSection({ design, content, mode: 'export', ctx, examples: withExamples ? examples : undefined }, design.sections[0]!);
+};
+
+describe('every layout obeys the contract', () => {
+  for (const [key, mod] of LAYOUTS) {
+    const type = mod.meta.type;
+    const n = mod.meta.layout;
+    describe(`${key}: ${mod.meta.name}`, () => {
+      it('has a meta that matches its folder, and a stylesheet that uses tokens only', () => {
+        expect(key).toBe(`${type}-${n}`);
+        expect(mod.meta.name.length).toBeLessThanOrEqual(40);
+        expect(mod.meta.description.length).toBeLessThanOrEqual(90);
+        expect(lintLayoutCss(mod.css, type, n)).toEqual([]);
+        expect(layoutCss(type, n)).toBe(mod.css);
+      });
+
+      for (const size of ['default', 'long', 'min', 'many'] as const) {
+        it(`renders with ${size} content`, () => {
+          const html = render1(type, n, size);
+          const root = type === 'header' ? 'header' : type === 'footer' ? 'footer' : 'section';
+          expect(html.startsWith(`<${root} id="${type}" class="s-${type}-${n} `)).toBe(true);
+          expect(html.endsWith(`</${root}>`)).toBe(true);
+        });
+      }
+
+      it('writes the right number of headings', () => {
+        const html = render1(type, n, 'default');
+        const h1 = count(html, 'h1');
+        const h2 = count(html, 'h2');
+        if (type === 'hero') expect([h1, h2]).toEqual([1, 0]);
+        else if (type === 'header' || type === 'footer') expect(h1 + h2).toBe(0);
+        else expect([h1, h2]).toEqual([0, 1]);
+      });
+
+      it('marks every marketing line that still shows its example', () => {
+        const html = render1(type, n, 'default', true);
+        // Every marketing rule, the way sampleMarks reads them (B.4): each item of a list by its own path, such as
+        // "items.0.description", each nested field, and the rules of the site. Each one is asked for its own line.
+        const design: Design = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: type, type, layout: n }] };
+        const content = buildFixtureContent(design, 'default');
+        const marks = sampleMarks(content, content, design);
+        expect(marks.length).toBeGreaterThan(0);
+        for (const { sectionId, path, text } of marks) {
+          // Every time the example opens a text of the page, that text is on an element that carries the mark.
+          const shown = html.split(`>${text}`).length - 1;
+          const marked = html.split(new RegExp(` data-sample[^>]*>${escapeRegExp(text)}`)).length - 1;
+          expect(marked, `${sectionId}.${path}: ${shown - marked} of ${shown} times on the page without the mark`).toBe(shown);
+          // A line of this section at a plain path is drawn: with content of the default size, a layout leaves none out.
+          if (sectionId === type && !/[.*]/.test(path)) expect(html, path).toMatch(new RegExp(` data-sample[^>]*>${escapeRegExp(text)}`));
+        }
+      });
+
+      it('uses only icons that exist, and no emoji as an icon', () => {
+        const html = render1(type, n, 'default');
+        const used = [...html.matchAll(/<use href="#i-([a-z0-9-]+)"/g)].map((m) => m[1]!);
+        for (const name of used) expect(iconSymbols([name]), name).toContain(`id="i-${name}"`);
+        expect(html).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
+      });
+    });
+  }
+});
+
+describe('the reference set', () => {
+  it('has six layouts, and the catalog lists them', () => {
+    expect([...LAYOUTS.keys()].sort()).toEqual(['contact-1', 'faq-1', 'faq-2', 'footer-1', 'header-1', 'hero-1']);
+  });
+
+  it('gives a layout the whole design: the header lists the sections that have a navigation label, and its button goes to the first contact section', () => {
+    const header: SectionInstance = { id: 'header', type: 'header', layout: 1 };
+    const design: Design = {
+      v: 1,
+      theme: 'sunlit',
+      colours: { preset: 'teal-sun' },
+      sections: [
+        header,
+        { id: 'hero', type: 'hero', layout: 1 },
+        { id: 'offers', type: 'offers', layout: 1 },
+        { id: 'faq', type: 'faq', layout: 2 },
+        { id: 'ask', type: 'contact', layout: 1 },
+        { id: 'footer', type: 'footer', layout: 1 },
+      ],
+    };
+    const html = renderSection({ design, content: buildFixtureContent(design), mode: 'export', ctx }, header);
+    // The menu is written twice, in the bar and in the panel. The hero and the footer have no navigation label.
+    expect([...new Set([...html.matchAll(/<li><a href="#([\w-]+)">/g)].map((m) => m[1]!))]).toEqual(['offers', 'faq', 'ask']);
+    expect(html).toMatch(/<a class="ui-btn ui-btn-primary[^"]*" href="#ask">Get a quote<\/a>/);
+    expect(html).toMatch(/^<header[^>]*\sdata-nav[\s>]/);
+  });
+
+  it('writes no link to a section by hand: for a page in a folder, every layout goes through the context', () => {
+    // A legal page sits one folder down (Task 1.15). There a link to a section of the home page is "../#contact",
+    // and a bare "#contact" goes nowhere. This context answers differently from its target, so a link that a layout
+    // writes by hand is seen. The page holds a section of every type that has a layout, so a header and a footer
+    // have sections to list.
+    const folder: RenderContext = { ...ctx, href: (target) => `../${target.replace(/^\//, '')}` };
+    const types = SECTION_TYPES.filter((type) => [...LAYOUTS.values()].some((mod) => mod.meta.type === type));
+    const design: Design = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: types.map((type) => ({ id: type, type, layout: 1 })) };
+    const written = (page: Design, type: SectionType, size: 'default' | 'long' | 'min' | 'many' | 'special'): string =>
+      renderSection({ design: page, content: buildFixtureContent(page, size), mode: 'export', ctx: folder }, page.sections.find((section) => section.type === type)!);
+    // Every layout with every wording it can have, and with the least: a footer with links of its own does not list the sections.
+    const bare = [...LAYOUTS.values()].flatMap((mod) =>
+      (['default', 'long', 'min', 'many', 'special'] as const).flatMap((size) => {
+        const page: Design = { ...design, sections: design.sections.map((section) => (section.type === mod.meta.type ? { ...section, layout: mod.meta.layout } : section)) };
+        return [...written(page, mod.meta.type, size).matchAll(/<a\b[^>]*\shref="(#[^"]*)"/g)].map((m) => `${mod.meta.type}-${mod.meta.layout}, ${size}: href="${m[1]}"`);
+      }),
+    );
+    // The first one on its own, so that a failure says at once which layout wrote a link by hand.
+    expect(bare[0]).toBeUndefined();
+    expect(bare).toEqual([]);
+    // So that this does not pass by finding no link: the header and the footer list the sections, and each link goes to the home page.
+    for (const type of ['header', 'footer'] as const) {
+      const listed = [...written(design, type, 'min').matchAll(/<li><a href="([^"]*)">/g)].map((m) => m[1]!);
+      expect(listed.length, type).toBeGreaterThan(0);
+      expect(listed.filter((href) => !/^\.\.\/#[\w-]+$/.test(href)), type).toEqual([]);
+    }
+  });
+});

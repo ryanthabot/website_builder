@@ -191,8 +191,8 @@ describe('one reader of plan.md, beside the known files that still open plan.md 
   /**
    * The known files that still open plan.md themselves, each by name. Seven are on `main`: each came after issue #51
    * was written, and the comment of 02:30 UTC on it leaves them for a later issue. Two are in open pull requests, #134
-   * and #129. The guard fails only for a file under tests/unit that is neither the reader nor on this list, and it
-   * names that file.
+   * and #129. One came with pull request #77, which is open too. The guard fails only for a file under tests/unit that
+   * is neither the reader nor on this list, and it names that file.
    */
   const KNOWN_EXCEPTIONS = [
     'card-on-dark-band.test.ts',
@@ -204,6 +204,8 @@ describe('one reader of plan.md, beside the known files that still open plan.md 
     'plan-task-1-11-typed-values.test.ts',
     'plan-tasks-1-11-to-1-12.test.ts',
     'plan-tasks-1-15-and-1-16.test.ts',
+    // Pull request #77 brought this file. It opens plan.md itself.
+    'issue-71-reproduction.test.ts',
   ];
   // The folder this file is in, so that a scratch copy of tests/unit is checked as that copy.
   const folder = fileURLToPath(new URL('.', import.meta.url));

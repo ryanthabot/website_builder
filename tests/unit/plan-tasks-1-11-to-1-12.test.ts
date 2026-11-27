@@ -623,8 +623,8 @@ const LOAD_AS_FOUND: Edit[] = [
 
 /** The three imports of G.2 that name the files of Tasks 1.15 and 1.16, marked for no task: the plan as the issue found it, before G.2 said what Task 1.11 writes. The fourth, `./head`, names a file Task 1.11 makes itself. */
 const UNMARKED: Edit[] = [
-  "import { consentBanner, heldScripts, type ActiveTool } from '../consent/banner'; // (Task 1.16)",
-  "import { CONSENT_TOOLS } from '../consent/tools'; // (Task 1.16)",
+  "import { consentBanner, heldScripts, type ActiveTool } from '../consent/banner'; // (Task 1.15)",
+  "import { CONSENT_TOOLS } from '../consent/tools'; // (Task 1.15)",
   "import { legalPages } from './legal'; // (Task 1.15)",
 ].map((line) => ({ from: line, to: TAKE_OFF_MARKER }));
 

@@ -1,0 +1,47 @@
+.s-header-1 { position: sticky; top: 0; z-index: 50; background: var(--header-bg); color: var(--header-ink); }
+.s-header-1-announcement { padding-block: 0.5rem; background: var(--action); color: var(--on-action); font-size: var(--text-sm); font-weight: var(--weight-medium); text-align: center; }
+.s-header-1-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap); min-height: 4.5rem; padding-block: 0.5rem; }
+.s-header-1-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  margin-inline-end: auto;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+  color: var(--header-ink);
+}
+.s-header-1-logo { width: 2.25rem; height: 2.25rem; border-radius: var(--radius-pill); }
+
+/* The menu button is for a phone, and only does something when the script runs. The panel is shut by the script. */
+.s-header-1-toggle {
+  display: none;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding-inline: var(--pad-btn-x);
+  border: var(--btn-border-w) solid var(--input-border);
+  border-radius: var(--btn-radius);
+  font-weight: var(--btn-weight);
+}
+.js .s-header-1-toggle { display: inline-flex; }
+.s-header-1-panel[hidden] { display: none; }
+
+@media (min-width: 880px) {
+  .s-header-1-panel { display: none; }
+}
+
+@media (max-width: 879px) {
+  .s-header-1-nav, .s-header-1 .ui-btn { display: none; }
+  .s-header-1.ui-nav-open .s-header-1-panel {
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    padding: var(--pad-item) var(--gutter) var(--space-content);
+    background: var(--surface);
+    border-bottom: var(--border-w) var(--border-style) var(--line);
+    box-shadow: var(--shadow-lg);
+  }
+  .s-header-1.ui-nav-open .s-header-1-panel .ui-nav { flex-direction: column; align-items: flex-start; }
+}
