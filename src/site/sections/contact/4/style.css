@@ -1,0 +1,48 @@
+.s-contact-4-inner { display: grid; gap: var(--space-content); }
+
+/* The steps in a row that wraps, each with its number in the colour of the action. */
+.s-contact-4-steps { display: flex; flex-wrap: wrap; gap: var(--space-gap) var(--space-content); }
+.s-contact-4-step { display: flex; flex: 1 1 14rem; align-items: start; gap: 0.6rem; min-width: 0; }
+.s-contact-4-number {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0.3rem;
+  border-radius: var(--radius-pill);
+  background: var(--action);
+  color: var(--on-action);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-display);
+  line-height: 1;
+}
+/* The title and the line of a step read as one sentence: the title in bold, the line after it. */
+.s-contact-4-step-text { display: block; min-width: 0; }
+.s-contact-4-step-title { color: var(--ink); font-weight: var(--weight-bold); }
+.s-contact-4-step-line { color: var(--body); }
+
+/* The form in a box with a border, on the surface band. From 760px its fields stand in two columns; the message, the
+   button and the note take the whole width. */
+.s-contact-4-panel {
+  min-width: 0;
+  padding: var(--pad-card);
+  background: var(--card-bg);
+  border: var(--border-w) var(--border-style) var(--card-border);
+  border-radius: var(--card-radius);
+}
+.s-contact-4 .ui-form-card { display: grid; gap: var(--pad-item); color: var(--body); }
+.s-contact-4 textarea { resize: vertical; }
+.s-contact-4 .ui-form-note { min-height: 1.5em; font-size: var(--text-sm); color: var(--body); }
+
+.s-contact-4-details { display: flex; flex-wrap: wrap; gap: var(--space-gap) var(--space-content); }
+.s-contact-4-details li { display: inline-flex; align-items: start; gap: 0.5rem; min-height: var(--tap-min); color: var(--ink); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
+.s-contact-4-details .ui-icon { flex: none; margin-block-start: 0.3em; color: var(--action-text); }
+.s-contact-4-details a:hover { color: var(--action-text); }
+.s-contact-4-address { display: grid; }
+
+@media (min-width: 760px) {
+  .s-contact-4 .ui-form-card { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-contact-4-wide { grid-column: 1 / -1; }
+}
