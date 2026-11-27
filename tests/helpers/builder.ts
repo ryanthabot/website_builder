@@ -1,6 +1,11 @@
 import { expect, type Page } from '@playwright/test';
-import { installApiMock, type ApiConfig } from './api';
+import type { ApiConfig } from './api';
+import { library } from './vite';
 import { stubTurnstile } from './turnstile';
+
+// The double needs the library, so it comes through Vite too (K.3). The type is named with `typeof import(...)`, which
+// TypeScript erases.
+const { installApiMock } = await library<typeof import('./api')>('/tests/helpers/api.ts');
 
 /** Opens the builder on a blank design, with the server and the bot check replaced by doubles. */
 export async function openBuilder(page: Page, config: Partial<ApiConfig> = {}, path = '/') {

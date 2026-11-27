@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { installApiMock } from '../helpers/api';
+import { library } from '../helpers/vite';
 import { stubTurnstile } from '../helpers/turnstile';
+
+// The double needs the library, so it comes through Vite too (K.3). The type is named with `typeof import(...)`, which
+// TypeScript erases.
+const { installApiMock } = await library<typeof import('../helpers/api')>('/tests/helpers/api.ts');
 
 test('a visitor starts from scratch and reaches the design step', async ({ page }) => {
   await stubTurnstile(page);

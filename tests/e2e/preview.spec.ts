@@ -1,7 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { renderBody } from '../../src/site/generator/render';
-import { blankDesign, ruleExamples } from '../../src/builder/blank';
-import { openBuilder, previewHtml } from '../helpers/builder';
+import { library } from '../helpers/vite';
+
+// The library and the helpers that need it come through Vite, because Playwright cannot import them (K.3). The types
+// are named with `typeof import(...)`, which TypeScript erases.
+const { renderBody } = await library<typeof import('../../src/site/generator/render')>('/src/site/generator/render.tsx');
+const { blankDesign, ruleExamples } = await library<typeof import('../../src/builder/blank')>('/src/builder/blank.ts');
+const { openBuilder, previewHtml } = await library<typeof import('../helpers/builder')>('/tests/helpers/builder.ts');
 
 /** Two writings of the same markup differ only in these, which a browser rewrites when it reads markup: an attribute written with no value comes back as `name=""`, a tag closed with a slash comes back without it, and the four attributes below are filled in. */
 const normalise = (html: string): string =>
