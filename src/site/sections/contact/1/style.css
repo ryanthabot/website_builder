@@ -1,0 +1,42 @@
+.s-contact-1-grid { display: grid; gap: var(--space-content); align-items: start; }
+.s-contact-1-side { display: grid; gap: var(--space-content); }
+
+.s-contact-1-steps { display: grid; gap: var(--pad-item); }
+.s-contact-1-step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--pad-item); align-items: start; }
+.s-contact-1-number {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding-inline: 0.35rem;
+  border-radius: var(--radius-pill);
+  background: var(--action-light);
+  color: var(--dark);
+  font-weight: var(--weight-bold);
+}
+.s-contact-1-step > div { display: grid; gap: 0.25rem; }
+.s-contact-1-step-title { color: var(--on-dark); font-weight: var(--weight-bold); }
+.s-contact-1-step-text { color: var(--on-dark-soft); }
+
+.s-contact-1-details { display: grid; gap: var(--space-gap); }
+.s-contact-1-details li { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--tap-min); color: var(--on-dark-soft); }
+.s-contact-1-details a:hover { color: var(--action-light); }
+
+/* A form card on a dark band is a light card, and sets its own text colours. */
+.s-contact-1-card { padding: var(--pad-card); }
+.s-contact-1 .ui-form-card { display: grid; gap: var(--pad-item); background: var(--surface); color: var(--body); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+.s-contact-1 select, .s-contact-1 textarea {
+  width: 100%;
+  padding: var(--field-pad);
+  border: var(--border-w) var(--border-style) var(--input-border);
+  border-radius: var(--field-radius);
+  background: var(--field);
+  color: var(--ink);
+}
+.s-contact-1 select { min-height: var(--tap-min); }
+.s-contact-1 textarea { resize: vertical; }
+.s-contact-1 .ui-form-note { min-height: 1.5em; font-size: var(--text-sm); color: var(--body); }
+
+@media (min-width: 880px) {
+  .s-contact-1-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}

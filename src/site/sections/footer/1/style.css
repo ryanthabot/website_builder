@@ -1,0 +1,24 @@
+.s-footer-1-grid { display: grid; gap: var(--space-content); padding-block: var(--space-section) var(--space-content); }
+.s-footer-1-about { display: grid; gap: var(--space-gap); align-content: start; }
+.s-footer-1-name { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-xl); color: var(--on-dark); }
+.s-footer-1-tagline { color: var(--on-dark-soft); }
+
+/* A link in the footer is the soft colour of the dark band. The shared part uses the colour of the header. */
+.s-footer-1 .ui-nav { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
+.s-footer-1 .ui-nav a { color: var(--on-dark-soft); }
+.s-footer-1 .ui-nav a:hover { color: var(--action-light); }
+
+.s-footer-1-contact { display: grid; gap: var(--space-gap); align-content: start; }
+.s-footer-1-details li, .s-footer-1-social a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--tap-min); color: var(--on-dark-soft); }
+.s-footer-1-details a:hover, .s-footer-1-social a:hover { color: var(--action-light); }
+.s-footer-1-copy {
+  margin-top: var(--space-gap);
+  padding-block: var(--space-gap) var(--space-section);
+  border-top: var(--border-w) var(--border-style) var(--on-dark-15);
+  font-size: var(--text-sm);
+  color: var(--on-dark-soft);
+}
+
+@media (min-width: 880px) {
+  .s-footer-1-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
+}
