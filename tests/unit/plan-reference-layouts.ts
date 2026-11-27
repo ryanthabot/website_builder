@@ -441,17 +441,17 @@ export { meta };
   min-height: 2rem;
   padding-inline: 0.35rem;
   border-radius: var(--radius-pill);
-  background: var(--action-light);
-  color: var(--dark);
+  background: var(--action);
+  color: var(--on-action);
   font-weight: var(--weight-bold);
 }
 .s-contact-1-step > div { display: grid; gap: 0.25rem; }
-.s-contact-1-step-title { color: var(--on-dark); font-weight: var(--weight-bold); }
-.s-contact-1-step-text { color: var(--on-dark-soft); }
+.s-contact-1-step-title { color: var(--ink); font-weight: var(--weight-bold); }
+.s-contact-1-step-text { color: var(--body); }
 
 .s-contact-1-details { display: grid; gap: var(--space-gap); }
-.s-contact-1-details li { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--tap-min); color: var(--on-dark-soft); }
-.s-contact-1-details a:hover { color: var(--action-light); }
+.s-contact-1-details li { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--tap-min); color: var(--body); }
+.s-contact-1-details a:hover { color: var(--action-text); }
 
 /* A form card on a dark band is a light card, and sets its own text colours. */
 .s-contact-1-card { padding: var(--pad-card); }
@@ -471,6 +471,14 @@ export { meta };
 @media (min-width: 880px) {
   .s-contact-1-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+
+/* The section asks for the dark band, and the rhythm gives it the page band when the section above is dark (E.2). So
+   the colours above are those of a page band, and those of the dark band are written under that band alone. */
+.ui-band-dark .s-contact-1-number { background: var(--action-light); color: var(--dark); }
+.ui-band-dark .s-contact-1-step-title { color: var(--on-dark); }
+.ui-band-dark .s-contact-1-step-text { color: var(--on-dark-soft); }
+.ui-band-dark .s-contact-1-details li { color: var(--on-dark-soft); }
+.ui-band-dark .s-contact-1-details a:hover { color: var(--action-light); }
 `,
 
   'src/site/sections/footer/1/meta.ts': String.raw`import type { LayoutMeta } from '../../../contract/section';
@@ -566,27 +574,38 @@ export { meta };
 
   'src/site/sections/footer/1/style.css': String.raw`.s-footer-1-grid { display: grid; gap: var(--space-content); padding-block: var(--space-section) var(--space-content); }
 .s-footer-1-about { display: grid; gap: var(--space-gap); align-content: start; }
-.s-footer-1-name { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-xl); color: var(--on-dark); }
-.s-footer-1-tagline { color: var(--on-dark-soft); }
+.s-footer-1-name { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-xl); color: var(--ink); }
+.s-footer-1-tagline { color: var(--body); }
 
-/* A link in the footer is the soft colour of the dark band. The shared part uses the colour of the header. */
+/* A link in the footer is body text. The shared part gives a link in the header a colour of its own. */
 .s-footer-1 .ui-nav { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
-.s-footer-1 .ui-nav a { color: var(--on-dark-soft); }
-.s-footer-1 .ui-nav a:hover { color: var(--action-light); }
+.s-footer-1 .ui-nav a { color: var(--body); }
+.s-footer-1 .ui-nav a:hover { color: var(--action-text); }
 
 .s-footer-1-contact { display: grid; gap: var(--space-gap); align-content: start; }
-.s-footer-1-details li, .s-footer-1-social a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--tap-min); color: var(--on-dark-soft); }
-.s-footer-1-details a:hover, .s-footer-1-social a:hover { color: var(--action-light); }
+.s-footer-1-details li, .s-footer-1-social a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--tap-min); color: var(--body); }
+.s-footer-1-details a:hover, .s-footer-1-social a:hover { color: var(--action-text); }
 .s-footer-1-copy {
   margin-top: var(--space-gap);
   padding-block: var(--space-gap) var(--space-section);
-  border-top: var(--border-w) var(--border-style) var(--on-dark-15);
+  border-top: var(--border-w) var(--border-style) var(--line);
   font-size: var(--text-sm);
-  color: var(--on-dark-soft);
+  color: var(--body);
 }
 
 @media (min-width: 880px) {
   .s-footer-1-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
 }
+
+/* The footer asks for the dark band, and the rhythm gives it the page band when the section above is dark (E.2). So
+   the colours above are those of a page band, and those of the dark band are written under that band alone. The band
+   and the layout are the same element, so a rule that names both writes them as one. */
+.ui-band-dark .s-footer-1-name { color: var(--on-dark); }
+.ui-band-dark .s-footer-1-tagline { color: var(--on-dark-soft); }
+.s-footer-1.ui-band-dark .ui-nav a { color: var(--on-dark-soft); }
+.s-footer-1.ui-band-dark .ui-nav a:hover { color: var(--action-light); }
+.ui-band-dark .s-footer-1-details li, .ui-band-dark .s-footer-1-social a { color: var(--on-dark-soft); }
+.ui-band-dark .s-footer-1-details a:hover, .ui-band-dark .s-footer-1-social a:hover { color: var(--action-light); }
+.ui-band-dark .s-footer-1-copy { border-top-color: var(--on-dark-15); color: var(--on-dark-soft); }
 `,
 };

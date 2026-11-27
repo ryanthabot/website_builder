@@ -5167,6 +5167,7 @@ git commit -m "Task 2.2: layout <type>-<n>"
 - Photos show a result, not an audience. No emoji as an icon. One icon set.
 - Text may wrap. Nothing that holds text has a fixed height.
 - The phone comes first. Keep the phone page short.
+- A layout that asks for `dark` is drawn on `page` too, when the section above it is dark (E.2). Its stylesheet writes the colours of the dark band under `.ui-band-dark` alone, as E.5 says.
 
 **A layout is done when** its contract tests pass, its sweep passes under all ten themes with all four kinds of wording, its accessibility audit passes, its sheets have been looked at by the agent, and its report gives the paths of the sheets.
 
@@ -11708,6 +11709,8 @@ Built in Task 1.8 and Task 1.9, exactly like E.4.
 | `faq-2` "Two columns, heading stays in view" | `surface` | `reveal` | none | From 900px the heading stays in view on the left while the list scrolls on the right. An FAQ has no small label and no sentence under its heading, so the left column holds the heading alone |
 | `contact-1` "Dark band with a form card" | `dark` | `form`, `action-bar` | none | The heading and its sentence, the numbered steps when there are any, and the phone, email and hours from the site. A white card with the form of E.6 |
 | `footer-1` "Three columns" | `dark` | none | none | The business name and tagline. The links, or the automatic ones. The phone, the email and the hours. The social links when the site has them. The copyright line with the year |
+
+**A layout that asks for `dark` is drawn on `page` too.** The rhythm of E.2 gives the page band to the second of two neighbours that ask for the same band, so a `contact-1` under a dark section and a `footer-1` under a dark section are both drawn on `page`. A layout's stylesheet writes no colour of the dark band outside `.ui-band-dark`: it writes the colours of a page band first, with no band in the selector, and the colours of the dark band after them, under `.ui-band-dark`, as the shared parts do for a sentence under a heading. The band is the root of the layout, so a rule that needs the layout's own class beside the band writes the two as one: `.s-footer-1.ui-band-dark .ui-nav a`, never `.ui-band-dark .s-footer-1 .ui-nav a`, which matches nothing. `tests/unit/layout-draws-on-its-band.test.ts` reads what Chromium draws on both bands.
 
 ### E.6 The form markup
 
