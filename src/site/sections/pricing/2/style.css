@@ -1,0 +1,55 @@
+.s-pricing-2-inner { display: grid; gap: var(--space-content); }
+
+/* The table is wider than a phone, and the box it sits in scrolls sideways. The first column, the things a plan
+   includes, stays in view while the plans pass under it: it is drawn on the band's own fill, which hides them. How
+   wide the table is follows the number of plans, one column each. */
+.s-pricing-2-scroll { min-width: 0; overflow-x: auto; background: var(--surface); border: var(--border-w) var(--border-style) var(--line-strong); border-radius: var(--radius-md); }
+.s-pricing-2-table {
+  --s-pricing-2-plans: 2;
+  width: 100%;
+  min-width: calc(9rem + var(--s-pricing-2-plans) * 8.5rem);
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.s-pricing-2-table[data-count="1"] { --s-pricing-2-plans: 1; }
+.s-pricing-2-table[data-count="2"] { --s-pricing-2-plans: 2; }
+.s-pricing-2-table[data-count="3"] { --s-pricing-2-plans: 3; }
+.s-pricing-2-table[data-count="4"] { --s-pricing-2-plans: 4; }
+.s-pricing-2-table th,
+.s-pricing-2-table td { padding: var(--pad-item); text-align: start; vertical-align: top; border-block-end: var(--border-w) var(--border-style) var(--line); }
+.s-pricing-2-table tr > :first-child { position: sticky; inset-inline-start: 0; z-index: 1; width: 9rem; background: var(--surface); }
+.s-pricing-2-table tbody tr:last-child > * { border-block-end: 0; }
+
+.s-pricing-2-plan { border-block-end-color: var(--line-strong); font-size: var(--text-lg); }
+.s-pricing-2-price { display: grid; gap: 0.15rem; }
+.s-pricing-2-amount { font-family: var(--font-display); font-size: var(--text-xl); font-weight: var(--weight-display); line-height: var(--leading-tight); overflow-wrap: break-word; }
+.s-pricing-2-period { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--muted); }
+
+.s-pricing-2-feature { font-weight: var(--weight-medium); color: var(--body); }
+.s-pricing-2-cell { position: relative; vertical-align: middle; }
+.s-pricing-2-cell:not(.s-pricing-2-foot) { text-align: center; }
+.s-pricing-2-yes { color: var(--action-text); }
+.s-pricing-2-no { color: var(--muted); }
+.s-pricing-2-foot { border-block-end: 0; }
+.s-pricing-2-foot .ui-btn { margin-block-start: var(--space-gap); }
+/* A second button stands on its own here, with no fill, so it keeps the line of a button under every theme. */
+.s-pricing-2-foot .ui-btn-secondary { border-width: var(--border-w); }
+
+/* The one thing the highlight colour marks in this layout: the heading cell of the plan that is marked. Its column is
+   drawn on the tint, to lead the eye down it. */
+.s-pricing-2-marked { background: var(--highlight); color: var(--on-highlight); }
+.s-pricing-2-marked .s-pricing-2-period { color: inherit; }
+.s-pricing-2-in-marked { background: var(--tint); }
+
+.s-pricing-2-note { font-size: var(--text-sm); color: var(--muted); }
+
+/* Read by assistive technology and drawn nowhere: what a tick and a dash in a cell each say. It is placed inside its
+   cell, which is positioned, so it stays in the box that scrolls and never widens the page. */
+.s-pricing-2-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+@media (min-width: 760px) {
+  .s-pricing-2-table { min-width: calc(16rem + var(--s-pricing-2-plans) * 9rem); }
+  .s-pricing-2-table tr > :first-child { width: 16rem; }
+}
