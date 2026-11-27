@@ -44,7 +44,7 @@ describe('the contract test of Task 1.9, as the plan gives it', () => {
     // The premise: the test was found, and its comment makes the claim.
     expect(BY_HAND.lines.join('\n')).toMatch(/Every layout with every wording it can have/);
     expect(SIZES.length).toBeGreaterThan(2);
-    expect([...new Set(sizesIn(BY_HAND.lines))]).toEqual(SIZES);
+    expect([...new Set(sizesIn(BY_HAND.lines))].sort()).toEqual([...SIZES].sort());
   });
 });
 

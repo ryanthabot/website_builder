@@ -1,11 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { block, blocks, firstBlock, section, type Plan } from './plan-read';
 
 /**
  * Issue #51. The plan tests read plan.md through one reader, `plan-read.ts`. This is the reader's own test, on a small
- * document written here, and the guard that the plan tests go on reading the plan through it and none its own way.
+ * document written here, and the guard that no test opens the plan itself, beside the exceptions it names.
  *
  * vision.md asks of every check that it is proven to fail. A reader is a check too. One that takes a heading inside
  * a fenced block for a heading ends a section there, and the test that uses it passes without looking at the blocks
@@ -93,26 +94,45 @@ describe('the reader of plan.md, on a small document', () => {
   });
 });
 
-describe('one reader of plan.md', () => {
+describe('one reader of plan.md, beside the known files that still open plan.md themselves', () => {
   /** The plan tests that issue #51 names. Each used to open plan.md and find its sections and blocks its own way. */
-  const FIVE = [
+  const THROUGH_THE_READER = [
     'plan-appendix-b.test.ts',
     'plan-before-task-1-6.test.ts',
     'plan-task-4-3-server-checks.test.ts',
     'plan-tasks-1-2-to-1-5.test.ts',
     'plan-tasks-1-6-to-1-9.test.ts',
   ];
-  const folder = join(process.cwd(), 'tests', 'unit');
+  /**
+   * The known files that still open plan.md themselves, each by name. Seven are on `main`: each came after issue #51
+   * was written, and the comment of 02:30 UTC on it leaves them for a later issue. Two are in open pull requests, #134
+   * and #129. The guard fails only for a file under tests/unit that is neither the reader nor on this list, and it
+   * names that file.
+   */
+  const KNOWN_EXCEPTIONS = [
+    'card-on-dark-band.test.ts',
+    'eyebrow-colour.test.ts',
+    'field-hint.test.ts',
+    'focus-ring-colour.test.ts',
+    'intro-figure-label-colour.test.ts',
+    'parts-stylesheet-is-the-plan.test.ts',
+    'plan-task-1-11-typed-values.test.ts',
+    'plan-tasks-1-11-to-1-12.test.ts',
+    'plan-tasks-1-15-and-1-16.test.ts',
+  ];
+  // The folder this file is in, so that a scratch copy of tests/unit is checked as that copy.
+  const folder = fileURLToPath(new URL('.', import.meta.url));
   const sources = readdirSync(folder, { recursive: true })
     .filter((name): name is string => typeof name === 'string' && /\.ts$/.test(name))
     .map((name) => ({ name: name.replaceAll('\\', '/'), source: readFileSync(join(folder, name), 'utf8') }))
     .filter((one) => one.name !== 'plan-read.ts');
-  const opensItself = (source: string): boolean => /readFileSync\([^)\n]*'plan\.md'/.test(source);
+  /** Whether a test opens plan.md itself on a line, as the reader does. */
+  const opensItself = (source: string): boolean => /readFiles?Sync\([^\n]*['"]plan\.md['"]/.test(source);
   const usesTheReader = (source: string): boolean => /from '[^']*plan-read'/.test(source);
 
   it('is how the five plan tests read it: each imports it, and none opens plan.md itself', () => {
     const found = sources
-      .filter((one) => FIVE.includes(one.name))
+      .filter((one) => THROUGH_THE_READER.includes(one.name))
       .flatMap((one) => [
         ...(usesTheReader(one.source) ? [] : [`${one.name} does not import the reader.`]),
         ...(opensItself(one.source) ? [`${one.name} opens plan.md itself.`] : []),
@@ -120,8 +140,10 @@ describe('one reader of plan.md', () => {
     expect(found).toEqual([]);
   });
 
-  it('is not set aside by a test that uses it: none of them opens plan.md itself too', () => {
-    const found = sources.filter((one) => usesTheReader(one.source) && opensItself(one.source)).map((one) => `${one.name} opens plan.md itself.`);
-    expect(found).toEqual([]);
+  it('names a file under tests/unit that opens plan.md itself and is neither the reader nor one of the known files that still do', () => {
+    // The premise: the reader opens the plan this way, so the search is for a line that exists.
+    expect(opensItself(readFileSync(join(folder, 'plan-read.ts'), 'utf8'))).toBe(true);
+    const found = sources.filter((one) => opensItself(one.source)).map((one) => one.name).sort();
+    expect(found.filter((name) => !KNOWN_EXCEPTIONS.includes(name))).toEqual([]);
   });
 });
