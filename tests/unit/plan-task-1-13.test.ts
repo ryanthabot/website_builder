@@ -197,13 +197,13 @@ function filesOfThePlan(plan: Plan): { files: File[]; ofTheTask: string[] } {
   return { files, ofTheTask: [VITE, SERVE, SWEEP, LAYOUTS_SPEC, SHEETS_SPEC].filter((file) => files.some((one) => one.file === file)) };
 }
 
-/** The files of Tasks 1.1 and 1.5 as the repository has them, which is where they are built. */
+/** The files of Tasks 1.1 and 1.5 as the repository has them, which is where they are built. `src/server` is a folder: since Task 4.1 its `index.ts` imports its sibling files. */
 const ON_DISK = [
   'package.json', 'tsconfig.json', 'vite.config.ts', 'index.html', 'wrangler.jsonc', '.gitignore',
-  'src/builder/main.tsx', 'src/server/index.ts', 'src/server/env.d.ts', 'public/_headers',
+  'src/builder/main.tsx', 'public/_headers',
   'scripts/kit-manifest.mjs', 'kit-manifest.json', 'tests/sweep/smoke.spec.ts',
 ];
-const ON_DISK_FOLDERS = ['src/site/spec', 'src/site/tokens'];
+const ON_DISK_FOLDERS = ['src/site/spec', 'src/site/tokens', 'src/server'];
 
 const BOOT_SAID = /`boot\.js` holds three lines: two comments and `'use strict';`\./;
 /** The gallery of K.3, which the plan gives in two sentences: it writes every layout page and every sheet page, and an index. */

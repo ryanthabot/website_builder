@@ -2,6 +2,7 @@ declare global {
   interface Env {
     DB: D1Database;
     PHOTOS: R2Bucket;
+    ASSETS: Fetcher;
     SUBMIT_LIMITER: RateLimit;
     LOGIN_LIMITER: RateLimit;
     ENV: string;

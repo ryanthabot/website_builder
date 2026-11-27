@@ -56,9 +56,9 @@ const TSC = join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc');
 
 /** The three packages Step 3 of Task 1.6 brings in, for the copy's two scripts. */
 const PACKAGES = ['@fontsource-variable/fraunces@5.3.0', '@fontsource-variable/inter@5.3.0', 'lucide-static@1.79.0'];
-/** The files of main that Tasks 1.1 to 1.5 made: the settings and the formats. */
-const OF_MAIN = ['package.json', 'tsconfig.json', 'vite.config.ts', 'playwright.config.ts', 'wrangler.jsonc', 'eslint.config.js', 'src/builder/main.tsx', 'src/server/index.ts', 'src/server/env.d.ts'] as const;
-const TREES_OF_MAIN = ['src/site/spec', 'src/site/tokens'] as const;
+/** The files of main that Tasks 1.1 to 1.5 made: the settings and the formats. (`src/server` is a tree of its own: since Task 4.1 its `index.ts` imports its sibling files.) */
+const OF_MAIN = ['package.json', 'tsconfig.json', 'vite.config.ts', 'playwright.config.ts', 'wrangler.jsonc', 'eslint.config.js', 'src/builder/main.tsx'] as const;
+const TREES_OF_MAIN = ['src/site/spec', 'src/site/tokens', 'src/server'] as const;
 const PROJECT = 'tests/generated/project.test.ts';
 const WORKER = 'tests/generated/worker.test.ts';
 const CHECKS = 'tests/generated/checks.test.ts';

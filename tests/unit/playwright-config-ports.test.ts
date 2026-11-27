@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import config, { portOf } from '../../playwright.config';
-import { blocks, edited, readPlan, section, type Block, type Plan } from './plan-read';
+import { blocks, edited, prose, readPlan, section, type Block, type Plan } from './plan-read';
 
 /**
  * Issue #143. The dev server that `playwright.config.ts` starts was on one fixed port, 5199, and a run used whatever
@@ -39,7 +39,9 @@ import { blocks, edited, readPlan, section, type Block, type Plan } from './plan
  *   8 of 8 rounds had both up.
  *
  * And `plan.md` says the same as the files: its blocks of Task 1.1 are the files, line for line; no line names 5199,
- * and Task 4.1 builds `baseURL` on the port the config draws.
+ * and Task 4.1 builds `baseURL` on the port the config draws. (Issue #183: the block of Task 1.1 is the file as Task 1.1
+ * wrote it, and the file also holds what Tasks 1.13 and 4.1 added since: the project `tools`, and `baseURL` on `port`.
+ * Each of the two is read on the file on its own, and neither may name a port.)
  *
  * What follows proves that each reading can fail. Each fault is the file or the plan as issue #143 found it, put back
  * into a copy, and the reading that owns it must report it. A section of the plan is found by its heading and a block by
@@ -57,6 +59,10 @@ const LAST = 19_999;
 const SOCKET = 'WebSocket server error';
 /** The one line K.3 gives the project `tools`, which Task 1.13 adds to `playwright.config.ts` after Task 1.1: the list of the projects gains it and nothing else. */
 const TOOLS_PROJECT = "    { name: 'tools', testMatch: /tests\\/tools\\/.*\\.spec\\.ts/, workers: 4 },";
+/** What Task 4.1 adds to the line of `use`: the address of every end-to-end test, on the port the config draws. */
+const BASE_URL = ', baseURL: `http://localhost:${port}`';
+/** The line of comment Task 4.1 puts above it. */
+const BASE_URL_COMMENT = "  // Task 4.1: the address of every end-to-end test is the dev server's own, on the port `webServer` starts it on.";
 
 /** The text of a file of the repository, with LF line endings. */
 const file = (path: string): string => readFileSync(join(ROOT, path), 'utf8').replaceAll('\r\n', '\n');
@@ -165,15 +171,32 @@ function wrongPortsIn(plan: Plan): string[] {
     if (/\b5199\b/.test(line)) wrong.push(`plan.md line ${at + 1} names the fixed port 5199: ${quoted(line)}`);
   });
   const task = section(plan, headingOfTask('4.1'));
-  const at = task.lines.findIndex((line) => /^Add .*`baseURL[^`]*`.*`playwright\.config\.ts`/.test(line));
-  if (at === -1) wrong.push('Task 4.1 does not say to add `baseURL` to `use` in `playwright.config.ts`.');
+  // The prose of the task, and never the code it gives: one of its blocks is a test that names the flag itself.
+  const added = prose(task).find(({ text }) => /^Add .*`baseURL[^`]*`.*`playwright\.config\.ts`/.test(text));
+  if (!added) wrong.push('Task 4.1 does not say to add `baseURL` to `use` in `playwright.config.ts`.');
   else {
-    const line = task.lines[at]!;
-    const fixed = /localhost:(\d+)/.exec(line);
-    if (fixed) wrong.push(`plan.md line ${task.at + at + 1}: Task 4.1 gives \`baseURL\` a fixed port, ${fixed[1]}: ${quoted(line)}`);
-    if (!line.includes('`port`')) wrong.push(`plan.md line ${task.at + at + 1}: Task 4.1 does not say that \`baseURL\` is built on the \`port\` the config draws: ${quoted(line)}`);
+    const fixed = /localhost:(\d+)/.exec(added.text);
+    if (fixed) wrong.push(`plan.md line ${added.line}: Task 4.1 gives \`baseURL\` a fixed port, ${fixed[1]}: ${quoted(added.text)}`);
+    if (!added.text.includes('`port`')) wrong.push(`plan.md line ${added.line}: Task 4.1 does not say that \`baseURL\` is built on the \`port\` the config draws: ${quoted(added.text)}`);
+  }
+  // The flag for a project with no test was never in the config: it is on the script `test:e2e` of package.json.
+  for (const { line: at, text } of prose(task)) {
+    if (/passWithNoTests/.test(text)) {
+      wrong.push(`plan.md line ${at}: Task 4.1 names \`passWithNoTests\`, which \`playwright.config.ts\` never had. The flag is \`--pass-with-no-tests\` on the script \`test:e2e\` of package.json, which Task 4.12 removes: ${quoted(text)}`);
+    }
   }
   return wrong;
+}
+
+/** What is wrong with the `baseURL` of a `playwright.config.ts` as Task 4.1 leaves it, as a report says it. Nothing wrong gives an empty list. */
+function wrongBaseURLIn(source: string, where: string): string[] {
+  if (source.includes(BASE_URL)) return [];
+  const other = /baseURL: ([^,}]+)/.exec(source)?.[1]?.trim();
+  return [
+    other
+      ? `${where} builds \`baseURL\` on ${other}, and not on the \`port\` the config draws. A run would then ask another server than the one \`webServer\` starts.`
+      : `${where} gives no \`baseURL\`. Task 4.1 adds it to \`use\`, on the port the config draws: without it no end-to-end test has an address.`,
+  ];
 }
 
 /** What the plan says that the files do not, as a report says it. Nothing wrong gives an empty list. */
@@ -184,8 +207,9 @@ function wrongInPlan(plan: Plan): string[] {
     [VITE, wrongInViteConfig],
   ] as const) {
     const block = textOf(blockNamed(plan, headingOfTask('1.1'), `\`${path}\`:`, path));
-    // The file holds the project `tools` once Task 1.13 adds it, and the block of Task 1.1 does not.
-    const onDisk = path === CONFIG ? file(path).replace(`${TOOLS_PROJECT}\n`, '') : file(path);
+    // The file holds the project `tools` once Task 1.13 adds it, and `baseURL` once Task 4.1 adds it; the block of
+    // Task 1.1 holds neither. `wrongBaseURLIn` reads what Task 4.1 added to the file itself.
+    const onDisk = path === CONFIG ? file(path).replace(`${TOOLS_PROJECT}\n`, '').replace(`${BASE_URL_COMMENT}\n`, '').replace(BASE_URL, '') : file(path);
     if (block !== onDisk) {
       const lines = [block, onDisk].map((one) => one.split('\n'));
       const at = lines[0]!.findIndex((line, index) => line !== lines[1]![index]);
@@ -252,7 +276,13 @@ if (!webServer) throw new Error(`${CONFIG} gives no \`webServer\`.`);
 describe('playwright.config.ts and vite.config.ts, as the repository has them', () => {
   it('say nothing wrong, read as text', () => {
     expect(wrongInPlaywrightConfig(file(CONFIG), CONFIG)).toEqual([]);
+    expect(wrongBaseURLIn(file(CONFIG), CONFIG)).toEqual([]);
     expect(wrongInViteConfig(file(VITE), VITE)).toEqual([]);
+  });
+
+  it('give every end-to-end test the address of the dev server the run starts', () => {
+    expect(file(CONFIG)).toContain(`use: { trace: 'retain-on-failure'${BASE_URL} },`);
+    expect(config.use?.baseURL).toBe(`http://localhost:${webServer.port}`);
   });
 
   it('as a run reads the config: it never uses a server it did not start, and it waits for the port it starts the dev server on', () => {
@@ -411,8 +441,18 @@ describe('the same readings, with each fault of issue #143 put back', () => {
     ]);
   });
 
+  it('report a config whose `baseURL` names another port than the dev server, or that has none', () => {
+    expect(wrongBaseURLIn(file(CONFIG).replace(BASE_URL, ": baseURL: 'http://localhost:5199'"), CONFIG)).toEqual([
+      `${CONFIG} builds \`baseURL\` on 'http://localhost:5199', and not on the \`port\` the config draws. A run would then ask another server than the one \`webServer\` starts.`,
+    ]);
+    expect(wrongBaseURLIn(file(CONFIG).replace(BASE_URL, ''), CONFIG)).toEqual([
+      `${CONFIG} gives no \`baseURL\`. Task 4.1 adds it to \`use\`, on the port the config draws: without it no end-to-end test has an address.`,
+    ]);
+  });
+
   it('report a line that names the fixed port, and a Task 4.1 that gives `baseURL` a port', () => {
     const OLD_BASE_URL = "Add `baseURL: 'http://localhost:5199'` to `use` in `playwright.config.ts`, and remove `passWithNoTests`.";
+    const NAMED = `: Task 4.1 names \`passWithNoTests\`, which \`playwright.config.ts\` never had. The flag is \`--pass-with-no-tests\` on the script \`test:e2e\` of package.json, which Task 4.12 removes: `;
     const asFound = edited(PLAN, [{ from: /^Add `baseURL` to `use` in `playwright\.config\.ts`/, to: OLD_BASE_URL }]);
     const at = asFound.findIndex((line) => line === OLD_BASE_URL) + 1;
     expect(at).toBeGreaterThan(0);
@@ -420,9 +460,11 @@ describe('the same readings, with each fault of issue #143 put back', () => {
       `plan.md line ${at} names the fixed port 5199: ${quoted(OLD_BASE_URL)}`,
       `plan.md line ${at}: Task 4.1 gives \`baseURL\` a fixed port, 5199: ${quoted(OLD_BASE_URL)}`,
       `plan.md line ${at}: Task 4.1 does not say that \`baseURL\` is built on the \`port\` the config draws: ${quoted(OLD_BASE_URL)}`,
+      `plan.md line ${at}${NAMED}${quoted(OLD_BASE_URL)}`,
     ]);
     expect(wrongPortsIn(edited(PLAN, [{ from: /^Add `baseURL` to `use` in `playwright\.config\.ts`/, to: 'Remove `passWithNoTests` from the script.' }]))).toEqual([
       'Task 4.1 does not say to add `baseURL` to `use` in `playwright.config.ts`.',
+      `plan.md line ${at}${NAMED}${quoted('Remove `passWithNoTests` from the script.')}`,
     ]);
   });
 });
