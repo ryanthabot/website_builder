@@ -1,0 +1,84 @@
+import { useEffect } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { effect } from '@preact/signals';
+import { snapshot, step } from './state';
+import { saveLocalDraft } from './state/draft';
+import { StartPage } from './pages/StartPage';
+import { StepShell } from './pages/StepShell';
+
+/**
+ * The styles of the shell around the designer. Tokens only, as everywhere. Task 3.8's pass and Task 3.9's pages give the
+ * designer its real stylesheet; these are what the shell needs to be usable on a phone and on a desk from its first day.
+ */
+const SHELL_CSS = `
+.b-bar{padding-block:.85rem;border-bottom:1px solid var(--line)}
+.b-brand{font-family:var(--font-display);font-weight:var(--weight-display);font-size:var(--text-lg);color:var(--ink)}
+.b-main{padding-block:var(--space-content) var(--space-section);min-height:60vh}
+.b-start{max-width:38rem;display:grid;gap:var(--space-gap);justify-items:start}
+.b-start h1{margin:0}
+.b-industries{display:grid;gap:var(--space-gap);padding:0;list-style:none;width:100%}
+.b-industry{border:1px solid var(--line);border-radius:var(--card-radius);padding:var(--pad-card);background:var(--surface)}
+.b-industry h2{font-size:var(--text-lg)}
+.b-industry ul{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.6rem}
+.b-status{margin:0}
+.b-status a{text-decoration:underline;text-underline-offset:.2em}
+.b-frame{display:block;width:100%;height:calc(100vh - 12rem);min-height:24rem;border:0;border-radius:var(--radius-md);background:var(--surface)}
+`;
+
+function Shell({ children }: { children: ComponentChildren }) {
+  return (
+    <>
+      <style>{SHELL_CSS}</style>
+      <a class="ui-skip-link" href="#main">Skip to content</a>
+      <header class="b-bar">
+        <div class="ui-container"><a class="b-brand" href="/">Website Creator</a></div>
+      </header>
+      <main id="main" class="ui-container b-main">{children}</main>
+    </>
+  );
+}
+
+/** One of the two pages that are not built yet: each says so in one line, and offers the way back. */
+function NotBuilt({ name }: { name: string }) {
+  return (
+    <Shell>
+      <h1>{name} is not here yet</h1>
+      <p><a href="/">Go to the home page</a></p>
+    </Shell>
+  );
+}
+
+/** The designer: the start page, then one page per step. */
+function Builder() {
+  // Every change is kept in the browser at once, under one key: `/` offers the newest draft back.
+  // Task 3.5 keeps the photos here too.
+  useEffect(() => effect(() => {
+    if (step.value === 'start') return;
+    void saveLocalDraft({ ...snapshot(), photos: {} }).catch(() => undefined);
+  }), []);
+  const at = step.value;
+  return (
+    <Shell>
+      {at === 'start' ? (
+        <StartPage />
+      ) : at === 'design' ? (
+        <StepShell title="Design">
+          {/* Task 3.2 replaces this frame with `PreviewFrame`, which writes the site into it. */}
+          <iframe name="preview" title="Preview of your website" class="b-frame" />
+        </StepShell>
+      ) : at === 'wording' ? (
+        <StepShell title="Your wording" />
+      ) : (
+        <StepShell title="Review and send" />
+      )}
+    </Shell>
+  );
+}
+
+/** The page is picked from the path: `/` is the builder, `/d/<token>` is the review page of Task 3.7, and `/admin` is the admin dashboard of Part 4. */
+export function App() {
+  const path = location.pathname;
+  if (path === '/d' || path.startsWith('/d/')) return <NotBuilt name="The review page" />;
+  if (path === '/admin' || path.startsWith('/admin/')) return <NotBuilt name="The admin dashboard" />;
+  return <Builder />;
+}

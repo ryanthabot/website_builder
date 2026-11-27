@@ -5642,6 +5642,9 @@ git commit -m "Task 2.2: layout <type>-<n>"
 A starting design is a finished design plus the example wording for its marketing lines and interface text. A visitor changes it instead of starting cold.
 
 ```ts
+import type { Content } from '../spec/content';
+import type { Design } from '../spec/design';
+
 export interface Starter {
   id: string;             // "<industry>/<n>", for example "food/1"
   industry: string;
@@ -5910,10 +5913,23 @@ export const testStarter: Starter = {
 `tests/unit/actions.test.ts`:
 
 ```ts
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { InvalidDesign, addSection, applyStarter, moveSection, removeSection, setColours, setLayout, setTheme } from '../../src/builder/state/actions';
 import { blankDesign } from '../../src/builder/blank';
 import { testStarter } from '../fixtures/starter';
+import { LAYOUTS } from '../../src/site/contract/catalog';
+import type { LayoutMeta } from '../../src/site/contract/section';
+
+// No layout of a repeatable type exists until Task 2.2 (Stage 2 runs at the same time), and the actions read the
+// catalog, so it is lent `cta-1` for this file alone, as Task 1.8's test lends one that writes links.
+const lent = 'cta-1';
+const before = LAYOUTS.get(lent);
+const meta: LayoutMeta = { type: 'cta', layout: 1, name: 'Lent for a test', description: 'A layout the catalog is lent, so that a section can be added.', band: 'tint', behaviours: [], slots: [], density: 'many' };
+beforeAll(() => LAYOUTS.set(lent, { default: () => null, meta, css: '' }));
+afterAll(() => {
+  if (before) LAYOUTS.set(lent, before);
+  else LAYOUTS.delete(lent);
+});
 
 const design = blankDesign();
 const ids = (d: typeof design) => d.sections.map((s) => s.id);
@@ -6006,7 +6022,7 @@ export async function openBuilder(page: Page, config: Partial<ApiConfig> = {}, p
 
 export const preview = (page: Page) => page.frameLocator('iframe[name="preview"]');
 export const previewHtml = (page: Page) =>
-  page.evaluate(() => document.querySelector('iframe[name="preview"]')!.contentDocument!.querySelector('main')!.innerHTML);
+  page.evaluate(() => document.querySelector<HTMLIFrameElement>('iframe[name="preview"]')!.contentDocument!.querySelector('main')!.innerHTML);
 ```
 
 `tests/e2e/start.spec.ts`:
@@ -13981,7 +13997,108 @@ Every route from `GET /api/admin/team` to the end needs a session and a same-sit
 
 `src/shared/api.ts`. Every function throws an `ApiError` with the status and the code, and never shows a server message to a person.
 
+The types the functions take and answer are written from J.1 and Appendix I, and are the block's own first part.
+
 ```ts
+import type { Content } from '../site/spec/content';
+import type { Design } from '../site/spec/design';
+
+/** What `GET /api/config` answers (J.1). */
+export interface ApiConfig {
+  libraryVersion: string;
+  turnstileSiteKey: string;
+  maxPhotos: number;
+}
+
+/** The body of `POST /api/designs` (J.1). `starterId` and `industry` are a text, or left out, or null. */
+export interface NewDesign {
+  design: Design;
+  content: Content;
+  starterId?: string | null;
+  industry?: string | null;
+  turnstileToken: string;
+}
+
+/** A design as `GET /api/designs/:token` names it (J.1), and as the admin's list does (J.2). */
+export interface DesignSummary {
+  id: string;
+  status: string;
+  currentVersion: number;
+  approvedVersion: number | null;
+  approvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  submittedAt: string | null;
+  industry: string | null;
+}
+
+/** One version of a design, as the `versions` table of Appendix I holds it. */
+export interface DesignVersion {
+  number: number;
+  design: Design;
+  content: Content;
+  authorRole: 'client' | 'admin';
+  note: string | null;
+  createdAt: string;
+}
+
+/** One message of a design's conversation (Appendix I). */
+export interface DesignMessage {
+  id: string;
+  authorRole: 'client' | 'admin';
+  sectionId: string | null;
+  versionNumber: number | null;
+  body: string;
+  createdAt: string;
+}
+
+/** A photo the builder keeps for a design (J.1). */
+export interface DesignPhoto {
+  id: string;
+  kind: 'master' | 'thumb';
+  width: number;
+  height: number;
+  bytes: number;
+  createdAt: string;
+}
+
+/** What `GET /api/designs/:token` answers (J.1). `current` is the version that is current. */
+export interface DesignState {
+  ok: true;
+  design: DesignSummary;
+  versions: DesignVersion[];
+  current: DesignVersion;
+  messages: DesignMessage[];
+  photos: DesignPhoto[];
+}
+
+/** The body of `PUT /api/designs/:token` (J.1). */
+export interface SavedDesign {
+  design: Design;
+  content: Content;
+  note?: string | null;
+}
+
+/** The body of `POST /api/designs/:token/submit` (J.1). */
+export interface Submission {
+  contact: { name: string; email: string; phone?: string; businessName?: string; town?: string; about?: string; marketingOptIn?: boolean };
+  agreed: true;
+  turnstileToken: string;
+}
+
+/** The body of `POST /api/designs/:token/messages` (J.1): 1 to 4,000 characters. */
+export interface NewMessage {
+  body: string;
+  sectionId?: string;
+}
+
+/** The body of `POST /api/designs/:token/approve` (J.1). */
+export interface Approval {
+  version: number;
+  confirmFacts: boolean;
+  confirmPhotos: boolean;
+}
+
 export class ApiError extends Error {
   constructor(public status: number, public code: string, public extra: Record<string, unknown> = {}) {
     super(code);
