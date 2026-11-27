@@ -1,0 +1,135 @@
+Built 154 files in C:\Users\ourde\.codeden\wt\website-builder\faa1487e\artifacts\plan-1-1-to-1-16-hBbIIA.
+NOT RUN: scripts/make-placeholders.mjs did not finish:
+file:///C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-hBbIIA/scripts/make-placeholders.mjs:52
+  files.push({ shape: /^placeholder-(.+)-\d+\.webp$/.exec(file)[1], width, height, file, sha256: createHash('sha256').update(data).digest('hex') });
+                                                               ^
+
+TypeError: Cannot read properties of null (reading '1')
+    at file:///C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-hBbIIA/scripts/make-placeholders.mjs:52:64
+
+Node.js v24.21.0
+
+NOT RUN: Appendix F.1 and F.4 give no code for renderDocument and renderSubPage. They stand in as text, written from the skeleton of F.4.
+MENDED IN THE COPY, not at issue here: src/site/generator/project.ts (G.2, Task 1.11): "data: buildExportStyles(design, theme.id) }" was mended to "data: buildExportStyles(design, theme.id).join('\n') }", because styles.css is written as an array of strings, and a file of a download holds text or bytes.
+MENDED IN THE COPY, not at issue here: src/site/generator/project.ts (G.2, Task 1.11): "imagePaths.filter(" was mended to "[...imagePaths].filter(", because imagePaths is a Set, which has no filter.
+MENDED IN THE COPY, not at issue here: src/site/generator/project.ts (G.2, Task 1.11): "fill="${roles.onAction}"" was mended to "fill="${roles['on-action']}"", because a role is named as the stylesheet names it, with a hyphen.
+MENDED IN THE COPY, not at issue here: scripts/make-placeholders.mjs (Task 1.11): it stops on a name of the kit that has two words before its width, so its files were renamed to what the generator asks for.
+npx tsc --noEmit: exit 0
+
+npx vitest run tests/generated/legal.test.ts: exit 1
+tests/generated/legal.test.ts: failed, 11 tests, 10 passed
+  [passed] the legal pages of a client site has the four pages, each with one h1, its own title of at most 60 characters, its own description, its own address and the picture
+  [passed] the legal pages of a client site gives every legal page a description a search engine can show
+  [passed] the legal pages of a client site links all four pages from the footer of every page, with relative addresses
+  [passed] the legal pages of a client site points every link to a section on a legal page at the home page, and keeps it inside the home page
+  [passed] the legal pages of a client site says what the form really asks for, read from the page itself
+  [failed] the legal pages of a client site marks what only the client can know, and the check lists every mark
+AssertionError: expected [ …(42) ] to deeply equal []
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-hBbIIA/tests/generated/legal.test.ts:126:20
+  [passed] the legal pages of a client site can be switched off, and then there are no legal pages and no legal links
+  [passed] the legal pages of a client site fetches the hero photo first and never late
+  [passed] the legal pages of a client site keeps the title within 60 characters, and finds a description of 70 to 160
+  [passed] the legal pages of a client site leaves the description out rather than use one that is too long, and says so
+  [passed] the legal pages of a client site lists every page in the sitemap, once
+npx vitest run tests/unit/consent.test.ts: exit 0
+tests/unit/consent.test.ts: passed, 4 tests, 4 passed
+  [passed] the cookie banner names the tool and gives Accept and Reject the same markup apart from their names
+  [passed] the cookie banner is open on the Cookie policy page, and needs no link to itself
+  [passed] the cookie banner holds a tool as a script the browser will not run
+  [passed] the cookie banner refuses a tool that is not on the list
+npx vitest run tests/generated/checks.test.ts: exit 1
+tests/generated/checks.test.ts: failed, 40 tests, 30 passed
+  [passed] the structure check reports an unclosed tag
+  [passed] the structure check reports two elements with the same id
+  [passed] the structure check reports a link with no target
+  [passed] the structure check reports a second h1
+  [passed] the structure check reports a heading level skipped
+  [passed] the structure check reports an image without a description
+  [passed] the structure check reports a field without a label
+  [failed] the structure check reports a module script loaded the wrong way
+AssertionError: expected [ 'MISSING_FILE', …(41) ] to include 'SCRIPT_MODULE_NOT_MODULE'
+    at Proxy.<anonymous> (file:///C:/Users/ourde/.codeden/wt/website-builder/faa1487e/node_modules/vitest/dist/chunks/index.DNcttN5a.js:1792:15)
+  [passed] the structure check reports a file that is missing
+  [passed] the structure check reports a file that nobody uses
+  [passed] the structure check reports a font loaded from another server
+  [passed] the structure check reports a note to the client left in the text
+  [passed] the structure check reports a blank left in
+  [passed] the structure check reports an import that does not exist
+  [passed] the structure check reports an old Pages functions folder
+  [passed] the structure check reports a Worker name Cloudflare would refuse
+  [passed] the structure check reports broken structured data
+  [failed] the structure check reports an email address that is not an address
+AssertionError: expected [ …(42) ] to deeply equal []
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-hBbIIA/tests/generated/checks.test.ts:79:37
+  [passed] the structure check reports a legal page that is missing
+  [passed] the structure check reports a title that is too long for a results page
+  [passed] the structure check reports a description that is too long for a results page
+  [passed] the structure check reports a page with no title
+  [passed] the structure check reports a page with no canonical address
+  [passed] the structure check reports a hero photo that loads late
+  [passed] the structure check reports a page the sitemap leaves out
+  [passed] the structure check reports a title that another page uses
+  [passed] the structure check reports a description that another page uses
+  [passed] the structure check reports a site that ships a picture no page names
+  [failed] the structure check reports nothing structural on an untouched generated site
+AssertionError: expected [ …(42) ] to deeply equal []
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-hBbIIA/tests/generated/checks.test.ts:84:74
+  [failed] the structure check lists samples, placeholders and unset settings as things to fix, not as errors
+AssertionError: expected [ …(31) ] to deeply equal []
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-hBbIIA/tests/generated/checks.test.ts:89:20
+  [passed] the structure check reports a tool that loads before a yes
+  [failed] the kit’s own structure check passes on an untouched generated site
+AssertionError: expected '' to be 'OK' // Object.is equality
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-hBbIIA/tests/generated/checks.test.ts:106:43
+  [passed] the kit’s own structure check fails on every fault it covers
+  [skipped] the kit’s own structure check NOT RUN: Python is missing on this machine
+undefined
+  [passed] check-site.mjs does not pass while a sample, a placeholder or an unset setting remains
+  [passed] check-site.mjs lists an email address that is not an address, with the line it is on
+  [failed] check-site.mjs lists a line for the address typed by hand, and a file with no line for it
+AssertionError: expected 1 to be +0 // Object.is equality
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-hBbIIA/tests/generated/checks.test.ts:168:25
+  [failed] check-site.mjs prints OK for a site whose typed name, tagline and closing line hold SAMPLE, and lists the marker alone
+AssertionError: expected 1 to be +0 // Object.is equality
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-hBbIIA/tests/generated/checks.test.ts:186:23
+  [failed] check-site.mjs reads a file written with CR LF as one with LF, with a comment after the address and without
+AssertionError: expected 1 to be +0 // Object.is equality
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-hBbIIA/tests/generated/checks.test.ts:211:26
+  [failed] check-site.mjs passes once they are gone
+AssertionError: expected 1 to be +0 // Object.is equality
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-hBbIIA/tests/generated/checks.test.ts:223:26
+npx vitest run tests/generated/project.test.ts: exit 1
+tests/generated/project.test.ts: failed, 20 tests, 15 passed
+  [passed] generateProject gives the same design the same files every time
+  [failed] generateProject writes exactly the files of Appendix G.1
+AssertionError: expected [ '.gitignore', 'HANDOFF.md', …(30) ] to deeply equal [ '.gitignore', 'HANDOFF.md', …(29) ]
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-hBbIIA/tests/generated/project.test.ts:29:26
+  [passed] generateProject names the link-preview picture in the page, and ships it, only when one was drawn
+  [passed] generateProject writes what the visitor typed into the head of a page as text, never as markup
+  [passed] generateProject uses a grey placeholder for a photo slot the client left empty
+  [passed] generateProject names the Worker after the slug
+  [failed] generateProject sets the theme and the colours on the page
+AssertionError: expected '<!doctype html>\n<html lang="en" data…' to match /<html lang="en" data-theme="sunlit" s…/
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-hBbIIA/tests/generated/project.test.ts:126:18
+  [passed] generateProject ships only the layouts and interactions the design uses
+  [failed] generateProject ships the theme’s two fonts with their licences
+AssertionError: expected '@font-face {\n  font-family: "Fraunce…' to contain 'fonts/fraunces/fraunces-latin-wght-no…'
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-hBbIIA/tests/generated/project.test.ts:143:17
+  [failed] generateProject has one h1, working in-page links, alt text on every image and a label on every field
+AssertionError: offers: expected false to be true // Object.is equality
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-hBbIIA/tests/generated/project.test.ts:151:98
+  [passed] generateProject adds the js class with one inline script, and allows exactly that script in its security header
+  [passed] generateProject marks marketing lines that still show their example
+  [passed] generateProject puts the business details in site.config.js and marks the ones the client did not give
+  [passed] generateProject writes what the visitor typed into site.config.js as text and never as code
+  [passed] generateProject names no bot check in any file, and writes no settings block into the home page
+  [failed] generateProject writes the three guides from the handover details
+AssertionError: expected '# Handover: the website of Northside …' to contain 'version 3'
+    at C:/Users/ourde/.codeden/wt/website-builder/faa1487e/artifacts/plan-1-1-to-1-16-hBbIIA/tests/generated/project.test.ts:205:39
+  [passed] generateProject keeps the first screen of a phone within 300 KB and 15 requests
+  [passed] generateProject passes a syntax check on every script it ships, on the ordinary wording and on the special one
+  [passed] generateProject holds a tool until the visitor says yes, and only then shows the banner
+  [passed] generateProject refuses a tool that is not on the list
+PROBE {"legal":false,"status":1,"stdout":"Fix these 1 things before this website goes live:\n\n- a placeholder photo\n    public\\images\\placeholder-avatar-160.webp\n    Replace it with a real photo of the same size, keeping the file name\n","stderr":""}
+PROBE {"legal":true,"status":1,"stdout":"Fix these 9 things before this website goes live:\n\n- a detail in a legal page that is not set\n    public\\accessibility\\index.html\n    [SAMPLE: how quickly you answer, for example \"You will have an answer \n- a detail in a legal page that is not set\n    public\\accessibility\\index.html\n    [SAMPLE: the day someone checked the website by hand, for example \"12 \n- a detail in a legal page that is not set\n    public\\privacy\\index.html\n    [SAMPLE: how long enquiries are kept, for example \"for two years, and \n- a detail in a legal page that is not set\n    public\\privacy\\index.html\n    [SAMPLE: how quickly you answer, for example \"You will have an answer \n- a detail in a legal page that is not set\n    public\\privacy\\index.html\n    [SAMPLE: the postal address, or the region, where the business operate\n- a detail in a legal page that is not set\n    public\\privacy\\index.html\n    [SAMPLE: the province, state or country whose law applies]\n- a detail in a legal page that is not set\n    public\\terms\\index.html\n    [SAMPLE: the postal address, or the region, where the business operate\n- a detail in a legal page that is not set\n    public\\terms\\index.html\n    [SAMPLE: the province, state or country whose law applies]\n- a placeholder photo\n    public\\images\\placeholder-avatar-160.webp\n    Replace it with a real photo of the same size, keeping the file name\n","stderr":""}
+npx playwright test --project=sweep tests/sweep/legal.spec.ts (and consent.spec.ts): NOT RUN in this pass. In the first pass both stopped before any test: Playwright cannot load the specs, because the generator and scripts.ts import templates with "?raw" (SyntaxError on src/site/icons/LICENSE).
