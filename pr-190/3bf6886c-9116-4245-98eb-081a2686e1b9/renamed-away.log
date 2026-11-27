@@ -1,0 +1,130 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/3bf6886c/artifacts/issue-187/renamed-away
+
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > header-1: Sticky bar with a pill menu > has a meta that matches its folder, and a stylesheet that uses tokens only 9ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > header-1: Sticky bar with a pill menu > renders with default content 4ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > header-1: Sticky bar with a pill menu > renders with long content 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > header-1: Sticky bar with a pill menu > renders with min content 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > header-1: Sticky bar with a pill menu > renders with many content 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > header-1: Sticky bar with a pill menu > writes the right number of headings 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > header-1: Sticky bar with a pill menu > marks every marketing line that still shows its example 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > header-1: Sticky bar with a pill menu > uses only icons that exist, and no emoji as an icon 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > hero-2: Text beside a photo > has a meta that matches its folder, and a stylesheet that uses tokens only 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > hero-2: Text beside a photo > renders with default content 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > hero-2: Text beside a photo > renders with long content 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > hero-2: Text beside a photo > renders with min content 0ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > hero-2: Text beside a photo > renders with many content 0ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > hero-2: Text beside a photo > writes the right number of headings 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > hero-2: Text beside a photo > marks every marketing line that still shows its example 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > hero-2: Text beside a photo > uses only icons that exist, and no emoji as an icon 0ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > faq-1: Single column list > has a meta that matches its folder, and a stylesheet that uses tokens only 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > faq-1: Single column list > renders with default content 2ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > faq-1: Single column list > renders with long content 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > faq-1: Single column list > renders with min content 0ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > faq-1: Single column list > renders with many content 0ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > faq-1: Single column list > writes the right number of headings 0ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > faq-1: Single column list > marks every marketing line that still shows its example 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > faq-1: Single column list > uses only icons that exist, and no emoji as an icon 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > faq-2: Two columns, heading stays in view > has a meta that matches its folder, and a stylesheet that uses tokens only 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > faq-2: Two columns, heading stays in view > renders with default content 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > faq-2: Two columns, heading stays in view > renders with long content 2ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > faq-2: Two columns, heading stays in view > renders with min content 0ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > faq-2: Two columns, heading stays in view > renders with many content 0ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > faq-2: Two columns, heading stays in view > writes the right number of headings 0ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > faq-2: Two columns, heading stays in view > marks every marketing line that still shows its example 0ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > faq-2: Two columns, heading stays in view > uses only icons that exist, and no emoji as an icon 0ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > contact-1: Dark band with a form card > has a meta that matches its folder, and a stylesheet that uses tokens only 2ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > contact-1: Dark band with a form card > renders with default content 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > contact-1: Dark band with a form card > renders with long content 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > contact-1: Dark band with a form card > renders with min content 0ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > contact-1: Dark band with a form card > renders with many content 0ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > contact-1: Dark band with a form card > writes the right number of headings 0ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > contact-1: Dark band with a form card > marks every marketing line that still shows its example 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > contact-1: Dark band with a form card > uses only icons that exist, and no emoji as an icon 0ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > footer-1: Three columns > has a meta that matches its folder, and a stylesheet that uses tokens only 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > footer-1: Three columns > renders with default content 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > footer-1: Three columns > renders with long content 1ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > footer-1: Three columns > renders with min content 0ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > footer-1: Three columns > renders with many content 0ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > footer-1: Three columns > writes the right number of headings 0ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > footer-1: Three columns > marks every marketing line that still shows its example 0ms
+ ✓ tests/unit/contract.test.ts > every layout obeys the contract > footer-1: Three columns > uses only icons that exist, and no emoji as an icon 1ms
+ × tests/unit/contract.test.ts > the reference set > lists the layouts that are on the disk, and the six reference layouts among them 9ms
+   → expected [ Array(1) ] to deeply equal []
+ ✓ tests/unit/contract.test.ts > the reference set > and the reading says each fault it is given 0ms
+ ✓ tests/unit/contract.test.ts > the reference set > gives a layout the whole design: the header lists the sections that have a navigation label, and its button goes to the first contact section 1ms
+ ✓ tests/unit/contract.test.ts > the reference set > writes no link to a section by hand: for a page in a folder, every layout goes through the context 11ms
+ ✓ tests/unit/contract.test.ts > the reference set > leaves out an optional text that is blank, as one that is not there 3ms
+ ✓ tests/generated/engine.test.ts > the engine > has a light theme and a dark one 2ms
+ × tests/generated/engine.test.ts > the engine > turns a design into a complete site on every theme 7ms
+   → There is no layout hero-1.
+ ✓ tests/generated/engine.test.ts > the engine > the dark theme ships its own font and a colour set that passes on its base 2ms
+ × tests/generated/engine.test.ts > the engine > lists the layouts that are on the disk, and the six reference layouts among them 5ms
+   → expected [ Array(1) ] to deeply equal []
+ ✓ tests/generated/engine.test.ts > the engine > and the reading says each fault it is given 0ms
+
+ Test Files  2 failed (2)
+      Tests  3 failed | 55 passed (58)
+   Start at  16:55:42
+   Duration  1.26s (transform 75%, import 20%, tests 4%, worker 1%)
+
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/generated/engine.test.ts > the engine > turns a design into a complete site on every theme
+Error: There is no layout hero-1.
+ ❯ src/site/generator/project.ts:168:21
+    166|   const modules = design.sections.map((section) => {
+    167|     const mod = LAYOUTS.get(`${section.type}-${section.layout}`);
+    168|     if (!mod) throw new Error(`There is no layout ${section.type}-${se…
+       |                     ^
+    169|     return mod;
+    170|   });
+ ❯ generateProject src/site/generator/project.ts:166:35
+ ❯ tests/generated/engine.test.ts:49:35
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/generated/engine.test.ts > the engine > lists the layouts that are on the disk, and the six reference layouts among them
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "reference layouts that the catalog does not list: hero-1",
++ ]
+
+ ❯ tests/generated/engine.test.ts:60:65
+     58|
+     59|   it('lists the layouts that are on the disk, and the six reference la…
+     60|     expect(catalogFaults([...LAYOUTS.keys()], layoutsOnDisk())).toEqua…
+       |                                                                 ^
+     61|   });
+     62|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/unit/contract.test.ts > the reference set > lists the layouts that are on the disk, and the six reference layouts among them
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "reference layouts that the catalog does not list: hero-1",
++ ]
+
+ ❯ tests/unit/contract.test.ts:146:65
+    144| describe('the reference set', () => {
+    145|   it('lists the layouts that are on the disk, and the six reference la…
+    146|     expect(catalogFaults([...LAYOUTS.keys()], layoutsOnDisk())).toEqua…
+       |                                                                 ^
+    147|   });
+    148|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
