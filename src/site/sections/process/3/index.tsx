@@ -20,6 +20,7 @@ export default function Process3({ section, content, ctx }: LayoutProps) {
         <div class="s-process-3-bar" aria-hidden="true">
           {steps.map((_step, index) => (
             <span class="s-process-3-bar-item" key={index}>
+              {index < steps.length - 1 ? <span class="s-process-3-join"></span> : null}
               <span class="s-process-3-dot">{index + 1}</span>
             </span>
           ))}
@@ -31,6 +32,8 @@ export default function Process3({ section, content, ctx }: LayoutProps) {
             const text = shown(step.text);
             return (
               <li class="s-process-3-step" key={index} data-reveal={index < 6 ? '' : undefined}>
+                {/* From 1024px the line from this circle to the next. It is drawn, and says nothing. */}
+                {index < steps.length - 1 ? <span class="s-process-3-join" aria-hidden="true"></span> : null}
                 <span class="s-process-3-dot" aria-hidden="true">{index + 1}</span>
                 {title ? (
                   <h3 class="s-process-3-title" {...isSample(ctx, section.id, 'steps.' + index + '.title', title)}>

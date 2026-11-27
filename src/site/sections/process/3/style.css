@@ -1,7 +1,6 @@
 .s-process-3 { --s-process-3-dot: 2rem; display: grid; gap: var(--space-content); }
 .s-process-3-dot {
   position: relative;
-  z-index: 1;
   display: inline-grid;
   place-items: center;
   width: var(--s-process-3-dot);
@@ -19,18 +18,18 @@
 /* Below 1024px the bar stands alone at the top, its circles joined by a line, and the steps are a list under it. */
 .s-process-3-bar { display: flex; }
 .s-process-3-bar-item { position: relative; flex: 1 1 0; display: grid; justify-items: center; }
-/* The line runs from the middle of one circle to the middle of the next, and passes under that circle. */
-.s-process-3-bar-item:not(:last-child)::before {
-  content: "";
+/* The line joins the edge of one circle to the edge of the next, and touches neither. It is an element and not a
+   pseudo-element, so that the audit of a page reads a number in a circle as a text on one colour. */
+.s-process-3-join {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 100%;
+  left: calc(50% + var(--s-process-3-dot) / 2);
+  width: calc(100% - var(--s-process-3-dot));
   height: var(--border-w);
-  translate: 0 -50%;
   background: var(--line-strong);
 }
-.s-process-3-list .s-process-3-dot { display: none; }
+.s-process-3-bar-item .s-process-3-join { top: 50%; translate: 0 -50%; }
+/* In the list of a phone the circles are not drawn: the bar above stands for them. */
+.s-process-3-list .s-process-3-dot, .s-process-3-list .s-process-3-join { display: none; }
 .s-process-3-step { display: grid; gap: 0.25rem; padding-block: var(--pad-item); }
 .s-process-3-step:not(:last-child) { border-bottom: var(--border-w) var(--border-style) var(--line); }
 
@@ -51,16 +50,7 @@
     text-align: center;
   }
   .s-process-3-step:not(:last-child) { border-bottom: 0; }
-  .s-process-3-step:not(:last-child)::before {
-    content: "";
-    position: absolute;
-    top: calc(var(--s-process-3-dot) / 2);
-    left: 50%;
-    width: 100%;
-    height: var(--border-w);
-    translate: 0 -50%;
-    background: var(--line-strong);
-  }
-  .s-process-3-list .s-process-3-dot { display: inline-grid; }
+  .s-process-3-step .s-process-3-join { top: calc(var(--s-process-3-dot) / 2); translate: 0 -50%; }
+  .s-process-3-list .s-process-3-dot, .s-process-3-list .s-process-3-join { display: block; }
   .s-process-3-title, .s-process-3-text { max-width: 34ch; }
 }
