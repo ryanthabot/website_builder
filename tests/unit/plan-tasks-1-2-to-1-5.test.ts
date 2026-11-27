@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { blocks, blocksIn, readPlan, section, type Block } from './plan-read';
 
 const ROOT = process.cwd();
 // The scratch copies go inside the repository, in a folder git ignores, so that they find the installed packages.
@@ -17,43 +18,10 @@ const TSC = join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc');
 // and every colour set in its table has its preset file. The blocks are found by their headings, not by line
 // number, so that editing the plan does not break this.
 
-const PLAN = readFileSync(join(ROOT, 'plan.md'), 'utf8').split(/\r?\n/);
-
-/** The level of a Markdown heading, or 0 for a line that is not one. */
-const levelOf = (line: string): number => line.match(/^(#+) /)?.[1]?.length ?? 0;
-
-/** A run of lines of the plan. `at` is where the first line is, counted from 0. */
-type Part = { at: number; lines: string[] };
-
-/** One section of the plan: from a heading to the next heading of the same or a higher level. */
-function section(heading: RegExp): Part {
-  const start = PLAN.findIndex((line) => heading.test(line));
-  if (start === -1) throw new Error(`plan.md has no heading that matches ${heading}.`);
-  const end = PLAN.findIndex((line, at) => at > start && levelOf(line) >= levelOf(PLAN[start]!));
-  return { at: start, lines: PLAN.slice(start, end === -1 ? undefined : end) };
-}
-
-/** A fenced block inside a section: the word after the backticks, the lines inside, and where the first one is. */
-type Block = { lang: string; body: string[]; line: number };
-
-/** The fenced blocks of a section, in the order the plan has them. `line` counts from 1 in plan.md. */
-function blocks(part: Part): Block[] {
-  const out: Block[] = [];
-  for (let at = 0; at < part.lines.length; at++) {
-    const open = /^(`{3,}|~{3,})(\S*)\s*$/.exec(part.lines[at]!);
-    if (!open) continue;
-    const body: string[] = [];
-    let close = at + 1;
-    for (; close < part.lines.length && !part.lines[close]!.startsWith(open[1]!); close++) body.push(part.lines[close]!);
-    if (close === part.lines.length) throw new Error(`A code block of plan.md is not closed: ${part.lines[at]}.`);
-    out.push({ lang: open[2] ?? '', body, line: part.at + at + 2 });
-    at = close;
-  }
-  return out;
-}
+const PLAN = readPlan();
 
 /** The TypeScript blocks of one section of the plan. */
-const code = (heading: RegExp): Block[] => blocks(section(heading)).filter((block) => block.lang === 'ts');
+const code = (heading: RegExp): Block[] => blocksIn(PLAN, heading, 'ts');
 
 type Task = { id: string; tests: string[] };
 
@@ -69,7 +37,7 @@ const headingOf = (task: Task): RegExp => new RegExp(`^### Task ${task.id.replac
 
 /** What the last step of a task says: "Expected: PASS, 12 tests." */
 function testsPromised(task: Task): number {
-  const said = section(headingOf(task)).lines.filter((line) => line.includes('Expected: PASS'));
+  const said = section(PLAN, headingOf(task)).lines.filter((line) => line.includes('Expected: PASS'));
   const count = /Expected: PASS, (\d+) tests/.exec(said.at(-1) ?? '');
   if (!count) throw new Error(`Task ${task.id} of plan.md does not say how many tests pass at its end.`);
   return Number(count[1]);
@@ -132,7 +100,7 @@ function copyOfThePlan(): Map<string, FromPlan> {
   for (const block of code(/^### C\.4 /)) filesNamedIn(block).forEach(put);
 
   // The two files of Task 1.1 that these tasks use: the type check's settings and the test runner's.
-  const skeleton = blocks(section(/^### Task 1\.1: /));
+  const skeleton = blocks(section(PLAN, /^### Task 1\.1: /));
   const settings = skeleton.find((b) => b.lang === 'json' && b.body.some((line) => line.includes('"compilerOptions"')));
   const runner = skeleton.find((b) => b.lang === 'ts' && b.body[0]?.includes("'vitest/config'"));
   if (!settings || !runner) throw new Error('plan.md gives no tsconfig.json or no vitest.config.ts in Task 1.1.');
@@ -302,7 +270,7 @@ const totalIn = (files: TestFile[]): number => files.reduce((sum, file) => sum +
 
 /** The colour sets the plan decides in its table in Task 2.1, each as "id: brand highlight". */
 function setsInTheTable(): string[] {
-  return section(/^### Task 2\.1: /).lines.flatMap((line) => {
+  return section(PLAN, /^### Task 2\.1: /).lines.flatMap((line) => {
     const row = /^\| `([\w-]+)` \| [^|]+ \| `?(#[0-9a-fA-F]{6})`? \| `?(#[0-9a-fA-F]{6})`? \|/.exec(line);
     return row ? [`${row[1]}: ${(row[2] ?? '').toLowerCase()} ${(row[3] ?? '').toLowerCase()}`] : [];
   });

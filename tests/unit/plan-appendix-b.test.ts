@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, wri
 import { dirname, join, relative, sep } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SECTION_TYPES } from '../../src/site/spec/design';
+import { firstBlock, readPlan } from './plan-read';
 
 const ROOT = process.cwd();
 // The scratch copies go inside the repository, in a folder git ignores, so that they find the installed packages.
@@ -21,23 +22,13 @@ const VITEST = join(ROOT, 'node_modules', 'vitest', 'vitest.mjs');
 // The same code is also what the repository has, file for file, for all but fixtures.ts. That is checked here too,
 // with the helper in B.2 that nothing calls and the lint refuses.
 
-const PLAN = readFileSync(join(ROOT, 'plan.md'), 'utf8').split(/\r?\n/);
-
-/** The level of a Markdown heading, or 0 for a line that is not one. */
-const levelOf = (line: string): number => line.match(/^(#+) /)?.[1]?.length ?? 0;
+const PLAN = readPlan();
 
 /** The first TypeScript block under a heading of a plan, as the plan gives it, and the line its first line is on. */
-function codeBlock(plan: string[], heading: RegExp): { body: string; line: number } {
-  const start = plan.findIndex((line) => heading.test(line));
-  if (start === -1) throw new Error(`The plan has no heading that matches ${heading}.`);
-  const end = plan.findIndex((line, at) => at > start && levelOf(line) >= levelOf(plan[start]!));
-  const lines = plan.slice(start + 1, end === -1 ? undefined : end);
-  const open = lines.findIndex((line) => /^```ts\s*$/.test(line));
-  if (open === -1) throw new Error(`The plan gives no TypeScript block under ${heading}.`);
-  const close = lines.findIndex((line, at) => at > open && line.startsWith('```'));
-  if (close === -1) throw new Error(`A code block of the plan is not closed: ${heading}.`);
-  return { body: `${lines.slice(open + 1, close).join('\n')}\n`, line: start + open + 3 };
-}
+const codeBlock = (plan: string[], heading: RegExp): { body: string; line: number } => {
+  const first = firstBlock(plan, heading, 'ts');
+  return { body: `${first.body.join('\n')}\n`, line: first.line };
+};
 
 /** A file as a plan gives it, and the line of the plan it starts on. */
 type FromPlan = { body: string; line: number };
@@ -52,14 +43,20 @@ const FROM_PLAN = [
   ['src/site/spec/fixtures.ts', /^### B\.5 /],
 ] as const;
 
-/** The files of Appendix A and B that the repository has. `fixtures.ts` is made by Task 1.8. */
+/** The file of Appendix B.5. Task 1.8 makes it. Until it is in the repository, its comparison is reported as not run. */
+const FIXTURES = 'src/site/spec/fixtures.ts';
+const HAS_FIXTURES = existsSync(join(ROOT, FIXTURES));
+
+/** Every file of Appendix A and B, and those of them that the repository has. */
 const IN_THE_REPOSITORY = [
   'src/site/spec/design.ts',
   'src/site/spec/content.ts',
   'src/site/spec/schema.ts',
   'src/site/spec/validate.ts',
   'src/site/spec/samples.ts',
+  FIXTURES,
 ] as const;
+const ON_DISK = IN_THE_REPOSITORY.filter((file) => existsSync(join(ROOT, file)));
 
 /** The files a plan gives for Appendix A and B. */
 function filesOf(plan: string[]): Map<string, FromPlan> {
@@ -69,11 +66,28 @@ function filesOf(plan: string[]): Map<string, FromPlan> {
 /** Where a plan is not as this test holds it to: a file that differs from the one in the repository, or the unused helper in B.2. */
 function differences(plan: string[]): string[] {
   const files = filesOf(plan);
-  const differs = IN_THE_REPOSITORY.filter((file) => files.get(file)?.body !== readFileSync(join(ROOT, file), 'utf8'));
+  const differs = ON_DISK.filter((file) => files.get(file)?.body !== readFileSync(join(ROOT, file), 'utf8'));
   const hasTheHelper = /^const button = /m.test(files.get('src/site/spec/schema.ts')?.body ?? '');
   return [
     ...differs.map((file) => `${file} in the plan is not the file in the repository.`),
     ...(hasTheHelper ? ['B.2 of the plan has the button helper, which nothing calls.'] : []),
+  ];
+}
+
+/**
+ * Where the file of B.5 in `folder` is not the block of the plan that gives it, line for line: the first line that
+ * differs, in the plan and in the file. Nothing, when they are the same.
+ */
+function fixturesDiffer(plan: string[], folder: string): string[] {
+  const given = filesOf(plan).get(FIXTURES);
+  if (!given) throw new Error(`plan.md gives no TypeScript block for ${FIXTURES}.`);
+  const inThePlan = given.body.split('\n');
+  const inTheFile = readFileSync(join(folder, FIXTURES), 'utf8').split('\n');
+  const at = inThePlan.findIndex((line, i) => line !== inTheFile[i]);
+  if (at === -1 && inThePlan.length === inTheFile.length) return [];
+  if (at === -1) return [`${FIXTURES} in the plan is not the file in the repository: the plan gives ${inThePlan.length} lines and the file ${inTheFile.length}.`];
+  return [
+    `${FIXTURES} in the plan is not the file in the repository: plan.md line ${given.line + at} gives "${inThePlan[at]}", and the file gives "${inTheFile[at] ?? ''}" on its line ${at + 1}.`,
   ];
 }
 
@@ -285,6 +299,14 @@ describe('Appendix B of plan.md gives the files the repository has', () => {
   it('and B.2 has no helper that nothing calls', () => {
     expect(differences(PLAN)).toEqual([]);
   });
+
+  it.skipIf(!HAS_FIXTURES)('and src/site/spec/fixtures.ts is the text of B.5, line for line, from the day Task 1.8 puts it there', () => {
+    expect(fixturesDiffer(PLAN, ROOT)).toEqual([]);
+  });
+
+  it.runIf(!HAS_FIXTURES)('NOT RUN: the comparison of src/site/spec/fixtures.ts with B.5, because the file does not exist yet', () => {
+    console.warn(`NOT RUN: ${FIXTURES} beside the block of B.5 that gives it, because the file does not exist yet. Task 1.8 makes it.`);
+  });
 });
 
 describe('the wording B.5 builds, on the plan’s own code', () => {
@@ -374,5 +396,34 @@ describe('the same checks on copies with the faults of issue #27 put back', () =
         'TOO_LONG reviews:source.rating "Test rating " Rating is at most 8 characters.',
       ]),
     );
+  });
+});
+
+// The comparison of the file of B.5 with its block, proven to fail before the file is in the repository (issue #51):
+// a scratch copy of the repository holds the file as the plan gives it, with one line changed.
+describe('the same comparison on a scratch copy where the file of B.5 differs by one line', () => {
+  it('reports the file, and names the line', () => {
+    // The line that is changed: the name of the type of the five sizes.
+    const good = 'export type FixtureSize = ';
+    const fault = 'export type FixtureSizes = ';
+    const given = filesOf(PLAN).get(FIXTURES);
+    if (!given?.body.includes(good) || given.body.includes(fault)) {
+      throw new Error(
+        `B.5 of plan.md does not have "${good}", or already has "${fault}". So this known-bad example cannot be planted in a copy of it.`,
+      );
+    }
+    const folder = mkdtempSync(join(ARTIFACTS, 'plan-appendix-b-fixtures-'));
+    FOLDERS.push(folder);
+    mkdirSync(dirname(join(folder, FIXTURES)), { recursive: true });
+    writeFileSync(join(folder, FIXTURES), given.body.replace(good, fault));
+    // Where the line is in plan.md, and in the file, found here and not through what is checked.
+    const line = PLAN.findIndex((text) => text.startsWith(good)) + 1;
+    expect(line, 'the line of B.5 that is changed').toBeGreaterThan(0);
+    const found = fixturesDiffer(PLAN, folder);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatch(new RegExp(`^${FIXTURES.replaceAll(/[./]/g, String.raw`\$&`)} in the plan is not the file in the repository: plan\\.md line ${line} `));
+    expect(found[0]).toContain(`"${good}`);
+    expect(found[0]).toContain(`"${fault}`);
+    expect(found[0]).toMatch(/ on its line \d+\.$/);
   });
 });

@@ -2261,11 +2261,11 @@ describe('the reference set', () => {
     const folder: RenderContext = { ...ctx, href: (target) => `../${target.replace(/^\//, '')}` };
     const types = SECTION_TYPES.filter((type) => [...LAYOUTS.values()].some((mod) => mod.meta.type === type));
     const design: Design = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: types.map((type) => ({ id: type, type, layout: 1 })) };
-    const written = (page: Design, type: SectionType, size: 'default' | 'min'): string =>
+    const written = (page: Design, type: SectionType, size: 'default' | 'long' | 'min' | 'many' | 'special'): string =>
       renderSection({ design: page, content: buildFixtureContent(page, size), mode: 'export', ctx: folder }, page.sections.find((section) => section.type === type)!);
     // Every layout with every wording it can have, and with the least: a footer with links of its own does not list the sections.
     const bare = [...LAYOUTS.values()].flatMap((mod) =>
-      (['default', 'min'] as const).flatMap((size) => {
+      (['default', 'long', 'min', 'many', 'special'] as const).flatMap((size) => {
         const page: Design = { ...design, sections: design.sections.map((section) => (section.type === mod.meta.type ? { ...section, layout: mod.meta.layout } : section)) };
         return [...written(page, mod.meta.type, size).matchAll(/<a\b[^>]*\shref="(#[^"]*)"/g)].map((m) => `${mod.meta.type}-${mod.meta.layout}, ${size}: href="${m[1]}"`);
       }),
@@ -2295,7 +2295,7 @@ Follow Appendix E.4 for the shape of the files, and Appendix E.6 for the form ma
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/unit/contract.test.ts`
-Expected: PASS, 51 tests: eight for each of the six layouts, and two for the set: one that shows a layout is given the whole design, and one that shows no link to a section is written by hand.
+Expected: PASS, 51 tests: eight for each of the six layouts, and three for the set: one that shows the catalog lists the six layouts, one that shows a layout is given the whole design, and one that shows no link to a section is written by hand.
 
 - [ ] **Step 5: Commit**
 

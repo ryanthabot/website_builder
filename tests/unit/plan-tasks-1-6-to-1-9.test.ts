@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { blocks, firstBlock, readPlan, section, type Block, type Part } from './plan-read';
 import { REFERENCE_LAYOUTS } from './plan-reference-layouts';
 
 const ROOT = process.cwd();
@@ -61,45 +62,7 @@ function findNpm(): string | undefined {
 // The blocks are found by their headings and by the line that names them, not by line number, so that editing the
 // plan does not break this.
 
-const PLAN = readFileSync(join(ROOT, 'plan.md'), 'utf8').split(/\r?\n/);
-
-/** The level of a Markdown heading, or 0 for a line that is not one. */
-const levelOf = (line: string): number => line.match(/^(#+) /)?.[1]?.length ?? 0;
-
-/** A run of lines of the plan. `at` is where the first line is, counted from 0. */
-type Part = { at: number; lines: string[] };
-
-/** One section of the plan: from a heading to the next heading of the same or a higher level. */
-function section(heading: RegExp): Part {
-  const start = PLAN.findIndex((line) => heading.test(line));
-  if (start === -1) throw new Error(`plan.md has no heading that matches ${heading}.`);
-  const end = PLAN.findIndex((line, at) => at > start && levelOf(line) >= levelOf(PLAN[start]!));
-  return { at: start, lines: PLAN.slice(start, end === -1 ? undefined : end) };
-}
-
-/** A fenced block inside a section. `line` is where its first line inside is, counted from 1 in plan.md. */
-type Block = { lang: string; body: string[]; line: number; before: string };
-
-/**
- * The fenced blocks of a section, in the order the plan has them.
- * `before` is the nearest line above a block that says something. It names the file when the block is one.
- */
-function blocks(part: Part): Block[] {
-  const out: Block[] = [];
-  for (let at = 0; at < part.lines.length; at++) {
-    const open = /^(`{3,}|~{3,})(\S*)\s*$/.exec(part.lines[at]!);
-    if (!open) continue;
-    const body: string[] = [];
-    let close = at + 1;
-    for (; close < part.lines.length && !part.lines[close]!.startsWith(open[1]!); close++) body.push(part.lines[close]!);
-    if (close === part.lines.length) throw new Error(`A code block of plan.md is not closed: ${part.lines[at]}.`);
-    let above = at - 1;
-    while (above >= 0 && part.lines[above]!.trim() === '') above--;
-    out.push({ lang: open[2] ?? '', body, line: part.at + at + 2, before: above === -1 ? '' : part.lines[above]! });
-    at = close;
-  }
-  return out;
-}
+const PLAN = readPlan();
 
 /**
  * A file the plan names on a line, in backticks. The first one on the line: "`src/site/parts/parts.css`: …".
@@ -121,11 +84,7 @@ const EARLIER: [string, string[]][] = [
 ];
 
 /** The first TypeScript block under a heading of the plan. */
-function firstCode(heading: RegExp): Block {
-  const block = blocks(section(heading)).find((b) => b.lang === 'ts');
-  if (!block) throw new Error(`plan.md gives no TypeScript block under ${heading}.`);
-  return block;
-}
+const firstCode = (heading: RegExp): Block => firstBlock(PLAN, heading, 'ts');
 
 const PRESETS = 'src/site/tokens/presets';
 
@@ -145,7 +104,7 @@ function presetFiles(block: Block): File[] {
 function filesOfTasks1_2To1_5(): File[] {
   const out: File[] = [];
   for (const [id, tests] of EARLIER) {
-    const given = blocks(section(new RegExp(`^### Task ${id.replaceAll('.', String.raw`\.`)}: `))).filter((b) => b.lang === 'ts');
+    const given = blocks(section(PLAN, new RegExp(`^### Task ${id.replaceAll('.', String.raw`\.`)}: `))).filter((b) => b.lang === 'ts');
     tests.forEach((file, at) => {
       const block = given[at];
       if (!block) throw new Error(`Task ${id} of plan.md gives no test for ${file}.`);
@@ -165,13 +124,13 @@ function filesOfTasks1_2To1_5(): File[] {
     const block = firstCode(heading);
     out.push({ file, body: block.body, line: block.line });
   }
-  for (const block of blocks(section(/^### C\.4 /))) out.push(...presetFiles(block));
+  for (const block of blocks(section(PLAN, /^### C\.4 /))) out.push(...presetFiles(block));
   return out;
 }
 
 type Task = '1.6' | '1.7' | '1.8' | '1.9';
 const TASKS: Task[] = ['1.6', '1.7', '1.8', '1.9'];
-const partOf = (task: Task): Part => section(new RegExp(`^### Task ${task.replaceAll('.', String.raw`\.`)}: `));
+const partOf = (task: Task): Part => section(PLAN, new RegExp(`^### Task ${task.replaceAll('.', String.raw`\.`)}: `));
 
 /** What a task lists under "Files:": the paths in backticks on its "Create", "Modify" and "Test" lines. */
 function listed(task: Task): { create: string[]; modify: string[]; test: string[] } {
@@ -204,13 +163,13 @@ function filesOf(task: Task): File[] {
 
 /** The code blocks of an appendix section that are whole files. */
 function filesUnder(heading: RegExp): File[] {
-  return blocks(section(heading)).flatMap((block) => {
+  return blocks(section(PLAN, heading)).flatMap((block) => {
     const file = fileNamed(block.before);
     return file && isCode(block.lang) ? [{ file, body: block.body, line: block.line }] : [];
   });
 }
 
-/** What the last step of a task says. Task 1.6: "Expected: PASS, 14 tests." Task 1.9: "Expected: PASS, 50 tests: …". */
+/** What the last step of a task says. Task 1.6: "Expected: PASS, 17 tests." Task 1.9: "Expected: PASS, 51 tests: …". */
 function promised(task: Task): number {
   const said = partOf(task).lines.filter((line) => line.includes('Expected: PASS')).at(-1);
   const count = said ? /\D(\d+)\D*$/.exec(said.trim()) : null;
@@ -225,7 +184,7 @@ function produced(task: Task): string[] {
 }
 
 // The two settings of Task 1.1 that these tasks use: the type check's and the test runner's.
-const skeleton = blocks(section(/^### Task 1\.1: /));
+const skeleton = blocks(section(PLAN, /^### Task 1\.1: /));
 const fromSkeleton = (is: (block: Block) => boolean, what: string): Block => {
   const block = skeleton.find(is);
   if (!block) throw new Error(`plan.md gives no ${what} in Task 1.1.`);
@@ -896,7 +855,7 @@ function checkStylesheets(): void {
  * links takes it from the plan, so that a page in a folder asks for an address the way a legal page will.
  */
 const RELATIVE_TO = (() => {
-  const block = blocks(section(/^### G\.2 /)).find((one) => one.body.some((line) => line.startsWith('export function relativeTo(')));
+  const block = blocks(section(PLAN, /^### G\.2 /)).find((one) => one.body.some((line) => line.startsWith('export function relativeTo(')));
   if (!block) throw new Error('plan.md gives no relativeTo under Appendix G.2.');
   const signature = block.body.findIndex((line) => line.startsWith('export function relativeTo('));
   const close = block.body.findIndex((line, at) => at > signature && line === '}');
@@ -1669,7 +1628,7 @@ describe('the same two checks on a test and a title that have the fault', () => 
 
 /** The words of E.2 from "What the check reads" up to the next file it names, or the next block of code. */
 function whatTheCheckReads(): string {
-  const lines = section(/^### E\.2 /).lines;
+  const lines = section(PLAN, /^### E\.2 /).lines;
   const from = lines.findIndex((line) => /^\*\*What the check reads\.\*\*/.test(line));
   if (from === -1) throw new Error('plan.md does not say in E.2 what its check reads.');
   const to = lines.findIndex((line, at) => at > from && (isFence(line) || fileNamed(line) !== undefined));
