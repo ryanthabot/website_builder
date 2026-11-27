@@ -18,9 +18,11 @@ const EXACT_NAME = 'Green Acre Landscaping and Garden Maintenance Co';
 const FOLDERS = ['', ...LEGAL_PAGES.map((page) => `${page.slug}/`)];
 const files = await generateProject(projectInputWithFittingWording());
 const text = (path: string) => textOf(files.find((f) => f.path === path)!.data);
-/** The title of one page of a download, as a search engine reads it. `folder` is "" for the home page. */
+/** The entities the head writes, as a browser reads them. The ampersand is read last, so that "&amp;lt;" stays "&lt;". */
+const unescape = (text: string): string => text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+/** The title of one page of a download, as a search engine reads it: its entities read as their characters. `folder` is "" for the home page. */
 const titleOf = (made: ProjectFile[], folder: string): string =>
-  /<title>([^<]*)<\/title>/.exec(textOf(made.find((f) => f.path === `public/${folder}index.html`)!.data))![1]!;
+  unescape(/<title>([^<]*)<\/title>/.exec(textOf(made.find((f) => f.path === `public/${folder}index.html`)!.data))![1]!);
 
 describe('the legal pages of a client site', () => {
   it('has the four pages, each with one h1, its own title of at most 60 characters, its own description, its own address and the picture', async () => {
@@ -68,6 +70,19 @@ describe('the legal pages of a client site', () => {
       const html = textOf(bare.find((f) => f.path === `public/${page.slug}/index.html`)!.data);
       for (const tag of tagsOf('Northside Home Services')) expect(html, page.slug).not.toContain(tag);
     }
+  });
+
+  it('measures a title as a visitor reads it: a name with a quote and an ampersand gives no TITLE_TOO_LONG on any page', async () => {
+    // The head writes the name as entities, and the title is cut to 60 characters as typed. Northside "Homes" &
+    // Gardens is 27 characters to a reader and 41 on the page, so measured raw the Accessibility statement's title
+    // would be 67. The structure check reads it as a reader does.
+    const input = projectInputWithFittingWording();
+    input.content.site.businessName = 'Northside "Homes" & Gardens';
+    const made = await generateProject(input);
+    expect(checkStructure(made).errors).toEqual([]);
+    expect(textOf(made.find((f) => f.path === 'public/accessibility/index.html')!.data)).toContain('<title>Accessibility statement | Northside &quot;Homes&quot; &amp; Gardens</title>');
+    for (const folder of FOLDERS) expect(titleOf(made, folder).length, folder).toBeLessThanOrEqual(60);
+    expect(titleOf(made, 'accessibility/')).toBe('Accessibility statement | Northside "Homes" & Gardens');
   });
 
   it('gives every legal page a description a search engine can show', () => {

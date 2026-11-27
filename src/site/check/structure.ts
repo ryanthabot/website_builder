@@ -511,7 +511,10 @@ export function checkStructure(files: ProjectFile[]): CheckResult {
     if (notes.length > 0) error('LEFTOVER_NOTE', path, `Notes left in visible text: ${notes.join(', ')}`);
 
     // ---- The head (K.1) ----
-    const title = page.elements.find((element) => element.tag === 'title')?.inner ?? '';
+    // A title is measured as a visitor reads it. The text of <title> is read raw, and there a quote is "&quot;": one
+    // character to a reader and six on the page. The description needs no such reading: it is the value of an
+    // attribute, which the reader of a page already unescapes.
+    const title = unescape(page.elements.find((element) => element.tag === 'title')?.inner ?? '');
     if (!title.trim()) error('TITLE_MISSING', path, 'A page with no title');
     if (title.length > 60) error('TITLE_TOO_LONG', path, `${title.length} characters, over 60: ${title}`);
     const description = meta(page, 'name', 'description') ?? '';

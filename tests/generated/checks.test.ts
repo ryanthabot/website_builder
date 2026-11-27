@@ -104,6 +104,18 @@ describe('the structure check', () => {
     // Since Task 1.15 the smallest site carries the blanks of its legal pages, and its home page has no description.
     expect(new Set(mustFix.map((m) => m.kind))).toEqual(new Set(['sample', 'placeholder', 'config', 'legal', 'description']));
   });
+
+  it('measures a title as a visitor reads it: 60 characters as typed, with entities in it, is not too long, and 61 is', async () => {
+    // The head writes a quote as "&quot;" and an ampersand as "&amp;": one character to a reader, and more on the page.
+    // Measured raw, the first title would be 74 characters and the second 75 (K.1).
+    const typed = 'A "quoted" title of sixty characters, with an & within it!!!';
+    expect(typed.length).toBe(60);
+    const escaped = (value: string): string => value.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+    expect(escaped(typed).length).toBe(74);
+    const titled = async (title: string) => checkStructure(await planted((f) => edit(f, 'public/terms/index.html', /<title>[^<]*<\/title>/, `<title>${escaped(title)}</title>`)));
+    expect((await titled(typed)).errors).toEqual([]);
+    expect((await titled(`${typed}!`)).errors.map((e) => e.code)).toEqual(['TITLE_TOO_LONG']);
+  });
 });
 
 describe('the kit’s own structure check', () => {

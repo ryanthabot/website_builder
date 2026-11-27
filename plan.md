@@ -4739,9 +4739,11 @@ const EXACT_NAME = 'Green Acre Landscaping and Garden Maintenance Co';
 const FOLDERS = ['', ...LEGAL_PAGES.map((page) => `${page.slug}/`)];
 const files = await generateProject(projectInputWithFittingWording());
 const text = (path: string) => textOf(files.find((f) => f.path === path)!.data);
-/** The title of one page of a download, as a search engine reads it. `folder` is "" for the home page. */
+/** The entities the head writes, as a browser reads them. The ampersand is read last, so that "&amp;lt;" stays "&lt;". */
+const unescape = (text: string): string => text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+/** The title of one page of a download, as a search engine reads it: its entities read as their characters. `folder` is "" for the home page. */
 const titleOf = (made: ProjectFile[], folder: string): string =>
-  /<title>([^<]*)<\/title>/.exec(textOf(made.find((f) => f.path === `public/${folder}index.html`)!.data))![1]!;
+  unescape(/<title>([^<]*)<\/title>/.exec(textOf(made.find((f) => f.path === `public/${folder}index.html`)!.data))![1]!);
 
 describe('the legal pages of a client site', () => {
   it('has the four pages, each with one h1, its own title of at most 60 characters, its own description, its own address and the picture', async () => {
@@ -4789,6 +4791,19 @@ describe('the legal pages of a client site', () => {
       const html = textOf(bare.find((f) => f.path === `public/${page.slug}/index.html`)!.data);
       for (const tag of tagsOf('Northside Home Services')) expect(html, page.slug).not.toContain(tag);
     }
+  });
+
+  it('measures a title as a visitor reads it: a name with a quote and an ampersand gives no TITLE_TOO_LONG on any page', async () => {
+    // The head writes the name as entities, and the title is cut to 60 characters as typed. Northside "Homes" &
+    // Gardens is 27 characters to a reader and 41 on the page, so measured raw the Accessibility statement's title
+    // would be 67. The structure check reads it as a reader does.
+    const input = projectInputWithFittingWording();
+    input.content.site.businessName = 'Northside "Homes" & Gardens';
+    const made = await generateProject(input);
+    expect(checkStructure(made).errors).toEqual([]);
+    expect(textOf(made.find((f) => f.path === 'public/accessibility/index.html')!.data)).toContain('<title>Accessibility statement | Northside &quot;Homes&quot; &amp; Gardens</title>');
+    for (const folder of FOLDERS) expect(titleOf(made, folder).length, folder).toBeLessThanOrEqual(60);
+    expect(titleOf(made, 'accessibility/')).toBe('Accessibility statement | Northside "Homes" & Gardens');
   });
 
   it('gives every legal page a description a search engine can show', () => {
@@ -5026,6 +5041,22 @@ const drop = (path: string) => (files: ProjectFile[]) => {
 These faults are planted into the site that `projectInputWithFittingWording()` makes, so the one that edits the description finds a description to edit. `planted` in `tests/generated/checks.test.ts` uses that fixture from this task on. One test changes its expectation, "lists samples, placeholders and unset settings as things to fix, not as errors": it now expects the kinds `sample`, `placeholder`, `config`, `legal` and `description`.
 
 The last three faults are here and not in Task 1.12, because they need what this task first makes: a second page, and the tags for link previews. `tests/generated/checks.test.ts` imports `LEGAL_PAGES` for the one that copies a page's description onto another. The one for `SHARE_TAGS` needs a picture, and the fixture draws none, so no page names one: it ships `public/og.jpg` itself. Every page then lacks the five tags of the picture while it keeps `og:title` and `og:url`, so what is reported is the picture's rule alone. The stray file is an `UNUSED_FILE` as well, because no page refers to it: the test looks for `SHARE_TAGS` only.
+
+A title is measured as a visitor reads it (K.1): the text of `<title>` is unescaped first, so `&quot;` is one character and not six. Measured raw, a title of 60 characters as typed with entities in it was reported, and so was the Accessibility statement of a business whose name holds a quote. `tests/generated/checks.test.ts` gains one test of its own, beside its faults:
+
+```ts
+  it('measures a title as a visitor reads it: 60 characters as typed, with entities in it, is not too long, and 61 is', async () => {
+    // The head writes a quote as "&quot;" and an ampersand as "&amp;": one character to a reader, and more on the page.
+    // Measured raw, the first title would be 74 characters and the second 75 (K.1).
+    const typed = 'A "quoted" title of sixty characters, with an & within it!!!';
+    expect(typed.length).toBe(60);
+    const escaped = (value: string): string => value.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+    expect(escaped(typed).length).toBe(74);
+    const titled = async (title: string) => checkStructure(await planted((f) => edit(f, 'public/terms/index.html', /<title>[^<]*<\/title>/, `<title>${escaped(title)}</title>`)));
+    expect((await titled(typed)).errors).toEqual([]);
+    expect((await titled(`${typed}!`)).errors.map((e) => e.code)).toEqual(['TITLE_TOO_LONG']);
+  });
+```
 
 `src/site/generator/check-site.mjs` reads every page, and lists a blank in a legal page as "a detail in a legal page that is not set". Its new loop is in Appendix K.2. Add one assertion to its test: the output of `projectInput()` contains that sentence, because the default site carries all five blanks.
 
@@ -13751,8 +13782,8 @@ The check works page by page (Task 1.15). A page is `public/index.html` or `publ
 | `LEGAL_PAGE_MISSING` | error | A legal page is expected and is missing, or the home page does not link to it | no |
 | `PAGE_NOT_LISTED` | error | A page the sitemap leaves out, or a sitemap address with no page | no |
 | `TITLE_MISSING` | error | A page with no title | no |
-| `TITLE_TOO_LONG` | error | A title over 60 characters | no |
-| `TITLE_USED` | error | A title that another page of the site has | no |
+| `TITLE_TOO_LONG` | error | A title over 60 characters, counted as a visitor reads it: the text of `<title>` is unescaped first, so an entity is one character and not six | no |
+| `TITLE_USED` | error | A title that another page of the site has, read the same way | no |
 | `DESCRIPTION_TOO_LONG` | error | A description over 160 characters | no |
 | `DESCRIPTION_USED` | error | A description that another page of the site has | no |
 | `CANONICAL_MISSING` | error | A page with no canonical address | no |
