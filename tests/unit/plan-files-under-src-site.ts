@@ -181,11 +181,11 @@ const OF_F4: Edit[] = [
     to: lines(
       `const tag = (attribute: string, value: string): string => '  <meta ' + attribute + ' content="' + value + '" />';`,
       '',
-      "/** The files of the theme's two fonts, which the page loads first (F.4). A font the library does not hold is left out. */",
+      "/** The files of the theme's two fonts, which the page loads first (F.4), each in the folder of its font, as G.1 ships it. A font the library does not hold is left out. */",
       'const fontFiles = (theme: { fonts: { display: string; body: string } }): string[] =>',
       '  [...new Set([theme.fonts.display, theme.fonts.body])].flatMap((id) => {',
       '    const font = FONTS[id];',
-      '    return font ? [font.file] : [];',
+      '    return font ? [id + "/" + font.file] : [];',
       '  });',
     ),
   },

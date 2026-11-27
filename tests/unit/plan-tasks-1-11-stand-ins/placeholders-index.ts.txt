@@ -1,0 +1,26 @@
+// A STAND-IN for issue #24, not a file of the project. Task 1.11 lists `src/site/placeholders/index.ts` under Create,
+// and `scripts/make-placeholders.mjs` writes `placeholders.json` beside it. The plan gives no code for this file.
+import { createHash } from 'node:crypto';
+
+/** One placeholder photo, as scripts/make-placeholders.mjs records it. */
+export interface Placeholder {
+  shape: string;
+  width: number;
+  height: number;
+  file: string;
+  sha256: string;
+}
+
+const sources = import.meta.glob('./placeholders.json', { eager: true, import: 'default' }) as Record<string, Placeholder[]>;
+
+/** Every placeholder photo the library ships, by the file name it has under public/placeholders/. */
+export const PLACEHOLDERS: readonly Placeholder[] = sources['./placeholders.json'] ?? [];
+
+/** The name a placeholder takes in a client site: "placeholder-<shape>-<width>.webp". */
+export const placeholderName = (shapeId: string, width: number): string => `placeholder-${shapeId}-${width}.webp`;
+
+/** Whether bytes are byte for byte one of the grey placeholder photos. */
+export function isPlaceholder(bytes: Uint8Array): boolean {
+  const digest = createHash('sha256').update(bytes).digest('hex');
+  return PLACEHOLDERS.some((one) => one.sha256 === digest);
+}
