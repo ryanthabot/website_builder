@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { generateProject, type ProjectFile } from '../../src/site/generator/project';
-import { projectInput } from '../fixtures/input';
+import { projectInput, TEST_WEBP } from '../fixtures/input';
 import { edited, readPlan, section, table, type Plan } from './plan-read';
 
 /**
@@ -40,6 +40,9 @@ const AS_ON_MAIN =
   '| `UNUSED_FILE` | error | A file under `public/` that nothing refers to, other than `_headers`, `robots.txt`, `sitemap.xml`, `favicon.svg` and the pages themselves, which the next two rows cover | yes |';
 /** The files of the host that no page names, and the download needs. */
 const KEPT = ['_headers', 'robots.txt', 'sitemap.xml', 'favicon.svg'];
+/** The row after #160 and before #137: a file was named by a relative address alone, as far as the row said. */
+const AS_BEFORE_137 =
+  '| `UNUSED_FILE` | error | A file under `public/` that no page, stylesheet or script of the download names, other than `_headers`, `robots.txt`, `sitemap.xml`, `favicon.svg`, the `LICENSE` beside a font (`public/fonts/<id>/LICENSE`, which every download ships) and the pages themselves | yes |';
 /** A licence beside a font: the file the generator writes beside each of the theme's fonts (G.2). */
 const LICENCE = /^public\/fonts\/[^/]+\/LICENSE$/;
 
@@ -67,6 +70,11 @@ function rowProblems(row: string[]): string[] {
   }
   if (/next two rows/.test(said)) wrong.push('The row says the next two rows cover the pages, and they are `HTML_TAG_NOT_CLOSED` and `DUPLICATE_ID`, which cover no page.');
   if (!said.includes('no page, stylesheet or script')) wrong.push('The row does not say what refers to a file: a page, a stylesheet or a script.');
+  if (!said.includes("an absolute address on the site's own domain") || !said.includes('`public/og.jpg`')) {
+    wrong.push(
+      "The row does not say that an absolute address on the site's own domain names a file, so the check reports `public/og.jpg`, which from Task 1.15 the home page names only that way, by its `og:image`.",
+    );
+  }
   return wrong;
 }
 
@@ -103,6 +111,16 @@ describe('K.1: the row for UNUSED_FILE', () => {
       'The row does not keep the licence beside a font, so it reports `public/fonts/<id>/LICENSE`, which the generator ships and nothing names.',
       'The row says the next two rows cover the pages, and they are `HTML_TAG_NOT_CLOSED` and `DUPLICATE_ID`, which cover no page.',
       'The row does not say what refers to a file: a page, a stylesheet or a script.',
+      "The row does not say that an absolute address on the site's own domain names a file, so the check reports `public/og.jpg`, which from Task 1.15 the home page names only that way, by its `og:image`.",
+    ]);
+  });
+
+  it('and reports the row as it was just before #137, which said nothing of an absolute address on the site\'s own domain', () => {
+    const own = "an absolute address on the site's own domain";
+    const before = edited(PLAN, [{ from: /^\| `UNUSED_FILE` \|/, to: AS_BEFORE_137 }]);
+    expect(rowOf(before)[2]).not.toContain(own);
+    expect(rowProblems(rowOf(before))).toEqual([
+      "The row does not say that an absolute address on the site's own domain names a file, so the check reports `public/og.jpg`, which from Task 1.15 the home page names only that way, by its `og:image`.",
     ]);
   });
 });
@@ -136,5 +154,25 @@ describe('the row and the plan’s stand-in for the structure check, on a site t
       expect(reported(files), stray).toHaveLength(1);
       expect(reported(files)[0], stray).toContain(stray.slice('public/'.length));
     }
+  });
+
+  it('reports no UNUSED_FILE on a site with its preview picture, which the home page names by an absolute address of the site\'s own domain alone (#137)', async () => {
+    const files = await generateProject({ ...projectInput(), ogImage: TEST_WEBP });
+    expect(files.some((file) => file.path === 'public/og.jpg')).toBe(true);
+    const home = files.find((file) => file.path === 'public/index.html')!;
+    expect(text(home.data)).toContain('<link rel="canonical" href="https://northside.example/');
+    expect(text(home.data)).toContain('<meta property="og:image" content="https://northside.example/og.jpg"');
+    // No page, stylesheet or script names the picture by a relative address: the absolute address alone names it.
+    const namers = files.filter((file) => /^public\/.*\.(html|css|js)$/.test(file.path) && text(file.data).includes('og.jpg'));
+    expect(namers.map((file) => file.path)).toEqual(['public/index.html']);
+    expect(reported(files)).toEqual([]);
+  });
+
+  it('and an absolute address of another host names no file: with only another site addressing the picture, it is reported', async () => {
+    const files = (await generateProject({ ...projectInput(), ogImage: TEST_WEBP })).map((file) =>
+      file.path === 'public/index.html' ? { ...file, data: text(file.data).replaceAll('https://northside.example/og.jpg', 'https://elsewhere.example/og.jpg') } : file,
+    );
+    expect(reported(files)).toHaveLength(1);
+    expect(reported(files)[0]).toContain('og.jpg');
   });
 });

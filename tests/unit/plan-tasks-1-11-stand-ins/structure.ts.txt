@@ -344,11 +344,22 @@ export function checkStructure(files: ProjectFile[]): CheckResult {
   // The kit reads images, fonts and the scripts beside its page. K.1 reads every file under public/ but the ones its
   // row keeps: the four files of the host, the pages, and the licence beside a font, which every download ships
   // unnamed. A file is named by a relative address in a page, a stylesheet or a script under public/, outside a
-  // comment, and never inside the address of another site.
+  // comment, and never inside the address of another site. It is named by an absolute address on the site's own
+  // domain too (#137): the host of the home page's canonical address. From Task 1.15 on, the home page names
+  // public/og.jpg only that way, by its og:image.
+  const namers = [...pages, ...disk.under('public').filter((one) => /\.(css|js)$/.test(one))];
   const named = new Set<string>();
-  for (const path of [...pages, ...disk.under('public').filter((one) => /\.(css|js)$/.test(one))]) {
+  for (const path of namers) {
     const folder = path.slice(0, path.lastIndexOf('/') + 1);
     for (const found of stripComments(disk.read(path)).matchAll(ADDRESS)) named.add(resolve(folder, found[0]));
+  }
+  const canonical = /<link rel="canonical" href="(https?:\/\/[^"/]+)/.exec(disk.read('public/index.html'));
+  if (canonical) {
+    const host = canonical[1]!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const own = new RegExp(`${host}((?:/[\\w.-]+)+/?)`, 'g');
+    for (const path of namers) {
+      for (const found of stripComments(disk.read(path)).matchAll(own)) named.add(resolve('public/', found[1]!));
+    }
   }
   const besideAFont = (path: string): boolean =>
     /^public\/fonts\/[^/]+\/LICENSE$/.test(path) && disk.under(path.slice(0, path.lastIndexOf('/'))).some((one) => /\.woff2$/.test(one));
