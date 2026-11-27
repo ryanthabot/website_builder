@@ -3854,7 +3854,7 @@ describe('the client-site form endpoint', () => {
 - [ ] **Step 3: Run and see them fail**
 
 Run: `npx vitest run tests/generated`
-Expected: FAIL, `Failed to resolve import` for `project.ts`.
+Expected: FAIL, `Cannot find module '../../src/site/generator/project' imported from` each test file that loads it. vitest 5.1.1 prints this, and not `Failed to resolve import` (#137).
 
 - [ ] **Step 4: Build the placeholder photos**
 
