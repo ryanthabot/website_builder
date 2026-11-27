@@ -28,6 +28,11 @@ import { blocks, readPlan, section } from './plan-read';
  * fills at no limit; it did not see the six that end with a space, because their length is the limit of their rule.
  * The validation of B.3 reports nothing at `long`, as the issue says.
  *
+ * What B.5 does now: `words(n)` gives exactly n characters, with a letter where the cut falls on a space, and at
+ * `long` a button's label is `words(24)`. What follows the readings proves that each can fail: the two lines of
+ * before #138 are put back into a copy of B.5, one at a time and both together, and a `words` that gives one
+ * character too many is put in for the third reading.
+ *
  * `plan-built-on-disk.test.ts` measures this size too, but asks only that some texts are at the limit of their rule
  * at `long`, and looks at no button. So it passed on the wording the issue found.
  *
@@ -269,5 +274,93 @@ describe('the 24 characters of a button', () => {
     };
     expect(reported(BUTTON_MAX)).toEqual([]);
     expect(reported(BUTTON_MAX + 1)).toEqual([{ sectionId: 'header', path: 'button', code: 'TOO_LONG', message: `Button is at most ${BUTTON_MAX} characters.` }]);
+  });
+});
+
+// ---------- The same readings on copies of B.5 with the lines of before #138 ----------
+
+/** The two lines of B.5 as they were before #138, at d380a88. */
+const WORDS_BEFORE =
+  "const words = (chars: number): string => Array.from({ length: Math.ceil(chars / 6) }, (_, i) => `word${i}`).join(' ').slice(0, chars);";
+const BUTTON_BEFORE =
+  "return skip ? undefined : { label: size === 'special' ? special(24) : (rule.example ?? 'Go'), target: '#contact' };";
+/** The same two lines as B.5 has them since #138. */
+const WORDS_SINCE =
+  "const words = (chars: number): string => Array.from({ length: Math.ceil(chars / 5) }, (_, i) => `word${i}`).join(' ').slice(0, chars).replace(/ $/, 'x');";
+const BUTTON_SINCE =
+  "return skip ? undefined : { label: size === 'special' ? special(24) : size === 'long' ? long(24) : (rule.example ?? 'Go'), target: '#contact' };";
+
+/**
+ * A copy of B.5 with the lines of before #138 put back in the place of those it has now, as `put` says. It stops
+ * when a line of now is not there to be replaced, so a fault that was not planted is reported, never passed over.
+ * The faults are in the copy, and nowhere else.
+ */
+function asBefore(put: { words?: boolean; button?: boolean }): string {
+  let copy = WORDING;
+  for (const [since, before, putBack] of [
+    [WORDS_SINCE, WORDS_BEFORE, put.words],
+    [BUTTON_SINCE, BUTTON_BEFORE, put.button],
+  ] as const) {
+    if (!copy.includes(since)) throw new Error(`B.5 no longer has the line "${since}", so the line of before #138 cannot be put in its place.`);
+    if (putBack) copy = copy.replace(since, before);
+  }
+  return copy;
+}
+
+/** How many findings of the long size are of each kind: a text that is short, a text that ends with a space, and a button. */
+const ofEachKind = (wrong: string[]): number[] => [
+  wrong.filter((one) => / at size long is \d+ characters, /.test(one)).length,
+  wrong.filter((one) => /starts or ends with a space/.test(one)).length,
+  wrong.filter((one) => /is a button labelled/.test(one)).length,
+];
+
+describe('the same readings on copies of B.5 with the lines of before #138', () => {
+  it('with the words() of before: report a text of 59 characters where 60 are allowed, and one that ends with a space', () => {
+    const copy = asBefore({ words: true });
+    expect(copy).not.toBe(WORDING);
+    expect(theWords(copy)).toEqual([
+      'words(n) gives fewer characters than n for 10 of the 700 lengths, n = 6, 12, 18, 24, 30, 36, 42, 48, 54, 60. '
+        + 'words(60) is 59 characters, "word0 word1 word2 word3 word4 word5 word6 word7 word8 word9", where 60 are allowed.',
+      expect.stringMatching(/^words\(n\) gives a character that is not .* for 91 of the 700 lengths, n = 67, 74, 81, 88, 95, 102, …, 683, 690, 698 \(91 numbers\)\. /),
+    ]);
+    const { wrong } = theLongSize(copy);
+    // 19 texts are one character short and 6 end with a space. A button is words(24) at this size, so each has 23.
+    expect(ofEachKind(wrong)).toEqual([19, 6, 9]);
+    expect(wrong).toContain('site:address.city at size long is 59 characters, "word0 word1 word2 word3 word4 word5 word6 word7 word8 word9", where 60 are allowed.');
+    expect(wrong).toContain('header:button at size long is a button labelled "word0 word1 word2 word3", 23 characters, where a label may be 24.');
+  });
+
+  it("with the case 'button' of before: report a button labelled \"Get a quote\", and nothing else", () => {
+    const copy = asBefore({ button: true });
+    expect(theWords(copy)).toEqual([]);
+    expect(theLongSize(copy).wrong).toEqual([
+      'header:button at size long is a button labelled "Get a quote", 11 characters, where a label may be 24.',
+      'hero:primaryButton at size long is a button labelled "Get a quote", 11 characters, where a label may be 24.',
+      'hero:secondaryButton at size long is a button labelled "Go", 2 characters, where a label may be 24.',
+      'offers:cta at size long is a button labelled "Ask us", 6 characters, where a label may be 24.',
+      'process:cta at size long is a button labelled "Get a quote", 11 characters, where a label may be 24.',
+      'features:cta at size long is a button labelled "Ask us", 6 characters, where a label may be 24.',
+      'pricing:plans.*.cta at size long is a button labelled "Choose", 6 characters, where a label may be 24, in 4 of its 4 values.',
+      'cta:button at size long is a button labelled "Get a quote", 11 characters, where a label may be 24.',
+      'cta:secondaryButton at size long is a button labelled "Go", 2 characters, where a label may be 24.',
+    ]);
+  });
+
+  it('with both: report the 34 rules of the issue at once, and the validation of B.3 still reports nothing', () => {
+    const copy = asBefore({ words: true, button: true });
+    const { wrong } = theLongSize(copy);
+    expect(wrong).toHaveLength(34);
+    expect(ofEachKind(wrong)).toEqual([19, 6, 9]);
+    // The wording of before was valid. The issue is not one that the validation of B.3 can see.
+    expect(theValidation(copy)).toEqual([]);
+  });
+
+  it('with a words() that gives one character too many: the validation of B.3 reports texts as too long', () => {
+    const copy = WORDING.replace(WORDS_SINCE, "const words = (chars: number): string => 'x'.repeat(chars + 1);");
+    if (copy === WORDING) throw new Error(`B.5 no longer has the line "${WORDS_SINCE}", so a words() that is too long cannot be put in its place.`);
+    const reported = theValidation(copy);
+    expect(reported.length).toBeGreaterThan(0);
+    expect(reported.filter((one) => !/ TOO_LONG: /.test(one))).toEqual([]);
+    expect(reported).toContain('site:tagline TOO_LONG: Tagline is at most 80 characters.');
   });
 });

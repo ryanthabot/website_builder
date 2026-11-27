@@ -8869,7 +8869,12 @@ import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type ListRule } 
 
 export type FixtureSize = 'default' | 'long' | 'min' | 'many' | 'special';
 
-const words = (chars: number): string => Array.from({ length: Math.ceil(chars / 6) }, (_, i) => `word${i}`).join(' ').slice(0, chars);
+/**
+ * A text of exactly `chars` characters: words of lowercase letters and a digit, one space between them, and a letter
+ * where the cut falls on a space. A word has five characters or more, so one word for every five asked for is always
+ * enough. The validation of B.3 trims a text before it measures it, so the text never ends with a space.
+ */
+const words = (chars: number): string => Array.from({ length: Math.ceil(chars / 5) }, (_, i) => `word${i}`).join(' ').slice(0, chars).replace(/ $/, 'x');
 
 /**
  * The wording of the "special" size. Every text holds the characters that end a string, a template literal, a script
@@ -8901,8 +8906,8 @@ function valueFor(rule: FieldRule, size: FixtureSize, index: number): unknown {
     case 'boolean':
       return rule.example !== 'false';
     case 'button':
-      // The words on a button are at most 24 characters, as B.3 checks.
-      return skip ? undefined : { label: size === 'special' ? special(24) : (rule.example ?? 'Go'), target: '#contact' };
+      // The words on a button are at most 24 characters, as B.3 checks. The long size fills them, as it fills a text.
+      return skip ? undefined : { label: size === 'special' ? special(24) : size === 'long' ? long(24) : (rule.example ?? 'Go'), target: '#contact' };
     case 'price':
       return skip ? undefined : PRICE_FIXTURES[index % PRICE_FIXTURES.length];
     case 'icon':
