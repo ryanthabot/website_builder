@@ -1,0 +1,114 @@
+[
+  {
+    "shape": "avatar",
+    "width": 160,
+    "height": 160,
+    "file": "placeholder-avatar-160.webp",
+    "sha256": "773d1ce1112057d3922be2b01259a4fe8a228bfdf1be88ea222da2158aba2698"
+  },
+  {
+    "shape": "card",
+    "width": 480,
+    "height": 360,
+    "file": "placeholder-card-480.webp",
+    "sha256": "2c0ef12bbca9641cf795c06aa3b19eccd97672ffddbb82f8996eeaed4f218edd"
+  },
+  {
+    "shape": "card",
+    "width": 720,
+    "height": 540,
+    "file": "placeholder-card-720.webp",
+    "sha256": "f248910eaf1a028d8785cfecfc3d8b5d0c49b4d640db3d37355808c3b27024d8"
+  },
+  {
+    "shape": "hero-phone",
+    "width": 640,
+    "height": 480,
+    "file": "placeholder-hero-phone-640.webp",
+    "sha256": "71fc766f4ec9f4d2027198dbf86abd18fbde1353c481ad59eee7f07997325591"
+  },
+  {
+    "shape": "hero-phone",
+    "width": 750,
+    "height": 562,
+    "file": "placeholder-hero-phone-750.webp",
+    "sha256": "d906e48e45f21e6c79863c2660dafe222ff0b2f925747d73ae154c1d1da2793a"
+  },
+  {
+    "shape": "hero-phone",
+    "width": 960,
+    "height": 720,
+    "file": "placeholder-hero-phone-960.webp",
+    "sha256": "6e5c88fe9d6bfbc5ff213c4d3e344d31c79041d142be694fd2d51e781e9fbd56"
+  },
+  {
+    "shape": "hero-tall",
+    "width": 1280,
+    "height": 1600,
+    "file": "placeholder-hero-tall-1280.webp",
+    "sha256": "ca2af4f07f0c0dccfdd40a3f2378654392903ff05d9aa199fd85e16fa4299079"
+  },
+  {
+    "shape": "hero-tall",
+    "width": 640,
+    "height": 800,
+    "file": "placeholder-hero-tall-640.webp",
+    "sha256": "8919116256a0cc6ff8b5f52efedd4a26fb96bd7e5a4d69f5ad67e12df733ca44"
+  },
+  {
+    "shape": "hero-tall",
+    "width": 960,
+    "height": 1200,
+    "file": "placeholder-hero-tall-960.webp",
+    "sha256": "b5e4b4f942f07fa1285d9fa01a08accca2bd37a363e2aa88954c9e4ae1ec716a"
+  },
+  {
+    "shape": "portrait",
+    "width": 480,
+    "height": 600,
+    "file": "placeholder-portrait-480.webp",
+    "sha256": "e6b51f7efc7e6f6e5f73d1ee91c717e704117d106fc49ed33bac0f4315fdbc94"
+  },
+  {
+    "shape": "portrait",
+    "width": 800,
+    "height": 1000,
+    "file": "placeholder-portrait-800.webp",
+    "sha256": "54cf4e542904872580c00e1a8eb754fe112a9216c412b1a7254279e8cc5fe860"
+  },
+  {
+    "shape": "square",
+    "width": 480,
+    "height": 480,
+    "file": "placeholder-square-480.webp",
+    "sha256": "4365960a7bab9aa9a12d8579b43d62dcae0477a46722f0abeb1423be1243d516"
+  },
+  {
+    "shape": "square",
+    "width": 720,
+    "height": 720,
+    "file": "placeholder-square-720.webp",
+    "sha256": "97f942f5bd43ac60c4ae17c4bfa68cae5862f4c284b969bcb1921d1f2d46c1c5"
+  },
+  {
+    "shape": "wide",
+    "width": 1440,
+    "height": 617,
+    "file": "placeholder-wide-1440.webp",
+    "sha256": "8aafb614ace72684a7ac90b25269554bc4df2fae0bbda0f78f2643f24b02d121"
+  },
+  {
+    "shape": "wide",
+    "width": 1920,
+    "height": 823,
+    "file": "placeholder-wide-1920.webp",
+    "sha256": "dc2b07866f6bf98b488a182a3d737af5cc3915d99c8b5a6cd9fe6fb15b3b6319"
+  },
+  {
+    "shape": "wide",
+    "width": 960,
+    "height": 411,
+    "file": "placeholder-wide-960.webp",
+    "sha256": "39399ac3a2848254a332a9482c8d72ef53e520c6cf0db2d7b488637df901a74c"
+  }
+]

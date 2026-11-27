@@ -6,6 +6,11 @@ import type { Band, LayoutProps, RenderContext } from '../contract/section';
 import type { Content } from '../spec/content';
 import type { Design, SectionInstance } from '../spec/design';
 import { BandContext } from '../parts';
+import { iconSymbols } from '../icons';
+import { FONTS } from '../fonts';
+import { getTheme } from '../themes';
+import { COLOUR_ROLES } from '../tokens/roles';
+import { resolveColourSet } from '../tokens/presets';
 
 export interface RenderInput {
   design: Design;
@@ -110,4 +115,138 @@ export function renderBody(input: RenderInput): string {
   });
   if (main) html += '</main>';
   return html;
+}
+
+/** What `renderDocument` writes a page from: the head in the order of Appendix F.4, and what stands in its body. */
+export interface PageSpec {
+  title: string;
+  /** Left out of the page when it is empty. */
+  description: string;
+  url: string;
+  /** The colour of the browser's bar: the page background. (Task 1.15) */
+  themeColor: string;
+  /** Stylesheets, relative to the page. A legal page uses "../styles.css". */
+  styles: string[];
+  /** The favicon, relative to the page. "favicon.svg" unless a page sits in a folder. (Task 1.15) */
+  icon?: string;
+  structuredData?: object;
+  iconNotice: string;
+  icons: string[];
+  /** The one inline script. There is never more than one. */
+  inlineScript: string;
+  script?: string;
+  /** The link-preview picture. Left out when there is no picture. */
+  og?: { url: string; width: number; height: number; alt: string };
+  /** A preload for the hero's photo, as `prioritiseHero` writes it. (Task 1.15) */
+  preloadImage?: string;
+  /** HTML placed before the header: the cookie banner. (Task 1.15) */
+  bodyStart?: string;
+  /** HTML placed after the page's script: each tool, held. (Task 1.15) */
+  heldScripts?: string;
+  /**
+   * The body of the page as the generator worked on it. For the home page, what `renderBody` wrote, with the hero's
+   * photo fetched first. For a legal page, what `renderSubPage` writes: its own header, article and footer.
+   * A page that is given none is written with `renderBody(input)`. (Task 1.15)
+   */
+  body?: string;
+}
+
+/**
+ * The one escape of Appendix F.4, for a value a visitor typed in the head: in <title> and in the content of an
+ * attribute, "&", "<", ">" and a double quote are written as entities. The same four the builder's own pages escape.
+ */
+const written = (value: string): string => value.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/** One tag of the head, as F.4 writes them: "<meta name=… content=… />". */
+const tag = (attribute: string, value: string): string => '  <meta ' + attribute + ' content="' + value + '" />';
+
+/** The files of the theme's two fonts, which the page loads first (F.4), each in the folder of its font, as G.1 ships it. A font the library does not hold is left out. */
+const fontFiles = (theme: { fonts: { display: string; body: string } }): string[] =>
+  [...new Set([theme.fonts.display, theme.fonts.body])].flatMap((id) => {
+    const font = FONTS[id];
+    return font ? [id + '/' + font.file] : [];
+  });
+
+/** Whether a layout of the design uses the action bar, the bar for phones that the page's script shows (F.4). */
+const usesActionBar = (design: Design): boolean =>
+  design.sections.some((section) => (getLayout(section.type, section.layout)?.meta.behaviours ?? []).includes('action-bar'));
+
+/**
+ * The bar for phones (F.4): the main button of the page again, and the business's phone number. Each is written only
+ * when it is a link that may go where it goes (B.3): the button to a section of the page, through the context, and the
+ * phone number in the shape a number may be dialled in. The bar is hidden until the page's script shows it, once the
+ * main button has left the screen, so nothing is hidden unless JavaScript is running. What a visitor typed is text.
+ */
+function actionBar(input: RenderInput): string {
+  const hero = input.design.sections.find((section) => section.type === 'hero');
+  const button = hero ? (input.content.sections[hero.id] as { primaryButton?: { label: string; target: string } } | undefined)?.primaryButton : undefined;
+  const toSection = button && input.design.sections.some((section) => '#' + section.id === button.target) ? button : undefined;
+  const phone = input.content.site.phone?.trim() ?? '';
+  const call = LINK_RE.test('tel:' + phone) ? phone : '';
+  if (!toSection && !call) return '';
+  return [
+    '  <div class="ui-action-bar" data-action-bar data-watch="[data-action-watch]" hidden>',
+    call ? '    <a href="tel:' + call + '">' + written(call) + '</a>' : '',
+    toSection ? '    <a class="ui-btn ui-btn-primary" href="' + input.ctx.href(toSection.target) + '">' + written(toSection.label) + '</a>' : '',
+    '  </div>',
+  ].filter(Boolean).join('\n');
+}
+
+/**
+ * A complete page, as Appendix F.4 gives its shape: the kit's own order for the head, and the body `renderBody` writes.
+ * Six places of the head hold what a visitor typed: <title>, and the content of description, og:site_name, og:title,
+ * og:description and og:image:alt. `written` writes all six, and nothing else does. In the body preact shows typed
+ * text as text.
+ */
+export function renderDocument(input: RenderInput, page: PageSpec): string {
+  // The theme of the design and the roles of its colour set, which F.4 writes on <html> as inline custom properties.
+  const theme = getTheme(input.design.theme);
+  if (!theme) throw new Error('"' + input.design.theme + '" is not a theme.');
+  const { roles } = resolveColourSet(input.design.colours, theme.base);
+  // The name of the site is in the head of every page (F.4), and PageSpec has no field for it.
+  const name = input.content.site.businessName;
+  // The block of JSON is written only when there is one. What a visitor typed in it is escaped, so that "</script>"
+  // cannot end it (F.4).
+  const json = page.structuredData
+    ? '  <script type="application/ld+json">' + JSON.stringify(page.structuredData).replace(/</g, '\\u003c') + '</script>'
+    : '';
+  return [
+    '<!doctype html>',
+    '<html lang="en" data-theme="' + input.design.theme + '" style="' + COLOUR_ROLES.map((role) => '--' + role + ':' + roles[role]).join(';') + '">',
+    '<head>',
+    '  <meta charset="utf-8" />',
+    '  <meta name="viewport" content="width=device-width, initial-scale=1" />',
+    '  <title>' + written(page.title) + '</title>',
+    page.description ? tag('name="description"', written(page.description)) : '',
+    '  <meta name="theme-color" content="' + page.themeColor + '" />',
+    // The favicon of the download (G.1), at the root of the site unless the page names it from its own folder.
+    '  <link rel="icon" href="' + (page.icon ?? 'favicon.svg') + '" type="image/svg+xml" />',
+    '  <link rel="canonical" href="' + page.url + '" />',
+    tag('property="og:type"', 'website'),
+    tag('property="og:site_name"', written(name)),
+    tag('property="og:title"', written(page.title)),
+    page.description ? tag('property="og:description"', written(page.description)) : '',
+    tag('property="og:url"', page.url),
+    page.og ? tag('property="og:image"', page.og.url) : '',
+    page.og ? tag('property="og:image:width"', String(page.og.width)) : '',
+    page.og ? tag('property="og:image:height"', String(page.og.height)) : '',
+    page.og ? tag('property="og:image:alt"', written(page.og.alt)) : '',
+    page.og ? '  <meta name="twitter:card" content="summary_large_image" />' : '',
+    ...fontFiles(theme).map((file) => '  <link rel="preload" href="fonts/' + file + '" as="font" type="font/woff2" crossorigin />'),
+    ...page.styles.map((href) => '  <link rel="stylesheet" href="' + href + '" />'),
+    '  <script>' + page.inlineScript + '</script>',
+    json,
+    '</head>',
+    '<body>',
+    // The licence of the icons the page uses, as one line: it travels with their drawings.
+    '  <!-- Lucide icons, ISC licence: ' + page.iconNotice.replace(/\s+/g, ' ').trim() + ' -->',
+    '  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">' + iconSymbols(page.icons) + '</svg>',
+    '  <a class="ui-skip-link" href="#main">Skip to content</a>',
+    renderBody(input),
+    usesActionBar(input.design) ? actionBar(input) : '',
+    page.script ? '  <script type="module" src="' + page.script + '"></script>' : '',
+    page.heldScripts ?? '',
+    '</body>',
+    '</html>',
+  ].filter(Boolean).join('\n');
 }
