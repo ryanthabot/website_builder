@@ -1,0 +1,29 @@
+npx vitest run tests/unit/server-skeleton.test.ts
+exit 1
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/3a51d05b
+
+ ❯ tests/unit/server-skeleton.test.ts (0 test)
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  17:01:03
+   Duration  459ms (worker 96%, environment 4%)
+
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/server-skeleton.test.ts [ tests/unit/server-skeleton.test.ts ]
+Error: Cannot find module '../../src/server/db' imported from C:/Users/ourde/.codeden/wt/website-builder/3a51d05b/tests/unit/server-skeleton.test.ts
+ ❯ tests/unit/server-skeleton.test.ts:8:1
+      6| import { describe, expect, it, vi } from 'vitest';
+      7| import worker from '../../src/server/index';
+      8| import { db } from '../../src/server/db';
+       | ^
+      9| import { handle, route } from '../../src/server/router';
+     10| import {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

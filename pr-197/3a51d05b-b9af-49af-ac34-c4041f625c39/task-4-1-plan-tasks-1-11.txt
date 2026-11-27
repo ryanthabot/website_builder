@@ -1,0 +1,13 @@
+npx vitest run tests/unit/plan-tasks-1-11-to-1-12.test.ts
+exit 0
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/3a51d05b
+
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  17:13:42
+   Duration  109.51s (tests 100%)
+
+

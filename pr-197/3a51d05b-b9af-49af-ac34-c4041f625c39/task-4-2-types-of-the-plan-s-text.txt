@@ -1,0 +1,6 @@
+npx tsc --noEmit -p artifacts/typecheck-probe/tsconfig.json
+exit 2
+
+artifacts/typecheck-probe/probe.test.ts(8,59): error TS2493: Tuple type '[]' of length '0' has no element at index '1'.
+artifacts/typecheck-probe/probe.test.ts(8,63): error TS2339: Property 'body' does not exist on type 'never'.
+

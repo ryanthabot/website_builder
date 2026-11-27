@@ -1,0 +1,39 @@
+npm run typecheck
+exit 2
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+src/server/index.ts(17,62): error TS2345: Argument of type 'Env' is not assignable to parameter of type 'Pick<Env, "ASSETS">'.
+  Property 'ASSETS' is missing in type 'Env' but required in type 'Pick<Env, "ASSETS">'.
+src/server/index.ts(21,32): error TS2339: Property 'ASSETS' does not exist on type 'Env'.
+src/server/security.ts(237,64): error TS2344: Type '"ASSETS"' does not satisfy the constraint 'keyof Env'.
+src/server/security.ts(238,22): error TS18046: 'env.ASSETS' is of type 'unknown'.
+tests/unit/server-skeleton.test.ts(217,37): error TS2345: Argument of type 'Request<unknown, CfProperties<unknown>>' is not assignable to parameter of type 'Request<unknown, IncomingRequestCfProperties<unknown>>'.
+  Type 'CfProperties<unknown>' is not assignable to type 'IncomingRequestCfProperties<unknown>'.
+    Type 'RequestInitCfProperties' is not assignable to type 'IncomingRequestCfProperties<unknown>'.
+      Type 'RequestInitCfProperties' is missing the following properties from type 'IncomingRequestCfPropertiesBase': colo, edgeRequestKeepAliveStatus, httpProtocol, requestPriority, and 2 more.
+tests/unit/server-skeleton.test.ts(425,57): error TS2345: Argument of type 'Env' is not assignable to parameter of type 'Pick<Env, "ASSETS">'.
+  Property 'ASSETS' is missing in type 'Env' but required in type 'Pick<Env, "ASSETS">'.
+tests/unit/server-skeleton.test.ts(521,39): error TS2345: Argument of type 'Request<unknown, CfProperties<unknown>>' is not assignable to parameter of type 'Request<unknown, IncomingRequestCfProperties<unknown>>'.
+  Type 'CfProperties<unknown>' is not assignable to type 'IncomingRequestCfProperties<unknown>'.
+    Type 'RequestInitCfProperties' is not assignable to type 'IncomingRequestCfProperties<unknown>'.
+      Type 'RequestInitCfProperties' is missing the following properties from type 'IncomingRequestCfPropertiesBase': colo, edgeRequestKeepAliveStatus, httpProtocol, requestPriority, and 2 more.
+tests/unit/server-skeleton.test.ts(527,39): error TS2345: Argument of type 'Request<unknown, CfProperties<unknown>>' is not assignable to parameter of type 'Request<unknown, IncomingRequestCfProperties<unknown>>'.
+  Type 'CfProperties<unknown>' is not assignable to type 'IncomingRequestCfProperties<unknown>'.
+    Type 'RequestInitCfProperties' is not assignable to type 'IncomingRequestCfProperties<unknown>'.
+      Type 'RequestInitCfProperties' is missing the following properties from type 'IncomingRequestCfPropertiesBase': colo, edgeRequestKeepAliveStatus, httpProtocol, requestPriority, and 2 more.
+tests/unit/server-skeleton.test.ts(531,33): error TS2345: Argument of type 'Request<unknown, CfProperties<unknown>>' is not assignable to parameter of type 'Request<unknown, IncomingRequestCfProperties<unknown>>'.
+  Type 'CfProperties<unknown>' is not assignable to type 'IncomingRequestCfProperties<unknown>'.
+    Type 'RequestInitCfProperties' is not assignable to type 'IncomingRequestCfProperties<unknown>'.
+      Type 'RequestInitCfProperties' is missing the following properties from type 'IncomingRequestCfPropertiesBase': colo, edgeRequestKeepAliveStatus, httpProtocol, requestPriority, and 2 more.
+tests/unit/server-skeleton.test.ts(537,37): error TS2345: Argument of type 'Request<unknown, CfProperties<unknown>>' is not assignable to parameter of type 'Request<unknown, IncomingRequestCfProperties<unknown>>'.
+  Type 'CfProperties<unknown>' is not assignable to type 'IncomingRequestCfProperties<unknown>'.
+    Type 'RequestInitCfProperties' is not assignable to type 'IncomingRequestCfProperties<unknown>'.
+      Type 'RequestInitCfProperties' is missing the following properties from type 'IncomingRequestCfPropertiesBase': colo, edgeRequestKeepAliveStatus, httpProtocol, requestPriority, and 2 more.
+tests/unit/server-skeleton.test.ts(548,39): error TS2345: Argument of type 'Request<unknown, CfProperties<unknown>>' is not assignable to parameter of type 'Request<unknown, IncomingRequestCfProperties<unknown>>'.
+  Type 'CfProperties<unknown>' is not assignable to type 'IncomingRequestCfProperties<unknown>'.
+    Type 'RequestInitCfProperties' is not assignable to type 'IncomingRequestCfProperties<unknown>'.
+      Type 'RequestInitCfProperties' is missing the following properties from type 'IncomingRequestCfPropertiesBase': colo, edgeRequestKeepAliveStatus, httpProtocol, requestPriority, and 2 more.
+

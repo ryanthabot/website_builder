@@ -1,0 +1,65 @@
+npx vitest run tests/unit/ratelimit.test.ts tests/unit/turnstile.test.ts tests/unit/mailer.test.ts tests/unit/cleanup.test.ts
+exit 1
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/3a51d05b
+
+ ❯ tests/unit/mailer.test.ts (0 test)
+ ❯ tests/unit/turnstile.test.ts (0 test)
+ ❯ tests/unit/ratelimit.test.ts (0 test)
+ ❯ tests/unit/cleanup.test.ts (0 test)
+
+ Test Files  4 failed (4)
+      Tests  no tests
+   Start at  17:18:22
+   Duration  276ms (worker 97%, environment 3%)
+
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/cleanup.test.ts [ tests/unit/cleanup.test.ts ]
+Error: Cannot find module '../../src/server/cleanup' imported from C:/Users/ourde/.codeden/wt/website-builder/3a51d05b/tests/unit/cleanup.test.ts
+ ❯ tests/unit/cleanup.test.ts:3:1
+      1| import { describe, expect, it, vi } from 'vitest';
+      2| import worker from '../../src/server/index';
+      3| import { runCleanup } from '../../src/server/cleanup';
+       | ^
+      4|
+      5| it('deletes drafts older than 30 days, their photos and expired links,…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/unit/mailer.test.ts [ tests/unit/mailer.test.ts ]
+Error: Cannot find module '../../src/server/mailer' imported from C:/Users/ourde/.codeden/wt/website-builder/3a51d05b/tests/unit/mailer.test.ts
+ ❯ tests/unit/mailer.test.ts:2:1
+      1| import { afterEach, afterAll, beforeAll, describe, expect, it, vi } fr…
+      2| import { clientReceiptEmail, leadEmail, linkEmail, sendMail } from '..…
+       | ^
+      3|
+      4| const env = () => ({ RESEND_API_KEY: 'sk_test', MAIL_FROM: 'onboarding…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/unit/ratelimit.test.ts [ tests/unit/ratelimit.test.ts ]
+Error: Cannot find module '../../src/server/ratelimit' imported from C:/Users/ourde/.codeden/wt/website-builder/3a51d05b/tests/unit/ratelimit.test.ts
+ ❯ tests/unit/ratelimit.test.ts:2:1
+      1| import { describe, expect, it, vi } from 'vitest';
+      2| import { checkRate, rateKey } from '../../src/server/ratelimit';
+       | ^
+      3|
+      4| function limiter(limit: number) {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/unit/turnstile.test.ts [ tests/unit/turnstile.test.ts ]
+Error: Cannot find module '../../src/server/turnstile' imported from C:/Users/ourde/.codeden/wt/website-builder/3a51d05b/tests/unit/turnstile.test.ts
+ ❯ tests/unit/turnstile.test.ts:2:1
+      1| import { afterEach, beforeAll, afterAll, describe, expect, it, vi } fr…
+      2| import { verifyTurnstile } from '../../src/server/turnstile';
+       | ^
+      3|
+      4| const DUMMY = 'XXXX.DUMMY.TOKEN.XXXX';
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
