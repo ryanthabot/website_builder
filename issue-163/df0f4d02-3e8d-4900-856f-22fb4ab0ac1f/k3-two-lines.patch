@@ -1,0 +1,32 @@
+diff --git a/tests/helpers/serve.ts b/tests/helpers/serve.ts
+index 30682b1..760cfc1 100644
+--- a/tests/helpers/serve.ts
++++ b/tests/helpers/serve.ts
+@@ -36,11 +36,12 @@ export async function serveGallery(page: Page, transform: (html: string) => stri
+     if (parts[0] === '__sheet' && parts[1] && parts[2]) {
+       return route.fulfill({ contentType: MIME.html!, body: transform(sheetDocument(parts[1], parts[2])) });
+     }
++    const disk = fromDisk(join('public', ...parts));
++    if (disk) return route.fulfill({ status: 200, contentType: typeOf(parts.at(-1) ?? ''), body: disk });
+     if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
+       const size = parts[2].replace(/\.html$/, '');
+       return route.fulfill({ contentType: MIME.html!, body: transform(layoutDocument(parts[0], parts[1], size as never)) });
+     }
+-    const disk = fromDisk(join('public', ...parts));
+-    return disk ? route.fulfill({ status: 200, contentType: typeOf(parts.at(-1) ?? ''), body: disk }) : route.fulfill({ status: 404, body: 'Not found' });
++    return route.fulfill({ status: 404, body: 'Not found' });
+   });
+ }
+diff --git a/tests/sweep/sweep.ts b/tests/sweep/sweep.ts
+index 4167111..9c9c325 100644
+--- a/tests/sweep/sweep.ts
++++ b/tests/sweep/sweep.ts
+@@ -37,7 +37,7 @@ export function layoutDocument(layout: string, themeId: string, size: FixtureSiz
+     '<!doctype html>',
+     `<html lang="en" data-theme="${themeId}" style="${roles}">`,
+     '<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />',
+-    `<title>${layout} on ${themeId}</title><style>${buildPreviewStyles()}</style></head>`,
++    `<title>${layout} on ${themeId}</title><style>${buildPreviewStyles().join('\n')}</style></head>`,
+     `<body class="js"><svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">${iconSymbols(icons)}</svg>`,
+     body,
+     '</body></html>',
