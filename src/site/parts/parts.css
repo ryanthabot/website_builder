@@ -133,11 +133,19 @@
 .ui-field-error select:focus-visible { outline-color: var(--error); }
 .ui-field-message { font-size: var(--text-sm); color: var(--error); }
 
-/* A page of mostly words: the legal pages. */
-.ui-prose { padding-block: var(--space-section); }
-.ui-prose > * { max-inline-size: 68ch; margin-inline: auto; }
+/* A page of mostly words: the legal pages. One column, 68ch wide at the size of the body and centred, with the
+   gutter at the sides on a phone. The headings sit in the column of the text: a heading's own "ch" would be wider. */
+.ui-prose {
+  display: grid;
+  grid-template-columns: minmax(0, 68ch);
+  justify-content: center;
+  gap: var(--space-gap);
+  padding-block: var(--space-section);
+  padding-inline: var(--gutter);
+}
 .ui-prose h2 { margin-block-start: var(--space-section); }
-.ui-prose li + li { margin-block-start: var(--space-gap); }
+.ui-prose li { margin-block-start: var(--space-gap); }
+.ui-prose li:first-child { margin-block-start: 0; }
 .ui-prose-date { color: var(--muted); }
 .ui-form-fields li::marker { color: var(--action-text); }
 .ui-prose-table { width: 100%; border-collapse: collapse; font-size: inherit; }
