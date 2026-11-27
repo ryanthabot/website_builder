@@ -199,7 +199,8 @@ function imported(file: string, specifier: string): string[] {
 function earlyImports(plan: Plan, block: Block, file: string, madeBy: number): string[] {
   const made = createdUpTo(plan, madeBy);
   return block.body.flatMap((line) => {
-    const found = /^import (?:.* from )?'(\.[^']+)';$/.exec(line);
+    // A line a later task writes ends with its marker, as in `import { legalPages } from './legal'; // (Task 1.15)` (#134).
+    const found = /^import (?:.* from )?'(\.[^']+)';(?: \/\/ \(Task 1\.\d+\))?$/.exec(line);
     if (!found) return [];
     return imported(file, found[1]!).some((path) => made.includes(path)) ? [] : [found[1]!];
   });
@@ -289,13 +290,14 @@ const FAULTS: Fault[] = [
     name: 'a legal page holds its own body, and the home page the body the generator worked on',
     was: [
       { from: /^ {2}body\?: string;$/, to: '' },
-      { from: /`legal` says\. Left out, `renderDocument` would write the body again/, until: 'body,', to: '' },
+      { from: /^ {4}body, \/\/ \(Task 1\.15\)$/, to: '' },
     ],
     finds: (plan) => {
       const out: string[] = [];
       if (!pageSpec(plan).includes('body?: string;')) out.push('F.4: `PageSpec` has no field for the body of a page.');
       if (!/^ {6}body,$/m.test(pages(plan))) out.push('N.2: `legalPages` does not give what `renderSubPage` wrote to `renderDocument` as `body`.');
-      if (!/^ {4}body,$/m.test(generator(plan))) out.push('G.2: the home page is not given the body `prioritiseHero` returned, so its hero is not fetched first and its links ignore `legal`.');
+      // A line of G.2 that a later task writes ends with its marker, as `(Task 1.15)`, which #134 added.
+      if (!/^ {4}body,(?: \/\/ \(Task 1\.15\))?$/m.test(generator(plan))) out.push('G.2: the home page is not given the body `prioritiseHero` returned, so its hero is not fetched first and its links ignore `legal`.');
       const prose = section(plan, /^### F\.1 /).lines.join('\n');
       if (!prose.includes('as `page.body`') || !prose.includes('renders the header and the footer from `appendLegalLinks(design, content, ctx.href)` too')) {
         out.push('F.1: the words do not say that `renderDocument` writes `page.body`, and that the footer of a legal page lists the legal pages.');
@@ -372,12 +374,50 @@ const FAULTS: Fault[] = [
     finds: (plan) => (/tabindex="-1" hidden>/.test(bannerOf(plan)([{ ...cloudflareOf(plan), account: 'abc123' }], { policyUrl: 'cookies/' })) ? [] : ['M.2: `consentBanner` does not end a closed banner in `tabindex="-1" hidden>`, which the test of Task 1.16 reads.']),
   },
   {
-    name: 'a tool that is not on the list is refused where it is looked up',
-    was: [{ from: /^ {2}const behaviours = /, to: (line) => "  if (tools.some((tool) => !tool.id)) throw new Error('A tool was chosen that is not a tool on the list.');\n" + line }],
+    name: 'a tool that is not on the list is typed and refused where it is looked up',
+    // The fault as the first run found it: the lookup spread into nothing with no type, which TypeScript refuses (TS2322).
+    was: [{ from: /CONSENT_TOOLS\[setting\.id\]!, account: setting\.account/, to: (line) => line.replace('CONSENT_TOOLS[setting.id]!, account', 'CONSENT_TOOLS[setting.id], account') }],
     finds: (plan) => {
-      const code = generator(plan);
-      const looked = code.includes('if (!tool) throw new Error(') && code.includes('return { ...tool, account: setting.account };');
-      return looked && !code.includes('tools.some((tool) => !tool.id)') ? [] : ['G.2: a tool that is not on the list is spread into nothing, which does not type as `ActiveTool`.'];
+      const lines = generator(plan).split('\n');
+      const from = lines.findIndex((line) => line.startsWith('  const tools: ActiveTool[] = (input.tools ?? []).map('));
+      if (from === -1) return ['G.2: no line looks the tools the owner chose up.'];
+      const code: string[] = [];
+      for (const line of lines.slice(from)) {
+        if (line.startsWith('  const behaviours') || !/\/\/ \(Task 1\.1[56]\)$/.test(line)) break;
+        code.push(line.replace(/ \/\/ \(Task 1\.1[56]\)$/, ''));
+      }
+      // TypeScript must be told the lookup gives a tool: by `!`, or by a callback typed as `ActiveTool`.
+      const typed = code.join('\n').includes('CONSENT_TOOLS[setting.id]!') || code.join('\n').includes('): ActiveTool =>');
+      // And the plan's code, run, refuses a tool that is not on the list and keeps one that is.
+      const source = ['const look = (input: { tools?: { id: string; account: string }[] }, CONSENT_TOOLS: Record<string, { id: string }>) => {', ...code, 'return tools;', '};'].join('\n');
+      const look = new Function(`${toJs(source)}\nreturn look;`)() as (input: { tools?: { id: string; account: string }[] }, tools: Record<string, { id: string }>) => { id: string; account: string }[];
+      const known = run(consentTools(plan), {}).CONSENT_TOOLS as Record<string, { id: string }>;
+      let refused = false;
+      try {
+        look({ tools: [{ id: 'ga4', account: 'G-XXXX' }] }, known);
+      } catch {
+        refused = true;
+      }
+      const kept = look({ tools: [{ id: 'cloudflare', account: 'abc123' }] }, known);
+      return typed && refused && kept[0]?.id === 'cloudflare' && kept[0]?.account === 'abc123' ? [] : ['G.2: a tool that is not on the list is spread into nothing, which does not type as `ActiveTool`, or is not refused when it is looked up.'];
+    },
+  },
+  {
+    name: "in G.2, every line that needs a consent file is Task 1.15's, which makes those files",
+    was: [{ from: /from '\.\.\/consent\/banner'; \/\/ \(Task 1\.15\)$/, to: (line) => line.replace('// (Task 1.15)', '// (Task 1.16)') }],
+    finds: (plan) => {
+      // A line of G.2 is a later task's when it ends with its marker (#134). Task 1.15 makes the two consent files (#25).
+      const needs = /consentBanner|heldScripts\(|CONSENT_TOOLS|ActiveTool|\btools\b/;
+      const block = blocks(section(plan, /^### G\.2 /)).find((one) => one.lang === 'ts' && one.body.some((line) => line.startsWith('export async function generateProject(')));
+      if (!block) return ['plan.md gives no generator under Appendix G.2.'];
+      const wrong = block.body.flatMap((line, at) => {
+        // A line of code that needs a consent file is marked, and a marked comment names the task. A comment with no marker explains and asks for nothing.
+        const asks = !/^\s*\/\//.test(line) || /\(Task 1\.1[56]\)$/.test(line);
+        return needs.test(line) && asks && !/\(Task 1\.15\)$/.test(line) ? [`plan.md line ${block.line + at}: ${line.trim().slice(0, 90)}`] : [];
+      });
+      const origins = blocks(section(plan, /^### G\.2 /)).find((one) => one.body[0]?.startsWith('// project.ts'));
+      if (origins?.body[0] !== '// project.ts (Task 1.15)') wrong.push(`plan.md line ${origins?.line}: the piece that gives originsOf names a task other than Task 1.15.`);
+      return wrong;
     },
   },
   {
@@ -506,7 +546,7 @@ describe('the banner, as the plan writes it, against the assertions of its own t
 });
 
 describe("the same reading on the generator, which is Task 1.11's", () => {
-  it("reports what G.2 imports before the task that makes it (issue #24's: not fixed here, only shown to be found)", () => {
+  it("reports which imports of G.2's block Task 1.11 leaves out, because a later task makes their files (issue #24's, settled by #134: not this pull request's to fix)", () => {
     const block = blocks(section(PLAN, /^### G\.2 /)).find((one) => one.lang === 'ts' && one.body.some((line) => line.startsWith('export async function generateProject(')));
     if (!block) throw new Error('plan.md gives no generator under Appendix G.2.');
     expect(earlyImports(PLAN, block, 'src/site/generator/project.ts', 11).sort()).toEqual(['../consent/banner', '../consent/tools', './legal']);

@@ -2537,7 +2537,7 @@ git commit -m "Task 1.10: the interactions and the client-site script"
 **Needs:** Task 1.10.
 **Produces:** `ProjectFile`, `PhotoRendition`, `HandoffData`, `GenerateInput`, `generateProject(input): Promise<ProjectFile[]>`, `PLACEHOLDERS`, `isPlaceholder(bytes)`, `placeholderName(shapeId, width)`, `emails({ roles, content, samples })`.
 
-**The generator works out the title and the description of the home page in this task**, as G.2 gives both, on the lines it marks "(Task 1.15)" for the title and for the description: the title in the kit's form when the client gave the parts, and never over 60 characters; the description, the first line of the client's own that is 70 to 160 characters, and none when there is not one. They cannot wait for Task 1.15, because the test of the head below reads both. Task 1.15 adds the legal pages and holds every page to the same rules (K.1).
+**The generator works out the title and the description of the home page in this task**, as G.2 gives both. Their lines are Task 1.11's own and carry no marker for a later task (G.2, at its head): the title in the kit's form when the client gave the parts, and never over 60 characters; the description, the first line of the client's own that is 70 to 160 characters, and none when there is not one. They cannot wait for Task 1.15, because the test of the head below reads both. Task 1.15 adds the legal pages and holds every page to the same rules (K.1).
 
 - [ ] **Step 1: Write the helpers**
 
@@ -2545,9 +2545,9 @@ git commit -m "Task 1.10: the interactions and the client-site script"
 
 ```ts
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import type { ProjectFile } from '../../src/site/generator/project';
 
 export type Worker = { fetch: (request: Request, env: Record<string, unknown>) => Promise<Response> };
@@ -2566,8 +2566,9 @@ export async function loadWorker(files: ProjectFile[]): Promise<Worker> {
   const dir = mkdtempSync(join(tmpdir(), 'wc-worker-'));
   writeFileSync(join(dir, 'package.json'), '{ "type": "module" }\n');
   writeProject(dir, files.filter((f) => f.path === 'site.config.js' || f.path.startsWith('src/')));
-  const nativeImport = new Function('url', 'return import(url)') as (url: string) => Promise<{ default: Worker }>;
-  return (await nativeImport(pathToFileURL(join(dir, 'src/index.js')).href)).default;
+  // Node loads a module written with import and export through require as well, from Node 22.12. A dynamic import made
+  // with `new Function` has no import callback under the test runner, so no Worker test could run.
+  return createRequire(import.meta.url)(join(dir, 'src/index.js')).default as Worker;
 }
 
 export const bytesOf = (data: string | Uint8Array): number => (typeof data === 'string' ? Buffer.byteLength(data) : data.byteLength);
@@ -2591,6 +2592,8 @@ export const HERO_SHAPES = [
   ['hero-phone', 640], ['hero-phone', 750], ['hero-phone', 960],
   ['hero-tall', 640], ['hero-tall', 960], ['hero-tall', 1280],
 ] as const;
+/** The logo of every wording but the smallest (B.5 gives it the id `p-logo-0`), at the one width of its shape (E.1). */
+export const LOGO = { photoId: 'p-logo-0', shapeId: 'avatar', width: 160 } as const;
 
 export function projectInput(size: 'default' | 'long' | 'min' | 'many' | 'special' = 'default'): GenerateInput {
   const { design, content, examples } = seed(size);
@@ -2602,7 +2605,8 @@ export function projectInput(size: 'default' | 'long' | 'min' | 'many' | 'specia
     domain: 'https://northside.example',
     timeZone: 'America/Toronto',
     assets: { read: async (path) => new Uint8Array(readFileSync(path)) },
-    renditions: HERO_SHAPES.map(([shapeId, width]) => ({ photoId: 'p-photo-0', shapeId, width, data: TEST_WEBP })),
+    // A rendition for every photo the wording names, so that a finished design ships no placeholder.
+    renditions: [...HERO_SHAPES.map(([shapeId, width]) => ({ photoId: 'p-photo-0', shapeId, width, data: TEST_WEBP })), { ...LOGO, data: TEST_WEBP }],
     handoff: {
       libraryVersion: 'test',
       createdAt: '2026-11-24T12:00:00.000Z',
@@ -2651,7 +2655,8 @@ describe('generateProject', () => {
       '.gitignore', 'HANDOFF.md', 'README.md', 'SETUP-GUIDE.md', 'check-site.mjs', 'site.config.js', 'wrangler.jsonc',
       'public/_headers', 'public/favicon.svg', 'public/fonts/fraunces/LICENSE',
       'public/fonts/fraunces/fraunces-latin-wght-normal.woff2', 'public/fonts/inter/LICENSE',
-      'public/fonts/inter/inter-latin-wght-normal.woff2', 'public/images/p-photo-0-hero-phone-640.webp',
+      'public/fonts/inter/inter-latin-wght-normal.woff2', 'public/images/p-logo-0-avatar-160.webp',
+      'public/images/p-photo-0-hero-phone-640.webp',
       'public/images/p-photo-0-hero-phone-750.webp', 'public/images/p-photo-0-hero-phone-960.webp',
       'public/images/p-photo-0-hero-tall-640.webp', 'public/images/p-photo-0-hero-tall-960.webp',
       'public/images/p-photo-0-hero-tall-1280.webp', 'public/index.html', 'public/robots.txt', 'public/script.js',
@@ -2780,6 +2785,16 @@ describe('generateProject', () => {
     expect(text(files, 'public/_headers')).toContain(`'sha256-${hash}'`);
   });
 
+  it('leaves no blank of a template in any text file of the download', () => {
+    // A blank nothing filled is a template shown to the world. Left in the security policy, "{{toolScriptOrigins}}" made
+    // the one inline script the policy allows no source a browser can read. Every file is read but the fonts and the
+    // photos, which are not text. The name between the braces may hold capitals: the kit's check reads lower case only.
+    const textFiles = files.filter((f) => !/\.(webp|woff2|jpe?g|png)$/.test(f.path));
+    // The reading looks at the two files that hold the security policy.
+    expect(textFiles.map((f) => f.path)).toEqual(expect.arrayContaining(['public/_headers', 'src/index.js']));
+    for (const file of textFiles) expect(textOf(file.data), file.path).not.toMatch(/\{\{[a-zA-Z][a-zA-Z0-9_]*\}\}/);
+  });
+
   it('marks marketing lines that still show their example', async () => {
     expect(text(files, 'public/index.html')).toContain('data-sample');
     const own = await generateProject({ ...projectInput(), examples: undefined });
@@ -2821,7 +2836,7 @@ describe('generateProject', () => {
   });
 
   it('writes the three guides from the handover details', () => {
-    expect(text(files, 'HANDOFF.md')).toContain('version 3');
+    expect(text(files, 'HANDOFF.md')).toContain('Version 3');
     expect(text(files, 'HANDOFF.md')).toContain('Can the hero photo be on the left?');
     expect(text(files, 'README.md')).toContain('RESEND_API_KEY');
     expect(text(files, 'SETUP-GUIDE.md')).toContain('Cloudflare');
@@ -3178,7 +3193,8 @@ describe('the client-site form endpoint', () => {
     expect((await worker.fetch(new Request('http://site.test/api/nope'), env())).status).toBe(404);
     const page = await worker.fetch(new Request('http://site.test/nope'), env());
     expect(page.status).toBe(404);
-    expect(await page.text()).toContain('isn’t here');
+    // The kit's own text of that page, apostrophe included (Appendix H, row 9).
+    expect(await page.text()).toContain("isn't here");
   });
 
   it('loads with wording that holds a quote, a backslash, a line break, a backtick and "${", and still sends both emails', async () => {
@@ -3227,7 +3243,7 @@ describe('the client-site form endpoint', () => {
     const page = await worker.fetch(new Request('http://site.test/nope'), env());
     expect(page.status).toBe(404);
     const html = await page.text();
-    expect(html).toContain('isn’t here');
+    expect(html).toContain("isn't here");
     expect(html).not.toContain('<b>');
     expect(html).toContain('&lt;b&gt;');
   });
@@ -3380,17 +3396,19 @@ import { chromium } from '@playwright/test';
 
 const KIT = 'Website Redesign Kit/starter/public/images';
 const OUT = 'public/placeholders';
+// Each of the kit's photos, with the shape it is and the width the generator names it by.
 const FROM_KIT = [
-  ['hero-tall', 'hero-640.webp'], ['hero-tall', 'hero-960.webp'], ['hero-tall', 'hero-1280.webp'],
-  ['hero-phone', 'hero-m-640.webp'], ['hero-phone', 'hero-m-750.webp'], ['hero-phone', 'hero-m-960.webp'],
-  ['card', 'service-1-480.webp'], ['card', 'service-1-720.webp'],
-  ['portrait', 'owner-480.webp'], ['portrait', 'owner-800.webp'], ['avatar', 'owner-avatar.webp'],
+  ['hero-tall', 640, 'hero-640.webp'], ['hero-tall', 960, 'hero-960.webp'], ['hero-tall', 1280, 'hero-1280.webp'],
+  ['hero-phone', 640, 'hero-m-640.webp'], ['hero-phone', 750, 'hero-m-750.webp'], ['hero-phone', 960, 'hero-m-960.webp'],
+  ['card', 480, 'service-1-480.webp'], ['card', 720, 'service-1-720.webp'],
+  ['portrait', 480, 'owner-480.webp'], ['portrait', 800, 'owner-800.webp'],
+  ['avatar', 160, 'owner-avatar.webp'],
 ];
 const DRAWN = [['square', 480, 480], ['square', 720, 720], ['wide', 960, 411], ['wide', 1440, 617], ['wide', 1920, 823]];
 
 mkdirSync(OUT, { recursive: true });
-const name = (shape, file) => `placeholder-${shape}-${file.replace(/^[a-z0-9]+-(\d+)\.webp$/, '$1')}.webp`;
-for (const [shape, file] of FROM_KIT) copyFileSync(join(KIT, file), join(OUT, name(shape, file)));
+// A file is named as the generator reads it (G.2): placeholder-<shape>-<width>.webp, for every width of its shape (E.1).
+for (const [shape, width, file] of FROM_KIT) copyFileSync(join(KIT, file), join(OUT, `placeholder-${shape}-${width}.webp`));
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
@@ -3433,14 +3451,14 @@ Expected: `Recorded 16 placeholders.`
 
 - [ ] **Step 5: Write the generator and port the Worker**
 
-Start by reading the kit's starter code, which this task builds on: `Website Redesign Kit/starter/src/index.js`, `inquiry.js`, `emails.js`, `public/pricing.js` and `public/script.js`. The generator is in Appendix G. The Worker port is in Appendix H, which lists every change from the kit. `check-site.mjs` is written from Appendix K.2 as it is given, because the generator ships it in every download. Its tests, and the structure check, are Task 1.12's, which needs this task: no test of this task reads either.
+Start by reading the kit's starter code, which this task builds on: `Website Redesign Kit/starter/src/index.js`, `inquiry.js`, `emails.js`, `public/pricing.js` and `public/script.js`. The generator is in Appendix G. It is written as G.2 says at its head: without the lines marked `(Task 1.15)` and `(Task 1.16)`, and with each line a `// Task 1.11 writes:` comment gives in its place. The Worker port is in Appendix H, which lists every change from the kit. `check-site.mjs` is written from Appendix K.2 as it is given, because the generator ships it in every download. Its tests, and the structure check, are Task 1.12's, which needs this task: no test of this task reads either.
 
 **The lint reads three scripts that this task needs as code.** `npm run lint` is `eslint .`, and a flat config assumes no global, so a plain script fails with `no-undef` until the config names the globals of its runtime that it uses. `eslint.config.js` (Task 1.1, Step 4) names them for `scripts/make-placeholders.mjs`, for `src/site/generator/worker/inquiry.js` and for `check-site.mjs`, which this task writes from Appendix K.2 and the generator reads as text. Each name is `readonly`, and a script is given only the names it uses: `no-undef` stays on, and a mistyped name is still reported. **The list for `inquiry.js` is this task's to finish.** The port is written here and Appendix H gives no code for it. The plan names what the kit's file uses and what a port written from Appendix H uses. Add a global of a Worker that the port uses and the list does not name, and take out one it does not use. The report names each. Never make the lint pass by ignoring a script or by switching `no-undef` off.
 
 - [ ] **Step 6: Run and see them pass**
 
 Run: `npx vitest run tests/generated`
-Expected: PASS, 18 tests in `project.test.ts` and 30 in `worker.test.ts`.
+Expected: PASS, 19 tests in `project.test.ts` and 30 in `worker.test.ts`.
 
 - [ ] **Step 7: Commit**
 
@@ -3496,7 +3514,9 @@ const faults: Fault[] = [
   { name: 'a heading level skipped', code: 'HEADING_SKIPPED', plant: (f) => edit(f, 'public/index.html', '</h1>', '</h1><h4>A level is skipped</h4>') },
   { name: 'an image without a description', code: 'IMG_WITHOUT_ALT', kit: true, plant: (f) => edit(f, 'public/index.html', / alt="[^"]*"/, '') },
   { name: 'a field without a label', code: 'FIELD_WITHOUT_LABEL', kit: true, plant: (f) => edit(f, 'public/index.html', /<label for="contact-name">[^<]*<\/label>/, '') },
-  { name: 'a module script loaded the wrong way', code: 'SCRIPT_MODULE_NOT_MODULE', kit: true, plant: (f) => edit(f, 'public/index.html', '<script type="module" src="script.js"></script>', '<script src="script.js"></script>') },
+  // The page's script uses no import and no export, so taking type="module" off it alone breaks nothing. The fault also
+  // makes the script use export, which a page must load as a module: that is what the rule of K.1 and the kit's check read.
+  { name: 'a module script loaded the wrong way', code: 'SCRIPT_MODULE_NOT_MODULE', kit: true, plant: (f) => { edit(f, 'public/script.js', '// Generated by Website Creator. No dependencies.', "export {};\n// Generated by Website Creator. No dependencies."); edit(f, 'public/index.html', '<script type="module" src="script.js"></script>', '<script src="script.js"></script>'); } },
   { name: 'a file that is missing', code: 'MISSING_FILE', kit: true, plant: (f) => edit(f, 'public/index.html', '</head>', '<link rel="stylesheet" href="gone.css"></head>') },
   { name: 'a file that nobody uses', code: 'UNUSED_FILE', kit: true, plant: add('public/images/stray.webp', 'x') },
   { name: 'a font loaded from another server', code: 'FONT_NOT_HOSTED', kit: true, plant: (f) => edit(f, 'public/index.html', '</head>', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter"></head>') },
@@ -3545,19 +3565,24 @@ describe('the structure check', () => {
 
 describe('the kit’s own structure check', () => {
   const python = findPython();
+  // The kit's script, unchanged. Its last line is never "OK" alone: it is "OK: tags, ids, …" when the site passes, and the
+  // last problem when it does not. What tells the two apart is how it ends: exit 0, or exit 1 after "PROBLEMS (n):".
+  const kit = (dir: string) => spawnSync(python!, ['Website Redesign Kit/scripts/check_site.py', dir], { encoding: 'utf8' });
 
   it.skipIf(python === null)('passes on an untouched generated site', async () => {
     const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-kit-')), await generateProject(projectInput()));
-    const out = spawnSync(python!, ['Website Redesign Kit/scripts/check_site.py', dir], { encoding: 'utf8' }).stdout;
-    expect(out.trim().split('\n').at(-1)).toBe('OK');
+    const out = kit(dir);
+    expect(out.status, out.stderr).toBe(0);
+    expect(out.stdout.trim().split('\n').at(-1)).toMatch(/^OK: /);
     rmSync(dir, { recursive: true, force: true });
   });
 
   it.skipIf(python === null)('fails on every fault it covers', async () => {
     for (const fault of faults.filter((f) => f.kit)) {
       const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-kit-')), await planted(fault.plant));
-      const out = spawnSync(python!, ['Website Redesign Kit/scripts/check_site.py', dir], { encoding: 'utf8' }).stdout;
-      expect(out.trim().split('\n').at(-1), fault.name).not.toBe('OK');
+      const out = kit(dir);
+      expect(out.status, `${fault.name}\n${out.stdout}${out.stderr}`).toBe(1);
+      expect(out.stdout, fault.name).toMatch(/\nPROBLEMS \(\d+\):/);
       rmSync(dir, { recursive: true, force: true });
     }
   });
@@ -3904,7 +3929,7 @@ git commit -m "Task 1.14: the Bold theme"
 - Test: `tests/generated/legal.test.ts`, `tests/sweep/legal.spec.ts`
 
 **Needs:** Task 1.14.
-**Produces:** `LEGAL_PAGES`, `legalTitle(pageTitle, businessName)`, `formFieldsOf(body)`, `legalPages(input, home, remember)`, `prioritiseHero(body)`, `relativeTo(from, target)`, `appendLegalLinks(design, content, href, legal)`, `renderSubPage(input, article)`, `GenerateInput.legal`.
+**Produces:** `LEGAL_PAGES`, `legalTitle(pageTitle, businessName)`, `formFieldsOf(body)`, `legalPages(input, home, remember)`, `prioritiseHero(body)`, `relativeTo(from, target)`, `appendLegalLinks(design, content, href, legal)`, `renderSubPage(input, article)`, `GenerateInput.legal`, `GenerateInput.tools`; and, because `pages.ts` imports them and this task makes their files, `ConsentTool`, `ActiveTool`, `CONSENT_TOOLS`, `consentBanner(tools, options)`, `heldScripts(tools)` (M.1 and M.2).
 
 What this adds, and the rules it keeps:
 
@@ -4175,8 +4200,8 @@ The code is in Appendix N.2 and the text of the four templates is in Appendix N.
 - **Links are written with `ctx.href`.** The `NavLinks` part and every layout that links to a section (a header's button to the contact form, for example) call `ctx.href('#contact')` and never write `href="#…"` of their own. A link written by hand breaks on a legal page, where the section is on another page. The contract test of Task 1.9 gains a check: the reference layouts, rendered for a page in a folder, hold no bare `href="#section"`.
 - The builder's preview gives `href` its own answer: an in-page link that goes nowhere, because there is nowhere to go. So the preview shows the four legal links in the footer, and clicking one does nothing.
 - `head.ts`: `prioritiseHero` and `relativeTo` (Appendix G.2, under the generator).
-- `project.ts`: the title, the description, the theme colour, the preload for the hero, the four pages with the picture each is given, and the sitemap (Appendix G.2).
-- `renderDocument`: the head in the order of Appendix F.4, and two new fields on `page`: `bodyStart` and `heldScripts`. Both are left empty here. Task 1.16 fills them.
+- `project.ts`: every line of Appendix G.2 marked `(Task 1.15)`, written where it stands in the block: the preload for the hero, the four pages with the picture each is given, the addresses relative to a page's own folder, the sitemap, and the lines that hold a tool, because this task makes `tools.ts` and `banner.ts`: the `tools` field of `GenerateInput`, the tools the owner chose, the banner and the held tools given to a page, and the origins of the security policy (`originsOf`, G.2). The title and the description are Task 1.11's already, because the test of the head there reads them. This task holds every page to the same rules.
+- `renderDocument`: the head in the order of Appendix F.4, and three new fields on `page`: `body`, `bodyStart` and `heldScripts`. `bodyStart` is the banner and `heldScripts` the tools, held, both written where a tool is switched on.
 - `tests/fixtures/input.ts` gains a second fixture, because a test of the title and the description must know their length:
 
 ```ts
@@ -4257,7 +4282,7 @@ git commit -m "Task 1.15: legal pages and search details for a client site"
 - Test: `tests/sweep/consent.spec.ts`, `tests/unit/consent.test.ts`
 
 **Needs:** Task 1.15.
-**Produces:** `ConsentTool`, `ActiveTool`, `CONSENT_TOOLS`, `consentBanner(tools, options)`, `heldScripts(tools)`, the `consent` interaction, `GenerateInput.tools`.
+**Produces:** the `consent` interaction. `ConsentTool`, `ActiveTool`, `CONSENT_TOOLS`, `consentBanner(tools, options)`, `heldScripts(tools)` and `GenerateInput.tools` are Task 1.15's, since it makes `tools.ts` and `banner.ts` and the lines of G.2 that hold a tool.
 
 The rules of consent. The code is in Appendix M.
 
@@ -4268,6 +4293,7 @@ The rules of consent. The code is in Appendix M.
 - **"Accept" and "Reject" have the same markup** apart from their names. A unit test proves it, so neither can quietly become smaller or paler.
 - **A choice is kept for a year**, in the cookie `consent`. It is set only by a click. The page then loads again, so what runs matches the choice.
 - **The security policy of the site allows the origins of the tools that are on, and no others.**
+- **The generator takes no line of Appendix G.2 in this task.** Its lines for the tools, the banner and the security policy are marked `(Task 1.15)`: Task 1.15 makes the two consent files they need, so it writes them, where they stand in the block (G.2, at its head).
 - **The preview never shows the banner and never loads a tool.** The choice is made at download. The banner is not part of a design.
 - **Google Analytics is not on the list.** It needs a second piece of inline code, and the policy allows exactly one inline script. The list is data: a tool can be added later with its origin and its script.
 
@@ -8979,11 +9005,22 @@ export function buildFixtureContent(design: Design, size: FixtureSize = 'default
     const { fields, lists } = SECTION_RULES[section.type];
     sections[section.id] = build(fields, lists, size) as ContentOf<SectionType>;
   }
+  // A link to a section of the page must have a target (the joining rules of vision.md). The example of a link's target
+  // names a section the design may not have, so a link whose target is no section of this design goes to the first
+  // section inside the page.
+  const inside = design.sections.find((section) => section.type !== 'header' && section.type !== 'footer');
+  if (inside) {
+    for (const content of Object.values(sections)) {
+      for (const link of (content as { links?: { target?: string }[] }).links ?? []) {
+        if (link.target?.startsWith('#') && !design.sections.some((section) => link.target === `#${section.id}`)) link.target = `#${inside.id}`;
+      }
+    }
+  }
   return { site, sections };
 }
 ```
 
-The hero's photo has the id `p-photo-0`. `tests/fixtures/input.ts` names its renditions with that id.
+The hero's photo has the id `p-photo-0`. `tests/fixtures/input.ts` names its renditions with that id. The logo has the id `p-logo-0`.
 
 ## Appendix C: Colour
 
@@ -9724,7 +9761,7 @@ export function fontFaces(theme: Theme, folder: string): string {
         '  font-style: normal;',
         `  font-weight: ${font.weight};`,
         '  font-display: swap;',
-        `  src: url("${at}/${font.file}") format("woff2");`,
+        `  src: url("${at}/${id}/${font.file}") format("woff2");`,
         '}',
       ].join('\n');
     })
@@ -11544,9 +11581,9 @@ export interface PageSpec {
   og?: { url: string; width: number; height: number; alt: string };
   /** A preload for the hero's photo, as `prioritiseHero` writes it. (Task 1.15) */
   preloadImage?: string;
-  /** HTML placed before the header: the cookie banner. (Task 1.16) */
+  /** HTML placed before the header: the cookie banner. (Task 1.15) */
   bodyStart?: string;
-  /** HTML placed after the page's script: each tool, held. (Task 1.16) */
+  /** HTML placed after the page's script: each tool, held. (Task 1.15) */
   heldScripts?: string;
   /**
    * The body of the page as the generator worked on it. For the home page, what `renderBody` wrote, with the hero's
@@ -11578,8 +11615,8 @@ export interface PageSpec {
   <meta property="og:image:height" content="<height>" />
   <meta property="og:image:alt" content="…" />
   <meta name="twitter:card" content="summary_large_image" />              (only when there is a picture)
-  <link rel="preload" href="<display font file>" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="<body font file>" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/<font id>/<display font file>" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/<font id>/<body font file>" as="font" type="font/woff2" crossorigin />
   <link rel="preload" as="image" imagesrcset="…" imagesizes="…" fetchpriority="high" />   (only when the hero has a photo)
   <link rel="stylesheet" href="<first stylesheet>" /> …one a page
   <script>…the one line that adds the class "js"…</script>
@@ -11702,7 +11739,7 @@ The home page is the only page until Task 1.15, and the only one the kit's own c
 
 ### G.2 The generator
 
-`src/site/generator/project.ts`. It is one async function. It reads binary files (fonts, placeholders) through `assets.read`, so it runs the same in Node and in the owner's browser. It reads its templates as text, each with `?raw`. **A template that is no script is named so that nothing reads it as one:** its name is the name of the file it becomes in the download, with `.template` at the end. Three hold a blank where a value should be, so each is no script: the templates of `site.config.js` (G.3), of the Worker's `src/index.js` (Appendix H) and of `src/emails.js` (G.6). A file under `src/` whose name ends in `.js` is read as JavaScript by `npm run lint`, and the lint stops on a template, because it is no script. The other templates say the same by their names: `_headers`, `gitignore`, `robots.txt`, `sitemap.xml`, `wrangler.jsonc`, and the three guides of G.5, which are Markdown. `worker/inquiry.js` and `check-site.mjs` are scripts, and the lint keeps reading them.
+`src/site/generator/project.ts`. It is one async function. It reads binary files (fonts, placeholders) through `assets.read`, so it runs the same in Node and in the owner's browser. It reads its templates as text, each with `?raw`. **A template that is no script is named so that nothing reads it as one:** its name is the name of the file it becomes in the download, with `.template` at the end. Three hold a blank where a value should be, so each is no script: the templates of `site.config.js` (G.3), of the Worker's `src/index.js` (Appendix H) and of `src/emails.js` (G.6). A file under `src/` whose name ends in `.js` is read as JavaScript by `npm run lint`, and the lint stops on a template, because it is no script. The other templates say the same by their names: `_headers`, `gitignore`, `robots.txt`, `sitemap.xml`, `wrangler.jsonc`, and the three guides of G.5, which are Markdown. `worker/inquiry.js` and `check-site.mjs` are scripts, and the lint keeps reading them. **The block is the generator when Stage 1 is done, and Task 1.11 does not write all of it.** A line is a later task's when the last thing on it is the comment `(Task 1.15)` or `(Task 1.16)`. Task 1.11 copies the block without every such line, and writes in their place each line that a comment `// Task 1.11 writes: …` gives, as code and where the comment stands. A `// Task 1.11 writes:` line and the marked line after it are one place: the task named in the marker writes its own line there instead, and takes the comment out. So the generator of Task 1.11 imports nothing that Task 1.15 or Task 1.16 makes, ships the home page alone, holds no tool, and its sitemap lists that page. The tests of Task 1.11 and of Task 1.12 are written for that generator. `head.ts` is made at Task 1.11 with both its functions, which are plain code; the generator imports it from Task 1.15.
 
 ```ts
 import notice from '../icons/LICENSE?raw';
@@ -11714,10 +11751,10 @@ import type { Content, OffersContent, SiteContent } from '../spec/content';
 import { isBlank, type Design } from '../spec/design';
 import { resolveColourSet } from '../tokens/presets';
 import { getTheme } from '../themes';
-import { consentBanner, heldScripts, type ActiveTool } from '../consent/banner';
-import { CONSENT_TOOLS } from '../consent/tools';
-import { legalPages } from './legal';
-import { prioritiseHero, relativeTo } from './head';
+import { consentBanner, heldScripts, type ActiveTool } from '../consent/banner'; // (Task 1.15)
+import { CONSENT_TOOLS } from '../consent/tools'; // (Task 1.15)
+import { legalPages } from './legal'; // (Task 1.15)
+import { prioritiseHero, relativeTo } from './head'; // (Task 1.15)
 import { renderBody, renderDocument } from './render';
 import { buildClientScript, INLINE_CLASS_SCRIPT } from './scripts';
 import { buildExportStyles } from './styles';
@@ -11771,10 +11808,10 @@ export interface GenerateInput {
   renditions: PhotoRendition[];
   handoff: HandoffData;
   ogImage?: Uint8Array;
-  /** The four legal pages. On, unless this is `false`. (Task 1.15) */
-  legal?: boolean;
-  /** The statistics tools the owner chose for this site. Each one waits for the visitor's yes. (Task 1.16) */
-  tools?: { id: string; account: string }[];
+  /** The four legal pages. On, unless this is `false`. */ // (Task 1.15)
+  legal?: boolean; // (Task 1.15)
+  /** The statistics tools the owner chose for this site. Each one waits for the visitor's yes. */ // (Task 1.15)
+  tools?: { id: string; account: string }[]; // (Task 1.15)
   /** Reads a binary file of the builder, by its path from the repository root. */
   assets: { read(path: string): Promise<Uint8Array> };
 }
@@ -11869,14 +11906,11 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
     if (!mod) throw new Error(`There is no layout ${section.type}-${section.layout}.`);
     return mod;
   });
-  // The tools the owner chose. One that is not on the list stops the build. (Task 1.16)
-  // One that is not on the list stops the build. (Task 1.16)
-  const tools: ActiveTool[] = (input.tools ?? []).map((setting): ActiveTool => {
-    const tool = CONSENT_TOOLS[setting.id];
-    if (!tool) throw new Error(`"${setting.id}" is not a tool this site can switch on.`);
-    return { ...tool, account: setting.account };
-  });
-  const behaviours = [...new Set([...modules.flatMap((mod) => mod.meta.behaviours), ...(tools.length ? (['consent'] as Behaviour[]) : [])])];
+  // Task 1.11 writes: const behaviours = [...new Set(modules.flatMap((mod) => mod.meta.behaviours))];
+  // The tools the owner chose. One that is not on the list stops the build. (Task 1.15)
+  const tools: ActiveTool[] = (input.tools ?? []).map((setting) => ({ ...CONSENT_TOOLS[setting.id]!, account: setting.account })); // (Task 1.15)
+  if (tools.some((tool) => !tool.id)) throw new Error('A tool was chosen that is not a tool on the list.'); // (Task 1.15)
+  const behaviours = [...new Set([...modules.flatMap((mod) => mod.meta.behaviours), ...(tools.length ? (['consent'] as Behaviour[]) : [])])]; // (Task 1.15)
 
   // Photos. Before rendering, read every placeholder the shapes can need.
   const placeholders = new Map<string, Uint8Array>();
@@ -11895,10 +11929,11 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
   };
   const hasRendition = (photoId: string, shapeId: string, width: number): boolean =>
     renditions.some((r) => r.photoId === photoId && r.shapeId === shapeId && r.width === width);
-  // Addresses are relative, so each page has its own context: from the home page, and from a legal page. (Task 1.15)
+  // Addresses are relative, so each page has its own context: from the home page, and, from Task 1.15, from a legal page.
   const contextFrom = (from: string): RenderContext => ({
     mode: 'export',
-    href: (target) => relativeTo(from, target),
+    // Task 1.11 writes: href: (target) => target,
+    href: (target) => relativeTo(from, target), // (Task 1.15)
     photoSrc: (photoId, shapeId, width) =>
       from + (hasRendition(photoId, shapeId, width)
         ? remember(`images/${photoId}-${shapeId}-${width}.webp`)
@@ -11911,7 +11946,8 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
   const samples = examples ? sampleMarks(content, examples, design) : [];
   const marked = (sectionId: string, path: string): boolean => samples.some((sample) => sample.sectionId === sectionId && sample.path === path);
 
-  // The title, in the kit's form when the client gave the parts for it. Never over 60 characters. (Task 1.15)
+  // The title, in the kit's form when the client gave the parts for it. Never over 60 characters. Task 1.11 writes it,
+  // because its own test of the head reads it. Task 1.15 holds every page to the same rules.
   const area = site.areas?.[0] ?? site.address?.city ?? '';
   const offersSection = design.sections.find((section) => section.type === 'offers');
   const sold = offersSection ? (content.sections[offersSection.id] as OffersContent | undefined)?.items[0]?.name : undefined;
@@ -11919,7 +11955,8 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
     [sold && area ? `${site.businessName} — ${sold} in ${area}` : '', site.tagline && !marked('site', 'tagline') ? `${site.businessName} — ${site.tagline}` : '']
       .find((candidate) => candidate.length > 0 && candidate.length <= 60) ?? site.businessName;
 
-  // The description: the first line of the right length that is the client's own. None, if there is not one. (Task 1.15)
+  // The description: the first line of the right length that is the client's own. None, if there is not one. Task 1.11
+  // writes it, for the same reason.
   const hero = design.sections.find((section) => section.type === 'hero');
   const heroText = hero ? (content.sections[hero.id] as { subheadline?: string } | undefined) : undefined;
   const heroLine = heroText?.subheadline && !(hero && marked(hero.id, 'subheadline')) ? heroText.subheadline : '';
@@ -11928,9 +11965,10 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
 
   const render = { design, content, mode: 'export' as const, ctx, examples };
   // The hero's photo is fetched first. (Task 1.15)
-  const { body, preloadImage } = prioritiseHero(renderBody(render, input.legal !== false));
+  // Task 1.11 writes: const body = renderBody(render);
+  const { body, preloadImage } = prioritiseHero(renderBody(render, input.legal !== false)); // (Task 1.15)
   const icons = [...new Set([...body.matchAll(/<use href="#i-([a-z0-9-]+)"/g)].map((m) => m[1]!))];
-  // Three linked descriptions, each saying only what the client typed. (Task 1.15)
+  // Three linked descriptions, each saying only what the client typed.
   const structuredData = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -11963,22 +12001,22 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
     inlineScript: INLINE_CLASS_SCRIPT,
     script: 'script.js',
     og,
-    preloadImage,
+    preloadImage, // (Task 1.15)
     // The body as `renderBody` wrote it above, with the hero's photo fetched first and the footer's legal links as
     // `legal` says. Left out, `renderDocument` would write the body again without either (Task 1.15).
-    body,
-    bodyStart: tools.length ? consentBanner(tools, { policyUrl: 'cookies/' }) : undefined,
-    heldScripts: heldScripts(tools) || undefined,
+    body, // (Task 1.15)
+    bodyStart: tools.length ? consentBanner(tools, { policyUrl: 'cookies/' }) : undefined, // (Task 1.15)
+    heldScripts: heldScripts(tools) || undefined, // (Task 1.15)
   });
   const inlineHash = await sha256Base64(INLINE_CLASS_SCRIPT);
   const lastmod = handoff.createdAt.slice(0, 10);
   const files: ProjectFile[] = [];
   files.push({ path: 'public/index.html', data: page });
-  files.push({ path: 'public/styles.css', data: buildExportStyles(design, theme.id) });
+  files.push({ path: 'public/styles.css', data: buildExportStyles(design, theme.id).join('\n') });
   files.push({ path: 'public/script.js', data: buildClientScript(behaviours) });
   // The legal pages, each with the site's own header and footer, and each given the picture the home page was given. (Task 1.15)
-  const legal = input.legal === false ? [] : legalPages(input, { body, tools, today: lastmod, og }, remember);
-  files.push(...legal);
+  const legal = input.legal === false ? [] : legalPages(input, { body, tools, today: lastmod, og }, remember); // (Task 1.15)
+  files.push(...legal); // (Task 1.15)
   for (const path of [...imagePaths].sort()) {
     const cut = renditions.find((r) => path === `images/${r.photoId}-${r.shapeId}-${r.width}.webp`);
     const data = cut?.data ?? placeholders.get(path.replace(/^images\//, ''));
@@ -11991,15 +12029,20 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
     files.push({ path: `public/fonts/${id}/LICENSE`, data: new TextDecoder().decode(await input.assets.read(`public/fonts/${id}/LICENSE`)) });
   }
   const initial = escapeXml((site.businessName.trim()[0] ?? 'W').toUpperCase());
-  files.push({ path: 'public/favicon.svg', data: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${roles.action}"/><text x="32" y="44" font-family="${FONTS[theme.fonts.display]!.family}, Georgia, serif" font-size="36" font-weight="700" text-anchor="middle" fill="${roles.onAction}">${initial}</text></svg>` });
-  // The security policy allows the servers of the tools that are on, and no others. (Task 1.16)
+  files.push({ path: 'public/favicon.svg', data: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${roles.action}"/><text x="32" y="44" font-family="${FONTS[theme.fonts.display]!.family}, Georgia, serif" font-size="36" font-weight="700" text-anchor="middle" fill="${roles['on-action']}">${initial}</text></svg>` });
+  // The security policy allows the servers of the tools that are on, and no others. (Task 1.15)
   // It is written once: the same text goes into `_headers` and into the Worker's own answers. (Appendix H)
-  const policy = replaceAll(headers, { inlineScriptHash: inlineHash, toolScriptOrigins: originsOf(tools, 'scriptOrigin'), toolConnectOrigins: originsOf(tools, 'connectOrigin') });
+  // Task 1.11 fills both blanks of the tools with nothing, because no tool is on before Task 1.15, and Task 1.15 fills
+  // them with the servers of its tools. A blank left in the policy is no source a browser can read: it takes the one
+  // inline script down with it.
+  // Task 1.11 writes: const policy = replaceAll(headers, { inlineScriptHash: inlineHash, toolScriptOrigins: '', toolConnectOrigins: '' });
+  const policy = replaceAll(headers, { inlineScriptHash: inlineHash, toolScriptOrigins: originsOf(tools, 'scriptOrigin'), toolConnectOrigins: originsOf(tools, 'connectOrigin') }); // (Task 1.15)
   files.push({ path: 'public/_headers', data: policy });
   files.push({ path: 'public/robots.txt', data: replaceAll(robots, { domain: input.domain }) });
-  // Every page is in the sitemap: the home page, then the legal pages. (Task 1.15)
-  const urls = ['', ...legal.map((file) => file.path.replace(/^public\//, '').replace(/index\.html$/, ''))];
-  files.push({ path: 'public/sitemap.xml', data: replaceAll(sitemap, { domain: input.domain, lastmod, urls: urls.map((path) => `  <url>\n    <loc>${input.domain}/${path}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>\n`).join('') }) });
+  // Every page is in the sitemap: the home page and, from Task 1.15, each legal page.
+  const urls = ['', ...legal.map((file) => file.path.replace(/^public\//, '').replace(/index\.html$/, ''))]; // (Task 1.15)
+  // Task 1.11 writes: files.push({ path: 'public/sitemap.xml', data: replaceAll(sitemap, { domain: input.domain, lastmod, urls: `  <url>\n    <loc>${input.domain}/</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>\n` }) });
+  files.push({ path: 'public/sitemap.xml', data: replaceAll(sitemap, { domain: input.domain, lastmod, urls: urls.map((path) => `  <url>\n    <loc>${input.domain}/${path}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>\n`).join('') }) }); // (Task 1.15)
   files.push({ path: '.gitignore', data: gitignore });
   files.push({ path: 'wrangler.jsonc', data: replaceAll(wrangler, { workerName: input.slug, rateLimitNamespace: namespaceOf(input.slug) }) });
   files.push({ path: 'check-site.mjs', data: checkSite });
@@ -12012,7 +12055,7 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
   files.push({ path: 'site.config.js', data: fillSiteConfig(siteConfig, site, input) });
   files.push({ path: 'README.md', data: replaceAll(readme, { businessName: site.businessName, workerName: input.slug, domain: input.domain }) });
   files.push({ path: 'SETUP-GUIDE.md', data: replaceAll(setupGuide, { businessName: site.businessName, workerName: input.slug, domain: input.domain }) });
-  files.push({ path: 'HANDOFF.md', data: fillHandoff(handoffGuide, input, samples, imagePaths.filter((p) => p.includes('placeholder-')), modules, theme) });
+  files.push({ path: 'HANDOFF.md', data: fillHandoff(handoffGuide, input, samples, [...imagePaths].filter((p) => p.includes('placeholder-')), modules, theme) });
   if (input.ogImage) files.push({ path: 'public/og.jpg', data: input.ogImage });
   return files;
 }
@@ -12051,7 +12094,7 @@ export function relativeTo(from: string, target: string): string {
 ```
 
 ```ts
-// project.ts (Task 1.16)
+// project.ts (Task 1.15)
 /** The servers the tools load from, or send to, as text for the security policy: " https://…" for each, or "". */
 const originsOf = (tools: ActiveTool[], field: 'scriptOrigin' | 'connectOrigin'): string =>
   [...new Set(tools.map((tool) => tool[field]).filter(Boolean))].map((origin) => ` ${origin}`).join('');
@@ -12134,7 +12177,7 @@ A marker is an empty string when the value is set, and otherwise a comment such 
   Cache-Control: public, max-age=604800
 ```
 
-The policy allows exactly one inline script: the line that adds the class `js`, by its hash. It allows the servers of the statistics tools the owner chose, and no others (Task 1.16). Both tokens are empty when no tool is on.
+The policy allows exactly one inline script: the line that adds the class `js`, by its hash. It allows the servers of the statistics tools the owner chose, and no others (Task 1.15, which writes the line of G.2 that fills them). Both tokens are empty when no tool is on.
 
 `src/site/generator/worker/robots.txt`:
 
@@ -12546,7 +12589,7 @@ The check works page by page (Task 1.15). A page is `public/index.html` or `publ
 | `placeholder` | mustFix | A file named `placeholder-*` under `public/images/` | yes, by the photo's hash, for the shapes the kit has |
 | `config` | mustFix | A `SAMPLE` comment in `site.config.js`, and an email address that is not an address | no |
 | `legal` | mustFix | An element with `data-blank` in a legal page: a detail only the client can supply | no |
-| `description` | mustFix | No line of 70 to 160 characters was found for the page's description. The client writes one, or the owner shortens one | no |
+| `description` | mustFix | (Task 1.15) No line of 70 to 160 characters was found for the page's description. The client writes one, or the owner shortens one | no |
 
 The kit's check reads `public/index.html` only. It does not read the legal pages, and it does not notice when one is missing. That was checked on 2026-11-24, by running it on a stand-in site. So the last column holds only for faults on the home page, and the structure check is the one that reads every page.
 

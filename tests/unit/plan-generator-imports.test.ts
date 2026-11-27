@@ -126,7 +126,8 @@ function relativeImports(block: Block): Import[] {
   block.body.forEach((line, at) => {
     // A line that opens with "import:" or "import." names a member of an object or a property, and is no import.
     if (!/^import /.test(line)) return;
-    const found = /^import (?:.* from )?'([^']+)';$/.exec(line);
+    // A line of G.2 that is a later task's ends with the comment "(Task 1.15)" or "(Task 1.16)" (G.2, at its head).
+    const found = /^import (?:.* from )?'([^']+)';(?:\s*\/\/ \(Task 1\.\d+\))?$/.exec(line);
     if (!found) throw new Error(`plan.md line ${block.line + at}: an import that this reading cannot read: ${line.trim()}`);
     if (found[1]!.startsWith('.')) out.push({ specifier: found[1]!, line: block.line + at });
   });

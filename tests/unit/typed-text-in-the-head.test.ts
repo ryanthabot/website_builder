@@ -719,8 +719,11 @@ describe('the same reading of F.4 on a scratch copy of the plan with a fault put
 
 describe("the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in", () => {
   it("reports the plan's project.test.ts as issue #94 found it: no test of the head", () => {
+    // The file with one test fewer: the fault takes the test of the head out. The number is read from the plan, so that a
+    // test added to the file (issue #24 added one) does not break this.
+    const left = testsOf(block(PLAN, /^### Task 1\.11: /, PROJECT_TEST)).length - 1;
     expect(testProblems(edited(PLAN, [{ from: HEAD, until: '});', to: '' }]))).toEqual([
-      'tests/generated/project.test.ts has no test of what a visitor typed into the head: none of its 17 tests is named for it.',
+      `tests/generated/project.test.ts has no test of what a visitor typed into the head: none of its ${left} tests is named for it.`,
     ]);
   });
 

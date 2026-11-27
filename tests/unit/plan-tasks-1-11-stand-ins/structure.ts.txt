@@ -1,0 +1,436 @@
+// A STAND-IN, not a file of the project, for tests/unit/plan-tasks-1-11-to-1-12.test.ts. plan.md gives no code for the
+// structure check: Task 1.12 Step 3 says "Read Website Redesign Kit/scripts/check_site.py ... Port each thing the Python
+// script looks for into src/site/check/structure.ts ... The codes and the rules are in Appendix K.1." This is that port,
+// rule for rule from the kit's script, plus the rows of K.1. It is kept as text, so that nothing type-checks or lints it.
+import { createHash } from 'node:crypto';
+import type { ProjectFile } from '../generator/project';
+
+export interface CheckIssue {
+  code: string;
+  kind: 'error' | 'sample' | 'placeholder' | 'config';
+  path: string;
+  detail: string;
+}
+
+export interface CheckResult {
+  errors: CheckIssue[];
+  mustFix: CheckIssue[];
+}
+
+const asText = (data: string | Uint8Array): string => (typeof data === 'string' ? data : new TextDecoder().decode(data));
+const slash = (path: string): string => path.split('\\').join('/');
+
+/** The files of a project, as the kit's script reads a folder from disk. */
+class Disk {
+  readonly paths: string[];
+  constructor(files: ProjectFile[]) {
+    this.paths = files.map((file) => slash(file.path));
+    this.map = new Map(files.map((file) => [slash(file.path), file.data]));
+  }
+  readonly map: Map<string, string | Uint8Array>;
+  has(path: string): boolean {
+    return this.map.has(path) || this.paths.some((one) => one.startsWith(`${path}/`));
+  }
+  read(path: string): string {
+    const data = this.map.get(path);
+    return data === undefined ? '' : asText(data);
+  }
+  /** The names directly inside a folder. */
+  names(folder: string): string[] {
+    const out = new Set<string>();
+    for (const path of this.paths) {
+      if (!path.startsWith(`${folder}/`)) continue;
+      const rest = path.slice(folder.length + 1);
+      out.add(rest.includes('/') ? `${rest.slice(0, rest.indexOf('/'))}/` : rest);
+    }
+    return [...out].sort();
+  }
+  under(folder: string): string[] {
+    return this.paths.filter((path) => path.startsWith(`${folder}/`)).sort();
+  }
+}
+
+const stripComments = (text: string): string =>
+  text.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/<!--[\s\S]*?-->/g, ' ').replace(/^\s*\/\/.*$/gm, ' ');
+
+const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+
+type Attributes = Map<string, string | null>;
+
+const attributesOf = (text: string): Attributes => {
+  const out: Attributes = new Map();
+  for (const match of text.matchAll(/([a-z0-9_:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/gi)) {
+    if (!out.has(match[1]!.toLowerCase())) out.set(match[1]!.toLowerCase(), match[2] ?? match[3] ?? match[4] ?? null);
+  }
+  return out;
+};
+
+/** One page, read as the kit's parser reads it. */
+type Page = {
+  path: string;
+  unclosed: string[];
+  ids: string[];
+  h1: number;
+  anchors: string[];
+  images: boolean[];
+  controls: string[];
+  labelled: Set<string>;
+  modules: Set<string>;
+  plains: Set<string>;
+  headings: number[];
+  links: string[];
+  sources: string[];
+  srcsets: string[];
+  jsonBlocks: string[];
+  inlineScripts: string[];
+  visible: string;
+};
+
+function parse(path: string, html: string): Page {
+  const stack: string[] = [];
+  const page: Page = {
+    path,
+    unclosed: [],
+    ids: [],
+    h1: 0,
+    anchors: [],
+    images: [],
+    controls: [],
+    labelled: new Set(),
+    modules: new Set(),
+    plains: new Set(),
+    headings: [],
+    links: [],
+    sources: [],
+    srcsets: [],
+    jsonBlocks: [],
+    inlineScripts: [],
+    visible: '',
+  };
+  // The kit's parser reads no tag inside <script>, <style>, <textarea> or <title>.
+  const marked = html.replace(/(<(script|style|textarea|title)\b[^>]*>)([\s\S]*?)(<\/\2\s*>)/gi, (_whole, open: string, _tag: string, body: string, close: string) => {
+    if (/^<script\b/i.test(open)) {
+      const attrs = attributesOf(open.slice('<script'.length, open.length - 1));
+      if (attrs.get('type') === 'application/ld+json') page.jsonBlocks.push(body);
+      else if (!attrs.has('src')) page.inlineScripts.push(body);
+    }
+    return `${open}\n${close}`;
+  });
+  for (const match of marked.matchAll(/<(\/?)([a-z0-9]+)([^>]*)>/gi)) {
+    const tag = match[2]!.toLowerCase();
+    // A tag that closes itself, "<path />", opens nothing that has to be closed, as the kit's parser reads it.
+    const selfClosing = /\/\s*>$/.test(match[0]);
+    if (match[1] === '/') {
+      // An end tag, as the kit's parser handles it: void elements are left alone; a tag that is open closes what was
+      // opened after it; a tag that is not open is reported.
+      if (VOID.has(tag)) continue;
+      if (stack.includes(tag)) {
+        while (stack.length && stack.at(-1) !== tag) page.unclosed.push(`<${stack.pop()!}> before </${tag}>`);
+        stack.pop();
+      } else page.unclosed.push(`</${tag}> with no opening tag`);
+      continue;
+    }
+    const attrs = attributesOf(match[3] ?? '');
+    const id = attrs.get('id');
+    if (id) page.ids.push(id);
+    if (/^h[1-6]$/.test(tag)) page.headings.push(Number(tag[1]));
+    if (tag === 'h1') page.h1 += 1;
+    const href = attrs.get('href') ?? '';
+    if (tag === 'a') page.links.push(href);
+    if (tag === 'a' && href.startsWith('#')) page.anchors.push(href.slice(1));
+    if (tag === 'img') page.images.push(attrs.has('alt'));
+    if (tag === 'label' && attrs.get('for')) page.labelled.add(attrs.get('for')!);
+    const hidden = attrs.get('type') === 'hidden' || attrs.get('aria-hidden') === 'true';
+    if (['input', 'select', 'textarea'].includes(tag) && !hidden) page.controls.push(attrs.get('id') || '?');
+    if (tag === 'script' && attrs.get('src')) (attrs.get('type')?.includes('module') ? page.modules : page.plains).add(attrs.get('src')!);
+    if ((tag === 'img' || tag === 'source') && attrs.get('srcset')) page.srcsets.push(attrs.get('srcset')!);
+    if (attrs.get('src')) page.sources.push(attrs.get('src')!);
+    if (!VOID.has(tag) && !selfClosing) stack.push(tag);
+  }
+  for (const tag of stack) page.unclosed.push(`<${tag}>`);
+  const visible = marked.replace(/<!--[\s\S]*?-->/g, '');
+  page.visible = visible.replace(/<[^>]+>/g, ' ');
+  return page;
+}
+
+// The pattern of the kit's script: every relative file the page, the stylesheet or the page's scripts mention.
+const PATTERN = /(?<![\w:/.-])(?:\.\.\/|\.\/)?(?:[\w-]+\/)*[\w.-]+\.(?:css|js|webp|jpe?g|png|svg|woff2|txt|xml)(?![\w-])/g;
+const BLANK = /\{\{([a-z0-9_]+)\}\}/g;
+const TEXT_FILES = ['.html', '.css', '.js', '.txt', '.xml', '.jsonc', '.md', '.mjs'];
+const SKIP_FOLDERS = ['images', 'fonts', '.git', '.wrangler', 'node_modules'];
+const NOTES = /lorem ipsum|\bTODO\b|\bFIXME\b|placeholder|replace th\w+|coming soon/gi;
+const GOOGLE_FONTS = /fonts\.googleapis\.com|fonts\.gstatic\.com/;
+const PLACEHOLDERS_OF_THE_KIT: Record<string, string> = {
+  'hero-640.webp': 'cf912ffe1159d430e47253411fdbd762f2f1ba77',
+  'hero-960.webp': '58e30f071ecac67801dab0bd1db67b898b33a893',
+  'hero-1280.webp': '7a4b0b589ff14429ee3069e8c60a2f2a45069f78',
+  'hero-m-640.webp': 'b02d55cc518038d5139ef2bc29cf0cf660c7f28e',
+  'hero-m-750.webp': 'e3fd717871bbd11be0aed3378f7f40e91c99a8bb',
+  'hero-m-960.webp': 'cce58d5a817983897f18e0f1dba6aadb50163e4e',
+  'service-1-480.webp': 'dbfca06f07c5206e233ceb9f42769b6c50fac09c',
+  'service-1-720.webp': '55e4d24c008f7777dac640461958e04e9747dd3a',
+  'service-2-480.webp': 'b5c60b746b7ab8a36bbb394fb04d503eacae38f8',
+  'service-2-720.webp': '9ae10fe9bd2ecdb0d6fed29068a138c0ffe3ccea',
+  'service-3-480.webp': '59823868a886e78f7720804582aab21877749927',
+  'service-3-720.webp': 'eb35e019b3140be999218f09451d296447027c95',
+  'owner-480.webp': 'ca4ae1c368c3572b25fc82be7aebd6f29c2ac45c',
+  'owner-800.webp': '9ed7b01bc9903c0e34a59cccc765224ea32d18eb',
+  'owner-avatar.webp': 'fe4239f1d351653cda6a0ba7a77172bd95c9f1d8',
+  'og.jpg': '02a57ced2e798e77f8a7c347a011b19002eb6329',
+};
+
+const sha1 = (data: Uint8Array): string => createHash('sha1').update(data).digest('hex');
+const meta = (html: string, attribute: string): string | undefined => new RegExp(`\\s${attribute.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')} content="([^"]*)"`).exec(html)?.[1];
+const emailIsAnAddress = (value: string): boolean => /^[^\s@"<>`\\,;:]+@[^\s@"<>`\\,;:]+\.[^\s@"<>`\\,;:]+$/.test(value);
+/** The text of a line's `//` comment, outside any quotes. As `check-site.mjs` (K.2) reads it. */
+const commentOf = (line: string): string => {
+  let quote = '';
+  for (let at = 0; at < line.length; at += 1) {
+    const char = line[at];
+    if (quote) {
+      if (char === '\\') at += 1;
+      else if (char === quote) quote = '';
+    } else if (char === '"' || char === "'" || char === '`') quote = char;
+    else if (char === '/' && line[at + 1] === '/') return line.slice(at + 2);
+  }
+  return '';
+};
+/** A marker: a `//` comment that holds the word SAMPLE, as the generator writes it (G.3). */
+const markerOf = (line: string): boolean => /SAMPLE/.test(commentOf(line));
+
+export function checkStructure(files: ProjectFile[]): CheckResult {
+  const disk = new Disk(files);
+  const errors: CheckIssue[] = [];
+  const mustFix: CheckIssue[] = [];
+  const error = (code: string, path: string, detail: string): void => {
+    errors.push({ code, kind: 'error', path, detail });
+  };
+  const fix = (kind: 'sample' | 'placeholder' | 'config', path: string, detail: string): void => {
+    mustFix.push({ code: kind, kind, path, detail });
+  };
+
+  // ---- K.1: the files of G.1 ----
+  for (const required of ['.gitignore', 'HANDOFF.md', 'README.md', 'SETUP-GUIDE.md', 'check-site.mjs', 'site.config.js', 'wrangler.jsonc', 'public/_headers', 'public/favicon.svg', 'public/index.html', 'public/robots.txt', 'public/script.js', 'public/styles.css', 'public/sitemap.xml', 'src/emails.js', 'src/index.js', 'src/inquiry.js']) {
+    if (!disk.has(required)) error('REQUIRED_FILE', required, 'A file of G.1 is missing.');
+  }
+
+  // ---- The kit's check, page by page ----
+  const pages = ['public/index.html', ...disk.under('public').filter((path) => /index\.html$/.test(path) && path !== 'public/index.html')];
+  const everything: string[] = [];
+  for (const path of pages) {
+    const folder = path.slice(0, path.lastIndexOf('/') + 1);
+    const html = disk.read(path);
+    const page = parse(path, html);
+    // Tags, ids, links, labels.
+    for (const problem of page.unclosed) error('HTML_TAG_NOT_CLOSED', path, problem);
+    const duplicates = [...new Set(page.ids.filter((id, at) => page.ids.indexOf(id) !== at))].sort();
+    if (duplicates.length) error('DUPLICATE_ID', path, `duplicate ids: ${duplicates.join(', ')}`);
+    for (const anchor of page.anchors) if (anchor && !page.ids.includes(anchor)) error('DANGLING_LINK', path, `in-page link with no target: #${anchor}`);
+    if (page.h1 !== 1) error('MORE_THAN_ONE_H1', path, `${page.h1} h1 elements; want exactly 1`);
+    // K.1: a heading more than one level below the one before it; the first is read as coming after an h1.
+    page.headings.forEach((level, at) => {
+      if (level > (at === 0 ? 1 : page.headings[at - 1]!) + 1) error('HEADING_SKIPPED', path, `<h${level}> follows <h${at === 0 ? 1 : page.headings[at - 1]}>`);
+    });
+    if (page.images.includes(false)) error('IMG_WITHOUT_ALT', path, `${page.images.filter((has) => !has).length} images without an alt attribute`);
+    for (const control of page.controls) if (!page.labelled.has(control)) error('FIELD_WITHOUT_LABEL', path, `form control without a label: ${control}`);
+    // The kit: a script that uses import/export only runs if the page loads it as a module.
+    for (const src of page.plains) {
+      const target = resolve(folder, src);
+      if (disk.has(target) && /^\s*(import|export)\s/m.test(disk.read(target))) error('SCRIPT_MODULE_NOT_MODULE', path, `${src} uses import/export but the page does not load it with type="module"`);
+    }
+    // Notes meant for the client: the visible text only.
+    const notes = [...new Set(page.visible.match(NOTES) ?? [])].sort();
+    if (notes.length) error('LEFTOVER_NOTE', path, `notes left in visible text: ${notes.join(', ')}`);
+    // Structured data.
+    for (const block of page.jsonBlocks) {
+      try {
+        JSON.parse(block);
+      } catch (problem) {
+        error('BAD_JSON', path, `structured data is not valid JSON: ${String((problem as Error).message)}`);
+      }
+    }
+    // K.1: the head of a page.
+    const title = /<title>([\s\S]*?)<\/title>/.exec(html)?.[1] ?? '';
+    if (!title.trim()) error('TITLE_MISSING', path, 'A page with no title.');
+    if (title.length > 60) error('TITLE_TOO_LONG', path, `${title.length} characters: ${title}`);
+    const description = meta(html, 'name="description"');
+    if (description !== undefined && description.length > 160) error('DESCRIPTION_TOO_LONG', path, `${description.length} characters.`);
+    if (!/<link rel="canonical" href="[^"]+" \/>/.test(html)) error('CANONICAL_MISSING', path, 'A page with no canonical address.');
+    for (const attribute of ['property="og:title"', 'property="og:url"']) if (meta(html, attribute) === undefined) error('SHARE_TAGS', path, `A page with no ${attribute}.`);
+    if (description !== undefined && meta(html, 'property="og:description"') === undefined) error('SHARE_TAGS', path, 'A page with a description and no og:description.');
+    const og = disk.has('public/og.jpg');
+    if (og) {
+      for (const attribute of ['property="og:image"', 'property="og:image:width"', 'property="og:image:height"', 'property="og:image:alt"', 'name="twitter:card"']) {
+        if (meta(html, attribute) === undefined) error('SHARE_TAGS', path, `A page with no ${attribute}, and the download ships public/og.jpg.`);
+      }
+    }
+    // K.1: the first image of the first hero.
+    const hero = /<section[^>]*\ss-hero-\d+[^>]*>/.exec(html);
+    if (hero) {
+      const image = /<img\b[^>]*>/.exec(html.slice(hero.index))?.[0];
+      if (image) {
+        const attrs = attributesOf(image.slice(4, image.length - 1));
+        const head = html.slice(0, html.indexOf('</head>'));
+        if (attrs.get('loading') === 'lazy' || attrs.get('fetchpriority') !== 'high' || !/<link rel="preload" as="image"/.test(head)) error('HERO_IMAGE_LAZY', path, 'The first image of the first hero is loaded late.');
+      }
+    }
+    // K.1 (Task 1.16): a script from another server that the browser would run.
+    for (const match of html.matchAll(/<script\b([^>]*)>/gi)) {
+      const attrs = attributesOf(match[1] ?? '');
+      if (attrs.get('src') && /^[a-z]+:/i.test(attrs.get('src')!) && attrs.get('type') !== 'text/plain') error('TOOL_NOT_HELD', path, attrs.get('src')!);
+    }
+    // The kit: fonts from another server.
+    // The kit: every relative file the page mentions must exist. K.1: a folder link is a page.
+    const scan = stripComments(html);
+    everything.push(scan);
+    if (GOOGLE_FONTS.test(scan)) error('FONT_NOT_HOSTED', path, 'fonts are still loaded from Google instead of hosted on the site');
+    for (const found of scan.matchAll(PATTERN)) {
+      if (!disk.has(resolve(folder, found[0]))) error('MISSING_FILE', path, `files referenced but missing: ${resolve(folder, found[0])}`);
+    }
+    for (const link of page.links) {
+      if (!/^[./]/.test(link) || link.startsWith('//')) continue;
+      const bare = link.split('#')[0]!.split('?')[0]!;
+      if (!bare) continue;
+      const target = resolve(folder, bare);
+      const to = target.endsWith('/') ? `${target}index.html` : target;
+      if (!disk.has(to) && !disk.under(to).length) error('MISSING_FILE', path, `files referenced but missing: ${to}`);
+    }
+    // K.1: samples and the blanks of a legal page.
+    for (const match of html.matchAll(/<([a-z0-9]+)([^>]*\sdata-sample(?:=""|="[^"]*")?)([^>]*)>([\s\S]*?)<\/\1>/g)) {
+      const blank = /\sdata-blank=/.test(match[2] ?? '');
+      const text = (match[4] ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 70);
+      if (blank) mustFix.push({ code: 'legal', kind: 'config', path, detail: `a detail in a legal page that is not set: ${text}` });
+      else fix('sample', path, `still example wording: ${text}`);
+    }
+  }
+
+  // K.1: the legal pages, and the sitemap.
+  const legal = ['privacy', 'terms', 'cookies', 'accessibility'];
+  const home = disk.read('public/index.html');
+  const expectsLegal = legal.some((slug) => disk.has(`public/${slug}/index.html`)) || legal.some((slug) => home.includes(`${slug}/`));
+  if (expectsLegal) {
+    for (const slug of legal) {
+      if (!disk.has(`public/${slug}/index.html`)) error('LEGAL_PAGE_MISSING', `public/${slug}/index.html`, 'A legal page is expected and is missing.');
+      if (!home.includes(`${slug}/`)) error('LEGAL_PAGE_MISSING', 'public/index.html', `The home page does not link to ${slug}/.`);
+    }
+  }
+  // K.1: a title or a description that another page uses.
+  const seen = new Map<string, string>();
+  for (const path of pages) {
+    const html = disk.read(path);
+    const title = /<title>([\s\S]*?)<\/title>/.exec(html)?.[1] ?? '';
+    const description = meta(html, 'name="description"') ?? '';
+    for (const [code, value] of [['TITLE_USED', title], ['DESCRIPTION_USED', description]] as const) {
+      if (!value) continue;
+      if (seen.has(`${code} ${value}`)) error(code, path, `${value} is also used by ${seen.get(`${code} ${value}`)}.`);
+      seen.set(`${code} ${value}`, path);
+    }
+  }
+  const sitemap = disk.read('public/sitemap.xml');
+  const listed = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((match) => match[1]!);
+  for (const path of pages) {
+    const address = path.replace(/^public\/?/, '').replace(/index\.html$/, '') || '/';
+    const name = address === '/' ? '' : address;
+    if (!listed.some((loc) => new URL(loc).pathname.replace(/^\//, '') === name)) error('PAGE_NOT_LISTED', path, 'A page the sitemap leaves out.');
+  }
+  for (const loc of listed) {
+    const name = new URL(loc).pathname.replace(/^\//, '').replace(/\/$/, '');
+    if (!disk.has(`public/${name ? `${name}/` : ''}index.html`)) error('PAGE_NOT_LISTED', 'public/sitemap.xml', `${loc} has no page.`);
+  }
+
+  // ---- The kit: files present but never used ----
+  const scan = everything.join('\n');
+  const unused: string[] = [];
+  for (const folder of ['public/images', 'public/fonts']) {
+    for (const path of disk.under(folder)) {
+      const name = path.slice('public/'.length);
+      if (/\.(webp|jpe?g|png|woff2)$/i.test(name) && !scan.includes(name)) unused.push(name);
+    }
+  }
+  for (const path of disk.under('public')) {
+    const name = path.slice('public/'.length);
+    if (name.endsWith('.js') && !name.includes('/') && name !== 'script.js' && !scan.includes(name)) unused.push(name);
+  }
+  if (unused.length) error('UNUSED_FILE', 'public', `files present but never used: ${[...new Set(unused)].sort().join(', ')}`);
+
+  // ---- Blanks from the kit's starter ----
+  for (const path of disk.paths) {
+    if (path === 'FILL-IN.json' || !TEXT_FILES.some((ending) => path.endsWith(ending))) continue;
+    if (path.split('/').slice(0, -1).some((part) => SKIP_FOLDERS.includes(part))) continue;
+    const blanks = [...disk.read(path).matchAll(BLANK)].map((match) => match[1]!);
+    if (blanks.length) error('LEFTOVER_BLANK', path, `${blanks.length} blanks still to fill in: ${[...new Set(blanks)].sort().join(', ')}`);
+  }
+
+  // ---- The kit's placeholder photos, by their hash ----
+  for (const [name, digest] of Object.entries(PLACEHOLDERS_OF_THE_KIT)) {
+    const data = disk.map.get(`public/images/${name}`);
+    if (data instanceof Uint8Array && sha1(data) === digest) fix('placeholder', `public/images/${name}`, "the starter's grey placeholder photo");
+  }
+  // K.1: a file named placeholder-* under public/images/.
+  for (const path of disk.paths) {
+    if (/^public\/images\/placeholder-/.test(path)) fix('placeholder', path, 'Replace it with a real photo of the same size, keeping the file name');
+  }
+
+  // ---- K.1: the hash of the one inline script ----
+  const policy = disk.read('public/_headers');
+  const hash = /'sha256-([A-Za-z0-9+/=]+)'/.exec(policy)?.[1];
+  const homeInline = parse('public/index.html', home).inlineScripts;
+  if (homeInline.length !== 1 || !hash || createHash('sha256').update(homeInline[0] ?? '').digest('base64') !== hash) error('CSP_HASH', 'public/_headers', "The hash in _headers is not the hash of the page's one inline script.");
+
+  // ---- K.1: the Worker's name ----
+  const wrangler = disk.read('wrangler.jsonc').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/,\s*([}\]])/g, '$1');
+  let config: Record<string, unknown> = {};
+  try {
+    config = wrangler.trim() ? (JSON.parse(wrangler) as Record<string, unknown>) : {};
+  } catch {
+    errors.push({ code: 'BAD_JSON', kind: 'error', path: 'wrangler.jsonc', detail: 'wrangler.jsonc is not valid JSON once comments are removed' });
+  }
+  const workerName = typeof config['name'] === 'string' ? config['name'] : '';
+  if (!workerName || workerName.length > 63 || !/^[a-zA-Z0-9-]+$/.test(workerName)) error('BAD_WORKER_NAME', 'wrangler.jsonc', `"name": "${workerName}"`);
+
+  // ---- The Cloudflare Worker side ----
+  if (disk.has('functions')) error('FUNCTIONS_FOLDER', 'functions', "a Pages 'functions' folder is still present");
+  for (const path of disk.under('src')) {
+    if (!path.endsWith('.js')) continue;
+    for (const match of disk.read(path).matchAll(/from\s+["'](\.[^"']+)["']/g)) {
+      const target = slash(joinPosix(path.slice(0, path.lastIndexOf('/')), match[1]!));
+      if (!disk.has(target)) error('MISSING_IMPORT', path, `${path.slice('src/'.length)} imports a file that does not exist: ${match[1]}`);
+    }
+  }
+
+  // ---- K.1: what the owner must still fix ----
+  disk.read('site.config.js').split(/\r?\n/).forEach((line, at) => {
+    if (markerOf(line)) fix('config', `site.config.js:${at + 1}`, line.trim());
+  });
+  disk.read('src/emails.js').split(/\r?\n/).forEach((line, at) => {
+    if (markerOf(line)) fix('sample', `src/emails.js:${at + 1}`, line.trim());
+  });
+  const configLines = disk.read('site.config.js').split(/\r?\n/);
+  let addressFound = false;
+  configLines.forEach((line, index) => {
+    if (!/^\s*email:\s*/.test(line)) return;
+    addressFound = true;
+    const value = /^\s*email:\s*(["'])(.*?)\1\s*,?\s*(?:\/\/.*)?$/.exec(line);
+    if (value !== null && value[2] === '') {
+      if (index === 0 || !markerOf(configLines[index - 1] ?? '')) fix('config', `site.config.js:${index + 1}`, line.trim());
+    } else if (value === null || !emailIsAnAddress(value[2] ?? '')) {
+      fix('config', `site.config.js:${index + 1}`, 'an email address that is not an address');
+    }
+  });
+  if (!addressFound) fix('config', 'site.config.js', 'email: no line for the address enquiries are sent to');
+
+  return { errors, mustFix };
+}
+
+/** Where a relative address lands, from the page's own folder. */
+function resolve(folder: string, address: string): string {
+  const out = folder.split('/').filter(Boolean);
+  for (const part of address.split('/')) {
+    if (part === '' || part === '.') continue;
+    if (part === '..') out.pop();
+    else out.push(part);
+  }
+  return out.join('/');
+}
+
+const joinPosix = (folder: string, relative: string): string => resolve(`${folder}/`, relative);
