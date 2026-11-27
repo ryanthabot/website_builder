@@ -1544,6 +1544,20 @@ describe('parts', () => {
     expect(html.match(/<h2/g)).toHaveLength(1);
   });
 
+  it('SectionHeading leaves out an eyebrow and an intro that are blank, and draws words as they were typed', () => {
+    // Issue #67. The validator counts a text made only of characters a reader cannot see as empty (`isBlank`, the rule
+    // of issue #50), so an optional text like that passes it. The part asked only whether the text was truthy, and
+    // drew a paragraph with no words in it, with the margins of its class.
+    const blank = render(<SectionHeading id="faq" section={section} ctx={ctx} eyebrow={'\u200B'} heading="Questions" intro="   " />);
+    expect(blank).not.toContain('ui-eyebrow');
+    expect(blank).not.toContain('ui-intro');
+    expect(blank).toContain('<h2 id="faq-heading"');
+    // A text with words is drawn as it was typed: nothing trims it.
+    const words = render(<SectionHeading id="faq" section={section} ctx={ctx} eyebrow={'  Good to know\u200B '} heading="Questions" intro={'  Ask us.  '} />);
+    expect(words).toContain('<p class="ui-eyebrow">  Good to know\u200B </p>');
+    expect(words).toContain('<p class="ui-intro">  Ask us.  </p>');
+  });
+
   it('Button renders a link or a button, with one variant class', () => {
     expect(render(<Button variant="primary" href="#contact">Go</Button>)).toContain('class="ui-btn ui-btn-primary"');
     expect(render(<Button variant="secondary" type="submit">Send</Button>)).toContain('<button');
@@ -1798,7 +1812,7 @@ The code is in Appendix D: D.1 `base.css`, D.2 style tokens and the Sunlit theme
 - [ ] **Step 5: Run and see them pass**
 
 Run: `npx vitest run tests/unit/themes.test.ts tests/unit/parts.test.tsx`
-Expected: PASS, 20 tests. Three of `parts.test.tsx` hold the mark of a marketing line to the parts that take one.
+Expected: PASS, 21 tests. Three of `parts.test.tsx` hold the mark of a marketing line to the parts that take one, and one holds that the parts leave out an optional text that is blank.
 
 - [ ] **Step 6: Commit**
 
@@ -2621,6 +2635,9 @@ import { buildFixtureContent } from '../../src/site/spec/fixtures';
 import { sampleMarks } from '../../src/site/spec/samples';
 import { iconSymbols } from '../../src/site/icons';
 import { SECTION_TYPES } from '../../src/site/spec/design';
+import { SECTION_RULES, SITE_RULES, type FieldRule } from '../../src/site/spec/schema';
+import { expand } from '../../src/site/spec/validate';
+import type { Content } from '../../src/site/spec/content';
 import type { Design, SectionInstance, SectionType } from '../../src/site/spec/design';
 import type { RenderContext } from '../../src/site/contract/section';
 
@@ -2638,6 +2655,31 @@ const render1 = (type: SectionType, layout: number, size: 'default' | 'long' | '
   const examples = buildFixtureContent(design, 'default');
   return renderSection({ design, content, mode: 'export', ctx, examples: withExamples ? examples : undefined }, design.sections[0]!);
 };
+
+/** A rule for one text that nothing requires: what a visitor may leave empty. */
+const isAnOptionalText = (rule: FieldRule): boolean => !rule.required && ['text', 'long', 'url', 'target', 'email'].includes(rule.type);
+
+/**
+ * The default wording of a page with every optional text of a layout set to `text`: in its section and in the site,
+ * each one where its rule reaches it, inside the items of a list too. `undefined` takes each one out altogether.
+ * `validateContent` counts the two as the same thing (B.3): an optional text that is blank is missing.
+ */
+function withOptionalTexts(design: Design, text: string | undefined): Content {
+  const content = buildFixtureContent(design, 'default');
+  const set = (root: unknown, rules: readonly FieldRule[]): void => {
+    for (const rule of rules.filter(isAnOptionalText)) {
+      for (const { where } of expand(root, rule.path)) {
+        const keys = where.split('.');
+        const holder = keys.slice(0, -1).reduce((at: Record<string, unknown>, key) => at[key] as Record<string, unknown>, root as Record<string, unknown>);
+        if (text === undefined) delete holder[keys.at(-1)!];
+        else holder[keys.at(-1)!] = text;
+      }
+    }
+  };
+  set(content.site, SITE_RULES);
+  set(content.sections[design.sections[0]!.id], SECTION_RULES[design.sections[0]!.type].fields);
+  return content;
+}
 
 describe('every layout obeys the contract', () => {
   for (const [key, mod] of LAYOUTS) {
@@ -2752,22 +2794,46 @@ describe('the reference set', () => {
       expect(listed.filter((href) => !/^\.\.\/#[\w-]+$/.test(href)), type).toEqual([]);
     }
   });
+
+  it('leaves out an optional text that is blank, as one that is not there', () => {
+    // Issue #67. Nothing requires an optional text, so one that is blank passes the validator, and it counts as
+    // missing (B.3). Blank is empty, only spaces, or made only of characters a reader cannot see. A layout asks
+    // `shown` from the parts wherever it decides to draw an optional text (E.4), so the page is the same for a blank
+    // text as for one that was never typed. Every optional text of every layout is asked for: in its section and in
+    // the site, and inside the items of a list.
+    const held: string[] = [];
+    const drawn: string[] = [];
+    for (const [key, mod] of LAYOUTS) {
+      const design: Design = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: mod.meta.type, type: mod.meta.type, layout: mod.meta.layout }] };
+      const page = (text: string | undefined): string =>
+        renderSection({ design, content: withOptionalTexts(design, text), mode: 'export', ctx }, design.sections[0]!);
+      const notThere = page(undefined);
+      // With its wording, a layout draws at least one of those texts. One that draws none has nothing to be held to here.
+      if (render1(mod.meta.type, mod.meta.layout, 'default') === notThere) continue;
+      held.push(key);
+      for (const blank of ['', '   ', '\u200B']) if (page(blank) !== notThere) drawn.push(`${key}, blank as ${JSON.stringify(blank)}`);
+    }
+    // Every layout that draws one, each said, so that a failure reports all of them.
+    expect(drawn, 'layouts that draw an optional text which is blank').toEqual([]);
+    // So that this does not pass by holding no layout.
+    expect(held.length).toBeGreaterThan(0);
+  });
 });
 ```
 
 - [ ] **Step 2: Run and see it fail**
 
 Run: `npx vitest run tests/unit/contract.test.ts`
-Expected: FAIL on "has six layouts, and the catalog lists them", with only `faq-1` found. The test of the whole design fails too, because there is no header yet, and so does the test for a page in a folder, because there is no header and no footer. The eight tests of `faq-1` pass.
+Expected: FAIL on "has six layouts, and the catalog lists them", with only `faq-1` found. The test of the whole design fails too, because there is no header yet, and so does the test for a page in a folder, because there is no header and no footer, and so does the test of an optional text that is blank, because an FAQ has none and there is no other layout yet to hold to it. The eight tests of `faq-1` pass.
 
 - [ ] **Step 3: Build the five layouts**
 
-Follow Appendix E.4 for the shape of the files, and Appendix E.6 for the form markup in `contact-1`.
+Follow Appendix E.4 for the shape of the files and for its rule on an optional text: where a layout decides to draw one, it asks `shown` from the parts, so that a text which is blank is left out as one that is not there. Follow Appendix E.6 for the form markup in `contact-1`.
 
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/unit/contract.test.ts`
-Expected: PASS, 51 tests: eight for each of the six layouts, and three for the set: one that shows the catalog lists the six layouts, one that shows a layout is given the whole design, and one that shows no link to a section is written by hand.
+Expected: PASS, 52 tests: eight for each of the six layouts, and four for the set: one that shows the catalog lists the six layouts, one that shows a layout is given the whole design, one that shows no link to a section is written by hand, and one that shows an optional text that is blank is left out as one that is not there.
 
 - [ ] **Step 5: Commit**
 
@@ -10952,8 +11018,19 @@ function exampleAt(examples: Content, sectionId: string, path: string): unknown 
 
 /** Marks a marketing line that still shows its example. Facts and interface text never match. */
 export function isSample(ctx: RenderContext, sectionId: string, path: string, value: unknown): Record<string, string> {
-  const shown = ctx.examples ? exampleAt(ctx.examples, sectionId, path) : undefined;
-  return typeof value === 'string' && value !== '' && value === shown ? { 'data-sample': '' } : {};
+  const example = ctx.examples ? exampleAt(ctx.examples, sectionId, path) : undefined;
+  return typeof value === 'string' && value !== '' && value === example ? { 'data-sample': '' } : {};
+}
+
+/**
+ * Whether an optional text is drawn: `undefined` when `isBlank` says the text is blank, and the text as it was typed
+ * otherwise. A blank text is empty, only spaces, or made only of characters a reader cannot see. `isBlank` is the one
+ * rule the validators hold a text to (B.3): an optional text that is blank passes them, and counts as missing. So a
+ * part that asked only whether the text was there drew a paragraph with no words a reader can see, with the margins
+ * of its class (issue #67). Nothing here trims a text: one with words is drawn as it was typed.
+ */
+export function shown(text: string | undefined): string | undefined {
+  return text !== undefined && !isBlank(text) ? text : undefined;
 }
 
 /** What a layout may give `Section` for the root: any attribute but the ones `Section` sets itself. */
@@ -10996,11 +11073,13 @@ export function SectionHeading({ id, section, ctx, eyebrow, heading, intro }: {
   heading: string;
   intro?: string;
 }) {
+  const eyebrowShown = shown(eyebrow);
+  const introShown = shown(intro);
   return (
     <div class="ui-section-heading">
-      {eyebrow ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrow)}>{eyebrow}</p> : null}
+      {eyebrowShown ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrowShown)}>{eyebrowShown}</p> : null}
       <h2 id={`${id}-heading`} class="ui-heading" {...isSample(ctx, section.id, 'heading', heading)}>{heading}</h2>
-      {intro ? <p class="ui-intro" {...isSample(ctx, section.id, 'intro', intro)}>{intro}</p> : null}
+      {introShown ? <p class="ui-intro" {...isSample(ctx, section.id, 'intro', introShown)}>{introShown}</p> : null}
     </div>
   );
 }
@@ -11192,6 +11271,8 @@ export function LegalLinks({ links, class: extra }: { links: { label: string; ur
   );
 }
 ```
+
+`SectionHeading` is the one part that decides whether to draw an optional text of the content: its eyebrow and its intro. It asks `shown` at both lines, and `shown` asks `isBlank` (Appendix A), the rule the validators hold a text to (B.3). So a text that is empty, only spaces, or made only of characters a reader cannot see is left out of the page, as it counts as missing for `validateContent` (issue #50), and a text with words is drawn as it was typed. Before issue #67 the part asked only whether the text was there, and a zero-width space is there: an optional eyebrow made only of one passed the validator and was drawn as a paragraph with no words a reader can see, with the margins of its class. A layout asks `shown` as well wherever it decides to draw an optional text of its own (E.4), and the contract test of Task 1.9 holds every layout to it. `tests/unit/parts.test.tsx` holds the part to this.
 
 `src/site/parts/parts.css`:
 
@@ -12316,6 +12397,7 @@ What this example shows, and what every layout does:
 - `index.tsx` exports two things: the layout as `default`, and its `meta` by name. The catalog needs both from every layout.
 - Every colour is a token. The heading colour, the line colour and the icon colour each have a role.
 - Every piece of wording comes from `content`. There is no business copy in the file.
+- An optional text that is blank is left out, as one that is not there. Blank is empty, only spaces, or made only of characters a reader cannot see. Nothing requires an optional text, so `validateContent` lets a blank one pass and counts it as missing (B.3). So where a layout decides to draw an optional text of its own, it asks `shown` from the parts (D.3), which asks `isBlank`, and never only whether the text is there: `const eyebrow = shown(hero.eyebrow)`, and then `{eyebrow ? <p class="ui-eyebrow">{eyebrow}</p> : null}`. A text with words is drawn as it was typed. A text that another falls back on is asked for in the same way: `shown(footer.copyrightName) ?? site.businessName`. A value a layout writes into an attribute is asked for too, such as the phone number the form of `contact-1` carries. The contract test of Task 1.9 holds every layout to this.
 - The heading passes through `SectionHeading`, which marks it when it is still an example.
 - A question is a native expand/collapse element, so it works without JavaScript.
 - The class of every rule starts with the layout's root class. The selector `.s-faq-1-item[open] .s-faq-1-icon` does too.
