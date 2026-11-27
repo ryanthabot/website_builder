@@ -1,0 +1,294 @@
+
+Running 95 tests using 8 workers
+
+  ok  5 [sweep] › tests\sweep\layouts.spec.ts:21:7 › header-1 on bold, default wording: no sideways scroll at 13 widths (668ms)
+  ok  2 [sweep] › tests\sweep\layouts.spec.ts:21:7 › header-1 on sunlit, long wording: no sideways scroll at 13 widths (770ms)
+  ok  4 [sweep] › tests\sweep\layouts.spec.ts:21:7 › header-1 on sunlit, default wording: no sideways scroll at 13 widths (739ms)
+  ok  8 [sweep] › tests\sweep\layouts.spec.ts:21:7 › header-1 on sunlit, min wording: no sideways scroll at 13 widths (749ms)
+  ok  6 [sweep] › tests\sweep\layouts.spec.ts:21:7 › header-1 on sunlit, many wording: no sideways scroll at 13 widths (739ms)
+  ok 10 [sweep] › tests\sweep\layouts.spec.ts:21:7 › header-1 on bold, many wording: no sideways scroll at 13 widths (443ms)
+  ok  9 [sweep] › tests\sweep\layouts.spec.ts:21:7 › header-1 on bold, min wording: no sideways scroll at 13 widths (492ms)
+  ok  3 [sweep] › tests\sweep\layouts.spec.ts:33:7 › header-1 on sunlit at 390px: no accessibility violations (1.3s)
+  ok  7 [sweep] › tests\sweep\layouts.spec.ts:33:7 › header-1 on sunlit at 1280px: no accessibility violations (1.3s)
+  ok 13 [sweep] › tests\sweep\layouts.spec.ts:21:7 › hero-1 on sunlit, default wording: no sideways scroll at 13 widths (542ms)
+  ok  1 [sweep] › tests\sweep\layouts.spec.ts:21:7 › header-1 on bold, long wording: no sideways scroll at 13 widths (1.7s)
+  ok 14 [sweep] › tests\sweep\layouts.spec.ts:21:7 › hero-1 on sunlit, long wording: no sideways scroll at 13 widths (546ms)
+  ok 16 [sweep] › tests\sweep\layouts.spec.ts:21:7 › hero-1 on sunlit, many wording: no sideways scroll at 13 widths (540ms)
+  ok 15 [sweep] › tests\sweep\layouts.spec.ts:21:7 › hero-1 on sunlit, min wording: no sideways scroll at 13 widths (671ms)
+  ok 19 [sweep] › tests\sweep\layouts.spec.ts:21:7 › hero-1 on bold, default wording: no sideways scroll at 13 widths (496ms)
+  ok 20 [sweep] › tests\sweep\layouts.spec.ts:21:7 › hero-1 on bold, long wording: no sideways scroll at 13 widths (474ms)
+  ok 21 [sweep] › tests\sweep\layouts.spec.ts:21:7 › hero-1 on bold, min wording: no sideways scroll at 13 widths (425ms)
+  ok 22 [sweep] › tests\sweep\layouts.spec.ts:21:7 › hero-1 on bold, many wording: no sideways scroll at 13 widths (479ms)
+  ok 17 [sweep] › tests\sweep\layouts.spec.ts:33:7 › hero-1 on sunlit at 390px: no accessibility violations (1.1s)
+  ok 18 [sweep] › tests\sweep\layouts.spec.ts:33:7 › hero-1 on sunlit at 1280px: no accessibility violations (1.2s)
+  ok 25 [sweep] › tests\sweep\layouts.spec.ts:21:7 › faq-1 on sunlit, default wording: no sideways scroll at 13 widths (525ms)
+  ok 26 [sweep] › tests\sweep\layouts.spec.ts:21:7 › faq-1 on sunlit, long wording: no sideways scroll at 13 widths (479ms)
+  ok 27 [sweep] › tests\sweep\layouts.spec.ts:21:7 › faq-1 on sunlit, min wording: no sideways scroll at 13 widths (441ms)
+  x  12 [sweep] › tests\sweep\layouts.spec.ts:33:7 › header-1 on bold at 1280px: no accessibility violations (1.4s)
+  ok 28 [sweep] › tests\sweep\layouts.spec.ts:21:7 › faq-1 on sunlit, many wording: no sideways scroll at 13 widths (505ms)
+  x  11 [sweep] › tests\sweep\layouts.spec.ts:33:7 › header-1 on bold at 390px: no accessibility violations (1.6s)
+  ok 30 [sweep] › tests\sweep\layouts.spec.ts:21:7 › faq-1 on bold, default wording: no sideways scroll at 13 widths (403ms)
+  ok 32 [sweep] › tests\sweep\layouts.spec.ts:21:7 › faq-1 on bold, min wording: no sideways scroll at 13 widths (433ms)
+  ok 29 [sweep] › tests\sweep\layouts.spec.ts:33:7 › faq-1 on sunlit at 390px: no accessibility violations (922ms)
+  x  24 [sweep] › tests\sweep\layouts.spec.ts:33:7 › hero-1 on bold at 1280px: no accessibility violations (1.3s)
+  ok 31 [sweep] › tests\sweep\layouts.spec.ts:33:7 › faq-1 on sunlit at 1280px: no accessibility violations (929ms)
+  x  23 [sweep] › tests\sweep\layouts.spec.ts:33:7 › hero-1 on bold at 390px: no accessibility violations (1.3s)
+  ok 35 [sweep] › tests\sweep\layouts.spec.ts:21:7 › faq-2 on sunlit, default wording: no sideways scroll at 13 widths (403ms)
+  ok 36 [sweep] › tests\sweep\layouts.spec.ts:21:7 › faq-2 on sunlit, min wording: no sideways scroll at 13 widths (396ms)
+  x  33 [sweep] › tests\sweep\layouts.spec.ts:33:7 › faq-1 on bold at 390px: no accessibility violations (1.1s)
+  x  34 [sweep] › tests\sweep\layouts.spec.ts:33:7 › faq-1 on bold at 1280px: no accessibility violations (991ms)
+  ok 37 [sweep] › tests\sweep\layouts.spec.ts:33:7 › faq-2 on sunlit at 390px: no accessibility violations (794ms)
+  ok 38 [sweep] › tests\sweep\layouts.spec.ts:33:7 › faq-2 on sunlit at 1280px: no accessibility violations (785ms)
+  ok 39 [sweep] › tests\sweep\layouts.spec.ts:21:7 › faq-2 on bold, min wording: no sideways scroll at 13 widths (297ms)
+  ok 40 [sweep] › tests\sweep\layouts.spec.ts:21:7 › faq-2 on bold, many wording: no sideways scroll at 13 widths (373ms)
+  ok 41 [sweep] › tests\sweep\layouts.spec.ts:33:7 › faq-2 on bold at 390px: no accessibility violations (746ms)
+  ok 42 [sweep] › tests\sweep\layouts.spec.ts:33:7 › faq-2 on bold at 1280px: no accessibility violations (769ms)
+  ok 44 [sweep] › tests\sweep\layouts.spec.ts:21:7 › contact-1 on sunlit, default wording: no sideways scroll at 13 widths (409ms)
+  ok 43 [sweep] › tests\sweep\layouts.spec.ts:21:7 › faq-1 on bold, long wording: no sideways scroll at 13 widths (457ms)
+  ok 46 [sweep] › tests\sweep\layouts.spec.ts:21:7 › contact-1 on sunlit, long wording: no sideways scroll at 13 widths (437ms)
+  ok 45 [sweep] › tests\sweep\layouts.spec.ts:21:7 › faq-1 on bold, many wording: no sideways scroll at 13 widths (552ms)
+  ok 47 [sweep] › tests\sweep\layouts.spec.ts:21:7 › contact-1 on sunlit, min wording: no sideways scroll at 13 widths (381ms)
+  ok 48 [sweep] › tests\sweep\layouts.spec.ts:21:7 › contact-1 on sunlit, many wording: no sideways scroll at 13 widths (468ms)
+  ok 51 [sweep] › tests\sweep\layouts.spec.ts:21:7 › contact-1 on bold, default wording: no sideways scroll at 13 widths (378ms)
+  ok 52 [sweep] › tests\sweep\layouts.spec.ts:21:7 › contact-1 on bold, long wording: no sideways scroll at 13 widths (427ms)
+  ok 53 [sweep] › tests\sweep\layouts.spec.ts:21:7 › contact-1 on bold, min wording: no sideways scroll at 13 widths (343ms)
+  ok 49 [sweep] › tests\sweep\layouts.spec.ts:33:7 › contact-1 on sunlit at 390px: no accessibility violations (1.0s)
+  ok 50 [sweep] › tests\sweep\layouts.spec.ts:33:7 › contact-1 on sunlit at 1280px: no accessibility violations (1.1s)
+  ok 54 [sweep] › tests\sweep\layouts.spec.ts:21:7 › contact-1 on bold, many wording: no sideways scroll at 13 widths (530ms)
+  ok 56 [sweep] › tests\sweep\layouts.spec.ts:21:7 › faq-2 on sunlit, long wording: no sideways scroll at 13 widths (596ms)
+  ok 55 [sweep] › tests\sweep\layouts.spec.ts:21:7 › faq-2 on sunlit, many wording: no sideways scroll at 13 widths (655ms)
+  ok 60 [sweep] › tests\sweep\layouts.spec.ts:21:7 › footer-1 on sunlit, long wording: no sideways scroll at 13 widths (447ms)
+  ok 59 [sweep] › tests\sweep\layouts.spec.ts:21:7 › footer-1 on sunlit, default wording: no sideways scroll at 13 widths (548ms)
+  ok 57 [sweep] › tests\sweep\layouts.spec.ts:33:7 › contact-1 on bold at 390px: no accessibility violations (1.1s)
+  ok 62 [sweep] › tests\sweep\layouts.spec.ts:21:7 › footer-1 on sunlit, min wording: no sideways scroll at 13 widths (521ms)
+  ok 58 [sweep] › tests\sweep\layouts.spec.ts:33:7 › contact-1 on bold at 1280px: no accessibility violations (1.1s)
+  ok 61 [sweep] › tests\sweep\layouts.spec.ts:21:7 › faq-2 on bold, default wording: no sideways scroll at 13 widths (642ms)
+  ok 63 [sweep] › tests\sweep\layouts.spec.ts:21:7 › footer-1 on sunlit, many wording: no sideways scroll at 13 widths (690ms)
+  ok 67 [sweep] › tests\sweep\layouts.spec.ts:21:7 › footer-1 on bold, default wording: no sideways scroll at 13 widths (501ms)
+  ok 69 [sweep] › tests\sweep\layouts.spec.ts:21:7 › footer-1 on bold, min wording: no sideways scroll at 13 widths (498ms)
+  ok 68 [sweep] › tests\sweep\layouts.spec.ts:21:7 › footer-1 on bold, long wording: no sideways scroll at 13 widths (720ms)
+  ok 66 [sweep] › tests\sweep\layouts.spec.ts:21:7 › faq-2 on bold, long wording: no sideways scroll at 13 widths (692ms)
+  ok 64 [sweep] › tests\sweep\layouts.spec.ts:33:7 › footer-1 on sunlit at 390px: no accessibility violations (1.1s)
+  ok 70 [sweep] › tests\sweep\layouts.spec.ts:21:7 › footer-1 on bold, many wording: no sideways scroll at 13 widths (707ms)
+  ok 73 [sweep] › tests\sweep\layouts.spec.ts:46:1 › the sweep itself reports a layout known to overflow (334ms)
+  ok 74 [sweep] › tests\sweep\layouts.spec.ts:110:3 › header-1: its page keeps every rule of the styles it is given (356ms)
+  ok 65 [sweep] › tests\sweep\layouts.spec.ts:33:7 › footer-1 on sunlit at 1280px: no accessibility violations (1.4s)
+  ok 75 [sweep] › tests\sweep\layouts.spec.ts:110:3 › hero-1: its page keeps every rule of the styles it is given (337ms)
+  ok 76 [sweep] › tests\sweep\layouts.spec.ts:110:3 › faq-1: its page keeps every rule of the styles it is given (350ms)
+  ok 77 [sweep] › tests\sweep\layouts.spec.ts:110:3 › faq-2: its page keeps every rule of the styles it is given (355ms)
+  ok 78 [sweep] › tests\sweep\layouts.spec.ts:110:3 › contact-1: its page keeps every rule of the styles it is given (329ms)
+  ok 71 [sweep] › tests\sweep\layouts.spec.ts:33:7 › footer-1 on bold at 390px: no accessibility violations (1.2s)
+  ok 80 [sweep] › tests\sweep\layouts.spec.ts:120:1 › the reading of the rules reports a page that writes its styles as a list, as K.3 first did (273ms)
+  ok 79 [sweep] › tests\sweep\layouts.spec.ts:110:3 › footer-1: its page keeps every rule of the styles it is given (338ms)
+  ok 83 [sweep] › tests\sweep\layouts.spec.ts:148:1 › the reading of the fonts reports a page whose fonts are answered with something else, as K.3 first did (257ms)
+  ok 82 [sweep] › tests\sweep\layouts.spec.ts:132:3 › bold: a layout page is given the fonts of its theme as files (277ms)
+  ok 81 [sweep] › tests\sweep\layouts.spec.ts:132:3 › sunlit: a layout page is given the fonts of its theme as files (335ms)
+  ok 72 [sweep] › tests\sweep\layouts.spec.ts:33:7 › footer-1 on bold at 1280px: no accessibility violations (1.1s)
+  ok 84 [sweep] › tests\sweep\layouts.spec.ts:157:1 › the gallery answers 404 for a path that is no layout page, no sheet and no file (288ms)
+  ok 86 [sweep] › tests\sweep\layouts.spec.ts:175:1 › the sweep does not count what a box that scrolls on its own clips (297ms)
+  ok 89 [sweep] › tests\sweep\layouts.spec.ts:202:1 › the reading of what is hidden reports the page with the class "js" put back, as K.3 first wrote it (260ms)
+  ok 85 [sweep] › tests\sweep\layouts.spec.ts:166:1 › the sweep names what sticks out (305ms)
+  ok 88 [sweep] › tests\sweep\layouts.spec.ts:187:3 › faq-2: a page with no script shows what reveal would reveal, on the gallery page and on a sheet (474ms)
+  ok 87 [sweep] › tests\sweep\layouts.spec.ts:187:3 › faq-1: a page with no script shows what reveal would reveal, on the gallery page and on a sheet (505ms)
+  ok 90 [sweep] › tests\sweep\layouts.spec.ts:223:3 › the audit reports a page known to give a violation under wcag2a (928ms)
+  ok 91 [sweep] › tests\sweep\layouts.spec.ts:223:3 › the audit reports a page known to give a violation, a sentence at 2.85:1 under wcag2aa (899ms)
+  ok 92 [sweep] › tests\sweep\layouts.spec.ts:223:3 › the audit reports a page known to give a violation under wcag21a (905ms)
+  ok 95 [sweep] › tests\sweep\layouts.spec.ts:223:3 › the audit reports a page known to give an incomplete result, a sentence at 1:1 with its background under wcag2aa (774ms)
+  ok 94 [sweep] › tests\sweep\layouts.spec.ts:223:3 › the audit reports a page known to give a violation under wcag22aa (787ms)
+  ok 93 [sweep] › tests\sweep\layouts.spec.ts:223:3 › the audit reports a page known to give a violation under wcag21aa (809ms)
+
+
+  1) [sweep] › tests\sweep\layouts.spec.ts:33:7 › header-1 on bold at 390px: no accessibility violations 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "color-contrast: 1 nodes: .ui-container",
+    + ]
+
+      38 |         // An incomplete result is read as a violation is: text at 1:1 with its background is one, and it is invisible.
+      39 |         const found = [...scan.violations, ...scan.incomplete].map((v) => `${v.id}: ${v.nodes.length} nodes: ${v.nodes.map((node) => node.target.join(' ')).join(', ')}`);
+    > 40 |         expect(found).toEqual([]);
+         |                       ^
+      41 |       });
+      42 |     }
+      43 |   }
+        at C:\Users\ourde\.codeden\wt\website-builder\6a81b89a\tests\sweep\layouts.spec.ts:40:23
+
+    Error Context: test-results\sweep-layouts-header-1-on--c6a2d-no-accessibility-violations-sweep\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\sweep-layouts-header-1-on--c6a2d-no-accessibility-violations-sweep\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\sweep-layouts-header-1-on--c6a2d-no-accessibility-violations-sweep\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [sweep] › tests\sweep\layouts.spec.ts:33:7 › header-1 on bold at 1280px: no accessibility violations 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "color-contrast: 1 nodes: .ui-container",
+    + ]
+
+      38 |         // An incomplete result is read as a violation is: text at 1:1 with its background is one, and it is invisible.
+      39 |         const found = [...scan.violations, ...scan.incomplete].map((v) => `${v.id}: ${v.nodes.length} nodes: ${v.nodes.map((node) => node.target.join(' ')).join(', ')}`);
+    > 40 |         expect(found).toEqual([]);
+         |                       ^
+      41 |       });
+      42 |     }
+      43 |   }
+        at C:\Users\ourde\.codeden\wt\website-builder\6a81b89a\tests\sweep\layouts.spec.ts:40:23
+
+    Error Context: test-results\sweep-layouts-header-1-on--d1cb8-no-accessibility-violations-sweep\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\sweep-layouts-header-1-on--d1cb8-no-accessibility-violations-sweep\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\sweep-layouts-header-1-on--d1cb8-no-accessibility-violations-sweep\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [sweep] › tests\sweep\layouts.spec.ts:33:7 › hero-1 on bold at 390px: no accessibility violations 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "color-contrast: 10 nodes: .ui-eyebrow, #hero-heading, .s-hero-1-lede, .ui-btn-secondary, li:nth-child(1) > .ui-figure-value, li:nth-child(1) > .ui-figure-label, li:nth-child(2) > .ui-figure-value, li:nth-child(2) > .ui-figure-label, li:nth-child(3) > .ui-figure-value, li:nth-child(3) > .ui-figure-label",
+    + ]
+
+      38 |         // An incomplete result is read as a violation is: text at 1:1 with its background is one, and it is invisible.
+      39 |         const found = [...scan.violations, ...scan.incomplete].map((v) => `${v.id}: ${v.nodes.length} nodes: ${v.nodes.map((node) => node.target.join(' ')).join(', ')}`);
+    > 40 |         expect(found).toEqual([]);
+         |                       ^
+      41 |       });
+      42 |     }
+      43 |   }
+        at C:\Users\ourde\.codeden\wt\website-builder\6a81b89a\tests\sweep\layouts.spec.ts:40:23
+
+    Error Context: test-results\sweep-layouts-hero-1-on-bo-ab2ca-no-accessibility-violations-sweep\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\sweep-layouts-hero-1-on-bo-ab2ca-no-accessibility-violations-sweep\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\sweep-layouts-hero-1-on-bo-ab2ca-no-accessibility-violations-sweep\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [sweep] › tests\sweep\layouts.spec.ts:33:7 › hero-1 on bold at 1280px: no accessibility violations 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "color-contrast: 10 nodes: .ui-eyebrow, #hero-heading, .s-hero-1-lede, .ui-btn-secondary, li:nth-child(1) > .ui-figure-value, li:nth-child(1) > .ui-figure-label, li:nth-child(2) > .ui-figure-value, li:nth-child(2) > .ui-figure-label, li:nth-child(3) > .ui-figure-value, li:nth-child(3) > .ui-figure-label",
+    + ]
+
+      38 |         // An incomplete result is read as a violation is: text at 1:1 with its background is one, and it is invisible.
+      39 |         const found = [...scan.violations, ...scan.incomplete].map((v) => `${v.id}: ${v.nodes.length} nodes: ${v.nodes.map((node) => node.target.join(' ')).join(', ')}`);
+    > 40 |         expect(found).toEqual([]);
+         |                       ^
+      41 |       });
+      42 |     }
+      43 |   }
+        at C:\Users\ourde\.codeden\wt\website-builder\6a81b89a\tests\sweep\layouts.spec.ts:40:23
+
+    Error Context: test-results\sweep-layouts-hero-1-on-bo-0f5d8-no-accessibility-violations-sweep\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\sweep-layouts-hero-1-on-bo-0f5d8-no-accessibility-violations-sweep\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\sweep-layouts-hero-1-on-bo-0f5d8-no-accessibility-violations-sweep\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [sweep] › tests\sweep\layouts.spec.ts:33:7 › faq-1 on bold at 390px: no accessibility violations 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "color-contrast: 4 nodes: #faq-heading, details:nth-child(1) > summary > span, details:nth-child(2) > summary > span, details:nth-child(3) > summary > span",
+    + ]
+
+      38 |         // An incomplete result is read as a violation is: text at 1:1 with its background is one, and it is invisible.
+      39 |         const found = [...scan.violations, ...scan.incomplete].map((v) => `${v.id}: ${v.nodes.length} nodes: ${v.nodes.map((node) => node.target.join(' ')).join(', ')}`);
+    > 40 |         expect(found).toEqual([]);
+         |                       ^
+      41 |       });
+      42 |     }
+      43 |   }
+        at C:\Users\ourde\.codeden\wt\website-builder\6a81b89a\tests\sweep\layouts.spec.ts:40:23
+
+    Error Context: test-results\sweep-layouts-faq-1-on-bol-41a24-no-accessibility-violations-sweep\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\sweep-layouts-faq-1-on-bol-41a24-no-accessibility-violations-sweep\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\sweep-layouts-faq-1-on-bol-41a24-no-accessibility-violations-sweep\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [sweep] › tests\sweep\layouts.spec.ts:33:7 › faq-1 on bold at 1280px: no accessibility violations 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "color-contrast: 4 nodes: #faq-heading, details:nth-child(1) > summary > span, details:nth-child(2) > summary > span, details:nth-child(3) > summary > span",
+    + ]
+
+      38 |         // An incomplete result is read as a violation is: text at 1:1 with its background is one, and it is invisible.
+      39 |         const found = [...scan.violations, ...scan.incomplete].map((v) => `${v.id}: ${v.nodes.length} nodes: ${v.nodes.map((node) => node.target.join(' ')).join(', ')}`);
+    > 40 |         expect(found).toEqual([]);
+         |                       ^
+      41 |       });
+      42 |     }
+      43 |   }
+        at C:\Users\ourde\.codeden\wt\website-builder\6a81b89a\tests\sweep\layouts.spec.ts:40:23
+
+    Error Context: test-results\sweep-layouts-faq-1-on-bol-e925e-no-accessibility-violations-sweep\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\sweep-layouts-faq-1-on-bol-e925e-no-accessibility-violations-sweep\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\sweep-layouts-faq-1-on-bol-e925e-no-accessibility-violations-sweep\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6 failed
+    [sweep] › tests\sweep\layouts.spec.ts:33:7 › header-1 on bold at 390px: no accessibility violations 
+    [sweep] › tests\sweep\layouts.spec.ts:33:7 › header-1 on bold at 1280px: no accessibility violations 
+    [sweep] › tests\sweep\layouts.spec.ts:33:7 › hero-1 on bold at 390px: no accessibility violations 
+    [sweep] › tests\sweep\layouts.spec.ts:33:7 › hero-1 on bold at 1280px: no accessibility violations 
+    [sweep] › tests\sweep\layouts.spec.ts:33:7 › faq-1 on bold at 390px: no accessibility violations 
+    [sweep] › tests\sweep\layouts.spec.ts:33:7 › faq-1 on bold at 1280px: no accessibility violations 
+  89 passed (18.7s)

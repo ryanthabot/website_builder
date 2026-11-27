@@ -1,0 +1,54 @@
+Themes: sunlit (light), bold (dark). Layouts: header-1, hero-1, faq-1, faq-2, contact-1, footer-1.
+The grid rule of D.4, as bold.css writes it: background-image: linear-gradient(var(--line-15) 1px, transparent 1px), linear-gradient(90deg, var(--line-15) 1px, transparent 1px);
+
+1. The audit under Bold, as the sweep runs it, at 390px and 1280px: the page as it is, and the same page with the grid rule alone taken out of the HTML that is served.
+  header-1 at 390px: as it is, 0 violations and 1 incomplete: color-contrast (incomplete), 1 nodes. Without the grid: nothing.
+      axe's reason: "Element's background color could not be determined due to a background gradient"
+  header-1 at 1280px: as it is, 0 violations and 1 incomplete: color-contrast (incomplete), 1 nodes. Without the grid: nothing.
+      axe's reason: "Element's background color could not be determined due to a background gradient"
+  hero-1 at 390px: as it is, 0 violations and 1 incomplete: color-contrast (incomplete), 10 nodes. Without the grid: nothing.
+      axe's reason: "Element's background color could not be determined due to a background gradient"
+  hero-1 at 1280px: as it is, 0 violations and 1 incomplete: color-contrast (incomplete), 10 nodes. Without the grid: nothing.
+      axe's reason: "Element's background color could not be determined due to a background gradient"
+  faq-1 at 390px: as it is, 0 violations and 1 incomplete: color-contrast (incomplete), 4 nodes. Without the grid: nothing.
+      axe's reason: "Element's background color could not be determined due to a background gradient"
+  faq-1 at 1280px: as it is, 0 violations and 1 incomplete: color-contrast (incomplete), 4 nodes. Without the grid: nothing.
+      axe's reason: "Element's background color could not be determined due to a background gradient"
+  faq-2 at 390px: as it is, 0 violations and 0 incomplete: nothing. Without the grid: nothing.
+  faq-2 at 1280px: as it is, 0 violations and 0 incomplete: nothing. Without the grid: nothing.
+  contact-1 at 390px: as it is, 0 violations and 0 incomplete: nothing. Without the grid: nothing.
+  contact-1 at 1280px: as it is, 0 violations and 0 incomplete: nothing. Without the grid: nothing.
+  footer-1 at 390px: as it is, 0 violations and 0 incomplete: nothing. Without the grid: nothing.
+  footer-1 at 1280px: as it is, 0 violations and 0 incomplete: nothing. Without the grid: nothing.
+  Pages with something to report: 6 of 12 as they are; 0 of 12 with the grid rule taken out.
+
+2. The same nodes, measured: the text colour of each against the colour behind it, composited layer by layer, with the project’s own test of 4.5:1.
+    header-1 at 390px, .ui-container: rgb(252, 243, 240) on rgb(35, 12, 7) = 17.05:1. Behind it: header.s-header-1: a gradient.
+    hero-1 at 390px, .ui-eyebrow: rgb(232, 125, 94) on rgb(35, 13, 7) = 6.65:1. Behind it: section.s-hero-1: a gradient.
+    hero-1 at 390px, #hero-heading: rgb(252, 243, 240) on rgb(35, 13, 7) = 16.98:1. Behind it: section.s-hero-1: a gradient.
+    hero-1 at 390px, .s-hero-1-lede: rgb(222, 213, 211) on rgb(35, 13, 7) = 12.86:1. Behind it: section.s-hero-1: a gradient.
+    hero-1 at 390px, .ui-btn-secondary: rgb(252, 243, 240) on rgb(35, 13, 7) = 16.98:1. Behind it: section.s-hero-1: a gradient.
+    hero-1 at 390px, li:nth-child(1) > .ui-figure-value: rgb(252, 243, 240) on rgb(35, 13, 7) = 16.98:1. Behind it: section.s-hero-1: a gradient.
+    hero-1 at 390px, li:nth-child(1) > .ui-figure-label: rgb(183, 175, 173) on rgb(35, 13, 7) = 8.61:1. Behind it: section.s-hero-1: a gradient.
+    hero-1 at 390px, li:nth-child(2) > .ui-figure-value: rgb(252, 243, 240) on rgb(35, 13, 7) = 16.98:1. Behind it: section.s-hero-1: a gradient.
+    hero-1 at 390px, li:nth-child(2) > .ui-figure-label: rgb(183, 175, 173) on rgb(35, 13, 7) = 8.61:1. Behind it: section.s-hero-1: a gradient.
+    hero-1 at 390px, li:nth-child(3) > .ui-figure-value: rgb(252, 243, 240) on rgb(35, 13, 7) = 16.98:1. Behind it: section.s-hero-1: a gradient.
+    hero-1 at 390px, li:nth-child(3) > .ui-figure-label: rgb(183, 175, 173) on rgb(35, 13, 7) = 8.61:1. Behind it: section.s-hero-1: a gradient.
+    faq-1 at 390px, #faq-heading: rgb(252, 243, 240) on rgb(35, 13, 7) = 16.98:1. Behind it: section.s-faq-1: a gradient.
+    faq-1 at 390px, details:nth-child(1) > summary > span: rgb(252, 243, 240) on rgb(35, 13, 7) = 16.98:1. Behind it: section.s-faq-1: a gradient.
+    faq-1 at 390px, details:nth-child(2) > summary > span: rgb(252, 243, 240) on rgb(35, 13, 7) = 16.98:1. Behind it: section.s-faq-1: a gradient.
+    faq-1 at 390px, details:nth-child(3) > summary > span: rgb(252, 243, 240) on rgb(35, 13, 7) = 16.98:1. Behind it: section.s-faq-1: a gradient.
+  15 nodes measured, 0 under 4.5:1; the lowest 6.65:1 (hero-1, .ui-eyebrow).
+  With the grid lines: a role on --bg (#230d07) against the same role on a grid line (--line at 15% on --bg = #27110b), by the project’s contrast():
+    --ink #fcf3f0: 16.98:1 on the page, 16.41:1 on a grid line.
+    --body #ded5d3: 12.86:1 on the page, 12.43:1 on a grid line.
+    --muted #b7afad: 8.61:1 on the page, 8.32:1 on a grid line.
+    --action-text #e87d5e: 6.65:1 on the page, 6.43:1 on a grid line.
+    --error #ff716b: 6.91:1 on the page, 6.68:1 on a grid line.
+    --input-border #b7afad: 8.61:1 on the page, 8.32:1 on a grid line.
+
+3. Pictures under Bold, at 390px and 1280px: the gallery’s page of each layout, one sheet of each of two types, and the whole reference page the page test serves.
+  The whole reference page under Bold at 390px is in artifacts\1.14\site-bold-390.png.
+  The whole reference page under Bold at 1280px is in artifacts\1.14\site-bold-1280.png.
+  18 pictures in artifacts\1.14: gallery-header-1-bold-390.png, gallery-hero-1-bold-390.png, gallery-faq-1-bold-390.png, gallery-faq-2-bold-390.png, gallery-contact-1-bold-390.png, gallery-footer-1-bold-390.png, sheet-bold-hero-390.png, sheet-bold-faq-390.png, gallery-header-1-bold-1280.png, gallery-hero-1-bold-1280.png, gallery-faq-1-bold-1280.png, gallery-faq-2-bold-1280.png, gallery-contact-1-bold-1280.png, gallery-footer-1-bold-1280.png, sheet-bold-hero-1280.png, sheet-bold-faq-1280.png, site-bold-390.png, site-bold-1280.png.
+  A Bold site is 26 files; it ships public/fonts/archivo/archivo-latin-wght-normal.woff2 (34928 bytes) and public/fonts/archivo/LICENSE (4503 bytes).
