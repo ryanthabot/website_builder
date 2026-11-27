@@ -1,0 +1,32 @@
+/* A one-off page for the screenshots of PR #150 (issue #148). It is no part of the library. It places the parts on the
+   page, names what to look at, and draws a guide around each navigation link. It is loaded last, after the theme, the
+   base and the shared parts, and it sets no colour of a part. Every colour here is a role. */
+
+/* The two fonts of Sunlit, as the page of a client site has them. */
+@font-face { font-family: "Fraunces"; src: url("/fonts/fraunces/fraunces-latin-wght-normal.woff2") format("woff2"); font-weight: 500 600; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("/fonts/inter/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+
+html { scroll-behavior: auto; }
+
+/* Which state the page shows. Red for before, the accent for after. */
+.demo-banner {
+  padding: 0.8rem var(--gutter);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-normal);
+}
+.demo-banner[data-state="before"] { box-shadow: inset 0 -4px 0 var(--error); }
+.demo-banner[data-state="after"] { box-shadow: inset 0 -4px 0 var(--action-light); }
+
+/* How the parts are placed on this page. */
+.demo-stack { display: grid; gap: var(--space-gap); }
+.demo-row { display: flex; flex-wrap: wrap; gap: var(--space-gap); align-items: center; }
+
+/* What to look at. */
+.demo-note { font-size: var(--text-sm); color: var(--muted); }
+.ui-band-dark .demo-note { color: var(--on-dark-soft); }
+
+/* A guide around each link of the navigation, so that a link with no name a reader can see still shows its box. */
+.demo-nav a { min-width: 6rem; justify-content: center; outline: 1px dashed currentColor; outline-offset: 3px; border-radius: var(--radius-sm); }

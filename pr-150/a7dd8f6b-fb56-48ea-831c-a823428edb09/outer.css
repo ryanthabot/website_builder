@@ -1,0 +1,15 @@
+/* A one-off outer page for the screenshots of PR #150. No part of the library. */
+html,
+body {
+  margin: 0;
+  background: canvas;
+}
+#host {
+  display: grid;
+  place-items: start center;
+}
+iframe {
+  display: block;
+  border: 0;
+  background: canvas;
+}
