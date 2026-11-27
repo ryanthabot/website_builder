@@ -47,3 +47,142 @@ test('the sweep itself reports a layout known to overflow', async ({ page }) => 
   await page.goto(`http://site.test/${[...LAYOUTS.keys()][0]}/${THEMES[0]!.id}/default.html`);
   expect((await page.evaluate(measure)).overflow).toBeGreaterThan(0);
 });
+
+// ---------- Task 1.13, after the plan's text (issue #163): the corrections of K.3, each held by its own reading, and a known-bad example for each reading of the sweep and of the audit ----------
+
+type Styles = typeof import('../../src/site/generator/styles');
+const { buildPreviewStyles } = await library<Styles>('/src/site/generator/styles.ts');
+
+/** The tags of the audit, as the tests above read them. */
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const firstLayout = [...LAYOUTS.keys()][0]!;
+const firstTheme = THEMES[0]!;
+const pageOf = (layout: string, theme = firstTheme.id): string => `http://site.test/${layout}/${theme}/default.html`;
+/** The styles of a layout page as the page should hold them: the parts of the preview, one on each line. */
+const STYLES = buildPreviewStyles().join('\n');
+
+/**
+ * How many rules the browser keeps in the page's own <style>, how many the same styles keep when they are parsed on
+ * their own, and what two of them give the page: the box model of the body and a token of the theme. Runs in the page.
+ */
+function rulesKept(styles: string): { page: number; whole: number; boxSizing: string; sectionSpace: string } {
+  const probe = document.createElement('style');
+  probe.textContent = styles;
+  document.head.appendChild(probe);
+  const whole = probe.sheet!.cssRules.length;
+  probe.remove();
+  return {
+    page: (document.querySelector('style') as HTMLStyleElement).sheet!.cssRules.length,
+    whole,
+    boxSizing: getComputedStyle(document.body).boxSizing,
+    sectionSpace: getComputedStyle(document.documentElement).getPropertyValue('--space-section').trim(),
+  };
+}
+
+/** How the font faces of a page stand once its fonts have settled. Runs in the page. */
+async function fontsOfPage(): Promise<{ faces: number; loaded: number; failed: number }> {
+  await document.fonts.ready;
+  const faces = [...document.fonts].map((face) => face.status);
+  return { faces: faces.length, loaded: faces.filter((status) => status === 'loaded').length, failed: faces.filter((status) => status === 'error').length };
+}
+
+/** The audit's violations of a page, each as "rule: how many nodes". */
+async function violationsOf(page: import('@playwright/test').Page): Promise<string[]> {
+  const scan = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  return scan.violations.map((v) => `${v.id}: ${v.nodes.length} nodes`);
+}
+
+// K.3's `layoutDocument` writes the styles of the preview into one <style>. `buildPreviewStyles()` is a list, and a
+// list written with `${...}` is joined with a comma. A comma before a rule goes into that rule's selector, and the
+// browser drops the rule: the page then has no token of its theme, no box model and no grid rule for its layout.
+for (const key of LAYOUTS.keys()) {
+  test(`${key}: its page keeps every rule of the styles it is given`, async ({ page }) => {
+    await serveGallery(page);
+    await page.goto(pageOf(key));
+    const kept = await page.evaluate(rulesKept, STYLES);
+    expect(kept.page, `${key}: the page keeps ${kept.page} rules of ${kept.whole}`).toBe(kept.whole);
+    expect(kept.boxSizing, `${key}: the rule that gives the page its box model is not kept`).toBe('border-box');
+    expect(kept.sectionSpace, `${key}: the tokens of the theme are not kept`).not.toBe('');
+  });
+}
+
+test('the reading of the rules reports a page that writes its styles as a list, as K.3 first did', async ({ page }) => {
+  await serveGallery(page, (html) => html.replace(STYLES, () => buildPreviewStyles().join(',')));
+  await page.goto(pageOf(firstLayout));
+  const kept = await page.evaluate(rulesKept, STYLES);
+  // One rule is lost after each comma, and there is a comma between each two parts.
+  expect(kept.whole - kept.page).toBe(buildPreviewStyles().length - 1);
+  expect(kept.boxSizing).not.toBe('border-box');
+});
+
+// K.3's `serveGallery` answers a file of public/ as a file. The fonts of a theme are such files, and their path has
+// three parts, like the path of a layout page.
+for (const theme of THEMES) {
+  test(`${theme.id}: a layout page is given the fonts of its theme as files`, async ({ page }) => {
+    const answered: string[] = [];
+    page.on('response', (response) => {
+      const path = new URL(response.url()).pathname;
+      if (path.startsWith('/fonts/')) answered.push(`${path}: ${response.status()} ${response.headers()['content-type']}`);
+    });
+    await serveGallery(page);
+    await page.goto(pageOf(firstLayout, theme.id));
+    const fonts = await page.evaluate(fontsOfPage);
+    expect(answered.length, `${theme.id}: the page did not ask for the fonts of its theme`).toBeGreaterThan(0);
+    for (const one of answered) expect(one).toMatch(/^\/fonts\/[\w.-]+\/[\w.-]+\.woff2: 200 font\/woff2$/);
+    expect(fonts.loaded, `${theme.id}: ${fonts.loaded} of ${fonts.faces} font faces loaded`).toBeGreaterThan(0);
+    expect(fonts.failed, `${theme.id}: ${fonts.failed} font faces failed`).toBe(0);
+  });
+}
+
+test('the reading of the fonts reports a page whose fonts are answered with something else, as K.3 first did', async ({ page }) => {
+  await serveGallery(page);
+  // A route taken later answers first. The fonts get a page, as they did when a path of three parts was always a layout page.
+  await page.route('http://site.test/fonts/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>Not a font</title>' }));
+  await page.goto(pageOf(firstLayout));
+  const fonts = await page.evaluate(fontsOfPage);
+  expect(fonts.failed, `${fonts.failed} font faces failed`).toBeGreaterThan(0);
+});
+
+test('the gallery answers 404 for a path that is no layout page, no sheet and no file', async ({ page }) => {
+  await serveGallery(page);
+  const missingTheme = `${firstLayout}/no-such-theme`;
+  for (const path of ['nothing/here.txt', 'fonts/inter/no-such-file.woff2', `${missingTheme}/default.html`, 'no-such-layout/sunlit/default.html']) {
+    const answer = await page.goto(`http://site.test/${path}`);
+    expect(answer?.status(), path).toBe(404);
+  }
+});
+
+test('the sweep names what sticks out', async ({ page }) => {
+  await serveGallery(page, (html) => html.replace('</body>', '<div class="s-known-bad" style="width:3000px">wide</div></body>'));
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(pageOf(firstLayout));
+  const result = await page.evaluate(measure);
+  expect(result.overflow).toBeGreaterThan(0);
+  expect(result.offenders).toContain('div.s-known-bad');
+});
+
+test('the sweep does not count what a box that scrolls on its own clips', async ({ page }) => {
+  await serveGallery(page, (html) => html.replace('</body>', '<div style="width:100%;overflow-x:auto"><div style="width:3000px">wide, inside a box that scrolls</div></div></body>'));
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(pageOf(firstLayout));
+  expect(await page.evaluate(measure)).toEqual({ overflow: 0, offenders: [] });
+});
+
+/** A page known to break one rule of each tag of the audit: what is put at the top of a layout page's body, and what the audit reports for it. */
+const KNOWN_BAD: [tag: string, reported: string, html: string][] = [
+  ['wcag2a', 'image-alt: 1 nodes', '<img src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2740%27 height=%2740%27%3E%3Crect width=%2740%27 height=%2740%27/%3E%3C/svg%3E" />'],
+  // 2.85:1. Text at 1:1 with its background is not a violation for axe, but "incomplete", which the audit does not read.
+  ['wcag2aa', 'color-contrast: 1 nodes', '<p style="margin:0;padding:16px;color:#999999;background:#ffffff">A sentence known to be too pale on its background</p>'],
+  ['wcag21a', 'label-content-name-mismatch: 1 nodes', '<button type="button" aria-label="Another name">Known bad</button>'],
+  ['wcag21aa', 'autocomplete-valid: 1 nodes', '<p style="margin:0"><label>Known bad <input autocomplete="emal" /></label></p>'],
+  // Two small targets side by side: one alone passes, for the space around it.
+  ['wcag22aa', 'target-size: 2 nodes', '<p style="margin:0"><button type="button" aria-label="Known bad" style="display:inline-block;width:12px;height:12px;background:#000;border:0"></button><button type="button" aria-label="Known bad too" style="display:inline-block;width:12px;height:12px;background:#000;border:0"></button></p>'],
+];
+for (const [tag, reported, html] of KNOWN_BAD) {
+  test(`the audit reports a page known to break a rule of ${tag}`, async ({ page }) => {
+    await serveGallery(page, (served) => served.replace('<body class="js">', `<body class="js">${html}`));
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(pageOf(firstLayout));
+    expect(await violationsOf(page)).toEqual([reported]);
+  });
+}

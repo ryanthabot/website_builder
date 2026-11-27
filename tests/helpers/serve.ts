@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { layoutDocument, sheetDocument, type ProjectFile } from '../sweep/sweep';
+import { LAYOUTS, THEMES, layoutDocument, sheetDocument, type ProjectFile } from '../sweep/sweep';
 
 const MIME: Record<string, string> = {
   html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8',
@@ -36,11 +36,12 @@ export async function serveGallery(page: Page, transform: (html: string) => stri
     if (parts[0] === '__sheet' && parts[1] && parts[2]) {
       return route.fulfill({ contentType: MIME.html!, body: transform(sheetDocument(parts[1], parts[2])) });
     }
-    if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
+    const disk = fromDisk(join('public', ...parts));
+    if (disk) return route.fulfill({ status: 200, contentType: typeOf(parts.at(-1) ?? ''), body: disk });
+    if (parts.length === 3 && parts[0] && parts[1] && parts[2] && LAYOUTS.has(parts[0]) && THEMES.some((one) => one.id === parts[1])) {
       const size = parts[2].replace(/\.html$/, '');
       return route.fulfill({ contentType: MIME.html!, body: transform(layoutDocument(parts[0], parts[1], size as never)) });
     }
-    const disk = fromDisk(join('public', ...parts));
-    return disk ? route.fulfill({ status: 200, contentType: typeOf(parts.at(-1) ?? ''), body: disk }) : route.fulfill({ status: 404, body: 'Not found' });
+    return route.fulfill({ status: 404, body: 'Not found' });
   });
 }

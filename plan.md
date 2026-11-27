@@ -11710,7 +11710,7 @@ Built in Task 1.8 and Task 1.9, exactly like E.4.
 | `faq-1` "Single column list" | `page` | `reveal` | none | E.4 |
 | `faq-2` "Two columns, heading stays in view" | `surface` | `reveal` | none | From 900px the heading stays in view on the left while the list scrolls on the right. An FAQ has no small label and no sentence under its heading, so the left column holds the heading alone |
 | `contact-1` "Dark band with a form card" | `dark` | `form`, `action-bar` | none | The heading and its sentence, the numbered steps when there are any, and the phone, email and hours from the site. A white card with the form of E.6 |
-| `footer-1` "Three columns" | `dark` | none | none | The business name and tagline. The links, or the automatic ones. The phone, the email and the hours. The social links when the site has them. The copyright line with the year |
+| `footer-1` "Three columns" | `dark` | none | none | The business name and tagline. The links, or the automatic ones. The phone, the email and the hours, each beside its icon on a line that wraps inside its column (`overflow-wrap: anywhere`, as the kit's own contact line does), so a long address never sticks out of the column. The social links when the site has them, on lines that wrap the same way. The copyright line with the year |
 
 **A layout that asks for `dark` is drawn on `page` too.** The rhythm of E.2 gives the page band to the second of two neighbours that ask for the same band, so a `contact-1` under a dark section and a `footer-1` under a dark section are both drawn on `page`. A layout's stylesheet writes no colour of the dark band outside `.ui-band-dark`: it writes the colours of a page band first, with no band in the selector, and the colours of the dark band after them, under `.ui-band-dark`, as the shared parts do for a sentence under a heading. The band is the root of the layout, so a rule that needs the layout's own class beside the band writes the two as one: `.s-footer-1.ui-band-dark .ui-nav a`, never `.ui-band-dark .s-footer-1 .ui-nav a`, which matches nothing. `tests/unit/layout-draws-on-its-band.test.ts` reads what Chromium draws on both bands.
 
@@ -13475,7 +13475,7 @@ export async function library<T>(path: string): Promise<T> {
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { layoutDocument, sheetDocument, type ProjectFile } from '../sweep/sweep';
+import { LAYOUTS, THEMES, layoutDocument, sheetDocument, type ProjectFile } from '../sweep/sweep';
 
 const MIME: Record<string, string> = {
   html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8',
@@ -13510,12 +13510,13 @@ export async function serveGallery(page: Page, transform: (html: string) => stri
     if (parts[0] === '__sheet' && parts[1] && parts[2]) {
       return route.fulfill({ contentType: MIME.html!, body: transform(sheetDocument(parts[1], parts[2])) });
     }
-    if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
+    const disk = fromDisk(join('public', ...parts));
+    if (disk) return route.fulfill({ status: 200, contentType: typeOf(parts.at(-1) ?? ''), body: disk });
+    if (parts.length === 3 && parts[0] && parts[1] && parts[2] && LAYOUTS.has(parts[0]) && THEMES.some((one) => one.id === parts[1])) {
       const size = parts[2].replace(/\.html$/, '');
       return route.fulfill({ contentType: MIME.html!, body: transform(layoutDocument(parts[0], parts[1], size as never)) });
     }
-    const disk = fromDisk(join('public', ...parts));
-    return disk ? route.fulfill({ status: 200, contentType: typeOf(parts.at(-1) ?? ''), body: disk }) : route.fulfill({ status: 404, body: 'Not found' });
+    return route.fulfill({ status: 404, body: 'Not found' });
   });
 }
 ```
@@ -13562,7 +13563,7 @@ export function layoutDocument(layout: string, themeId: string, size: FixtureSiz
     '<!doctype html>',
     `<html lang="en" data-theme="${themeId}" style="${roles}">`,
     '<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />',
-    `<title>${layout} on ${themeId}</title><style>${buildPreviewStyles()}</style></head>`,
+    `<title>${layout} on ${themeId}</title><style>${buildPreviewStyles().join('\n')}</style></head>`,
     `<body class="js"><svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">${iconSymbols(icons)}</svg>`,
     body,
     '</body></html>',
