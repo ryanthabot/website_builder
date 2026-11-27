@@ -1,0 +1,86 @@
+before: 985 tests {"passed":975,"skipped":6,"failed":4}, 269 suites; after: 985 tests {"passed":979,"skipped":6}
+
+| File | Before (pass / fail / skip) | After (pass / fail / skip) | Tests whose status changed |
+|---|---|---|---|
+| tests/unit/border-declaration.test.ts | 8 / 0 / 0 (8) | 8 / 0 / 0 (8) | none |
+| tests/unit/card-on-dark-band.test.ts | 13 / 0 / 0 (13) | 13 / 0 / 0 (13) | none |
+| tests/unit/checkout-bytes.test.ts | 3 / 0 / 0 (3) | 3 / 0 / 0 (3) | none |
+| tests/unit/client-site-search-rules.test.ts | 65 / 0 / 0 (65) | 65 / 0 / 0 (65) | none |
+| tests/unit/colour.test.ts | 18 / 0 / 0 (18) | 18 / 0 / 0 (18) | none |
+| tests/unit/content-email-address.test.ts | 60 / 0 / 0 (60) | 60 / 0 / 0 (60) | none |
+| tests/unit/content-fact-hints.test.ts | 47 / 0 / 0 (47) | 47 / 0 / 0 (47) | none |
+| tests/unit/content-footer-link-targets.test.ts | 37 / 0 / 0 (37) | 37 / 0 / 0 (37) | none |
+| tests/unit/content-invisible-characters.test.ts | 20 / 0 / 0 (20) | 20 / 0 / 0 (20) | none |
+| tests/unit/content-known-bad.test.ts | 12 / 0 / 0 (12) | 12 / 0 / 0 (12) | none |
+| tests/unit/content-link-characters.test.ts | 17 / 0 / 0 (17) | 17 / 0 / 0 (17) | none |
+| tests/unit/content-only-spaces.test.ts | 8 / 0 / 0 (8) | 8 / 0 / 0 (8) | none |
+| tests/unit/content-photo.test.ts | 8 / 0 / 0 (8) | 8 / 0 / 0 (8) | none |
+| tests/unit/content-switch.test.ts | 11 / 0 / 0 (11) | 11 / 0 / 0 (11) | none |
+| tests/unit/content-too-few.test.ts | 24 / 0 / 0 (24) | 24 / 0 / 0 (24) | none |
+| tests/unit/content-web-addresses.test.ts | 43 / 0 / 0 (43) | 43 / 0 / 0 (43) | none |
+| tests/unit/content.test.ts | 9 / 0 / 0 (9) | 9 / 0 / 0 (9) | none |
+| tests/unit/derive.test.ts | 8 / 0 / 0 (8) | 8 / 0 / 0 (8) | none |
+| tests/unit/design-known-bad.test.ts | 6 / 0 / 0 (6) | 6 / 0 / 0 (6) | none |
+| tests/unit/design-nav-label.test.ts | 23 / 0 / 0 (23) | 23 / 0 / 0 (23) | none |
+| tests/unit/design.test.ts | 12 / 0 / 0 (12) | 12 / 0 / 0 (12) | none |
+| tests/unit/eyebrow-colour.test.ts | 10 / 0 / 0 (10) | 10 / 0 / 0 (10) | none |
+| tests/unit/field-hint.test.ts | 8 / 0 / 0 (8) | 8 / 0 / 0 (8) | none |
+| tests/unit/fixtures-long-size.test.ts | 8 / 0 / 0 (8) | 8 / 0 / 0 (8) | none |
+| tests/unit/focus-ring-colour.test.ts | 18 / 0 / 0 (18) | 18 / 0 / 0 (18) | none |
+| tests/unit/generator-files-on-disk.test.ts | 4 / 0 / 0 (4) | 4 / 0 / 0 (4) | none |
+| tests/unit/intro-figure-label-colour.test.ts | 7 / 0 / 0 (7) | 7 / 0 / 0 (7) | none |
+| tests/unit/kit-untouched.test.ts | 7 / 0 / 0 (7) | 7 / 0 / 0 (7) | none |
+| tests/unit/link-preview-picture.test.ts | 16 / 0 / 0 (16) | 16 / 0 / 0 (16) | none |
+| tests/unit/parts-stylesheet-is-the-plan.test.ts | 7 / 0 / 0 (7) | 7 / 0 / 0 (7) | none |
+| tests/unit/plan-appendix-b.test.ts | 7 / 0 / 0 (7) | 7 / 0 / 0 (7) | none |
+| tests/unit/plan-appendix-h-answers.test.ts | 3 / 0 / 0 (3) | 3 / 0 / 0 (3) | none |
+| tests/unit/plan-appendix-h-changes.test.ts | 7 / 0 / 0 (7) | 7 / 0 / 0 (7) | none |
+| tests/unit/plan-appendix-h-worker.test.ts | 43 / 0 / 0 (43) | 43 / 0 / 0 (43) | none |
+| tests/unit/plan-appendix-h.test.ts | 33 / 0 / 0 (33) | 33 / 0 / 0 (33) | none |
+| tests/unit/plan-before-task-1-6.test.ts | 8 / 0 / 0 (8) | 8 / 0 / 0 (8) | none |
+| tests/unit/plan-built-on-disk.test.ts | 6 / 0 / 0 (6) | 6 / 0 / 0 (6) | none |
+| tests/unit/plan-email-address.test.ts | 50 / 0 / 0 (50) | 50 / 0 / 0 (50) | none |
+| tests/unit/plan-generator-imports.test.ts | 24 / 0 / 0 (24) | 24 / 0 / 0 (24) | none |
+| tests/unit/plan-lint-globals.test.ts | 13 / 0 / 0 (13) | 13 / 0 / 0 (13) | none |
+| tests/unit/plan-protected-areas.test.ts | 11 / 0 / 0 (11) | 11 / 0 / 0 (11) | none |
+| tests/unit/plan-read.test.ts | 9 / 4 / 0 (13) | 13 / 0 / 0 (13) | the reader of plan.md, on a small document with a section inside a section is not ended by a deeper heading: a `####` inside a section, and its block, are part of the section: failed -> passed; the reader of plan.md, on a small document with a section inside a section is ended by the next heading of the same level, and by no line before it: failed -> passed; the reader of plan.md, on a small document with a section inside a section is ended by the next heading of a higher level, which lends it nothing of what follows: failed -> passed; the reader of plan.md, on a small document with a section inside a section refuses a pattern that matches a line that is not a heading, instead of reading on from it to the end of the plan: failed -> passed |
+| tests/unit/plan-task-1-10.test.ts | 12 / 0 / 0 (12) | 12 / 0 / 0 (12) | none |
+| tests/unit/plan-task-1-11-typed-values.test.ts | 25 / 0 / 0 (25) | 25 / 0 / 0 (25) | none |
+| tests/unit/plan-task-1-13.test.ts | 13 / 0 / 0 (13) | 13 / 0 / 0 (13) | none |
+| tests/unit/plan-task-1-9-wordings.test.ts | 3 / 0 / 0 (3) | 3 / 0 / 0 (3) | none |
+| tests/unit/plan-task-4-3-server-checks.test.ts | 29 / 0 / 0 (29) | 29 / 0 / 0 (29) | none |
+| tests/unit/plan-task-order.test.ts | 15 / 0 / 0 (15) | 15 / 0 / 0 (15) | none |
+| tests/unit/plan-tasks-1-11-to-1-12.test.ts | 10 / 0 / 0 (10) | 10 / 0 / 0 (10) | none |
+| tests/unit/plan-tasks-1-2-to-1-5.test.ts | 10 / 0 / 0 (10) | 10 / 0 / 0 (10) | none |
+| tests/unit/plan-tasks-1-6-to-1-9.test.ts | 36 / 0 / 0 (36) | 36 / 0 / 0 (36) | none |
+| tests/unit/plan-template-names.test.ts | 19 / 0 / 0 (19) | 19 / 0 / 0 (19) | none |
+| tests/unit/presets.test.ts | 8 / 0 / 0 (8) | 8 / 0 / 0 (8) | none |
+| tests/unit/schema-interface-text.test.ts | 3 / 0 / 0 (3) | 3 / 0 / 0 (3) | none |
+| tests/unit/select-in-the-rules-of-a-field.test.ts | 5 / 0 / 0 (5) | 5 / 0 / 0 (5) | none |
+| tests/unit/typed-text-in-the-head.test.ts | 36 / 0 / 0 (36) | 36 / 0 / 0 (36) | none |
+
+files with the same pass/fail/skip counts: 55 of 56
+tests whose status changed: 4
+  tests/unit/plan-read.test.ts | the reader of plan.md, on a small document with a section inside a section is not ended by a deeper heading: a `####` inside a section, and its block, are part of the section: failed -> passed
+  tests/unit/plan-read.test.ts | the reader of plan.md, on a small document with a section inside a section is ended by the next heading of the same level, and by no line before it: failed -> passed
+  tests/unit/plan-read.test.ts | the reader of plan.md, on a small document with a section inside a section is ended by the next heading of a higher level, which lends it nothing of what follows: failed -> passed
+  tests/unit/plan-read.test.ts | the reader of plan.md, on a small document with a section inside a section refuses a pattern that matches a line that is not a heading, instead of reading on from it to the end of the plan: failed -> passed
+
+lines the tests print: before 405, after 390; a line the after-run no longer prints: 16; a line only the after-run prints: 1
+  - (1x) Step 2 of Task 1.4, as the plan gives it to run: exit 1. Error: Cannot find module '../../src/site/tokens/colour' imported from C:/Users/ourde/.codeden/wt/website-builder/ce3a88de/artifacts/plan-built-on-disk/plan-built-on-disk-step2-QaLDEY/tests/unit/colour.test.ts
+  - (1x)  ❯ tests/unit/plan-read.test.ts:146:23
+  - (1x) Expected: "### Task two"
+  - (1x) Received: "#### The steps of Task one"
+  - (1x)  ❯ tests/unit/plan-read.test.ts:154:47
+  - (1x) - Expected
+  - (1x) + Received
+  - (1x) - false
+  - (1x) + true
+  - (1x)  ❯ tests/unit/plan-read.test.ts:168:61
+  - (1x) - Expected:
+  - (1x) null
+  - (1x) + Received:
+  - (1x) undefined
+  - (1x)  ❯ tests/unit/plan-read.test.ts:178:55
+  - (1x)     176|
+  + (1x) Step 2 of Task 1.4, as the plan gives it to run: exit 1. Error: Cannot find module '../../src/site/tokens/colour' imported from C:/Users/ourde/.codeden/wt/website-builder/ce3a88de/artifacts/plan-built-on-disk/plan-built-on-disk-step2-Y0vb4x/tests/unit/colour.test.ts

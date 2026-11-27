@@ -1,0 +1,22 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/ce3a88de
+
+ ✓ tests/unit/plan-read.test.ts > the reader of plan.md, on a small document > does not take a heading inside a fenced block for a heading: a section runs on to the next heading outside a block 2ms
+ ✓ tests/unit/plan-read.test.ts > the reader of plan.md, on a small document > finds a heading outside a block, and not the one inside it 0ms
+ ✓ tests/unit/plan-read.test.ts > the reader of plan.md, on a small document > reads a fence made of tildes, with its language and the line of its first line inside 1ms
+ ✓ tests/unit/plan-read.test.ts > the reader of plan.md, on a small document > reads a block with no language as a block with none, and not as no block 0ms
+ ✓ tests/unit/plan-read.test.ts > the reader of plan.md, on a small document > ends a block at its closing fence when a heading follows at once 0ms
+ ✓ tests/unit/plan-read.test.ts > the reader of plan.md, on a small document > names, above a block, the file that the line before it names, with a blank line between and without one 0ms
+ ✓ tests/unit/plan-read.test.ts > the reader of plan.md, on a small document > gives the first block of a language under a heading, and not one of another language 1ms
+ ✓ tests/unit/plan-read.test.ts > the reader of plan.md, on a small document with a section inside a section > is not ended by a deeper heading: a `####` inside a section, and its block, are part of the section 0ms
+ ✓ tests/unit/plan-read.test.ts > the reader of plan.md, on a small document with a section inside a section > is ended by the next heading of the same level, and by no line before it 0ms
+ ✓ tests/unit/plan-read.test.ts > the reader of plan.md, on a small document with a section inside a section > is ended by the next heading of a higher level, which lends it nothing of what follows 0ms
+ ✓ tests/unit/plan-read.test.ts > the reader of plan.md, on a small document with a section inside a section > refuses a pattern that matches a line that is not a heading, instead of reading on from it to the end of the plan 0ms
+ ✓ tests/unit/plan-read.test.ts > one reader of plan.md, beside the known files that still open plan.md themselves > is how the five plan tests read it: each imports it, and none opens plan.md itself 0ms
+ ✓ tests/unit/plan-read.test.ts > one reader of plan.md, beside the known files that still open plan.md themselves > names a file under tests/unit that opens plan.md itself and is neither the reader nor one of the known files that still do 2ms
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  02:28:09
+   Duration  219ms (import 65%, tests 14%, transform 13%, worker 8%)
+
