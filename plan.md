@@ -10819,6 +10819,45 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 .ui-field-error textarea:focus-visible,
 .ui-field-error select:focus-visible { outline-color: var(--error); }
 .ui-field-message { font-size: var(--text-sm); color: var(--error); }
+
+/* The bar for phones (F.2), drawn as the kit draws its own action bar (the starter's styles.css, 1210 to 1237) and in
+   tokens (#137). The kit fixes its bar over the bottom of the window and gives its footer room, so that no line of the
+   footer lies under it. Here those are one rule: the bar is the last thing in the body, and it sticks to the bottom of
+   the window while the page is scrolled, and sits after the footer when the page ends. So no rule has to know that the
+   bar is there, which the colour checks could not read: they refuse a selector with :has() or + in it. The bar sits
+   under the cookie banner of M.4 (z-index 60), so a choice is never covered, and only a phone or a small tablet shows
+   it. The call link is written without a class (F.4), so every link of the bar takes the shape of a secondary button,
+   and the main button, which has its own classes, takes its own look back and the rest of the width. */
+.ui-action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 55;
+  display: flex;
+  gap: var(--space-gap);
+  padding: 0.65rem var(--gutter) calc(0.65rem + env(safe-area-inset-bottom, 0px));
+  background: var(--surface-90);
+  color: var(--ink);
+  border-block-start: var(--border-w) var(--border-style) var(--line-strong);
+  box-shadow: 0 -12px 32px -8px var(--ink-24);
+  backdrop-filter: blur(12px);
+}
+.ui-action-bar a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-min);
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  border: var(--btn-border-w) var(--border-style) var(--input-border);
+  border-radius: var(--btn-radius);
+  font-weight: var(--btn-weight);
+  color: var(--ink);
+  text-decoration: none;
+}
+.ui-action-bar .ui-btn-primary { flex: 1 1 auto; background: var(--action); color: var(--on-action); border-color: transparent; }
+.ui-action-bar .ui-btn-primary:hover { background: var(--action-hover); }
+@media (min-width: 60rem) {
+  .ui-action-bar { display: none; }
+}
 ```
 
 A card is drawn on `--card-bg`, which Sunlit and Bold fill with `--surface`, one of the three page bands. So a card on the dark band is a piece of a page band set into it, and under a light-base theme it is a light card. The dark band gives a colour to a heading, a chip, the value of a figure and two of the three buttons, and its own colour to a paragraph, and those roles are held to 4.5:1 on the two dark bands only. So D.3 gives a card on the dark band the colours of a page band: the text of the card itself, and each thing the dark band colours, with the edge of a secondary button and the fill it takes under hover. Before those rules, under Sunlit with Teal and sun, a heading, a chip, the value of a figure and a secondary button were `--on-dark` on `--surface` at 1.00:1, plain text was `--on-dark-soft` on `--surface` at 1.44:1, and a ghost button was `--action-light` on `--surface` at 1.49:1. `tests/unit/card-on-dark-band.test.ts` reads, through the cascade, what each thing in a card on the dark band is drawn in and on. It holds every pair the way the verifier does, for every colour set, and holds that the card draws each thing as a card on the page band of its fill does.
