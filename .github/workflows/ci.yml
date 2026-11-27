@@ -6,6 +6,32 @@ on:
   pull_request:
 
 jobs:
+  # What runs (issue #184). `check` runs what `npm run check` runs beside the sweep, in one job. The sweep runs in
+  # parallel jobs, one per group: one per section type that has a layout, `rest` (every test of the sweep that names
+  # no layout, from any spec file) and `tools` (the gallery and the sheets). Every job must pass.
+  #
+  # Which groups a pull request runs is decided by scripts/sweep-groups.mjs: the group of one section type alone when
+  # every changed file is under src/site/sections/<type>/, and otherwise every group. A push to main runs every group.
+  # The unit tests always run whole. `npm run check` stays the command that runs everything in sequence on a machine.
+  #
+  # The comments here are indented on purpose: the plan gives this file as a block, and a line of a block that starts
+  # with "# " is read as a heading there.
+  groups:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      groups: ${{ steps.groups.outputs.groups }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The whole history, so that the pull request can be compared with the branch it is built on.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: groups
+        run: node scripts/sweep-groups.mjs plan --event "${{ github.event_name }}" --base "${{ github.event.pull_request.base.ref }}" --output "${{ github.output }}"
+
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -18,10 +44,37 @@ jobs:
       - run: python3 --version
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run check
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-traces
+          path: test-results/
+
+  sweep:
+    needs: groups
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    name: sweep (${{ matrix.group }})
+    strategy:
+      # Every group runs to its end, so that one failure does not hide what the others found.
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.groups.outputs.groups) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/sweep-groups.mjs run "${{ matrix.group }}"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-traces-${{ matrix.group }}
           path: test-results/

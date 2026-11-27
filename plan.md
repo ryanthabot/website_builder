@@ -660,6 +660,32 @@ on:
   pull_request:
 
 jobs:
+  # What runs (issue #184). `check` runs what `npm run check` runs beside the sweep, in one job. The sweep runs in
+  # parallel jobs, one per group: one per section type that has a layout, `rest` (every test of the sweep that names
+  # no layout, from any spec file) and `tools` (the gallery and the sheets). Every job must pass.
+  #
+  # Which groups a pull request runs is decided by scripts/sweep-groups.mjs: the group of one section type alone when
+  # every changed file is under src/site/sections/<type>/, and otherwise every group. A push to main runs every group.
+  # The unit tests always run whole. `npm run check` stays the command that runs everything in sequence on a machine.
+  #
+  # The comments here are indented on purpose: the plan gives this file as a block, and a line of a block that starts
+  # with "# " is read as a heading there.
+  groups:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      groups: ${{ steps.groups.outputs.groups }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The whole history, so that the pull request can be compared with the branch it is built on.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: groups
+        run: node scripts/sweep-groups.mjs plan --event "${{ github.event_name }}" --base "${{ github.event.pull_request.base.ref }}" --output "${{ github.output }}"
+
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -672,12 +698,39 @@ jobs:
       - run: python3 --version
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run check
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-traces
+          path: test-results/
+
+  sweep:
+    needs: groups
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    name: sweep (${{ matrix.group }})
+    strategy:
+      # Every group runs to its end, so that one failure does not hide what the others found.
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.groups.outputs.groups) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/sweep-groups.mjs run "${{ matrix.group }}"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-traces-${{ matrix.group }}
           path: test-results/
 ```
 
@@ -2629,6 +2682,7 @@ Each layout is built exactly like Appendix E.4. What each one contains:
 `tests/unit/contract.test.ts`. It runs on every layout that exists, so it grows with the library and nothing extra is needed for the other 145.
 
 ```ts
+import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LAYOUTS, layoutCss } from '../../src/site/contract/catalog';
 import { lintLayoutCss } from '../../src/site/contract/lint';
@@ -2681,6 +2735,35 @@ function withOptionalTexts(design: Design, text: string | undefined): Content {
   set(content.site, SITE_RULES);
   set(content.sections[design.sections[0]!.id], SECTION_RULES[design.sections[0]!.type].fields);
   return content;
+}
+
+/** The six layouts of Task 1.9, which every later test is built on. */
+const REFERENCE_LAYOUTS = ['contact-1', 'faq-1', 'faq-2', 'footer-1', 'header-1', 'hero-1'];
+
+/**
+ * Every layout folder on the disk, as the catalog keys it: `src/site/sections/<type>/<n>/index.tsx` is "<type>-<n>". It is
+ * read from the disk again, not from the catalog, so that the catalog can be held to it.
+ */
+const layoutsOnDisk = (): string[] =>
+  SECTION_TYPES.flatMap((type) => {
+    const folder = `src/site/sections/${type}`;
+    return existsSync(folder) ? readdirSync(folder).filter((n) => /^\d+$/.test(n) && existsSync(`${folder}/${n}/index.tsx`)).map((n) => `${type}-${n}`) : [];
+  });
+
+/**
+ * What is wrong with the keys of the catalog against the layout folders on the disk. The catalog is held to what exists,
+ * in both directions, and to the six reference layouts: nothing else is typed by hand, so Task 2.2 adds its 144 layouts
+ * without touching this. Nothing wrong gives an empty list.
+ */
+function catalogFaults(keys: readonly string[], folders: readonly string[]): string[] {
+  const wrong: string[] = [];
+  const noKey = folders.filter((key) => !keys.includes(key));
+  if (noKey.length > 0) wrong.push(`layout folders on the disk that the catalog does not list: ${noKey.join(', ')}`);
+  const noFolder = keys.filter((key) => !folders.includes(key));
+  if (noFolder.length > 0) wrong.push(`layouts the catalog lists with no folder on the disk: ${noFolder.join(', ')}`);
+  const missing = REFERENCE_LAYOUTS.filter((key) => !keys.includes(key));
+  if (missing.length > 0) wrong.push(`reference layouts that the catalog does not list: ${missing.join(', ')}`);
+  return wrong;
 }
 
 describe('every layout obeys the contract', () => {
@@ -2743,8 +2826,17 @@ describe('every layout obeys the contract', () => {
 });
 
 describe('the reference set', () => {
-  it('has six layouts, and the catalog lists them', () => {
-    expect([...LAYOUTS.keys()].sort()).toEqual(['contact-1', 'faq-1', 'faq-2', 'footer-1', 'header-1', 'hero-1']);
+  it('lists the layouts that are on the disk, and the six reference layouts among them', () => {
+    expect(catalogFaults([...LAYOUTS.keys()], layoutsOnDisk())).toEqual([]);
+  });
+
+  it('and the reading says each fault it is given', () => {
+    // A layout put into the catalog by hand, with no folder. A folder the catalog leaves out. A reference layout gone.
+    expect(catalogFaults([...REFERENCE_LAYOUTS, 'offers-1'], REFERENCE_LAYOUTS)).toEqual(['layouts the catalog lists with no folder on the disk: offers-1']);
+    expect(catalogFaults(REFERENCE_LAYOUTS, [...REFERENCE_LAYOUTS, 'offers-1'])).toEqual(['layout folders on the disk that the catalog does not list: offers-1']);
+    expect(catalogFaults(REFERENCE_LAYOUTS.slice(0, -1), REFERENCE_LAYOUTS.slice(0, -1))).toEqual(['reference layouts that the catalog does not list: hero-1']);
+    // With one layout more on both sides, nothing is wrong: six layouts or 150.
+    expect(catalogFaults([...REFERENCE_LAYOUTS, 'offers-1'], [...REFERENCE_LAYOUTS, 'offers-1'])).toEqual([]);
   });
 
   it('gives a layout the whole design: the header lists the sections that have a navigation label, and its button goes to the first contact section', () => {
@@ -2826,7 +2918,7 @@ describe('the reference set', () => {
 - [ ] **Step 2: Run and see it fail**
 
 Run: `npx vitest run tests/unit/contract.test.ts`
-Expected: FAIL on "has six layouts, and the catalog lists them", with only `faq-1` found. The test of the whole design fails too, because there is no header yet, and so does the test for a page in a folder, because there is no header and no footer, and so does the test of an optional text that is blank, because an FAQ has none and there is no other layout yet to hold to it. The eight tests of `faq-1` pass.
+Expected: FAIL on "lists the layouts that are on the disk, and the six reference layouts among them", with only `faq-1` on the disk: the catalog lists it and nothing else, and the other five reference layouts are missing. The test of the whole design fails too, because there is no header yet, and so does the test for a page in a folder, because there is no header and no footer, and so does the test of an optional text that is blank, because an FAQ has none and there is no other layout yet to hold to it. The eight tests of `faq-1` pass.
 
 - [ ] **Step 3: Build the five layouts**
 
@@ -2835,7 +2927,7 @@ Follow Appendix E.4 for the shape of the files and for its rule on an optional t
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/unit/contract.test.ts`
-Expected: PASS, 52 tests: eight for each of the six layouts, and four for the set: one that shows the catalog lists the six layouts, one that shows a layout is given the whole design, one that shows no link to a section is written by hand, and one that shows an optional text that is blank is left out as one that is not there.
+Expected: PASS, 53 tests: eight for each of the six layouts, and five for the set: one that shows the catalog lists the layout folders on the disk and the six reference layouts among them, one that shows that reading says each fault it is given, one that shows a layout is given the whole design, one that shows no link to a section is written by hand, and one that shows an optional text that is blank is left out as one that is not there.
 
 - [ ] **Step 5: Commit**
 
@@ -4661,13 +4753,44 @@ A dark theme is added here, because the colour roles must be shown to work on a 
 `tests/generated/engine.test.ts`:
 
 ```ts
+import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { THEMES, fontFaces, getTheme } from '../../src/site/themes';
 import { resolveColourSet } from '../../src/site/tokens/presets';
 import { generateProject } from '../../src/site/generator/project';
 import { checkStructure } from '../../src/site/check/structure';
 import { LAYOUTS } from '../../src/site/contract/catalog';
+import { SECTION_TYPES } from '../../src/site/spec/design';
 import { projectInput } from '../fixtures/input';
+
+/** The six layouts of Task 1.9, which every later test is built on. */
+const REFERENCE_LAYOUTS = ['contact-1', 'faq-1', 'faq-2', 'footer-1', 'header-1', 'hero-1'];
+
+/**
+ * Every layout folder on the disk, as the catalog keys it: `src/site/sections/<type>/<n>/index.tsx` is "<type>-<n>". It is
+ * read from the disk again, not from the catalog, so that the catalog can be held to it.
+ */
+const layoutsOnDisk = (): string[] =>
+  SECTION_TYPES.flatMap((type) => {
+    const folder = `src/site/sections/${type}`;
+    return existsSync(folder) ? readdirSync(folder).filter((n) => /^\d+$/.test(n) && existsSync(`${folder}/${n}/index.tsx`)).map((n) => `${type}-${n}`) : [];
+  });
+
+/**
+ * What is wrong with the keys of the catalog against the layout folders on the disk. The catalog is held to what exists,
+ * in both directions, and to the six reference layouts: nothing else is typed by hand, so Task 2.2 adds its 144 layouts
+ * without touching this. Nothing wrong gives an empty list.
+ */
+function catalogFaults(keys: readonly string[], folders: readonly string[]): string[] {
+  const wrong: string[] = [];
+  const noKey = folders.filter((key) => !keys.includes(key));
+  if (noKey.length > 0) wrong.push(`layout folders on the disk that the catalog does not list: ${noKey.join(', ')}`);
+  const noFolder = keys.filter((key) => !folders.includes(key));
+  if (noFolder.length > 0) wrong.push(`layouts the catalog lists with no folder on the disk: ${noFolder.join(', ')}`);
+  const missing = REFERENCE_LAYOUTS.filter((key) => !keys.includes(key));
+  if (missing.length > 0) wrong.push(`reference layouts that the catalog does not list: ${missing.join(', ')}`);
+  return wrong;
+}
 
 describe('the engine', () => {
   it('has a light theme and a dark one', () => {
@@ -4688,8 +4811,17 @@ describe('the engine', () => {
     expect(resolveColourSet({ preset: bold.colours.preset }, 'dark').pairs.every((p) => p.pass)).toBe(true);
   });
 
-  it('has the six reference layouts', () => {
-    expect([...LAYOUTS.keys()].sort()).toEqual(['contact-1', 'faq-1', 'faq-2', 'footer-1', 'header-1', 'hero-1']);
+  it('lists the layouts that are on the disk, and the six reference layouts among them', () => {
+    expect(catalogFaults([...LAYOUTS.keys()], layoutsOnDisk())).toEqual([]);
+  });
+
+  it('and the reading says each fault it is given', () => {
+    // A layout put into the catalog by hand, with no folder. A folder the catalog leaves out. A reference layout gone.
+    expect(catalogFaults([...REFERENCE_LAYOUTS, 'offers-1'], REFERENCE_LAYOUTS)).toEqual(['layouts the catalog lists with no folder on the disk: offers-1']);
+    expect(catalogFaults(REFERENCE_LAYOUTS, [...REFERENCE_LAYOUTS, 'offers-1'])).toEqual(['layout folders on the disk that the catalog does not list: offers-1']);
+    expect(catalogFaults(REFERENCE_LAYOUTS.slice(0, -1), REFERENCE_LAYOUTS.slice(0, -1))).toEqual(['reference layouts that the catalog does not list: hero-1']);
+    // With one layout more on both sides, nothing is wrong: six layouts or 150.
+    expect(catalogFaults([...REFERENCE_LAYOUTS, 'offers-1'], [...REFERENCE_LAYOUTS, 'offers-1'])).toEqual([]);
   });
 });
 ```

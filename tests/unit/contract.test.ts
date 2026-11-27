@@ -1,3 +1,4 @@
+import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LAYOUTS, layoutCss } from '../../src/site/contract/catalog';
 import { lintLayoutCss } from '../../src/site/contract/lint';
@@ -52,10 +53,62 @@ function withOptionalTexts(design: Design, text: string | undefined): Content {
   return content;
 }
 
+/** The six layouts of Task 1.9, which every later test is built on. */
+const REFERENCE_LAYOUTS = ['contact-1', 'faq-1', 'faq-2', 'footer-1', 'header-1', 'hero-1'];
+
+/**
+ * Every layout folder on the disk, as the catalog keys it: `src/site/sections/<type>/<n>/index.tsx` is "<type>-<n>". It is
+ * read from the disk again, not from the catalog, so that the catalog can be held to it.
+ */
+const layoutsOnDisk = (): string[] =>
+  SECTION_TYPES.flatMap((type) => {
+    const folder = `src/site/sections/${type}`;
+    return existsSync(folder) ? readdirSync(folder).filter((n) => /^\d+$/.test(n) && existsSync(`${folder}/${n}/index.tsx`)).map((n) => `${type}-${n}`) : [];
+  });
+
+/**
+ * What is wrong with the keys of the catalog against the layout folders on the disk. The catalog is held to what exists,
+ * in both directions, and to the six reference layouts: nothing else is typed by hand, so Task 2.2 adds its 144 layouts
+ * without touching this. Nothing wrong gives an empty list.
+ */
+function catalogFaults(keys: readonly string[], folders: readonly string[]): string[] {
+  const wrong: string[] = [];
+  const noKey = folders.filter((key) => !keys.includes(key));
+  if (noKey.length > 0) wrong.push(`layout folders on the disk that the catalog does not list: ${noKey.join(', ')}`);
+  const noFolder = keys.filter((key) => !folders.includes(key));
+  if (noFolder.length > 0) wrong.push(`layouts the catalog lists with no folder on the disk: ${noFolder.join(', ')}`);
+  const missing = REFERENCE_LAYOUTS.filter((key) => !keys.includes(key));
+  if (missing.length > 0) wrong.push(`reference layouts that the catalog does not list: ${missing.join(', ')}`);
+  return wrong;
+}
+
 describe('every layout obeys the contract', () => {
   for (const [key, mod] of LAYOUTS) {
     const type = mod.meta.type;
     const n = mod.meta.layout;
+    // Every marketing rule is read the way sampleMarks reads them (B.4): each item of a list by its own path, such as
+    // "items.0.description", each nested field, and the rules of the site. Each one is asked for its own line.
+    const designOf = (): Design => ({ v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: type, type, layout: n }] });
+    const marksOf = () => {
+      const design = designOf();
+      const content = buildFixtureContent(design, 'default');
+      return sampleMarks(content, content, design);
+    };
+    /**
+     * The lines of a page that show an example without the mark, each as "section.path: what is wrong", so that a
+     * failure names every one. Every time the example opens a text of the page, that text is on an element that carries
+     * the mark. A line of this section at a plain path is drawn: with content of the default size, a layout leaves none out.
+     */
+    const unmarked = (html: string, marks: ReturnType<typeof sampleMarks>): string[] => {
+      const wrong: string[] = [];
+      for (const { sectionId, path, text } of marks) {
+        const shown = html.split(`>${text}`).length - 1;
+        const marked = html.split(new RegExp(` data-sample[^>]*>${escapeRegExp(text)}`)).length - 1;
+        if (marked !== shown) wrong.push(`${sectionId}.${path}: ${shown - marked} of ${shown} times on the page without the mark`);
+        if (sectionId === type && !/[.*]/.test(path) && marked === 0) wrong.push(`${sectionId}.${path}: the line is not drawn with the mark`);
+      }
+      return wrong;
+    };
     describe(`${key}: ${mod.meta.name}`, () => {
       it('has a meta that matches its folder, and a stylesheet that uses tokens only', () => {
         expect(key).toBe(`${type}-${n}`);
@@ -85,20 +138,25 @@ describe('every layout obeys the contract', () => {
 
       it('marks every marketing line that still shows its example', () => {
         const html = render1(type, n, 'default', true);
-        // Every marketing rule, the way sampleMarks reads them (B.4): each item of a list by its own path, such as
-        // "items.0.description", each nested field, and the rules of the site. Each one is asked for its own line.
-        const design: Design = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: type, type, layout: n }] };
-        const content = buildFixtureContent(design, 'default');
-        const marks = sampleMarks(content, content, design);
+        const marks = marksOf();
+        // So that this does not pass by holding no line.
         expect(marks.length).toBeGreaterThan(0);
-        for (const { sectionId, path, text } of marks) {
-          // Every time the example opens a text of the page, that text is on an element that carries the mark.
-          const shown = html.split(`>${text}`).length - 1;
-          const marked = html.split(new RegExp(` data-sample[^>]*>${escapeRegExp(text)}`)).length - 1;
-          expect(marked, `${sectionId}.${path}: ${shown - marked} of ${shown} times on the page without the mark`).toBe(shown);
-          // A line of this section at a plain path is drawn: with content of the default size, a layout leaves none out.
-          if (sectionId === type && !/[.*]/.test(path)) expect(html, path).toMatch(new RegExp(` data-sample[^>]*>${escapeRegExp(text)}`));
-        }
+        expect(unmarked(html, marks)).toEqual([]);
+      });
+
+      it('reports a line of this layout that shows its example with the mark left out', () => {
+        // The reading above, on the page of the layout with the mark taken off its first marked element. Before #184 this
+        // was held only by a run of the plan's own contract test on a copy of a layout (plan-tasks-1-6-to-1-9.test.ts).
+        const html = render1(type, n, 'default', true);
+        const marks = marksOf();
+        const without = html.replace(' data-sample', '');
+        // The mark was on the page, so one was taken.
+        expect(without).not.toBe(html);
+        const reported = unmarked(without, marks);
+        expect(reported.length).toBeGreaterThan(0);
+        // Each line it reports is one of the layout's own, by its path.
+        const paths = marks.map(({ sectionId, path }) => `${sectionId}.${path}:`);
+        for (const line of reported) expect(paths.some((path) => line.startsWith(path)), line).toBe(true);
       });
 
       it('uses only icons that exist, and no emoji as an icon', () => {
@@ -112,8 +170,17 @@ describe('every layout obeys the contract', () => {
 });
 
 describe('the reference set', () => {
-  it('has six layouts, and the catalog lists them', () => {
-    expect([...LAYOUTS.keys()].sort()).toEqual(['contact-1', 'faq-1', 'faq-2', 'footer-1', 'header-1', 'hero-1']);
+  it('lists the layouts that are on the disk, and the six reference layouts among them', () => {
+    expect(catalogFaults([...LAYOUTS.keys()], layoutsOnDisk())).toEqual([]);
+  });
+
+  it('and the reading says each fault it is given', () => {
+    // A layout put into the catalog by hand, with no folder. A folder the catalog leaves out. A reference layout gone.
+    expect(catalogFaults([...REFERENCE_LAYOUTS, 'offers-1'], REFERENCE_LAYOUTS)).toEqual(['layouts the catalog lists with no folder on the disk: offers-1']);
+    expect(catalogFaults(REFERENCE_LAYOUTS, [...REFERENCE_LAYOUTS, 'offers-1'])).toEqual(['layout folders on the disk that the catalog does not list: offers-1']);
+    expect(catalogFaults(REFERENCE_LAYOUTS.slice(0, -1), REFERENCE_LAYOUTS.slice(0, -1))).toEqual(['reference layouts that the catalog does not list: hero-1']);
+    // With one layout more on both sides, nothing is wrong: six layouts or 150.
+    expect(catalogFaults([...REFERENCE_LAYOUTS, 'offers-1'], [...REFERENCE_LAYOUTS, 'offers-1'])).toEqual([]);
   });
 
   it('gives a layout the whole design: the header lists the sections that have a navigation label, and its button goes to the first contact section', () => {
