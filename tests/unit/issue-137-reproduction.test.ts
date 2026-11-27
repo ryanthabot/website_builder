@@ -1,7 +1,7 @@
 import { chromium, type Browser } from '@playwright/test';
 import ts from 'typescript';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { blocks, readPlan, section, type Block, type Plan } from './plan-read';
+import { blocks, edited, readPlan, section, testsOf, type Block, type Edit, type Plan } from './plan-read';
 
 /**
  * Issue 137. The click handler of the consent script of Appendix M.3 stored the choice and then called
@@ -15,7 +15,9 @@ import { blocks, readPlan, section, type Block, type Plan } from './plan-read';
  *
  * `src/site/behaviours/consent.js` is written by Task 1.16, so the script is read from M.3 and run in Chromium on a
  * page built from M.1 and M.2, with the form of E.6. This file began as the reproduction of the issue, and stays as its
- * regression test. A section of the plan is found by its heading and a block by what it holds, never by line number.
+ * regression test. The plan is held to the fix three ways: the script is run; the bullet under it and the sweep of
+ * Task 1.16 are read as text; and the handler as it was, put back into the plan in memory, must be reported.
+ * A section of the plan is found by its heading and a block by what it holds, never by line number.
  */
 
 const PLAN = readPlan();
@@ -29,6 +31,17 @@ const is = (lang: string, first?: string): ((block: Block) => boolean) => (block
 const consentScript = (plan: Plan): string => appendix(plan, /^### M\.3 /, is('js'));
 const bannerCode = (plan: Plan): string => appendix(plan, /^### M\.2 /, is('ts'));
 const consentTools = (plan: Plan): string => appendix(plan, /^### M\.1 /, is('ts'));
+/** The sweep of Task 1.16, `tests/sweep/consent.spec.ts`, which is the task's first block. */
+const consentSweep = (plan: Plan): string => {
+  const found = blocks(section(plan, /^### Task 1\.16: /)).find((block) => block.lang === 'ts' && block.body.some((line) => line.startsWith("const BANNER = ")));
+  if (!found) throw new Error('plan.md gives no sweep of Task 1.16.');
+  return found.body.join('\n');
+};
+/** The bullet under the block of M.3 that speaks of the reload. */
+const bulletOf = (plan: Plan): string => section(plan, /^### M\.3 /).lines.find((line) => /^- \*\*The page loads again/.test(line)) ?? '';
+
+/** The handler of M.3 as it was before #137: the one line that loads the page again on every click, and nothing after it. */
+const OLD_HANDLER: Edit[] = [{ from: /^ {4}if \(choice\) \{ location\.reload\(\); return; \}$/, to: '    location.reload();\n  });', until: '});' }];
 
 /** TypeScript as JavaScript, with nothing else changed. */
 const toJs = (source: string): string => ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
@@ -190,5 +203,78 @@ describe('the consent script of M.3, run in Chromium', () => {
     // The tool was asked for by the first page, which had "accept" stored. The page after the click asks for nothing.
     expect(got.asked).toBe(1);
     expect(got.cookie).toBe('reject');
+  });
+
+  it('and with the handler of M.3 as it was before #137 put back, a first choice loads the page again on both buttons, and the sentence is gone', async () => {
+    const before = edited(PLAN, OLD_HANDLER);
+    const accept = await choose(before, '', 'Accept');
+    const reject = await choose(before, '', 'Reject');
+    expect(accept.navigations, 'a first "Accept"').toBe(1);
+    expect(reject.navigations, 'a first "Reject"').toBe(1);
+    expect([accept.mark, reject.mark]).toEqual([undefined, undefined]);
+    expect([accept.typed, reject.typed]).toEqual(['', '']);
+  });
+});
+
+// ---------- The plan, read as text ----------
+
+/**
+ * What the plan says of the reload: the script of M.3, the bullet under it and the sweep of Task 1.16. Each says when
+ * the page loads again (only when a choice was stored before the click) and when it does not (on a first choice).
+ */
+function saidOf(plan: Plan): string[] {
+  const out: string[] = [];
+  const script = consentScript(plan);
+  const reloads = script.split('\n').filter((line) => line.includes('location.reload('));
+  if (reloads.length !== 1 || !/^ {4}if \(choice\) \{ location\.reload\(\); return; \}$/.test(reloads[0]!)) {
+    out.push('M.3: the one line that loads the page again does not stand behind the choice stored before the click, so a first choice throws the page away.');
+  }
+  if (!/^ {4}if \(accepted\) load\(\);$/m.test(script)) out.push('M.3: a first "Accept" does not turn the held scripts into real ones where they stand.');
+  const bullet = bulletOf(plan);
+  if (!/^- \*\*The page loads again only when a choice was stored before the click\.\*\*/.test(bullet) || !bullet.includes('On a first choice no tool has run, so the page stays')) {
+    out.push('M.3: the bullet under the block does not say that the page loads again only when a choice was stored before the click, and that a first choice keeps the page.');
+  }
+  const spec = consentSweep(plan);
+  if (!/function loadsFrom\([^)]*\)[^{]*\{[\s\S]*?page\.on\('framenavigated'/.test(spec)) out.push('Task 1.16, tests/sweep/consent.spec.ts: nothing counts the times the page is loaded.');
+  const tests = testsOf({ lang: 'ts', body: spec.split('\n'), line: 0, before: '' });
+  const sentenceStays = /inputValue\(\)\)\.toBe\(SENTENCE\);/;
+  const held: [string, RegExp[]][] = [
+    ['test(\'a first "Accept" keeps the page', [/expect\(loads\(\)\)\.toBe\(0\);/, /toHaveCount\(0\);/, /toBeHidden\(\);/, sentenceStays]],
+    ['test(\'a first "Reject" keeps the page', [/expect\(loads\(\)\)\.toBe\(0\);/, /expect\(asked\(\)\)\.toBe\(0\);/, /toBeHidden\(\);/, sentenceStays]],
+    ["test('on the Cookie policy page, with a choice already stored, a click loads the page again", [/await expect\.poll\(loads\)\.toBe\(1\);/]],
+  ];
+  for (const [start, wants] of held) {
+    const body = tests.find((test) => test.name.startsWith(start))?.lines.join('\n');
+    if (body === undefined) {
+      out.push(`Task 1.16, tests/sweep/consent.spec.ts: there is no test that starts with ${start}.`);
+      continue;
+    }
+    for (const want of wants) {
+      if (!want.test(body)) out.push(`Task 1.16, tests/sweep/consent.spec.ts: the test that starts with ${start} does not hold ${want}.`);
+    }
+  }
+  return out;
+}
+
+describe('the plan says when the page loads again, and when it does not', () => {
+  it('the block of M.3, the bullet under it and the sweep of Task 1.16 agree: only when a choice was stored before the click', () => {
+    expect(saidOf(PLAN)).toEqual([]);
+  });
+
+  it('and the handler as it was is reported, read as text', () => {
+    const found = saidOf(edited(PLAN, OLD_HANDLER));
+    expect(found.some((one) => one.startsWith('M.3: the one line that loads the page again'))).toBe(true);
+  });
+
+  it('and the bullet as it was is reported', () => {
+    const was = edited(PLAN, [{ from: 'The page loads again only when a choice was stored before the click.', to: '- **The page loads again after a choice.** A script that has run cannot be taken back. A fresh page can only match the choice.' }]);
+    expect(saidOf(was).some((one) => one.startsWith('M.3: the bullet under the block'))).toBe(true);
+  });
+
+  it('and a sweep without the three tests is reported', () => {
+    const next = "test('Accept and Reject are the same size and sit on the same line', async ({ page }) => {";
+    const was = edited(PLAN, [{ from: /^test\('a first "Accept" keeps the page/, to: next, until: next }]);
+    const found = saidOf(was);
+    expect(found.filter((one) => one.includes('there is no test that starts with'))).toHaveLength(3);
   });
 });
