@@ -359,13 +359,13 @@ describe('no task of Part 1 reads a file that only a later task makes', () => {
     expect(namesUsedOffTheMarkedLines(PLAN)).toEqual([]);
   });
 
-  it('and the three readings looked: at the four imports of Tasks 1.15 and 1.16, and at the lines Task 1.11 writes in their place', () => {
+  it('and the three readings looked: at the five imports marked for Tasks 1.15 and 1.16, and at the lines Task 1.11 writes in their place', () => {
     const { block } = generator(PLAN);
     const markedImports = importsOf(block.body).map(({ spec, at }) => ({ spec, marked: MARKED.test(block.body[at] ?? '') })).filter((one) => one.marked);
-    expect(markedImports.map((one) => one.spec)).toEqual(['../consent/banner', '../consent/tools', './legal', './head']);
-    // Three of the four name a file that only a task after Task 1.11 makes. The fourth, `./head`, names a file Task 1.11
-    // makes itself: it is marked because the generator uses what it brings from Task 1.15, and an import nothing uses
-    // fails the lint.
+    expect(markedImports.map((one) => one.spec)).toEqual(['../contract/section', '../consent/banner', '../consent/tools', './legal', './head']);
+    // Three of the five name a file that only a task after Task 1.11 makes. `./head` names a file Task 1.11 makes itself, and
+    // `../contract/section` one Task 1.6 makes: each is marked because the generator uses what it brings from Task 1.15 on
+    // (`Behaviour` is the only name of that import a marked line uses, #137), and an import nothing uses fails the lint.
     const tasks = tasksOf(PLAN);
     const reader = tasks.findIndex((task) => task.id === 'Task 1.11');
     expect(markedImports.filter(({ spec }) => tasks.indexOf(makerOfImport(tasks, 'src/site/generator/', spec)!.task) > reader).map((one) => one.spec)).toEqual(['../consent/banner', '../consent/tools', './legal']);

@@ -54,5 +54,7 @@ for (const file of readdirSync(OUT).filter((f) => f.endsWith('.webp')).sort()) {
   files.push({ shape: /^placeholder-(.+)-\d+\.webp$/.exec(file)[1], width, height, file, sha256: createHash('sha256').update(data).digest('hex') });
 }
 await browser.close();
+// The record goes beside index.ts, in a folder that a checkout may not hold yet (#137).
+mkdirSync('src/site/placeholders', { recursive: true });
 writeFileSync('src/site/placeholders/placeholders.json', `${JSON.stringify(files, null, 2)}\n`);
 console.log(`Recorded ${files.length} placeholders.`);
