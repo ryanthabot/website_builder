@@ -1,0 +1,425 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, describe, expect, it } from 'vitest';
+import config, { portOf } from '../../playwright.config';
+import { blocks, edited, readPlan, section, type Block, type Plan } from './plan-read';
+
+/**
+ * Issue #143. The dev server that `playwright.config.ts` starts was on one fixed port, 5199, and a run used whatever
+ * ran there. This project's factory runs four agents on one machine, each in its own tree. So a second sweep ran on the
+ * first one's server, and its pass or fail was about another tree's code, with nothing to say so.
+ *
+ * Measured before the change, on `main` at 5b9b27c (Windows, Node 24.21.0, Playwright 1.65.1, Vite 8.3.8), with two
+ * copies of the tree under `artifacts/`, one with a fault planted in `src/builder/main.tsx`, and one sweep test that
+ * reads the page from the dev server (`artifacts/i143/run.mjs`):
+ *
+ * - Another tree's server on 5199, and the faulty tree's sweep: `1 passed`, and "the port was already in use, so it
+ *   used what runs there".
+ * - The clean tree's server up, the faulty tree's sweep: `1 passed`. The faulty tree's server up, the clean tree's
+ *   sweep: `1 failed`, `Received: "A planted fault"`.
+ * - Both started at the same time, seven rounds. In two both runs read the clean tree's server: the other dev server
+ *   logged "Port 30170 is in use, trying another one...", and moved to a port no run reads. In five the faulty tree's
+ *   run stopped with `Process from config.webServer was not able to start. Exit code: 1`, and the two rounds whose
+ *   output was kept show `listen EADDRINUSE: address already in use 127.0.0.1:9229`.
+ * - A sweep whose workers start the helper as the plan gave it: 4 passed and 4 lines `WebSocket server error: Port
+ *   24678 is already in use`. The plan's sweep of Task 1.10: 11 passed and 7 lines. Of Task 1.13: 37 passed and 8 lines.
+ *
+ * So four things are held here, on the files and on the blocks of the plan that give them:
+ *
+ * - **A port for each tree.** `playwright.config.ts` draws its port from the folder, or takes `DEV_SERVER_PORT`. No
+ *   number is fixed, and the command and `port` are the same.
+ * - **No silent reuse.** `reuseExistingServer: false`, and `--strictPort`, so a taken port stops the run.
+ * - **The hot-reload socket.** The two helpers of the plan start Vite with `ws: false`. A server in middleware mode
+ *   would open that socket on 24678, in each worker of Playwright. It is read as text, and it is run: two servers with
+ *   the `server` line of a helper, and what Vite prints.
+ * - **The inspector of the dev server.** `vite.config.ts` gives it any free port (`inspectorPort: 0`). With the
+ *   default, of two dev servers started at once, each on its own port, 12 of 20 rounds had one die on 9229. With `0`,
+ *   8 of 8 rounds had both up.
+ *
+ * And `plan.md` says the same as the files: its blocks of Task 1.1 are the files, line for line; no line names 5199,
+ * and Task 4.1 builds `baseURL` on the port the config draws.
+ *
+ * What follows proves that each reading can fail. Each fault is the file or the plan as issue #143 found it, put back
+ * into a copy, and the reading that owns it must report it. A section of the plan is found by its heading and a block by
+ * the line above it, never by line number, so that editing the plan does not break this. The probe of the socket runs
+ * in a scratch folder under `artifacts/`, which git ignores, and it is removed after the tests.
+ */
+
+const ROOT = process.cwd();
+const PLAN = readPlan();
+const CONFIG = 'playwright.config.ts';
+const VITE = 'vite.config.ts';
+/** The range `playwright.config.ts` names for its port. */
+const FIRST = 10_000;
+const LAST = 19_999;
+const SOCKET = 'WebSocket server error';
+
+/** The text of a file of the repository, with LF line endings. */
+const file = (path: string): string => readFileSync(join(ROOT, path), 'utf8').replaceAll('\r\n', '\n');
+const headingOfTask = (id: string): RegExp => new RegExp(`^### Task ${id.replaceAll('.', String.raw`\.`)}: `);
+const headingOfPart = (name: string): RegExp => new RegExp(`^### ${name.replaceAll('.', String.raw`\.`)} `);
+const textOf = (one: { body: string[] }): string => `${one.body.join('\n')}\n`;
+
+/** The block under `heading` whose line above is exactly `named`, for `what`. There must be one: two are an error. */
+function blockNamed(plan: Plan, heading: RegExp, named: string, what: string): Block {
+  const found = blocks(section(plan, heading)).filter((one) => one.before === named);
+  if (found.length !== 1) throw new Error(`plan.md gives ${found.length} blocks under ${heading} whose line above is "${named}", for ${what}. This reads one.`);
+  return found[0]!;
+}
+
+// ---------- Readings ----------
+
+/**
+ * What is wrong with the text of a `playwright.config.ts`, as a report says it. Nothing wrong gives an empty list.
+ * `where` says where the text is: the file, or the block of the plan.
+ */
+function wrongInPlaywrightConfig(source: string, where: string): string[] {
+  const wrong: string[] = [];
+  for (const [found, said] of [
+    [/^\s*port: (\d+),?$/m, 'for `port`'],
+    [/--port (\d+)\b/, 'after `--port` in the command of the dev server'],
+    [/url: 'http:\/\/localhost:(\d+)'/, 'in the address of `webServer`'],
+  ] as const) {
+    const fixed = found.exec(source);
+    if (fixed) wrong.push(`${where} names one fixed port, ${fixed[1]}, ${said}. Two trees on one machine would then start their dev servers on the same port.`);
+  }
+  if (!/^\s*reuseExistingServer: false,$/m.test(source)) {
+    wrong.push(`${where} does not say \`reuseExistingServer: false\`. A run may then use a server that another tree started, and report on that tree's code.`);
+  }
+  const port = /^\s*port(?:: ([^,]+))?,\s*$/m.exec(source);
+  // `port,` on its own is the shorthand for `port: port`.
+  const portExpr = port?.[1] ?? (port ? 'port' : undefined);
+  const command = /^\s*command: (.+),$/m.exec(source)?.[1];
+  if (!portExpr || !command) wrong.push(`${where} does not give \`port\` and \`command\` each on a line of their own. This cannot read which port the dev server is started on, and which one the run waits for.`);
+  else if (!command.includes(`--port \${${portExpr}}`) && !command.includes(`--port ${portExpr}`)) {
+    wrong.push(`${where} starts the dev server on another port than the one the run waits for: \`port\` is ${portExpr}, and the command is ${command}.`);
+  }
+  if (command && !/--strictPort\b/.test(command)) {
+    wrong.push(`${where} does not start Vite with \`--strictPort\`. A port that is taken would move the dev server to the next one, which no run reads.`);
+  }
+  return wrong;
+}
+
+/** What is wrong with the text of a `vite.config.ts`, as a report says it. Nothing wrong gives an empty list. */
+function wrongInViteConfig(source: string, where: string): string[] {
+  const call = /cloudflare\((\{[^}]*\})?\)/.exec(source);
+  if (!call) return [];
+  const given = /\binspectorPort: ([^,}]+)/.exec(call[1] ?? '')?.[1]?.trim();
+  if (given === undefined) return [`${where} calls \`cloudflare()\` with no \`inspectorPort\`. Each dev server then takes 9229 first, and of two started at once on one machine, one dies on it.`];
+  if (!/^(0|false)$/.test(given)) return [`${where} names one fixed inspector port for the dev server, ${given}. Of two dev servers started at once on one machine, one dies on it.`];
+  return [];
+}
+
+/** The two helpers of the plan that start a Vite server: where each block is. */
+const HELPERS = [
+  { part: 'Task 1.10', path: 'tests/helpers/page.ts', heading: headingOfTask('1.10'), named: '`tests/helpers/page.ts`:' },
+  { part: 'K.3', path: 'tests/helpers/vite.ts', heading: headingOfPart('K.3'), named: '`tests/helpers/vite.ts`:' },
+] as const;
+type Helper = (typeof HELPERS)[number];
+
+/**
+ * The `server` option of the `createServer` of a helper: the line of the plan it is on, counted from 1, and its text.
+ * Null when the helper gives none.
+ */
+function serverOf(plan: Plan, helper: Helper): { line: number; text: string } | null {
+  const one = blockNamed(plan, helper.heading, helper.named, helper.path);
+  const at = one.body.findIndex((line) => line.includes('createServer({'));
+  if (at === -1) throw new Error(`The block of ${helper.path} under ${helper.part} no longer calls createServer({ ... }), as this reads it.`);
+  const end = one.body.findIndex((line, index) => index > at && line.trimStart().startsWith('})'));
+  const found = one.body.slice(at + 1, end === -1 ? undefined : end).findIndex((line) => /^\s*server:/.test(line));
+  return found === -1 ? null : { line: one.line + at + 1 + found, text: one.body[at + 1 + found]!.trim() };
+}
+
+/** Whether a helper's server keeps a hot-reload socket, as a report says it. Nothing wrong gives an empty list. */
+function wrongInHelper(plan: Plan, helper: Helper): string[] {
+  const server = serverOf(plan, helper);
+  if (!server) return [`${helper.part} starts the Vite server of ${helper.path} with no \`server\` option.`];
+  const wrong: string[] = [];
+  if (!/\bws: false\b/.test(server.text)) {
+    wrong.push(
+      `plan.md line ${server.line}: the Vite server of ${helper.path} (${helper.part}) is told nothing about its hot-reload socket. In middleware mode it opens one on the fixed port 24678, and Vite prints "${SOCKET}: Port 24678 is already in use" on a run that passes.`,
+    );
+  }
+  const fixed = /\b(?:ws|hmr): \{[^}]*\bport: (\d+)/.exec(server.text);
+  if (fixed) wrong.push(`plan.md line ${server.line}: the hot-reload socket of ${helper.path} (${helper.part}) is given one fixed port, ${fixed[1]}.`);
+  return wrong;
+}
+
+/** The first 90 characters of a line of the plan, as a report quotes it. */
+const quoted = (line: string): string => line.trim().slice(0, 90);
+/** The line of the plan that names the fixed port 5199, as a report says it. */
+const NAMES_5199 = (plan: Plan, part: string): string => {
+  const at = plan.findIndex((line) => line.includes(part));
+  if (at === -1) throw new Error(`No line of this copy of the plan includes "${part}", so its line number cannot be read.`);
+  return `plan.md line ${at + 1} names the fixed port 5199: ${quoted(plan[at]!)}`;
+};
+
+/** The lines of the plan that name the port the issue found, and what Task 4.1 says of `baseURL`. */
+function wrongPortsIn(plan: Plan): string[] {
+  const wrong: string[] = [];
+  plan.forEach((line, at) => {
+    if (/\b5199\b/.test(line)) wrong.push(`plan.md line ${at + 1} names the fixed port 5199: ${quoted(line)}`);
+  });
+  const task = section(plan, headingOfTask('4.1'));
+  const at = task.lines.findIndex((line) => /^Add .*`baseURL[^`]*`.*`playwright\.config\.ts`/.test(line));
+  if (at === -1) wrong.push('Task 4.1 does not say to add `baseURL` to `use` in `playwright.config.ts`.');
+  else {
+    const line = task.lines[at]!;
+    const fixed = /localhost:(\d+)/.exec(line);
+    if (fixed) wrong.push(`plan.md line ${task.at + at + 1}: Task 4.1 gives \`baseURL\` a fixed port, ${fixed[1]}: ${quoted(line)}`);
+    if (!line.includes('`port`')) wrong.push(`plan.md line ${task.at + at + 1}: Task 4.1 does not say that \`baseURL\` is built on the \`port\` the config draws: ${quoted(line)}`);
+  }
+  return wrong;
+}
+
+/** What the plan says that the files do not, as a report says it. Nothing wrong gives an empty list. */
+function wrongInPlan(plan: Plan): string[] {
+  const wrong: string[] = [];
+  for (const [path, read] of [
+    [CONFIG, wrongInPlaywrightConfig],
+    [VITE, wrongInViteConfig],
+  ] as const) {
+    const block = textOf(blockNamed(plan, headingOfTask('1.1'), `\`${path}\`:`, path));
+    const onDisk = file(path);
+    if (block !== onDisk) {
+      const lines = [block, onDisk].map((one) => one.split('\n'));
+      const at = lines[0]!.findIndex((line, index) => line !== lines[1]![index]);
+      wrong.push(
+        `The block of ${path} in Task 1.1 is not the file, line for line. They first differ on line ${at + 1} of the file: the file says "${(lines[1]![at] ?? '').trim()}", and the plan says "${(lines[0]![at] ?? '').trim()}".`,
+      );
+    }
+    wrong.push(...read(block, `The block of ${path} in Task 1.1`));
+  }
+  for (const helper of HELPERS) wrong.push(...wrongInHelper(plan, helper));
+  wrong.push(...wrongPortsIn(plan));
+  return wrong;
+}
+
+// ---------- The socket, by a run ----------
+
+// The scratch folders, each removed after the tests.
+const FOLDERS: string[] = [];
+
+/**
+ * How many times Vite prints "WebSocket server error" when two servers are started with the `server` option of a
+ * helper, one after the other and both up at once, as the workers of a sweep start them. A run of Node in a scratch
+ * folder: what Vite prints is read from the stderr of that run, and nothing else prints there.
+ */
+function socketLines(plan: Plan, helper: Helper): number {
+  const server = serverOf(plan, helper);
+  if (!server) throw new Error(`The helper of ${helper.part} gives no \`server\` option, so no server can be started with it.`);
+  mkdirSync(join(ROOT, 'artifacts'), { recursive: true });
+  const folder = mkdtempSync(join(ROOT, 'artifacts', 'plan-ports-'));
+  FOLDERS.push(folder);
+  writeFileSync(
+    join(folder, 'probe.mjs'),
+    [
+      "import { createServer } from 'vite';",
+      `const server = ${server.text.replace(/^server: /, '').replace(/,$/, '')};`,
+      "const options = { root: '.', configFile: false, logLevel: 'error', appType: 'custom', server };",
+      'const first = await createServer(options);',
+      'const second = await createServer(options);',
+      'await new Promise((resolve) => setTimeout(resolve, 500));',
+      'await first.close();',
+      'await second.close();',
+      '',
+    ].join('\n'),
+  );
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^VITE(ST)?_|^FORCE_COLOR$/.test(name)));
+  const ran = spawnSync(process.execPath, ['probe.mjs'], { cwd: folder, env: { ...env, NO_COLOR: '1', FORCE_COLOR: '0' }, encoding: 'utf8', timeout: 120_000 });
+  if (ran.error) throw ran.error;
+  if (ran.status !== 0) throw new Error(`The probe of the server of ${helper.path} exited with ${ran.status}:\n${ran.stdout}\n${ran.stderr}`);
+  return ran.stderr.split(/\r?\n/).filter((line) => line.includes(SOCKET)).length;
+}
+
+afterAll(() => {
+  for (const folder of FOLDERS.splice(0)) {
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    expect(statSync(folder, { throwIfNoEntry: false }), `${folder} was left behind`).toBeUndefined();
+  }
+});
+
+// ---------- The files, as the repository has them ----------
+
+const webServer = Array.isArray(config.webServer) ? config.webServer[0] : config.webServer;
+if (!webServer) throw new Error(`${CONFIG} gives no \`webServer\`.`);
+
+describe('playwright.config.ts and vite.config.ts, as the repository has them', () => {
+  it('say nothing wrong, read as text', () => {
+    expect(wrongInPlaywrightConfig(file(CONFIG), CONFIG)).toEqual([]);
+    expect(wrongInViteConfig(file(VITE), VITE)).toEqual([]);
+  });
+
+  it('as a run reads the config: it never uses a server it did not start, and it waits for the port it starts the dev server on', () => {
+    expect(webServer.reuseExistingServer).toBe(false);
+    expect(webServer.command).toContain(`--port ${webServer.port} --strictPort`);
+    const setting = process.env.DEV_SERVER_PORT;
+    const drawn = portOf(fileURLToPath(new URL('../../', import.meta.url)), '');
+    // The config draws its port from the folder its file is in, unless the environment names one.
+    expect(webServer.port).toBe(setting ? Number(setting) : drawn);
+    console.log(`The port drawn for this tree: ${drawn}. DEV_SERVER_PORT: ${setting ?? 'not set'}. The config starts its dev server with "${webServer.command}".`);
+  });
+
+  it('give two trees two ports, each inside the range the config names', () => {
+    const ports = Array.from({ length: 300 }, (_, at) => portOf(join(ROOT, 'tree', String(at)), ''));
+    for (const port of ports) {
+      expect(port).toBeGreaterThanOrEqual(FIRST);
+      expect(port).toBeLessThanOrEqual(LAST);
+    }
+    // Of 300 folders over 10,000 ports a few share one. A hash that gave one port to all of them would fail here.
+    expect(new Set(ports).size).toBeGreaterThan(270);
+    expect(portOf(join(ROOT, 'tree', 'one'), '')).not.toBe(portOf(join(ROOT, 'tree', 'two'), ''));
+    console.log(`${new Set(ports).size} different ports for 300 folders.`);
+  });
+
+  it('let DEV_SERVER_PORT name the port, and refuse what is no port', () => {
+    expect(portOf('C:\\trees\\one', '23456')).toBe(23456);
+    expect(portOf('C:\\trees\\one', '')).toBe(portOf('C:\\trees\\one'));
+    for (const setting of ['80', '70000', '5199.5', 'http://localhost:5199', '  ']) {
+      expect(() => portOf('C:\\trees\\one', setting), setting).toThrow(`DEV_SERVER_PORT is "${setting}", and it must be a port from 1024 to 65535.`);
+    }
+  });
+});
+
+// ---------- The plan, as it is ----------
+
+describe('plan.md says the same as the files', () => {
+  it('its blocks of Task 1.1 are the files, line for line, and they hold the points', () => {
+    expect(wrongInPlan(PLAN)).toEqual([]);
+  });
+
+  it.each(HELPERS)('the Vite server of $path ($part) prints no "WebSocket server error", by a run', (helper) => {
+    expect(socketLines(PLAN, helper)).toBe(0);
+  });
+});
+
+// ---------- The same readings, with each fault of issue #143 put back ----------
+
+/** A copy of the plan where `from` gives way to `to` on one line of one block, found by its heading and the line above it. */
+function editedIn(plan: Plan, heading: RegExp, named: string, from: string, to: string): Plan {
+  const one = blockNamed(plan, heading, named, named);
+  const at = one.body.indexOf(from);
+  if (at === -1) throw new Error(`"${from}" is on no line of the block whose line above is "${named}", so this fault cannot be planted.`);
+  const out = [...plan];
+  out[one.line - 1 + at] = to;
+  return out;
+}
+
+const GOOD_COMMAND = '    command: `npm run dev -- --port ${port} --strictPort`,';
+const OLD_COMMAND = "    command: 'npm run dev -- --port 5199',";
+const GOOD_SOCKET = '    server: { middlewareMode: true, ws: false },';
+const OLD_SOCKET = '    server: { middlewareMode: true },';
+const BLOCK = (path: string): string => `The block of ${path} in Task 1.1`;
+const FIXED_PORT = (where: string, said: string): string => `${where} names one fixed port, 5199, ${said}. Two trees on one machine would then start their dev servers on the same port.`;
+const REUSE = (where: string): string => `${where} does not say \`reuseExistingServer: false\`. A run may then use a server that another tree started, and report on that tree's code.`;
+const SOCKET_KEPT = (helper: Helper, line: number): string =>
+  `plan.md line ${line}: the Vite server of ${helper.path} (${helper.part}) is told nothing about its hot-reload socket. In middleware mode it opens one on the fixed port 24678, and Vite prints "${SOCKET}: Port 24678 is already in use" on a run that passes.`;
+
+describe('the same readings, with each fault of issue #143 put back', () => {
+  it('report a fixed port in the file, and a run that waits for another port than it starts the server on', () => {
+    const asFound = file(CONFIG).replace(GOOD_COMMAND, "    command: 'npm run dev -- --port 5199 --strictPort',").replace(/^ {4}port,$/m, '    port: 5199,');
+    // The fault is in the copy, and nowhere else.
+    expect(asFound).not.toBe(file(CONFIG));
+    expect(wrongInPlaywrightConfig(asFound, CONFIG)).toEqual([FIXED_PORT(CONFIG, 'for `port`'), FIXED_PORT(CONFIG, 'after `--port` in the command of the dev server')]);
+    const other = file(CONFIG).replace('--port ${port} --strictPort', '--port 5199 --strictPort');
+    expect(wrongInPlaywrightConfig(other, CONFIG)).toEqual([
+      FIXED_PORT(CONFIG, 'after `--port` in the command of the dev server'),
+      `${CONFIG} starts the dev server on another port than the one the run waits for: \`port\` is port, and the command is \`npm run dev -- --port 5199 --strictPort\`.`,
+    ]);
+  });
+
+  it('report a file that lets a run use a server it did not start', () => {
+    expect(wrongInPlaywrightConfig(file(CONFIG).replace('reuseExistingServer: false,', 'reuseExistingServer: true,'), CONFIG)).toEqual([REUSE(CONFIG)]);
+  });
+
+  it('report a file whose dev server moves to another port when its own is taken', () => {
+    expect(wrongInPlaywrightConfig(file(CONFIG).replace(' --strictPort`', '`'), CONFIG)).toEqual([
+      `${CONFIG} does not start Vite with \`--strictPort\`. A port that is taken would move the dev server to the next one, which no run reads.`,
+    ]);
+  });
+
+  it('report the block of Task 1.1 as the issue found it: one fixed port, and a server another tree started', () => {
+    const asFound = edited(PLAN, [
+      { from: GOOD_COMMAND, to: OLD_COMMAND },
+      { from: /^ {4}port,$/, to: '    port: 5199,' },
+      { from: 'reuseExistingServer: false,', to: 'reuseExistingServer: true,' },
+    ]);
+    // The faults are in the copy of the plan, and nowhere else.
+    expect(asFound).not.toEqual(PLAN);
+    expect(file(CONFIG)).toContain('reuseExistingServer: false,');
+    expect(wrongInPlan(asFound)).toEqual([
+      expect.stringMatching(/^The block of playwright\.config\.ts in Task 1\.1 is not the file, line for line\. They first differ on line \d+ of the file: /),
+      FIXED_PORT(BLOCK(CONFIG), 'for `port`'),
+      FIXED_PORT(BLOCK(CONFIG), 'after `--port` in the command of the dev server'),
+      REUSE(BLOCK(CONFIG)),
+      `${BLOCK(CONFIG)} does not start Vite with \`--strictPort\`. A port that is taken would move the dev server to the next one, which no run reads.`,
+      NAMES_5199(asFound, OLD_COMMAND.trim()),
+      NAMES_5199(asFound, 'port: 5199,'),
+    ]);
+  });
+
+  it('report the fixed port put back in the block alone', () => {
+    const asFound = edited(PLAN, [{ from: GOOD_COMMAND, to: OLD_COMMAND }, { from: /^ {4}port,$/, to: '    port: 5199,' }]);
+    expect(wrongInPlan(asFound)).toEqual([
+      expect.stringMatching(/^The block of playwright\.config\.ts in Task 1\.1 is not the file, line for line\. They first differ on line \d+ of the file: /),
+      FIXED_PORT(BLOCK(CONFIG), 'for `port`'),
+      FIXED_PORT(BLOCK(CONFIG), 'after `--port` in the command of the dev server'),
+      `${BLOCK(CONFIG)} does not start Vite with \`--strictPort\`. A port that is taken would move the dev server to the next one, which no run reads.`,
+      NAMES_5199(asFound, OLD_COMMAND.trim()),
+      NAMES_5199(asFound, 'port: 5199,'),
+    ]);
+  });
+
+  it('report the silent reuse put back in the block alone', () => {
+    expect(wrongInPlan(edited(PLAN, [{ from: 'reuseExistingServer: false,', to: 'reuseExistingServer: true,' }]))).toEqual([
+      expect.stringMatching(/^The block of playwright\.config\.ts in Task 1\.1 is not the file, line for line\. They first differ on line \d+ of the file: /),
+      REUSE(BLOCK(CONFIG)),
+    ]);
+  });
+
+  it('report a helper whose server keeps its hot-reload socket, and Vite prints the line on a run', () => {
+    for (const helper of HELPERS) {
+      const asFound = editedIn(PLAN, helper.heading, helper.named, GOOD_SOCKET, OLD_SOCKET);
+      // The fault is in the copy of the plan, and nowhere else.
+      expect(asFound).not.toEqual(PLAN);
+      expect(wrongInHelper(asFound, helper)).toEqual([SOCKET_KEPT(helper, serverOf(PLAN, helper)!.line)]);
+    }
+    // The same helper as the issue found it, run: two servers with its `server` line, and the line is printed.
+    const asFound = editedIn(PLAN, HELPERS[0].heading, HELPERS[0].named, GOOD_SOCKET, OLD_SOCKET);
+    expect(socketLines(asFound, HELPERS[0])).toBeGreaterThan(0);
+    // A socket on a port of its own is one fixed port as well.
+    const own = editedIn(PLAN, HELPERS[1].heading, HELPERS[1].named, GOOD_SOCKET, '    server: { middlewareMode: true, hmr: { port: 24679 } },');
+    expect(wrongInHelper(own, HELPERS[1])).toEqual([
+      SOCKET_KEPT(HELPERS[1], serverOf(PLAN, HELPERS[1])!.line),
+      `plan.md line ${serverOf(PLAN, HELPERS[1])!.line}: the hot-reload socket of ${HELPERS[1].path} (K.3) is given one fixed port, 24679.`,
+    ]);
+  });
+
+  it('report a dev server whose inspector port is fixed again', () => {
+    const asFound = edited(PLAN, [{ from: '  plugins: [preact(), cloudflare({ inspectorPort: 0 })],', to: '  plugins: [preact(), cloudflare()],' }]);
+    expect(wrongInPlan(asFound)).toEqual([
+      expect.stringMatching(/^The block of vite\.config\.ts in Task 1\.1 is not the file, line for line\. They first differ on line \d+ of the file: /),
+      `${BLOCK(VITE)} calls \`cloudflare()\` with no \`inspectorPort\`. Each dev server then takes 9229 first, and of two started at once on one machine, one dies on it.`,
+    ]);
+    expect(wrongInViteConfig(file(VITE).replace('cloudflare({ inspectorPort: 0 })', 'cloudflare({ inspectorPort: 9229 })'), VITE)).toEqual([
+      `${VITE} names one fixed inspector port for the dev server, 9229. Of two dev servers started at once on one machine, one dies on it.`,
+    ]);
+  });
+
+  it('report a line that names the fixed port, and a Task 4.1 that gives `baseURL` a port', () => {
+    const OLD_BASE_URL = "Add `baseURL: 'http://localhost:5199'` to `use` in `playwright.config.ts`, and remove `passWithNoTests`.";
+    const asFound = edited(PLAN, [{ from: /^Add `baseURL` to `use` in `playwright\.config\.ts`/, to: OLD_BASE_URL }]);
+    const at = asFound.findIndex((line) => line === OLD_BASE_URL) + 1;
+    expect(at).toBeGreaterThan(0);
+    expect(wrongPortsIn(asFound)).toEqual([
+      `plan.md line ${at} names the fixed port 5199: ${quoted(OLD_BASE_URL)}`,
+      `plan.md line ${at}: Task 4.1 gives \`baseURL\` a fixed port, 5199: ${quoted(OLD_BASE_URL)}`,
+      `plan.md line ${at}: Task 4.1 does not say that \`baseURL\` is built on the \`port\` the config draws: ${quoted(OLD_BASE_URL)}`,
+    ]);
+    expect(wrongPortsIn(edited(PLAN, [{ from: /^Add `baseURL` to `use` in `playwright\.config\.ts`/, to: 'Remove `passWithNoTests` from the script.' }]))).toEqual([
+      'Task 4.1 does not say to add `baseURL` to `use` in `playwright.config.ts`.',
+    ]);
+  });
+});
