@@ -24,8 +24,19 @@ function exampleAt(examples: Content, sectionId: string, path: string): unknown 
 
 /** Marks a marketing line that still shows its example. Facts and interface text never match. */
 export function isSample(ctx: RenderContext, sectionId: string, path: string, value: unknown): Record<string, string> {
-  const shown = ctx.examples ? exampleAt(ctx.examples, sectionId, path) : undefined;
-  return typeof value === 'string' && value !== '' && value === shown ? { 'data-sample': '' } : {};
+  const example = ctx.examples ? exampleAt(ctx.examples, sectionId, path) : undefined;
+  return typeof value === 'string' && value !== '' && value === example ? { 'data-sample': '' } : {};
+}
+
+/**
+ * Whether an optional text is drawn: `undefined` when `isBlank` says the text is blank, and the text as it was typed
+ * otherwise. A blank text is empty, only spaces, or made only of characters a reader cannot see. `isBlank` is the one
+ * rule the validators hold a text to (B.3): an optional text that is blank passes them, and counts as missing. So a
+ * part that asked only whether the text was there drew a paragraph with no words a reader can see, with the margins
+ * of its class (issue #67). Nothing here trims a text: one with words is drawn as it was typed.
+ */
+export function shown(text: string | undefined): string | undefined {
+  return text !== undefined && !isBlank(text) ? text : undefined;
 }
 
 /** What a layout may give `Section` for the root: any attribute but the ones `Section` sets itself. */
@@ -68,11 +79,13 @@ export function SectionHeading({ id, section, ctx, eyebrow, heading, intro }: {
   heading: string;
   intro?: string;
 }) {
+  const eyebrowShown = shown(eyebrow);
+  const introShown = shown(intro);
   return (
     <div class="ui-section-heading">
-      {eyebrow ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrow)}>{eyebrow}</p> : null}
+      {eyebrowShown ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrowShown)}>{eyebrowShown}</p> : null}
       <h2 id={`${id}-heading`} class="ui-heading" {...isSample(ctx, section.id, 'heading', heading)}>{heading}</h2>
-      {intro ? <p class="ui-intro" {...isSample(ctx, section.id, 'intro', intro)}>{intro}</p> : null}
+      {introShown ? <p class="ui-intro" {...isSample(ctx, section.id, 'intro', introShown)}>{introShown}</p> : null}
     </div>
   );
 }
