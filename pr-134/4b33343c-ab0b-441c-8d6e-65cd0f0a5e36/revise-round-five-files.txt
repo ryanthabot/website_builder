@@ -1,0 +1,109 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/4b33343c
+
+ Γ£ô tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > the code each task writes imports what that task, or an earlier one, makes 121ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > what the generator of G.2 imports, and the files the plan says a task makes > names a file that a "Create" line of a task of Part 1 names, for every import that starts with a dot 8ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > what the generator of G.2 imports, and the files the plan says a task makes > names a file that is made in time: by the task that makes the generator or one before it, or by a later task that lists the generator under "Modify" 13ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > what the generator of G.2 imports, and the files the plan says a task makes > imports the emails from the file G.6 gives 2ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > what the generator of G.2 imports, and the files the plan says a task makes > and the picture of src/site/ shows that file 3ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > what the generator of G.2 imports, and the files the plan says a task makes > names emails on the Produces line of the task that makes the generator 3ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > what the generator of G.2 imports, and the files the plan says a task makes > and that task says that its generator works out the title and the description as G.2 does 3ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > what each file a task of Part 1 gives imports > names a file made in time: by that task or one before it, or by a later task that lists the file under "Modify", for every import that starts with a dot 38ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > what each file a task of Part 1 gives imports > and the reading looks: it reads the test files of Task 1.11 and of Task 1.12, and a file of more than one task 4ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on the plan as issues #118 and #120 found it > report the seven files: six that no "Create" line of a task of Part 1 names, and check-site.mjs, made only by Task 1.12 24ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on the plan as issues #118 and #120 found it > report a test of Task 1.11 that reads the structure check, which only Task 1.12 makes 38ms
+ Γ£ô tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > the generator of G.2 ships as text only what the task that writes it, or an earlier one, makes 31ms
+ Γ£ô tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > and the two readings looked: at the tasks, and at the two places of the issue 135ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on the plan as issues #118 and #120 found it > report G.2 importing the emails from a path that names no file G.6 gives 3ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on the plan as issues #118 and #120 found it > report the picture with the template alone, a Produces line that names no emails, and a task that does not say its generator works out the title and the description 7ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report src/site/emails/emails.ts left out of the Files of Task 1.11 3ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report src/site/generator/worker/wrangler.jsonc left out of the Files of Task 1.11 2ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report src/site/generator/worker/_headers left out of the Files of Task 1.11 3ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report src/site/generator/worker/robots.txt left out of the Files of Task 1.11 2ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report src/site/generator/worker/sitemap.xml left out of the Files of Task 1.11 2ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report src/site/generator/worker/gitignore left out of the Files of Task 1.11 3ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report src/site/generator/check-site.mjs left out of the Files of Task 1.11 2ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report a file left out of the "Create" lines of its task that is no file of the issue 2ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report check-site.mjs made only by Task 1.12 again, which needs Task 1.11 14ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report a file that only a later task makes, when that task does not list the generator under "Modify" 12ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report a file of a task that imports what no task makes, and one that imports what only a later task makes without listing it under "Modify" 65ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report an import of the emails that names no file G.6 gives, and a picture with no line for its folder 4ms
+ Γ£ô tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > the generator of G.2, as Task 1.11 writes it, imports what Task 1.11 or an earlier task makes 32ms
+ Γ£ô tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > and an import of G.2 that names a file only a later task makes is on a line marked for that task or one after it, which lists the generator under "Modify" 41ms
+ Γ£ô tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > and a name such an import brings is used on a marked line alone 3ms
+ Γ£ô tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > and the three readings looked: at the four imports of Tasks 1.15 and 1.16, and at the lines Task 1.11 writes in their place 13ms
+ Γ£ô tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report the plan as issue #120 found it: the import of the structure check, and check-site.mjs made by Task 1.12 148ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > what a visitor typed in the head of a page of a client site > nothing stops a visitor from typing it, and nothing may 6ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the plan is held to it, until renderDocument is built > F.4 says that a value a visitor typed is written into the head as text, by one escape for all six places 2ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the plan is held to it, until renderDocument is built > the plan's project.test.ts tests it on the special wording, and Task 1.15 gives it a legal page 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > the reference, written by hand from the skeleton of F.4, writes the six places as text 45ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > the reference leaves out what a page was not given, as the skeleton of F.4 says: a description, a picture and a block of JSON 16ms
+ Γåô tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > the renderDocument of src/site/generator/render.tsx writes the six places as text
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > renderDocument, where it is written > NOT RUN: the renderDocument of src/site/generator/render.tsx, because the repository has none yet 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the head as issue #94 found F.4 leaving it to a builder, on the special wording of B.5: every place holds the value as it was typed 14ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports it on the name of the issue: the quote ends the content of three attributes, and the title is not as entities 13ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports it on a name written to put markup into the head: its tag stands in the head, where it was typed 44ms
+ Γ£ô tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report the import of the structure check on its own, and nothing of the templates 126ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the title written as typed, where the other five places are as entities 11ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the description written as typed, where the other five places are as entities 10ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the name of the site written as typed, where the other five places are as entities 11ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the title in og:title written as typed, where the other five places are as entities 12ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the description in og:description written as typed, where the other five places are as entities 10ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports the alt of the picture written as typed, where the other five places are as entities 12ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reports an escape that leaves the quote out: the content of every attribute is cut at the quote of the issue 9ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading on a scratch copy of the reference with a fault put in > reads the escape from another file of the project, as the real file may: it passes as the note asks, and is reported as typed 37ms
+ Γ£ô tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report check-site.mjs made by Task 1.12 alone on its own, and nothing of the imports 148ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > what the file of Task 1.8 imports, as the real render.tsx does > runs the icons, the fonts and the themes of Task 1.6, each a module built with import.meta.glob 207ms
+ Γ£ô tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > stop on a block of code they cannot place, so that neither can pass by reading nothing 51ms
+ Γ£ô tests/unit/plan-task-order.test.ts > the same readings of the generator, on a scratch copy of the plan with a fault put in > report the plan as issue #24 found it: imports that Task 1.11 would write before their files exist 142ms
+ Γ£ô tests/unit/plan-task-order.test.ts > the same readings of the generator, on a scratch copy of the plan with a fault put in > report an import marked for a task that comes before the one that makes its file 87ms
+ Γ£ô tests/unit/plan-task-order.test.ts > the same readings of the generator, on a scratch copy of the plan with a fault put in > report a name a marked import brings, used on a line that Task 1.11 writes 7ms
+ Γ£ô tests/unit/plan-task-order.test.ts > the same readings of the generator, on a scratch copy of the plan with a fault put in > stop on a marker that names a task Part 1 has not, so the second reading cannot pass on a number it cannot read 20ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > what the file of Task 1.8 imports, as the real render.tsx does > runs a `?raw` import of a file of any ending, as the legal pages of Task 1.15 read their texts and the licence of the icons 62ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > what the file of Task 1.8 imports, as the real render.tsx does > runs the same file as Task 1.15 leaves it, with the legal pages as the plan gives them 226ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > what the file of Task 1.8 imports, as the real render.tsx does > reports the head as issue #94 found it, on a scratch copy of the file as Task 1.15 leaves it with the fault put in 226ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports F.4 as issue #94 found it: no note on typed text in the head 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that leaves the alt of the picture out of the places 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that gives each place an escape of its own 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that lets something else write them 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that does not say where 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that leaves the quote out of the four characters 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of F.4 on a scratch copy of the plan with a fault put in > reports a note that lets the test of Task 1.11 run on the ordinary wording alone 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports the plan's project.test.ts as issue #94 found it: no test of the head 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with the ordinary wording 2ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no picture 2ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no check for "<b>" 2ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no count of the scripts 2ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no check for "<" in the title 1ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports a test of the head with no reading of og:image:alt 2ms
+ Γ£ô tests/unit/typed-text-in-the-head.test.ts > the same reading of the plan's project.test.ts and of Task 1.15 on a scratch copy of the plan with a fault put in > reports Task 1.15 when it leaves the legal pages out of the test of the head 3ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > the generator passes the lint, under the settings of the repository 1422ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > the page is given the picture, and the download ships it, only when one was drawn 3ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > the plan's project.test.ts holds the generator to it 2ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the link-preview picture of a client site, in the generator of Appendix G.2 > that file gives the number of tests Task 1.11 says it gives 2ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report the generator as issue #82 found it: two names that nothing uses, and a page that is given no picture 69ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a generator that no longer works the picture out, where the lint says nothing 70ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report the import of rolesAsStyle again, and nothing else 73ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report escapeJsonForHtml put back, and nothing else 53ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a call that does not give the home page the picture, where the lint says nothing 46ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a page that is given a picture when none was drawn, where the lint says nothing 41ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a download that ships other bytes than the picture that was drawn, where the lint says nothing 42ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a download that ships a picture when none was drawn, where the lint says nothing 41ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report the plan's project.test.ts with no test of the picture 3ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report the list of the files of Appendix G.1 with the picture in it 2ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a test of the picture that holds one tag fewer, and does not read that a download with no picture names none 1ms
+ Γ£ô tests/unit/link-preview-picture.test.ts > the same readings on a scratch copy with a fault put in > report a number of tests that is not the number the file gives 3ms
+stdout | tests/unit/generator-files-on-disk.test.ts > the two files on the files the tasks put under src/site, as the plan gives them > pass: every test of tests/unit/typed-text-in-the-head.test.ts and of tests/unit/client-site-search-rules.test.ts
+In the scratch copy: 100 passed, 0 failed, 2 skipped (102). Stood in: 21 files.
+
+ Γ£ô tests/unit/generator-files-on-disk.test.ts > the two files on the files the tasks put under src/site, as the plan gives them > pass: every test of tests/unit/typed-text-in-the-head.test.ts and of tests/unit/client-site-search-rules.test.ts 4842ms
+ Γ£ô tests/unit/generator-files-on-disk.test.ts > the same run with the fault of #94 put into the stand-in for the file of Task 1.8 > fails on the one test that reads that file, and on no other 4059ms
+ Γ£ô tests/unit/generator-files-on-disk.test.ts > the same run with the loader of the first file as it was before the fix > fails on the five tests that own it, each saying what it said before the fix, and on no other 3967ms
+ Γ£ô tests/unit/generator-files-on-disk.test.ts > the same run with the reader of the second file as it was before the fix > fails on the one test that owns it, saying what it said before the fix, and on no other 3827ms
+ Γåô tests/unit/generator-files-on-disk.test.ts > what is not run > NOT RUN: what needs a file the repository has not, because the repository has it
+
+ Test Files  5 passed (5)
+      Tests  95 passed | 2 skipped (97)
+   Start at  23:00:22
+   Duration  17.21s (tests 95%, import 4%, transform 1%)
+
