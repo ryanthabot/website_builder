@@ -1,0 +1,75 @@
+.s-pricing-3-inner { display: grid; gap: var(--space-content); }
+
+/* One panel, split in two by a line: a plan on each side. On a phone the sides sit one under the other, still split by
+   a line. With more than two plans the panel grows by rows of two. */
+.s-pricing-3-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--card-bg);
+  border: var(--border-w) var(--border-style) var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+.s-pricing-3-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-gap);
+  min-width: 0;
+  padding: var(--pad-card);
+}
+.s-pricing-3-card + .s-pricing-3-card { border-block-start: var(--border-w) var(--border-style) var(--line); }
+
+.s-pricing-3-name { font-size: var(--text-lg); }
+.s-pricing-3-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.s-pricing-3-amount { font-size: var(--text-2xl); overflow-wrap: break-word; }
+.s-pricing-3-period {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-normal);
+  color: var(--muted);
+}
+/* The one thing the highlight colour marks in this layout: the price of the plan that is marked, as the kit marks the
+   figure in a form. The mark follows the words when they wrap, and has room above and below the words, which stand
+   taller than their line. */
+.s-pricing-3-marked .s-pricing-3-amount {
+  padding-block: 0.2em;
+  padding-inline: 0.4rem;
+  margin-inline: -0.4rem;
+  border-radius: var(--radius-sm);
+  background: var(--highlight);
+  color: var(--on-highlight);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.s-pricing-3-text { color: var(--body); }
+
+.s-pricing-3-list { display: grid; }
+.s-pricing-3-list li { padding-block: 0.6rem; border-block-start: var(--border-w) var(--border-style) var(--line); color: var(--body); }
+.s-pricing-3-list li:last-child { border-block-end: var(--border-w) var(--border-style) var(--line); }
+
+.s-pricing-3-btn { margin-block-start: auto; align-self: stretch; }
+/* A second button stands on its own here, with no fill, so it keeps the line of a button under every theme. */
+.s-pricing-3-btn.ui-btn-secondary { border-width: var(--border-w); }
+
+.s-pricing-3-note { font-size: var(--text-sm); color: var(--muted); text-align: center; }
+
+@media (min-width: 760px) {
+  .s-pricing-3-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-pricing-3-card { padding: var(--space-content); }
+  /* On the left of a row, the line falls at its end; under the first row, at its head. */
+  .s-pricing-3-card + .s-pricing-3-card { border-block-start-width: 0; }
+  .s-pricing-3-card:nth-child(odd) { border-inline-end: var(--border-w) var(--border-style) var(--line); }
+  .s-pricing-3-card:nth-child(n + 3) { border-block-start: var(--border-w) var(--border-style) var(--line); }
+}
