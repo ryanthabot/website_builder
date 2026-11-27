@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import ts from 'typescript';
-import { blocks, edited, readPlan, section, type Block, type Edit, type Plan } from './plan-read';
+import { blocks, edited, readPlan, section, testsOf, type Block, type Edit, type Plan } from './plan-read';
 
 /**
  * Issue #25. plan.md's Tasks 1.15 and 1.16, copied as the tasks say, did not pass the plan's own tests.
@@ -29,6 +29,11 @@ import { blocks, edited, readPlan, section, type Block, type Edit, type Plan } f
  * In the revise round the run showed one more fault of Task 1.16's own: since #130, F.2's `scripts.ts` gives the
  * consent interaction no text, and Task 1.16 did not say that it changes that. So `script.js` held no consent
  * interaction and the test "holds a tool until the visitor says yes" failed. Task 1.16 Step 3 now says what changes.
+ *
+ * The second revise round found a fault in a sentence the first revise added. Task 1.15 Step 4 said that every call of
+ * `generateProject` in the tests of `check-site.mjs` adds `legal: false`, and the assertion the same step adds to the
+ * first of those tests reads a blank in a legal page. Step 4 now names the four tests whose call adds it, and says that
+ * the first keeps its call.
  *
  * This test holds the plan to each correction by reading it, and runs what can be run: the banner's own code, the
  * script of a client site and `check-site.mjs` on a download held in memory, each against the assertions of the plan's
@@ -206,6 +211,46 @@ function importsNotMadeInTime(plan: Plan): string[] {
   });
 }
 
+/**
+ * What Task 1.15 says of the tests of `check-site.mjs`, which Task 1.12 gives, held to what those tests expect. Four of
+ * them expect the check to exit with 0, and a download with its legal pages carries blanks by design: each of the four
+ * must be named as a test whose call adds `legal: false`. The first must be named as one that keeps its call: the
+ * assertion Task 1.15 adds to it reads a blank in a legal page, and a download made with `legal: false` has none.
+ */
+function legalPagesOfCheckSiteTests(plan: Plan): string[] {
+  const file = taskBlocks(plan, '1.12').find((block) => block.lang === 'ts' && block.body.some((line) => line.startsWith("describe('check-site.mjs'")));
+  if (!file) return ['Task 1.12: no block holds the tests of `check-site.mjs`.'];
+  const open = file.body.findIndex((line) => line.startsWith("describe('check-site.mjs'"));
+  const own = file.body.slice(open + 1, file.body.findIndex((line, at) => at > open && line === '});'));
+  const tests = testsOf({ ...file, body: own }).map((test) => ({
+    name: /^it\('([^']+)', /.exec(test.name)?.[1] ?? test.name,
+    passes: test.lines.some((line) => /\.status(?:, [^)]*)?\)\.toBe\(0\)/.test(line)),
+  }));
+  const first = tests[0]!.name;
+  const task = section(plan, /^### Task 1\.15: /);
+  const said = task.lines.flatMap((line, at) => (line.includes('`legal: false`') && line.includes('check-site.mjs') ? [{ line, where: `Task 1.15, Step 4 (plan.md line ${task.at + at + 1})` }] : []));
+  if (said.length === 0) return ['Task 1.15, Step 4: nothing says which tests of `check-site.mjs` build their site with `legal: false`, and a download with its legal pages carries blanks by design.'];
+  const line = said.map((one) => one.line).join(' ');
+  const { where } = said[0]!;
+  const sentences = line.split('. ');
+  // The names are read from the first sentence, the one that says which tests add `legal: false`.
+  const named = [...sentences[0]!.matchAll(/"([^"]+)"/g)].map((m) => m[1]!);
+  const out: string[] = [];
+  // "Every call" takes the legal pages from the first test too, and then its assertion has no blank to read.
+  if (line.includes('every call')) {
+    out.push(`${where}: the plan says every call of \`generateProject\` in the tests of \`check-site.mjs\` adds \`legal: false\`, so the first test, "${first}", has no legal page, and its assertion on "a detail in a legal page that is not set" fails.`);
+  } else {
+    for (const { name, passes } of tests) {
+      if (passes && !named.includes(name)) out.push(`${where}: "${name}" expects \`check-site.mjs\` to exit with 0, and it is not named as a test whose call adds \`legal: false\`.`);
+    }
+  }
+  const kept = sentences.find((sentence) => sentence.includes(`"${first}"`));
+  if (kept === undefined || !kept.includes('is left as it is') || !kept.includes('legal pages')) {
+    out.push(`${where}: nothing says that the call of the first test, "${first}", is left as it is, and that test needs the legal pages for its assertion on "a detail in a legal page that is not set".`);
+  }
+  return out;
+}
+
 // ---------- The readings, and the fault each one must report ----------
 
 type Fault = { name: string; was: Edit[]; finds: (plan: Plan) => string[] };
@@ -365,12 +410,9 @@ const FAULTS: Fault[] = [
     },
   },
   {
-    name: 'the tests of check-site.mjs that expect it to pass build their site without legal pages',
-    was: [{ from: /^From this task on, every call of `generateProject` in the tests of `check-site\.mjs` adds `legal: false`\./, to: '' }],
-    finds: (plan) => {
-      const said = taskOf(plan, '1.15').some((line) => line.startsWith('From this task on, every call of `generateProject` in the tests of `check-site.mjs` adds `legal: false`.'));
-      return said ? [] : ['Task 1.15, Step 4: nothing says that the tests of `check-site.mjs` build their site with `legal: false`, and a download with its legal pages carries blanks by design.'];
-    },
+    name: 'the tests of check-site.mjs that expect it to pass build their site without legal pages, and the first keeps its legal pages',
+    was: [{ from: /^From this task on, four tests of `check-site\.mjs` add `legal: false` to their call of `generateProject`: /, to: 'From this task on, every call of `generateProject` in the tests of `check-site.mjs` adds `legal: false`. A download with its legal pages carries blanks by design, so with the pages on the check never prints `OK`, and four of those tests expect a status of 0.' }],
+    finds: legalPagesOfCheckSiteTests,
   },
   {
     name: 'Task 1.16 says how `scripts.ts` gains the consent interaction, and the script of a client site then holds it',

@@ -4228,7 +4228,7 @@ The last three faults are here and not in Task 1.12, because they need what this
 
 `src/site/generator/check-site.mjs` reads every page, and lists a blank in a legal page as "a detail in a legal page that is not set". Its new loop is in Appendix K.2. Add one assertion to its test: the output of `projectInput()` contains that sentence, because the default site carries all five blanks.
 
-From this task on, every call of `generateProject` in the tests of `check-site.mjs` adds `legal: false`. A download with its legal pages carries blanks by design, so with the pages on the check never prints `OK`, and four of those tests expect a status of 0.
+From this task on, four tests of `check-site.mjs` add `legal: false` to their call of `generateProject`: "lists a line for the address typed by hand, and a file with no line for it", "prints OK for a site whose typed name, tagline and closing line hold SAMPLE, and lists the marker alone", "reads a file written with CR LF as one with LF, with a comment after the address and without", and "passes once they are gone". A download with its legal pages carries blanks by design, so with the pages on the check never prints `OK`, and four of those tests expect a status of 0. The call in the first test of `check-site.mjs`, "does not pass while a sample, a placeholder or an unset setting remains", is left as it is, because that test needs the legal pages: with `legal: false` its download has no blank to list, and the assertion this step adds to it would fail.
 
 - [ ] **Step 5: Run everything**
 
