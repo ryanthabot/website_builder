@@ -495,7 +495,8 @@ const FAULTS: Fault[] = [
   {
     name: 'a link made from what a link may not hold',
     edits: [['src/inquiry.js', 'return allowed.test(value) ?', 'return true ?']],
-    reports: [/shows typed markup as text on the page for a form post/],
+    // The test of #137 reads a link made from an address with a quote after the @: with this fault it is a link too.
+    reports: [/shows typed markup as text on the page for a form post/, /makes no link from an email address with a quote after the @/],
   },
   {
     name: 'a security policy of its own, and not the one of _headers',

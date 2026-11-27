@@ -13,7 +13,7 @@ import { blocks, edited, readPlan, section, type Block, type Edit, type Plan } f
  * the plan is held to its own standard for the two tasks:
  *
  * - `scripts/make-placeholders.mjs` (Task 1.11, Step 4) records the 16 placeholders, named as the generator reads them;
- * - `npx vitest run tests/generated` passes as many tests as the plan promises: 18 in `project.test.ts`, 30 in
+ * - `npx vitest run tests/generated` passes as many tests as the plan promises: 18 in `project.test.ts`, 31 in
  *   `worker.test.ts` (Step 6 of Task 1.11), and 28 in `checks.test.ts` (Step 4 of Task 1.12), the 29th being the test
  *   that reports the kit's check as not run where Python is missing;
  * - `npx tsc --noEmit` reports nothing in a file the plan gives;
@@ -303,8 +303,8 @@ function newCopy(plan: Plan): Copy {
   for (const one of filesOf(plan, '1.11')) given(one);
   const generator = generatorOf(plan);
   const head = fromALaterTask(plan, '// head.ts (Task 1.15)');
-  // G.2 names fillHandoff and gives no code for it: the stand-in is guides.ts.
-  write('src/site/generator/project.ts', `${asTask111Writes(generator.body).join('\n')}\n\n// A STAND-IN, not a file of the plan: fillHandoff, which G.2 names and gives no code for.\nimport { fillHandoff } from './guides';\n`, 'plan', generator.line);
+  // G.2 imports fillHandoff from ./guides, which Task 1.11 makes from its prose (G.5). A stand-in import here would be a second one (#137).
+  write('src/site/generator/project.ts', `${asTask111Writes(generator.body).join('\n')}\n`, 'plan', generator.line);
   // Task 1.11 makes head.ts with both its functions, which are plain code. The generator imports it from Task 1.15.
   write('src/site/generator/head.ts', text(head.body), 'plan', head.line);
   given(fileUnder(plan, /^### G\.3 /, 'src/site/generator/config/site.config.js.template'));
@@ -695,7 +695,7 @@ describe('the same checks on a copy with the faults of issue #24 put back into t
     const worker = ran.files.find((one) => one.file === WORKER);
     expect([project?.total, project?.passed], saidOfRun).toEqual([0, 0]);
     expect(project?.couldNotRun, saidOfRun).toContain('imagePaths.filter is not a function');
-    expect([worker?.total, worker?.passed], saidOfRun).toEqual([30, 0]);
+    expect([worker?.total, worker?.passed], saidOfRun).toEqual([31, 0]);
     expect(failing(ran.files).every((one) => one.includes('imagePaths.filter is not a function')), saidOfRun).toBe(true);
     expect(worker?.failures[0]?.reason, saidOfRun).toMatch(/^TypeError: imagePaths\.filter is not a function \(src\/site\/generator\/project\.ts, plan\.md line \d+/);
   }, A_COPY);
@@ -709,7 +709,7 @@ describe('the same checks on a copy with the faults of issue #24 put back into t
     expect(names(ran.files, PROJECT), said).toEqual([]);
     expect(names(ran.files, CHECKS), said).toEqual([]);
     const worker = ran.files.find((one) => one.file === WORKER);
-    expect(worker?.failures, said).toHaveLength(30);
+    expect(worker?.failures, said).toHaveLength(31);
     expect(worker?.failures.every((failure) => failure.reason.startsWith('TypeError: A dynamic import callback was not specified')), said).toBe(true);
     expect(worker?.failures[0]?.reason, said).toMatch(/^TypeError: A dynamic import callback was not specified\. \(tests\/helpers\/project\.ts, plan\.md line \d+/);
   }, A_COPY);
@@ -794,4 +794,26 @@ describe('the same checks on a copy with the faults of issue #24 put back into t
     expect(names(ran.files, WORKER), said).toEqual([]);
     expect(names(ran.files, CHECKS), said).toEqual([]);
   }, A_COPY);
+});
+
+// ---------- Issue #137, item 7: the script makes the folder of its record ----------
+
+/** What is wrong with `scripts/make-placeholders.mjs` as the plan gives it, about the folder of its record. Nothing wrong gives an empty list. */
+function makesTheFolderOfItsRecord(plan: Plan): string[] {
+  const script = fileUnder(plan, headingOf('1.11'), 'scripts/make-placeholders.mjs').body;
+  const makes = script.findIndex((line) => line.startsWith("mkdirSync('src/site/placeholders', { recursive: true });"));
+  const writes = script.findIndex((line) => line.startsWith("writeFileSync('src/site/placeholders/placeholders.json'"));
+  return makes !== -1 && writes !== -1 && makes < writes
+    ? []
+    : ['scripts/make-placeholders.mjs does not make src/site/placeholders before it writes placeholders.json there, so in a checkout without that folder the write fails with ENOENT.'];
+}
+
+describe('scripts/make-placeholders.mjs makes the folder of its record before it writes the record (#137)', () => {
+  it('as the plan gives it', () => {
+    expect(makesTheFolderOfItsRecord(PLAN)).toEqual([]);
+  });
+
+  it('and the script as it was, which wrote its record into a folder it never made, is reported', () => {
+    expect(makesTheFolderOfItsRecord(edited(PLAN, [{ from: /^mkdirSync\('src\/site\/placeholders'/, to: '' }]))).toHaveLength(1);
+  });
 });

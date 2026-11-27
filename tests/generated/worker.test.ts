@@ -277,6 +277,19 @@ describe('the client-site form endpoint', () => {
     expect(links.join(' ')).not.toMatch(/[<>`\\]/);
   });
 
+  // #137. Appendix H: a link is made from an email address that has none of a quote, <, >, a backtick or a backslash,
+  // before the @ or after it. MAIL_RE let each of them stand after the @.
+  it('makes no link from an email address with a quote after the @, and shows it as text', async () => {
+    const input = projectInput();
+    const site = { ...input.content.site, email: 'jo@example.com"' };
+    worker = await loadWorker(await generateProject({ ...input, content: { ...input.content, site } }));
+    failFirst = true;
+    const page = await (await worker.fetch(formPost(), env())).text();
+    const links = [...page.matchAll(/href="([^"]*)"/g)].map((m) => m[1]!);
+    expect(links.filter((href) => href.startsWith('mailto:'))).toEqual([]);
+    expect(readAloud(page)).toContain('jo@example.com"');
+  });
+
   it('carries the headers of _headers on every answer it builds, and no-store on a page', async () => {
     allowance = 100;
     const get = (path: string) => worker.fetch(new Request(SITE + path), env());
