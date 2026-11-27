@@ -1,0 +1,8 @@
+npm run lint
+exit 0
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+

@@ -1,0 +1,13 @@
+npx vitest run tests/unit/ratelimit.test.ts tests/unit/turnstile.test.ts tests/unit/mailer.test.ts tests/unit/cleanup.test.ts tests/unit/plan-task-4-2.test.ts tests/unit/server-skeleton.test.ts tests/unit/playwright-config-ports.test.ts tests/unit/plan-read.test.ts tests/unit/plan-task-order.test.ts tests/unit/plan-protected-areas.test.ts tests/unit/sweep-groups.test.ts
+exit 0
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/3a51d05b
+
+
+ Test Files  11 passed (11)
+      Tests  150 passed | 8 skipped (158)
+   Start at  17:53:37
+   Duration  13.80s (tests 81%, import 16%, transform 2%)
+
+

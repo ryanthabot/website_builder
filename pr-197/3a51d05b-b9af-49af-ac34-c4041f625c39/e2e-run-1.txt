@@ -1,0 +1,253 @@
+npx playwright test tests/e2e/api/server.spec.ts tests/e2e/api/zz-diagnostic.spec.ts
+exit 1
+
+
+Running 20 tests using 8 workers
+
+  ok  2 [e2e] › tests\e2e\api\server.spec.ts:5:1 › the server answers the public settings (93ms)
+DIAG the dev server is at http://localhost:13401
+  ok  1 [e2e] › tests\e2e\api\server.spec.ts:13:1 › an unknown API path answers 404 as JSON, and a wrong method 405 (217ms)
+  ok  3 [e2e] › tests\e2e\api\server.spec.ts:28:1 › a body over the limit is refused (188ms)
+DIAG POST /api/designs, Origin of another host: status 403 headers {"cache-control":"no-store","content-type":"application/json","x-content-type-options":"nosniff","x-robots-tag":"noindex"} body "{\"ok\":false,\"error\":\"cross-origin\"}"
+DIAG POST /api/designs, Origin null: status 403 headers {"cache-control":"no-store","content-type":"application/json","x-content-type-options":"nosniff","x-robots-tag":"noindex"} body "{\"ok\":false,\"error\":\"cross-origin\"}"
+DIAG POST /api/designs, Origin empty: status 501 headers {"cache-control":"no-store","content-type":"application/json","x-content-type-options":"nosniff","x-robots-tag":"noindex"} body "{\"ok\":false,\"error\":\"not-implemented\"}"
+DIAG POST /api/designs, no Origin at all: status 501 headers {"cache-control":"no-store","content-type":"application/json","x-content-type-options":"nosniff","x-robots-tag":"noindex"} body "{\"ok\":false,\"error\":\"not-implemented\"}"
+DIAG POST /api/designs, Origin of the dev server itself: status 501 headers {"cache-control":"no-store","content-type":"application/json","x-content-type-options":"nosniff","x-robots-tag":"noindex"} body "{\"ok\":false,\"error\":\"not-implemented\"}"
+  x   4 [e2e] › tests\e2e\api\server.spec.ts:18:1 › a state-changing request from another site is refused (621ms)
+DIAG POST /api/designs, Sec-Fetch-Site same-origin and its own Origin: status 501 headers {"cache-control":"no-store","content-type":"application/json","x-content-type-options":"nosniff","x-robots-tag":"noindex"} body "{\"ok\":false,\"error\":\"not-implemented\"}"
+DIAG POST /api/designs, Sec-Fetch-Site same-site and its own Origin: status 403 headers {"cache-control":"no-store","content-type":"application/json","x-content-type-options":"nosniff","x-robots-tag":"noindex"} body "{\"ok\":false,\"error\":\"cross-origin\"}"
+DIAG POST /api/designs, Sec-Fetch-Site cross-site and no Origin: status 403 headers {"cache-control":"no-store","content-type":"application/json","x-content-type-options":"nosniff","x-robots-tag":"noindex"} body "{\"ok\":false,\"error\":\"cross-origin\"}"
+DIAG POST /api/designs, Origin of another port: status 403 headers {"cache-control":"no-store","content-type":"application/json","x-content-type-options":"nosniff","x-robots-tag":"noindex"} body "{\"ok\":false,\"error\":\"cross-origin\"}"
+  ok  6 [e2e] › tests\e2e\api\zz-diagnostic.spec.ts:15:1 › diagnostic: what a state-changing request from each origin gets (740ms)
+  x   5 [e2e] › tests\e2e\api\server.spec.ts:60:1 › every answer the server gives carries the five security headers of `_headers` (691ms)
+DIAG GET plain /no-such-page: status 404 headers {"content-type":"text/html"} body "<!doctype html> <html lang=\"en\"> <head> <meta charset=\"utf-8\" /> <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /> <tit"
+  ok 11 [e2e-phone] › tests\e2e\api\server.spec.ts:5:1 › the server answers the public settings (120ms)
+  ok  8 [e2e] › tests\e2e\api\server.spec.ts:33:1 › the app page is served for private links and admin pages, and is never indexed or cached (735ms)
+  ok  9 [e2e] › tests\e2e\api\server.spec.ts:43:1 › an address that matches nothing answers 404 with the not-found page (735ms)
+DIAG GET as a navigation /no-such-page: status 404 headers {"content-type":"text/html"} body "<!doctype html> <html lang=\"en\"> <head> <meta charset=\"utf-8\" /> <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /> <tit"
+DIAG GET the file by its name /404.html: status 200 headers {"content-type":"text/html;charset=utf-8","cache-control":"no-cache"} body "<!doctype html> <html lang=\"en\"> <head> <meta charset=\"utf-8\" /> <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /> <tit"
+DIAG GET without its extension /404: status 200 headers {"content-type":"text/html"} body "<!doctype html> <html lang=\"en\"> <head> <meta charset=\"utf-8\" /> <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /> <tit"
+DIAG GET a public file /fonts/inter/LICENSE: status 200 headers {"content-type":"","cache-control":"no-cache"} body "Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) Inter-Italic[opsz,wght].ttf: Copyright 2016 The Inter Project Autho"
+  ok 12 [e2e-phone] › tests\e2e\api\server.spec.ts:33:1 › the app page is served for private links and admin pages, and is never indexed or cached (117ms)
+  ok 10 [e2e] › tests\e2e\api\zz-diagnostic.spec.ts:35:1 › diagnostic: who answers a path that no asset matches (807ms)
+  ok  7 [e2e] › tests\e2e\api\server.spec.ts:82:1 › a browser that opens a private link or an admin page is given the app page, never the not-found page (909ms)
+  ok 13 [e2e-phone] › tests\e2e\api\server.spec.ts:82:1 › a browser that opens a private link or an admin page is given the app page, never the not-found page (421ms)
+  ok 14 [e2e-phone] › tests\e2e\api\server.spec.ts:13:1 › an unknown API path answers 404 as JSON, and a wrong method 405 (74ms)
+DIAG the dev server is at http://localhost:13401
+DIAG POST /api/designs, Origin of another host: status 403 headers {"cache-control":"no-store","content-type":"application/json","x-content-type-options":"nosniff","x-robots-tag":"noindex"} body "{\"ok\":false,\"error\":\"cross-origin\"}"
+  x  15 [e2e-phone] › tests\e2e\api\server.spec.ts:28:1 › a body over the limit is refused (101ms)
+DIAG POST /api/designs, Origin null: status 403 headers {"cache-control":"no-store","content-type":"application/json","x-content-type-options":"nosniff","x-robots-tag":"noindex"} body "{\"ok\":false,\"error\":\"cross-origin\"}"
+  ok 18 [e2e-phone] › tests\e2e\api\server.spec.ts:43:1 › an address that matches nothing answers 404 with the not-found page (127ms)
+DIAG POST /api/designs, Origin empty: status 501 headers {"cache-control":"no-store","content-type":"application/json","x-content-type-options":"nosniff","x-robots-tag":"noindex"} body "{\"ok\":false,\"error\":\"not-implemented\"}"
+  x  16 [e2e-phone] › tests\e2e\api\server.spec.ts:18:1 › a state-changing request from another site is refused (126ms)
+DIAG POST /api/designs, no Origin at all: status 501 headers {"cache-control":"no-store","content-type":"application/json","x-content-type-options":"nosniff","x-robots-tag":"noindex"} body "{\"ok\":false,\"error\":\"not-implemented\"}"
+DIAG POST /api/designs, Origin of the dev server itself: status 501 headers {"cache-control":"no-store","content-type":"application/json","x-content-type-options":"nosniff","x-robots-tag":"noindex"} body "{\"ok\":false,\"error\":\"not-implemented\"}"
+DIAG POST /api/designs, Sec-Fetch-Site same-origin and its own Origin: status 501 headers {"cache-control":"no-store","content-type":"application/json","x-content-type-options":"nosniff","x-robots-tag":"noindex"} body "{\"ok\":false,\"error\":\"not-implemented\"}"
+DIAG POST /api/designs, Sec-Fetch-Site same-site and its own Origin: status 403 headers {"cache-control":"no-store","content-type":"application/json","x-content-type-options":"nosniff","x-robots-tag":"noindex"} body "{\"ok\":false,\"error\":\"cross-origin\"}"
+DIAG POST /api/designs, Sec-Fetch-Site cross-site and no Origin: status 403 headers {"cache-control":"no-store","content-type":"application/json","x-content-type-options":"nosniff","x-robots-tag":"noindex"} body "{\"ok\":false,\"error\":\"cross-origin\"}"
+  x  17 [e2e-phone] › tests\e2e\api\server.spec.ts:60:1 › every answer the server gives carries the five security headers of `_headers` (206ms)
+DIAG POST /api/designs, Origin of another port: status 403 headers {"cache-control":"no-store","content-type":"application/json","x-content-type-options":"nosniff","x-robots-tag":"noindex"} body "{\"ok\":false,\"error\":\"cross-origin\"}"
+  ok 19 [e2e-phone] › tests\e2e\api\zz-diagnostic.spec.ts:15:1 › diagnostic: what a state-changing request from each origin gets (209ms)
+DIAG GET plain /no-such-page: status 404 headers {"content-type":"text/html"} body "<!doctype html> <html lang=\"en\"> <head> <meta charset=\"utf-8\" /> <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /> <tit"
+DIAG GET as a navigation /no-such-page: status 404 headers {"content-type":"text/html"} body "<!doctype html> <html lang=\"en\"> <head> <meta charset=\"utf-8\" /> <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /> <tit"
+DIAG GET the file by its name /404.html: status 200 headers {"content-type":"text/html;charset=utf-8","cache-control":"no-cache"} body "<!doctype html> <html lang=\"en\"> <head> <meta charset=\"utf-8\" /> <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /> <tit"
+DIAG GET without its extension /404: status 200 headers {"content-type":"text/html"} body "<!doctype html> <html lang=\"en\"> <head> <meta charset=\"utf-8\" /> <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /> <tit"
+DIAG GET a public file /fonts/inter/LICENSE: status 200 headers {"content-type":"","cache-control":"no-cache"} body "Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) Inter-Italic[opsz,wght].ttf: Copyright 2016 The Inter Project Autho"
+  ok 20 [e2e-phone] › tests\e2e\api\zz-diagnostic.spec.ts:35:1 › diagnostic: who answers a path that no asset matches (95ms)
+
+
+  1) [e2e] › tests\e2e\api\server.spec.ts:18:1 › a state-changing request from another site is refused 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 501
+
+      21 |   for (const origin of ['http://evil.test', 'null', '']) {
+      22 |     const res = await request.post('/api/designs', { data: {}, headers: { origin } });
+    > 23 |     expect(res.status(), origin).toBe(403);
+         |                                  ^
+      24 |     expect(await res.json(), origin).toEqual({ ok: false, error: 'cross-origin' });
+      25 |   }
+      26 | });
+        at C:\Users\ourde\.codeden\wt\website-builder\3a51d05b\tests\e2e\api\server.spec.ts:23:34
+
+    Error Context: test-results\e2e-api-server-a-state-cha-a025e-rom-another-site-is-refused-e2e\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\e2e-api-server-a-state-cha-a025e-rom-another-site-is-refused-e2e\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\e2e-api-server-a-state-cha-a025e-rom-another-site-is-refused-e2e\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [e2e] › tests\e2e\api\server.spec.ts:60:1 › every answer the server gives carries the five security headers of `_headers` 
+
+    Error: a body over the limit: x-content-type-options
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "nosniff"
+    Received: undefined
+
+      75 |   for (const [kind, send] of answers) {
+      76 |     const res = await send();
+    > 77 |     for (const [name, value] of Object.entries(wanted)) expect(res.headers()[name], `${kind}: ${name}`).toBe(value);
+         |                                                                                                         ^
+      78 |     expect(res.headers()['x-content-type-options'], `${kind}: nosniff`).toBe('nosniff');
+      79 |   }
+      80 | });
+        at C:\Users\ourde\.codeden\wt\website-builder\3a51d05b\tests\e2e\api\server.spec.ts:77:105
+
+    Error Context: test-results\e2e-api-server-every-answe-1a6d9-ecurity-headers-of-headers--e2e\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\e2e-api-server-every-answe-1a6d9-ecurity-headers-of-headers--e2e\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\e2e-api-server-every-answe-1a6d9-ecurity-headers-of-headers--e2e\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [e2e-phone] › tests\e2e\api\server.spec.ts:18:1 › a state-changing request from another site is refused 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 501
+
+      21 |   for (const origin of ['http://evil.test', 'null', '']) {
+      22 |     const res = await request.post('/api/designs', { data: {}, headers: { origin } });
+    > 23 |     expect(res.status(), origin).toBe(403);
+         |                                  ^
+      24 |     expect(await res.json(), origin).toEqual({ ok: false, error: 'cross-origin' });
+      25 |   }
+      26 | });
+        at C:\Users\ourde\.codeden\wt\website-builder\3a51d05b\tests\e2e\api\server.spec.ts:23:34
+
+    Error Context: test-results\e2e-api-server-a-state-cha-a025e-rom-another-site-is-refused-e2e-phone\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\e2e-api-server-a-state-cha-a025e-rom-another-site-is-refused-e2e-phone\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\e2e-api-server-a-state-cha-a025e-rom-another-site-is-refused-e2e-phone\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [e2e-phone] › tests\e2e\api\server.spec.ts:28:1 › a body over the limit is refused ────────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 413
+    Received: 500
+
+      28 | test('a body over the limit is refused', async ({ request }) => {
+      29 |   const res = await request.post('/api/designs', { data: { big: 'x'.repeat(600_000) } });
+    > 30 |   expect(res.status()).toBe(413);
+         |                        ^
+      31 | });
+      32 |
+      33 | test('the app page is served for private links and admin pages, and is never indexed or cached', async ({ request }) => {
+        at C:\Users\ourde\.codeden\wt\website-builder\3a51d05b\tests\e2e\api\server.spec.ts:30:24
+
+    Error Context: test-results\e2e-api-server-a-body-over-the-limit-is-refused-e2e-phone\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\e2e-api-server-a-body-over-the-limit-is-refused-e2e-phone\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\e2e-api-server-a-body-over-the-limit-is-refused-e2e-phone\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [e2e-phone] › tests\e2e\api\server.spec.ts:60:1 › every answer the server gives carries the five security headers of `_headers` 
+
+    Error: a body over the limit: x-content-type-options
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "nosniff"
+    Received: undefined
+
+      75 |   for (const [kind, send] of answers) {
+      76 |     const res = await send();
+    > 77 |     for (const [name, value] of Object.entries(wanted)) expect(res.headers()[name], `${kind}: ${name}`).toBe(value);
+         |                                                                                                         ^
+      78 |     expect(res.headers()['x-content-type-options'], `${kind}: nosniff`).toBe('nosniff');
+      79 |   }
+      80 | });
+        at C:\Users\ourde\.codeden\wt\website-builder\3a51d05b\tests\e2e\api\server.spec.ts:77:105
+
+    Error Context: test-results\e2e-api-server-every-answe-1a6d9-ecurity-headers-of-headers--e2e-phone\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\e2e-api-server-every-answe-1a6d9-ecurity-headers-of-headers--e2e-phone\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\e2e-api-server-every-answe-1a6d9-ecurity-headers-of-headers--e2e-phone\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5 failed
+    [e2e] › tests\e2e\api\server.spec.ts:18:1 › a state-changing request from another site is refused 
+    [e2e] › tests\e2e\api\server.spec.ts:60:1 › every answer the server gives carries the five security headers of `_headers` 
+    [e2e-phone] › tests\e2e\api\server.spec.ts:18:1 › a state-changing request from another site is refused 
+    [e2e-phone] › tests\e2e\api\server.spec.ts:28:1 › a body over the limit is refused ─────────────
+    [e2e-phone] › tests\e2e\api\server.spec.ts:60:1 › every answer the server gives carries the five security headers of `_headers` 
+  15 passed (9.1s)
+(node:36164) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50900) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26128) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:41828) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:41188) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32508) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26456) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:41860) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27340) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 5:45:52 PM [vite] Internal server error: fetch failed
+[WebServer]       at Object.processResponse (C:\Users\ourde\.codeden\wt\website-builder\3a51d05b\node_modules\undici\lib\web\fetch\index.js:237:16)
+[WebServer]       at C:\Users\ourde\.codeden\wt\website-builder\3a51d05b\node_modules\undici\lib\web\fetch\index.js:1081:19
+[WebServer]       at C:\Users\ourde\.codeden\wt\website-builder\3a51d05b\node_modules\undici\index.js:157:7
+[WebServer]       at async fetch4 (C:\Users\ourde\.codeden\wt\website-builder\3a51d05b\node_modules\miniflare\dist\src\index.js:56854:20)
+[WebServer]       at async _Miniflare.dispatchFetch (C:\Users\ourde\.codeden\wt\website-builder\3a51d05b\node_modules\miniflare\dist\src\index.js:161136:22)
+[WebServer]       at async file:///C:/Users/ourde/.codeden/wt/website-builder/3a51d05b/node_modules/@cloudflare/vite-plugin/dist/index.mjs:57486:19
+(node:33176) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:52084) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33664) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:45064) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33732) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:29060) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 5:45:53 PM [vite] Internal server error: fetch failed
+[WebServer]       at Object.processResponse (C:\Users\ourde\.codeden\wt\website-builder\3a51d05b\node_modules\undici\lib\web\fetch\index.js:237:16)
+[WebServer]       at C:\Users\ourde\.codeden\wt\website-builder\3a51d05b\node_modules\undici\lib\web\fetch\index.js:1081:19
+[WebServer]       at C:\Users\ourde\.codeden\wt\website-builder\3a51d05b\node_modules\undici\index.js:157:7
+[WebServer]       at async fetch4 (C:\Users\ourde\.codeden\wt\website-builder\3a51d05b\node_modules\miniflare\dist\src\index.js:56854:20)
+[WebServer]       at async _Miniflare.dispatchFetch (C:\Users\ourde\.codeden\wt\website-builder\3a51d05b\node_modules\miniflare\dist\src\index.js:161136:22)
+[WebServer]       at async file:///C:/Users/ourde/.codeden/wt/website-builder/3a51d05b/node_modules/@cloudflare/vite-plugin/dist/index.mjs:57486:19
+(node:52776) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 5:45:53 PM [vite] Internal server error: fetch failed
+[WebServer]       at Object.processResponse (C:\Users\ourde\.codeden\wt\website-builder\3a51d05b\node_modules\undici\lib\web\fetch\index.js:237:16)
+[WebServer]       at C:\Users\ourde\.codeden\wt\website-builder\3a51d05b\node_modules\undici\lib\web\fetch\index.js:1081:19
+[WebServer]       at C:\Users\ourde\.codeden\wt\website-builder\3a51d05b\node_modules\undici\index.js:157:7
+[WebServer]       at async fetch4 (C:\Users\ourde\.codeden\wt\website-builder\3a51d05b\node_modules\miniflare\dist\src\index.js:56854:20)
+[WebServer]       at async _Miniflare.dispatchFetch (C:\Users\ourde\.codeden\wt\website-builder\3a51d05b\node_modules\miniflare\dist\src\index.js:161136:22)
+[WebServer]       at async file:///C:/Users/ourde/.codeden/wt/website-builder/3a51d05b/node_modules/@cloudflare/vite-plugin/dist/index.mjs:57486:19
+
