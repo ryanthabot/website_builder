@@ -2,11 +2,16 @@ import notice from '../icons/LICENSE?raw';
 import { FONTS } from '../fonts';
 import { LAYOUTS } from '../contract/catalog';
 import { PHOTO_SHAPES, type RenderContext } from '../contract/section';
+import type { Behaviour } from '../contract/section'; // (Task 1.15)
 import { sampleMarks } from '../spec/samples';
 import type { Content, OffersContent, SiteContent } from '../spec/content';
 import { isBlank, type Design } from '../spec/design';
 import { resolveColourSet } from '../tokens/presets';
 import { getTheme } from '../themes';
+import { consentBanner, heldScripts, type ActiveTool } from '../consent/banner'; // (Task 1.15)
+import { CONSENT_TOOLS } from '../consent/tools'; // (Task 1.15)
+import { legalPages } from './legal'; // (Task 1.15)
+import { prioritiseHero, relativeTo } from './head'; // (Task 1.15)
 import { renderBody, renderDocument } from './render';
 import { buildClientScript, INLINE_CLASS_SCRIPT } from './scripts';
 import { buildExportStyles } from './styles';
@@ -61,6 +66,10 @@ export interface GenerateInput {
   renditions: PhotoRendition[];
   handoff: HandoffData;
   ogImage?: Uint8Array;
+  /** The four legal pages. On, unless this is `false`. */ // (Task 1.15)
+  legal?: boolean; // (Task 1.15)
+  /** The statistics tools the owner chose for this site. Each one waits for the visitor's yes. */ // (Task 1.15)
+  tools?: { id: string; account: string }[]; // (Task 1.15)
   /** Reads a binary file of the builder, by its path from the repository root. */
   assets: { read(path: string): Promise<Uint8Array> };
 }
@@ -143,6 +152,10 @@ async function sha256Base64(text: string): Promise<string> {
   return btoa(String.fromCharCode(...new Uint8Array(digest)));
 }
 
+/** The servers the tools load from, or send to, as text for the security policy: " https://…" for each, or "". */
+const originsOf = (tools: ActiveTool[], field: 'scriptOrigin' | 'connectOrigin'): string =>
+  [...new Set(tools.map((tool) => tool[field]).filter(Boolean))].map((origin) => ` ${origin}`).join('');
+
 export async function generateProject(input: GenerateInput): Promise<ProjectFile[]> {
   const { design, content, examples, renditions, handoff } = input;
   if (!SLUG_RE.test(input.slug)) throw new Error(`"${input.slug}" is not a valid Worker name.`);
@@ -155,7 +168,10 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
     if (!mod) throw new Error(`There is no layout ${section.type}-${section.layout}.`);
     return mod;
   });
-  const behaviours = [...new Set(modules.flatMap((mod) => mod.meta.behaviours))];
+  // The tools the owner chose. One that is not on the list stops the build. (Task 1.15)
+  const tools: ActiveTool[] = (input.tools ?? []).map((setting) => ({ ...CONSENT_TOOLS[setting.id]!, account: setting.account })); // (Task 1.15)
+  if (tools.some((tool) => !tool.id)) throw new Error('A tool was chosen that is not a tool on the list.'); // (Task 1.15)
+  const behaviours = [...new Set([...modules.flatMap((mod) => mod.meta.behaviours), ...(tools.length ? (['consent'] as Behaviour[]) : [])])]; // (Task 1.15)
 
   // Photos. Before rendering, read every placeholder the shapes can need.
   const placeholders = new Map<string, Uint8Array>();
@@ -177,7 +193,7 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
   // Addresses are relative, so each page has its own context: from the home page, and, from Task 1.15, from a legal page.
   const contextFrom = (from: string): RenderContext => ({
     mode: 'export',
-    href: (target) => target,
+    href: (target) => relativeTo(from, target), // (Task 1.15)
     photoSrc: (photoId, shapeId, width) =>
       from + (hasRendition(photoId, shapeId, width)
         ? remember(`images/${photoId}-${shapeId}-${width}.webp`)
@@ -208,7 +224,8 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
     [heroLine, site.tagline && !marked('site', 'tagline') ? site.tagline : ''].find((line) => line.length >= 70 && line.length <= 160) ?? '';
 
   const render = { design, content, mode: 'export' as const, ctx, examples };
-  const body = renderBody(render);
+  // The hero's photo is fetched first. (Task 1.15)
+  const { body, preloadImage } = prioritiseHero(renderBody(render, input.legal !== false)); // (Task 1.15)
   const icons = [...new Set([...body.matchAll(/<use href="#i-([a-z0-9-]+)"/g)].map((m) => m[1]!))];
   // Three linked descriptions, each saying only what the client typed.
   const structuredData = {
@@ -243,8 +260,12 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
     inlineScript: INLINE_CLASS_SCRIPT,
     script: 'script.js',
     og,
+    preloadImage, // (Task 1.15)
     // The body as `renderBody` wrote it above, with the hero's photo fetched first and the footer's legal links as
     // `legal` says. Left out, `renderDocument` would write the body again without either (Task 1.15).
+    body, // (Task 1.15)
+    bodyStart: tools.length ? consentBanner(tools, { policyUrl: 'cookies/' }) : undefined, // (Task 1.15)
+    heldScripts: heldScripts(tools) || undefined, // (Task 1.15)
   });
   const inlineHash = await sha256Base64(INLINE_CLASS_SCRIPT);
   const lastmod = handoff.createdAt.slice(0, 10);
@@ -252,6 +273,9 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
   files.push({ path: 'public/index.html', data: page });
   files.push({ path: 'public/styles.css', data: buildExportStyles(design, theme.id).join('\n') });
   files.push({ path: 'public/script.js', data: buildClientScript(behaviours) });
+  // The legal pages, each with the site's own header and footer, and each given the picture the home page was given. (Task 1.15)
+  const legal = input.legal === false ? [] : legalPages(input, { body, tools, today: lastmod, og }, remember); // (Task 1.15)
+  files.push(...legal); // (Task 1.15)
   for (const path of [...imagePaths].sort()) {
     const cut = renditions.find((r) => path === `images/${r.photoId}-${r.shapeId}-${r.width}.webp`);
     const data = cut?.data ?? placeholders.get(path.replace(/^images\//, ''));
@@ -265,15 +289,17 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
   }
   const initial = escapeXml((site.businessName.trim()[0] ?? 'W').toUpperCase());
   files.push({ path: 'public/favicon.svg', data: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${roles.action}"/><text x="32" y="44" font-family="${FONTS[theme.fonts.display]!.family}, Georgia, serif" font-size="36" font-weight="700" text-anchor="middle" fill="${roles['on-action']}">${initial}</text></svg>` });
+  // The security policy allows the servers of the tools that are on, and no others. (Task 1.15)
   // It is written once: the same text goes into `_headers` and into the Worker's own answers. (Appendix H)
   // Task 1.11 fills both blanks of the tools with nothing, because no tool is on before Task 1.15, and Task 1.15 fills
   // them with the servers of its tools. A blank left in the policy is no source a browser can read: it takes the one
   // inline script down with it.
-  const policy = replaceAll(headers, { inlineScriptHash: inlineHash, toolScriptOrigins: '', toolConnectOrigins: '' });
+  const policy = replaceAll(headers, { inlineScriptHash: inlineHash, toolScriptOrigins: originsOf(tools, 'scriptOrigin'), toolConnectOrigins: originsOf(tools, 'connectOrigin') }); // (Task 1.15)
   files.push({ path: 'public/_headers', data: policy });
   files.push({ path: 'public/robots.txt', data: replaceAll(robots, { domain: input.domain }) });
   // Every page is in the sitemap: the home page and, from Task 1.15, each legal page.
-  files.push({ path: 'public/sitemap.xml', data: replaceAll(sitemap, { domain: input.domain, lastmod, urls: `  <url>\n    <loc>${input.domain}/</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>\n` }) });
+  const urls = ['', ...legal.map((file) => file.path.replace(/^public\//, '').replace(/index\.html$/, ''))]; // (Task 1.15)
+  files.push({ path: 'public/sitemap.xml', data: replaceAll(sitemap, { domain: input.domain, lastmod, urls: urls.map((path) => `  <url>\n    <loc>${input.domain}/${path}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>\n`).join('') }) }); // (Task 1.15)
   files.push({ path: '.gitignore', data: gitignore });
   files.push({ path: 'wrangler.jsonc', data: replaceAll(wrangler, { workerName: input.slug, rateLimitNamespace: namespaceOf(input.slug) }) });
   files.push({ path: 'check-site.mjs', data: checkSite });

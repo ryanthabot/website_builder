@@ -11,6 +11,7 @@ import { FONTS } from '../fonts';
 import { getTheme } from '../themes';
 import { COLOUR_ROLES } from '../tokens/roles';
 import { resolveColourSet } from '../tokens/presets';
+import { appendLegalLinks } from './legal/pages';
 
 export interface RenderInput {
   design: Design;
@@ -96,8 +97,15 @@ export function renderSection(input: RenderInput, section: SectionInstance, band
   return withoutLinksNotGiven(html, input);
 }
 
-/** The header, then the other sections in order inside <main>, then the footer. */
-export function renderBody(input: RenderInput): string {
+/**
+ * The header, then the other sections in order inside <main>, then the footer.
+ *
+ * The footer is given its legal links first (Task 1.15): what the client typed, then the four legal pages of the site,
+ * each at the address the context gives. `legal` is true unless it is given: the generator passes `input.legal !== false`,
+ * so a download made with `legal: false` has no legal links, because it has no pages to link to.
+ */
+export function renderBody(given: RenderInput, legal = true): string {
+  const input = { ...given, content: appendLegalLinks(given.design, given.content, given.ctx.href, legal) };
   const bands = resolveBands(input.design.sections.map((section) => moduleFor(section).meta.band));
   let html = '';
   let main = false;
@@ -129,6 +137,12 @@ export interface PageSpec {
   styles: string[];
   /** The favicon, relative to the page. "favicon.svg" unless a page sits in a folder. (Task 1.15) */
   icon?: string;
+  /**
+   * The folder of the theme's fonts, relative to the page, with its slash at the end: "fonts/" on the home page and
+   * "../fonts/" on a legal page. The two preloads of the head are written from it, as the stylesheet is from `styles`
+   * and the favicon from `icon`. Left as "fonts/" when a page gives none. (Task 1.15)
+   */
+  fonts?: string;
   structuredData?: object;
   iconNotice: string;
   icons: string[];
@@ -159,6 +173,34 @@ const written = (value: string): string => value.replace(/[&<>"]/g, (c) => ({ '&
 
 /** One tag of the head, as F.4 writes them: "<meta name=… content=… />". */
 const tag = (attribute: string, value: string): string => '  <meta ' + attribute + ' content="' + value + '" />';
+
+/**
+ * A page of mostly words, as the legal pages are (Task 1.15): the design's header, then one article, then the design's
+ * footer. The article is `<main id="main" class="ui-prose">`, with one `h1` for its title, its `intro` when there is
+ * one, and the `html` that was built from the site. The header and the footer are rendered from what
+ * `appendLegalLinks` returns, so the footer lists the four legal pages as the home page's does, each relative to this
+ * page ("../privacy/"). It is called with the context of the page's own folder, and what it returns is given to
+ * `renderDocument` as `page.body`.
+ */
+export function renderSubPage(given: RenderInput, article: { title: string; intro?: string; html: string }): string {
+  const input = { ...given, content: appendLegalLinks(given.design, given.content, given.ctx.href) };
+  const { design } = input;
+  // The bands are worked out from the whole design, as they are for the home page, so a header or a footer that the
+  // rhythm moved to another band there is drawn the same way here.
+  const bands = resolveBands(design.sections.map((section) => moduleFor(section).meta.band));
+  const header = design.sections.findIndex((section) => section.type === 'header');
+  const footer = design.sections.findIndex((section) => section.type === 'footer');
+  return [
+    header === -1 ? '' : renderSection(input, design.sections[header]!, bands[header]),
+    '<main id="main" class="ui-prose">',
+    // The title is the library's own text, and is written through the one escape all the same.
+    '  <h1>' + written(article.title) + '</h1>',
+    article.intro ? '  <p class="ui-lede">' + written(article.intro) + '</p>' : '',
+    article.html,
+    '</main>',
+    footer === -1 ? '' : renderSection(input, design.sections[footer]!, bands[footer]),
+  ].filter(Boolean).join('\n');
+}
 
 /** The files of the theme's two fonts, which the page loads first (F.4), each in the folder of its font, as G.1 ships it. A font the library does not hold is left out. */
 const fontFiles = (theme: { fonts: { display: string; body: string } }): string[] =>
@@ -232,7 +274,10 @@ export function renderDocument(input: RenderInput, page: PageSpec): string {
     page.og ? tag('property="og:image:height"', String(page.og.height)) : '',
     page.og ? tag('property="og:image:alt"', written(page.og.alt)) : '',
     page.og ? '  <meta name="twitter:card" content="summary_large_image" />' : '',
-    ...fontFiles(theme).map((file) => '  <link rel="preload" href="fonts/' + file + '" as="font" type="font/woff2" crossorigin />'),
+    // The two fonts the page loads first (F.4), from the folder the page names: "fonts/" on the home page and "../fonts/" on a legal page.
+    ...fontFiles(theme).map((file) => '  <link rel="preload" href="' + (page.fonts ?? 'fonts/') + file + '" as="font" type="font/woff2" crossorigin />'),
+    // The hero's photo, as `prioritiseHero` writes its preload: after the fonts and before the stylesheets (F.4).
+    page.preloadImage ?? '',
     ...page.styles.map((href) => '  <link rel="stylesheet" href="' + href + '" />'),
     '  <script>' + page.inlineScript + '</script>',
     json,
@@ -242,7 +287,11 @@ export function renderDocument(input: RenderInput, page: PageSpec): string {
     '  <!-- Lucide icons, ISC licence: ' + page.iconNotice.replace(/\s+/g, ' ').trim() + ' -->',
     '  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">' + iconSymbols(page.icons) + '</svg>',
     '  <a class="ui-skip-link" href="#main">Skip to content</a>',
-    renderBody(input),
+    // The cookie banner, before the header, when a tool is switched on (F.4).
+    page.bodyStart ?? '',
+    // The body as the generator worked on it: the home page's, with the hero fetched first, or a legal page's own.
+    // A page that is given none is written with the body as `renderBody` writes it.
+    page.body ?? renderBody(input),
     usesActionBar(input.design) ? actionBar(input) : '',
     page.script ? '  <script type="module" src="' + page.script + '"></script>' : '',
     page.heldScripts ?? '',

@@ -245,3 +245,21 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
     </ul>
   );
 }
+
+/**
+ * The legal links of a footer (Task 1.15): what the client typed, then the four legal pages of the site, which
+ * `appendLegalLinks` appends to the footer's content, each page at the address `ctx.href` gives, so from a legal page
+ * it is "../privacy/". A list of its own, beside the footer's own links or its sections. Only a footer uses it: a
+ * header's menu lists the sections and nothing else.
+ */
+export function LegalLinks({ links, class: extra }: { links: { label: string; url: string }[]; class?: string }) {
+  return (
+    <ul class={`ui-nav${extra ? ` ${extra}` : ''}`}>
+      {links.map((link, index) => (
+        <li key={index}>
+          <a href={link.url}>{link.label}</a>
+        </li>
+      ))}
+    </ul>
+  );
+}

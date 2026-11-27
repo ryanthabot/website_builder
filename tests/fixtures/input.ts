@@ -37,3 +37,12 @@ export function projectInput(size: 'default' | 'long' | 'min' | 'many' | 'specia
     },
   };
 }
+
+/** The seed, with a tagline and a hero sentence of a known length. The tests of the title and the description build on it. */
+export function projectInputWithFittingWording(size: 'default' | 'long' | 'min' | 'many' = 'default'): GenerateInput {
+  const input = projectInput(size);
+  const hero = input.design.sections.find((section) => section.type === 'hero')!;
+  input.content.site.tagline = 'Done well, every time.';
+  input.content.sections[hero.id] = { ...input.content.sections[hero.id], subheadline: 'A sentence of a known length between seventy and one hundred and sixty characters.' } as (typeof input.content.sections)[string];
+  return input;
+}

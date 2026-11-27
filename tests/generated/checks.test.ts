@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkStructure } from '../../src/site/check/structure';
 import { generateProject, type ProjectFile } from '../../src/site/generator/project';
-import { projectInput } from '../fixtures/input';
+import { LEGAL_PAGES } from '../../src/site/generator/legal';
+import { projectInput, projectInputWithFittingWording } from '../fixtures/input';
 import { writeProject } from '../helpers/project';
 
 // A fault marked `fix` is something the owner must still fix: the structure check lists it under mustFix, and never
@@ -52,11 +53,27 @@ const faults: Fault[] = [
   // planted here, so that it too is proven to fail (vision.md: every check is proven to fail). The kit's own check sees neither.
   { name: 'a file that every download must have', code: 'REQUIRED_FILE', plant: drop('public/robots.txt') },
   { name: 'a security policy for another inline script', code: 'CSP_HASH', plant: (f) => edit(f, 'public/_headers', /'sha256-[A-Za-z0-9+/=]+'/, "'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='") },
+  { name: 'a legal page that is missing', code: 'LEGAL_PAGE_MISSING', plant: drop('public/privacy/index.html') },
+  { name: 'a title that is too long for a results page', code: 'TITLE_TOO_LONG', plant: (f) => edit(f, 'public/index.html', /<title>[^<]*<\/title>/, `<title>${'A very long title '.repeat(4)}</title>`) },
+  { name: 'a description that is too long for a results page', code: 'DESCRIPTION_TOO_LONG', plant: (f) => edit(f, 'public/index.html', /<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${'word '.repeat(40)}" />`) },
+  { name: 'a page with no title', code: 'TITLE_MISSING', plant: (f) => edit(f, 'public/terms/index.html', /<title>[^<]*<\/title>/, '') },
+  { name: 'a page with no canonical address', code: 'CANONICAL_MISSING', plant: (f) => edit(f, 'public/terms/index.html', /<link rel="canonical" href="[^"]*" \/>/, '') },
+  { name: 'a hero photo that loads late', code: 'HERO_IMAGE_LAZY', plant: (f) => edit(f, 'public/index.html', 'loading="eager" fetchpriority="high"', 'loading="lazy"') },
+  { name: 'a page the sitemap leaves out', code: 'PAGE_NOT_LISTED', plant: (f) => edit(f, 'public/sitemap.xml', /<url>\s*<loc>https:\/\/northside\.example\/privacy\/<\/loc>[\s\S]*?<\/url>/, '') },
+  { name: 'a title that another page uses', code: 'TITLE_USED', plant: (f) => edit(f, 'public/terms/index.html', '<title>Terms of use | Northside Home Services</title>', '<title>Privacy policy | Northside Home Services</title>') },
+  { name: 'a description that another page uses', code: 'DESCRIPTION_USED', plant: (f) => edit(f, 'public/terms/index.html', /<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${LEGAL_PAGES[0]!.description}" />`) },
+  { name: 'a site that ships a picture no page names', code: 'SHARE_TAGS', plant: add('public/og.jpg', 'a picture, standing in') },
+  // A legal page preloads its fonts from the folder above (F.4). Without the "../" the page asks for a file that is not there.
+  { name: 'a font of a legal page preloaded from its own folder', code: 'MISSING_FILE', plant: (f) => edit(f, 'public/privacy/index.html', 'href="../fonts/', 'href="fonts/') },
 ];
 
-/** A good generated site with one fault planted in it. Throws when the fault does not apply, so a test can never pass because nothing was planted. */
+/**
+ * A good generated site with one fault planted in it. Throws when the fault does not apply, so a test can never pass
+ * because nothing was planted. From Task 1.15 the site is the one with a title and a description of a known length, so
+ * the faults that edit them find one to edit.
+ */
 async function planted(plant: (files: ProjectFile[]) => void): Promise<ProjectFile[]> {
-  const files = (await generateProject(projectInput())).map((f) => ({ ...f, data: typeof f.data === 'string' ? f.data : f.data.slice() }));
+  const files = (await generateProject(projectInputWithFittingWording())).map((f) => ({ ...f, data: typeof f.data === 'string' ? f.data : f.data.slice() }));
   plant(files);
   return files;
 }
@@ -84,7 +101,8 @@ describe('the structure check', () => {
   it('lists samples, placeholders and unset settings as things to fix, not as errors', async () => {
     const { errors, mustFix } = checkStructure(await generateProject(projectInput('min')));
     expect(errors).toEqual([]);
-    expect(new Set(mustFix.map((m) => m.kind))).toEqual(new Set(['sample', 'placeholder', 'config']));
+    // Since Task 1.15 the smallest site carries the blanks of its legal pages, and its home page has no description.
+    expect(new Set(mustFix.map((m) => m.kind))).toEqual(new Set(['sample', 'placeholder', 'config', 'legal', 'description']));
   });
 });
 
@@ -126,6 +144,8 @@ describe('check-site.mjs', () => {
     expect(before.stdout).toContain('still example wording');
     expect(before.stdout).toContain('placeholder');
     expect(before.stdout).toContain('not set');
+    // A download with its legal pages carries blanks by design: the five only the client can fill (Task 1.15).
+    expect(before.stdout).toContain('a detail in a legal page that is not set');
     rmSync(dir, { recursive: true, force: true });
   });
 
@@ -141,7 +161,8 @@ describe('check-site.mjs', () => {
 
   it('lists a line for the address typed by hand, and a file with no line for it', async () => {
     const run = async (plant: (files: ProjectFile[]) => void) => {
-      const files = await generateProject({ ...projectInput(), examples: undefined });
+      // A download with its legal pages carries blanks by design, and this test expects the check to pass (Task 1.15).
+      const files = await generateProject({ ...projectInput(), examples: undefined, legal: false });
       plant(files);
       const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-check-')), files);
       const out = spawnSync(process.execPath, ['check-site.mjs'], { cwd: dir, encoding: 'utf8' });
@@ -171,7 +192,8 @@ describe('check-site.mjs', () => {
     typed.content.site.tagline = 'CALL TODAY FOR A FREE SAMPLE';
     (typed.content.sections['contact'] as { successText?: string }).successText = 'Thanks! Your free SAMPLE is on its way.';
     const run = async (email: string) => {
-      const files = await generateProject({ ...typed, examples: undefined, content: { ...typed.content, site: { ...typed.content.site, email } } });
+      // A download with its legal pages carries blanks by design, and this test expects the check to pass (Task 1.15).
+      const files = await generateProject({ ...typed, examples: undefined, legal: false, content: { ...typed.content, site: { ...typed.content.site, email } } });
       const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-check-')), files);
       const out = spawnSync(process.execPath, ['check-site.mjs'], { cwd: dir, encoding: 'utf8' });
       rmSync(dir, { recursive: true, force: true });
@@ -191,7 +213,8 @@ describe('check-site.mjs', () => {
     // Git repository. With nothing after the value the CR was read as whitespace. After a // comment it was not, and a
     // real address was listed as one that is not an address.
     const run = async (email: string) => {
-      const files = await generateProject({ ...projectInput(), examples: undefined });
+      // A download with its legal pages carries blanks by design, and this test expects the check to pass (Task 1.15).
+      const files = await generateProject({ ...projectInput(), examples: undefined, legal: false });
       edit(files, 'site.config.js', / {4}email: "[^"]*",/, `    email: ${email}`);
       // Every line of the file ends in CR LF, as a checkout writes it.
       const config = files.find((f) => f.path === 'site.config.js')!;
@@ -212,7 +235,8 @@ describe('check-site.mjs', () => {
   });
 
   it('passes once they are gone', async () => {
-    const files = await generateProject({ ...projectInput(), examples: undefined });
+    // A download with its legal pages carries blanks by design (Task 1.15).
+    const files = await generateProject({ ...projectInput(), examples: undefined, legal: false });
     const dir = writeProject(mkdtempSync(join(tmpdir(), 'wc-check-')), files);
     const run = () => spawnSync(process.execPath, ['check-site.mjs'], { cwd: dir, encoding: 'utf8' });
     expect(run().status).toBe(0);

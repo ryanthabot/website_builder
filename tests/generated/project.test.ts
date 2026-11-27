@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { generateProject, type ProjectFile } from '../../src/site/generator/project';
+import { LEGAL_PAGES, legalTitle } from '../../src/site/generator/legal';
 import { projectInput, TEST_WEBP } from '../fixtures/input';
 import { bytesOf, textOf, writeProject } from '../helpers/project';
 
@@ -27,14 +28,14 @@ describe('generateProject', () => {
   it('writes exactly the files of Appendix G.1', () => {
     expect(paths(files)).toEqual([
       '.gitignore', 'HANDOFF.md', 'README.md', 'SETUP-GUIDE.md', 'check-site.mjs', 'site.config.js', 'wrangler.jsonc',
-      'public/_headers', 'public/favicon.svg', 'public/fonts/fraunces/LICENSE',
+      'public/_headers', 'public/accessibility/index.html', 'public/cookies/index.html', 'public/favicon.svg', 'public/fonts/fraunces/LICENSE',
       'public/fonts/fraunces/fraunces-latin-wght-normal.woff2', 'public/fonts/inter/LICENSE',
       'public/fonts/inter/inter-latin-wght-normal.woff2', 'public/images/p-logo-0-avatar-160.webp',
       'public/images/p-photo-0-hero-phone-640.webp',
       'public/images/p-photo-0-hero-phone-750.webp', 'public/images/p-photo-0-hero-phone-960.webp',
       'public/images/p-photo-0-hero-tall-640.webp', 'public/images/p-photo-0-hero-tall-960.webp',
-      'public/images/p-photo-0-hero-tall-1280.webp', 'public/index.html', 'public/robots.txt', 'public/script.js',
-      'public/styles.css', 'public/sitemap.xml', 'src/emails.js', 'src/index.js', 'src/inquiry.js',
+      'public/images/p-photo-0-hero-tall-1280.webp', 'public/index.html', 'public/privacy/index.html', 'public/robots.txt', 'public/script.js',
+      'public/styles.css', 'public/sitemap.xml', 'public/terms/index.html', 'src/emails.js', 'src/index.js', 'src/inquiry.js',
     ].sort());
   });
 
@@ -82,6 +83,8 @@ describe('generateProject', () => {
     expect(sentence.length).toBeLessThanOrEqual(160);
     // Task 1.15 adds the four legal pages to this list.
     const pages: Head[] = [{ path: 'public/index.html', title: site.businessName, description: sentence, alt: site.businessName }];
+    // The legal pages of Task 1.15. Each has the typed name in its title, cut to 60 characters, in the name of its site and in the alt of its picture.
+    pages.push(...LEGAL_PAGES.map((page) => ({ path: `public/${page.slug}/index.html`, title: legalTitle(page.title, site.businessName), description: page.description, alt: site.businessName })));
     // A few bytes stand in for the picture the owner's browser draws, so the alt of the picture is written.
     const special = await generateProject({ ...input, ogImage: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]) });
     for (const { path, title, description, alt } of pages) {
