@@ -19,6 +19,13 @@ const edit = (files: ProjectFile[], path: string, from: string | RegExp, to: str
   file.data = text.replace(from, to);
 };
 const add = (path: string, data: string) => (files: ProjectFile[]) => { files.push({ path, data }); };
+// Rule 1 of the issue of Task 1.12 (#159) adds what follows to the plan's block. This is the helper Step 4 of Task 1.15
+// gives this file, in its words, for a fault that takes a file away.
+const drop = (path: string) => (files: ProjectFile[]) => {
+  const at = files.findIndex((f) => f.path === path);
+  if (at < 0) throw new Error(`There is no ${path} to drop.`);
+  files.splice(at, 1);
+};
 
 const faults: Fault[] = [
   { name: 'an unclosed tag', code: 'HTML_TAG_NOT_CLOSED', kit: true, plant: (f) => edit(f, 'public/index.html', '<main id="main">', '<main id="main"><div>') },
@@ -41,6 +48,10 @@ const faults: Fault[] = [
   { name: 'a Worker name Cloudflare would refuse', code: 'BAD_WORKER_NAME', plant: (f) => edit(f, 'wrangler.jsonc', /"name": "[^"]+"/, '"name": "Northside Home"') },
   { name: 'broken structured data', code: 'BAD_JSON', kit: true, plant: (f) => edit(f, 'public/index.html', /(<script type="application\/ld\+json">)[^<]*/, '$1{ not json') },
   { name: 'an email address that is not an address', code: 'config', fix: true, plant: (f) => edit(f, 'site.config.js', /email: "[^"]*"/, 'email: "jo@example"') },
+  // The two rows of K.1 that no task of the plan plants a fault for: its table is their only place in plan.md. Each is
+  // planted here, so that it too is proven to fail (vision.md: every check is proven to fail). The kit's own check sees neither.
+  { name: 'a file that every download must have', code: 'REQUIRED_FILE', plant: drop('public/robots.txt') },
+  { name: 'a security policy for another inline script', code: 'CSP_HASH', plant: (f) => edit(f, 'public/_headers', /'sha256-[A-Za-z0-9+/=]+'/, "'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='") },
 ];
 
 /** A good generated site with one fault planted in it. Throws when the fault does not apply, so a test can never pass because nothing was planted. */
