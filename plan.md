@@ -3904,7 +3904,7 @@ git commit -m "Task 1.14: the Bold theme"
 - Test: `tests/generated/legal.test.ts`, `tests/sweep/legal.spec.ts`
 
 **Needs:** Task 1.14.
-**Produces:** `LEGAL_PAGES`, `legalTitle(pageTitle, businessName)`, `formFieldsOf(body)`, `legalPages(input, home, remember)`, `prioritiseHero(body)`, `relativeTo(from, target)`, `appendLegalLinks(design, content, href)`, `renderSubPage(input, article)`, `GenerateInput.legal`.
+**Produces:** `LEGAL_PAGES`, `legalTitle(pageTitle, businessName)`, `formFieldsOf(body)`, `legalPages(input, home, remember)`, `prioritiseHero(body)`, `relativeTo(from, target)`, `appendLegalLinks(design, content, href, legal)`, `renderSubPage(input, article)`, `GenerateInput.legal`.
 
 What this adds, and the rules it keeps:
 
@@ -4228,6 +4228,8 @@ The last three faults are here and not in Task 1.12, because they need what this
 
 `src/site/generator/check-site.mjs` reads every page, and lists a blank in a legal page as "a detail in a legal page that is not set". Its new loop is in Appendix K.2. Add one assertion to its test: the output of `projectInput()` contains that sentence, because the default site carries all five blanks.
 
+From this task on, every call of `generateProject` in the tests of `check-site.mjs` adds `legal: false`. A download with its legal pages carries blanks by design, so with the pages on the check never prints `OK`, and four of those tests expect a status of 0.
+
 - [ ] **Step 5: Run everything**
 
 Run: `npm run check`
@@ -4448,7 +4450,7 @@ Add to `tests/generated/project.test.ts`:
 - [ ] **Step 2: Run and see them fail**
 
 Run: `npx vitest run tests/unit/consent.test.ts && npx playwright test --project=sweep tests/sweep/consent.spec.ts`
-Expected: FAIL, `Failed to resolve import` for `../../src/site/consent/banner`, and the sweep finds no banner.
+Expected: the sweep fails, because no page holds a banner until this task. `tests/unit/consent.test.ts` passes 4 of 4: Task 1.15 already made `banner.ts` (M.2) and `tools.ts` (M.1), and its four tests read those two files alone.
 
 - [ ] **Step 3: Write the tools, the banner and the script**
 
@@ -11537,8 +11539,9 @@ export interface PageSpec {
   /** HTML placed after the page's script: each tool, held. (Task 1.16) */
   heldScripts?: string;
   /**
-   * The body of a page that is not the home page: what `renderSubPage` writes for a legal page, its own header,
-   * article and footer. The home page has none: its body is `renderBody(input)`. (Task 1.15)
+   * The body of the page as the generator worked on it. For the home page, what `renderBody` wrote, with the hero's
+   * photo fetched first. For a legal page, what `renderSubPage` writes: its own header, article and footer.
+   * A page that is given none is written with `renderBody(input)`. (Task 1.15)
    */
   body?: string;
 }
@@ -12570,7 +12573,9 @@ const rows = [];
 const pages = ['public/index.html', ...filesUnder('public').filter((file) => /[\\/]index\.html$/.test(file) && join('public', 'index.html') !== file)];
 for (const page of pages) {
   for (const match of read(page).matchAll(/<([a-z0-9]+)([^>]*\sdata-sample(?:=""|="[^"]*")?)([^>]*)>([\s\S]*?)<\/\1>/g)) {
-    const blank = /\sdata-blank=/.test(match[2]);
+    // Whether the mark is a blank is read from the whole opening tag: group 2 ends at "data-sample" and what follows,
+    // such as data-blank="email", is in group 3. Read from group 2 alone, every blank is listed as example wording.
+    const blank = /\sdata-blank=/.test(match[2] + match[3]);
     rows.push([blank ? 'a detail in a legal page that is not set' : 'still example wording', page, asText(match[4]).slice(0, 70)]);
   }
 }
@@ -12637,7 +12642,7 @@ if (rows.length === 0) {
 process.exit(rows.length === 0 ? 0 : 1);
 ```
 
-The regex `/<([a-z0-9]+)([^>]*\sdata-sample…)([^>]*)>([\s\S]*?)<\/\1>/g` on `<h2 id="a" class="b" data-sample>Text</h2>` matches: group 1 `h2`, group 2 ` id="a" class="b" data-sample`, group 3 ``, group 4 `Text` ✓. On an element containing a child with the same tag name (`<div data-sample><div>x</div>text</div>`) it stops at the first closing tag ✓.
+The regex `/<([a-z0-9]+)([^>]*\sdata-sample…)([^>]*)>([\s\S]*?)<\/\1>/g` on `<h2 id="a" class="b" data-sample>Text</h2>` matches: group 1 `h2`, group 2 ` id="a" class="b" data-sample`, group 3 ``, group 4 `Text` ✓. On an element containing a child with the same tag name (`<div data-sample><div>x</div>text</div>`) it stops at the first closing tag ✓. Whether a mark is a blank is read from the whole opening tag, group 2 and group 3 together: on `<span data-sample data-blank="email">[SAMPLE: …]</span>` group 2 is ` data-sample` and ` data-blank="email"` is in group 3. Read from group 2 alone, every blank is listed as example wording and "a detail in a legal page that is not set" is never printed, which is what Task 1.15's own assertion on that sentence finds (issue #25).
 
 The address is read from the line of `email:` as text, whatever quote the value is in, with a comma or not, and with a `//` comment after the value or not. The file is never run. A line whose value is not one string is listed too, as an address that is not an address. An address that is empty is listed here as a business detail that is not set when the line above it is no `SAMPLE` marker; with the marker there, the marker lists it, once. A file with no line for `email` is listed the same way. The rule is the one `validateContent` holds `site.email` to (B.3), and it is written once more here because the script runs with Node and nothing else: when one changes, the other changes with it, and a test reads both and holds them equal.
 

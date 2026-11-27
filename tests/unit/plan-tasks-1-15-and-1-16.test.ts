@@ -53,6 +53,49 @@ const consentTools = (plan: Plan): string => appendix(plan, /^### M\.1 /, is('ts
 const bannerStyles = (plan: Plan): string => appendix(plan, /^### M\.4 /, is('css'));
 const contentRules = (plan: Plan): string => appendix(plan, /^### B\.2 /, is('ts'));
 const sweepHarness = (plan: Plan): string => appendix(plan, /^### K\.3 /, (block) => block.lang === 'ts' && block.body.some((line) => line.startsWith('export function layoutDocument(')));
+const checkSite = (plan: Plan): string => appendix(plan, /^### K\.2 /, is('js'));
+
+/** A download held in memory, by its path, with `/` between its folders. */
+type Download = Record<string, string>;
+
+/**
+ * Runs the plan's `check-site.mjs` on a download held in memory: what it printed, and the code it asked to exit with.
+ * The two modules of Node it reads its files through are answered from the download, so the script runs as it is.
+ */
+function runCheckSite(plan: Plan, download: Download): { printed: string; exit: number | undefined } {
+  const printed: string[] = [];
+  let exit: number | undefined;
+  const inside = (dir: string): string[] => [...new Set(Object.keys(download).filter((path) => path.startsWith(`${dir}/`)).map((path) => path.slice(dir.length + 1).split('/')[0]!))];
+  const modules: Record<string, unknown> = {
+    'node:fs': {
+      readFileSync: (path: string): string => {
+        if (!(path in download)) throw new Error(`ENOENT: ${path}`);
+        return download[path]!;
+      },
+      readdirSync: (dir: string): { name: string; isDirectory: () => boolean }[] =>
+        inside(dir).map((name) => ({ name, isDirectory: () => inside(`${dir}/${name}`).length > 0 })),
+    },
+    'node:path': { join: (...parts: string[]): string => parts.join('/') },
+  };
+  const script = toJs(checkSite(plan).replace(/^#![^\n]*\n/, ''));
+  new Function('exports', 'require', 'process', 'console', script)(
+    {},
+    (id: string) => {
+      if (!(id in modules)) throw new Error(`check-site.mjs asks for ${id}, which is not given.`);
+      return modules[id];
+    },
+    { exit: (code: number) => { exit = code; } },
+    { log: (line: string) => { printed.push(line); } },
+  );
+  return { printed: printed.join('\n'), exit };
+}
+
+/** A download with one plain sample on its home page and one blank on its privacy page, and nothing else to fix. */
+const DOWNLOAD: Download = {
+  'public/index.html': '<html><body><main><h2 data-sample>Example heading</h2></main></body></html>',
+  'public/privacy/index.html': '<html><body><main><h1>Privacy policy</h1><p>Write to <span data-sample data-blank="email">[SAMPLE: the address that enquiries and requests are sent to]</span>.</p></main></body></html>',
+  'site.config.js': ['export default {', '  business: {', '    email: "hello@northside.example",', '  },', '};', ''].join('\n'),
+};
 
 /** The source of the regex the plan reads the first hero with, on the line of `code` that holds `needle`. */
 const heroSource = (code: string, needle: string): string | undefined =>
@@ -263,6 +306,35 @@ const FAULTS: Fault[] = [
     name: "the banner's styles name the see-through steps with two digits",
     was: [{ from: /^\.ui-consent-reject:hover \{ background: var\(--ink-08\); \}$/, to: (line) => line.replace('--ink-08', '--ink-8') }],
     finds: (plan) => (/var\(--[a-z-]+-\d\)/.test(bannerStyles(plan)) ? ['M.4: a see-through step is written with one digit, which `alphaSteps()` does not make.'] : []),
+  },
+  {
+    name: 'check-site.mjs lists a blank under its own name, and example wording under its',
+    was: [{ from: /^ {4}const blank = \/\\sdata-blank=\/\.test\(match\[2\] \+ match\[3\]\);$/, to: '    const blank = /\\sdata-blank=/.test(match[2]);' }],
+    finds: (plan) => {
+      const { printed, exit } = runCheckSite(plan, DOWNLOAD);
+      const blank = '- a detail in a legal page that is not set\n    public/privacy/index.html';
+      const sample = '- still example wording\n    public/index.html';
+      return printed.includes(blank) && printed.includes(sample) && exit === 1 ? [] : ['K.2: `check-site.mjs` does not list the blank as "a detail in a legal page that is not set", or lists the example wording as a blank.'];
+    },
+  },
+  {
+    name: 'Task 1.16 Step 2 says what fails now that Task 1.15 makes the banner',
+    was: [{ from: /^Expected: the sweep fails, because no page holds a banner until this task\./, to: 'Expected: FAIL, `Failed to resolve import` for `../../src/site/consent/banner`, and the sweep finds no banner.' }],
+    finds: (plan) => {
+      const lines = taskOf(plan, '1.16');
+      const run = lines.findIndex((line) => line.startsWith('Run: `npx vitest run tests/unit/consent.test.ts && npx playwright test'));
+      const said = run === -1 ? '' : (lines[run + 1] ?? '');
+      // The banner's four tests read the two files Task 1.15 now makes, so that run passes: only the sweep fails.
+      return !said.includes('Failed to resolve import') && said.includes('passes 4 of 4') ? [] : ['Task 1.16, Step 2: the plan still says `tests/unit/consent.test.ts` cannot resolve its import, and Task 1.15 now makes `banner.ts`.'];
+    },
+  },
+  {
+    name: 'the tests of check-site.mjs that expect it to pass build their site without legal pages',
+    was: [{ from: /^From this task on, every call of `generateProject` in the tests of `check-site\.mjs` adds `legal: false`\./, to: '' }],
+    finds: (plan) => {
+      const said = taskOf(plan, '1.15').some((line) => line.startsWith('From this task on, every call of `generateProject` in the tests of `check-site.mjs` adds `legal: false`.'));
+      return said ? [] : ['Task 1.15, Step 4: nothing says that the tests of `check-site.mjs` build their site with `legal: false`, and a download with its legal pages carries blanks by design.'];
+    },
   },
   {
     name: "every import of Task 1.15's and Task 1.16's files names a file made in time",
