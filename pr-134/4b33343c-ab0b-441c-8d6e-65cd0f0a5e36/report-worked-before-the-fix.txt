@@ -1,0 +1,106 @@
+Issue #24, scenario "worked" (what is put right by hand: the placeholder files, imagePaths, styles, loadWorker): plan.md at ac02ff8, vitest 5.1.1, TypeScript 6.0.3.
+
+Task 1.6 Step 3 and Task 1.11 Step 4, the scripts that make the assets:
+  node scripts/copy-fonts.mjs: exit 0. fraunces: fraunces-latin-wght-normal.woff2 | inter: inter-latin-wght-normal.woff2 
+  node scripts/build-icons.mjs: exit 0. Copied 44 icons. Missing: none 
+  node scripts/make-placeholders.mjs: exit 1.  file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/artifacts/issue-24/copy-worked/scripts/make-placeholders.mjs:52 |   files.push({ shape: /^placeholder-(.+)-\d+\.webp$/.exec(file)[1], width, height, file, sha256: createHash('sha256').update(data).digest('hex') }); |                                                                ^ |  | TypeError: Cannot read properties of null (reading '1') |     at file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/artifacts/issue-24/copy-worked/scripts/make-placeholders.mjs:52:64
+
+  The generator reads 16 placeholders; the plan's script left 16, and 6 are missing: placeholder-hero-phone-640.webp, placeholder-hero-phone-750.webp, placeholder-hero-phone-960.webp, placeholder-card-480.webp, placeholder-card-720.webp, placeholder-avatar-160.webp.
+  The plan's script left: placeholder-avatar-owner-avatar.webp.webp, placeholder-card-service-1-480.webp.webp, placeholder-card-service-1-720.webp.webp, placeholder-hero-phone-hero-m-640.webp.webp, placeholder-hero-phone-hero-m-750.webp.webp, placeholder-hero-phone-hero-m-960.webp.webp, placeholder-hero-tall-1280.webp, placeholder-hero-tall-640.webp, placeholder-hero-tall-960.webp, placeholder-portrait-480.webp, placeholder-portrait-800.webp, placeholder-square-480.webp, placeholder-square-720.webp, placeholder-wide-1440.webp, placeholder-wide-1920.webp, placeholder-wide-960.webp
+  (Workaround 0: the missing files are copies of the kit's, under the names the generator reads, and placeholders.json is written by hand.)
+
+Task 1.11 Step 6 and Task 1.12 Step 4
+  npx vitest run tests/generated: exit 1. 61 of 77 tests pass; 1 skipped.
+  FAIL  tests/generated/checks.test.ts > the structure check reports a module script loaded the wrong way
+        AssertionError: expected [ 'DANGLING_LINK', …(17) ] to include 'SCRIPT_MODULE_NOT_MODULE'
+        at Proxy.<anonymous> (file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/index.DNcttN5a.js:1792:15)
+        at Proxy.<anonymous> (file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/index.DNcttN5a.js:1657:14)
+        at Proxy.methodWrapper (file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/chai/index.js:1737:25)
+        at C:/Users/ourde/.codeden/wt/website-builder/4b33343c/artifacts/issue-24/copy-worked/tests/generated/checks.test.ts:62:65
+        at: tests/generated/checks.test.ts, plan.md line 3529
+  FAIL  tests/generated/checks.test.ts > the structure check reports an email address that is not an address
+        AssertionError: expected [ …(18) ] to deeply equal []
+        at C:/Users/ourde/.codeden/wt/website-builder/4b33343c/artifacts/issue-24/copy-worked/tests/generated/checks.test.ts:63:37
+        at async file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20
+        at: tests/generated/checks.test.ts, plan.md line 3530
+  FAIL  tests/generated/checks.test.ts > the structure check reports nothing structural on an untouched generated site
+        AssertionError: expected [ …(18) ] to deeply equal []
+        at C:/Users/ourde/.codeden/wt/website-builder/4b33343c/artifacts/issue-24/copy-worked/tests/generated/checks.test.ts:68:74
+        at async file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20
+        at: tests/generated/checks.test.ts, plan.md line 3535
+  FAIL  tests/generated/checks.test.ts > the structure check lists samples, placeholders and unset settings as things to fix, not as errors
+        AssertionError: expected [ …(15) ] to deeply equal []
+        at C:/Users/ourde/.codeden/wt/website-builder/4b33343c/artifacts/issue-24/copy-worked/tests/generated/checks.test.ts:73:20
+        at async file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20
+        at: tests/generated/checks.test.ts, plan.md line 3540
+  FAIL  tests/generated/checks.test.ts > the kit’s own structure check passes on an untouched generated site
+        AssertionError: expected '  - files referenced but missing: fon…' to be 'OK' // Object.is equality
+        at C:/Users/ourde/.codeden/wt/website-builder/4b33343c/artifacts/issue-24/copy-worked/tests/generated/checks.test.ts:84:43
+        at async file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20
+        at: tests/generated/checks.test.ts, plan.md line 3551
+  SKIPPED  tests/generated/checks.test.ts > the kit’s own structure check NOT RUN: Python is missing on this machine
+  FAIL  tests/generated/checks.test.ts > check-site.mjs lists a line for the address typed by hand, and a file with no line for it
+        AssertionError: expected 1 to be +0 // Object.is equality
+        at C:/Users/ourde/.codeden/wt/website-builder/4b33343c/artifacts/issue-24/copy-worked/tests/generated/checks.test.ts:145:25
+        at async file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20
+        at: tests/generated/checks.test.ts, plan.md line 3612
+  FAIL  tests/generated/checks.test.ts > check-site.mjs prints OK for a site whose typed name, tagline and closing line hold SAMPLE, and lists the marker alone
+        AssertionError: expected 1 to be +0 // Object.is equality
+        at C:/Users/ourde/.codeden/wt/website-builder/4b33343c/artifacts/issue-24/copy-worked/tests/generated/checks.test.ts:163:23
+        at async file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20
+        at: tests/generated/checks.test.ts, plan.md line 3630
+  FAIL  tests/generated/checks.test.ts > check-site.mjs reads a file written with CR LF as one with LF, with a comment after the address and without
+        AssertionError: expected 1 to be +0 // Object.is equality
+        at C:/Users/ourde/.codeden/wt/website-builder/4b33343c/artifacts/issue-24/copy-worked/tests/generated/checks.test.ts:188:26
+        at async file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20
+        at: tests/generated/checks.test.ts, plan.md line 3655
+  FAIL  tests/generated/checks.test.ts > check-site.mjs passes once they are gone
+        AssertionError: expected 1 to be +0 // Object.is equality
+        at C:/Users/ourde/.codeden/wt/website-builder/4b33343c/artifacts/issue-24/copy-worked/tests/generated/checks.test.ts:200:26
+        at async file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20
+        at: tests/generated/checks.test.ts, plan.md line 3667
+  FAIL  tests/generated/project.test.ts > generateProject writes exactly the files of Appendix G.1
+        AssertionError: expected [ '.gitignore', 'HANDOFF.md', …(30) ] to deeply equal [ '.gitignore', 'HANDOFF.md', …(25) ]
+        at C:/Users/ourde/.codeden/wt/website-builder/4b33343c/artifacts/issue-24/copy-worked/tests/generated/project.test.ts:28:26
+        at file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:1695:35
+        at file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:26
+        at file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3402:20
+        at: tests/generated/project.test.ts, plan.md line 2649
+  FAIL  tests/generated/project.test.ts > generateProject ships the theme’s two fonts with their licences
+        AssertionError: expected '@font-face {\n  font-family: "Fraunce…' to contain 'fonts/fraunces/fraunces-latin-wght-no…'
+        at C:/Users/ourde/.codeden/wt/website-builder/4b33343c/artifacts/issue-24/copy-worked/tests/generated/project.test.ts:140:17
+        at file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:1695:35
+        at file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:26
+        at file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3402:20
+        at: tests/generated/project.test.ts, plan.md line 2761
+  FAIL  tests/generated/project.test.ts > generateProject has one h1, working in-page links, alt text on every image and a label on every field
+        AssertionError: offers: expected false to be true // Object.is equality
+        at C:/Users/ourde/.codeden/wt/website-builder/4b33343c/artifacts/issue-24/copy-worked/tests/generated/project.test.ts:148:98
+        at file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:1695:35
+        at file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:26
+        at file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3402:20
+        at: tests/generated/project.test.ts, plan.md line 2769
+  FAIL  tests/generated/project.test.ts > generateProject writes the three guides from the handover details
+        AssertionError: expected '# The brief for the agent\n\nA STAND-…' to contain 'version 3'
+        at C:/Users/ourde/.codeden/wt/website-builder/4b33343c/artifacts/issue-24/copy-worked/tests/generated/project.test.ts:202:39
+        at file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:1695:35
+        at file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:26
+        at file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3402:20
+        at: tests/generated/project.test.ts, plan.md line 2823
+  FAIL  tests/generated/worker.test.ts > the client-site form endpoint answers 404 to an unknown API path, and a page to an unknown page
+        AssertionError: expected '<!DOCTYPE html>\n<html lang="en">\n<h…' to contain 'isn’t here'
+        at C:/Users/ourde/.codeden/wt/website-builder/4b33343c/artifacts/issue-24/copy-worked/tests/generated/worker.test.ts:320:31
+        at async file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20
+        at: tests/generated/worker.test.ts, plan.md line 3180
+  FAIL  tests/generated/worker.test.ts > the client-site form endpoint shows the business’s name as text on the page for an address that is not there, whatever the name holds
+        AssertionError: expected '<!DOCTYPE html>\n<html lang="en">\n<h…' to contain 'isn’t here'
+        at C:/Users/ourde/.codeden/wt/website-builder/4b33343c/artifacts/issue-24/copy-worked/tests/generated/worker.test.ts:369:18
+        at async file:///C:/Users/ourde/.codeden/wt/website-builder/4b33343c/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20
+        at: tests/generated/worker.test.ts, plan.md line 3229
+
+npx tsc --noEmit
+  exit 2. 2 errors.
+  2 in a file the plan gives, 0 in a stand-in, 0 in a file of main.
+  src/site/generator/project.ts, plan.md line 11840: error TS2322: Type '{ account: string; id?: string | undefined; name?: string | undefined; stores?: string | undefined; scriptOrigin?: string | undefined; connectOrigin?: string | undefined; script?: { src: string; attrs?: Record<...> | undefined; } | undefined; }[]' is not assignable to type 'ActiveTool[]'.
+  src/site/generator/project.ts, plan.md line 11954: error TS2551: Property 'onAction' does not exist on type 'Roles'. Did you mean 'on-action'?
+

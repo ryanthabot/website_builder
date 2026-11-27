@@ -1,0 +1,128 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/4b33343c
+
+ Γ£ô tests/unit/plan-generator-imports.test.ts > what the generator of G.2 imports, and the files the plan says a task makes > names a file that a "Create" line of a task of Part 1 names, for every import that starts with a dot 8ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > what the generator of G.2 imports, and the files the plan says a task makes > names a file that is made in time: by the task that makes the generator or one before it, or by a later task that lists the generator under "Modify" 17ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > what the generator of G.2 imports, and the files the plan says a task makes > imports the emails from the file G.6 gives 2ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > what the generator of G.2 imports, and the files the plan says a task makes > and the picture of src/site/ shows that file 3ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > what the generator of G.2 imports, and the files the plan says a task makes > names emails on the Produces line of the task that makes the generator 3ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > what the generator of G.2 imports, and the files the plan says a task makes > and that task says that its generator works out the title and the description as G.2 does 3ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > what each file a task of Part 1 gives imports > names a file made in time: by that task or one before it, or by a later task that lists the file under "Modify", for every import that starts with a dot 43ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > what each file a task of Part 1 gives imports > and the reading looks: it reads the test files of Task 1.11 and of Task 1.12, and a file of more than one task 5ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on the plan as issues #118 and #120 found it > report the seven files: six that no "Create" line of a task of Part 1 names, and check-site.mjs, made only by Task 1.12 27ms
+ Γ£ô tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > the code each task writes imports what that task, or an earlier one, makes 170ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on the plan as issues #118 and #120 found it > report a test of Task 1.11 that reads the structure check, which only Task 1.12 makes 44ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on the plan as issues #118 and #120 found it > report G.2 importing the emails from a path that names no file G.6 gives 3ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on the plan as issues #118 and #120 found it > report the picture with the template alone, a Produces line that names no emails, and a task that does not say its generator works out the title and the description 7ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report src/site/emails/emails.ts left out of the Files of Task 1.11 3ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report src/site/generator/worker/wrangler.jsonc left out of the Files of Task 1.11 3ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report src/site/generator/worker/_headers left out of the Files of Task 1.11 3ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report src/site/generator/worker/robots.txt left out of the Files of Task 1.11 2ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report src/site/generator/worker/sitemap.xml left out of the Files of Task 1.11 2ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report src/site/generator/worker/gitignore left out of the Files of Task 1.11 3ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report src/site/generator/check-site.mjs left out of the Files of Task 1.11 3ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report a file left out of the "Create" lines of its task that is no file of the issue 3ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report check-site.mjs made only by Task 1.12 again, which needs Task 1.11 16ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report a file that only a later task makes, when that task does not list the generator under "Modify" 14ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report a file of a task that imports what no task makes, and one that imports what only a later task makes without listing it under "Modify" 120ms
+ Γ£ô tests/unit/plan-generator-imports.test.ts > the same readings, on a scratch copy of the plan with one fault put in > report an import of the emails that names no file G.6 gives, and a picture with no line for its folder 6ms
+ Γ£ô tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > the generator of G.2 ships as text only what the task that writes it, or an earlier one, makes 44ms
+ Γ£ô tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > and the two readings looked: at the tasks, and at the two places of the issue 234ms
+ Γ£ô tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > the generator of G.2, as Task 1.11 writes it, imports what Task 1.11 or an earlier task makes 63ms
+ Γ£ô tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > and an import of G.2 that names a file only a later task makes is on a line marked for that task or one after it, which lists the generator under "Modify" 84ms
+ Γ£ô tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > and a name such an import brings is used on a marked line alone 4ms
+ Γ£ô tests/unit/plan-task-order.test.ts > no task of Part 1 reads a file that only a later task makes > and the three readings looked: at the four imports of Tasks 1.15 and 1.16, and at the lines Task 1.11 writes in their place 22ms
+ Γ£ô tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report the plan as issue #120 found it: the import of the structure check, and check-site.mjs made by Task 1.12 190ms
+ Γ£ô tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report the import of the structure check on its own, and nothing of the templates 219ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > nothing stops a visitor from typing any of it, and nothing may > validateContent passes each of the seven characters in a text field, and a tagline written to be code 7ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > nothing stops a visitor from typing any of it, and nothing may > and passes it in the closing line of the visitorΓÇÖs email, the one typed value the generator writes into src/emails.js 59ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > nothing stops a visitor from typing any of it, and nothing may > but holds the email address to one address since #85, and refuses it there. So the tagline and the closing line are the fields a visitor can still type it into 1ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > is a script for an ordinary wording, and gives each value back as it was typed 283ms
+ Γ£ô tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > report check-site.mjs made by Task 1.12 alone on its own, and nothing of the imports 169ms
+ Γ£ô tests/unit/plan-task-order.test.ts > the same readings on a scratch copy of the plan with a fault put in > stop on a block of code they cannot place, so that neither can pass by reading nothing 60ms
+ Γ£ô tests/unit/plan-task-order.test.ts > the same readings of the generator, on a scratch copy of the plan with a fault put in > report the plan as issue #24 found it: imports that Task 1.11 would write before their files exist 183ms
+ Γ£ô tests/unit/plan-task-order.test.ts > the same readings of the generator, on a scratch copy of the plan with a fault put in > report an import marked for a task that comes before the one that makes its file 101ms
+ Γ£ô tests/unit/plan-task-order.test.ts > the same readings of the generator, on a scratch copy of the plan with a fault put in > report a name a marked import brings, used on a line that Task 1.11 writes 8ms
+ Γ£ô tests/unit/plan-task-order.test.ts > the same readings of the generator, on a scratch copy of the plan with a fault put in > stop on a marker that names a task Part 1 has not, so the second reading cannot pass on a number it cannot read 18ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > passes in full on the endpoint as Appendix H says, and has the number of tests the plan promises 2557ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > is a script when the name, the tagline or the phone holds any of the seven characters 2351ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > gives back each typed value as it was typed, with all seven characters in it 131ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > runs nothing when a value is written to be code, and the sending key stays where only the sending service reads it 292ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > site.config.js, as the plan writes it > writes a value that was never given as an empty string, with its SAMPLE marker, and never as the word "undefined" 533ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > ships with no blank left in it 1ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > is a script for any business name; the Worker loads, shows the name as text, and still answers the form 1951ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > has no blank left by the kitΓÇÖs own check, unchanged 248ms
+ Γåô tests/unit/plan-task-1-11-typed-values.test.ts > the 404 page of src/index.js, as the plan ships it > NOT RUN: the kitΓÇÖs check, because Python is missing on this machine
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > what the plan says > G.2 and G.3 give one rule for a value a visitor typed in site.config.js: JSON.stringify, in place of the templateΓÇÖs own quotes, and never replaceAll 2ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > what the plan says > G.6 gives the same rule for src/emails.js, whose code the plan does not give 1ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > what the plan says > Appendix H joins the 404 page from pieces, and G.2 writes the name into it as text 1ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > the wording of the planΓÇÖs own tests > B.5 has a size whose every text holds the seven characters, each within the limit of its rule 28ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > the wording of the planΓÇÖs own tests > Task 1.11 gives its tests that wording 1ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > the wording of the planΓÇÖs own tests > and the planΓÇÖs own code writes that wording as it was typed: into site.config.js as text, and into the 404 page as text 386ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > has a test file that passes the type check and the lint, with the stand-ins 6320ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the body read and understood before the caller is checked 2031ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > the planΓÇÖs own test code for Task 1.11 > G.6, the type of what was sent, and the Worker tests say one thing about the text version of an email 2ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > the planΓÇÖs own test code for Task 1.11 > passes the type check and the lint, on every line, as a builder will write it 4492ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on no cap on the body, by its Content-Length header 2020ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > the planΓÇÖs own test code for Task 1.11 > the type check reports a line that does not type-check, so the test above cannot pass by looking at nothing 1766ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the checks on site.config.js report the plan as the issue found it: replaceAll, and the templateΓÇÖs own quotes 690ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the blank check reports the two blanks of the kitΓÇÖs file, and the backtick and "${" that filling them as text cannot hold 438ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the kitΓÇÖs own check reports a blank that is still there 243ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on no cap on the body, when its bytes are counted 1917ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the checks on what is typed report a wording that holds none of the seven, and one that is past its limit 0ms
+ Γ£ô tests/unit/plan-task-1-11-typed-values.test.ts > each check is proven to fail > the check on the word "undefined" reports a value that JSON.stringify was given without 0ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a cap that counts characters, not bytes 1886ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a missing limiter binding that lets the request through 1968ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a rate limit that refuses nobody 2594ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on no check of the site the request comes from 2850ms
+ Γ£ô tests/unit/plan-tasks-1-11-to-1-12.test.ts > plan.md Tasks 1.11 and 1.12, copied as the tasks say > Task 1.11 Step 4 records the 16 placeholders, named as the generator reads them 25724ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on an Origin header that is not a web address, which throws 2507ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a request with no Origin header, refused 2861ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a POST with no body, which throws 2666ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a form post answered with JSON before its body is read 2840ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the bot check, switched on by a secret left on the Worker 2367ms
+stdout | tests/unit/plan-tasks-1-11-to-1-12.test.ts > plan.md Tasks 1.11 and 1.12, copied as the tasks say > pass the plan's own tests, as many as the plan promises
+tests/generated/checks.test.ts: 28 of 29 pass, 1 skipped. tests/generated/project.test.ts: 18 of 18 pass. tests/generated/worker.test.ts: 30 of 30 pass.
+
+ Γ£ô tests/unit/plan-tasks-1-11-to-1-12.test.ts > plan.md Tasks 1.11 and 1.12, copied as the tasks say > pass the plan's own tests, as many as the plan promises 13196ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on answers with no security header 1932ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on typed markup shown as markup on the page 1900ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a link made from what a link may not hold 1915ms
+ Γ£ô tests/unit/plan-tasks-1-11-to-1-12.test.ts > plan.md Tasks 1.11 and 1.12, copied as the tasks say > pass the type check 4956ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a security policy of its own, and not the one of _headers 2103ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing line left out of the visitorΓÇÖs email 2051ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing lineΓÇÖs line break flattened in the text version 2207ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the closing lineΓÇÖs line break flattened in the HTML 2080ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the four choices dropped before the emails are made 2268ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a value of any shape kept as a choice 2054ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a choice shown as markup in an email 2189ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a visitorΓÇÖs copy without the choices 2101ms
+ Γ£ô tests/unit/plan-tasks-1-11-to-1-12.test.ts > the same checks on a copy with the faults of issue #24 put back into the plan > report the generator as the issue found it: a Set that is filtered, a stylesheet that is an array, a role that is not one 17028ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a senderΓÇÖs name with its line break kept 2118ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a senderΓÇÖs name not in double quotes 2881ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a senderΓÇÖs name with its double quote kept 2307ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a senderΓÇÖs name with "<" kept in it 2243ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on no line on the console for a request 2261ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a line for a request with no status 2583ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a line on the console for each email sent, beside the one for the request 2397ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a send the service refuses, of which nothing is logged 2096ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on a refused send logged without its error code 1863ms
+ Γ£ô tests/unit/plan-tasks-1-11-to-1-12.test.ts > the same checks on a copy with the faults of issue #24 put back into the plan > report the helper that loads a Worker through `new Function`, on its own: every Worker test fails before it runs 20745ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on what the visitor typed, put on the console 2006ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the colours of the kitΓÇÖs page kept, and not those of the colour set 1799ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on the colour blanks of the page left unfilled 1806ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on emails that hold no colour of the set 1962ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the Worker test the plan gives for the endpoint of a client site (Task 1.11) > fails where it must, and only there, on an empty Origin header, let through 2016ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the tests of the interactions the plan gives (Task 1.10), on the pages as the plan gives them > pass, those about the form when sending fails, with the form script of F.2 and the helper that opens a fixture 3071ms
+ Γ£ô tests/unit/plan-tasks-1-11-to-1-12.test.ts > the same checks on a copy with the faults of issue #24 put back into the plan > report the three imports of Tasks 1.15 and 1.16 left for Task 1.11 to write, and the placeholder script as the run found it 13778ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the tests of the interactions the plan gives (Task 1.10), on the pages as the plan gives them > fail as they must on the note that offers a call with no phone number 14696ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > the tests of the interactions the plan gives (Task 1.10), on the pages as the plan gives them > have a test file and a helper that pass the lint, with the stand-ins 2932ms
+ Γ£ô tests/unit/plan-tasks-1-11-to-1-12.test.ts > the same checks on a copy with the faults of issue #24 put back into the plan > report the planΓÇÖs tests where they disagreed with its prose and with the kitΓÇÖs script: the kitΓÇÖs apostrophe, the guideΓÇÖs "Version", a module-script fault nothing can see, and a last line the kit never prints 15716ms
+ Γ£ô tests/unit/plan-appendix-h-worker.test.ts > what these runs copied from the plan > is the five interaction files of F.2, the five fixture pages of F.3, and five functions of the generator and the styles 1ms
+ Γ£ô tests/unit/plan-tasks-1-11-to-1-12.test.ts > the same checks on a copy with the faults of issue #24 put back into the plan > report the wording the tests run on, as the run found it: a logo with no rendition, links to #offers, a font outside its folder 63878ms
+
+ Test Files  5 passed (5)
+      Tests  115 passed | 1 skipped (116)
+   Start at  21:49:19
+   Duration  201.55s (tests 100%)
+
