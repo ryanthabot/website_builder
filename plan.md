@@ -4781,7 +4781,7 @@ The rules of consent. The code is in Appendix M.
 - **With a tool switched on**, the home page holds that tool as a script the browser will not run (`type="text/plain"`) and the banner, hidden until the consent script opens it. Without JavaScript, neither ever runs.
 - **The Cookie policy page keeps the banner open**, so a choice can be changed there. It says which choice is stored.
 - **"Accept" and "Reject" have the same markup** apart from their names. A unit test proves it, so neither can quietly become smaller or paler.
-- **A choice is kept for a year**, in the cookie `consent`. It is set only by a click. The page loads again only when a choice was already stored, so what runs matches the choice. On a first choice the page stays (M.3).
+- **A choice is kept for a year**, in the cookie `consent`. It is set only by a click. The page loads again only when a tool runs in the page, so what runs matches the choice: "accept" was stored when the page opened, or "Accept" was clicked in it. On a first choice the page stays (M.3).
 - **The security policy of the site allows the origins of the tools that are on, and no others.**
 - **The generator takes no line of Appendix G.2 in this task.** Its lines for the tools, the banner and the security policy are marked `(Task 1.15)`: Task 1.15 makes the two consent files they need, so it writes them, where they stand in the block (G.2, at its head).
 - **The preview never shows the banner and never loads a tool.** The choice is made at download. The banner is not part of a design.
@@ -4898,6 +4898,22 @@ test('on the Cookie policy page, with a choice already stored, a click loads the
   await page.getByRole('button', { name: 'Reject' }).click();
   await expect.poll(loads).toBe(1);
   await expect(page.getByText('You have rejected cookies.')).toBeVisible();
+});
+
+test('on the Cookie policy page, with nothing stored, Accept and then Reject loads the page once more, and no tool is left running', async ({ page }) => {
+  const asked = await siteWithTool(page, '/cookies/');
+  const loads = loadsFrom(page);
+  await page.getByRole('button', { name: 'Accept' }).click();
+  await expect.poll(() => asked()).toBe(1);
+  await expect(page.getByText('You have accepted cookies.')).toBeVisible();
+  expect(loads()).toBe(0);
+  // A script that has run cannot be taken back, so the page loads again, and the tool is held once more.
+  await page.getByRole('button', { name: 'Reject' }).click();
+  await expect.poll(loads).toBe(1);
+  await expect(page.getByText('You have rejected cookies.')).toBeVisible();
+  await expect(page.locator('script[type="text/plain"]')).toHaveCount(1);
+  await expect(page.locator('script[src="https://static.cloudflareinsights.com/beacon.min.js"]:not([type="text/plain"])')).toHaveCount(0);
+  expect(asked()).toBe(1);
 });
 
 test('Accept and Reject are the same size and sit on the same line', async ({ page }) => {
@@ -14118,6 +14134,8 @@ export function heldScripts(tools: ActiveTool[]): string {
     var match = document.cookie.match(/(?:^|;\s*)consent=(accept|reject)/);
     return match ? match[1] : '';
   };
+  // Whether a tool runs in this page. A script that has run cannot be taken back, so the page loads again once one has.
+  var running = false;
   var load = function () {
     Array.prototype.forEach.call(document.querySelectorAll('script[type="text/plain"][data-consent-tool]'), function (held) {
       var script = document.createElement('script');
@@ -14126,6 +14144,7 @@ export function heldScripts(tools: ActiveTool[]): string {
       script.removeAttribute('data-consent-tool');
       held.replaceWith(script);
     });
+    running = true;
   };
   var choice = read();
   if (choice === 'accept') load();
@@ -14145,10 +14164,11 @@ export function heldScripts(tools: ActiveTool[]): string {
     var accepted = button.hasAttribute('data-consent-accept');
     var stored = accepted ? 'accept' : 'reject';
     document.cookie = 'consent=' + stored + '; Max-Age=31536000; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
-    // The page loads again only when a choice was stored before the click (#137). The page was written for that choice,
-    // and a script that has run cannot be taken back: a fresh page can only match the new one.
-    if (choice) { location.reload(); return; }
-    // A first choice. No tool has run, so each is still held: "Accept" turns each into a real script where it stands.
+    // The page loads again only when a tool runs in the page (#137): "accept" was stored when the page opened, or
+    // "Accept" was clicked in this page. A script that has run cannot be taken back: a fresh page can only match the new
+    // choice. On the Cookie policy page the banner stays open, so a later "Reject" has to take the tool back.
+    if (running) { location.reload(); return; }
+    // No tool runs in the page, so it stays. Each is still held: "Accept" turns each into a real script where it stands.
     if (accepted) load();
     // The banner closes, unless the page keeps it open. There it says which choice is stored.
     if (always) say(stored);
@@ -14161,7 +14181,7 @@ What holds, and why:
 
 - **Without JavaScript nothing is tracked.** The held script never runs, and the banner stays hidden. There is nothing to consent to.
 - **The cookie is set only by a click.** Its name is `consent`, its value `accept` or `reject`, and it lasts a year.
-- **The page loads again only when a choice was stored before the click.** A script that has run cannot be taken back, and the page was written for that choice: a fresh page can only match the new one. On a first choice no tool has run, so the page stays (#137): "Accept" turns each held script into a real one where it stands, "Reject" loads nothing, and the banner closes, or says which choice is stored on the Cookie policy page. What the visitor typed is still there.
+- **The page loads again only when a tool runs in the page.** That is so when "accept" was stored when the page opened, or when "Accept" was clicked in the page. A script that has run cannot be taken back: a fresh page can only match the new choice. On a first choice no tool runs, so the page stays (#137): "Accept" turns each held script into a real one where it stands, "Reject" loads nothing, and the banner closes, or says which choice is stored on the Cookie policy page. What the visitor typed is still there. On that page the banner stays open, so a later "Reject" finds the tool running and loads the page again.
 - **There is no way to close the banner without choosing.** Closing it must not count as a yes.
 - **The banner is in the page right after the skip link**, so a keyboard user meets it before the rest of the page. It is drawn at the bottom of the window.
 
