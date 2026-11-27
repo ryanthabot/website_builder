@@ -5400,7 +5400,7 @@ Runs at the same time as Parts 3 and 4, once Task 1.16 is merged. This is where 
 
 | Task | What it adds | Agents at once | Each agent touches only |
 |---|---|---|---|
-| 2.1 | The other nine themes, each with its default colour set | 9 | its own theme files, its own font source file and font folder, its own preset file |
+| 2.1 | The other nine themes, each with its default colour set | 9 | its own theme files, its own font source file and font folder. The preset of each theme is already there: Task 1.5 made all ten |
 | 2.2 | The other 144 layouts | up to 144 | `src/site/sections/<type>/<n>/` |
 | 2.3 | Twenty starting designs with their example wording | up to 20 | `src/site/starters/<industry>/<n>.json` |
 | 2.4 | The test that the library is complete | 1 | two test files |
@@ -5567,8 +5567,7 @@ git commit -m "Task 2.2: layout <type>-<n>"
 ### Task 2.3: Twenty starting designs
 
 **Files:**
-- Create: `src/site/starters/index.ts`, `src/site/starters/<industry>/<n>.json` (two per industry)
-- Modify: `src/site/starters/types.ts`
+- Create: `src/site/starters/types.ts` (only when Task 3.1 has not made it yet: the two tasks run at the same time and write the same interface), `src/site/starters/index.ts`, `src/site/starters/<industry>/<n>.json` (two per industry)
 - Test: `tests/unit/starters.test.ts`
 
 **Needs:** Tasks 2.1 and 2.2.
@@ -5796,7 +5795,7 @@ The section names are: Header, Hero, Trust, Offers, About, How it works, Feature
 - Create: `src/builder/main.tsx`, `src/builder/app.tsx`, `src/builder/blank.ts`
 - Create: `src/builder/state/index.ts`, `src/builder/state/actions.ts`, `src/builder/state/draft.ts`
 - Create: `src/builder/pages/StartPage.tsx`, `src/builder/pages/StepShell.tsx`
-- Create: `src/shared/api.ts`, `src/site/starters/types.ts`
+- Create: `src/shared/api.ts`, `src/site/starters/types.ts` (already there when Task 2.3 has made it, and left as it is then; made here when it has not, because the builder needs `Starter` on its first day)
 - Create: `tests/helpers/turnstile.ts`, `tests/helpers/api.ts`, `tests/helpers/builder.ts`, `tests/fixtures/starter.ts`
 - Test: `tests/unit/actions.test.ts`, `tests/e2e/start.spec.ts`
 
@@ -5972,6 +5971,7 @@ Expected: FAIL, `Failed to resolve import`.
 
 - `app.tsx` picks the page from the path: `/` is the builder, `/d/<token>` is the review page of Task 3.7, and `/admin` is the admin dashboard of Part 4.
 - `blankDesign()` is the design of the reference layouts: `header-1`, `hero-1`, `faq-1`, `contact-1`, `footer-1`, theme `sunlit`, colour set `teal-sun`.
+- `src/site/starters/types.ts` holds `Starter`, the interface Task 2.3 gives, and nothing else. Task 3.1 writes it only when it is not there yet, and then exactly as Task 2.3 gives it, so the two tasks never write two versions of it.
 - `ruleExamples(design)` fills every marketing line and interface field with the field's own `example`, and leaves facts empty. "Start from scratch" uses it.
 - `StartPage.tsx` lists the industries and their starting designs when there are any, and always offers "Start from scratch".
 - `draft.ts` keeps the design, the wording and the photos in the browser with `idb`, under one key per draft. On `/`, the newest draft is offered back with the status line "We brought back your last design." and a link "Keep working on it".
@@ -6020,7 +6020,7 @@ test('the preview writes the page a download would write', async ({ page }) => {
   const content = ruleExamples(design);
   const exported = renderBody({
     design, content, mode: 'export', examples: content,
-    ctx: { mode: 'export', photoSrc: () => 'x', placeholderSrc: (shape, width) => `images/placeholder-${shape}-${width}.webp` },
+    ctx: { mode: 'export', href: (target) => target, photoSrc: () => 'x', placeholderSrc: (shape, width) => `images/placeholder-${shape}-${width}.webp` },
   });
   const inside = exported.replace(/^<main id="main">/, '').replace(/<\/main>$/, '');
   expect(normalise(await previewHtml(page))).toBe(normalise(inside));
@@ -6397,7 +6397,7 @@ git commit -m "Task 3.5: photos"
 
 **Files:**
 - Create: `src/builder/pages/SendStep.tsx`, `src/builder/pages/SavedPage.tsx`, `src/shared/turnstile.ts`
-- Modify: `src/builder/state/index.ts`, `src/builder/state/draft.ts`, `tests/helpers/api.ts`
+- Modify: `src/builder/state/index.ts`, `src/builder/state/draft.ts`, `src/builder/pages/DesignStep.tsx`, `src/builder/preview/Toolbar.tsx`, `src/builder/preview/SectionControls.tsx` (a message at a control), `src/builder/pages/ContentStep.tsx`, `src/builder/content/FieldEditor.tsx` (a message at a field), `tests/helpers/api.ts`
 - Test: `tests/e2e/send.spec.ts`
 
 **Needs:** Task 3.5.
@@ -6408,13 +6408,14 @@ git commit -m "Task 3.5: photos"
 - **Agreeing to the terms.** Sending needs a ticked box: "I have read the Privacy policy and the Terms of use." Each of the two names is a link to that page, in a new tab. Until the box is ticked, "Send my design" is switched off and the page says why. Beside it, unticked by default, is "You may email me news and offers". Both answers travel with the contact details.
 - **Sending** adds the contact details. Before it sends, the page lists anything still flagged as an example: "12 lines still show our example wording. Keep them and we will go over them with you, or go back and change them."
 - **The bot check** loads Cloudflare's script, renders the widget and waits for its token. If `turnstileSiteKey` is empty, sending is switched off and the page says so. It never sends without a token.
+- **A refused save.** The server checks a save with the page's own checks and can refuse it (J.1): 400 `invalid-design` with `errors`, or 400 `invalid-content` with `issues`. The page says then that the design was not saved, in one line at the top of the step with role `alert`: "We could not save your design. Nothing you typed is lost." It shows the step where the first error or issue is, the design step or the wording step. It shows each error at the control its `path` names: `theme` the theme button, `colours` the colour button, and `sections.<n>`, with whatever follows, the controls of the section at that number, from 0. It shows each issue at the field its `sectionId` and `path` name, as the wording step knows it, and marks that field `aria-invalid="true"`. The message is the accessible description of the control or the field. The words are the page's own and never a server's (J.3): what the page's own check says of that place, `validateDesign` or `validateContent`, and where that says nothing, "Change this and try again." The page brings the first of them into view and moves focus to it. Everything the visitor typed stays where they typed it, and nothing is sent again by itself.
 
 - [ ] **Step 1: Write the failing test**
 
 ```ts
 import { expect, test } from '@playwright/test';
 import { fillRequiredFacts, openBuilder } from '../helpers/builder';
-import { lastApiState } from '../helpers/api';
+import { lastApiState, refuseNextSave } from '../helpers/api';
 
 async function reachSend(page: import('@playwright/test').Page) {
   await openBuilder(page);
@@ -6467,6 +6468,70 @@ test('sending is switched off when no bot-check key is configured', async ({ pag
   await expect(page.getByText(/switched off/)).toBeVisible();
   expect(lastApiState().designs.filter((d) => d.submitted)).toHaveLength(0);
 });
+
+test('a save refused for its design shows each error at its control, brings the first into view and keeps what was typed', async ({ page }) => {
+  await reachSend(page);
+  refuseNextSave({
+    error: 'invalid-design',
+    errors: [
+      { code: 'UNKNOWN_THEME', path: 'theme', message: 'The server wrote this.' },
+      { code: 'BAD_LAYOUT', path: 'sections.2.layout', message: 'The server wrote this.' },
+    ],
+  });
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  await expect(page.getByRole('heading', { name: 'Design' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveText('We could not save your design. Nothing you typed is lost.');
+  const theme = page.getByRole('button', { name: 'Theme: Sunlit' });
+  await expect(theme).toHaveAccessibleDescription(/Change this and try again\./);
+  await expect(page.getByRole('group', { name: 'FAQ section' })).toHaveAccessibleDescription(/Change this and try again\./);
+  await expect(theme).toBeFocused();
+  await expect(theme).toBeInViewport();
+  await expect(page.getByText('The server wrote this.')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await expect(page.getByLabel('Business name')).toHaveValue('Northside Café');
+  expect(lastApiState().designs).toHaveLength(0);
+});
+
+test('a save refused for its wording shows each issue at its field, brings the first into view and keeps what was typed', async ({ page }) => {
+  await openBuilder(page);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  const phone = page.getByLabel('Phone', { exact: true });
+  const email = page.getByLabel('Email', { exact: true });
+  // A fact that still shows its hint, and an email address that is not one: two the page's own check refuses.
+  const hint = (await phone.getAttribute('placeholder'))!;
+  await phone.fill(hint);
+  await email.fill('not-an-address');
+  await fillRequiredFacts(page);
+  await page.getByRole('button', { name: 'Next: review and send' }).click();
+  refuseNextSave({
+    error: 'invalid-content',
+    issues: [
+      { sectionId: 'site', path: 'phone', code: 'EXAMPLE_FACT', message: 'The server wrote this.' },
+      { sectionId: 'site', path: 'email', code: 'BAD_FORMAT', message: 'The server wrote this.' },
+    ],
+  });
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  await expect(page.getByRole('heading', { name: 'Your wording' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveText('We could not save your design. Nothing you typed is lost.');
+  for (const [field, message] of [[phone, /Phone still shows the hint/], [email, /Email is one email address/]] as const) {
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(field).toHaveAccessibleDescription(message);
+  }
+  await expect(phone).toBeFocused();
+  await expect(phone).toBeInViewport();
+  await expect(phone).toHaveValue(hint);
+  await expect(email).toHaveValue('not-an-address');
+  await expect(page.getByLabel('Business name')).toHaveValue('Northside Café');
+  await expect(page.getByRole('group', { name: 'FAQ', exact: true }).getByLabel('Question').first()).toHaveValue('Do you deliver?');
+  await expect(page.getByText('The server wrote this.')).toHaveCount(0);
+  expect(lastApiState().designs).toHaveLength(0);
+  // Once the two are changed, the same button saves, and the page is not stuck on the refusal.
+  await phone.fill('');
+  await email.fill('jo@example.com');
+  await page.getByRole('button', { name: 'Next: review and send' }).click();
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  await expect(page.getByLabel('Your private link')).toHaveValue(/\/d\/[\w-]+$/);
+});
 ```
 
 - [ ] **Step 2: Run and see them fail**
@@ -6480,10 +6545,12 @@ The first test needs the review page of Task 3.7. Leave it out until that task, 
 
 The double in `tests/helpers/api.ts` keeps `agreed` and `marketingOptIn` in `submitted`, and answers 400 `not-agreed` when `agreed` is not `true`, as the real server will in Task 4.3.
 
+The double also refuses the next save when a test asks with `refuseNextSave(answer)` (J.4), and the page shows that refusal as its bullet on a refused save says. The last two tests need no review page.
+
 From now on, every test that sends in a browser ticks the box first. Tasks 3.8 and 4.12 have those lines already.
 
 Run: `npm run test:e2e -- tests/e2e/send.spec.ts`
-Expected: PASS, the three sending tests on each project.
+Expected: PASS, the five tests that need no review page, on each project.
 
 - [ ] **Step 4: Commit**
 
@@ -7470,7 +7537,9 @@ test("the server's catalog is the catalog", () => {
 });
 ```
 
-**A body that cannot be read.** `readJson` throws on a body that is not JSON, and gives back whatever else JSON allows, such as a list or `null`. The two routes answer 400 `invalid-json` to both, before anything else is read out of the body, so no body makes them answer 500. A refusal stores nothing, so a `GET` after it reads as it did before.
+**A body that cannot be read.** `readJson` throws on a body that is not JSON, and gives back whatever else JSON allows, such as a list or `null`. `POST`, `PUT` and `submit` each answer 400 `invalid-json` to both, before anything else is read out of the body, so no body makes them answer 500. Every later route that reads JSON does the same, as J.1 and J.2 say. A refusal stores nothing, so a `GET` after it reads as it did before.
+
+**The rest of the body.** `checkBody` reads `design` and `content`. Three other names are read for what they are before anything is stored: `starterId` and `industry` on `POST`, and `note` on `PUT`. Each is a text, or is left out or is `null`. One of another kind, such as a number, a list or an object, answers 400 `invalid-json`, and nothing is stored. On `submit`, `contact` is an object in the same way: anything else answers 400 `invalid-json` once the bot token has been checked, and nothing is stored.
 
 - [ ] **Step 1: Write the helpers and the failing test**
 
@@ -7665,6 +7734,39 @@ test('a body that is not JSON, or not an object, is refused, and the design read
   }
   expect(await (await request.get(`/api/designs/${token}`)).json()).toEqual(before);
 });
+
+test('what is sent is checked: a body that is not JSON, or not an object, is refused, and the design is still a draft', async ({ request }) => {
+  const { token } = await createDesign(request);
+  const before = await (await request.get(`/api/designs/${token}`)).json();
+  const bodies = ['{ "contact":', '[]', 'null', JSON.stringify({ contact: null, agreed: true, turnstileToken: DUMMY })];
+  for (const data of bodies) {
+    const res = await request.post(`/api/designs/${token}/submit`, { data, headers: { 'content-type': 'application/json', ...testKey() } });
+    expect(res.status(), data).toBe(400);
+    expect(await res.json(), data).toEqual({ ok: false, error: 'invalid-json' });
+  }
+  expect(await (await request.get(`/api/designs/${token}`)).json()).toEqual(before);
+});
+
+test('an industry or a starting design of another kind is refused, and gives back no link', async ({ request }) => {
+  for (const field of ['industry', 'starterId']) {
+    for (const value of [5, [], {}]) {
+      const res = await postJson(request, '/api/designs', { ...sentDesign(), [field]: value });
+      expect(res.status(), `${field}: ${JSON.stringify(value)}`).toBe(400);
+      expect(await res.json(), field).toEqual({ ok: false, error: 'invalid-json' });
+    }
+  }
+});
+
+test('what is saved is checked: a note of another kind is refused, and the design reads as it did before', async ({ request }) => {
+  const { token } = await createDesign(request);
+  const before = await (await request.get(`/api/designs/${token}`)).json();
+  for (const note of [5, [], {}]) {
+    const res = await request.put(`/api/designs/${token}`, { data: { ...sentDesign(), note }, headers: testKey() });
+    expect(res.status(), JSON.stringify(note)).toBe(400);
+    expect(await res.json(), JSON.stringify(note)).toEqual({ ok: false, error: 'invalid-json' });
+  }
+  expect(await (await request.get(`/api/designs/${token}`)).json()).toEqual(before);
+});
 ```
 
 - [ ] **Step 2: Run and see them fail**
@@ -7675,7 +7777,7 @@ Expected: FAIL, `/api/designs` answers 404.
 - [ ] **Step 3: Write the routes, then run again**
 
 Run: `npm run test:e2e -- tests/e2e/api/designs.spec.ts` and `npx vitest run tests/unit/server-catalog.test.ts`
-Expected: PASS, 15 tests and 1 test.
+Expected: PASS, 18 tests and 1 test.
 
 - [ ] **Step 4: Prove that each refusal can fail**
 
@@ -7684,7 +7786,9 @@ Each test of a refusal must fail without the check that makes it. Take the check
 - `validateDesign`: the two tests of a design with no header fail.
 - The wording check in `checkBody`: the script address in a footer link, the text over its limit and the script address as a web address fail.
 - `shapeIssues`: the wording of the wrong shape fails.
-- The answer to a body that cannot be read: that test fails.
+- The answer to a body that cannot be read: the test of a `PUT` fails.
+- The same answer on `submit`: that test fails.
+- The reading of `industry`, `starterId` and `note`: the two tests of another kind fail.
 
 A refusal whose test still passes is not made by its check. Find out why before going on, and put each check back before you take out the next.
 
@@ -8050,14 +8154,14 @@ git commit -m "Task 4.6: admin sign-in"
 - The overview counts `new`, `in_review`, `changes_requested`, `approved`, and approved designs never downloaded.
 - The inbox lists 50 to a page, newest first, with a status filter and a search of name, email and business name. Search terms are bound as parameters, never pasted into SQL.
 - `PATCH` changes `status` and `paidStatus`. Setting `status` to `approved` is refused with 400.
-- `PUT …/content` saves an admin's change as a new version by `admin`. Its note, 1 to 500 characters, becomes a message to the client: "We suggested a change: <note>".
+- `PUT …/content` saves an admin's change as a new version by `admin`. Its note, 1 to 500 characters, becomes a message to the client: "We suggested a change: <note>". The server checks it as it checks a client's save (Task 4.3): the body must be one JSON object and `note` a text (400 `invalid-json`), and `checkBody` runs on the design and the wording (400 `invalid-design`, 400 `invalid-content`). Nothing is stored on a refusal, so the version is the same after.
 - `POST …/downloads` records the version and the time, and adds one to the count. The zip itself is built in the browser.
 
 - [ ] **Step 1: Write the failing test**
 
 ```ts
 import { expect, test } from '@playwright/test';
-import { createDesign, postJson, sentDesign, submitDesign } from '../../helpers/server';
+import { adminSession, createDesign, postJson, sentDesign, submitDesign } from '../../helpers/server';
 
 test('the admin routes are closed without a session', async ({ request }) => {
   for (const path of ['/api/admin/overview', '/api/admin/designs', '/api/admin/designs/x', '/api/admin/team']) {
@@ -8124,6 +8228,57 @@ test('a download is recorded against its version', async ({ request }) => {
   const design = await (await request.get(`/api/admin/designs/${id}`)).json();
   expect(design.design).toMatchObject({ downloadCount: 1, downloadedVersion: 1, downloadedAt: expect.any(String) });
 });
+
+test('a change by an admin is checked: a design with no header is refused, and the version is the same after', async ({ request }) => {
+  await adminSession(request);
+  const { id, token } = await createDesign(request);
+  await submitDesign(request, token);
+  const design = { ...sentDesign().design, sections: sentDesign().design.sections.filter((s) => s.type !== 'header') };
+  const res = await request.put(`/api/admin/designs/${id}/content`, { data: { design, content: sentDesign().content, note: 'Took the header away.' } });
+  expect(res.status()).toBe(400);
+  expect(await res.json()).toMatchObject({ ok: false, error: 'invalid-design', errors: [{ code: 'MISSING_HEADER' }] });
+  const state = await (await request.get(`/api/designs/${token}`)).json();
+  expect(state.versions.map((v: { number: number }) => v.number)).toEqual([1]);
+});
+
+test('a change by an admin is checked: a link to a script address is refused, and the version is the same after', async ({ request }) => {
+  await adminSession(request);
+  const { id, token } = await createDesign(request);
+  await submitDesign(request, token);
+  const { design, content } = sentDesign();
+  content.sections.footer = { links: [{ label: 'Contact', target: 'javascript:alert(1)' }] };
+  const res = await request.put(`/api/admin/designs/${id}/content`, { data: { design, content, note: 'Moved the contact link.' } });
+  expect(res.status()).toBe(400);
+  expect(await res.json()).toMatchObject({ ok: false, error: 'invalid-content', issues: [{ code: 'BAD_FORMAT', sectionId: 'footer', path: 'links.0.target' }] });
+  const state = await (await request.get(`/api/designs/${token}`)).json();
+  expect(state.versions.map((v: { number: number }) => v.number)).toEqual([1]);
+});
+
+test('a change by an admin is checked: a body that is not JSON, or not an object, is refused, and the version is the same after', async ({ request }) => {
+  await adminSession(request);
+  const { id, token } = await createDesign(request);
+  await submitDesign(request, token);
+  for (const data of ['{ "design":', '[]', 'null']) {
+    const res = await request.put(`/api/admin/designs/${id}/content`, { data, headers: { 'content-type': 'application/json' } });
+    expect(res.status(), data).toBe(400);
+    expect(await res.json(), data).toEqual({ ok: false, error: 'invalid-json' });
+  }
+  const state = await (await request.get(`/api/designs/${token}`)).json();
+  expect(state.versions.map((v: { number: number }) => v.number)).toEqual([1]);
+});
+
+test('a change by an admin is checked: a note of another kind is refused, and the version is the same after', async ({ request }) => {
+  await adminSession(request);
+  const { id, token } = await createDesign(request);
+  await submitDesign(request, token);
+  for (const note of [5, [], {}]) {
+    const res = await request.put(`/api/admin/designs/${id}/content`, { data: { ...sentDesign(), note } });
+    expect(res.status(), JSON.stringify(note)).toBe(400);
+    expect(await res.json(), JSON.stringify(note)).toEqual({ ok: false, error: 'invalid-json' });
+  }
+  const state = await (await request.get(`/api/designs/${token}`)).json();
+  expect(state.versions.map((v: { number: number }) => v.number)).toEqual([1]);
+});
 ```
 
 - [ ] **Step 2: Run and see them fail**
@@ -8134,9 +8289,18 @@ Expected: FAIL, the routes answer 401 or 404.
 - [ ] **Step 3: Write the routes, then run again**
 
 Run: `npm run test:e2e -- tests/e2e/api/admin-data.spec.ts`
-Expected: PASS, 6 tests.
+Expected: PASS, 10 tests.
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 4: Prove that each refusal can fail**
+
+Each test of a refusal must fail without the check that makes it. Take the checks out of `PUT …/content` one at a time and run the spec after each:
+
+- `checkBody`: the tests of a design with no header and of a script address in a footer link fail.
+- The reading of the body: the tests of a body that cannot be read and of a note of another kind fail.
+
+A refusal whose test still passes is not made by its check. Find out why before going on, and put each check back before you take out the next.
+
+- [ ] **Step 5: Commit**
 
 ```bash
 git add src/server tests
@@ -11346,7 +11510,7 @@ Its default colour set is `ember`: `src/site/tokens/presets/ember.ts`, which Tas
 
 ### D.5 The briefs for the other eight themes
 
-Each theme follows Sunlit's and Bold's shape exactly: one TypeScript file, one stylesheet, one or two font source files, and its own preset file where it does not exist yet. The font pairings are suggestions under the SIL Open Font Licence, all in Fontsource. If a package will not install, pick another open-licensed pairing and say so in your report.
+Each theme follows Sunlit's and Bold's shape exactly: one TypeScript file, one stylesheet and one or two font source files. The preset of each theme is already there: Task 1.5 made all ten, one file each, in Appendix C.4, so a theme writes no preset file. The font pairings are suggestions under the SIL Open Font Licence, all in Fontsource. If a package will not install, pick another open-licensed pairing and say so in your report.
 
 A theme gives `--eyebrow-color` a role that the verifier holds to 4.5:1 on the three light bands, because the eyebrow is small text on whatever band a section has. `--action-text` is one. `--action-light` is not one: C.2 gives it to the dark bands, and the verifier holds it to 4.5:1 there only. A theme does nothing else for the eyebrow: on the dark band D.3 gives it `--action-light`, whatever the theme. `tests/unit/eyebrow-colour.test.ts` reads the token of every theme and holds it to this, and reads the colour of the dark band from the stylesheets of the shared parts.
 
@@ -13618,9 +13782,9 @@ Every answer is JSON with `ok`. A failure is `{ ok: false, error: "<code>" }` wi
 
 ### J.1 The public routes
 
-`POST /api/designs`, `PUT /api/designs/:token` and `POST /api/designs/:token/submit` check, in this order: the body is under 512 KB (413 `too-large`), the request is from the builder's own pages (403 `cross-origin`), the rate limit (429 `too-many`), the bot token (403 `bot`), then the content.
+`POST /api/designs`, `PUT /api/designs/:token` and `POST /api/designs/:token/submit` check, in this order: the body is read, under 512 KB (413 `too-large`) and one JSON object (400 `invalid-json`), the request is from the builder's own pages (403 `cross-origin`), the rate limit (429 `too-many`), then the content. Two of them carry a bot token, `POST /api/designs` and `POST /api/designs/:token/submit`, and each checks it after the rate limit and before the content (403 `bot`). `PUT /api/designs/:token` carries none and makes no bot check, because it can only change a design that `POST /api/designs` made behind the bot check, and only whoever holds its private link can name it.
 
-`POST` and `PUT` check the content on the server with the page's own checks, `validateDesign` and `validateContent`: the same code the builder page runs, so the server never trusts a check that only the browser made (Task 4.3). A body that is not JSON, or not an object, answers 400 `invalid-json`. A refusal stores nothing, so a `GET` after it reads as it did before. When a save is refused, the builder page shows each error and issue at its own field and keeps everything the visitor typed.
+`POST` and `PUT` check the content on the server with the page's own checks, `validateDesign` and `validateContent`: the same code the builder page runs, so the server never trusts a check that only the browser made (Task 4.3). Every route of this table that reads JSON answers 400 `invalid-json` to a body that is not JSON or not an object, and to one whose `contact` is not an object or whose `note`, `industry` or `starterId` is not a text or `null`, and never a 500. A refusal stores nothing, so a `GET` after it reads as it did before. When a save is refused, the builder page shows each error and issue at its own field and keeps everything the visitor typed (Task 3.6).
 
 | Method and path | Body | Answer | Notes |
 |---|---|---|---|
@@ -13659,14 +13823,14 @@ A wrong or unknown token answers 404 `not-found`, the same as a missing route, s
 | `GET /api/admin/designs/:id` | none | `{ ok, design, contact, versions, current, messages, photos, token }` | `messages` holds the internal notes too. `token` is the client's link |
 | `GET /api/admin/designs/:id?version=N` | none | the same, with that version as `current` | |
 | `PATCH /api/admin/designs/:id` | `{ status?, paidStatus? }` | `{ ok }` | `status` to `approved` is refused (400 `not-by-admin`) |
-| `PUT /api/admin/designs/:id/content` | `{ design, content, note }` | `{ ok, version }` | By `admin`. The server runs the same checks as for `PUT /api/designs/:token` (`validateDesign`, `validateContent` and the shape): 400 `invalid-design` or 400 `invalid-content`, and nothing is stored. The note, 1 to 500 characters, becomes "We suggested a change: <note>" |
+| `PUT /api/admin/designs/:id/content` | `{ design, content, note }` | `{ ok, version }` | By `admin`. The server runs the same checks as for `PUT /api/designs/:token` (`validateDesign`, `validateContent` and the shape): 400 `invalid-design` or 400 `invalid-content`, and nothing is stored. The body is read as for `PUT` too: a body that is not JSON or not an object, or a `note` that is not a text, answers 400 `invalid-json`, and nothing is stored. The note, 1 to 500 characters, becomes "We suggested a change: <note>" |
 | `POST /api/admin/designs/:id/messages` | `{ body, sectionId?, visibility: 'client' \| 'internal' }` | 201 `{ ok, id, createdAt }` | |
 | `POST /api/admin/designs/:id/downloads` | `{ version }` | `{ ok }` | Adds one to the count, and records the version and the time |
 | `GET /api/admin/designs/:id/photos/:photoId/master` | none | the file | |
 | `GET /api/admin/designs/:id/export` | none | a JSON file, `design-<id>.json` | (Task 4.13) Everything stored about the design: the design, the contact details with the agreement, every version, every message including team notes, and the list of photos with their addresses. `Cache-Control: no-store` |
 | `DELETE /api/admin/designs/:id` | none | `{ ok }` | (Task 4.13) Removes the design, every version, every message and every photo |
 
-Every route from `GET /api/admin/team` to the end needs a session and a same-site request. Without a session it answers 401. With no `SESSION_SECRET` set, every admin route answers 503 `not-configured`.
+Every route from `GET /api/admin/team` to the end needs a session and a same-site request. Without a session it answers 401. With no `SESSION_SECRET` set, every admin route answers 503 `not-configured`. A route of this table that reads JSON answers 400 `invalid-json` to a body that is not JSON or not an object, as J.1 says, and never a 500.
 
 ### J.3 The API client
 
@@ -13746,9 +13910,17 @@ export async function installApiMock(page: Page, config: Partial<ApiConfig> = {}
 export function seedDesign(fields: { version: number; approved?: boolean }): string;
 /** What the double has been asked so far. */
 export function lastApiState(): MockState;
+/** What J.1 answers when a save is refused: the code, and the errors or the issues it names. */
+export interface Refusal {
+  error: 'invalid-design' | 'invalid-content';
+  errors?: { code: string; path: string; message: string }[];
+  issues?: { sectionId: string; path: string; code: string; message: string }[];
+}
+/** Makes the double answer 400, with `{ ok: false, ...answer }`, to the next `POST /api/designs` or `PUT /api/designs/:token`, and store nothing. The save after that is answered as before. */
+export function refuseNextSave(answer: Refusal): void;
 ```
 
-The double keeps the bot token it was given in `turnstileToken`, which is how a test proves the token was sent. It keeps `agreed` and `marketingOptIn` in `submitted`, and answers 400 `not-agreed` when `agreed` is not `true` (Task 3.6). It answers `DELETE /api/designs/:token` by removing that design (Task 4.13).
+The double keeps the bot token it was given in `turnstileToken`, which is how a test proves the token was sent. It keeps `agreed` and `marketingOptIn` in `submitted`, and answers 400 `not-agreed` when `agreed` is not `true` (Task 3.6). It refuses the next save with `refuseNextSave(answer)`, as the real server does when its checks fail (Task 3.6). It answers `DELETE /api/designs/:token` by removing that design (Task 4.13).
 
 ## Appendix K: The checks
 
