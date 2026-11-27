@@ -1,0 +1,29 @@
+Commit dfa3768378ddc96ff3f7522dce413edf264376e2 (head-of-pr-54).
+git grep -n -e isBlank -e "trim()" dfa3768378ddc96ff3f7522dce413edf264376e2 -- src/site/parts/index.tsx
+dfa3768378ddc96ff3f7522dce413edf264376e2:src/site/parts/index.tsx:5:import { isBlank, type SectionInstance } from '../spec/design';
+dfa3768378ddc96ff3f7522dce413edf264376e2:src/site/parts/index.tsx:212: * empty, only spaces, or made only of characters a reader cannot see. `isBlank` decides, the same rule that
+dfa3768378ddc96ff3f7522dce413edf264376e2:src/site/parts/index.tsx:218:  return own !== undefined && !isBlank(own) ? own : DEFAULT_NAV_LABELS[section.type];
+
+
+ RUN  v5.1.1 C:/Users/ourde/AppData/Local/Temp/opencode/navlinks-isblank/head-of-pr-54/tree
+
+ ✓ tests/unit/parts-nav-links.test.tsx > NavLinks: a section whose own navigation label is blank > gives the default name of its type to a section whose label is empty 5ms
+ ✓ tests/unit/parts-nav-links.test.tsx > NavLinks: a section whose own navigation label is blank > writes no link without text when a label is empty 1ms
+ ✓ tests/unit/parts-nav-links.test.tsx > NavLinks: a section whose own navigation label is blank > gives the default name of its type to a section whose label is only spaces 1ms
+ ✓ tests/unit/parts-nav-links.test.tsx > NavLinks: a section whose own navigation label is blank > writes no link without text when a label is only spaces 0ms
+ ✓ tests/unit/parts-nav-links.test.tsx > NavLinks: a section whose own navigation label is blank > gives the default name of its type to a section whose label is made only of a zero-width space 0ms
+ ✓ tests/unit/parts-nav-links.test.tsx > NavLinks: a section whose own navigation label is blank > writes no link without text when a label is made only of a zero-width space 0ms
+ ✓ tests/unit/parts-nav-links.test.tsx > NavLinks: a section whose own navigation label is blank > is built on a zero-width space, which trim() keeps, so the third label above was a name before the rule 1ms
+ ✓ tests/unit/parts-nav-links.test.tsx > everything else is as it was > names a section with no label of its own by the default name of its type 0ms
+ ✓ tests/unit/parts-nav-links.test.tsx > everything else is as it was > keeps a label that was typed as the name of its section 0ms
+ ✓ tests/unit/parts-nav-links.test.tsx > everything else is as it was > keeps a label with an invisible character beside visible ones, as it was typed, as validateDesign keeps it 1ms
+ ✓ tests/unit/parts-nav-links.test.tsx > everything else is as it was > writes no link for a section whose type has no default name and that has no label of its own 1ms
+ ✓ tests/unit/parts-nav-links.test.tsx > the file: the helper asks isBlank, and no trim() of its own decides > imports isBlank from src/site/spec/design.ts 1ms
+ ✓ tests/unit/parts-nav-links.test.tsx > the file: the helper asks isBlank, and no trim() of its own decides > navLabelOf asks isBlank for the label of a section 0ms
+ ✓ tests/unit/parts-nav-links.test.tsx > the file: the helper asks isBlank, and no trim() of its own decides > navLabelOf holds no trim() of its own 0ms
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  14:52:37
+   Duration  632ms (transform 63%, import 25%, tests 7%, worker 5%)
+

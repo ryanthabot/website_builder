@@ -1,0 +1,134 @@
+Commit 7aad6b7^ (before-7aad6b7).
+git grep -n -e isBlank -e "trim()" 7aad6b7^ -- src/site/parts/index.tsx
+7aad6b7^:src/site/parts/index.tsx:216:  return own?.trim() ? own : DEFAULT_NAV_LABELS[section.type];
+
+
+ RUN  v5.1.1 C:/Users/ourde/AppData/Local/Temp/opencode/navlinks-isblank/before-7aad6b7/tree
+
+ ✓ tests/unit/parts-nav-links.test.tsx > NavLinks: a section whose own navigation label is blank > gives the default name of its type to a section whose label is empty 6ms
+ ✓ tests/unit/parts-nav-links.test.tsx > NavLinks: a section whose own navigation label is blank > writes no link without text when a label is empty 1ms
+ ✓ tests/unit/parts-nav-links.test.tsx > NavLinks: a section whose own navigation label is blank > gives the default name of its type to a section whose label is only spaces 1ms
+ ✓ tests/unit/parts-nav-links.test.tsx > NavLinks: a section whose own navigation label is blank > writes no link without text when a label is only spaces 1ms
+ × tests/unit/parts-nav-links.test.tsx > NavLinks: a section whose own navigation label is blank > gives the default name of its type to a section whose label is made only of a zero-width space 11ms
+   → expected [ [ '#faq', '​' ] ] to deeply equal [ [ '#faq', 'FAQ' ] ]
+ × tests/unit/parts-nav-links.test.tsx > NavLinks: a section whose own navigation label is blank > writes no link without text when a label is made only of a zero-width space 2ms
+   → the text of the link to #faq: expected false to be true // Object.is equality
+ ✓ tests/unit/parts-nav-links.test.tsx > NavLinks: a section whose own navigation label is blank > is built on a zero-width space, which trim() keeps, so the third label above was a name before the rule 1ms
+ ✓ tests/unit/parts-nav-links.test.tsx > everything else is as it was > names a section with no label of its own by the default name of its type 0ms
+ ✓ tests/unit/parts-nav-links.test.tsx > everything else is as it was > keeps a label that was typed as the name of its section 0ms
+ ✓ tests/unit/parts-nav-links.test.tsx > everything else is as it was > keeps a label with an invisible character beside visible ones, as it was typed, as validateDesign keeps it 1ms
+ ✓ tests/unit/parts-nav-links.test.tsx > everything else is as it was > writes no link for a section whose type has no default name and that has no label of its own 1ms
+ × tests/unit/parts-nav-links.test.tsx > the file: the helper asks isBlank, and no trim() of its own decides > imports isBlank from src/site/spec/design.ts 2ms
+   → expected [ …(235) ] to include 'import { isBlank, type SectionInstanc…'
+ × tests/unit/parts-nav-links.test.tsx > the file: the helper asks isBlank, and no trim() of its own decides > navLabelOf asks isBlank for the label of a section 4ms
+   → expected 'function navLabelOf(section: SectionI…' to contain '!isBlank(own)'
+ × tests/unit/parts-nav-links.test.tsx > the file: the helper asks isBlank, and no trim() of its own decides > navLabelOf holds no trim() of its own 2ms
+   → expected 'function navLabelOf(section: SectionI…' not to contain 'trim('
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 9 passed (14)
+   Start at  14:52:28
+   Duration  839ms (transform 56%, import 24%, tests 14%, worker 6%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/parts-nav-links.test.tsx > NavLinks: a section whose own navigation label is blank > gives the default name of its type to a section whose label is made only of a zero-width space
+AssertionError: expected [ [ '#faq', '​' ] ] to deeply equal [ [ '#faq', 'FAQ' ] ]
+
+- Expected
++ Received
+
+  [
+    [
+      "#faq",
+-     "FAQ",
++     "​",
+    ],
+  ]
+
+ ❯ tests/unit/parts-nav-links.test.tsx:55:21
+     53|     it(`gives the default name of its type to a section whose label is…
+     54|       const toFaq = linksIn(render(<NavLinks design={designWith(label)…
+     55|       expect(toFaq).toEqual([['#faq', DEFAULT_NAV_LABELS.faq]]);
+       |                     ^
+     56|     });
+     57|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  tests/unit/parts-nav-links.test.tsx > NavLinks: a section whose own navigation label is blank > writes no link without text when a label is made only of a zero-width space
+AssertionError: the text of the link to #faq: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/unit/parts-nav-links.test.tsx:62:98
+     60|       // The premise: the part wrote a link.
+     61|       expect(links.length).toBeGreaterThan(0);
+     62|       for (const [href, text] of links) expect(visible(text), `the tex…
+       |                                                                                                  ^
+     63|     });
+     64|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  tests/unit/parts-nav-links.test.tsx > the file: the helper asks isBlank, and no trim() of its own decides > imports isBlank from src/site/spec/design.ts
+AssertionError: expected [ …(235) ] to include 'import { isBlank, type SectionInstanc…'
+ ❯ tests/unit/parts-nav-links.test.tsx:105:35
+    103|
+    104|   it('imports isBlank from src/site/spec/design.ts', () => {
+    105|     expect(source.split(/\r?\n/)).toContain("import { isBlank, type Se…
+       |                                   ^
+    106|   });
+    107|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  tests/unit/parts-nav-links.test.tsx > the file: the helper asks isBlank, and no trim() of its own decides > navLabelOf asks isBlank for the label of a section
+AssertionError: expected 'function navLabelOf(section: SectionI…' to contain '!isBlank(own)'
+
+- Expected
++ Received
+
+- !isBlank(own)
++ function navLabelOf(section: SectionInstance): string | undefined {
++   const own = section.navLabel;
++   return own?.trim() ? own : DEFAULT_NAV_LABELS[section.type];
+
+ ❯ tests/unit/parts-nav-links.test.tsx:109:22
+    107|
+    108|   it('navLabelOf asks isBlank for the label of a section', () => {
+    109|     expect(helper()).toContain('!isBlank(own)');
+       |                      ^
+    110|   });
+    111|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  tests/unit/parts-nav-links.test.tsx > the file: the helper asks isBlank, and no trim() of its own decides > navLabelOf holds no trim() of its own
+AssertionError: expected 'function navLabelOf(section: SectionI…' not to contain 'trim('
+
+- Expected
++ Received
+
+- trim(
++ function navLabelOf(section: SectionInstance): string | undefined {
++   const own = section.navLabel;
++   return own?.trim() ? own : DEFAULT_NAV_LABELS[section.type];
+
+ ❯ tests/unit/parts-nav-links.test.tsx:113:26
+    111|
+    112|   it('navLabelOf holds no trim() of its own', () => {
+    113|     expect(helper()).not.toContain('trim(');
+       |                          ^
+    114|   });
+    115| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+(exit 1)
