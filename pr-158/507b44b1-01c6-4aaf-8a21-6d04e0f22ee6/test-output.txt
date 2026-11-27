@@ -1,0 +1,85 @@
+Task 1.11, issue #156, after the project manager's decisions. Branch codeden/task-1-11-the-generator-507b at d5e5add (was 91c198e), on main at d5fe91c. Windows, Node 24.21.0, vitest 5.1.1.
+
+== npm run typecheck
+> tsc --noEmit
+(0 errors)
+
+== npm run lint
+> eslint .
+(0 problems; eslint.config.js unchanged)
+
+== The changed test files, and the task's own: node artifacts/task-1-11/revise/counts.mjs
+tests/generated/project.test.ts: 19 passed, 0 failed, 0 skipped (19)
+tests/generated/worker.test.ts: 30 passed, 0 failed, 0 skipped (30)
+tests/unit/client-site-search-rules.test.ts: 65 passed, 0 failed, 0 skipped (65)
+tests/unit/generator-files-on-disk.test.ts: 3 passed, 0 failed, 2 skipped (5)
+tests/unit/link-preview-picture.test.ts: 16 passed, 0 failed, 0 skipped (16)
+tests/unit/typed-text-in-the-head.test.ts: 35 passed, 0 failed, 2 skipped (37)
+All: 168 passed, 0 failed (172); exit 0.
+
+Before, on 91c198e (the same three files, with the generator as the plan's block wrote it):
+tests/unit/client-site-search-rules.test.ts: 37 passed, 28 failed, 0 skipped (65)
+  Error: The generator has 0 lines that are call of legalPages, and this check reads one.   (all 28, at line 241, in homeOf)
+tests/unit/link-preview-picture.test.ts: 7 passed, 9 failed, 0 skipped (16)
+  4:29 @typescript-eslint/no-unused-vars: 'Behaviour' is defined but never used.   (all 9)
+tests/unit/generator-files-on-disk.test.ts: 1 passed, 2 failed, 2 skipped (5)
+  AssertionError: expected [ …(28) ] to deeply equal []   |   AssertionError: expected [ …(29) ] to deeply equal [ Array(1) ]
+
+== The readers of plan.md and the rest of the files that read one under src/site
+node node_modules/vitest/vitest.mjs run tests/unit/plan-generator-imports.test.ts tests/unit/plan-task-order.test.ts tests/unit/plan-task-1-11-typed-values.test.ts tests/unit/plan-protected-areas.test.ts tests/unit/plan-before-task-1-6.test.ts tests/unit/plan-read.test.ts tests/unit/plan-email-address.test.ts tests/unit/plan-appendix-h.test.ts tests/unit/plan-appendix-h-answers.test.ts tests/unit/plan-appendix-h-changes.test.ts tests/unit/plan-built-on-disk.test.ts tests/unit/plan-tasks-1-2-to-1-5.test.ts tests/unit/plan-lint-globals.test.ts tests/unit/plan-template-names.test.ts tests/unit/kit-untouched.test.ts tests/unit/render.test.ts tests/unit/contract.test.ts
+ Test Files  17 passed (17)
+      Tests  304 passed | 1 skipped (305)
+
+== What the two halves that could not be made as written meet: node artifacts/task-1-11/revise/first-lines.mjs (a scratch copy each; nothing in the worktree changed)
+(A) A marked import of Behaviour in G.2's block (import type { Behaviour } from '../contract/section'; // (Task 1.15)), under tests/unit/plan-task-order.test.ts and plan-generator-imports.test.ts: 38 passed, 1 failed (39)
+tests/unit/plan-task-order.test.ts: and the three readings looked: at the four imports of Tasks 1.15 and 1.16, and at the lines Task 1.11 writes in their place
+  AssertionError: expected [ '../contract/section', …(4) ] to deeply equal [ '../consent/banner', …(3) ]
+      at .../tests/unit/plan-task-order.test.ts:365:50
+
+(B) The import of fillHandoff in G.2's block. tests/unit/plan-tasks-1-11-to-1-12.test.ts writes the generator from the block as Task 1.11 writes it, and then its own stand-in import:
+write('src/site/generator/project.ts', `${asTask111Writes(generator.body).join('\n')}\n\n// A STAND-IN, not a file of the plan: fillHandoff, which G.2 names and gives no code for.\nimport { fillHandoff } from './guides';\n`, 'plan', generator.line);
+That file, on a copy whose plan.md holds the import in the block:
+  tsc --noEmit: src/site/generator/project.ts(13,10): error TS2300: Duplicate identifier 'fillHandoff'.
+                 src/site/generator/project.ts(295,10): error TS2300: Duplicate identifier 'fillHandoff'.
+  vitest run tests/generated: Test Files 2 failed (2), Tests no tests (exit 1)
+The meta test itself was not run: it installs packages and starts a browser for each copy.
+
+== The compare script: node artifacts/task-1-11/compare/run.mjs
+SAME  tests/helpers/project.ts  (29 lines)
+SAME  tests/fixtures/input.ts  (39 lines)
+SAME  tests/generated/project.test.ts  (245 lines)
+SAME  tests/generated/worker.test.ts  (500 lines)
+SAME  scripts/make-placeholders.mjs  (58 lines)
+SAME  src/site/generator/project.ts  (292 lines)  the block as Task 1.11 writes it, with `type Behaviour` out of line 4 and one import line the block lacks, after line 12
+SAME  src/site/generator/head.ts  (26 lines)
+SAME  src/site/generator/styles.ts  (36 lines)
+SAME  src/site/generator/config/site.config.js.template  (21 lines)
+SAME  src/site/generator/worker/wrangler.jsonc  (17 lines)
+SAME  src/site/generator/worker/_headers  (10 lines)
+SAME  src/site/generator/worker/robots.txt  (4 lines)
+SAME  src/site/generator/worker/sitemap.xml  (3 lines)
+SAME  src/site/generator/worker/gitignore  (3 lines)
+SAME  src/site/generator/check-site.mjs  (95 lines)
+SAME  src/site/contract/catalog.ts  (E.3's 42 lines first) then gained 2 lines: exactly the block of F.5
+SAME  src/site/generator/render.tsx  F.1's 113 lines as they were, with 5 imports F.4 names after its last one; then PageSpec as F.4 gives it (same text), and renderDocument written by hand from F.4's skeleton: 101 lines.
+plan.md against origin/main (added, removed): 2	0	plan.md
+node scripts/make-placeholders.mjs, second run: exit 0, said "Recorded 16 placeholders.". 17 files compared by SHA-256, 0 differ.
+
+== The page the generator writes, read in the browser (the default wording, grey placeholders for the photos), from the page itself
+{ "viewport": [1280, 800], "theme": "sunlit", "htmlStyleRoles": 23, "htmlStyleStarts": "--bg:#fbfaf7;--surface:#ffffff;--tint:#e6f4f0;--ink:#0a3a3e;",
+  "title": "Northside Home Services",
+  "scripts": ["inline:document.documentElement.classList.add('js')", "application/ld+json:{\"@context\":\"https://schema.org\",\"@graph\":[{", "src=/script.js"],
+  "favicon": "favicon.svg", "preloads": ["fonts/fraunces/fraunces-latin-wght-normal.woff2", "fonts/inter/inter-latin-wght-normal.woff2"],
+  "symbols": 4, "skipLink": "#main", "h1": 1, "fontsLoaded": ["Fraunces", "Inter"],
+  "barHiddenAfterScroll": true, "barLinks": ["Get a quote -> #contact"], "barPosition": "static" }
+Network: the document, the two fonts, styles.css, script.js and two images each answered 200; the page itself wrote no error on the console.
+
+== git diff --stat origin/main...HEAD (the files that existed on main)
+ plan.md                       | 2 +
+ src/site/contract/catalog.ts  | 3 +
+ src/site/generator/render.tsx | 139 ++++
+ tests/unit/client-site-search-rules.test.ts  | 12 +-
+ tests/unit/generator-files-on-disk.test.ts   | 7 +-
+ tests/unit/link-preview-picture.test.ts       | 13 +-
+ 6 files changed, 172 insertions(+), 4 deletions(-)
+vision.md, Website Redesign Kit/ and .codeden/: no difference from main.
