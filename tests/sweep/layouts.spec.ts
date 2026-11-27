@@ -227,3 +227,144 @@ for (const [tag, what, reported, html] of KNOWN_BAD) {
     expect(await foundOf(page)).toEqual([expect.stringMatching(new RegExp(`^${reported}: `))]);
   });
 }
+
+// ---------- Issue #165: nothing is hidden unless JavaScript is running (vision.md). Under 880px the stylesheet of header-1 hid its links and its button, and drew the menu button only with the class "js": a visitor with no script had no way to navigate from the header ----------
+
+type Project = typeof import('../../src/site/generator/project');
+type Input = typeof import('../fixtures/input');
+const { generateProject } = await library<Project>('/src/site/generator/project.ts');
+const { projectInput } = await library<Input>('/tests/fixtures/input.ts');
+const { serveProject } = await library<Serve>('/tests/helpers/serve.ts');
+
+/**
+ * What a layout hides on a page, and whether each place its links go to can still be reached: by a link to it that is
+ * seen, or by a button that is seen and opens what holds a link to it. A link and a control are seen when they take
+ * room on the page, and no box around them is `display: none`, `visibility: hidden` or `hidden`. `hidden` names each
+ * one that is not seen, as `tag.class "text"`. Runs in the page.
+ */
+function withoutScript(selector: string): { scripts: number; js: boolean; hidden: string[]; places: string[]; unreached: string[] } {
+  const seen = (el: Element): boolean => {
+    const box = el.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) return false;
+    for (let p: Element | null = el; p && p !== document.documentElement; p = p.parentElement) {
+      const style = getComputedStyle(p);
+      if (style.display === 'none' || style.visibility === 'hidden' || p.hasAttribute('hidden')) return false;
+    }
+    return Number(getComputedStyle(el).opacity) > 0;
+  };
+  const name = (el: Element): string => {
+    const cls = (el.getAttribute('class') ?? '').split(' ')[0];
+    return `${el.tagName.toLowerCase()}${cls ? '.' + cls : ''} "${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 30)}"`;
+  };
+  const controls = [...document.querySelector(selector)!.querySelectorAll<Element>('a[href], button, input, select, textarea, summary')];
+  const links = controls.filter((el): el is HTMLAnchorElement => el.tagName === 'A');
+  const openers = controls.filter((el): el is HTMLButtonElement => el.tagName === 'BUTTON' && seen(el));
+  const reached = (place: string): boolean =>
+    links.some((a) => a.getAttribute('href') === place && seen(a)) ||
+    openers.some((button) => {
+      const panel = document.getElementById(button.getAttribute('aria-controls') ?? '');
+      return panel !== null && [...panel.querySelectorAll('a[href]')].some((a) => a.getAttribute('href') === place);
+    });
+  const places = [...new Set(links.map((a) => a.getAttribute('href')!))];
+  return {
+    scripts: document.scripts.length,
+    js: document.documentElement.classList.contains('js') || document.body.classList.contains('js'),
+    hidden: controls.filter((el) => !seen(el)).map(name),
+    places,
+    unreached: places.filter((place) => !reached(place)),
+  };
+}
+
+/**
+ * What each layout may hide on a page with no script, and why. A layout that is not here hides nothing a visitor can
+ * use. Every other layout was read on its gallery page at 390px with no script on 2026-11-27 (issue #165): hero-1,
+ * faq-1, faq-2 and footer-1 hide no link and no control.
+ */
+const HIDDEN_WITHOUT_SCRIPT: Record<string, string[]> = {
+  // The menu button does nothing without a script, so it is drawn only with the class "js". On a phone the inline list is hidden too, with or without a script: the panel holds the same links.
+  'header-1': ['button.s-header-1-toggle "Menu"'],
+  // The spam trap of the form is hidden from sight and from assistive technology, script or no script (the kit's baseline). It is no link.
+  'contact-1': ['input ""'],
+};
+
+for (const key of LAYOUTS.keys()) {
+  test(`${key}: a page with no script at 390px hides only what it says it hides`, async ({ page }) => {
+    await serveGallery(page);
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(pageOf(key));
+    const read = await page.evaluate(withoutScript, 'body');
+    expect([read.scripts, read.js], `${key}: the gallery page is not a page with no script`).toEqual([0, false]);
+    expect(read.hidden, `${key} hides this with no script`).toEqual(HIDDEN_WITHOUT_SCRIPT[key] ?? []);
+    expect(read.unreached, `${key}: places its links go to that no seen link reaches`).toEqual([]);
+  });
+}
+
+/**
+ * The page of `header-1` with a link to a section in each of its two lists, as a whole design gives it. The gallery
+ * page gives the header a design with one section, so its lists are empty; with the long wording its button is a link
+ * to the phone. So the page holds both kinds of link of the header.
+ */
+const WITH_A_SECTION_LINK = (html: string): string =>
+  html.replaceAll('<ul class="ui-nav"></ul>', '<ul class="ui-nav"><li><a href="#header">Services</a></li></ul>');
+const HEADER_PAGE = `http://site.test/header-1/${firstTheme.id}/long.html`;
+
+test('header-1: a page with no script at 390px shows every link, or a button seen that opens it', async ({ page }) => {
+  await serveGallery(page, WITH_A_SECTION_LINK);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(HEADER_PAGE);
+  const read = await page.evaluate(withoutScript, '.s-header-1');
+  expect([read.scripts, read.js]).toEqual([0, false]);
+  // Both kinds of link were read: one to a section and the button's.
+  expect(read.places).toEqual(['#header', expect.stringMatching(/^tel:/)]);
+  expect(read.unreached, 'header-1 with no script: places its links go to that no seen link reaches').toEqual([]);
+});
+
+test('the reading of what is hidden reports header-1 with its rules for a page with no script taken away', async ({ page }) => {
+  let taken = 0;
+  await serveGallery(page, (html) => {
+    const out = html.replace(/^[ \t]*html:not\(\.js\) \.s-header-1[^\n]*\n/gm, () => {
+      taken += 1;
+      return '';
+    });
+    return WITH_A_SECTION_LINK(out);
+  });
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(HEADER_PAGE);
+  const read = await page.evaluate(withoutScript, '.s-header-1');
+  // The rules were in the page's styles, so each one was taken.
+  expect(taken).toBeGreaterThan(0);
+  // With them gone the list still stands bare, as before the fix, and the button to the phone is hidden.
+  expect(read.unreached).toEqual([expect.stringMatching(/^tel:/)]);
+});
+
+test('header-1 on a site a download writes: with no script every place is reached at 390px, and with the script the menu is as F.2 says', async ({ page, browser }) => {
+  const files = await generateProject(projectInput());
+  // The page as a visitor whose browser runs no script gets it: its inline line never adds the class "js".
+  const noScript = await (await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 800 } })).newPage();
+  try {
+    await serveProject(noScript, files);
+    await noScript.goto('http://site.test/');
+    const read = await noScript.evaluate(withoutScript, '.s-header-1');
+    expect(read.scripts).toBeGreaterThan(0);
+    expect(read.js).toBe(false);
+    expect(read.places.length).toBeGreaterThan(1);
+    expect(read.unreached, 'header-1 with no script: places its links go to that no seen link reaches').toEqual([]);
+    // Hidden: one copy of each link, in the inline list a phone never shows, and the menu button. The button to the contact section is seen.
+    expect(read.hidden).toEqual([...read.places.map(() => expect.stringMatching(/^a "/)), 'button.s-header-1-toggle "Menu"']);
+  } finally {
+    await noScript.context().close();
+  }
+  await serveProject(page, files);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('http://site.test/');
+  const shut = await page.evaluate(withoutScript, '.s-header-1');
+  expect(shut.js).toBe(true);
+  // The menu button is seen, the panel it opens is shut, and the list and the button of a phone are hidden as before.
+  expect(shut.hidden.filter((one) => one.startsWith('button'))).toEqual([]);
+  expect(shut.hidden.length).toBe(shut.places.length * 2 + 1);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  const open = await page.evaluate(withoutScript, '.s-header-1');
+  expect(open.unreached).toEqual([]);
+  // Opening the panel shows one copy of each link, and nothing else changes.
+  expect(shut.hidden.length - open.hidden.length).toBe(open.places.length);
+});
