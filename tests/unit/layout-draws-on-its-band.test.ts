@@ -250,21 +250,38 @@ async function read(page: Page, layout: Layout, id: string, names: Record<string
     readings.push(...made.readings);
     unread.push(...made.unread);
   }
-  const links = await page.$$(`#${id} a`);
-  if (links.length !== found.links) throw new Error(`This check cannot read the links of ${id}: the page holds ${found.links} and it found ${links.length}.`);
-  for (const link of links) {
-    const moved = await link.hover({ force: true }).then(
-      () => undefined,
-      (error: Error) => `the pointer could not be moved to it: ${error.message.split('\n')[0]}`,
-    );
-    const one = await link.evaluate((el) => {
+  for (let at = 0; at < found.links; at++) {
+    // The link is brought to the middle of the window first, where nothing is drawn over it, and at once: the page
+    // scrolls smoothly, and at the edge of the window the sticky header can be over a link (issue #152, on CI).
+    const spot = await page.evaluate(({ root, at }) => {
+      const el = document.querySelectorAll(`#${root} a`)[at]!;
+      el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      const box = el.getBoundingClientRect();
+      return { x: box.left + box.width / 2, y: box.top + box.height / 2, width: box.width, height: box.height };
+    }, { root: id, at });
+    if (!spot.width || !spot.height) {
+      unread.push(`${layout}, its link ${at + 1}: it has no box on the page, so the pointer cannot be brought over it.`);
+      continue;
+    }
+    await page.mouse.move(spot.x, spot.y);
+    const one = await page.evaluate(({ root, at, x, y }) => {
+      const named = (node: Element | null): string =>
+        node ? node.tagName.toLowerCase() + (typeof node.className === 'string' && node.className ? `.${node.className.trim().split(/\s+/).join('.')}` : '') : 'nothing';
+      const el = document.querySelectorAll(`#${root} a`)[at]!;
+      const over = document.elementFromPoint(x, y);
       const style = getComputedStyle(el);
-      return { reached: el.matches(':hover'), colour: style.color, where: el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? `.${el.className.trim().split(/\s+/).join('.')}` : ''), text: (el.textContent ?? '').trim().slice(0, 40) };
-    });
+      return {
+        reached: el.matches(':hover'),
+        colour: style.color,
+        where: named(el),
+        text: (el.textContent ?? '').trim().slice(0, 40),
+        covered: over === el || (over !== null && el.contains(over)) ? undefined : named(over),
+      };
+    }, { root: id, at, x: spot.x, y: spot.y });
     const atRest = rest.find((other) => other.where === one.where && other.text === one.text);
     const match = /^rgb\(([^)]+)\)$/.exec(one.colour.trim());
     const colour = match ? '#' + match[1]!.split(/[\s,]+/).map((v) => Number(v).toString(16).padStart(2, '0')).join('') : undefined;
-    if (moved || !one.reached) unread.push(`${layout} ("${one.text}" in ${one.where}) under hover: ${moved ?? 'the pointer is not over it'}.`);
+    if (!one.reached) unread.push(`${layout} ("${one.text}" in ${one.where}) under hover: the pointer is not over it${one.covered ? `; ${one.covered} is drawn over its middle` : ''}.`);
     else if (!atRest || !colour) unread.push(`${layout} ("${one.text}" in ${one.where}) under hover: ${atRest ? `it cannot read the colour "${one.colour}"` : 'it was not read at rest'}.`);
     else {
       const made = toReading({ where: one.where, text: one.text, colour, fill: atRest.fill, size: atRest.size, weight: atRest.weight }, true);
