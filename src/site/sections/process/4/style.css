@@ -1,5 +1,8 @@
 .s-process-4 { display: grid; gap: var(--space-content); }
 .s-process-4-list { display: grid; }
+/* The line down the middle, which from 760px the rows alternate around. It is an element and not a pseudo-element,
+   so that the audit of a page reads each number as a text on one colour. */
+.s-process-4-line { display: none; }
 
 /* On a phone each step is a row: its number, then its title and text. Every second row puts the number on the right. */
 .s-process-4-step {
@@ -24,11 +27,10 @@
 .s-process-4-text { color: var(--body); }
 .s-process-4-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); justify-content: center; }
 
-/* From 760px the rows alternate between the left half and the right half, the number beside the line in the middle. */
 @media (min-width: 760px) {
-  .s-process-4-list { position: relative; column-gap: 14%; }
-  .s-process-4-list::before {
-    content: "";
+  .s-process-4-timeline { position: relative; }
+  .s-process-4-line {
+    display: block;
     position: absolute;
     top: 0;
     bottom: 0;
@@ -37,6 +39,7 @@
     translate: -50% 0;
     background: var(--line-strong);
   }
+  .s-process-4-list { column-gap: 14%; }
   .s-process-4-step,
   .s-process-4-step:nth-child(even) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-block: var(--space-content); }
   .s-process-4-step:not(:last-child) { border-bottom: 0; }
