@@ -155,6 +155,10 @@ function parse(path: string, html: string): Page {
 
 // The pattern of the kit's script: every relative file the page, the stylesheet or the page's scripts mention.
 const PATTERN = /(?<![\w:/.-])(?:\.\.\/|\.\/)?(?:[\w-]+\/)*[\w.-]+\.(?:css|js|webp|jpe?g|png|svg|woff2|txt|xml)(?![\w-])/g;
+/** A relative address of a file of any kind, as PATTERN reads one of the kit's: never inside the address of another site. */
+const ADDRESS = /(?<![\w:/.-])(?:\.\.\/|\.\/)?(?:[\w-]+\/)*[\w.-]+\.[a-z0-9]+(?![\w-])/gi;
+/** The files under `public/` that the row of K.1 keeps though no page names them: the host's settings and the icon. */
+const KEPT = new Set(['public/_headers', 'public/robots.txt', 'public/sitemap.xml', 'public/favicon.svg']);
 const BLANK = /\{\{([a-z0-9_]+)\}\}/g;
 const TEXT_FILES = ['.html', '.css', '.js', '.txt', '.xml', '.jsonc', '.md', '.mjs'];
 const SKIP_FOLDERS = ['images', 'fonts', '.git', '.wrangler', 'node_modules'];
@@ -216,7 +220,6 @@ export function checkStructure(files: ProjectFile[]): CheckResult {
 
   // ---- The kit's check, page by page ----
   const pages = ['public/index.html', ...disk.under('public').filter((path) => /index\.html$/.test(path) && path !== 'public/index.html')];
-  const everything: string[] = [];
   for (const path of pages) {
     const folder = path.slice(0, path.lastIndexOf('/') + 1);
     const html = disk.read(path);
@@ -282,7 +285,6 @@ export function checkStructure(files: ProjectFile[]): CheckResult {
     // The kit: fonts from another server.
     // The kit: every relative file the page mentions must exist. K.1: a folder link is a page.
     const scan = stripComments(html);
-    everything.push(scan);
     if (GOOGLE_FONTS.test(scan)) error('FONT_NOT_HOSTED', path, 'fonts are still loaded from Google instead of hosted on the site');
     for (const found of scan.matchAll(PATTERN)) {
       if (!disk.has(resolve(folder, found[0]))) error('MISSING_FILE', path, `files referenced but missing: ${resolve(folder, found[0])}`);
@@ -338,19 +340,22 @@ export function checkStructure(files: ProjectFile[]): CheckResult {
     if (!disk.has(`public/${name ? `${name}/` : ''}index.html`)) error('PAGE_NOT_LISTED', 'public/sitemap.xml', `${loc} has no page.`);
   }
 
-  // ---- The kit: files present but never used ----
-  const scan = everything.join('\n');
-  const unused: string[] = [];
-  for (const folder of ['public/images', 'public/fonts']) {
-    for (const path of disk.under(folder)) {
-      const name = path.slice('public/'.length);
-      if (/\.(webp|jpe?g|png|woff2)$/i.test(name) && !scan.includes(name)) unused.push(name);
-    }
+  // ---- K.1: a file under public/ that no page, stylesheet or script of the download names ----
+  // The kit reads images, fonts and the scripts beside its page. K.1 reads every file under public/ but the ones its
+  // row keeps: the four files of the host, the pages, and the licence beside a font, which every download ships
+  // unnamed. A file is named by a relative address in a page, a stylesheet or a script under public/, outside a
+  // comment, and never inside the address of another site.
+  const named = new Set<string>();
+  for (const path of [...pages, ...disk.under('public').filter((one) => /\.(css|js)$/.test(one))]) {
+    const folder = path.slice(0, path.lastIndexOf('/') + 1);
+    for (const found of stripComments(disk.read(path)).matchAll(ADDRESS)) named.add(resolve(folder, found[0]));
   }
-  for (const path of disk.under('public')) {
-    const name = path.slice('public/'.length);
-    if (name.endsWith('.js') && !name.includes('/') && name !== 'script.js' && !scan.includes(name)) unused.push(name);
-  }
+  const besideAFont = (path: string): boolean =>
+    /^public\/fonts\/[^/]+\/LICENSE$/.test(path) && disk.under(path.slice(0, path.lastIndexOf('/'))).some((one) => /\.woff2$/.test(one));
+  const unused = disk
+    .under('public')
+    .filter((path) => !pages.includes(path) && !KEPT.has(path) && !besideAFont(path) && !named.has(path))
+    .map((path) => path.slice('public/'.length));
   if (unused.length) error('UNUSED_FILE', 'public', `files present but never used: ${[...new Set(unused)].sort().join(', ')}`);
 
   // ---- Blanks from the kit's starter ----
