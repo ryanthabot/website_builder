@@ -44,6 +44,8 @@ function findNpm(): string | undefined {
 // - the stylesheet check reads a property without its case, refuses every at-rule but four and a quoted string
 //   wherever CSS reads it as a file, refuses a variable that is not the layout's own, and reads what attr() falls
 //   back to (issue #59);
+// - the stylesheet check refuses a border that names its line style twice, once in var(--border-style) and once in a
+//   word beside it, which no browser draws (issue #71);
 // - a layout is given the whole design, so a header can list the sections that have a navigation label;
 // - the Photo part writes on the <source> of a photo at two shapes only what belongs there (issue #44);
 // - the links of the reference layouts go to a section through the context. Written for a page in a folder, as a
@@ -58,6 +60,10 @@ function findNpm(): string | undefined {
 // nothing else. The two faults of the links that issue #38 found: the checks on the links must report them, and the
 // plan's own contract test must report the first. The two faults inside the reading of `font` that issue #44 found:
 // the stylesheet check must report each.
+//
+// Last of those, the mark of the label of a figure is taken off hero-1 (issue #71). The contract test of Task 1.9
+// once skipped every marketing rule whose path holds a "*" or a "." and never read the rules of the site; it must
+// now report that line by its path.
 //
 // The blocks are found by their headings and by the line that names them, not by line number, so that editing the
 // plan does not break this.
@@ -251,6 +257,8 @@ type Said = {
   oldFontReading?: LintSaid[];
   /** The same for the old rule of a navigation label, which issue #50 replaced: what the probe answered then. */
   oldLabelRule?: RenderSaid[];
+  /** The same with the mark of the label of a figure taken off hero-1 (issue #71): the plan's own contract test of Task 1.9. */
+  oneMarkOff?: TestFile[];
   /** A step that could not be run, and why. What comes after it is not run either. */
   stopped: string[];
 };
@@ -275,6 +283,7 @@ type Check =
   | 'stylesheet refuses a quoted file'
   | 'stylesheet refuses a variable that is not the layout’s own'
   | 'stylesheet reads the fallback of attr()'
+  | 'stylesheet refuses a border that names its line style twice'
   | 'stylesheet on disk'
   | 'photo part'
   | 'header links'
@@ -649,7 +658,7 @@ function checkAll(): void {
  * its slashes, matched without regard to case. So a stylesheet is not refused rightly by an error about something else.
  */
 type LintCase = {
-  group: 'accept' | 'another layout' | 'font' | 'colour' | 'step' | 'address' | 'escape' | 'case' | 'at-rule' | 'quoted' | 'variable' | 'fallback';
+  group: 'accept' | 'another layout' | 'font' | 'colour' | 'step' | 'address' | 'escape' | 'case' | 'at-rule' | 'quoted' | 'variable' | 'fallback' | 'border';
   what: string;
   css: string;
   says?: string;
@@ -665,6 +674,8 @@ type LintCase = {
 // is not read; no at-rule is read but @font-face, and that one by its exact case; a quoted string is taken out
 // before the words are read, and CSS reads one as a file; a layout sets a font of the theme, a colour role or a
 // style token in its own scope; and what follows the comma of attr() is not read. Each says what its error must say.
+// The last is what issue #71 found the check passing: a border that writes a line-style word beside
+// var(--border-style), which holds the style of the line, so that no browser draws the border.
 const LINT_CASES: LintCase[] = [
   { group: 'accept', what: 'the root class on its own', css: '.s-faq-1 { color: var(--ink); background: var(--bg); }' },
   { group: 'accept', what: 'the root class followed by a hyphen', css: '.s-faq-1-inner { display: grid; gap: var(--space-content); }' },
@@ -800,6 +811,13 @@ const LINT_CASES: LintCase[] = [
   // What follows the comma inside attr() is a fallback, as it is inside var(), and it was not read. A colour written
   // as a number was caught there by chance, and one named with a word was not.
   { group: 'fallback', what: 'a colour named with a word, as what attr() falls back to', css: '.s-faq-1 { color: attr(data-tone type(<color>), red); }', says: 'raw colour' },
+  // What must still pass, since the check reads the line style of a border: the way Appendix D.3, E.4 and M write
+  // one, and a line style written out beside another token.
+  { group: 'accept', what: 'a border that takes its line style from --border-style', css: '.s-faq-1-list { border-top: var(--border-w) var(--border-style) var(--line); }' },
+  { group: 'accept', what: 'a border whose line style is written out, beside another token', css: '.s-faq-1 { border: var(--btn-border-w) solid transparent; }' },
+  { group: 'border', what: 'a border with --border-style and a line-style word beside it', css: '.s-faq-1-list { border-top: var(--border-w) var(--border-style) solid var(--line); }', says: 'style of the line twice' },
+  { group: 'border', what: 'a border with --border-style and dashed beside it', css: '.s-faq-1 { border: var(--border-w) var(--border-style) dashed var(--line-strong); }', says: 'style of the line twice' },
+  { group: 'border', what: 'a border with --border-style and none beside it, inside a media query', css: '@media (min-width: 600px) { .s-faq-1 { border-block-end: var(--border-w) var(--border-style) none var(--line); } }', says: 'style of the line twice' },
 ];
 
 // Every reference layout of Task 1.9, as "type/number": the plan's own faq/1 and the five stand-ins.
@@ -1048,6 +1066,25 @@ function putTheOldLabelRuleBack(): void {
   withTheOldLines('src/site/parts/index.tsx', OLD_LABEL_RULE, () => {
     copy.said.oldLabelRule = probe<RenderSaid>('tests/unit/plan-render-probe.test.ts', RENDER_PROBE, 'PLAN-RENDER ');
   });
+}
+
+/**
+ * The mark of the label of a figure, taken off hero-1. Before issue #71 the contract test of Task 1.9 skipped every
+ * marketing rule whose path holds a "*" or a ".", fourteen of them, and never read the rules of the site. So a layout
+ * could export "Starting price" three times with no mark, and pass. With the mark taken off and nothing else changed,
+ * the test must now report the line by its path.
+ */
+function takeOneMarkOff(): void {
+  const file = join(copy.folder, 'src/site/sections/hero/1/index.tsx');
+  const marked = readFileSync(file, 'utf8');
+  const mark = " {...isSample(ctx, section.id, 'facts.' + index + '.label', fact.label)}";
+  if (!marked.includes(mark)) throw new Error('The reference hero-1 no longer marks the label of a figure as this step expects.');
+  writeFileSync(file, marked.replace(mark, ''));
+  try {
+    copy.said.oneMarkOff = runTests(['tests/unit/contract.test.ts']).files;
+  } finally {
+    writeFileSync(file, marked);
+  }
 }
 
 const STEPS: [string, () => void][] = [
@@ -1326,6 +1363,7 @@ function findings(said: Said): Record<Check, string[]> {
     'stylesheet refuses a quoted file': [...stopped, ...stylesheets('quoted')],
     'stylesheet refuses a variable that is not the layout’s own': [...stopped, ...stylesheets('variable')],
     'stylesheet reads the fallback of attr()': [...stopped, ...stylesheets('fallback')],
+    'stylesheet refuses a border that names its line style twice': [...stopped, ...stylesheets('border')],
     'stylesheet on disk': [
       ...stopped,
       ...(Array.isArray(disk['differ'])
@@ -1421,16 +1459,29 @@ function oldLabelRuleSummary(said: Said): string {
   return wrong.length > 0 ? wrong.join('\n') : 'Nothing is wrong with the links.';
 }
 
+/** What the plan's own contract test of Task 1.9 said once the mark of the label of a figure was taken off hero-1 (issue #71). */
+function oneMarkOffSummary(said: Said): string {
+  const contract = said.oneMarkOff?.find((file) => file.file === 'tests/unit/contract.test.ts');
+  if (!contract) return 'Not run.';
+  const ofTheMark = contract.failures.filter((failure) => /marks every marketing line that still shows its example/.test(failure.test));
+  return [
+    `${passedIn([contract])} of ${contract.total} tests pass.`,
+    `The test of the mark fails for: ${ofTheMark.map((failure) => failure.reason).join('; ') || 'no layout, which is wrong'}.`,
+  ].join(' ');
+}
+
 beforeAll(() => {
   clean = runThePlan([], [
     ['the two faults of the links, put back', putTheOldLinksBack],
     ['the two faults inside the reading of font, put back', putTheOldFontReadingBack],
     ['the old rule of a navigation label, put back', putTheOldLabelRuleBack],
+    ['the mark of the label of a figure, taken off hero-1', takeOneMarkOff],
   ]);
   console.log(`The plan as it is:\n${summary(clean.said)}`);
   console.log(`The same with the two faults of the links put back, and nothing else:\n${oldLinksSummary(clean.said)}`);
   console.log(`The same with the two faults inside the reading of font put back, and nothing else:\n${oldFontReadingSummary(clean.said)}`);
   console.log(`The same with the old rule of a navigation label put back, and nothing else:\n${oldLabelRuleSummary(clean.said)}`);
+  console.log(`The same with the mark of the label of a figure taken off hero-1, and nothing else:\n${oneMarkOffSummary(clean.said)}`);
   faulty = runThePlan(FAULTS);
   console.log(`The same with ${FAULTS.length} faults planted in it:\n${summary(faulty.said)}`);
 }, 300_000);
@@ -1519,6 +1570,10 @@ describe('the stylesheet check of the plan', () => {
   it('reads the fallback of attr() as it reads the fallback of var()', () => {
     expect(found('stylesheet reads the fallback of attr()'), summary(clean.said)).toEqual([]);
   });
+
+  it('refuses a border that names the style of its line twice, beside var(--border-style), and accepts one that takes it from the token', () => {
+    expect(found('stylesheet refuses a border that names its line style twice'), summary(clean.said)).toEqual([]);
+  });
 });
 
 describe('the catalog, the renderer and the Photo part of the plan', () => {
@@ -1560,6 +1615,9 @@ const EXAMPLES: [string, RegExp][] = [
   ['a font token set by a layout, refused', /--font-body: Arial;/],
   ['a variable that is not the layout’s own, refused', /--tap-min: 20px/],
   ['a raw colour after the comma of attr(), refused', /attr\([^,]*,\s*red\)/],
+  // The lines issue #71 gives: a line-style word beside var(--border-style), and the token on its own.
+  ['a border with --border-style and a line-style word beside it, refused', /var\(--border-style\) solid var\(--line\)/],
+  ['a border that takes its line style from --border-style, accepted', /expect\(lint\('\.s-faq-1-list \{ border-top: var\(--border-w\) var\(--border-style\) var\(--line\); \}'\)\)\.toEqual\(\[\]\)/],
   [
     'a font written with tokens, accepted',
     /font:\s*var\(--weight-\w+\)\s+var\(--text-\w+\)\/var\(--leading-\w+\)\s+var\(--font-(?:display|body)\);/,
@@ -1756,6 +1814,28 @@ describe('the two faults inside the reading of font, put back into the plan as i
   });
 });
 
+// What follows proves that the contract test of Task 1.9 reads every marketing rule (issue #71). It once skipped every
+// path with a "*" or a ".", which is fourteen of the rules, and never read the rules of the site. So a layout could
+// export the label of a figure, "Starting price", without the mark and pass. The mark is taken off hero-1 in the copy
+// as it is, and nothing else is changed there.
+describe('one mark taken off a layout, in the plan as it is', () => {
+  /** The plan's own contract test of Task 1.9, as it ran with the mark off. */
+  const contract = (): TestFile | undefined => clean.said.oneMarkOff?.find((file) => file.file === 'tests/unit/contract.test.ts');
+  const OF_THE_MARK = /marks every marketing line that still shows its example/;
+
+  it('is reported by the plan’s own contract test of Task 1.9, and by the path of the line', () => {
+    const reported = contract()?.failures.filter((failure) => OF_THE_MARK.test(failure.test)) ?? [];
+    expect(reported.length, oneMarkOffSummary(clean.said)).toBe(1);
+    expect(reported[0]?.reason, oneMarkOffSummary(clean.said)).toContain('hero.facts.0.label');
+  });
+
+  it('and by that one test alone: the other fifty tests of the file still pass', () => {
+    const ran = contract();
+    expect(ran && { total: ran.total, passed: ran.passed, failed: ran.failures.map((failure) => failure.test) }, oneMarkOffSummary(clean.said))
+      .toEqual({ total: 51, passed: 50, failed: [expect.stringMatching(/hero-1: .* marks every marketing line that still shows its example/)] });
+  });
+});
+
 // What follows proves that the checks above can fail, as vision.md asks of every check. The faults are planted in a
 // second copy, so the plan's own files are never touched. Each fault is one the issue found in plan.md, or the kind
 // of fault that a correction could bring back. Each one must be reported by the check that owns it.
@@ -1930,6 +2010,15 @@ const FAULTS: Fault[] = [
     fault: "    const noAttr = without('attr', text, () => undefined);",
     check: 'stylesheet reads the fallback of attr()',
     shows: /refuse: a colour named with a word, as what attr\(\) falls back to/,
+  },
+  // A border with a line-style word beside var(--border-style) passes again, as before issue #71.
+  {
+    file: 'src/site/contract/lint.ts',
+    good: 'const twice = TAKES_STYLE.test(decl.value) ? words(rest).find((word) => !word.isFunction && LINE_STYLES.has(word.name)) : undefined;',
+    fault:
+      "const twice = TAKES_STYLE.test(decl.value) && 'no line style is read this way'.includes('solid') ? words(rest).find((word) => !word.isFunction && LINE_STYLES.has(word.name)) : undefined;",
+    check: 'stylesheet refuses a border that names its line style twice',
+    shows: /refuse: a border with --border-style and a line-style word beside it/,
   },
   // The <source> of a photo at two shapes given what belongs to the <img> again (issue #44).
   {

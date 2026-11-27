@@ -1464,8 +1464,9 @@ The test of the parts holds markup, so it is written in TSX. A context also says
 ```tsx
 import { describe, expect, it } from 'vitest';
 import { render } from 'preact-render-to-string';
-import { Button, Card, Figure, Icon, Photo, Section, SectionHeading } from '../../src/site/parts';
+import { Button, Card, Chip, Eyebrow, Figure, Icon, isSample, Photo, Section, SectionHeading } from '../../src/site/parts';
 import { ICON_NAMES, iconSymbols } from '../../src/site/icons';
+import type { Content } from '../../src/site/spec/content';
 import type { LayoutMeta, RenderContext, SlotSpec } from '../../src/site/contract/section';
 
 const meta: LayoutMeta = { type: 'faq', layout: 1, name: 'x', description: 'x', band: 'tint', behaviours: [], slots: [], density: 'many' };
@@ -1484,6 +1485,10 @@ const photoSlot: SlotSpec = {
     { shape: 'hero-tall', sizes: '(min-width: 880px) 45vw' },
   ],
 };
+/** The example wording of a hero, as the context of a page holds it: what `isSample` compares a line with. */
+const examples = { site: {}, sections: { hero: { eyebrow: 'Family run since 2012', facts: [{ label: 'Starting price' }] } } } as unknown as Content;
+/** The mark of a line of the hero, when the line still shows its example. */
+const marked = (path: string, value: string) => isSample({ ...ctx, examples }, 'hero', path, value);
 
 describe('parts', () => {
   it('Section writes the root every layout must have', () => {
@@ -1586,6 +1591,32 @@ describe('parts', () => {
   it('Figure and Card render their content', () => {
     expect(render(<Figure value="12" label="Years" />)).toContain('12');
     expect(render(<Card><p>In</p></Card>)).toContain('class="ui-card"');
+  });
+
+  // E.4: a layout that writes a marketing line spreads isSample(ctx, section.id, path, value) onto the element that
+  // holds the text. A line drawn through a part is exported too, and check-site.mjs finds a line that is still an
+  // example by its mark alone, so the mark must come out on the part's own element (issue #71).
+  it('Eyebrow and Chip put a mark given to them on the element that holds the text, and nowhere else', () => {
+    const mark = marked('eyebrow', 'Family run since 2012');
+    expect(mark).toEqual({ 'data-sample': '' });
+    const eyebrow = render(<Eyebrow {...mark}>Family run since 2012</Eyebrow>);
+    const chip = render(<Chip {...marked('facts.0.label', 'Starting price')}>Starting price</Chip>);
+    expect(eyebrow).toBe('<p class="ui-eyebrow" data-sample>Family run since 2012</p>');
+    expect(chip).toBe('<span class="ui-chip" data-sample>Starting price</span>');
+    expect(eyebrow.match(/data-sample/g)).toHaveLength(1);
+    expect(chip.match(/data-sample/g)).toHaveLength(1);
+  });
+
+  it('Figure puts a mark on its label, which is the marketing line, and never on the figure, which is a fact', () => {
+    const html = render(<Figure value="£100" label="Starting price" {...marked('facts.0.label', 'Starting price')} />);
+    expect(html).toBe('<div class="ui-figure"><span class="ui-figure-value">£100</span><span class="ui-figure-label" data-sample>Starting price</span></div>');
+    expect(html.match(/data-sample/g)).toHaveLength(1);
+  });
+
+  it('a class given to the three parts is added to the class of the element that holds their text', () => {
+    expect(render(<Eyebrow class="s-faq-1-eyebrow">Good to know</Eyebrow>)).toContain('class="ui-eyebrow s-faq-1-eyebrow"');
+    expect(render(<Chip class="s-faq-1-chip">Since 2012</Chip>)).toContain('class="ui-chip s-faq-1-chip"');
+    expect(render(<Figure value="12" label="Years" class="s-faq-1-figure" />)).toContain('class="ui-figure-label s-faq-1-figure"');
   });
 });
 ```
@@ -1739,7 +1770,7 @@ The code is in Appendix D: D.1 `base.css`, D.2 style tokens and the Sunlit theme
 - [ ] **Step 5: Run and see them pass**
 
 Run: `npx vitest run tests/unit/themes.test.ts tests/unit/parts.test.tsx`
-Expected: PASS, 17 tests.
+Expected: PASS, 20 tests. Three of `parts.test.tsx` hold the mark of a marketing line to the parts that take one.
 
 - [ ] **Step 6: Commit**
 
@@ -2117,6 +2148,20 @@ describe('lintLayoutCss', () => {
     // In `font` a word is a font and not also a colour, although "menu" names a system colour in any other property.
     expect(lint('.s-faq-1 { font: 1rem menu; }')).toEqual(['A font of the system (menu) is not allowed in "font". Use var(--font-display) or var(--font-body).']);
   });
+
+  it('refuses a border that names the style of its line twice, and accepts one that takes it from --border-style', () => {
+    // --border-style holds "solid" in every theme. A line-style word written beside it made "1px solid solid", which no
+    // browser draws, and every other word of the value was a token, so the check saw nothing wrong (issue #71).
+    eachRefused([
+      ['.s-faq-1-list { border-top: var(--border-w) var(--border-style) solid var(--line); }', /style of the line twice/],
+      ['.s-faq-1 { border: var(--border-w) var(--border-style) dashed var(--line-strong); }', /style of the line twice/],
+      ['@media (min-width: 600px) { .s-faq-1 { border-block-end: var(--border-w) var(--border-style) none var(--line); } }', /style of the line twice/],
+    ]);
+    // What Appendix D.3, E.4 and M write: the token is the style of the line, and nothing beside it names one.
+    expect(lint('.s-faq-1-list { border-top: var(--border-w) var(--border-style) var(--line); }')).toEqual([]);
+    expect(lint('.s-faq-1 { border: var(--btn-border-w) solid transparent; }')).toEqual([]);
+    expect(lint('.s-faq-1-question { border-top: none; }')).toEqual([]);
+  });
 });
 
 /** The second way into the check, as the first is written above: what it says to one stylesheet. */
@@ -2293,7 +2338,7 @@ The code is Appendix E.2 for `lint.ts` and `bands.ts`, and E.3 for `catalog.ts`.
 - [ ] **Step 4: Run and see them pass**
 
 Run: `npx vitest run tests/unit/lint.test.ts tests/unit/bands.test.ts`
-Expected: PASS, 55 tests. Fifty-three are the stylesheet check: two for what it accepts, the seven it refused from the start, fourteen kinds of known-bad example it refuses as well, five of them beside the lines that must still pass, seven faults a run found it passing, one that holds what must still pass, and twenty-two for the second way into the check.
+Expected: PASS, 56 tests. Fifty-four are the stylesheet check: two for what it accepts, the seven it refused from the start, fifteen kinds of known-bad example it refuses as well, six of them beside the lines that must still pass, seven faults a run found it passing, one that holds what must still pass, and twenty-two for the second way into the check.
 
 - [ ] **Step 5: Commit**
 
@@ -2545,7 +2590,7 @@ import { LAYOUTS, layoutCss } from '../../src/site/contract/catalog';
 import { lintLayoutCss } from '../../src/site/contract/lint';
 import { renderSection } from '../../src/site/generator/render';
 import { buildFixtureContent } from '../../src/site/spec/fixtures';
-import { SECTION_RULES } from '../../src/site/spec/schema';
+import { sampleMarks } from '../../src/site/spec/samples';
 import { iconSymbols } from '../../src/site/icons';
 import { SECTION_TYPES } from '../../src/site/spec/design';
 import type { Design, SectionInstance, SectionType } from '../../src/site/spec/design';
@@ -2599,14 +2644,19 @@ describe('every layout obeys the contract', () => {
 
       it('marks every marketing line that still shows its example', () => {
         const html = render1(type, n, 'default', true);
-        const examples = buildFixtureContent({ v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: type, type, layout: n }] }, 'default');
-        const content = examples.sections[type] as Record<string, unknown>;
-        for (const field of SECTION_RULES[type].fields) {
-          if (field.kind !== 'marketing' || field.path.includes('*') || field.path.includes('.')) continue;
-          const value = content[field.path];
-          if (typeof value === 'string' && value) {
-            expect(html, field.path).toMatch(new RegExp(` data-sample[^>]*>${escapeRegExp(value)}`));
-          }
+        // Every marketing rule, the way sampleMarks reads them (B.4): each item of a list by its own path, such as
+        // "items.0.description", each nested field, and the rules of the site. Each one is asked for its own line.
+        const design: Design = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: type, type, layout: n }] };
+        const content = buildFixtureContent(design, 'default');
+        const marks = sampleMarks(content, content, design);
+        expect(marks.length).toBeGreaterThan(0);
+        for (const { sectionId, path, text } of marks) {
+          // Every time the example opens a text of the page, that text is on an element that carries the mark.
+          const shown = html.split(`>${text}`).length - 1;
+          const marked = html.split(new RegExp(` data-sample[^>]*>${escapeRegExp(text)}`)).length - 1;
+          expect(marked, `${sectionId}.${path}: ${shown - marked} of ${shown} times on the page without the mark`).toBe(shown);
+          // A line of this section at a plain path is drawn: with content of the default size, a layout leaves none out.
+          if (sectionId === type && !/[.*]/.test(path)) expect(html, path).toMatch(new RegExp(` data-sample[^>]*>${escapeRegExp(text)}`));
         }
       });
 
@@ -9941,7 +9991,7 @@ export default {
 
 ### D.1 The base stylesheet
 
-`src/site/themes/styles/base.css`. The reset, the bands, the type, focus, reveal and motion. It holds no colour except through tokens.
+`src/site/themes/styles/base.css`. The reset, the bands, the type, focus, reveal and motion. It holds no colour except through tokens. Under reduced motion it holds the kit's four lines, in print it shows what reveal hid as the kit does, and `[hidden]` wins over any `display` a rule gives an element: a line the kit does not need, because each element it hides guards itself, and a page needs, because a layout may give a shut panel a display.
 
 ```css
 /* Base: reset, bands, type, focus, reveal and motion. Every colour is a token set by the colour set. */
@@ -10030,12 +10080,23 @@ footer.ui-band-dark { background: var(--deeper); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .js [data-reveal] { opacity: 1; translate: none; transition: none; }
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  /* The kit's four lines (the starter's styles.css, 1260 to 1265). An animation that loops runs once, and a transition waits for nothing. */
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
 }
 
+/* In print, what reveal hid is on the page, as the kit shows it: a page is printed from the top, and reveal has not reached what the visitor never scrolled to. */
 @media print {
   .ui-skip-link, [data-nav-toggle], [data-action-bar] { display: none !important; }
+  .js [data-reveal] { opacity: 1 !important; translate: none !important; }
 }
+
+/* The attribute hidden wins over any display a rule gives an element, such as the shut panel of a menu. A browser's own rule for hidden loses to any rule of a stylesheet. The kit has no such line: it guards each element that hides itself. */
+[hidden] { display: none !important; }
 ```
 
 ### D.2 Style tokens, fonts and the Sunlit theme
@@ -10350,19 +10411,30 @@ export function Card({ children, class: extra, hover = false }: { children?: Com
   return <div class={`ui-card${hover ? ' ui-card-hover' : ''}${extra ? ` ${extra}` : ''}`}>{children}</div>;
 }
 
-export function Eyebrow({ children }: { children?: ComponentChildren }) {
-  return <p class="ui-eyebrow">{children}</p>;
+/**
+ * What the three parts take beside their text: the mark that `isSample` gives a marketing line (E.4), and anything
+ * else an element takes. It goes on the element that holds the text. A class is added to the part's own. No ref is
+ * taken: it is typed for one kind of element, and the part decides the element.
+ */
+type MarkedProps = { class?: string } & Omit<HTMLAttributes<HTMLElement>, 'class' | 'children' | 'ref'>;
+
+export function Eyebrow({ children, class: extra, ...attributes }: { children?: ComponentChildren } & MarkedProps) {
+  return <p class={extra ? `ui-eyebrow ${extra}` : 'ui-eyebrow'} {...attributes}>{children}</p>;
 }
 
-export function Chip({ children }: { children?: ComponentChildren }) {
-  return <span class="ui-chip">{children}</span>;
+export function Chip({ children, class: extra, ...attributes }: { children?: ComponentChildren } & MarkedProps) {
+  return <span class={extra ? `ui-chip ${extra}` : 'ui-chip'} {...attributes}>{children}</span>;
 }
 
-export function Figure({ value, label }: { value: string; label: string }) {
+/**
+ * A figure with its label. The label is a marketing line (B.2) and the figure is a fact, so what the layout gives
+ * beside the two goes on the element that holds the label and nowhere else: facts are never marked.
+ */
+export function Figure({ value, label, class: extra, ...attributes }: { value: string; label: string } & MarkedProps) {
   return (
     <div class="ui-figure">
       <span class="ui-figure-value">{value}</span>
-      <span class="ui-figure-label">{label}</span>
+      <span class={extra ? `ui-figure-label ${extra}` : 'ui-figure-label'} {...attributes}>{label}</span>
     </div>
   );
 }
@@ -10598,9 +10670,11 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 .ui-field label { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--ink); }
 /* Every control of a field has the fill of the field and the colour of the typed text, on every band. A text area
    too: a browser fills a text area with white unless a stylesheet fills it, that white is no role, and a hint in
-   --muted cannot be read on it on a dark base. */
+   --muted cannot be read on it on a dark base. A select too: with no rule of its own a browser draws it with its
+   own border, square corners and no least height (issue #71). */
 .ui-field input,
-.ui-field textarea {
+.ui-field textarea,
+.ui-field select {
   width: 100%;
   min-height: var(--tap-min);
   padding: var(--field-pad);
@@ -10615,9 +10689,15 @@ export function NavLinks({ design, ctx, class: extra }: { design: SectionInstanc
 .ui-field input::placeholder,
 .ui-field textarea::placeholder { color: var(--muted); opacity: 1; }
 .ui-band-dark .ui-field label { color: var(--ink); }
-.ui-field input:focus-visible { outline: 3px solid var(--action-text); outline-offset: 2px; }
-.ui-field-error input { border-color: var(--error); }
-.ui-field-error input:focus-visible { outline-color: var(--error); }
+.ui-field input:focus-visible,
+.ui-field textarea:focus-visible,
+.ui-field select:focus-visible { outline: 3px solid var(--action-text); outline-offset: 2px; }
+.ui-field-error input,
+.ui-field-error textarea,
+.ui-field-error select { border-color: var(--error); }
+.ui-field-error input:focus-visible,
+.ui-field-error textarea:focus-visible,
+.ui-field-error select:focus-visible { outline-color: var(--error); }
 .ui-field-message { font-size: var(--text-sm); color: var(--error); }
 ```
 
@@ -10970,6 +11050,15 @@ const COLOUR_FUNCTIONS = new Set([
 const CSS_WIDE = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
 
 /**
+ * The words that name the style of a line, as a border and an outline take them. `--border-style` holds one of them,
+ * so a second one written beside it makes a value that no browser draws.
+ */
+const LINE_STYLES = new Set(['none', 'hidden', 'dotted', 'dashed', 'solid', 'double', 'groove', 'ridge', 'inset', 'outset']);
+
+/** A value that takes the style of its line from the token. */
+const TAKES_STYLE = /var\(\s*--border-style\b/i;
+
+/**
  * What the `font` shorthand may hold besides a family: its style, its weight, its stretch and its size.
  * The system fonts are not here. Each of them sets the family to one of the system's own.
  */
@@ -11204,6 +11293,16 @@ function lintSheet(css: string, whose: Sheet): LintError[] {
       }
       readFallback(decl, fallback);
     });
+    // --border-style is the style of the line itself. A line-style word written beside it makes "1px solid solid",
+    // which no browser draws, and every word of that value is still a token or a word this check reads, so nothing
+    // else here could see it (issue #71).
+    const twice = TAKES_STYLE.test(decl.value) ? words(rest).find((word) => !word.isFunction && LINE_STYLES.has(word.name)) : undefined;
+    if (twice) {
+      errors.push({
+        line: lineOf(decl),
+        message: `"${decl.prop}" names the style of the line twice: var(--border-style) is that style, and "${twice.name}" is written beside it. A browser reads "1px solid solid" and draws no border. Write var(--border-w) var(--border-style) var(--line).`,
+      });
+    }
     // Inside an address this check would read nothing, so a colour could hide there.
     if (words(rest).some((word) => word.isFunction && word.name === 'url')) {
       errors.push({
@@ -11363,7 +11462,7 @@ export function lintSheetCss(css: string, theme = false): LintError[] {
 }
 ```
 
-**What the check reads.** It holds a layout's stylesheet to six rules. It reads every value, and also every value of a variable the layout sets and what a `var()`, an `attr()` or an `env()` falls back to. A property and the name of an at-rule are read without their case, as CSS reads them: `FONT` is `font`, and `@MEDIA` is `@media`.
+**What the check reads.** It holds a layout's stylesheet to seven rules. It reads every value, and also every value of a variable the layout sets and what a `var()`, an `attr()` or an `env()` falls back to. A property and the name of an at-rule are read without their case, as CSS reads them: `FONT` is `font`, and `@MEDIA` is `@media`.
 
 - **Tokens only.** A colour is a colour role (`--ink`), or a see-through step of one (`--ink-15`). A step is one of the eleven of `ALPHA_STEPS`, written with two digits as `alphaSteps()` names it, so `--ink-5` and `--ink-99` are unknown tokens. A font is `--font-display` or `--font-body`. Everything else is a style token of D.2, `--tap-min`, or a variable the layout set itself under its own class (`--s-faq-1-gap`). `color-mix()` of tokens is allowed. A variable the layout sets in more than one rule is read at each of its values, because a browser draws the first: one set to `Arial` in a rule and to `var(--font-body)` in another is refused.
 - **No variable but its own.** A layout sets no variable but its own: one whose name starts with `--s-<type>-<n>-`, as `--s-faq-1-gap` does. Refused: any other declaration whose property starts with `--`, in any rule of the layout, on its root class or on an inner one: a font token (`--font-body`, `--font-display`), a colour role (`--ink`) or a style token (`--text-body`, `--tap-min`). Inside that rule a browser would draw the layout's value and not the theme's, and a layout could lower the smallest touch target. The message for a font token says to use `var(--font-body)` or `var(--font-display)`.
@@ -11371,6 +11470,7 @@ export function lintSheetCss(css: string, theme = false): LintError[] {
 - **Nothing this check cannot read.** Refused: every `url()`, because a colour inside an address would hide from a check that reads words, and because a file linked from a layout's stylesheet would have no address that moves with a generated site; every at-rule but `@media`, `@supports`, `@container` and `@keyframes`, because this check knows what those four do with the rules they hold and of no other at-rule: `@import` brings in a stylesheet from another file, which may be on another server, `@font-face` loads a font, which belongs to a theme, and `@namespace` names an address. Of the four, `@keyframes` alone passes with a prefix: `@-webkit-keyframes` passes and `@-webkit-media` is refused. What the four hold is read like the rest, so a colour, a font or a `url()` inside one is refused. A quoted string is refused in every value but those of `content`, `grid`, `grid-area`, `grid-template` and `grid-template-areas`, where CSS reads it as text: elsewhere this check would take it out of the value before reading its words, and CSS reads it as a file in `image()`, `image-set()` and `cross-fade()`. A backslash is refused in a value, in a selector, in a property name (`\66 ont` for `font`) and in what follows the name of an at-rule (`@media (min-width: \360 0px)`), because it can spell a colour, a property or a class another way; in the name of an at-rule itself postcss reads no stylesheet at all. What `env()` falls back to is read as what `var()` falls back to: `env(x, red)` holds a raw colour. No stylesheet of a layout in this plan holds any of them.
 - **Its own root class.** The selector of every rule holds the layout's class, alone or followed by a hyphen and a name: `.s-faq-1`, `.s-faq-1-inner`, `.js .s-faq-1-item`. The class of another layout, and of the same layout with another number, is refused, also when the rule holds this layout's class too. After the number comes a hyphen and a letter, never a digit, so that no class of layout 1 reads like a class of layout 11.
 - **Its own animation.** The name of an animation starts with the layout's own prefix `s-<type>-<n>-`, as its variables do: `@keyframes s-faq-1-fade` passes and `@keyframes fade` is refused. A name of `@keyframes` is one for the whole page, whatever file writes it, and the last rule of a name wins, so no two layouts may share one.
+- **No border that names its line style twice.** Refused: a value that uses `var(--border-style)` and, beside it, a word that names the style of a line (`none`, `hidden`, `dotted`, `dashed`, `solid`, `double`, `groove`, `ridge`, `inset`, `outset`). `--border-style` is the style of the line itself, so a border that writes `solid` beside it reads as `1px solid solid`, and no browser draws it (issue #71). `border: var(--border-w) var(--border-style) var(--line)` passes, and so does `border: var(--btn-border-w) solid transparent`, which names the style once.
 
 **A stylesheet that is no layout's.** `lintSheetCss(css, theme)` reads the base, the shared parts and a theme the way `lintLayoutCss` reads a layout, and `tests/unit/lint.test.ts` holds every stylesheet under `src/site/themes/styles` and under `src/site/parts` up to it, each read from the disk. Every rule above holds there but two, the ones that belong to a layout alone: its own root class and its own variables. Every variable such a stylesheet sets is its own. The name of an animation is not held there: no stylesheet of this plan writes one, and a theme will name its own in Task 2.1.
 
@@ -11538,6 +11638,8 @@ A layout that writes a marketing line anywhere else spreads `isSample(ctx, secti
 ```
 
 The element that carries `data-sample` holds the text directly, with nothing between the tag and the words.
+
+`Eyebrow`, `Chip` and `Figure` take the same spread and put it on the element that holds the text: `<Figure value={fact.value} label={fact.label} {...isSample(ctx, section.id, 'facts.' + index + '.label', fact.label)} />` marks the label and not the figure, since the label is the marketing line and the figure is a fact.
 
 ### E.5 The reference layouts
 
