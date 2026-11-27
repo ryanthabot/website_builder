@@ -24,7 +24,7 @@ import { REFERENCE_LAYOUTS } from './plan-reference-layouts';
  * - `Eyebrow`, `Chip` and `Figure` put a mark given to them on the element that holds the text. A marketing line drawn
  *   through them is exported, and check-site.mjs finds a line that is still an example by its mark alone.
  * - The contract test of Task 1.9 reads every marketing rule through `sampleMarks`, so each item of a list and each
- *   nested field is read as well. That it can fail is held by tests/unit/plan-tasks-1-6-to-1-9.test.ts.
+ *   nested field is read as well. That it can fail is held by tests/unit/contract.test.ts.
  * - The files of Task 1.6 are one text with plan.md, so that a change to one is a change to the other.
  *
  * A section of the plan is found by its heading and a stylesheet by its file, never by line number.
