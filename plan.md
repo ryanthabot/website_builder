@@ -1762,8 +1762,11 @@ git commit -m "Task 1.6: themes, fonts, icons, base styles and shared parts"
 `tests/unit/lint.test.ts`:
 
 ```ts
-import { describe, expect, it } from 'vitest';
-import { lintLayoutCss, NAMED_COLOURS } from '../../src/site/contract/lint';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, join, sep } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { lintLayoutCss, lintSheetCss, NAMED_COLOURS } from '../../src/site/contract/lint';
+import { THEMES } from '../../src/site/themes';
 import { ALPHA_STEPS, alphaSteps } from '../../src/site/tokens/roles';
 
 const lint = (css: string) => lintLayoutCss(css, 'faq', 1).map((e) => e.message);
@@ -1783,6 +1786,119 @@ const eachRefused = (stylesheets: [string, RegExp][]): void => {
     expect(messages.some((m) => message.test(m)), `${css} got ${JSON.stringify(messages)}`).toBe(true);
   }
 };
+
+/**
+ * A fault that a run found the check passing before this task closed it. `refused` holds its known-bad lines, each
+ * with a message of its own rule, and `accepted` the lines beside them that must still pass. A comment on issue #63
+ * names the first two and issue #69 the rest. The second way into the check, `lintSheetCss`, is held to the same lines
+ * but those of a fault marked `notOfASheet`, which belong to a layout alone.
+ */
+type Fault = { name: string; refused: [string, RegExp][]; accepted: string[]; notOfASheet?: true };
+const CLOSED: Fault[] = [
+  {
+    name: 'a backslash in a property name and in what follows the name of an at-rule',
+    refused: [
+      ['.s-faq-1 { \\66 ont: Arial; }', /The property "\\66 ont" is written with a backslash/],
+      ['@media (min-width: \\360 0px) { .s-faq-1 { color: var(--ink); } }', /The at-rule @media is written with a backslash/],
+      ['@supports (display: \\67 rid) { .s-faq-1 { display: grid; } }', /The at-rule @supports is written with a backslash/],
+      ['@container (min-width: \\340 0px) { .s-faq-1 { gap: var(--space-gap); } }', /The at-rule @container is written with a backslash/],
+      ['@keyframes s-faq-1-\\73 pin { to { rotate: 90deg; } }', /The at-rule @keyframes is written with a backslash/],
+      // The name of an at-rule is read by postcss, which reads no at-rule whose name holds a backslash. So no word of the stylesheet is read.
+      ['@\\69 mport url(./x.css);', /The stylesheet cannot be read/],
+    ],
+    accepted: [
+      '@media (min-width: 600px) { .s-faq-1-title { font: var(--weight-display) var(--text-2xl)/var(--leading-tight) var(--font-display); } }',
+    ],
+  },
+  {
+    name: 'what env() falls back to, as it reads what var() falls back to',
+    refused: [
+      ['.s-faq-1 { color: env(x, red); }', /A raw colour \("red"\) is not allowed in "color"/],
+      ['.s-faq-1 { color: env(safe, #fff); }', /A raw colour \("#fff"\) is not allowed in "color"/],
+      ['.s-faq-1 { font-family: env(face, Arial); }', /A hard-coded font \("arial"\) is not allowed in "font-family"/],
+      ['.s-faq-1 { mask-image: env(x, url(./a.svg)); }', /url\(\) is not allowed in "mask-image"/],
+      ['.s-faq-1 { color: env(x, var(--nope)); }', /An unknown token \(--nope\) in "color"/],
+      ['.s-faq-1 { color: env(x, var(--ink, red)); }', /A raw colour \("red"\) is not allowed in "color"/],
+    ],
+    accepted: [
+      '.s-faq-1 { padding-top: env(safe-area-inset-top, 0px); }',
+      '.s-faq-1 { color: env(x, var(--ink)); }',
+      '.s-faq-1 { scroll-margin-top: env(safe-area-inset-top); }',
+      '.s-faq-1 { font-family: env(face, var(--font-body)); }',
+    ],
+  },
+  {
+    name: 'the colours a browser names with a word, wherever they are written',
+    refused: [
+      ['.s-faq-1 { color: LinkText; }', /A raw colour \("linktext"\)/],
+      ['.s-faq-1 { color: CanvasText; }', /A raw colour \("canvastext"\)/],
+      ['.s-faq-1 { color: GrayText; }', /A raw colour \("graytext"\)/],
+      ['.s-faq-1 { color: AccentColor; }', /A raw colour \("accentcolor"\)/],
+      ['.s-faq-1 { background: Mark; }', /A raw colour \("mark"\)/],
+      ['.s-faq-1 { background: Field; }', /A raw colour \("field"\)/],
+      ['.s-faq-1 { border-color: ButtonBorder; }', /A raw colour \("buttonborder"\)/],
+      ['.s-faq-1 { accent-color: Highlight; }', /A raw colour \("highlight"\)/],
+      ['.s-faq-1 { color: WindowText; }', /A raw colour \("windowtext"\)/],
+      ['.s-faq-1 { background: InfoBackground; }', /A raw colour \("infobackground"\)/],
+      ['.s-faq-1 { --s-faq-1-c: Mark; color: var(--s-faq-1-c); }', /A raw colour \("mark"\) is not allowed in "--s-faq-1-c"/],
+      ['.s-faq-1 { background: linear-gradient(var(--bg), Canvas); }', /A raw colour \("canvas"\)/],
+      // Refused before for the unknown token alone: with that token set, the colour was not named.
+      ['.s-faq-1 { color: var(--s-faq-1-x, GrayText); }', /A raw colour \("graytext"\)/],
+    ],
+    accepted: ['.s-faq-1 .ui-field { background: var(--field); border-color: var(--highlight); }'],
+  },
+  {
+    name: 'a word that starts with a hyphen, where it names a colour or a font of the system',
+    refused: [
+      ['.s-faq-1 { color: -webkit-link; }', /A raw colour \("-webkit-link"\)/],
+      ['.s-faq-1 { color: -webkit-activelink; }', /A raw colour \("-webkit-activelink"\)/],
+      ['.s-faq-1 { outline-color: -webkit-focus-ring-color; }', /A raw colour \("-webkit-focus-ring-color"\)/],
+      ['.s-faq-1 { font: -webkit-control; }', /A font of the system \(-webkit-control\)/],
+    ],
+    accepted: [
+      '.s-faq-1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }',
+      '.s-faq-1 { transition: -webkit-transform 0.3s var(--ease-out); }',
+      '.s-faq-1 { background: -webkit-linear-gradient(var(--bg), var(--surface)); }',
+      '.s-faq-1 { -webkit-text-fill-color: transparent; }',
+      // The hyphen of a subtraction is not a word.
+      '.s-faq-1 { padding-block: calc(var(--pad-item) - 0.25rem); }',
+      '.s-faq-1 { margin-top: -0.5rem; }',
+    ],
+  },
+  {
+    name: 'a font in the first of two values of a variable of the layout',
+    refused: [
+      [
+        '.s-faq-1 { --s-faq-1-f: Arial; font-family: var(--s-faq-1-f); }\n.s-faq-1 .title { --s-faq-1-f: var(--font-body); font-family: var(--s-faq-1-f); }',
+        /A hard-coded font \("arial"\) is not allowed in "font-family"/,
+      ],
+    ],
+    accepted: [
+      '.s-faq-1 { --s-faq-1-face: var(--font-body); }\n.s-faq-1 .title { --s-faq-1-face: var(--font-display); font-family: var(--s-faq-1-face); }',
+      '.s-faq-1 { --s-faq-1-gap: 4px; }\n.s-faq-1-inner { --s-faq-1-gap: 8px; gap: var(--s-faq-1-gap); }',
+    ],
+  },
+  {
+    name: 'an animation that is not named after the layout',
+    // A stylesheet that is no layout's has no prefix of its own, so its animations are not held for their names.
+    notOfASheet: true,
+    refused: [['.s-faq-1 { animation: fade 1s var(--ease-out); }\n@keyframes fade { to { rotate: 90deg; } }', /The animation "fade" is not named after the layout/]],
+    accepted: ['@keyframes s-faq-1-fade { to { rotate: 90deg; } }', '@-webkit-keyframes s-faq-1-spin { to { rotate: 90deg; } }'],
+  },
+  {
+    name: 'accepts in font a size worked out by calc(), min(), max() or clamp(), and still refuses a family named there',
+    refused: [
+      ['.s-faq-1 { font: clamp(1rem, 2vw, 1.5rem)/1.3 Arial; }', /A hard-coded font \("arial"\)/],
+      ['.s-faq-1 { font-family: clamp(1rem, 2vw, 1.5rem); }', /A hard-coded font \("clamp"\)/],
+    ],
+    accepted: [
+      '.s-faq-1 { font: clamp(1rem, 2vw, 1.5rem)/1.3 var(--font-display); }',
+      '.s-faq-1 { font: calc(var(--text-base) * 1.1)/1.4 var(--font-body); }',
+      '.s-faq-1 { font: var(--weight-display) min(1rem, 2vw) var(--font-display); }',
+      '.s-faq-1 { font: max(1rem, 2vw) var(--font-body); }',
+    ],
+  },
+];
 
 describe('lintLayoutCss', () => {
   it('accepts tokens under the layout’s own root class', () => {
@@ -1926,6 +2042,8 @@ describe('lintLayoutCss', () => {
       ['@namespace url(http://www.w3.org/1999/xhtml);', /@namespace/],
       ['@charset "utf-8";', /@charset/],
       ['@layer s-faq-1 { .s-faq-1 { color: var(--ink); } }', /@layer/],
+      // Of the four, only @keyframes passes with a prefix: @-webkit-keyframes is below, and this is refused.
+      ['@-webkit-media (min-width: 600px) { .s-faq-1 { color: var(--ink) } }', /does not write @-webkit-media/],
       // What an allowed one holds is read like the rest.
       ['@media (min-width: 600px) { .s-faq-1 { color: red; } }', /raw colour/],
       ['@supports (display: grid) { .s-faq-1-title { font-family: Georgia; } }', /hard-coded font/],
@@ -1955,14 +2073,15 @@ describe('lintLayoutCss', () => {
   });
 
   it('refuses a variable that is not the layout’s own, and accepts the layout’s own', () => {
+    // Each line expects the message of its own rule, and not the one of the quoted string, which names the property too.
     eachRefused([
-      ['.s-faq-1 { --font-body: Arial; font-family: var(--font-body); }', /--font-body/],
-      ['.s-faq-1 { --font-display: "Comic Sans MS"; }', /--font-display/],
-      ['.s-faq-1-inner { --font-display: "Comic Sans MS"; }', /--font-display/],
-      ['.s-faq-1 { --s-faq-1-f: Arial; --font-body: var(--s-faq-1-f); }', /--font-body/],
-      ['.s-faq-1 { --ink: var(--action); }', /--ink/],
-      ['.s-faq-1 { --text-body: 8px; }', /--text-body/],
-      ['.s-faq-1 { --tap-min: 20px; }', /--tap-min/],
+      ['.s-faq-1 { --font-body: Arial; font-family: var(--font-body); }', /A layout does not set --font-body/],
+      ['.s-faq-1 { --font-display: "Comic Sans MS"; }', /A layout does not set --font-display/],
+      ['.s-faq-1-inner { --font-display: "Comic Sans MS"; }', /A layout does not set --font-display/],
+      ['.s-faq-1 { --s-faq-1-f: Arial; --font-body: var(--s-faq-1-f); }', /A layout does not set --font-body/],
+      ['.s-faq-1 { --ink: var(--action); }', /A layout does not set --ink/],
+      ['.s-faq-1 { --text-body: 8px; }', /A layout does not set --text-body/],
+      ['.s-faq-1 { --tap-min: 20px; }', /A layout does not set --tap-min/],
     ]);
     expect(lint('.s-faq-1 { --s-faq-1-gap: 4px }')).toEqual([]);
   });
@@ -1970,6 +2089,175 @@ describe('lintLayoutCss', () => {
   it('reads what attr() falls back to, as it reads what var() falls back to', () => {
     eachRefused([['.s-faq-1 { color: attr(data-tone type(<color>), red); }', /raw colour/]]);
     expect(lint('.s-faq-1 { color: attr(data-tone type(<color>), var(--ink)); }')).toEqual([]);
+  });
+
+  // What a run found the check passing after the corrections above (issue #63, and issue #69). Each fault is one test,
+  // and it holds every known-bad line of that fault beside the lines that must still pass.
+
+  for (const { name, refused: lines, accepted } of CLOSED) {
+    it(name, () => {
+      eachRefused(lines);
+      for (const css of accepted) expect(lint(css), css).toEqual([]);
+    });
+  }
+
+  it('still passes what passed before the rules above, and no line of them refuses it wrongly', () => {
+    for (const css of [
+      '.s-faq-1-title { font-size: clamp(1rem, 2vw, 1.5rem); }',
+      '.s-faq-1 { font-family: inherit; }',
+      '.s-faq-1 { -webkit-text-fill-color: transparent; }',
+      '@-webkit-keyframes s-faq-1-spin { to { rotate: 90deg; } }',
+      '.s-faq-1 { color: var(--ink-05); }',
+      '.s-faq-1:hover { color: color-mix(in srgb, var(--ink) 80%, var(--bg)); }',
+      '.s-faq-1 { --s-faq-1-ease: cubic-bezier(0.22, 1, 0.36, 1); transition: rotate 0.3s var(--s-faq-1-ease); }',
+      '.s-faq-1 { --s-faq-1-face: var(--font-body); font-family: var(--s-faq-1-face); }',
+    ]) {
+      expect(lint(css), css).toEqual([]);
+    }
+    // In `font` a word is a font and not also a colour, although "menu" names a system colour in any other property.
+    expect(lint('.s-faq-1 { font: 1rem menu; }')).toEqual(['A font of the system (menu) is not allowed in "font". Use var(--font-display) or var(--font-body).']);
+  });
+});
+
+/** The second way into the check, as the first is written above: what it says to one stylesheet. */
+const sheet = (css: string, theme = false): string[] => lintSheetCss(css, theme).map((e) => e.message);
+
+/** A stylesheet no layout writes, as it is on the disk: where it is, its text, and whether it is a theme's. */
+type OnDisk = { file: string; css: string; theme: boolean };
+
+/**
+ * Every `.css` under the two folders that hold what no layout writes, read from the disk. A stylesheet is a theme's
+ * when a theme has its name: `sunlit.css` is Sunlit's, and `base.css` is no theme's.
+ */
+function onDisk(): OnDisk[] {
+  const themes = new Set(THEMES.map((theme) => theme.id));
+  const found = (folder: string): string[] =>
+    readdirSync(folder, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? found(join(folder, entry.name)) : [join(folder, entry.name)]));
+  return ['src/site/themes/styles', 'src/site/parts']
+    .flatMap(found)
+    .filter((path) => path.endsWith('.css'))
+    .sort()
+    .map((path) => ({ file: path.split(sep).join('/'), css: readFileSync(path, 'utf8'), theme: themes.has(basename(path, '.css')) }));
+}
+
+/** Where the known-bad copies are written: a new folder under artifacts/, which git ignores. It is removed after the tests. */
+const ROOT = process.cwd();
+let COPIES = '';
+
+/** A known-bad copy of a stylesheet: its text and the line that breaks a rule, written under artifacts/ and read back. */
+function knownBadCopy(file: string, css: string, line: string): string {
+  const copy = join(COPIES, `${file.replaceAll('/', '__')}.css`);
+  writeFileSync(copy, `${css.trimEnd()}\n${line}\n`);
+  return readFileSync(copy, 'utf8');
+}
+
+/** A rule of the second way, and the line that breaks it in any stylesheet. `says` is what one of its errors must say. */
+type Rule = { what: string; line: string; says: RegExp };
+const SHEET_RULES: Rule[] = [
+  { what: 'a raw colour', line: '.ui-x { color: #c0ffee; }', says: /A raw colour \("#c0ffee"\)/ },
+  { what: 'a colour a browser names with a word', line: '.ui-x { background: Mark; }', says: /A raw colour \("mark"\)/ },
+  { what: 'a colour made by a function', line: '.ui-x { background: rgb(1 2 3); }', says: /A raw colour \("rgb\(\)"\)/ },
+  { what: 'a word with a prefix that names a colour', line: '.ui-x { outline-color: -webkit-focus-ring-color; }', says: /A raw colour \("-webkit-focus-ring-color"\)/ },
+  { what: 'a url()', line: '.ui-x { mask-image: url(./arrow.svg); }', says: /url\(\) is not allowed/ },
+  { what: 'a backslash in a value', line: '.ui-x { color: r\\65 d; }', says: /A backslash is not allowed/ },
+  { what: 'a backslash in a selector', line: '.ui-x .it\\65 m { margin: 0; }', says: /selector "[^"]*" is written with a backslash/ },
+  { what: 'a backslash in a property name', line: '.ui-x { \\66 ont: Arial; }', says: /The property "\\66 ont" is written with a backslash/ },
+  {
+    what: 'a backslash in what follows the name of an at-rule',
+    line: '@media (min-width: \\360 0px) { .ui-x { color: var(--ink); } }',
+    says: /The at-rule @media is written with a backslash/,
+  },
+  { what: 'an unknown token', line: '.ui-x { color: var(--nope); }', says: /An unknown token \(--nope\)/ },
+  { what: 'an at-rule outside the allow-list', line: '@import url(./x.css);', says: /This stylesheet does not write @import/ },
+  {
+    what: 'an at-rule outside the allow-list that carries a prefix',
+    line: '@-webkit-media (min-width: 600px) { .ui-x { color: var(--ink); } }',
+    says: /This stylesheet does not write @-webkit-media/,
+  },
+  {
+    what: 'a quoted string where CSS reads it as a file',
+    line: '.ui-x { background-image: image-set("./arrow.svg" 2x); }',
+    says: /A quoted string \("\.\/arrow\.svg"\)/,
+  },
+  { what: 'a family named in font-family', line: '.ui-x { font-family: Georgia, serif; }', says: /A hard-coded font \("georgia"\)/ },
+  { what: 'a family named under a property written in capitals', line: '.ui-x { FONT-FAMILY: Georgia; }', says: /A hard-coded font \("georgia"\) is not allowed in "FONT-FAMILY"/ },
+  { what: 'a font of the system', line: '.ui-x { font: caption; }', says: /A font of the system \(caption\)/ },
+  { what: 'what env() falls back to', line: '.ui-x { color: env(x, red); }', says: /A raw colour \("red"\)/ },
+  {
+    what: 'a variable set to a family in one rule and to a token in another',
+    line: '.ui-x { --ui-face: Arial; font-family: var(--ui-face); }\n.ui-x .title { --ui-face: var(--font-body); font-family: var(--ui-face); }',
+    says: /A hard-coded font \("arial"\)/,
+  },
+];
+
+describe('lintSheetCss', () => {
+  beforeAll(() => {
+    mkdirSync(join(ROOT, 'artifacts'), { recursive: true });
+    COPIES = mkdtempSync(join(ROOT, 'artifacts', 'lint-sheet-'));
+  });
+
+  afterAll(() => {
+    rmSync(COPIES, { recursive: true, force: true });
+  });
+
+  it('reads every stylesheet under the themes and the parts from the disk, and reports nothing', () => {
+    const found = onDisk();
+    // The premise: the three the task names were read, so the check cannot pass on an empty folder. Sunlit's is a theme's.
+    expect(found.map((one) => one.file)).toEqual(
+      expect.arrayContaining(['src/site/themes/styles/base.css', 'src/site/themes/styles/sunlit.css', 'src/site/parts/parts.css']),
+    );
+    expect(found.find((one) => one.file === 'src/site/themes/styles/sunlit.css')?.theme).toBe(true);
+    for (const { file, css, theme } of found) expect(lintSheetCss(css, theme), file).toEqual([]);
+  });
+
+  // Each rule of the second way is one test. It breaks the rule in a copy of every stylesheet on the disk, theme or not.
+  for (const { what, line, says } of SHEET_RULES) {
+    it(`refuses, in a known-bad copy of every stylesheet on the disk, ${what}`, () => {
+      for (const { file, css, theme } of onDisk()) {
+        const messages = sheet(knownBadCopy(file, css, line), theme);
+        expect(messages.some((m) => says.test(m)), `${file} with "${line}" got ${JSON.stringify(messages)}`).toBe(true);
+      }
+    });
+  }
+
+  it('refuses a font set outside a theme, in a known-bad copy of every stylesheet that is no theme’s', () => {
+    for (const { file, css } of onDisk().filter((one) => !one.theme)) {
+      for (const line of ['--font-display: "Comic Sans MS", serif;', '.ui-x { --font-body: Arial; }']) {
+        const messages = sheet(knownBadCopy(file, css, line));
+        expect(messages.some((m) => /This stylesheet does not set --font-(?:display|body)/.test(m)), `${file} with "${line}" got ${JSON.stringify(messages)}`).toBe(true);
+      }
+    }
+  });
+
+  it('names a font family only in the two definitions of a theme’s stylesheet, and nowhere else', () => {
+    const definitions = '[data-theme="sunlit"] { --font-display: "Fraunces", Georgia, serif; --font-body: "Inter", system-ui, sans-serif; }';
+    // In a theme's stylesheet the two definitions may name a family, quoted or not.
+    expect(sheet(definitions, true)).toEqual([]);
+    // In any other stylesheet the same lines set a font, and are refused whatever their value.
+    const refused = sheet(definitions);
+    expect(refused.filter((m) => /This stylesheet does not set --font-(?:display|body)/.test(m))).toHaveLength(2);
+    expect(refused.filter((m) => /A quoted string/.test(m))).toHaveLength(2);
+    // Nowhere else in a theme's stylesheet: not in a rule, not through another variable, and not for a file or a colour.
+    for (const [css, message] of [
+      ['.ui-x { font-family: Georgia, serif; }', /A hard-coded font \("georgia"\)/],
+      ['.ui-x { font-family: "Georgia"; }', /A hard-coded font \("Georgia"\)/],
+      ['.ui-x { --ui-face: Arial; font-family: var(--ui-face); }', /A hard-coded font \("arial"\)/],
+      ['--ui-face: "Georgia";\n.ui-x { font-family: var(--ui-face); }', /A quoted string \("Georgia"\) is not allowed in "--ui-face"/],
+      ['--font-display: url(./fraunces.woff2);', /url\(\) is not allowed/],
+      ['--font-display: #fff, serif;', /A raw colour \("#fff"\)/],
+      ['--font-display: var(--nope), serif;', /An unknown token \(--nope\)/],
+    ] as [string, RegExp][]) {
+      expect(sheet(css, true).some((m) => message.test(m)), css).toBe(true);
+    }
+  });
+
+  it('refuses, in a stylesheet that is no layout’s, every line a layout’s is refused for', () => {
+    for (const { notOfASheet, refused, accepted } of CLOSED) {
+      // The name of an animation is a layout's alone: a stylesheet that is no layout's has no prefix of its own.
+      if (notOfASheet) continue;
+      for (const [css, message] of refused) expect(sheet(css).some((m) => message.test(m)), css).toBe(true);
+      for (const css of accepted) expect(sheet(css), css).toEqual([]);
+    }
   });
 });
 ```
@@ -2005,7 +2293,7 @@ The code is Appendix E.2 for `lint.ts` and `bands.ts`, and E.3 for `catalog.ts`.
 - [ ] **Step 4: Run and see them pass**
 
 Run: `npx vitest run tests/unit/lint.test.ts tests/unit/bands.test.ts`
-Expected: PASS, 25 tests. Twenty-three are the stylesheet check: two for what it accepts, the seven it refused from the start, and fourteen kinds of known-bad example it refuses as well, five of them beside the lines that must still pass.
+Expected: PASS, 55 tests. Fifty-three are the stylesheet check: two for what it accepts, the seven it refused from the start, fourteen kinds of known-bad example it refuses as well, five of them beside the lines that must still pass, seven faults a run found it passing, one that holds what must still pass, and twenty-two for the second way into the check.
 
 - [ ] **Step 5: Commit**
 
@@ -2031,11 +2319,16 @@ The FAQ layout here is the worked example for all 150 layouts. Its full code is 
 - [ ] **Step 1: Write the failing test**
 
 ```ts
-import { describe, expect, it } from 'vitest';
-import { renderBody, renderSection } from '../../src/site/generator/render';
-import { buildFixtureContent } from '../../src/site/spec/fixtures';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { h } from 'preact';
 import { LAYOUTS } from '../../src/site/contract/catalog';
+import { lintLayoutCss } from '../../src/site/contract/lint';
+import type { LayoutComponent, LayoutMeta, LayoutProps } from '../../src/site/contract/section';
+import { renderBody, renderSection } from '../../src/site/generator/render';
+import { SECTION_TYPES } from '../../src/site/spec/design';
 import type { Design } from '../../src/site/spec/design';
+import { buildFixtureContent } from '../../src/site/spec/fixtures';
+import { validateContent } from '../../src/site/spec/validate';
 
 const ctx = { mode: 'export' as const, href: (target: string) => target, photoSrc: (id: string, s: string, w: number) => `${id}-${s}-${w}.webp`, placeholderSrc: (s: string, w: number) => `placeholder-${s}-${w}.webp` };
 const design: Design = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: 'faq', type: 'faq', layout: 1 }] };
@@ -2079,6 +2372,102 @@ describe('renderBody', () => {
     expect(html.indexOf('id="main"')).toBeLessThan(html.indexOf('id="faq"'));
   });
 });
+
+describe('what a visitor typed', () => {
+  it('is written as text, never as markup', () => {
+    // The special size holds, in every text, the characters that end a tag and an attribute.
+    const html = renderSection({ design, content: buildFixtureContent(design, 'special'), mode: 'export', ctx }, design.sections[0]!);
+    expect(html).not.toContain('<b>');
+    expect(html).not.toContain('</script>');
+    expect(html).toContain('&lt;b>');
+  });
+});
+
+describe('the stylesheet of faq-1', () => {
+  it('uses tokens only, as the stylesheet check reads it', () => {
+    expect(lintLayoutCss(LAYOUTS.get('faq-1')!.css, 'faq', 1)).toEqual([]);
+  });
+});
+
+describe('the fixture content', () => {
+  // Every section type once, so that every rule is reached.
+  const whole: Design = { ...design, sections: SECTION_TYPES.map((type) => ({ id: type, type, layout: 1 })) };
+  it('has nothing wrong with it in each of its five sizes', () => {
+    for (const size of ['default', 'long', 'min', 'many', 'special'] as const) {
+      expect(validateContent(buildFixtureContent(whole, size), whole), size).toEqual([]);
+    }
+  });
+});
+
+describe('a link whose target a visitor typed', () => {
+  // faq-1 writes no link, so the catalog is lent a layout that does, for this group alone. It writes the links of
+  // the site's social networks inside an address block, each with its words as a title before its address, and goes
+  // to a section through the context, as every layout does (E.1).
+  const key = 'footer-9';
+  const before = LAYOUTS.get(key);
+  const meta: LayoutMeta = { type: 'footer', layout: 9, name: 'Links of a test', description: 'Writes the links of the site as a link each.', band: 'dark', behaviours: [], slots: [], density: 'many' };
+  const links = ({ site, ctx: context }: LayoutProps) =>
+    h('address', {}, h('ul', {}, site.social?.map((link) => h('li', { key: link.label }, h('a', { title: link.label, href: link.url.startsWith('#') ? context.href(link.url) : link.url }, link.label)))));
+  beforeAll(() => LAYOUTS.set(key, { default: links, meta, css: '' }));
+  afterAll(() => {
+    if (before) LAYOUTS.set(key, before);
+    else LAYOUTS.delete(key);
+  });
+
+  const page: Design = { ...design, sections: [{ id: 'footer', type: 'footer', layout: 9 }] };
+  /** The footer with these links, each the address of its link and its words, as one context writes it. */
+  const written = (urls: string[], context = ctx): string => {
+    const content = buildFixtureContent(page, 'default');
+    content.site.social = urls.map((url) => ({ label: url, url }));
+    return renderSection({ design: page, content, mode: 'export', ctx: context }, page.sections[0]!);
+  };
+  /** What the list of these links is when each is a link, and when each is only its words. */
+  const list = (urls: string[], linked: boolean): string => `<ul>${urls.map((url) => `<li>${linked ? `<a title="${url}" href="${url}">${url}</a>` : url}</li>`).join('')}</ul>`;
+  /** Every link the HTML opens. "<address>" is no link. */
+  const linksIn = (html: string): string[] => html.match(/<a[\s/>]/g) ?? [];
+  /** Runs `body` with another layout in the place of the lent one, and puts the lent one back, whatever comes of it. */
+  const instead = (layout: LayoutComponent, body: () => void): void => {
+    const lent = LAYOUTS.get(key)!;
+    try {
+      LAYOUTS.set(key, { ...lent, default: layout });
+      body();
+    } finally {
+      LAYOUTS.set(key, lent);
+    }
+  };
+
+  it('is written as text, and not as a link, unless it is one of the four places a link may go, or an address the context gives', () => {
+    const refused = ['javascript:alert(1)', '../admin', ' javascript:alert(1) ', 'java\tscript:alert(1)', 'data:text/html,x', '//evil.example/', 'JAVAscript:alert(1)'];
+    const html = written(refused);
+    expect(html).toContain(list(refused, false));
+    expect(linksIn(html)).toEqual([]);
+    // A double quote inside the target is an entity in the HTML, and the target is still refused. A ">" is written
+    // as it is, and does not end the tag: the address after it is still read.
+    const marked = written(['javascript:alert("x")', 'javascript:alert(<x>)']);
+    expect(marked).toContain('<ul><li>javascript:alert(&quot;x&quot;)</li><li>javascript:alert(&lt;x>)</li></ul>');
+    expect(linksIn(marked)).toEqual([]);
+
+    // A section of the page, a phone number, an email address and a web address stay links: trimmed, and in capitals.
+    const kept = ['#contact', 'tel:+1 (555) 010-2030', 'mailto:hello@northside.example', 'https://example.com/', ' https://example.com/ ', 'HTTPS://EXAMPLE.COM/x'];
+    expect(written(kept)).toContain(list(kept, true));
+
+    // So does the address the context gives, for a section of the page and for a page of the site. A legal page sits
+    // one folder down (Task 1.15): there the context's address for a section is "../#footer".
+    const folder = { ...ctx, href: (target: string) => `../${target.replace(/^\//, '')}` };
+    expect(written(['#footer', '../privacy/'], folder)).toContain('<ul><li><a title="#footer" href="../#footer">#footer</a></li><li><a title="../privacy/" href="../privacy/">../privacy/</a></li></ul>');
+    // An address the context gives for neither is still not a link.
+    expect(written(['#contact'], folder)).toContain('<li>#contact</li>');
+    expect(linksIn(written(['#contact'], folder))).toEqual([]);
+
+    // A link inside a link is taken out alone, and the link around it stays.
+    const around = ({ site }: LayoutProps) => h('a', { href: 'https://example.com/' }, site.social?.map((link) => h('a', { href: link.url }, link.label)));
+    instead(around, () => expect(written(['javascript:alert(1)'])).toContain('<a href="https://example.com/">javascript:alert(1)</a>'));
+    // An anchor with no address is left alone, and an element whose name starts with "a" is no link and hides none.
+    const mixed = ({ site }: LayoutProps) =>
+      h('p', {}, h('a', { id: 'top' }, 'no address'), site.social?.map((link) => h('a', { href: link.url }, 'before', h('abbr', { title: 'A' }, link.label), 'after')));
+    instead(mixed, () => expect(written(['javascript:alert(1)'])).toContain('<p><a id="top">no address</a>before<abbr title="A">javascript:alert(1)</abbr>after</p>'));
+  });
+});
 ```
 
 - [ ] **Step 2: Run and see it fail**
@@ -2089,6 +2478,8 @@ Expected: FAIL, `Failed to resolve import`.
 - [ ] **Step 3: Write the layout, then the renderer**
 
 The layout's three files are in Appendix E.4, the fixture builder (`src/site/spec/fixtures.ts`, which no earlier task makes) is in Appendix B.5, and the renderer is in Appendix F.1.
+
+The renderer also holds the rule for a link whose target a visitor typed, which F.1 gives after its code: such a target is a link only when it is one of the four places a link may go, or an address the context gives. The test proves it both ways, with `javascript:alert(1)` and `../admin` written as text and not as a link. It holds three rules every layout is built under as well: what a visitor typed is written as text and never as markup, the stylesheet of `faq-1` uses tokens only, and the fixture content has nothing wrong with it in each of its five sizes.
 
 `tests/fixtures/seed.ts` names the layouts of Task 1.9, so it is made here and nothing calls it before Task 1.10:
 
@@ -2114,7 +2505,9 @@ export function seed(
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/unit/render.test.ts`
-Expected: PASS, 5 tests.
+Expected: PASS, 9 tests.
+
+The five above, and one for each rule of the task: what a visitor typed is text and never markup, the stylesheet of `faq-1` uses tokens only, the fixture content has nothing wrong with it in its five sizes, and a link whose target a visitor typed goes only where a link may go.
 
 - [ ] **Step 5: Commit**
 
@@ -10528,6 +10921,12 @@ const FONT_TOKENS = new Set(['font-display', 'font-body']);
 /**
  * Every colour CSS can name with a word. `transparent` and `currentColor` are not here, because neither names a
  * colour of its own: the first lets what is behind show through, and the second is the colour of the text around it.
+ *
+ * After the colours that CSS Color 4 names come the system colours, which a browser names with a word and draws from
+ * the desktop. None of them comes from the theme. The first 19 are the system colours of CSS Color 4, section 2.3.
+ * The next 23 are the older ones that section keeps, which browsers still read. The last three are keywords of Blink
+ * and WebKit: a browser reads each as a colour, although it starts with a hyphen. Every word is written in lower case,
+ * because CSS reads a keyword without its case, and so does this check.
  */
 export const NAMED_COLOURS = [
   'aliceblue', 'antiquewhite', 'aqua', 'aquamarine', 'azure', 'beige', 'bisque', 'black', 'blanchedalmond', 'blue',
@@ -10548,6 +10947,17 @@ export const NAMED_COLOURS = [
   'seagreen', 'seashell', 'sienna', 'silver', 'skyblue', 'slateblue', 'slategray', 'slategrey', 'snow',
   'springgreen', 'steelblue', 'tan', 'teal', 'thistle', 'tomato', 'turquoise', 'violet', 'wheat', 'white',
   'whitesmoke', 'yellow', 'yellowgreen',
+  // The system colours of CSS Color 4, section 2.3.
+  'accentcolor', 'accentcolortext', 'activetext', 'buttonborder', 'buttonface', 'buttontext', 'canvas', 'canvastext',
+  'field', 'fieldtext', 'graytext', 'highlight', 'highlighttext', 'linktext', 'mark', 'marktext', 'selecteditem',
+  'selecteditemtext', 'visitedtext',
+  // The older system colours, which browsers still read.
+  'activeborder', 'activecaption', 'appworkspace', 'background', 'buttonhighlight', 'buttonshadow', 'captiontext',
+  'inactiveborder', 'inactivecaption', 'inactivecaptiontext', 'infobackground', 'infotext', 'menu', 'menutext',
+  'scrollbar', 'threeddarkshadow', 'threedface', 'threedhighlight', 'threedlightshadow', 'threedshadow', 'window',
+  'windowframe', 'windowtext',
+  // The keywords of Blink and WebKit.
+  '-webkit-activelink', '-webkit-focus-ring-color', '-webkit-link',
 ] as const;
 const NAMED = new Set<string>(NAMED_COLOURS);
 
@@ -10569,20 +10979,31 @@ const FONT_WORDS = new Set([
   'xx-small', 'x-small', 'small', 'medium', 'large', 'x-large', 'xx-large', 'xxx-large', 'smaller', 'larger',
 ]);
 
-/** The six system fonts of the `font` shorthand. Each sets the size, the weight and the family to those of the system. */
-const SYSTEM_FONTS = new Set(['caption', 'icon', 'menu', 'message-box', 'small-caption', 'status-bar']);
+/**
+ * The system fonts of the `font` shorthand. Each sets the size, the weight and the family to those of the system, so
+ * each is refused as what it is and not as a family. The first six are of CSS itself. The seventh is of Blink and
+ * WebKit, and it sets the three to those of a form control.
+ */
+const SYSTEM_FONTS = new Set(['caption', 'icon', 'menu', 'message-box', 'small-caption', 'status-bar', '-webkit-control']);
+
+/** The maths that holds a size or a line height in `font`. Each of these names no family. */
+const MATH = new Set(['calc', 'min', 'max', 'clamp']);
 
 /**
  * The at-rules a layout writes, each read without its case: conditions on the width and on what a browser supports, and
- * an animation, with or without a prefix. Every other at-rule is refused by its name.
+ * an animation, with or without a prefix. Every other at-rule is refused by its name. `@media`, `@supports` and
+ * `@container` pass without a prefix only: no browser ever wrote one with a prefix.
  */
 const AT_RULES_ALLOWED = new Set(['media', 'supports', 'container', 'keyframes']);
 
-/** What the at-rules do that a layout is most tempted to write. Every other at-rule is refused without a reason of its own. */
-const WHAT_IT_DOES: Record<string, string> = {
-  import: 'brings in a stylesheet from another file, which may be on another server',
-  'font-face': 'loads a font, and fonts belong to themes',
-  namespace: "names an address, and a layout's stylesheet holds none",
+/**
+ * What the at-rules do that a stylesheet is most tempted to write. `stylesheet` is "a layout's stylesheet" for a
+ * layout and "this stylesheet" for any other. Every other at-rule is refused without a reason of its own.
+ */
+const WHAT_IT_DOES: Record<string, (stylesheet: string) => string> = {
+  import: () => 'brings in a stylesheet from another file, which may be on another server',
+  'font-face': () => 'loads a font, and fonts belong to themes',
+  namespace: (stylesheet) => `names an address, and ${stylesheet} holds none`,
 };
 
 /**
@@ -10593,6 +11014,9 @@ const TEXT_PROPERTIES = new Set(['content', 'grid', 'grid-area', 'grid-template'
 
 /** The property of a declaration as CSS reads a property, without its case: `FONT` is `font`. A variable is not read this way: its name keeps its case. */
 const propertyOf = (decl: Declaration): string => decl.prop.toLowerCase();
+
+/** Whether a declaration sets one of the two font tokens. A variable keeps its case, so `--Font-Display` is not one. */
+const setsAFont = (decl: Declaration): boolean => decl.prop.startsWith('--') && FONT_TOKENS.has(decl.prop.slice(2));
 
 /** Functions whose words are names, such as a counter, and not values. `url` is not here: a layout's stylesheet holds no address. */
 const NAME_FUNCTIONS = new Set(['attr', 'counter', 'counters', 'string', 'env']);
@@ -10614,7 +11038,9 @@ function words(value: string): Word[] {
   for (const [at, token] of tokens.entries()) {
     if (token === '(' && !namesFunction) stack.push('');
     if (token === ')') stack.pop();
-    if (/^[a-z_#]/i.test(token)) {
+    // A word starts with a letter, an underscore or "#", or with a hyphen and a letter: "-webkit-link" is a word. A
+    // hyphen on its own is not one, as the minus of "calc(1rem - 2px)".
+    if (/^[a-z_#]|^-?[a-z_]/i.test(token)) {
       const name = token.toLowerCase();
       const isFunction = tokens[at + 1] === '(';
       // A function is found by its own name. A word is found by the function it sits in.
@@ -10626,10 +11052,24 @@ function words(value: string): Word[] {
   return out;
 }
 
-/** Reads a layout's stylesheet and refuses anything that is not a token under the layout's own root class. */
-export function lintLayoutCss(css: string, type: SectionType, layout: number): LintError[] {
+/**
+ * What a stylesheet is to the check. A layout's is read with the class its rules are written under, "s-faq-1". One
+ * that is no layout's is read without a class, and `theme` says whether it is a theme's: only there may a font be set.
+ */
+type Sheet = { layout: true; root: string } | { layout: false; theme: boolean };
+
+/**
+ * Reads a stylesheet and refuses anything that is not a token. Two rules belong to a layout alone: every rule of its
+ * stylesheet is written under its own root class, and it sets no variable but its own. A stylesheet that is no layout's
+ * is held to every other rule here. `theme` says whether it is a theme's stylesheet, which alone may set a font.
+ */
+function lintSheet(css: string, whose: Sheet): LintError[] {
   const errors: LintError[] = [];
-  const root = `s-${type}-${layout}`;
+  const layout = whose.layout;
+  // The class a layout's rules are written under: "s-faq-1". A stylesheet that is no layout's has none.
+  const root = whose.layout ? whose.root : undefined;
+  // Whether a theme's stylesheet is read: only there may a font family be named.
+  const theme = !whose.layout && whose.theme;
   let sheet: postcss.Root;
   try {
     sheet = postcss.parse(css);
@@ -10637,10 +11077,14 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     return [{ line: undefined, message: `The stylesheet cannot be read: ${(error as Error).message}` }];
   }
 
-  // The layout's own variables, by name without the dashes: "--s-faq-1-gap: 4px" is kept as "s-faq-1-gap".
-  const own = new Map<string, string>();
+  // The variables the stylesheet sets itself, by name without the dashes: "--s-faq-1-gap: 4px" is kept as
+  // "s-faq-1-gap". A layout sets its own only, whose name starts with "--s-faq-1-"; any other stylesheet sets what it
+  // needs. Every value of a name is kept, because a stylesheet may set one in more than one rule, and a browser draws
+  // the first.
+  const own = new Map<string, string[]>();
   sheet.walkDecls(/^--/, (decl) => {
-    if (decl.prop.startsWith(`--${root}-`)) own.set(decl.prop.slice(2), decl.value);
+    if (layout && !decl.prop.startsWith(`--${root}-`)) return;
+    own.set(decl.prop.slice(2), [...(own.get(decl.prop.slice(2)) ?? []), decl.value]);
   });
   const STYLE = new Set<string>(STYLE_TOKENS);
   const known = new Set<string>([...COLOUR_ROLES, ...STYLE, ...LAYOUT_TOKENS, ...own.keys()]);
@@ -10655,22 +11099,42 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
   // below, like the rest: every declaration is read wherever it stands.
   sheet.walkAtRules((rule) => {
     const name = rule.name.toLowerCase();
+    // A backslash spells what follows the name another way, such as "@media (min-width: \360 0px)". This check reads
+    // none of it. The name itself is read by postcss, which reads no at-rule whose name holds a backslash.
+    if (rule.params.includes('\\')) {
+      errors.push({
+        line: lineOf(rule),
+        message: `The at-rule @${rule.name} is written with a backslash in what follows its name, which this check does not read. Write it as CSS names it.`,
+      });
+    }
+    // A name of @keyframes is one for the whole page, whatever file writes it: the last rule of a name wins. So a
+    // layout names each of its animations with its own prefix, as it names its variables, and no two share a name.
+    // A stylesheet that is no layout's has no prefix of its own, and is not held for the name of its animations.
+    if (layout && name.endsWith('keyframes') && !rule.params.trim().startsWith(`${root}-`)) {
+      errors.push({
+        line: lineOf(rule),
+        message: `The animation "${rule.params.trim()}" is not named after the layout. A name of @keyframes is one for the whole page, whatever file writes it: start it with "${root}-", as "${root}-spin" does.`,
+      });
+    }
     if (AT_RULES_ALLOWED.has(name) || name.endsWith('-keyframes')) return;
-    const does = WHAT_IT_DOES[name];
+    // The reason names the stylesheet it is about: "a layout's stylesheet" for a layout, and "this stylesheet" for any other.
+    const does = WHAT_IT_DOES[name]?.(layout ? "a layout's stylesheet" : 'this stylesheet');
+    const why = does
+      ? `: @${name} ${does}`
+      : '. This check knows what @media, @supports, @container and @keyframes do with the rules they hold, and of no other at-rule';
     errors.push({
       line: lineOf(rule),
-      message: does
-        ? `A layout does not write @${name} in its stylesheet: @${name} ${does}.`
-        : `A layout does not write @${name} in its stylesheet. This check knows what @media, @supports, @container and @keyframes do with the rules they hold, and of no other at-rule.`,
+      message: layout ? `A layout does not write @${name} in its stylesheet${why}.` : `This stylesheet does not write @${name}${why}.`,
     });
   });
 
   /**
-   * Takes every `var()`, or every `attr()`, out of a value, from the outside in, and hands each one to `found` with its
-   * first argument and, when it has one, what it falls back to. A call that is never closed is left alone, as a browser
-   * leaves it. The first argument of `attr()` is a name and not a value, so it is handed over as nothing.
+   * Takes every `var()`, every `attr()` or every `env()` out of a value, from the outside in, and hands each one to
+   * `found` with its first argument and, when it has one, what it falls back to. A call that is never closed is left
+   * alone, as a browser leaves it. The first argument of `attr()` and of `env()` is a name and not a value, so it is
+   * handed over as nothing.
    */
-  const without = (name: 'var' | 'attr', value: string, found: (first: string, fallback: string | undefined) => void): string => {
+  const without = (name: 'var' | 'attr' | 'env', value: string, found: (first: string, fallback: string | undefined) => void): string => {
     const open = new RegExp(`\\b${name}\\(`, 'i').exec(value);
     if (!open) return value;
     const from = open.index;
@@ -10696,24 +11160,28 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     return without(name, `${value.slice(0, from)} ${value.slice(end + 1)}`, found);
   };
 
-  /** The first raw colour in a value whose `var()` and `attr()` are taken out: a colour written as a number, or one named with a word. */
-  const rawColour = (value: string): string | undefined => {
+  /**
+   * The first raw colour in a value whose `var()`, `attr()` and `env()` are taken out: a colour written as a number, or
+   * one named with a word. In `font` and in `font-family` a word is not read as a colour: "menu" is a system font
+   * there, which `readFont` refuses as one, and a system colour in any other property.
+   */
+  const rawColour = (value: string, aWordIsAColour = true): string | undefined => {
     for (const { name, inside, isFunction } of words(value)) {
       if (name.startsWith('#')) return name;
       if (isFunction && COLOUR_FUNCTIONS.has(name)) return `${name}()`;
-      if (!isFunction && !NAME_FUNCTIONS.has(inside) && NAMED.has(name)) return name;
+      if (aWordIsAColour && !isFunction && !NAME_FUNCTIONS.has(inside) && NAMED.has(name)) return name;
     }
     return undefined;
   };
 
-  /** Reads what a `var()` or an `attr()` falls back to, when it falls back to anything. */
+  /** Reads what a `var()`, an `attr()` or an `env()` falls back to, when it falls back to anything. */
   const readFallback = (decl: Declaration, fallback: string | undefined): void => {
     if (fallback !== undefined) readValue(decl, fallback);
   };
 
   /**
    * Reads a value for what this check cannot read, for a token that does not exist and for a raw colour: in the value,
-   * in the value of a variable the layout sets and in what each `var()` and each `attr()` falls back to.
+   * in the value of a variable the stylesheet sets and in what each `var()`, each `attr()` and each `env()` falls back to.
    */
   const readValue = (decl: Declaration, value: string): void => {
     // A backslash spells a word another way, such as `\72 ed` for "red". Nothing after it is read.
@@ -10728,7 +11196,9 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     const text = TEXT_PROPERTIES.has(propertyOf(decl)) ? value.replace(WITHOUT_TEXT, ' ') : value;
     // What `attr()` falls back to is read as what `var()` falls back to: "attr(data-tone type(<color>), red)" holds a raw colour.
     const noAttr = without('attr', text, (_name, fallback) => readFallback(decl, fallback));
-    const rest = without('var', noAttr, (token, fallback) => {
+    // What `env()` falls back to is read the same way: "env(x, red)" holds a raw colour.
+    const noEnv = without('env', noAttr, (_name, fallback) => readFallback(decl, fallback));
+    const rest = without('var', noEnv, (token, fallback) => {
       if (!known.has(token) && !STEPS.has(token)) {
         errors.push({ line: lineOf(decl), message: `An unknown token (--${token}) in "${decl.prop}".` });
       }
@@ -10738,18 +11208,21 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     if (words(rest).some((word) => word.isFunction && word.name === 'url')) {
       errors.push({
         line: lineOf(decl),
-        message: `A url() is not allowed in "${decl.prop}". A layout's stylesheet holds no address: a file it linked would have no address that moves with a generated site.`,
+        message: `A url() is not allowed in "${decl.prop}". ${layout ? "A layout's stylesheet" : 'This stylesheet'} holds no address: a file it linked would have no address that moves with a generated site.`,
       });
     }
-    const colour = rawColour(rest);
+    // In `font` and in `font-family` a word is a family or a word of the shorthand, and never a colour.
+    const property = propertyOf(decl);
+    const colour = rawColour(rest, property !== 'font' && property !== 'font-family');
     if (colour) {
       errors.push({ line: lineOf(decl), message: `A raw colour ("${colour}") is not allowed in "${decl.prop}". Use a token.` });
     }
   };
 
   /**
-   * Reads `font` and `font-family`, whatever their case. A family is one of the two font tokens, or a variable of the
-   * layout that holds one. In `font`, a style token, a number and the words of style, weight and size go beside it.
+   * Reads `font` and `font-family`, whatever their case. A family is one of the two font tokens, or a variable the
+   * stylesheet sets that holds one. In `font`, a style token, a number and the words of style, weight and size go
+   * beside it.
    */
   const readFont = (decl: Declaration, value: string, depth: number): void => {
     // The shorthand is read without its case, as CSS reads a property: "FONT" is "font".
@@ -10762,42 +11235,65 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
     };
     const quoted = QUOTED.exec(value.replace(WITHOUT_COMMENT, ' '))?.[0];
     if (quoted) say(quoted);
-    const rest = without('var', value, (token, fallback) => {
+    // What `env()` falls back to is read as a font, as what `var()` falls back to is.
+    const noEnv = without('env', value, (_name, fallback) => {
+      if (fallback !== undefined && depth < 8) readFont(decl, fallback, depth + 1);
+    });
+    const rest = without('var', noEnv, (token, fallback) => {
       if (fallback !== undefined && depth < 8) readFont(decl, fallback, depth + 1);
       if (FONT_TOKENS.has(token) || CSS_WIDE.has(token) || !known.has(token)) return;
       // In `font` a style token is the weight, the size or the line height. It names no family.
       if (shorthand && STYLE.has(token)) return;
+      // Every value of the variable is read: it may be set in more than one rule, and a browser draws the first.
       const mine = own.get(token);
-      if (mine !== undefined && depth < 8) readFont(decl, mine, depth + 1);
-      else say(`--${token}, which does not hold a font`);
+      if (mine === undefined || depth >= 8) say(`--${token}, which does not hold a font`);
+      else for (const each of mine) readFont(decl, each, depth + 1);
     });
-    for (const { name } of words(rest)) {
+    for (const { name, isFunction } of words(rest)) {
       if (CSS_WIDE.has(name) || (shorthand && FONT_WORDS.has(name))) continue;
+      // The maths holds the size or the line height, as "clamp(1rem, 2vw, 1.5rem)" does: it names no family.
+      if (shorthand && isFunction && MATH.has(name)) continue;
       // A system font is refused as what it is: each of them sets the family to one of the system's own.
       const system = shorthand && SYSTEM_FONTS.has(name);
       say(system ? name : `"${name}"`, system ? 'A font of the system' : undefined);
     }
   };
 
-  // Every declaration is read for a variable that is not the layout's own and for a quoted string, and every value is
-  // read, with the value of a variable the layout sets: a raw colour is one wherever it is written. A property is read
-  // without its case, as CSS reads it, so under FONT a font is read as under font.
+  // Every declaration is read for a variable it may not set and for a quoted string, and every value is read, with the
+  // value of a variable the stylesheet sets: a raw colour is one wherever it is written. A property is read without its
+  // case, as CSS reads it, so under FONT a font is read as under font.
   sheet.walkDecls((decl) => {
     const property = propertyOf(decl);
-    // A layout sets no variable but its own, whose name starts with "--s-faq-1-". A font of the theme, a colour role or
-    // a style token set in a rule of the layout would be drawn inside that rule, and nowhere else.
-    if (decl.prop.startsWith('--') && !decl.prop.startsWith(`--${root}-`)) {
-      const font = FONT_TOKENS.has(decl.prop.slice(2));
+    // A backslash spells a property another way, such as "\66 ont" for "font". This check reads none of it.
+    if (decl.prop.includes('\\')) {
       errors.push({
         line: lineOf(decl),
-        message: font
-          ? `A layout does not set ${decl.prop}: it is a font of the theme. Use var(${decl.prop}) where the layout needs it.`
-          : `A layout does not set ${decl.prop}: a layout sets no variable but its own, and the ones it sets start with "--${root}-", as "--${root}-gap" does.`,
+        message: `The property "${decl.prop}" is written with a backslash, which this check does not read. Write the property as CSS names it.`,
+      });
+    }
+    if (layout) {
+      // A layout sets no variable but its own, whose name starts with "--s-faq-1-". A font of the theme, a colour role
+      // or a style token set in a rule of the layout would be drawn inside that rule, and nowhere else.
+      if (decl.prop.startsWith('--') && !decl.prop.startsWith(`--${root}-`)) {
+        const font = FONT_TOKENS.has(decl.prop.slice(2));
+        errors.push({
+          line: lineOf(decl),
+          message: font
+            ? `A layout does not set ${decl.prop}: it is a font of the theme. Use var(${decl.prop}) where the layout needs it.`
+            : `A layout does not set ${decl.prop}: a layout sets no variable but its own, and the ones it sets start with "--${root}-", as "--${root}-gap" does.`,
+        });
+      }
+    } else if (!theme && setsAFont(decl)) {
+      // A stylesheet that is no theme's does not set a font: a font is a theme's to choose.
+      errors.push({
+        line: lineOf(decl),
+        message: `This stylesheet does not set ${decl.prop}: a font belongs to a theme. Set it in a theme's stylesheet, where a family may be named.`,
       });
     }
     // A quoted string is taken out of a value before its words are read, so nothing in it is read, and CSS reads one as
-    // a file in image(), image-set() and cross-fade(). Where CSS reads it as text, it is allowed.
-    const quoted = QUOTED.exec(decl.value.replace(WITHOUT_COMMENT, ' '))?.[0];
+    // a file in image(), image-set() and cross-fade(). Where CSS reads it as text, it is allowed. A theme names its two
+    // fonts in their definitions, and nowhere else: there, and only there, no quoted string is looked for.
+    const quoted = theme && setsAFont(decl) ? undefined : QUOTED.exec(decl.value.replace(WITHOUT_COMMENT, ' '))?.[0];
     if (quoted && !TEXT_PROPERTIES.has(property)) {
       errors.push({
         line: lineOf(decl),
@@ -10811,6 +11307,7 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
   /**
    * The layout's own class, and each class that starts with it, a hyphen and a letter: ".s-faq-1" and ".s-faq-1-inner".
    * After the number comes a letter and never a digit, so no class of layout 1 reads like a class of layout 11.
+   * A stylesheet that is no layout's has no class of its own, and every class is allowed in it.
    */
   const ownClass = new RegExp(`^${root}(?:-[a-z][a-z0-9-]*)?$`);
   const otherLayout = /^s-[a-z]+-\d+/;
@@ -10826,6 +11323,7 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
       });
       return;
     }
+    if (!layout) return;
     for (const selector of rule.selectors) {
       const classes = [...selector.matchAll(/\.([\w-]+)/g)].map((m) => m[1]!);
       // A class of another layout is refused even when the rule holds this layout's class too: a layout never styles another.
@@ -10848,15 +11346,39 @@ export function lintLayoutCss(css: string, type: SectionType, layout: number): L
 
   return errors;
 }
+
+/** Reads a layout's stylesheet and refuses anything that is not a token under the layout's own root class. */
+export function lintLayoutCss(css: string, type: SectionType, layout: number): LintError[] {
+  return lintSheet(css, { layout: true, root: `s-${type}-${layout}` });
+}
+
+/**
+ * Reads a stylesheet that is no layout's: the base, the shared parts, or a theme's. It is held to every rule a layout's
+ * is held to but two, its own root class and its own variables. A stylesheet that is no theme's does not set the two
+ * font tokens. In a theme's stylesheet, where `theme` is `true`, a font family may be named in their definitions and
+ * nowhere else. The name of an animation is not held: a stylesheet that is no layout's has no prefix of its own.
+ */
+export function lintSheetCss(css: string, theme = false): LintError[] {
+  return lintSheet(css, { layout: false, theme });
+}
 ```
 
-**What the check reads.** It holds a layout's stylesheet to five rules. It reads every value, and also the value of a variable the layout sets and what a `var()` or an `attr()` falls back to. A property and the name of an at-rule are read without their case, as CSS reads them: `FONT` is `font`, and `@MEDIA` is `@media`.
+**What the check reads.** It holds a layout's stylesheet to six rules. It reads every value, and also every value of a variable the layout sets and what a `var()`, an `attr()` or an `env()` falls back to. A property and the name of an at-rule are read without their case, as CSS reads them: `FONT` is `font`, and `@MEDIA` is `@media`.
 
-- **Tokens only.** A colour is a colour role (`--ink`), or a see-through step of one (`--ink-15`). A step is one of the eleven of `ALPHA_STEPS`, written with two digits as `alphaSteps()` names it, so `--ink-5` and `--ink-99` are unknown tokens. A font is `--font-display` or `--font-body`. Everything else is a style token of D.2, `--tap-min`, or a variable the layout set itself under its own class (`--s-faq-1-gap`). `color-mix()` of tokens is allowed.
+- **Tokens only.** A colour is a colour role (`--ink`), or a see-through step of one (`--ink-15`). A step is one of the eleven of `ALPHA_STEPS`, written with two digits as `alphaSteps()` names it, so `--ink-5` and `--ink-99` are unknown tokens. A font is `--font-display` or `--font-body`. Everything else is a style token of D.2, `--tap-min`, or a variable the layout set itself under its own class (`--s-faq-1-gap`). `color-mix()` of tokens is allowed. A variable the layout sets in more than one rule is read at each of its values, because a browser draws the first: one set to `Arial` in a rule and to `var(--font-body)` in another is refused.
 - **No variable but its own.** A layout sets no variable but its own: one whose name starts with `--s-<type>-<n>-`, as `--s-faq-1-gap` does. Refused: any other declaration whose property starts with `--`, in any rule of the layout, on its root class or on an inner one: a font token (`--font-body`, `--font-display`), a colour role (`--ink`) or a style token (`--text-body`, `--tap-min`). Inside that rule a browser would draw the layout's value and not the theme's, and a layout could lower the smallest touch target. The message for a font token says to use `var(--font-body)` or `var(--font-display)`.
-- **No colour and no font of its own.** Refused: a colour written as a number (`#fff`, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, `color()`), every colour CSS can name with a word, and a family named in `font` or in `font-family`, the six system fonts included (`caption`, `icon`, `menu`, `message-box`, `small-caption`, `status-bar`), because each of them sets the family to one of the system's own. In `font`, a style token and a number go beside the font: `font: var(--weight-display) var(--text-2xl)/var(--leading-tight) var(--font-display)`. `transparent`, `currentColor` and the CSS-wide keywords name nothing of their own, so they pass.
-- **Nothing this check cannot read.** Refused: every `url()`, because a colour inside an address would hide from a check that reads words, and because a file linked from a layout's stylesheet would have no address that moves with a generated site; every at-rule but `@media`, `@supports`, `@container` and `@keyframes`, with or without a prefix, because this check knows what those four do with the rules they hold and of no other at-rule: `@import` brings in a stylesheet from another file, which may be on another server, `@font-face` loads a font, which belongs to a theme, and `@namespace` names an address. What the four hold is read like the rest, so a colour, a font or a `url()` inside one is refused. A quoted string is refused in every value but those of `content`, `grid`, `grid-area`, `grid-template` and `grid-template-areas`, where CSS reads it as text: elsewhere this check would take it out of the value before reading its words, and CSS reads it as a file in `image()`, `image-set()` and `cross-fade()`. A backslash in a value or in a selector is refused, because it can spell a colour or a class another way. No stylesheet of a layout in this plan holds any of them.
+- **No colour and no font of its own.** Refused: a colour written as a number (`#fff`, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, `color()`), every colour CSS can name with a word, the system colours a browser names with a word and draws from the desktop included (`Canvas`, `LinkText`, `Mark`, `ButtonBorder`, `WindowText`, and `-webkit-link` and `-webkit-focus-ring-color`, which start with a hyphen), and a family named in `font` or in `font-family`, the system fonts included (`caption`, `icon`, `menu`, `message-box`, `small-caption`, `status-bar` and `-webkit-control`), because each of them sets the family to one of the system's own. In `font`, a style token, a number and the maths that holds the size or the line height (`calc()`, `min()`, `max()`, `clamp()`) go beside the font: `font: var(--weight-display) var(--text-2xl)/var(--leading-tight) var(--font-display)` and `font: clamp(1rem, 2vw, 1.5rem)/1.3 var(--font-display)`. `transparent`, `currentColor` and the CSS-wide keywords name nothing of their own, so they pass. In `font` and in `font-family` a word is read as a font and never as a colour: `menu` is a system font there, and a system colour in any other property.
+- **Nothing this check cannot read.** Refused: every `url()`, because a colour inside an address would hide from a check that reads words, and because a file linked from a layout's stylesheet would have no address that moves with a generated site; every at-rule but `@media`, `@supports`, `@container` and `@keyframes`, because this check knows what those four do with the rules they hold and of no other at-rule: `@import` brings in a stylesheet from another file, which may be on another server, `@font-face` loads a font, which belongs to a theme, and `@namespace` names an address. Of the four, `@keyframes` alone passes with a prefix: `@-webkit-keyframes` passes and `@-webkit-media` is refused. What the four hold is read like the rest, so a colour, a font or a `url()` inside one is refused. A quoted string is refused in every value but those of `content`, `grid`, `grid-area`, `grid-template` and `grid-template-areas`, where CSS reads it as text: elsewhere this check would take it out of the value before reading its words, and CSS reads it as a file in `image()`, `image-set()` and `cross-fade()`. A backslash is refused in a value, in a selector, in a property name (`\66 ont` for `font`) and in what follows the name of an at-rule (`@media (min-width: \360 0px)`), because it can spell a colour, a property or a class another way; in the name of an at-rule itself postcss reads no stylesheet at all. What `env()` falls back to is read as what `var()` falls back to: `env(x, red)` holds a raw colour. No stylesheet of a layout in this plan holds any of them.
 - **Its own root class.** The selector of every rule holds the layout's class, alone or followed by a hyphen and a name: `.s-faq-1`, `.s-faq-1-inner`, `.js .s-faq-1-item`. The class of another layout, and of the same layout with another number, is refused, also when the rule holds this layout's class too. After the number comes a hyphen and a letter, never a digit, so that no class of layout 1 reads like a class of layout 11.
+- **Its own animation.** The name of an animation starts with the layout's own prefix `s-<type>-<n>-`, as its variables do: `@keyframes s-faq-1-fade` passes and `@keyframes fade` is refused. A name of `@keyframes` is one for the whole page, whatever file writes it, and the last rule of a name wins, so no two layouts may share one.
+
+**A stylesheet that is no layout's.** `lintSheetCss(css, theme)` reads the base, the shared parts and a theme the way `lintLayoutCss` reads a layout, and `tests/unit/lint.test.ts` holds every stylesheet under `src/site/themes/styles` and under `src/site/parts` up to it, each read from the disk. Every rule above holds there but two, the ones that belong to a layout alone: its own root class and its own variables. Every variable such a stylesheet sets is its own. The name of an animation is not held there: no stylesheet of this plan writes one, and a theme will name its own in Task 2.1.
+
+- **A font belongs to a theme.** A stylesheet that is no theme's does not set `--font-display` or `--font-body`, whatever the value. `theme` is `false` for the base and for the parts, and the message says to set a font in a theme's stylesheet.
+- **The one exception.** In a theme's stylesheet, where `theme` is `true`, a font family may be named in the definitions of `--font-display` and `--font-body`, and nowhere else. Sunlit's stylesheet names `"Fraunces"` and `"Inter"` there. In any rule of the same stylesheet a family named in `font` or in `font-family` is refused, as it is in a layout, and a quoted string is refused anywhere else, as in any stylesheet. The rest of each definition is read like any value: a `url()`, a raw colour or an unknown token there is refused.
+- Everything else is read as it is for a layout: no raw colour, no `url()`, no backslash in a value, in a selector, in a property name or in what follows the name of an at-rule, no token that nothing makes, no at-rule outside the allow-list, and what `env()`, `attr()` and `var()` fall back to. The messages say "This stylesheet" where a layout's say "A layout".
+
+The test makes a known-bad copy of each stylesheet on the disk, with one line that breaks a rule, under `artifacts/` and never in the file, reads it back and expects the refusal with its message. So no rule of the second way passes by reading nothing.
 
 `src/site/contract/bands.ts`:
 
@@ -11120,13 +11642,73 @@ const moduleFor = (section: SectionInstance) => {
   return mod;
 };
 
+/**
+ * Where a link may go: the four places B.3 lets a target point to. A browser drops tabs and line breaks before it
+ * reads a scheme, so a target must *start* with what it is.
+ */
+const LINK_RE = /^(#[a-z0-9-]{1,24}|tel:\+?[0-9 ().-]{5,25}|mailto:[^\s@"<>`\\]+@[^\s@"<>`\\]+\.[^\s@"<>`\\]+|https?:\/\/[^\s"<>`\\]{4,})$/i;
+
+/** Where the tag that opens at `from` ends: the first ">" that is not inside a value between quotes. */
+function endOfTag(html: string, from: number): number {
+  let quote = '';
+  for (let at = from; at < html.length; at++) {
+    const c = html[at];
+    if (quote) {
+      if (c === quote) quote = '';
+    } else if (c === '"' || c === "'") quote = c;
+    else if (c === '>') return at;
+  }
+  return -1;
+}
+
+/**
+ * The HTML of a section with every link that may not go where it goes written as text: its words stay, and neither
+ * tag of the link does. A visitor's target may go to the four places of B.3. `validateContent` refuses any other
+ * before a design is sent; this is the second line, for wording that never went through it, as in a preview. The
+ * plan's own targets pass as the context gives them (E.1): a section of the page and a page of the site.
+ * preact-render-to-string writes a double quote inside an attribute as an entity, so an address is read whole from
+ * between its quotes; the entities it writes for "&" and "<" name no scheme, so the address is held as it is written.
+ * A link cannot hold a link, so each `</a>` closes the last `<a>` that is open.
+ */
+function withoutLinksNotGiven(html: string, input: RenderInput): string {
+  const given = new Set(input.design.sections.map((section) => input.ctx.href('#' + section.id)));
+  const mayGo = (address: string): boolean => {
+    const target = address.trim();
+    if (LINK_RE.test(target) || given.has(target)) return true;
+    const page = /^(?:\.\.\/)?\/?([a-z0-9-]{1,24})\/$/.exec(target);
+    return page !== null && input.ctx.href(`/${page[1]}/`) === target;
+  };
+  const taken: [number, number][] = [];
+  const open: { start: number; end: number; mayGo: boolean }[] = [];
+  for (const tag of html.matchAll(/<a(?=[\s/>])|<\/a>/g)) {
+    if (tag[0] === '</a>') {
+      const link = open.pop();
+      if (link && !link.mayGo) taken.push([link.start, link.end], [tag.index!, tag.index! + 4]);
+      continue;
+    }
+    const end = endOfTag(html, tag.index! + 2);
+    if (end === -1) break;
+    const href = /\shref="([^"]*)"/i.exec(html.slice(tag.index! + 2, end));
+    open.push({ start: tag.index!, end: end + 1, mayGo: href === null || mayGo(href[1]!) });
+  }
+  if (taken.length === 0) return html;
+  let out = '';
+  let at = 0;
+  for (const [start, end] of taken.sort((one, other) => one[0] - other[0])) {
+    out += html.slice(at, start);
+    at = end;
+  }
+  return out + html.slice(at);
+}
+
 /** One section as HTML. `band` overrides the layout's own band, after the rhythm rule. */
 export function renderSection(input: RenderInput, section: SectionInstance, band?: Band): string {
   const mod = moduleFor(section);
   const ctx: RenderContext = { ...input.ctx, mode: input.mode, examples: input.examples };
   // A layout is given the whole design, so a header can list the other sections.
   const props = { design: input.design, section, content: input.content.sections[section.id], site: input.content.site, ctx } as LayoutProps;
-  return toHtml(<BandContext.Provider value={band ?? mod.meta.band}>{h(mod.default, props)}</BandContext.Provider>);
+  const html = toHtml(<BandContext.Provider value={band ?? mod.meta.band}>{h(mod.default, props)}</BandContext.Provider>);
+  return withoutLinksNotGiven(html, input);
 }
 
 /** The header, then the other sections in order inside <main>, then the footer. */
@@ -11150,6 +11732,10 @@ export function renderBody(input: RenderInput): string {
   return html;
 }
 ```
+
+**A link goes only where a link may go.** After a section is written, `renderSection` reads its HTML. A link stays a link only when its address, trimmed, is one of the four places a target may point to (B.3): a section of the page, a phone number, an email address or a web address. It stays a link too when the address is one the context gives, for a section of the page (`ctx.href('#contact')`) or for a page of the site (`ctx.href('/privacy/')`), as E.1 gives both. Any other link is written as text: its words stay, and neither tag of the link does.
+
+`validateContent` refuses such a target before a design is sent. The renderer is the second line, for wording that never went through it, as in a preview, where a design is drawn as it is typed. So a layout writes a target from the content into `href` as it is, and nothing a visitor types becomes a link to anywhere else. Task 1.8's test lends the catalog a layout that writes links, because `faq-1` writes none.
 
 `renderDocument` in the same file writes the whole page from Appendix F.4.
 
