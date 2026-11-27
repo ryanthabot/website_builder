@@ -1,0 +1,11 @@
+/* The words and the buttons: one under the other in the middle on a phone, side by side from 760px. */
+.s-cta-3-row { display: grid; gap: var(--space-content); align-items: center; justify-items: center; text-align: center; }
+.s-cta-3-text { display: grid; gap: var(--space-gap); min-width: 0; }
+.s-cta-3-heading { max-width: 28ch; }
+.s-cta-3-line { max-width: 56ch; font-size: var(--text-lg); color: var(--body); overflow-wrap: anywhere; }
+.s-cta-3-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-gap); }
+
+@media (min-width: 760px) {
+  .s-cta-3-row { grid-template-columns: minmax(0, 1fr) auto; justify-items: stretch; text-align: start; column-gap: var(--space-section); }
+  .s-cta-3-actions { justify-content: end; }
+}
