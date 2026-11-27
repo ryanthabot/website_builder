@@ -1,0 +1,270 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/6c24cf7a/artifacts/plan-of-main
+
+stdout | tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > writes the gallery
+Exit 1. 0 passed, 0 failed, 0 skipped.
+
+stdout | tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > passes the lint
+Lint: exit 1, 2 problems.
+
+stdout | tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > passes the type check in every file of the task
+Type check: 1 errors in a file of Task 1.13, 16 elsewhere, exit 2.
+  src/site/generator/project.ts, plan.md line 11684: error TS2307: Cannot find module '../consent/banner' or its corresponding type declarations.
+  src/site/generator/project.ts, plan.md line 11685: error TS2307: Cannot find module '../consent/tools' or its corresponding type declarations.
+  src/site/generator/project.ts, plan.md line 11686: error TS2307: Cannot find module './legal' or its corresponding type declarations.
+  src/site/generator/project.ts, plan.md line 11687: error TS2307: Cannot find module './head' or its corresponding type declarations.
+  src/site/generator/project.ts, plan.md line 11704: error TS2307: Cannot find module '../emails/emails' or its corresponding type declarations.
+  src/site/generator/project.ts, plan.md line 11937: error TS2322: Type 'string[]' is not assignable to type 'string | Uint8Array<ArrayBufferLike>'.
+  src/site/generator/project.ts, plan.md line 11954: error TS2551: Property 'onAction' does not exist on type 'Roles'. Did you mean 'on-action'?
+  src/site/generator/project.ts, plan.md line 11957: error TS2552: Cannot find name 'originsOf'. Did you mean 'origin'?
+  src/site/generator/project.ts, plan.md line 11957: error TS2552: Cannot find name 'originsOf'. Did you mean 'origin'?
+  src/site/generator/project.ts, plan.md line 11961: error TS7006: Parameter 'file' implicitly has an 'any' type.
+  src/site/generator/project.ts, plan.md line 11975: error TS2304: Cannot find name 'fillHandoff'.
+  src/site/generator/project.ts, plan.md line 11975: error TS2339: Property 'filter' does not exist on type 'Set<string>'.
+  src/site/generator/project.ts, plan.md line 11975: error TS7006: Parameter 'p' implicitly has an 'any' type.
+  tests/generated/checks.test.ts, plan.md line 3473: error TS2307: Cannot find module '../../src/site/check/structure' or its corresponding type declarations.
+  tests/generated/checks.test.ts, plan.md line 3529: error TS7006: Parameter 'e' implicitly has an 'any' type.
+  tests/generated/checks.test.ts, plan.md line 3541: error TS7006: Parameter 'm' implicitly has an 'any' type.
+
+ ❯ tests/unit/plan-task-1-13.test.ts (13 tests | 13 failed) 29273ms
+   ❯ plan.md Task 1.13, copied as the task says (6)
+     × lists as many tests as Step 4 of the task says, in the files it names 1816ms
+     × passes the tests of layouts.spec.ts, and skips none 7695ms
+     × writes the sheets, and skips a type that has no layout, each with a reason 6176ms
+     × writes the gallery 5008ms
+     × passes the lint 3080ms
+     × passes the type check in every file of the task 4973ms
+   ❯ the same checks on copies with the faults of #49 put back (5)
+     × list no sweep test at all when one imports the library the plain way, and say why 49ms
+     × run no sheet when the sheets test imports the library the plain way, and say why 65ms
+     × report a context with no `href`, in tests/sweep/sweep.ts, on its line of the plan 74ms
+     × report each name that nothing uses, on its line of the plan: 'mod' and 'writeFileSync' 35ms
+     × fail the sheet of every type that has no layout, when nothing skips it 0ms
+   ❯ Task 1.14 and the two helpers, read in the plan (2)
+     × are as #49 asks 2ms
+     × and the reading reports each fault when it is put back into a copy of the plan 2ms
+
+ Test Files  1 failed (1)
+      Tests  13 failed (13)
+   Start at  22:00:29
+   Duration  29.79s (tests 99%)
+
+JSON report written to C:/Users/ourde/.codeden/wt/website-builder/6c24cf7a/artifacts/i49/out/on-main.json
+
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 13 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > lists as many tests as Step 4 of the task says, in the files it names
+Error: Step 4 of Task 1.13 does not say how many tests pass, in the form this test reads: ""
+ ❯ promised tests/unit/plan-task-1-13.test.ts:394:21
+
+ ❯ tests/unit/plan-task-1-13.test.ts:427:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/13]⎯
+
+ FAIL  tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > passes the tests of layouts.spec.ts, and skips none
+Error: Step 4 of Task 1.13 does not say how many tests pass, in the form this test reads: ""
+ ❯ promised tests/unit/plan-task-1-13.test.ts:394:21
+
+ ❯ tests/unit/plan-task-1-13.test.ts:448:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/13]⎯
+
+ FAIL  tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > writes the sheets, and skips a type that has no layout, each with a reason
+Error: Step 5 of Task 1.13 does not say how many of the sheets pass and how many are skipped, in the form this test reads: ""
+ ❯ promisedSheets tests/unit/plan-task-1-13.test.ts:403:21
+    401|   const said = section(plan, headingOfTask('1.13')).lines.find((line) …
+    402|   const found = /`npm run sheets` runs (\d+) tests: (\d+) pass .*? and…
+    403|   if (!found) throw new Error(`Step 5 of Task 1.13 does not say how ma…
+       |                     ^
+    404|   return { total: Number(found[1]), passed: Number(found[2]), skipped:…
+    405| }
+ ❯ tests/unit/plan-task-1-13.test.ts:463:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/13]⎯
+
+ FAIL  tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > writes the gallery
+AssertionError: Exit 1. 0 passed, 0 failed, 0 skipped.
+  error: Error: No tests found.: expected [ …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "Exit 1. 0 passed, 0 failed, 0 skipped.",
++   "  error: Error: No tests found.",
++ ]
+
+ ❯ tests/unit/plan-task-1-13.test.ts:481:129
+    479|     const ran = play(['--project=tools', GALLERY_SPEC.slice('tests/'.l…
+    480|     say(ofRun(ran));
+    481|     expect(ran.status === 0 && ran.specs.length > 0 && failed(ran.spec…
+       |                                                                                                                                 ^
+    482|   }, 180_000);
+    483|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/13]⎯
+
+ FAIL  tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > passes the lint
+AssertionError: expected [ …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "tests/sweep/layouts.spec.ts, plan.md line 3721: 'mod' is assigned a value but never used. Allowed unused vars must match /^_/u. (@typescript-eslint/no-unused-vars)",
++   "tests/tools/sheets.spec.ts, plan.md line 12753: 'writeFileSync' is defined but never used. Allowed unused vars must match /^_/u. (@typescript-eslint/no-unused-vars)",
++ ]
+
+ ❯ tests/unit/plan-task-1-13.test.ts:487:38
+    485|     const lint = linted(clean);
+    486|     console.log(`Lint: exit ${lint.status}, ${lint.problems.length} pr…
+    487|     expect(lint.problems, lint.said).toEqual([]);
+       |                                      ^
+    488|   }, 180_000);
+    489|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/13]⎯
+
+ FAIL  tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > passes the type check in every file of the task
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "tests/sweep/sweep.ts, plan.md line 12705: error TS2741: Property 'href' is missing in type '{ mode: \"preview\"; photoSrc: (_id: string, shape: string, width: number) => string; placeholderSrc: (shape: string, width: number) => string; }' but required in type 'RenderContext'.",
++ ]
+
+ ❯ tests/unit/plan-task-1-13.test.ts:494:28
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/13]⎯
+
+ FAIL  tests/unit/plan-task-1-13.test.ts > the same checks on copies with the faults of #49 put back > list no sweep test at all when one imports the library the plain way, and say why
+Error: The plan no longer has "const { LAYOUTS } = await library<Catalog>('/src/site/contract/catalog.ts');
+const { THEMES } = await library<Themes>('/src/site/themes/index.ts');
+const { serveGallery } = await library<Serve>('/tests/helpers/serve.ts');
+const { WIDTHS, measure } = await library<Sweep>('/tests/sweep/sweep.ts');" in tests/sweep/layouts.spec.ts, so this fault cannot be planted in a copy of it.
+ ❯ newCopy tests/unit/plan-task-1-13.test.ts:272:45
+    270|     let body = text(given);
+    271|     for (const fault of faults.filter((one) => one.file === given.file…
+    272|       if (!body.includes(fault.good)) throw new Error(`The plan no lon…
+       |                                             ^
+    273|       body = body.replace(fault.good, () => fault.fault);
+    274|     }
+ ❯ tests/unit/plan-task-1-13.test.ts:544:53
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/13]⎯
+
+ FAIL  tests/unit/plan-task-1-13.test.ts > the same checks on copies with the faults of #49 put back > run no sheet when the sheets test imports the library the plain way, and say why
+Error: The plan no longer has "const { LAYOUTS } = await library<Catalog>('/src/site/contract/catalog.ts');
+const { THEMES } = await library<Themes>('/src/site/themes/index.ts');
+const { SECTION_TYPES } = await library<Design>('/src/site/spec/design.ts');
+const { serveGallery } = await library<Serve>('/tests/helpers/serve.ts');" in tests/tools/sheets.spec.ts, so this fault cannot be planted in a copy of it.
+ ❯ newCopy tests/unit/plan-task-1-13.test.ts:272:45
+    270|     let body = text(given);
+    271|     for (const fault of faults.filter((one) => one.file === given.file…
+    272|       if (!body.includes(fault.good)) throw new Error(`The plan no lon…
+       |                                             ^
+    273|       body = body.replace(fault.good, () => fault.fault);
+    274|     }
+ ❯ tests/unit/plan-task-1-13.test.ts:556:79
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/13]⎯
+
+ FAIL  tests/unit/plan-task-1-13.test.ts > the same checks on copies with the faults of #49 put back > report a context with no `href`, in tests/sweep/sweep.ts, on its line of the plan
+Error: The plan no longer has "href: (target: string) => target, " in tests/sweep/sweep.ts, so this fault cannot be planted in a copy of it.
+ ❯ newCopy tests/unit/plan-task-1-13.test.ts:272:45
+    270|     let body = text(given);
+    271|     for (const fault of faults.filter((one) => one.file === given.file…
+    272|       if (!body.includes(fault.good)) throw new Error(`The plan no lon…
+       |                                             ^
+    273|       body = body.replace(fault.good, () => fault.fault);
+    274|     }
+ ❯ tests/unit/plan-task-1-13.test.ts:568:24
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/13]⎯
+
+ FAIL  tests/unit/plan-task-1-13.test.ts > the same checks on copies with the faults of #49 put back > report each name that nothing uses, on its line of the plan: 'mod' and 'writeFileSync'
+Error: The plan no longer has "for (const key of LAYOUTS.keys()) {" in tests/sweep/layouts.spec.ts, so this fault cannot be planted in a copy of it.
+ ❯ newCopy tests/unit/plan-task-1-13.test.ts:272:45
+    270|     let body = text(given);
+    271|     for (const fault of faults.filter((one) => one.file === given.file…
+    272|       if (!body.includes(fault.good)) throw new Error(`The plan no lon…
+       |                                             ^
+    273|       body = body.replace(fault.good, () => fault.fault);
+    274|     }
+ ❯ tests/unit/plan-task-1-13.test.ts:573:25
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/13]⎯
+
+ FAIL  tests/unit/plan-task-1-13.test.ts > the same checks on copies with the faults of #49 put back > fail the sheet of every type that has no layout, when nothing skips it
+Error: Step 5 of Task 1.13 does not say how many of the sheets pass and how many are skipped, in the form this test reads: ""
+ ❯ promisedSheets tests/unit/plan-task-1-13.test.ts:403:21
+    401|   const said = section(plan, headingOfTask('1.13')).lines.find((line) …
+    402|   const found = /`npm run sheets` runs (\d+) tests: (\d+) pass .*? and…
+    403|   if (!found) throw new Error(`Step 5 of Task 1.13 does not say how ma…
+       |                     ^
+    404|   return { total: Number(found[1]), passed: Number(found[2]), skipped:…
+    405| }
+ ❯ tests/unit/plan-task-1-13.test.ts:581:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/13]⎯
+
+ FAIL  tests/unit/plan-task-1-13.test.ts > Task 1.14 and the two helpers, read in the plan > are as #49 asks
+AssertionError: expected [ …(5) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "Step 3 of Task 1.14 installs `@fontsource-variable/archivo` at no version.",
++   "D.4 prints `src/site/tokens/presets/ember.ts`, which Task 1.5 made.",
++   "page.spec.ts imports the library the plain way: import { THEMES } from '../../src/site/themes';",
++   "page.spec.ts imports the library the plain way: import { generateProject } from '../../src/site/generator/project';",
++   "K.3 gives no `tests/helpers/vite.ts`, so a sweep, gallery or sheet test cannot load the library.",
++ ]
+
+ ❯ tests/unit/plan-task-1-13.test.ts:654:31
+    652| describe('Task 1.14 and the two helpers, read in the plan', () => {
+    653|   it('are as #49 asks', () => {
+    654|     expect(readWrongly(PLAN)).toEqual([]);
+       |                               ^
+    655|   });
+    656|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/13]⎯
+
+ FAIL  tests/unit/plan-task-1-13.test.ts > Task 1.14 and the two helpers, read in the plan > and the reading reports each fault when it is put back into a copy of the plan
+Error: "/^Add `src\/site\/fonts\/sources\/archivo\.json` with `@fontsource-variable\/archivo` and the file `archivo-latin-wght-normal\.woff2`\. Install that package at the version/" is on 0 lines of the plan, not on one.
+ ❯ edited tests/unit/plan-read.ts:113:35
+    111|   for (const { from, to, until } of edits) {
+    112|     const found = out.flatMap((line, at) => ((typeof from === 'string'…
+    113|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.l…
+       |                                   ^
+    114|     const start = found[0]!;
+    115|     let end = start;
+ ❯ tests/unit/plan-task-1-13.test.ts:658:24
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/13]⎯
+
+
+On the plan of main at ac02ff8: 13 failed, 0 passed, 0 skipped, of 13 tests.
+  failed: plan.md Task 1.13, copied as the task says lists as many tests as Step 4 of the task says, in the files it names
+  failed: plan.md Task 1.13, copied as the task says passes the tests of layouts.spec.ts, and skips none
+  failed: plan.md Task 1.13, copied as the task says writes the sheets, and skips a type that has no layout, each with a reason
+  failed: plan.md Task 1.13, copied as the task says writes the gallery
+  failed: plan.md Task 1.13, copied as the task says passes the lint
+  failed: plan.md Task 1.13, copied as the task says passes the type check in every file of the task
+  failed: the same checks on copies with the faults of #49 put back list no sweep test at all when one imports the library the plain way, and say why
+  failed: the same checks on copies with the faults of #49 put back run no sheet when the sheets test imports the library the plain way, and say why
+  failed: the same checks on copies with the faults of #49 put back report a context with no `href`, in tests/sweep/sweep.ts, on its line of the plan
+  failed: the same checks on copies with the faults of #49 put back report each name that nothing uses, on its line of the plan: 'mod' and 'writeFileSync'
+  failed: the same checks on copies with the faults of #49 put back fail the sheet of every type that has no layout, when nothing skips it
+  failed: Task 1.14 and the two helpers, read in the plan are as #49 asks
+  failed: Task 1.14 and the two helpers, read in the plan and the reading reports each fault when it is put back into a copy of the plan

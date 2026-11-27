@@ -1,0 +1,56 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/6c24cf7a
+
+stdout | tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > lists as many tests as Step 4 of the task says, in the files it names
+Exit 0. 0 passed, 0 failed, 50 skipped.
+
+ Γ£ô tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > lists as many tests as Step 4 of the task says, in the files it names 21293ms
+stdout | tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > passes the tests of layouts.spec.ts, and skips none
+Exit 0. 37 passed, 0 failed, 0 skipped.
+
+ Γ£ô tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > passes the tests of layouts.spec.ts, and skips none 24315ms
+stdout | tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > writes the sheets, and skips a type that has no layout, each with a reason
+Exit 0. 5 passed, 0 failed, 10 skipped.
+
+ Γ£ô tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > writes the sheets, and skips a type that has no layout, each with a reason 20143ms
+stdout | tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > writes the gallery
+Exit 0. 1 passed, 0 failed, 0 skipped.
+
+ Γ£ô tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > writes the gallery 17388ms
+stdout | tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > passes the lint
+Lint: exit 0, 0 problems.
+
+ Γ£ô tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > passes the lint 4980ms
+stdout | tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > passes the type check in every file of the task
+Type check: 0 errors in a file of Task 1.13, 16 elsewhere, exit 2.
+  src/site/generator/project.ts, plan.md line 11692: error TS2307: Cannot find module '../consent/banner' or its corresponding type declarations.
+  src/site/generator/project.ts, plan.md line 11693: error TS2307: Cannot find module '../consent/tools' or its corresponding type declarations.
+  src/site/generator/project.ts, plan.md line 11694: error TS2307: Cannot find module './legal' or its corresponding type declarations.
+  src/site/generator/project.ts, plan.md line 11695: error TS2307: Cannot find module './head' or its corresponding type declarations.
+  src/site/generator/project.ts, plan.md line 11712: error TS2307: Cannot find module '../emails/emails' or its corresponding type declarations.
+  src/site/generator/project.ts, plan.md line 11945: error TS2322: Type 'string[]' is not assignable to type 'string | Uint8Array<ArrayBufferLike>'.
+  src/site/generator/project.ts, plan.md line 11962: error TS2551: Property 'onAction' does not exist on type 'Roles'. Did you mean 'on-action'?
+  src/site/generator/project.ts, plan.md line 11965: error TS2552: Cannot find name 'originsOf'. Did you mean 'origin'?
+  src/site/generator/project.ts, plan.md line 11965: error TS2552: Cannot find name 'originsOf'. Did you mean 'origin'?
+  src/site/generator/project.ts, plan.md line 11969: error TS7006: Parameter 'file' implicitly has an 'any' type.
+  src/site/generator/project.ts, plan.md line 11983: error TS2304: Cannot find name 'fillHandoff'.
+  src/site/generator/project.ts, plan.md line 11983: error TS2339: Property 'filter' does not exist on type 'Set<string>'.
+  src/site/generator/project.ts, plan.md line 11983: error TS7006: Parameter 'p' implicitly has an 'any' type.
+  tests/generated/checks.test.ts, plan.md line 3473: error TS2307: Cannot find module '../../src/site/check/structure' or its corresponding type declarations.
+  tests/generated/checks.test.ts, plan.md line 3529: error TS7006: Parameter 'e' implicitly has an 'any' type.
+  tests/generated/checks.test.ts, plan.md line 3541: error TS7006: Parameter 'm' implicitly has an 'any' type.
+
+ Γ£ô tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > passes the type check in every file of the task 10143ms
+ Γ£ô tests/unit/plan-task-1-13.test.ts > the same checks on copies with the faults of #49 put back > list no sweep test at all when one imports the library the plain way, and say why 2518ms
+ Γ£ô tests/unit/plan-task-1-13.test.ts > the same checks on copies with the faults of #49 put back > run no sheet when the sheets test imports the library the plain way, and say why 5964ms
+ Γ£ô tests/unit/plan-task-1-13.test.ts > the same checks on copies with the faults of #49 put back > report a context with no `href`, in tests/sweep/sweep.ts, on its line of the plan 16024ms
+ Γ£ô tests/unit/plan-task-1-13.test.ts > the same checks on copies with the faults of #49 put back > report each name that nothing uses, on its line of the plan: 'mod' and 'writeFileSync' 5098ms
+ Γ£ô tests/unit/plan-task-1-13.test.ts > the same checks on copies with the faults of #49 put back > fail the sheet of every type that has no layout, when nothing skips it 21846ms
+ Γ£ô tests/unit/plan-task-1-13.test.ts > Task 1.14 and the two helpers, read in the plan > are as #49 asks 4ms
+ Γ£ô tests/unit/plan-task-1-13.test.ts > Task 1.14 and the two helpers, read in the plan > and the reading reports each fault when it is put back into a copy of the plan 20ms
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  21:57:56
+   Duration  151.67s (tests 100%)
+
