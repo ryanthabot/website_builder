@@ -1,0 +1,147 @@
+npm run check: exit 1 after 560 s
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/b1658ffe
+
+stdout | tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > writes the gallery
+Exit 1. 0 passed, 0 failed, 0 skipped.
+
+ ❯ tests/unit/plan-task-1-13.test.ts (13 tests | 1 failed) 229633ms
+   ❯ plan.md Task 1.13, copied as the task says (6)
+     × writes the gallery 9266ms
+ ❯ tests/unit/plan-appendix-h-worker.test.ts (43 tests | 1 failed) 333907ms
+   ❯ the tests of the interactions the plan gives (Task 1.10), on the pages as the plan gives them (3)
+     × fail as they must on the note that offers a call with no phone number 60210ms
+stdout | tests/unit/plan-tasks-1-6-to-1-9.test.ts
+The plan as it is:
+Task 1.6, at the end of the task: 17 of 17 tests pass. The plan promises 17.
+Task 1.7, at the end of the task: 25 of 25 tests pass. The plan promises 25.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 153 of 153 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.
+Stylesheets written for the check: 104 held up to the stylesheet check, 104 judged as they should be.
+Stylesheets on disk: 6 held up to the stylesheet check, 6 with no error.
+The same with the two faults of the links put back, and nothing else:
+The plan's own contract test of Task 1.9: 50 of 51 tests pass.
+tests/unit/contract.test.ts > the reference set writes no link to a section by hand: for a page in a folder, every layout goes through the context: AssertionError: expected 'header-1, default: href="#faq"' to be undefined (tests/unit/contract.test.ts, plan.md line 2275)
+header: 4 of 5 links to a section are bare, written without ctx.href: ["#faq","#contact"]. Appendix G.2 gives "../#faq" for "#faq" there.
+header: its links go to ["#contact","#faq","../#contact"], and not to ["../#contact","../#faq"].
+footer: 2 of 2 links to a section are bare, written without ctx.href: ["#faq","#contact"]. Appendix G.2 gives "../#faq" for "#faq" there.
+footer: its links go to ["#contact","#faq"], and not to ["../#contact","../#faq"].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "": ["#faq",""].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "   ": ["#faq","   "].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "\u200B": ["#faq","​"].
+The same with the two faults inside the reading of font put back, and nothing else:
+System fonts the check passed: 7 of 7.
+Fonts written with tokens the check refused: 4 of 4.
+Other stylesheets it judged wrongly: 0.
+The same with the old rule of a navigation label put back, and nothing else:
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "\u200B": ["#faq","​"].
+The same with 25 faults planted in it:
+Task 1.6, at the end of the task: 13 of 17 tests pass. The plan promises 17.
+Task 1.7, at the end of the task: 7 of 25 tests pass. The plan promises 25.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 41 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 120 of 153 tests pass.
+Fonts and icons: 2 font lines, then "Copied 43 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 1 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 1 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 3 errors in the files of Tasks 1.6 to 1.9.
+Lint: 3 problems in the files of Tasks 1.6 to 1.9.
+Stylesheets written for the check: 104 held up to the stylesheet check, 34 judged as they should be.
+Stylesheets on disk: 6 held up to the stylesheet check, 1 with no error.
+
+ ❯ tests/unit/plan-tasks-1-6-to-1-9.test.ts (36 tests | 36 skipped) 471008ms
+
+ Test Files  3 failed | 51 passed (54)
+      Tests  2 failed | 919 passed | 41 skipped (962)
+   Start at  23:48:05
+   Duration  534.96s (tests 98%, import 1%)
+
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/plan-appendix-h-worker.test.ts [ tests/unit/plan-appendix-h-worker.test.ts ]
+Error: EPERM, Permission denied: \\?\C:\Users\ourde\.codeden\wt\website-builder\b1658ffe\artifacts\appendix-h '\\?\C:\Users\ourde\.codeden\wt\website-builder\b1658ffe\artifacts\appendix-h'
+ ❯ tests/unit/plan-appendix-h-worker.test.ts:378:3
+    376|
+    377| afterAll(() => {
+    378|   rmSync(ARTIFACTS, { recursive: true, force: true });
+       |   ^
+    379| });
+    380|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/unit/plan-tasks-1-6-to-1-9.test.ts [ tests/unit/plan-tasks-1-6-to-1-9.test.ts ]
+HookTimeoutError: Hook timed out in 300000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".
+ ❯ tests/unit/plan-tasks-1-6-to-1-9.test.ts:1465:1
+    1463| }
+    1464|
+    1465| beforeAll(() => {
+       | ^
+    1466|   clean = runThePlan([], [
+    1467|     ['the two faults of the links, put back', putTheOldLinksBack],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/plan-appendix-h-worker.test.ts > the tests of the interactions the plan gives (Task 1.10), on the pages as the plan gives them > fail as they must on the note that offers a call with no phone number
+TestTimeoutError: Test timed out in 60000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/unit/plan-appendix-h-worker.test.ts:765:3
+    763|   });
+    764|
+    765|   it('fail as they must on the note that offers a call with no phone n…
+       |   ^
+    766|     const dir = join(ARTIFACTS, 'page-old-note');
+    767|     writePageScratch(dir);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/unit/plan-task-1-13.test.ts > plan.md Task 1.13, copied as the task says > writes the gallery
+AssertionError: Exit 1. 0 passed, 0 failed, 0 skipped.
+  error: Error: Process from config.webServer was not able to start. Exit code: 1: expected [ …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "Exit 1. 0 passed, 0 failed, 0 skipped.",
++   "  error: Error: Process from config.webServer was not able to start. Exit code: 1",
++ ]
+
+ ❯ tests/unit/plan-task-1-13.test.ts:481:129
+    479|     const ran = play(['--project=tools', GALLERY_SPEC.slice('tests/'.l…
+    480|     say(ofRun(ran));
+    481|     expect(ran.status === 0 && ran.specs.length > 0 && failed(ran.spec…
+       |                                                                                                                                 ^
+    482|   }, 180_000);
+    483|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
