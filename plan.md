@@ -13286,7 +13286,7 @@ The check works page by page (Task 1.15). A page is `public/index.html` or `publ
 | Code | Kind | What it looks for | The kit's check sees it too |
 |---|---|---|---|
 | `MISSING_FILE` | error | A file, stylesheet, script or page that a page refers to does not exist. A folder link such as `privacy/` is a reference to `privacy/index.html` | yes, on the home page |
-| `UNUSED_FILE` | error | A file under `public/` that nothing refers to, other than `_headers`, `robots.txt`, `sitemap.xml`, `favicon.svg` and the pages themselves, which the next two rows cover | yes |
+| `UNUSED_FILE` | error | A file under `public/` that no page, stylesheet or script of the download names, other than `_headers`, `robots.txt`, `sitemap.xml`, `favicon.svg`, the `LICENSE` beside a font (`public/fonts/<id>/LICENSE`, which every download ships) and the pages themselves | yes |
 | `HTML_TAG_NOT_CLOSED` | error | A tag that opens and never closes, or closes without opening | yes |
 | `DUPLICATE_ID` | error | Two elements with the same `id` | yes |
 | `MORE_THAN_ONE_H1` | error | Not exactly one `h1` | yes |
