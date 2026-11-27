@@ -175,7 +175,7 @@ function filesUnder(heading: RegExp): File[] {
   });
 }
 
-/** What the last step of a task says. Task 1.6: "Expected: PASS, 21 tests." Task 1.9: "Expected: PASS, 52 tests: …". */
+/** What the last step of a task says. Task 1.6: "Expected: PASS, 21 tests." Task 1.9: "Expected: PASS, 53 tests: …". */
 function promised(task: Task): number {
   const said = partOf(task).lines.filter((line) => line.includes('Expected: PASS')).at(-1);
   const count = said ? /\D(\d+)\D*$/.exec(said.trim()) : null;
@@ -1829,10 +1829,10 @@ describe('one mark taken off a layout, in the plan as it is', () => {
     expect(reported[0]?.reason, oneMarkOffSummary(clean.said)).toContain('hero.facts.0.label');
   });
 
-  it('and by that one test alone: the other fifty-one tests of the file still pass', () => {
+  it('and by that one test alone: the other fifty-two tests of the file still pass', () => {
     const ran = contract();
     expect(ran && { total: ran.total, passed: ran.passed, failed: ran.failures.map((failure) => failure.test) }, oneMarkOffSummary(clean.said))
-      .toEqual({ total: 52, passed: 51, failed: [expect.stringMatching(/hero-1: .* marks every marketing line that still shows its example/)] });
+      .toEqual({ total: 53, passed: 52, failed: [expect.stringMatching(/hero-1: .* marks every marketing line that still shows its example/)] });
   });
 });
 
