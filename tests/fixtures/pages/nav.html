@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" class="js">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>nav</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; }
+    [hidden] { display: none !important; }
+    .ui-nav-panel { padding: 16px; background: #eee; }
+  </style>
+</head>
+<body>
+  <header data-nav>
+    <a href="#top" class="ui-brand">Brand</a>
+    <nav aria-label="Main"><ul class="ui-nav"><li><a href="#a">A</a></li><li><a href="#b">B</a></li></ul></nav>
+    <button type="button" data-nav-toggle aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu" class="ui-nav-panel" data-nav-panel><ul><li><a href="#a">A</a></li><li><a href="#b">B</a></li></ul></div>
+  </header>
+  <main id="top"><section id="a" style="height:900px">A</section><section id="b" style="height:900px">B</section></main>
+  <script>/*__SCRIPT__*/</script>
+</body>
+</html>
