@@ -1,0 +1,232 @@
+audit  offers-1 on sunlit, default wording, 390px: 0 found, 0 measured
+audit  offers-1 on sunlit, default wording, 1280px: 0 found, 0 measured
+audit  offers-1 on sunlit, long wording, 390px: 0 found, 0 measured
+audit  offers-1 on sunlit, long wording, 1280px: 0 found, 0 measured
+audit  offers-1 on sunlit, min wording, 390px: 0 found, 0 measured
+audit  offers-1 on sunlit, min wording, 1280px: 0 found, 0 measured
+audit  offers-1 on sunlit, many wording, 390px: 0 found, 0 measured
+audit  offers-1 on sunlit, many wording, 1280px: 0 found, 0 measured
+audit  offers-1 on sunlit, highlight wording, 390px: 0 found, 0 measured
+audit  offers-1 on sunlit, highlight wording, 1280px: 0 found, 0 measured
+no script  offers-1 on sunlit at 390px: hides []; unreached []; scripts 0
+audit  offers-1 on bold, default wording, 390px: 0 found, 3 measured
+audit  offers-1 on bold, default wording, 1280px: 0 found, 3 measured
+audit  offers-1 on bold, long wording, 390px: 0 found, 4 measured
+audit  offers-1 on bold, long wording, 1280px: 0 found, 4 measured
+audit  offers-1 on bold, min wording, 390px: 0 found, 1 measured
+audit  offers-1 on bold, min wording, 1280px: 0 found, 1 measured
+audit  offers-1 on bold, many wording, 390px: 0 found, 4 measured
+audit  offers-1 on bold, many wording, 1280px: 0 found, 4 measured
+audit  offers-1 on bold, highlight wording, 390px: 0 found, 3 measured
+audit  offers-1 on bold, highlight wording, 1280px: 0 found, 3 measured
+no script  offers-1 on bold at 390px: hides []; unreached []; scripts 0
+audit  offers-2 on sunlit, default wording, 390px: 0 found, 0 measured
+audit  offers-2 on sunlit, default wording, 1280px: 0 found, 0 measured
+audit  offers-2 on sunlit, long wording, 390px: 0 found, 0 measured
+audit  offers-2 on sunlit, long wording, 1280px: 0 found, 0 measured
+audit  offers-2 on sunlit, min wording, 390px: 0 found, 0 measured
+audit  offers-2 on sunlit, min wording, 1280px: 0 found, 0 measured
+audit  offers-2 on sunlit, many wording, 390px: 0 found, 0 measured
+audit  offers-2 on sunlit, many wording, 1280px: 0 found, 0 measured
+audit  offers-2 on sunlit, highlight wording, 390px: 0 found, 0 measured
+audit  offers-2 on sunlit, highlight wording, 1280px: 0 found, 0 measured
+no script  offers-2 on sunlit at 390px: hides []; unreached []; scripts 0
+audit  offers-2 on bold, default wording, 390px: 0 found, 0 measured
+audit  offers-2 on bold, default wording, 1280px: 0 found, 0 measured
+audit  offers-2 on bold, long wording, 390px: 0 found, 0 measured
+audit  offers-2 on bold, long wording, 1280px: 0 found, 0 measured
+audit  offers-2 on bold, min wording, 390px: 0 found, 0 measured
+audit  offers-2 on bold, min wording, 1280px: 0 found, 0 measured
+audit  offers-2 on bold, many wording, 390px: 0 found, 0 measured
+audit  offers-2 on bold, many wording, 1280px: 0 found, 0 measured
+audit  offers-2 on bold, highlight wording, 390px: 0 found, 0 measured
+audit  offers-2 on bold, highlight wording, 1280px: 0 found, 0 measured
+no script  offers-2 on bold at 390px: hides []; unreached []; scripts 0
+audit  offers-3 on sunlit, default wording, 390px: 0 found, 0 measured
+audit  offers-3 on sunlit, default wording, 1280px: 0 found, 0 measured
+audit  offers-3 on sunlit, long wording, 390px: 0 found, 0 measured
+audit  offers-3 on sunlit, long wording, 1280px: 0 found, 0 measured
+audit  offers-3 on sunlit, min wording, 390px: 0 found, 0 measured
+audit  offers-3 on sunlit, min wording, 1280px: 0 found, 0 measured
+audit  offers-3 on sunlit, many wording, 390px: 0 found, 0 measured
+audit  offers-3 on sunlit, many wording, 1280px: 0 found, 0 measured
+audit  offers-3 on sunlit, highlight wording, 390px: 0 found, 0 measured
+audit  offers-3 on sunlit, highlight wording, 1280px: 0 found, 0 measured
+no script  offers-3 on sunlit at 390px: hides []; unreached []; scripts 0
+audit  offers-3 on bold, default wording, 390px: 0 found, 24 measured
+audit  offers-3 on bold, default wording, 1280px: 0 found, 24 measured
+audit  offers-3 on bold, long wording, 390px: 0 found, 244 measured
+audit  offers-3 on bold, long wording, 1280px: 0 found, 244 measured
+audit  offers-3 on bold, min wording, 390px: 0 found, 2 measured
+audit  offers-3 on bold, min wording, 1280px: 0 found, 2 measured
+audit  offers-3 on bold, many wording, 390px: 0 found, 283 measured
+audit  offers-3 on bold, many wording, 1280px: 0 found, 283 measured
+audit  offers-3 on bold, highlight wording, 390px: 0 found, 23 measured
+audit  offers-3 on bold, highlight wording, 1280px: 0 found, 23 measured
+no script  offers-3 on bold at 390px: hides []; unreached []; scripts 0
+audit  offers-4 on sunlit, default wording, 390px: 0 found, 0 measured
+audit  offers-4 on sunlit, default wording, 1280px: 0 found, 0 measured
+audit  offers-4 on sunlit, long wording, 390px: 0 found, 0 measured
+audit  offers-4 on sunlit, long wording, 1280px: 0 found, 0 measured
+audit  offers-4 on sunlit, min wording, 390px: 0 found, 0 measured
+audit  offers-4 on sunlit, min wording, 1280px: 0 found, 0 measured
+audit  offers-4 on sunlit, many wording, 390px: 0 found, 0 measured
+audit  offers-4 on sunlit, many wording, 1280px: 0 found, 0 measured
+audit  offers-4 on sunlit, highlight wording, 390px: 0 found, 0 measured
+audit  offers-4 on sunlit, highlight wording, 1280px: 0 found, 0 measured
+no script  offers-4 on sunlit at 390px: hides []; unreached []; scripts 0
+audit  offers-4 on bold, default wording, 390px: 0 found, 0 measured
+audit  offers-4 on bold, default wording, 1280px: 0 found, 0 measured
+audit  offers-4 on bold, long wording, 390px: 0 found, 0 measured
+audit  offers-4 on bold, long wording, 1280px: 0 found, 0 measured
+audit  offers-4 on bold, min wording, 390px: 0 found, 0 measured
+audit  offers-4 on bold, min wording, 1280px: 0 found, 0 measured
+audit  offers-4 on bold, many wording, 390px: 0 found, 0 measured
+audit  offers-4 on bold, many wording, 1280px: 0 found, 0 measured
+audit  offers-4 on bold, highlight wording, 390px: 0 found, 0 measured
+audit  offers-4 on bold, highlight wording, 1280px: 0 found, 0 measured
+no script  offers-4 on bold at 390px: hides []; unreached []; scripts 0
+audit  pricing-1 on sunlit, default wording, 390px: 0 found, 0 measured
+audit  pricing-1 on sunlit, default wording, 1280px: 0 found, 0 measured
+audit  pricing-1 on sunlit, long wording, 390px: 0 found, 0 measured
+audit  pricing-1 on sunlit, long wording, 1280px: 0 found, 0 measured
+audit  pricing-1 on sunlit, min wording, 390px: 0 found, 0 measured
+audit  pricing-1 on sunlit, min wording, 1280px: 0 found, 0 measured
+audit  pricing-1 on sunlit, many wording, 390px: 0 found, 0 measured
+audit  pricing-1 on sunlit, many wording, 1280px: 0 found, 0 measured
+audit  pricing-1 on sunlit, highlight wording, 390px: 0 found, 0 measured
+audit  pricing-1 on sunlit, highlight wording, 1280px: 0 found, 0 measured
+no script  pricing-1 on sunlit at 390px: hides []; unreached []; scripts 0
+audit  pricing-1 on bold, default wording, 390px: 0 found, 3 measured
+audit  pricing-1 on bold, default wording, 1280px: 0 found, 3 measured
+audit  pricing-1 on bold, long wording, 390px: 0 found, 3 measured
+audit  pricing-1 on bold, long wording, 1280px: 0 found, 3 measured
+audit  pricing-1 on bold, min wording, 390px: 0 found, 1 measured
+audit  pricing-1 on bold, min wording, 1280px: 0 found, 1 measured
+audit  pricing-1 on bold, many wording, 390px: 0 found, 3 measured
+audit  pricing-1 on bold, many wording, 1280px: 0 found, 3 measured
+audit  pricing-1 on bold, highlight wording, 390px: 0 found, 3 measured
+audit  pricing-1 on bold, highlight wording, 1280px: 0 found, 3 measured
+no script  pricing-1 on bold at 390px: hides []; unreached []; scripts 0
+audit  pricing-2 on sunlit, default wording, 390px: 0 found, 0 measured
+audit  pricing-2 on sunlit, default wording, 1280px: 0 found, 0 measured
+audit  pricing-2 on sunlit, long wording, 390px: 0 found, 0 measured
+audit  pricing-2 on sunlit, long wording, 1280px: 0 found, 0 measured
+audit  pricing-2 on sunlit, min wording, 390px: 0 found, 0 measured
+audit  pricing-2 on sunlit, min wording, 1280px: 0 found, 0 measured
+audit  pricing-2 on sunlit, many wording, 390px: 0 found, 0 measured
+audit  pricing-2 on sunlit, many wording, 1280px: 0 found, 0 measured
+audit  pricing-2 on sunlit, highlight wording, 390px: 0 found, 0 measured
+audit  pricing-2 on sunlit, highlight wording, 1280px: 0 found, 0 measured
+no script  pricing-2 on sunlit at 390px: hides []; unreached []; scripts 0
+audit  pricing-2 on bold, default wording, 390px: 0 found, 0 measured
+audit  pricing-2 on bold, default wording, 1280px: 0 found, 0 measured
+audit  pricing-2 on bold, long wording, 390px: 0 found, 0 measured
+audit  pricing-2 on bold, long wording, 1280px: 0 found, 0 measured
+audit  pricing-2 on bold, min wording, 390px: 0 found, 0 measured
+audit  pricing-2 on bold, min wording, 1280px: 0 found, 0 measured
+audit  pricing-2 on bold, many wording, 390px: 0 found, 0 measured
+audit  pricing-2 on bold, many wording, 1280px: 0 found, 0 measured
+audit  pricing-2 on bold, highlight wording, 390px: 0 found, 0 measured
+audit  pricing-2 on bold, highlight wording, 1280px: 0 found, 0 measured
+no script  pricing-2 on bold at 390px: hides []; unreached []; scripts 0
+audit  pricing-3 on sunlit, default wording, 390px: 0 found, 0 measured
+audit  pricing-3 on sunlit, default wording, 1280px: 0 found, 0 measured
+audit  pricing-3 on sunlit, long wording, 390px: 0 found, 0 measured
+audit  pricing-3 on sunlit, long wording, 1280px: 0 found, 0 measured
+audit  pricing-3 on sunlit, min wording, 390px: 0 found, 0 measured
+audit  pricing-3 on sunlit, min wording, 1280px: 0 found, 0 measured
+audit  pricing-3 on sunlit, many wording, 390px: 0 found, 0 measured
+audit  pricing-3 on sunlit, many wording, 1280px: 0 found, 0 measured
+audit  pricing-3 on sunlit, highlight wording, 390px: 0 found, 0 measured
+audit  pricing-3 on sunlit, highlight wording, 1280px: 0 found, 0 measured
+no script  pricing-3 on sunlit at 390px: hides []; unreached []; scripts 0
+audit  pricing-3 on bold, default wording, 390px: 0 found, 3 measured
+audit  pricing-3 on bold, default wording, 1280px: 0 found, 3 measured
+audit  pricing-3 on bold, long wording, 390px: 0 found, 3 measured
+audit  pricing-3 on bold, long wording, 1280px: 0 found, 3 measured
+audit  pricing-3 on bold, min wording, 390px: 0 found, 1 measured
+audit  pricing-3 on bold, min wording, 1280px: 0 found, 1 measured
+audit  pricing-3 on bold, many wording, 390px: 0 found, 3 measured
+audit  pricing-3 on bold, many wording, 1280px: 0 found, 3 measured
+audit  pricing-3 on bold, highlight wording, 390px: 0 found, 3 measured
+audit  pricing-3 on bold, highlight wording, 1280px: 0 found, 3 measured
+no script  pricing-3 on bold at 390px: hides []; unreached []; scripts 0
+audit  pricing-4 on sunlit, default wording, 390px: 0 found, 0 measured
+audit  pricing-4 on sunlit, default wording, 1280px: 0 found, 0 measured
+audit  pricing-4 on sunlit, long wording, 390px: 0 found, 0 measured
+audit  pricing-4 on sunlit, long wording, 1280px: 0 found, 0 measured
+audit  pricing-4 on sunlit, min wording, 390px: 0 found, 0 measured
+audit  pricing-4 on sunlit, min wording, 1280px: 0 found, 0 measured
+audit  pricing-4 on sunlit, many wording, 390px: 0 found, 0 measured
+audit  pricing-4 on sunlit, many wording, 1280px: 0 found, 0 measured
+audit  pricing-4 on sunlit, highlight wording, 390px: 0 found, 0 measured
+audit  pricing-4 on sunlit, highlight wording, 1280px: 0 found, 0 measured
+no script  pricing-4 on sunlit at 390px: hides []; unreached []; scripts 0
+audit  pricing-4 on bold, default wording, 390px: 0 found, 0 measured
+audit  pricing-4 on bold, default wording, 1280px: 0 found, 0 measured
+audit  pricing-4 on bold, long wording, 390px: 0 found, 0 measured
+audit  pricing-4 on bold, long wording, 1280px: 0 found, 0 measured
+audit  pricing-4 on bold, min wording, 390px: 0 found, 0 measured
+audit  pricing-4 on bold, min wording, 1280px: 0 found, 0 measured
+audit  pricing-4 on bold, many wording, 390px: 0 found, 0 measured
+audit  pricing-4 on bold, many wording, 1280px: 0 found, 0 measured
+audit  pricing-4 on bold, highlight wording, 390px: 0 found, 0 measured
+audit  pricing-4 on bold, highlight wording, 1280px: 0 found, 0 measured
+no script  pricing-4 on bold at 390px: hides []; unreached []; scripts 0
+audit  contact-2 on sunlit, default wording, 390px: 0 found, 0 measured
+audit  contact-2 on sunlit, default wording, 1280px: 0 found, 0 measured
+audit  contact-2 on sunlit, long wording, 390px: 0 found, 0 measured
+audit  contact-2 on sunlit, long wording, 1280px: 0 found, 0 measured
+audit  contact-2 on sunlit, min wording, 390px: 0 found, 0 measured
+audit  contact-2 on sunlit, min wording, 1280px: 0 found, 0 measured
+audit  contact-2 on sunlit, many wording, 390px: 0 found, 0 measured
+audit  contact-2 on sunlit, many wording, 1280px: 0 found, 0 measured
+no script  contact-2 on sunlit at 390px: hides ["input \"\""]; unreached []; scripts 0
+audit  contact-2 on bold, default wording, 390px: 0 found, 22 measured
+audit  contact-2 on bold, default wording, 1280px: 0 found, 22 measured
+audit  contact-2 on bold, long wording, 390px: 0 found, 26 measured
+audit  contact-2 on bold, long wording, 1280px: 0 found, 26 measured
+audit  contact-2 on bold, min wording, 390px: 0 found, 3 measured
+audit  contact-2 on bold, min wording, 1280px: 0 found, 3 measured
+audit  contact-2 on bold, many wording, 390px: 0 found, 26 measured
+audit  contact-2 on bold, many wording, 1280px: 0 found, 26 measured
+no script  contact-2 on bold at 390px: hides ["input \"\""]; unreached []; scripts 0
+audit  contact-3 on sunlit, default wording, 390px: 0 found, 0 measured
+audit  contact-3 on sunlit, default wording, 1280px: 0 found, 0 measured
+audit  contact-3 on sunlit, long wording, 390px: 0 found, 0 measured
+audit  contact-3 on sunlit, long wording, 1280px: 0 found, 0 measured
+audit  contact-3 on sunlit, min wording, 390px: 0 found, 0 measured
+audit  contact-3 on sunlit, min wording, 1280px: 0 found, 0 measured
+audit  contact-3 on sunlit, many wording, 390px: 0 found, 0 measured
+audit  contact-3 on sunlit, many wording, 1280px: 0 found, 0 measured
+no script  contact-3 on sunlit at 390px: hides ["input \"\""]; unreached []; scripts 0
+audit  contact-3 on bold, default wording, 390px: 0 found, 12 measured
+audit  contact-3 on bold, default wording, 1280px: 0 found, 12 measured
+audit  contact-3 on bold, long wording, 390px: 0 found, 16 measured
+audit  contact-3 on bold, long wording, 1280px: 0 found, 16 measured
+audit  contact-3 on bold, min wording, 390px: 0 found, 6 measured
+audit  contact-3 on bold, min wording, 1280px: 0 found, 6 measured
+audit  contact-3 on bold, many wording, 390px: 0 found, 16 measured
+audit  contact-3 on bold, many wording, 1280px: 0 found, 16 measured
+no script  contact-3 on bold at 390px: hides ["input \"\""]; unreached []; scripts 0
+audit  contact-4 on sunlit, default wording, 390px: 0 found, 0 measured
+audit  contact-4 on sunlit, default wording, 1280px: 0 found, 0 measured
+audit  contact-4 on sunlit, long wording, 390px: 0 found, 0 measured
+audit  contact-4 on sunlit, long wording, 1280px: 0 found, 0 measured
+audit  contact-4 on sunlit, min wording, 390px: 0 found, 0 measured
+audit  contact-4 on sunlit, min wording, 1280px: 0 found, 0 measured
+audit  contact-4 on sunlit, many wording, 390px: 0 found, 0 measured
+audit  contact-4 on sunlit, many wording, 1280px: 0 found, 0 measured
+no script  contact-4 on sunlit at 390px: hides ["input \"\""]; unreached []; scripts 0
+audit  contact-4 on bold, default wording, 390px: 0 found, 0 measured
+audit  contact-4 on bold, default wording, 1280px: 0 found, 0 measured
+audit  contact-4 on bold, long wording, 390px: 0 found, 0 measured
+audit  contact-4 on bold, long wording, 1280px: 0 found, 0 measured
+audit  contact-4 on bold, min wording, 390px: 0 found, 0 measured
+audit  contact-4 on bold, min wording, 1280px: 0 found, 0 measured
+audit  contact-4 on bold, many wording, 390px: 0 found, 0 measured
+audit  contact-4 on bold, many wording, 1280px: 0 found, 0 measured
+no script  contact-4 on bold at 390px: hides ["input \"\""]; unreached []; scripts 0
+
+11 layouts on 2 themes: 0 fault(s).
