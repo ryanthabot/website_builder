@@ -1,0 +1,100 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/9de2dee0/artifacts/issue-51/scratch
+
+ Γ¥» tests/unit/plan-read.test.ts (9 tests | 5 failed | 2 skipped) 20ms
+   Γ¥» the reader of plan.md, on a small document (7)
+     ├ù does not take a heading inside a fenced block for a heading: a section runs on to the next heading outside a block 9ms
+     ├ù finds a heading outside a block, and not the one inside it 3ms
+     ├ù ends a block at its closing fence when a heading follows at once 1ms
+     ├ù names, above a block, the file that the line before it names, with a blank line between and without one 1ms
+     ├ù gives the first block of a language under a heading, and not one of another language 3ms
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 5 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/unit/plan-read.test.ts > the reader of plan.md, on a small document > does not take a heading inside a fenced block for a heading: a section runs on to the next heading outside a block
+AssertionError: expected '```md' to be '```' // Object.is equality
+
+Expected: "```"
+Received: "```md"
+
+ Γ¥» tests/unit/plan-read.test.ts:57:30
+     55|     expect(one.at).toBe(2);
+     56|     // The block is whole at the end of the section: its closing fenceΓÇª
+     57|     expect(one.lines.at(-1)).toBe('```');
+       |                              ^
+     58|     expect(one.lines).toContain('## Task two');
+     59|   });
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/5]ΓÄ»
+
+ FAIL  tests/unit/plan-read.test.ts > the reader of plan.md, on a small document > finds a heading outside a block, and not the one inside it
+AssertionError: expected 8 to be 10 // Object.is equality
+
+- Expected
++ Received
+
+- 10
++ 8
+
+ Γ¥» tests/unit/plan-read.test.ts:62:46
+     60|
+     61|   it('finds a heading outside a block, and not the one inside it', () ΓÇª
+     62|     expect(section(DOC, /^## Task two$/).at).toBe(10);
+       |                                              ^
+     63|   });
+     64|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[2/5]ΓÄ»
+
+ FAIL  tests/unit/plan-read.test.ts > the reader of plan.md, on a small document > ends a block at its closing fence when a heading follows at once
+Error: A code block of plan.md is not closed: ```md.
+ Γ¥» blocks tests/unit/plan-read.ts:65:44
+     63|     let close = at + 1;
+     64|     for (; close < part.lines.length && !part.lines[close]!.startsWithΓÇª
+     65|     if (close === part.lines.length) throw new Error(`A code block of ΓÇª
+       |                                            ^
+     66|     let above = at - 1;
+     67|     while (above >= 0 && part.lines[above]!.trim() === '') above--;
+ Γ¥» tests/unit/plan-read.test.ts:79:12
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[3/5]ΓÄ»
+
+ FAIL  tests/unit/plan-read.test.ts > the reader of plan.md, on a small document > names, above a block, the file that the line before it names, with a blank line between and without one
+Error: A code block of plan.md is not closed: ```.
+ Γ¥» blocks tests/unit/plan-read.ts:65:44
+     63|     let close = at + 1;
+     64|     for (; close < part.lines.length && !part.lines[close]!.startsWithΓÇª
+     65|     if (close === part.lines.length) throw new Error(`A code block of ΓÇª
+       |                                            ^
+     66|     let above = at - 1;
+     67|     while (above >= 0 && part.lines[above]!.trim() === '') above--;
+ Γ¥» block tests/unit/plan-read.ts:76:17
+ Γ¥» tests/unit/plan-read.test.ts:84:12
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[4/5]ΓÄ»
+
+ FAIL  tests/unit/plan-read.test.ts > the reader of plan.md, on a small document > gives the first block of a language under a heading, and not one of another language
+AssertionError: expected [Function] to throw error matching /gives no ts block/ but got 'A code block of plan.md is not closedΓÇª'
+
+- Expected:
+/gives no ts block/
+
++ Received:
+"A code block of plan.md is not closed: ```md."
+
+ Γ¥» tests/unit/plan-read.test.ts:92:58
+     90|     expect(firstBlock(DOC, /^## Task three$/, 'css').body).toEqual(['.ΓÇª
+     91|     // Task one holds a block of Markdown only.
+     92|     expect(() => firstBlock(DOC, /^## Task one$/, 'ts')).toThrow(/giveΓÇª
+       |                                                          ^
+     93|   });
+     94| });
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[5/5]ΓÄ»
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 2 passed | 2 skipped (9)
+   Start at  22:18:30
+   Duration  2.26s (import 54%, transform 31%, tests 8%, worker 7%)
+

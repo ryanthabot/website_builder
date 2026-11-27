@@ -1,0 +1,189 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/9de2dee0
+
+ Γ£ô tests/unit/plan-before-task-1-6.test.ts > the see-through steps of the plan > are made by alphaSteps() for every step its code blocks lean on 25ms
+ Γ£ô tests/unit/plan-before-task-1-6.test.ts > the see-through steps of the plan > are made the same way in Appendix C.2 and in roles.ts, which are one text 3ms
+ Γ£ô tests/unit/plan-before-task-1-6.test.ts > Task 1.15 of the plan > names on its "Modify" lines only files that were made before it, and the file that NavLinks is in 30ms
+ Γ£ô tests/unit/plan-before-task-1-6.test.ts > Task 1.15 of the plan > leaves RenderContext alone, because Task 1.6 already made href part of it 2ms
+ Γ£ô tests/unit/plan-before-task-1-6.test.ts > the same checks on the faults of issue #36 > report a stylesheet that leans on a step that is not made 1ms
+ Γ£ô tests/unit/plan-before-task-1-6.test.ts > the same checks on the faults of issue #36 > report a file on a "Modify" line of Task 1.15 that no earlier task makes 8ms
+ Γ£ô tests/unit/plan-before-task-1-6.test.ts > the same checks on the faults of issue #36 > report a line of Task 1.15 that says RenderContext gains a field 0ms
+ Γ£ô tests/unit/plan-before-task-1-6.test.ts > the see-through steps of the plan, in every code block > report a step that nothing makes, written in a TSX string and in a block of HTML, and leave out only a known-bad example of a test 52ms
+stdout | tests/unit/plan-task-4-3-server-checks.test.ts
+plan.md as it is: 17 of 17 checks pass.
+The test file Task 4.3 gives has 15 tests. The plan promises 15. 0 could not run to their end.
+They send 11 PUT and 20 POST to the routes that store a design and wording.
+PUT that the checks say must be refused: 7. Hoped refused: 7.
+  0. [POST] in "a design is created and can be read only with its private link": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  3. [POST] in "a design that breaks the rules is refused with the reasons": hoped 400 invalid-design | design: MISSING_HEADER | wording passes | the server must answer: invalid-design
+  4. [POST] in "the bot check is applied, and a missing token is refused": hoped 403 | design passes | wording passes | the server must answer: may be stored
+  5. [POST] in "the real rate limit refuses the sixth request in a minute": hoped 403 | design passes | wording passes | the server must answer: may be stored
+  6. [POST] in "the real rate limit refuses the sixth request in a minute": hoped 403 | design passes | wording passes | the server must answer: may be stored
+  7. [POST] in "the real rate limit refuses the sixth request in a minute": hoped 403 | design passes | wording passes | the server must answer: may be stored
+  8. [POST] in "the real rate limit refuses the sixth request in a minute": hoped 403 | design passes | wording passes | the server must answer: may be stored
+  9. [POST] in "the real rate limit refuses the sixth request in a minute": hoped 403 | design passes | wording passes | the server must answer: may be stored
+  10. [POST] in "the real rate limit refuses the sixth request in a minute": hoped 429 | design passes | wording passes | the server must answer: may be stored
+  11. [POST] in "sending needs complete wording and stores the contact details": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  12. [PUT] in "sending needs complete wording and stores the contact details": hoped 200 | design passes | wording: REQUIRED site:businessName ""; REQUIRED hero:headline undefined; REQUIRED hero:primaryButton undefined; REQUIRED faq:heading undefined; TOO_FEW faq:items undefined; REQUIRED contact:heading undefined; REQUIRED contact:fields.message undefined | the server must answer: may be stored
+  14. [POST] in "sending is refused until the visitor has agreed to the terms": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  18. [POST] in "saving a draft keeps version 1. Saving a sent design makes a new version": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  19. [PUT] in "saving a draft keeps version 1. Saving a sent design makes a new version": hoped ok: true | design passes | wording passes | the server must answer: may be stored
+  21. [PUT] in "saving a draft keeps version 1. Saving a sent design makes a new version": hoped ok: true | design passes | wording passes | the server must answer: may be stored
+  23. [POST] in "a sent design does not show its contact details on the private link": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  26. [POST] in "what is saved is checked: a link to a script address is refused, and the design reads as it did before": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  28. [PUT] in "what is saved is checked: a link to a script address is refused, and the design reads as it did before": hoped 400 invalid-content | design passes | wording: BAD_FORMAT footer:links.0.target "javascript:alert(1)" | the server must answer: invalid-content
+  30. [POST] in "what is saved is checked: a design with no header is refused": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  31. [PUT] in "what is saved is checked: a design with no header is refused": hoped 400 invalid-design | design: MISSING_HEADER | wording passes | the server must answer: invalid-design
+  32. [POST] in "what is saved is checked: a text over its limit is refused": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  33. [PUT] in "what is saved is checked: a text over its limit is refused": hoped 400 invalid-content | design passes | wording: TOO_LONG site:businessName "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN" | the server must answer: invalid-content
+  34. [POST] in "what is sent is checked: a script address where a web address is asked for is refused": hoped 400 invalid-content | design passes | wording: BAD_FORMAT site:social.0.url "javascript:alert(1)" | the server must answer: invalid-content
+  35. [POST] in "what is saved is checked: wording of the wrong shape is refused, and the design reads as it did before": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  37. [PUT] in "what is saved is checked: wording of the wrong shape is refused, and the design reads as it did before": hoped 400 invalid-content | design passes | shape: footer.links holds something that is not an item | wording passes | the server must answer: a 400
+  39. [POST] in "what is saved is checked: wording whose lists hold texts is stored, as it is on the page": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  40. [PUT] in "what is saved is checked: wording whose lists hold texts is stored, as it is on the page": hoped 200 | design passes | wording passes | the server must answer: may be stored
+  41. [POST] in "a body that is not JSON, or not an object, is refused, and the design reads as it did before": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  43. [PUT] in "a body that is not JSON, or not an object, is refused, and the design reads as it did before": hoped 400 invalid-json | design passes | shape: the body is not JSON or not an object | wording passes | the server must answer: a 400
+  44. [PUT] in "a body that is not JSON, or not an object, is refused, and the design reads as it did before": hoped 400 invalid-json | design passes | shape: the body is not JSON or not an object | wording passes | the server must answer: a 400
+  45. [PUT] in "a body that is not JSON, or not an object, is refused, and the design reads as it did before": hoped 400 invalid-json | design passes | shape: the body is not JSON or not an object | wording passes | the server must answer: a 400
+
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the tests plan.md gives Task 4.3, run as the plan gives them > each run to their end against the recorder, and are as many as the plan promises 11ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the tests plan.md gives Task 4.3, run as the plan gives them > never hope the server stores what the page's own checks refuse, nor refuse what they accept 27ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the tests plan.md gives Task 4.3, run as the plan gives them > refuse a PUT whose footer link goes to a script address, and then read the design again 1ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the tests plan.md gives Task 4.3, run as the plan gives them > refuse a PUT whose design does not validate 1ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the tests plan.md gives Task 4.3, run as the plan gives them > refuse a PUT with a text over its limit 4ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the tests plan.md gives Task 4.3, run as the plan gives them > still store a PUT whose wording only misses things 1ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the tests plan.md gives Task 4.3, run as the plan gives them > refuse a POST with a script address where a web address is asked for 1ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the tests plan.md gives Task 4.3, run as the plan gives them > refuse a PUT or a POST whose wording is not of the shape the checks read 9ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the tests plan.md gives Task 4.3, run as the plan gives them > refuse a PUT or a POST whose body is not JSON, or not an object 1ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the tests plan.md gives Task 4.3, run as the plan gives them > store wording whose lists hold texts: areas, paragraphs, badges, tags and features 0ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > what plan.md tells the server > J.1: the row of PUT says what is refused, and with which code 0ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > what plan.md tells the server > J.1: the row of POST says what is refused, and with which code 0ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > what plan.md tells the server > J.2: the row of the admin's own route says it runs the same checks 0ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > what plan.md tells the server > Task 4.3: the server runs both checks itself, on POST and on PUT, and never trusts the browser 0ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > what plan.md tells the server > Task 4.3: a body that is not JSON, or not of the right shape, answers 400 and is never a 500 0ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > what plan.md tells the server > Task 4.3: each refusal is proven to fail without the check 0ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > what plan.md tells the server > Task 4.3: an item of a list must be an object only where a rule reads a field inside it 0ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the test's own reading of the shape > starts from wording that passes the page's own checks, on every section type 2ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the test's own reading of the shape > lets a list whose rule reads the item itself hold texts, as validateContent does 6ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the test's own reading of the shape > still reads a list that is not a list, and an item that should hold fields and does not 3ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the test's own reading of the shape > leaves a wrong kind inside a list of texts to validateContent, which refuses it 2ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the same checks on copies of plan.md with one thing taken out > report only their own check when the content check is taken out of the row of PUT in J.1 120ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the same checks on copies of plan.md with one thing taken out > report only their own check when the content check is taken out of the row of POST in J.1 146ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the same checks on copies of plan.md with one thing taken out > report only their own check when the checks are taken out of what the plan says about the admin's own route 87ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the same checks on copies of plan.md with one thing taken out > report only their own check when the browser is no longer named in Task 4.3 77ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the same checks on copies of plan.md with one thing taken out > report only their own check when "500" is taken out of the lines of Task 4.3 that speak of a body that is not JSON 192ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the same checks on copies of plan.md with one thing taken out > report only their own check when "without" is taken out of the lines of Task 4.3 that speak of a test that fails 42ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the same checks on copies of plan.md with one thing taken out > report only their own check when every script address in the test file is made into a web address 107ms
+ Γ£ô tests/unit/plan-task-4-3-server-checks.test.ts > the same checks on copies of plan.md with one thing taken out > report only their own check when the shape bullet is put back as it first read, that every item of a list must be an object 117ms
+stdout | tests/unit/plan-appendix-b.test.ts
+Issues from the validation of B.3 on a site with every section type (default/long/min/many/special): 0/0/0/0/0.
+Tests in tests/unit/fixtures-valid.test.ts, on the plan's files: 80 of 80 pass.
+
+ Γ£ô tests/unit/plan-appendix-b.test.ts > Appendix B of plan.md gives the files the repository has > and B.2 has no helper that nothing calls 11ms
+ Γ£ô tests/unit/plan-appendix-b.test.ts > the wording B.5 builds, on the planΓÇÖs own code > has nothing wrong with it in any size, for a site with every section type and for each type alone 1ms
+ Γ£ô tests/unit/plan-appendix-b.test.ts > the wording B.5 builds, on the planΓÇÖs own code > reports no issue in any size, on a site with every section type and on each type alone 1ms
+ Γ£ô tests/unit/plan-appendix-b.test.ts > the same checks on copies with the faults of issue #27 put back > report the button helper when it is put back into B.2 11ms
+ Γ£ô tests/unit/plan-appendix-b.test.ts > the same checks on copies with the faults of issue #27 put back > are refused by the validation of B.3 when a fact is too long again, with the five values and the numbers the issue reports 2893ms
+stdout | tests/unit/plan-tasks-1-2-to-1-5.test.ts
+Task 1.2: 12 of 12 tests pass. The plan promises 12.
+Task 1.3: 9 of 9 tests pass. The plan promises 9.
+Task 1.4: 18 of 18 tests pass. The plan promises 18.
+Task 1.5: 16 of 16 tests pass. The plan promises 16.
+Type check: 0 errors.
+#2ec4b6 on a light base: 0 roles fell back (none). --action-text #007a71, --action-light #2ec4b6.
+#2ec4b6 on a dark base: 0 roles fell back (none). --action-text #2ec4b6, --action-light #2ec4b6.
+Random colours: 0 fallbacks across 20000 colour sets.
+Colour sets: 10 in the table of Task 2.1, 10 preset files in Appendix C.4.
+
+ Γ£ô tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > pass the plan's own tests, as many as the plan promises 6ms
+ Γ£ô tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > pass the type check 2ms
+ Γ£ô tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > give the accent text the visitor's colour for #2ec4b6 3ms
+ Γ£ô tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > do not fall back on both accent roles for every random colour 1ms
+ Γ£ô tests/unit/plan-tasks-1-2-to-1-5.test.ts > plan.md Tasks 1.2 to 1.5, copied as the tasks say > give every colour set of the plan's table its own preset file, with the same brand and highlight 2ms
+ Γ£ô tests/unit/plan-tasks-1-2-to-1-5.test.ts > the same checks on a copy with faults planted in it > report a test that disagrees with the code, and a type error 4563ms
+stdout | tests/unit/plan-tasks-1-6-to-1-9.test.ts
+The plan as it is:
+Task 1.6, at the end of the task: 17 of 17 tests pass. The plan promises 17.
+Task 1.7, at the end of the task: 25 of 25 tests pass. The plan promises 25.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 51 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 153 of 153 tests pass.
+Fonts and icons: 2 font lines, then "Copied 44 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 0 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 0 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 0 errors in the files of Tasks 1.6 to 1.9.
+Lint: 0 problems in the files of Tasks 1.6 to 1.9.
+Stylesheets written for the check: 104 held up to the stylesheet check, 104 judged as they should be.
+Stylesheets on disk: 6 held up to the stylesheet check, 6 with no error.
+The same with the two faults of the links put back, and nothing else:
+The plan's own contract test of Task 1.9: 50 of 51 tests pass.
+tests/unit/contract.test.ts > the reference set writes no link to a section by hand: for a page in a folder, every layout goes through the context: AssertionError: expected 'header-1, default: href="#faq"' to be undefined (tests/unit/contract.test.ts, plan.md line 2274)
+header: 4 of 5 links to a section are bare, written without ctx.href: ["#faq","#contact"]. Appendix G.2 gives "../#faq" for "#faq" there.
+header: its links go to ["#contact","#faq","../#contact"], and not to ["../#contact","../#faq"].
+footer: 2 of 2 links to a section are bare, written without ctx.href: ["#faq","#contact"]. Appendix G.2 gives "../#faq" for "#faq" there.
+footer: its links go to ["#contact","#faq"], and not to ["../#contact","../#faq"].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "": ["#faq",""].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "   ": ["#faq","   "].
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "\u200B": ["#faq","ΓÇï"].
+The same with the two faults inside the reading of font put back, and nothing else:
+System fonts the check passed: 7 of 7.
+Fonts written with tokens the check refused: 4 of 4.
+Other stylesheets it judged wrongly: 0.
+The same with the old rule of a navigation label put back, and nothing else:
+2 of 2 links to the FAQ are not named "FAQ" when its navigation label is "\u200B": ["#faq","ΓÇï"].
+The same with 25 faults planted in it:
+Task 1.6, at the end of the task: 13 of 17 tests pass. The plan promises 17.
+Task 1.7, at the end of the task: 7 of 25 tests pass. The plan promises 25.
+Task 1.8, at the end of the task: 5 of 5 tests pass. The plan promises 5.
+Task 1.9, its own test file once its layouts are there: 41 of 51 tests pass. The plan promises 51.
+Every test file of Tasks 1.2 to 1.9, once Task 1.9 is in: 120 of 153 tests pass.
+Fonts and icons: 2 font lines, then "Copied 43 icons. Missing: none", exit 0. The plan says "Copied 44 icons. Missing: none".
+Files: Task 1.6 lists 0 files it does not create, and creates 0 files it does not list; Task 1.7 lists 0 files it does not create, and creates 1 files it does not list; Task 1.8 lists 0 files it does not create, and creates 0 files it does not list; Task 1.9 lists 0 files it does not create, and creates 0 files it does not list.
+Names: Task 1.6 does not define 1 of the names it says it produces; Task 1.7 does not define 0 of the names it says it produces; Task 1.8 does not define 0 of the names it says it produces; Task 1.9 does not define 0 of the names it says it produces.
+Type check: 3 errors in the files of Tasks 1.6 to 1.9.
+Lint: 3 problems in the files of Tasks 1.6 to 1.9.
+Stylesheets written for the check: 104 held up to the stylesheet check, 34 judged as they should be.
+Stylesheets on disk: 6 held up to the stylesheet check, 1 with no error.
+
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > end each task as the plan states, with no workaround 10ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > bring in the fonts and the icons as Step 3 of Task 1.6 says 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > list every file a task creates, and create every file it lists 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > define every name a task says it produces 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > pass the type check 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > pass the lint 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > plan.md Tasks 1.6 to 1.9, copied as the tasks say > keep every earlier test passing once the layouts of Task 1.9 are in 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > accepts the class names the plan tells layouts to use, a font written with tokens and a see-through step, and the stylesheet of faq/1 and of every reference layout without an error 7ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > still refuses the class of another layout and of another layout number 7ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a hard-coded font, a system font, a colour keyword and every colour function 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a see-through step that nothing makes, and the name of no token at all 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses an address in url(), whatever is inside it 8ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a backslash in a value and in a selector 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > reads a property without its case, so that a font under FONT and under Font is refused as under font 7ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses every at-rule but @media, @supports, @container and @keyframes, in any case 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a quoted string wherever CSS reads it as a file 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > refuses a variable that is not the layoutΓÇÖs own: a font token, a colour role and a style token 5ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the stylesheet check of the plan > reads the fallback of attr() as it reads the fallback of var() 7ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the catalog, the renderer and the Photo part of the plan > give each layout the stylesheet that is on disk, so that no check looks at an empty one 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the catalog, the renderer and the Photo part of the plan > let a header list the sections that have a navigation label, and link its button to the first contact section 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the catalog, the renderer and the Photo part of the plan > writes on the <source> of a photo at two shapes the files only, with a photo and without one 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > what the plan says about Task 1.7 > gives its test of the stylesheet check an example of each fault the check must refuse, and of each thing it must accept 1ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > what the plan says about Task 1.7 > does not say in the title of Task 1.7, or in its commit message, that the task makes the section contract 2ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the same two checks on a test and a title that have the fault > name every kind of which a test holds no example 1ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the same two checks on a test and a title that have the fault > report a title and a commit message that name the section contract 0ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > what the plan says its stylesheet check reads > says the case of a name, the at-rules, a quoted string and the variables a layout sets, as the code reads them 1ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the same check on words that lack them > names each thing the words do not say 0ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the links of the reference layouts: for a page in a folder, and for a section with no navigation label > go to a section through the context: none is a bare href="#section", which goes nowhere there 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the links of the reference layouts: for a page in a folder, and for a section with no navigation label > name a section whose navigation label is empty, only spaces, or made only of characters a reader cannot see, by the default for its type and never by a link with no text 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the old rule of a navigation label, put back into the plan as it is > leaves a link with no visible text for a label made only of a zero-width space, and nothing else is wrong 3ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults of the links, put back into the plan as it is > report a link whose address is written by hand, in the header and in the footer 4ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults of the links, put back into the plan as it is > report a link left without text, for a label that is empty and for one that is only spaces 5ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults of the links, put back into the plan as it is > and the plan's own contract test of Task 1.9 reports the link written by hand 5ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults inside the reading of font, put back into the plan as it is > report every system font that passes again 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the two faults inside the reading of font, put back into the plan as it is > report every font written with tokens that is refused again 6ms
+ Γ£ô tests/unit/plan-tasks-1-6-to-1-9.test.ts > the same checks on a copy with faults planted in it > report every fault, and each by the check that owns it 129ms
+
+ Test Files  5 passed (5)
+      Tests  84 passed (84)
+   Start at  21:52:22
+   Duration  114.21s (tests 98%, transform 1%, import 1%)
+

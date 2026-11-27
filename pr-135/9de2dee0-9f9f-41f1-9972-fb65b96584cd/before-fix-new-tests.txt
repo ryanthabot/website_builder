@@ -1,0 +1,190 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/9de2dee0
+
+ Γ¥» tests/unit/plan-read.test.ts (7 tests | 5 failed) 59ms
+   Γ¥» the reader of plan.md, on a small document (6)
+     ├ù does not take a heading inside a fenced block for a heading: a section runs on to the next heading outside a block 9ms
+     ├ù finds a heading outside a block, and not the one inside it 2ms
+     ├ù ends a block at its closing fence when a heading follows at once 1ms
+     ├ù names, above a block, the file that the line before it names, with a blank line between and without one 0ms
+   Γ¥» one reader of plan.md (1)
+     ├ù is the only way a test reads the plan: no test file opens plan.md itself, and none that uses the reader finds a section or a block its own way beside it 44ms
+ Γ¥» tests/unit/plan-task-1-9-wordings.test.ts (3 tests | 3 failed) 16ms
+   Γ¥» the contract test of Task 1.9, as the plan gives it (1)
+     ├ù looks for a link written by hand in every layout with every wording B.5 can give, as its comment says it does 9ms
+   Γ¥» the "Expected" line of Task 1.9 (2)
+     ├ù says how many tests the set has, and its parts add up to the number it promises 2ms
+     ├ù is quoted truly, with the line of Task 1.6, by the test that holds Tasks 1.6 to 1.9 to it 3ms
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 8 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/unit/plan-read.test.ts > the reader of plan.md, on a small document > does not take a heading inside a fenced block for a heading: a section runs on to the next heading outside a block
+AssertionError: expected '```md' to be '```' // Object.is equality
+
+Expected: "```"
+Received: "```md"
+
+ Γ¥» tests/unit/plan-read.test.ts:57:30
+     55|     expect(one.at).toBe(2);
+     56|     // The block is whole at the end of the section: its closing fenceΓÇª
+     57|     expect(one.lines.at(-1)).toBe('```');
+       |                              ^
+     58|     expect(one.lines).toContain('## Task two');
+     59|   });
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/8]ΓÄ»
+
+ FAIL  tests/unit/plan-read.test.ts > the reader of plan.md, on a small document > finds a heading outside a block, and not the one inside it
+AssertionError: expected 8 to be 10 // Object.is equality
+
+- Expected
++ Received
+
+- 10
++ 8
+
+ Γ¥» tests/unit/plan-read.test.ts:62:46
+     60|
+     61|   it('finds a heading outside a block, and not the one inside it', () ΓÇª
+     62|     expect(section(DOC, /^## Task two$/).at).toBe(10);
+       |                                              ^
+     63|   });
+     64|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[2/8]ΓÄ»
+
+ FAIL  tests/unit/plan-read.test.ts > the reader of plan.md, on a small document > ends a block at its closing fence when a heading follows at once
+Error: A code block of plan.md is not closed: ```md.
+ Γ¥» blocks tests/unit/plan-read.ts:41:44
+     39|     let close = at + 1;
+     40|     for (; close < part.lines.length && !part.lines[close]!.startsWithΓÇª
+     41|     if (close === part.lines.length) throw new Error(`A code block of ΓÇª
+       |                                            ^
+     42|     let above = at - 1;
+     43|     while (above >= 0 && part.lines[above]!.trim() === '') above--;
+ Γ¥» tests/unit/plan-read.test.ts:79:12
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[3/8]ΓÄ»
+
+ FAIL  tests/unit/plan-read.test.ts > the reader of plan.md, on a small document > names, above a block, the file that the line before it names, with a blank line between and without one
+Error: A code block of plan.md is not closed: ```.
+ Γ¥» blocks tests/unit/plan-read.ts:41:44
+     39|     let close = at + 1;
+     40|     for (; close < part.lines.length && !part.lines[close]!.startsWithΓÇª
+     41|     if (close === part.lines.length) throw new Error(`A code block of ΓÇª
+       |                                            ^
+     42|     let above = at - 1;
+     43|     while (above >= 0 && part.lines[above]!.trim() === '') above--;
+ Γ¥» block tests/unit/plan-read.ts:52:17
+ Γ¥» tests/unit/plan-read.test.ts:84:12
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[4/8]ΓÄ»
+
+ FAIL  tests/unit/plan-read.test.ts > one reader of plan.md > is the only way a test reads the plan: no test file opens plan.md itself, and none that uses the reader finds a section or a block its own way beside it
+AssertionError: expected [ ΓÇª(12) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "card-on-dark-band.test.ts opens plan.md itself.",
++   "eyebrow-colour.test.ts opens plan.md itself.",
++   "field-hint.test.ts opens plan.md itself.",
++   "focus-ring-colour.test.ts opens plan.md itself.",
++   "intro-figure-label-colour.test.ts opens plan.md itself.",
++   "parts-stylesheet-is-the-plan.test.ts opens plan.md itself.",
++   "plan-appendix-b.test.ts opens plan.md itself.",
++   "plan-before-task-1-6.test.ts opens plan.md itself.",
++   "plan-task-1-11-typed-values.test.ts opens plan.md itself.",
++   "plan-task-4-3-server-checks.test.ts opens plan.md itself.",
++   "plan-tasks-1-2-to-1-5.test.ts opens plan.md itself.",
++   "plan-tasks-1-6-to-1-9.test.ts opens plan.md itself.",
++ ]
+
+ Γ¥» tests/unit/plan-read.test.ts:106:34
+    104|         ),
+    105|       );
+    106|     expect([...opens, ...finds]).toEqual([]);
+       |                                  ^
+    107|   });
+    108| });
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[5/8]ΓÄ»
+
+ FAIL  tests/unit/plan-task-1-9-wordings.test.ts > the contract test of Task 1.9, as the plan gives it > looks for a link written by hand in every layout with every wording B.5 can give, as its comment says it does
+AssertionError: expected [ 'default', 'min' ] to deeply equal [ 'default', 'long', 'min', ΓÇª(2) ]
+
+- Expected
++ Received
+
+  [
+    "default",
+-   "long",
+    "min",
+-   "many",
+-   "special",
+  ]
+
+ Γ¥» tests/unit/plan-task-1-9-wordings.test.ts:47:50
+     45|     expect(BY_HAND.lines.join('\n')).toMatch(/Every layout with every ΓÇª
+     46|     expect(SIZES.length).toBeGreaterThan(2);
+     47|     expect([...new Set(sizesIn(BY_HAND.lines))]).toEqual(SIZES);
+       |                                                  ^
+     48|   });
+     49| });
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[6/8]ΓÄ»
+
+ FAIL  tests/unit/plan-task-1-9-wordings.test.ts > the "Expected" line of Task 1.9 > says how many tests the set has, and its parts add up to the number it promises
+AssertionError: Expected: PASS, 51 tests: eight for each of the six layouts, and two for the set: one that shows a layout is given the whole design, and one that shows no link to a section is written by hand.: expected { theSet: 2, addsUpTo: 50, ΓÇª(1) } to deeply equal { theSet: 3, addsUpTo: 51, ΓÇª(1) }
+
+- Expected
++ Received
+
+  {
+-   "addsUpTo": 51,
++   "addsUpTo": 50,
+    "promises": 51,
+-   "theSet": 3,
++   "theSet": 2,
+  }
+
+ Γ¥» tests/unit/plan-task-1-9-wordings.test.ts:76:82
+     74|     expect(parts, line).not.toBeNull();
+     75|     const [total = 0, each = 0, layouts = 0, theSet = 0] = parts!.slicΓÇª
+     76|     expect({ theSet, addsUpTo: each * layouts + theSet, promises: totaΓÇª
+       |                                                                                  ^
+     77|       theSet: testsIn(CONTRACT.body, 'the reference set'),
+     78|       addsUpTo: total,
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[7/8]ΓÄ»
+
+ FAIL  tests/unit/plan-task-1-9-wordings.test.ts > the "Expected" line of Task 1.9 > is quoted truly, with the line of Task 1.6, by the test that holds Tasks 1.6 to 1.9 to it
+AssertionError: expected [ ΓÇª(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "Its comment says Task 1.6: \"Expected: PASS, 14 tests\". The plan says 17.",
++   "Its comment says Task 1.9: \"Expected: PASS, 50 tests\". The plan says 51.",
++ ]
+
+ Γ¥» tests/unit/plan-task-1-9-wordings.test.ts:92:7
+     90|         .filter((one) => one.said !== promisedIn(one.task))
+     91|         .map((one) => `Its comment says Task ${one.task}: "Expected: PΓÇª
+     92|     ).toEqual([]);
+       |       ^
+     93|   });
+     94| });
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[8/8]ΓÄ»
+
+
+ Test Files  2 failed (2)
+      Tests  8 failed | 2 passed (10)
+   Start at  21:47:57
+   Duration  379ms (tests 45%, transform 24%, import 22%, worker 8%)
+
