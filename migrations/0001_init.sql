@@ -76,3 +76,12 @@ CREATE TABLE photos (
   PRIMARY KEY (id, kind)
 );
 CREATE INDEX photos_design ON photos(design_id);
+
+-- The fallback of a missing rate-limit binding (Task 4.2). A row is named by a signature of the rate key under
+-- SESSION_SECRET, never by an address, and lives two minutes.
+CREATE TABLE rate_counts (
+  signature  TEXT NOT NULL,
+  minute     INTEGER NOT NULL,
+  hits       INTEGER NOT NULL,
+  PRIMARY KEY (signature, minute)
+);

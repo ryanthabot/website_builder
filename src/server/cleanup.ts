@@ -34,11 +34,32 @@ export interface CleanupResult {
   links: number;
 }
 
-/** The cutoff of a moment: 30 days before it, as ISO text in UTC. */
-const cutoffOf = (now: number): string => new Date(now - DAYS_KEPT * 86_400_000).toISOString();
+/** The cutoff of a moment: `daysKept` days before it, as ISO text in UTC. */
+const cutoffOf = (now: number, daysKept: number): string => new Date(now - daysKept * 86_400_000).toISOString();
 
-export async function runCleanup(db: CleanupDb, storage: CleanupStorage, now: number): Promise<CleanupResult> {
-  const expired = await db.expiredDrafts(cutoffOf(now));
+/** The day the first migration was written (`migrations/0001_init.sql`, 27 November 2026). No row can be older, so a clock before it is wrong. */
+const EARLIEST = Date.UTC(2026, 10, 27);
+/** The latest a clock may read and still be believed. */
+const LATEST = Date.UTC(2100, 0, 1);
+
+/**
+ * Why the cleanup must not run on this clock and this limit, or null when it may. A wrong clock would delete every
+ * draft, or none: one far in the future makes every draft old enough, and one before the migration is not a clock
+ * that stored these rows.
+ */
+function refusalOf(now: unknown, daysKept: unknown): string | null {
+  if (typeof now !== 'number' || !Number.isFinite(now)) return 'the clock is not a moment';
+  if (now < EARLIEST) return 'the clock reads a day before any row existed';
+  if (now > LATEST) return 'the clock reads far in the future';
+  if (typeof daysKept !== 'number' || !Number.isFinite(daysKept) || daysKept <= 0) return 'the number of days a draft is kept is not a positive number';
+  return null;
+}
+
+export async function runCleanup(db: CleanupDb, storage: CleanupStorage, now: number, daysKept: number = DAYS_KEPT): Promise<CleanupResult> {
+  // Refused before anything is read, so that a wrong clock or a wrong limit touches nothing.
+  const refusal = refusalOf(now, daysKept);
+  if (refusal) throw new Error(`The cleanup did not run: ${refusal}.`);
+  const expired = await db.expiredDrafts(cutoffOf(now, daysKept));
   let objects = 0;
   for (const { id } of expired) {
     const keys = await db.photoKeys(id);

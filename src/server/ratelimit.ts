@@ -8,8 +8,6 @@ export type Limiter = 'SUBMIT_LIMITER' | 'LOGIN_LIMITER';
 
 /** Whether the missing binding was already said in this Worker's log: once, and not on every request. */
 let said = false;
-/** The creating of the fallback table, once for this Worker. It is tried again when it fails. */
-let created: Promise<void> | null = null;
 /** The last minute whose old rows were swept, so that the sweep runs once a minute and not on every request. */
 let swept = -1;
 
@@ -41,9 +39,10 @@ export async function checkRate(env: Env, binding: Limiter, key: string): Promis
 }
 
 /**
- * The fallback count. The database holds no address and no tracking data (`vision.md`), so a row is never named by the
- * key, which holds the address: it is named by a signature of the key under `SESSION_SECRET`. Without that secret
- * nothing can be counted, and the request is refused.
+ * The fallback count, in the table `rate_counts` that the migration creates (Appendix I). The database holds no
+ * address and no tracking data (`vision.md`), so a row is never named by the key, which holds the address: it is
+ * named by a signature of the key under `SESSION_SECRET`. Without that secret nothing can be counted, and the
+ * request is refused.
  */
 async function countInDatabase(env: Env, binding: Limiter, key: string): Promise<boolean> {
   try {
@@ -52,14 +51,6 @@ async function countInDatabase(env: Env, binding: Limiter, key: string): Promise
       console.log(`${binding} is missing, so requests are counted in the database table rate_counts.`);
       said = true;
     }
-    created ??= env.DB.exec('CREATE TABLE IF NOT EXISTS rate_counts (signature TEXT NOT NULL, minute INTEGER NOT NULL, hits INTEGER NOT NULL, PRIMARY KEY (signature, minute))').then(
-      () => undefined,
-      (failure: unknown) => {
-        created = null;
-        throw failure;
-      },
-    );
-    await created;
     const encoder = new TextEncoder();
     const material = await crypto.subtle.importKey('raw', encoder.encode(env.SESSION_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
     const signature = new Uint8Array(await crypto.subtle.sign('HMAC', material, encoder.encode(key)));

@@ -7428,23 +7428,24 @@ Three rules hold for the whole server:
 **Needs:** Task 1.16.
 **Produces:** `route(method, path, handler)`, `handle(request, env, ctx)`, `json(data, status?, headers?)`, `error(status, code, extra?)`, `readJson(request, maxBytes)`, `sameOrigin(request)`, `clientIp(request)`, `timingSafeEqual(a, b)`, `randomToken()`, `tokenHash(token)`, `appPage(request, env)`.
 
-- `router.ts` matches `:name` segments. A path that exists with another method answers 405, with `Allow`. An unknown `/api/` path answers 404 as JSON. For every method that changes something, `handle` checks two things before any handler runs, in the order of Part 4: a body that the request declares over its route's limit (`route` takes `{ maxBytes }`) answers 413 `too-large`, then a request from another site answers 403 `cross-origin`. A route that declares no limit takes no body. `readJson` counts the bytes as the handler reads, so a body that declares nothing is refused too. A refusal a handler throws (a `Refusal`, as `readJson` does) becomes its answer, and any other failure becomes 500 `server-error`, which tells the visitor nothing. `GET /api/config` comes from `routes/config.ts`. `POST /api/designs` is registered from this task on, with a stand-in that answers 501 `not-implemented` and stores nothing: this task's own test reads 405, 403 and 413 on that path. Task 4.3 gives the route its handler.
+- `router.ts` matches `:name` segments. A path that exists with another method answers 405, with `Allow`. An unknown `/api/` path answers 404 as JSON. For every method that changes something, `handle` checks two things before any handler runs, in the order of Part 4: a body that the request declares over its route's limit (`route` takes `{ maxBytes }`) answers 413 `too-large`, then a request from another site answers 403 `cross-origin`. A route that declares no limit takes no body. `readJson` counts the bytes as the handler reads, so a body that declares nothing is refused too. A refusal a handler throws (a `Refusal`, as `readJson` does) becomes its answer, and any other failure becomes 500 `server-error`, which tells the visitor nothing. HEAD is answered as the GET of the path, without a body and with every header. No answer leaves while a request's body is still arriving: a refusal drains the body first, up to 8 MiB and for two seconds at the most, and then cancels it, because the local dev runtime otherwise answers with its own error instead. A failure is logged with the route's pattern and the status, never the path: a private link's path holds its token. `GET /api/config` comes from `routes/config.ts`. `POST /api/designs` is registered from this task on, with a stand-in that answers 501 `not-implemented` and stores nothing: this task's own test reads 405, 403 and 413 on that path. Task 4.3 gives the route its handler.
 - `security.ts`: `json` always adds `Cache-Control: no-store`, `X-Robots-Tag: noindex` and the five security headers of the rule for every path in `public/_headers`: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy` and `Content-Security-Policy` (issue #8, and `vision.md`: "Security headers are present on every page and file"). Cloudflare applies `_headers` to the files it serves and never to what the Worker answers, so `secured` puts the same five on every answer that leaves the Worker, and a test holds the list to that rule. `readJson` counts the bytes as it reads and throws a 413 over the limit. `sameOrigin` refuses a request whose `Sec-Fetch-Site` is set to anything but `same-origin` or `none`, or whose `Origin` is set to another host, or to something that is not a web address, such as `null`, or that is empty. A request that carries neither header did not come from a browser page, so it is allowed.
 - `db.ts` wraps `env.DB` with `one(sql, ...params)` and `all(sql, ...params)`. `tokenHash` is SHA-256 in hex, so the database never holds a usable private link.
 - The migration is Appendix I. Apply it locally with `npm run db:migrate:local`.
-- **Three kinds of path.** `/api/*` goes to the router. `/d/*` and `/admin/*` are the app's own pages: `appPage` sends the page of `/index.html` for them, never cached and with `X-Robots-Tag: noindex`. So a private link or an admin page is kept out of search engines even if its address leaks. Everything else is a file or a page in `public/`, and an address that matches nothing answers 404 with `public/404.html`.
+- **Three kinds of path.** `/api/*` goes to the router. `/d/*` and `/admin/*` are the app's own pages: `appPage` sends the page of `/index.html` for them, never cached and with `X-Robots-Tag: noindex`. So a private link or an admin page is kept out of search engines even if its address leaks. Everything else is a file or a page in `public/`, which the asset layer answers. An address that matches nothing is the Worker's own answer: 404 with `public/404.html`, read through the binding at `/404.html` (one redirect is followed, to the same origin only), and a few lines of the same meaning if the page cannot be read.
 
 The `assets` block of `wrangler.jsonc` becomes:
 
 ```jsonc
 "assets": {
   "binding": "ASSETS",
-  "not_found_handling": "404-page",
   "run_worker_first": ["/api/*", "/d/*", "/admin", "/admin/*"]
 }
 ```
 
 `/admin` is listed on its own, as well as `/admin/*`: a pattern's `*` stands for what follows the slash, so `/admin/*` does not match `/admin`, and a browser that opens `/admin` would otherwise be answered by the asset layer with the not-found page. The spec proves it with a real navigation.
+
+`not_found_handling` is not set. With it, the asset layer answers an address that matches nothing itself, before the Worker is asked, and that answer comes without the security headers in the local dev runtime (which applies `_headers` only behind an experimental switch). Without it, the runtime calls the Worker for every such address, and the Worker answers the not-found page itself (`notFoundPage`), with the headers as every other answer.
 
 `public/404.html` is short here: the heading "Page not found", one line, and the link "Go to the home page". Task 3.9 writes it again with the owner's own pages and the owner's look.
 
@@ -7472,8 +7473,10 @@ test('an unknown API path answers 404 as JSON, and a wrong method 405', async ({
 
 test('a state-changing request from another site is refused', async ({ request }) => {
   // `null` is the Origin of a page that has no origin of its own, such as a sandboxed frame or a file opened from disk.
-  // An empty Origin is not a web address either.
-  for (const origin of ['http://evil.test', 'null', '']) {
+  // An empty Origin is not a web address either, and is refused the same way: that case is read by
+  // tests/unit/server-skeleton.test.ts, because the local dev runtime drops a header with an empty value before the
+  // Worker, so it cannot be sent from here.
+  for (const origin of ['http://evil.test', 'null']) {
     const res = await request.post('/api/designs', { data: {}, headers: { origin } });
     expect(res.status(), origin).toBe(403);
     expect(await res.json(), origin).toEqual({ ok: false, error: 'cross-origin' });
@@ -7516,7 +7519,7 @@ test('every answer the server gives carries the five security headers of `_heade
   const wanted = securityHeaders();
   expect(Object.keys(wanted).sort()).toEqual(['content-security-policy', 'permissions-policy', 'referrer-policy', 'x-content-type-options', 'x-frame-options']);
   // `_headers` is applied to the files Cloudflare serves and never to what the Worker answers, so the Worker adds them itself.
-  // The kinds of answer are: a JSON answer, each refusal, the app page, and the not-found page.
+  // The kinds of answer are: a JSON answer, each refusal, the app page, and the not-found page, which the Worker answers.
   const answers: [string, () => Promise<APIResponse>][] = [
     ['a JSON answer', () => request.get('/api/config')],
     ['an unknown API path', () => request.get('/api/nope')],
@@ -7564,6 +7567,7 @@ import {
   Refusal,
   appPage,
   clientIp,
+  drain,
   error,
   json,
   randomToken,
@@ -7583,9 +7587,10 @@ import { block, blocks, edited, prose, readPlan, section, type Plan } from './pl
  * factory does not run Playwright locally (four agents share one machine), and CI runs that spec against the real dev
  * server. Here the asset layer of Cloudflare is stood in for, as its documentation describes it:
  *   - `/` is the page of `index.html`, and a request for `/index.html` is answered `307 to /` (`html_handling`);
- *   - a path that matches no file answers the not-found page with 404 (`not_found_handling: "404-page"`);
- *   - the rule for every path of `public/_headers` is put on each answer. Cloudflare never applies that file to what
- *     the Worker answers, so the Worker adds the headers itself.
+ *   - a path that matches no file answers 404 with nothing, as it does where `not_found_handling` is not set. The
+ *     Worker then answers the not-found page itself;
+ *   - the rule for every path of `public/_headers` is put on each file. Cloudflare never applies that file to what the
+ *     Worker answers, and the local dev runtime does not apply it at all, so the Worker adds the headers itself.
  * What the real layer sends is proven by the end-to-end run in CI, not here. The one test of the spec that needs a
  * browser cannot run in Node, and is reported as not run.
  *
@@ -7693,7 +7698,8 @@ describe('the files of Task 4.1 are the plan\'s text', () => {
       expect(asFound, path).not.toBe(file(path));
       expect(wrongInFiles(PLAN, { [path]: asFound }), path).toEqual([expect.stringContaining(path)]);
     }
-    const other = file(WRANGLER).replace('"not_found_handling": "404-page"', '"not_found_handling": "single-page-application"');
+    // The assets block as Task 4.1 first had it, which let the asset layer answer a missing address by itself.
+    const other = file(WRANGLER).replace('"binding": "ASSETS",', '"binding": "ASSETS",\n    "not_found_handling": "404-page",');
     expect(other).not.toBe(file(WRANGLER));
     expect(wrongInFiles(PLAN, { [WRANGLER]: other })).toEqual(['The `assets` of wrangler.jsonc are not the block of Task 4.1.']);
   });
@@ -7745,9 +7751,10 @@ function assetLayer(): { asked: string[]; fetch: (given: Request | string) => Pr
       const { pathname } = new URL(given instanceof Request ? given.url : given, ORIGIN);
       asked.push(pathname);
       if (pathname === '/index.html') return new Response(null, { status: 307, headers: { location: '/' } });
-      const found = [pathname === '/' ? join(ROOT, 'index.html') : join(ROOT, 'public', pathname), join(ROOT, 'public', '404.html')].find((one) => existsSync(one) && statSync(one).isFile())!;
-      const notFound = found.endsWith('404.html') && pathname !== '/404.html';
-      return new Response(readFileSync(found), { status: notFound ? 404 : 200, headers: { 'content-type': 'text/html; charset=utf-8', ...Object.fromEntries(headersFor(pathname)) } });
+      const onDisk = pathname === '/' ? join(ROOT, 'index.html') : join(ROOT, 'public', pathname);
+      // A path that matches no file: 404 and nothing, as the asset layer answers where `not_found_handling` is not set.
+      if (!existsSync(onDisk) || !statSync(onDisk).isFile()) return new Response(null, { status: 404 });
+      return new Response(readFileSync(onDisk), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', ...Object.fromEntries(headersFor(pathname)) } });
     },
   };
 }
@@ -7825,6 +7832,12 @@ describe('the end-to-end spec of Task 4.1, run against the Worker in Node', () =
       console.log(`Not run in Node: this test needs ${one.fixtures.filter((name) => name !== 'request').join(', ')}, so a browser and the real dev server. CI runs it there.`);
     });
   }
+
+  it('and an empty Origin, which the local dev runtime drops before the Worker, is refused the same way', async () => {
+    const res = await worker.fetch!(toWorker(new Request(`${ORIGIN}/api/designs`, { method: 'POST', body: '{}', headers: { origin: '', 'content-length': '2' } })), environment(), ctx as never);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ ok: false, error: 'cross-origin' });
+  });
 });
 
 // ---------- Each function, on its own ----------
@@ -8027,20 +8040,27 @@ describe('the router', () => {
     expect((await handle(at('/api/designs', {}, 'OPTIONS'), env, ctx as never)).status).toBe(405);
   });
 
-  it('answers HEAD as its GET, without a body', async () => {
+  it('answers HEAD as its GET, without a body and with every header', async () => {
     const res = await handle(at('/api/config', {}, 'HEAD'), env, ctx as never);
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('application/json');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(res.headers.get('x-robots-tag')).toBe('noindex');
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(res.headers.get(name.toLowerCase()), name).toBe(value);
     expect(await res.text()).toBe('');
   });
 
-  it('checks the size of the body, then the site, before any handler runs', async () => {
+  it('checks the size of the body, then the site, before any handler runs, and drains the body before it refuses', async () => {
     let ran = 0;
     route('POST', '/api/probe', () => {
       ran++;
       return json({ ok: true });
     }, { maxBytes: 16 });
-    const tooLarge = await handle(new Request(`${ORIGIN}/api/probe`, { method: 'POST', body: 'x'.repeat(17), headers: { 'content-length': '17' } }), env, ctx as never);
+    // The body arrives in pieces, as a body does on the wire. It is read to its end before the answer leaves.
+    let pulls = 0;
+    const body = new ReadableStream<Uint8Array>({ pull: (controller) => (pulls++ === 3 ? controller.close() : void controller.enqueue(new Uint8Array(6).fill(120))) });
+    const tooLarge = await handle(new Request(`${ORIGIN}/api/probe`, { method: 'POST', body, duplex: 'half', headers: { 'content-length': '18' } } as RequestInit), env, ctx as never);
+    expect(pulls).toBe(4);
     expect(tooLarge.status).toBe(413);
     expect(await tooLarge.json()).toEqual({ ok: false, error: 'too-large' });
     const both = await handle(new Request(`${ORIGIN}/api/probe`, { method: 'POST', body: 'x'.repeat(17), headers: { 'content-length': '17', origin: 'http://evil.test' } }), env, ctx as never);
@@ -8082,6 +8102,54 @@ describe('the router', () => {
   });
 });
 
+describe('drain', () => {
+  type Source = ReadableStreamDefaultController<Uint8Array>;
+  const post = (body: BodyInit | null): Request => new Request(ORIGIN, { method: 'POST', body, duplex: 'half' } as RequestInit);
+
+  it('reads a body to its end and throws it away', async () => {
+    let pulls = 0;
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      pull: (controller: Source) => (pulls++ === 3 ? controller.close() : void controller.enqueue(new Uint8Array(pulls))),
+      cancel: () => void (cancelled = true),
+    });
+    await drain(post(body), 1024, 10_000);
+    expect(pulls).toBe(4);
+    expect(cancelled).toBe(false);
+  });
+
+  it('stops at its limit and cancels the rest, so that an endless body cannot hold the request', async () => {
+    let pulls = 0;
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      pull: (controller: Source) => (pulls++, void controller.enqueue(new Uint8Array(64 * 1024))),
+      cancel: () => void (cancelled = true),
+    });
+    await drain(post(body), 100 * 1024, 10_000);
+    expect(cancelled).toBe(true);
+    expect(pulls).toBeLessThan(5);
+  });
+
+  it('stops after its wait, and cancels a body that never arrives', async () => {
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({ pull: () => new Promise<void>(() => {}), cancel: () => void (cancelled = true) });
+    const started = Date.now();
+    await drain(post(body), 1024, 40);
+    expect(cancelled).toBe(true);
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
+
+  it('leaves alone a body a handler is reading, and a request that has no body', async () => {
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({ pull: (controller: Source) => void controller.enqueue(new Uint8Array(1)), cancel: () => void (cancelled = true) });
+    const request = post(body);
+    void request.body!.getReader();
+    await drain(request, 1024, 10);
+    expect(cancelled).toBe(false);
+    await drain(new Request(ORIGIN), 1024, 10);
+  });
+});
+
 describe('the Worker', () => {
   it('sends /api/* to the router, /d/* and /admin/* to the app page, and everything else to the files', async () => {
     const layer = assetLayer();
@@ -8102,14 +8170,58 @@ describe('the Worker', () => {
     expect(layer.asked).toEqual(['/fonts/inter/LICENSE']);
   });
 
-  it('puts the security headers on a file the asset layer answers without them', async () => {
-    const bare = { fetch: async () => new Response('not here', { status: 404 }) };
+  it('answers the not-found page itself, with every header, when no file matches', async () => {
+    const layer = assetLayer();
+    const res = await worker.fetch!(at('/no-such-page'), environment({ ASSETS: layer }), ctx as never);
+    expect(res.status).toBe(404);
+    expect(await res.text()).toContain('Page not found');
+    expect(res.headers.get('content-type')).toContain('text/html');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(res.headers.get('x-robots-tag')).toBe('noindex');
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(res.headers.get(name.toLowerCase()), name).toBe(value);
+    // It asked the asset layer for the page where the dev runtime serves it, and for nothing else.
+    expect(layer.asked).toEqual(['/no-such-page', '/404.html']);
+  });
+
+  it('follows one redirect of the asset layer, and only to its own origin', async () => {
+    const page = (location: string) => async (given: Request | string) => {
+      const { pathname } = new URL(given instanceof Request ? given.url : given);
+      if (pathname === '/no-such-page') return new Response(null, { status: 404 });
+      if (pathname === '/404.html') return new Response(null, { status: 307, headers: { location } });
+      return new Response('<h1>Page not found</h1>', { headers: { 'content-type': 'text/html' } });
+    };
+    const asked: string[] = [];
+    const layer = { asked, fetch: async (given: Request | string) => (asked.push(new URL(given instanceof Request ? given.url : given).pathname), page('/404')(given)) };
+    const home = await worker.fetch!(at('/no-such-page'), { ASSETS: layer } as unknown as Env, ctx as never);
+    expect(await home.text()).toContain('<h1>Page not found</h1>');
+    expect(home.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(asked).toEqual(['/no-such-page', '/404.html', '/404']);
+    const away = await worker.fetch!(at('/no-such-page'), { ASSETS: { fetch: page('https://elsewhere.test/404.html') } } as unknown as Env, ctx as never);
+    const elsewhere = await away.text();
+    expect(elsewhere).toContain('Page not found');
+    expect(elsewhere).not.toContain('elsewhere');
+  });
+
+  it('still answers a page and the headers when the asset layer has no not-found page', async () => {
+    const bare = { fetch: async () => new Response(null, { status: 404 }) };
     const res = await worker.fetch!(at('/no-such-page'), { ASSETS: bare } as unknown as Env, ctx as never);
     expect(res.status).toBe(404);
-    expect(await res.text()).toBe('not here');
+    expect(await res.text()).toContain('Go to the home page');
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(res.headers.get(name.toLowerCase()), name).toBe(value);
-    expect(res.headers.get('x-robots-tag')).toBe('noindex');
-    expect(res.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('logs a failure without the path, which may hold the token of a private link', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const res = await worker.fetch!(at('/d/s3cret-token-of-a-private-link'), {} as Env, ctx as never);
+      expect(res.status).toBe(500);
+      expect(await res.json()).toEqual({ ok: false, error: 'server-error' });
+      const said = log.mock.calls.flat().map(String).join(' ');
+      expect(said).toContain('an app page');
+      expect(said).not.toContain('s3cret-token');
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it('answers 500, as JSON and with the headers, when the asset layer itself is missing', async () => {
@@ -8184,10 +8296,10 @@ git commit -m "Task 4.1: server skeleton and first migration"
 **Needs:** Task 4.1. **Protected:** a real email (`vision.md`, "Protected areas"). The code and its tests are merged by the factory: the tests send nothing, because `fetch` is replaced by a stub.
 **Produces:** `checkRate(env, binding: 'SUBMIT_LIMITER' | 'LOGIN_LIMITER', key): Promise<boolean>`; `rateKey(request, env, name: string)`; `verifyTurnstile(env, token, ip)`; `sendMail(env, message)`; `runCleanup(db, storage, now)`; the email builders `leadEmail`, `clientReceiptEmail`, `linkEmail`.
 
-- **Rate limits.** `checkRate` calls the binding. If the binding is missing, because the owner's plan does not have it, it counts in a small database table and says so once in the log. The database holds no address and no tracking data (`vision.md`), so a row of that table is never named by the key, which holds the address: it is named by a signature of the key under `SESSION_SECRET`. Without that secret nothing can be counted, and the request is refused. `rateKey` is `<name>:<ip>`. While `ENV` is exactly `development`, a request header `x-test-rate-key` replaces the ip, which is how the tests exercise the real limiter without slowing each other down. The header is ignored everywhere else.
-- **The bot check.** `verifyTurnstile` returns `{ ok: true }` or `{ ok: false, reason }`. With no secret it answers `not-configured`. In development only, and only with Cloudflare's published test secret, the published dummy token is accepted without a call. Everywhere else the token is sent to `https://challenges.cloudflare.com/turnstile/v0/siteverify`, and the hostname is compared when `TURNSTILE_EXPECTED_HOST` is set.
+- **Rate limits.** `checkRate` calls the binding. If the binding is missing, because the owner's plan does not have it, it counts in the database table `rate_counts`, which the migration creates (Appendix I), and says so once in the log. The database holds no address and no tracking data (`vision.md`), so a row of that table is never named by the key, which holds the address: it is named by a signature of the key under `SESSION_SECRET`. Without that secret nothing can be counted, and the request is refused. `rateKey` is `<name>:<ip>`. While `ENV` is exactly `development`, a request header `x-test-rate-key` replaces the ip, which is how the tests exercise the real limiter without slowing each other down. The header is ignored everywhere else.
+- **The bot check.** `verifyTurnstile` returns `{ ok: true }` or `{ ok: false, reason }`. With no secret it answers `not-configured`, and so it does with Cloudflare's published test secret outside development: that secret makes the published dummy token pass at Cloudflare, so there it is no secret, and the route stays closed. In development only, and only with Cloudflare's published test secret, the published dummy token is accepted without a call. Everywhere else the token is sent to `https://challenges.cloudflare.com/turnstile/v0/siteverify`, and the hostname is compared when `TURNSTILE_EXPECTED_HOST` is set.
 - **Email.** `sendMail` calls Resend's API with the key in the header, returns `true` or `false`, and never throws. The sender is `MAIL_FROM`. Until the owner has a verified domain, Resend only delivers to the owner's own address, so a failed send to a client is logged and nothing more. Email is a courtesy. The stored design is the record.
-- **Cleanup.** Every night at 03:17 UTC the `scheduled` handler calls `runCleanup`. It deletes drafts not updated for 30 days, their photo files, and expired one-time links. The photo files go first: when the store cannot remove them, the rows stay and the draft is tried again the next night.
+- **Cleanup.** Every night at 03:17 UTC the `scheduled` handler calls `runCleanup`. It deletes drafts not updated for 30 days, their photo files, and expired one-time links. The photo files go first: when the store cannot remove them, the rows stay and the draft is tried again the next night. It refuses to run, before it reads anything, on a clock that cannot be right (a day before the migration's, far in the future, or not a moment) or on a number of days kept that is not a positive number: a wrong clock would delete every draft, or none.
 
 **Nothing leaves a test.** The tests send nothing, because `fetch` is replaced by a stub. In each test file that can reach `fetch`, the real one is put away for the whole file behind a guard that refuses, and a test puts its stub in its place. A test that forgets the stub fails, and reaches no network.
 
@@ -8197,6 +8309,7 @@ git commit -m "Task 4.1: server skeleton and first migration"
 
 ```ts
 import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { checkRate, rateKey } from '../../src/server/ratelimit';
 
 function limiter(limit: number) {
@@ -8249,12 +8362,18 @@ describe('checkRate', () => {
     try {
       expect(await checkRate({ LOGIN_LIMITER: undefined, DB: store.d1 } as never, 'LOGIN_LIMITER', 'login:203.0.113.7')).toBe(false);
       expect(await checkRate({ LOGIN_LIMITER: undefined } as never, 'LOGIN_LIMITER', 'login:203.0.113.7')).toBe(false);
-      expect(await checkRate({ LOGIN_LIMITER: undefined, DB: { exec: async () => { throw new Error('no table'); } }, SESSION_SECRET: 'a-local-secret' } as never, 'LOGIN_LIMITER', 'x')).toBe(false);
+      expect(await checkRate({ LOGIN_LIMITER: undefined, DB: { prepare: () => { throw new Error('no table'); } }, SESSION_SECRET: 'a-local-secret' } as never, 'LOGIN_LIMITER', 'x')).toBe(false);
       expect(store.rateCounts.size).toBe(0);
     } finally {
       log.mockRestore();
       error.mockRestore();
     }
+  });
+
+  it('counts in the table the migration makes, and makes no table of its own', () => {
+    const read = (path: string): string => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+    expect(read('migrations/0001_init.sql')).toContain('CREATE TABLE rate_counts (');
+    expect(read('src/server/ratelimit.ts')).not.toContain('CREATE TABLE');
   });
 });
 
@@ -8282,9 +8401,6 @@ describe('rateKey', () => {
 function localDatabase() {
   const rateCounts = new Map<string, { minute: number; hits: number }>();
   const d1 = {
-    exec: async (sql: string) => {
-      if (!sql.startsWith('CREATE TABLE IF NOT EXISTS rate_counts')) throw new Error(`The stand-in does not know this statement: ${sql}`);
-    },
     prepare: (sql: string) => {
       // A statement that holds its own parameters, as D1's does.
       const statement = (params: unknown[]) => ({
@@ -8344,14 +8460,21 @@ afterEach(() => vi.unstubAllGlobals());
 describe('verifyTurnstile', () => {
   it('fails closed when no secret is configured', async () => {
     expect(await verifyTurnstile(env({ ENV: 'production' }), 'tok', '1.2.3.4')).toEqual({ ok: false, reason: 'not-configured' });
-    expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: TEST_SECRET }), '', '1.2.3.4')).toEqual({ ok: false, reason: 'missing' });
+    expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: 'k' }), '', '1.2.3.4')).toEqual({ ok: false, reason: 'missing' });
   });
 
   it('accepts the dummy token in development only', async () => {
-    vi.stubGlobal('fetch', reply({ success: false }));
+    const fetchMock = reply({ success: false });
+    vi.stubGlobal('fetch', fetchMock);
     expect(await verifyTurnstile(env({ ENV: 'development', TURNSTILE_SECRET_KEY: TEST_SECRET }), DUMMY, '1.2.3.4')).toEqual({ ok: true });
-    expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: TEST_SECRET }), DUMMY, '1.2.3.4')).toEqual({ ok: false, reason: 'rejected' });
+    // The published test secret makes the published dummy token pass at Cloudflare, so outside development it would
+    // open the route to anyone. It is refused as no secret is, and Cloudflare is not asked.
+    for (const ENV of ['production', 'Development', 'development ', undefined]) {
+      expect(await verifyTurnstile(env({ ENV, TURNSTILE_SECRET_KEY: TEST_SECRET }), DUMMY, '1.2.3.4'), String(ENV)).toEqual({ ok: false, reason: 'not-configured' });
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(await verifyTurnstile(env({ ENV: 'development', TURNSTILE_SECRET_KEY: 'a-real-secret' }), DUMMY, '1.2.3.4')).toEqual({ ok: false, reason: 'rejected' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('refuses a wrong hostname when one is expected', async () => {
@@ -8542,6 +8665,9 @@ import { describe, expect, it, vi } from 'vitest';
 import worker from '../../src/server/index';
 import { runCleanup } from '../../src/server/cleanup';
 
+/** A moment that can be right: 24 December 2026, after the migration. */
+const NOW = Date.UTC(2026, 11, 24, 12);
+
 it('deletes drafts older than 30 days, their photos and expired links, and nothing else', async () => {
   const now = Date.parse('2026-12-24T12:00:00Z');
   const deleted: string[] = [];
@@ -8566,20 +8692,49 @@ it('removes the photo files before the rows, so a draft whose files could not be
     deleteDesign: async (id: string) => { order.push(`rows ${id}`); },
     deleteExpiredLinks: async () => 0,
   };
-  await runCleanup(db, { removeObjects: async (keys: string[]) => { order.push(`files ${keys.length}`); } }, 0);
+  await runCleanup(db, { removeObjects: async (keys: string[]) => { order.push(`files ${keys.length}`); } }, NOW);
   expect(order).toEqual(['files 1', 'rows a']);
   order.length = 0;
-  await expect(runCleanup(db, { removeObjects: async () => { throw new Error('the store is down'); } }, 0)).rejects.toThrow('the store is down');
+  await expect(runCleanup(db, { removeObjects: async () => { throw new Error('the store is down'); } }, NOW)).rejects.toThrow('the store is down');
   expect(order).toEqual([]);
 });
 
 it('leaves a draft that has no photo files nothing to remove, and counts nothing when there is nothing', async () => {
   const removed: string[] = [];
   const nothing = { expiredDrafts: async () => [], photoKeys: async () => [], deleteDesign: async () => {}, deleteExpiredLinks: async () => 0 };
-  expect(await runCleanup(nothing, { removeObjects: async (keys: string[]) => { removed.push(...keys); } }, 0)).toEqual({ designs: 0, objects: 0, links: 0 });
+  expect(await runCleanup(nothing, { removeObjects: async (keys: string[]) => { removed.push(...keys); } }, NOW)).toEqual({ designs: 0, objects: 0, links: 0 });
   const bare = { ...nothing, expiredDrafts: async () => [{ id: 'bare' }] };
-  expect(await runCleanup(bare, { removeObjects: async (keys: string[]) => { removed.push(...keys); } }, 0)).toEqual({ designs: 1, objects: 0, links: 0 });
+  expect(await runCleanup(bare, { removeObjects: async (keys: string[]) => { removed.push(...keys); } }, NOW)).toEqual({ designs: 1, objects: 0, links: 0 });
   expect(removed).toEqual([]);
+});
+
+it('refuses to run on a clock that cannot be right, or a limit that is not a positive number, and touches nothing', async () => {
+  const touched: string[] = [];
+  const db = {
+    expiredDrafts: async () => { touched.push('drafts'); return []; },
+    photoKeys: async () => { touched.push('keys'); return []; },
+    deleteDesign: async () => { touched.push('design'); },
+    deleteExpiredLinks: async () => { touched.push('links'); return 0; },
+  };
+  const storage = { removeObjects: async () => { touched.push('objects'); } };
+  // The migration is dated 27 November 2026. A clock before it stored no row, and one far in the future would make
+  // every draft old enough to delete.
+  const cases: [string, unknown, unknown][] = [
+    ['a day before the migration', Date.UTC(2026, 10, 26), 30],
+    ['far in the future', Date.UTC(2101, 0, 1), 30],
+    ['not a moment', Number.NaN, 30],
+    ['not a number at all', '2026-12-24', 30],
+    ['no limit', Date.UTC(2026, 11, 24), 0],
+    ['a negative limit', Date.UTC(2026, 11, 24), -1],
+    ['a limit that is not a number', Date.UTC(2026, 11, 24), Number.NaN],
+  ];
+  for (const [name, now, daysKept] of cases) {
+    await expect(runCleanup(db, storage, now as number, daysKept as number), name).rejects.toThrow('The cleanup did not run');
+  }
+  expect(touched).toEqual([]);
+  // The same clock and the same limit, kept, are the cutoff the plan's test reads.
+  expect(await runCleanup(db, storage, Date.UTC(2026, 11, 24, 12), 30)).toEqual({ designs: 0, objects: 0, links: 0 });
+  expect(touched).toEqual(['drafts', 'links']);
 });
 
 describe('the nightly cleanup on the server\'s own stores', () => {
@@ -8812,7 +8967,7 @@ Expected: FAIL, `Failed to resolve import`.
 Add `MAIL_FROM=onboarding@resend.dev` to `.dev.vars.example` and to your `.dev.vars`.
 
 Run: `npx vitest run tests/unit/ratelimit.test.ts tests/unit/turnstile.test.ts tests/unit/mailer.test.ts tests/unit/cleanup.test.ts tests/unit/plan-task-4-2.test.ts`
-Expected: PASS, 32 tests. Eleven are those the four test blocks held when this task was written (the plan first said ten), seventeen were added with them, and four are the reading file's.
+Expected: PASS, 34 tests. Eleven are those the four test blocks held when this task was written (the plan first said ten), nineteen were added with them, and four are the reading file's.
 
 - [ ] **Step 4: Commit**
 
@@ -15181,6 +15336,15 @@ CREATE TABLE photos (
   PRIMARY KEY (id, kind)
 );
 CREATE INDEX photos_design ON photos(design_id);
+
+-- The fallback of a missing rate-limit binding (Task 4.2). A row is named by a signature of the rate key under
+-- SESSION_SECRET, never by an address, and lives two minutes.
+CREATE TABLE rate_counts (
+  signature  TEXT NOT NULL,
+  minute     INTEGER NOT NULL,
+  hits       INTEGER NOT NULL,
+  PRIMARY KEY (signature, minute)
+);
 ```
 
 Times are ISO strings in UTC. The database holds no IP address and no tracking data.

@@ -28,14 +28,21 @@ afterEach(() => vi.unstubAllGlobals());
 describe('verifyTurnstile', () => {
   it('fails closed when no secret is configured', async () => {
     expect(await verifyTurnstile(env({ ENV: 'production' }), 'tok', '1.2.3.4')).toEqual({ ok: false, reason: 'not-configured' });
-    expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: TEST_SECRET }), '', '1.2.3.4')).toEqual({ ok: false, reason: 'missing' });
+    expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: 'k' }), '', '1.2.3.4')).toEqual({ ok: false, reason: 'missing' });
   });
 
   it('accepts the dummy token in development only', async () => {
-    vi.stubGlobal('fetch', reply({ success: false }));
+    const fetchMock = reply({ success: false });
+    vi.stubGlobal('fetch', fetchMock);
     expect(await verifyTurnstile(env({ ENV: 'development', TURNSTILE_SECRET_KEY: TEST_SECRET }), DUMMY, '1.2.3.4')).toEqual({ ok: true });
-    expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: TEST_SECRET }), DUMMY, '1.2.3.4')).toEqual({ ok: false, reason: 'rejected' });
+    // The published test secret makes the published dummy token pass at Cloudflare, so outside development it would
+    // open the route to anyone. It is refused as no secret is, and Cloudflare is not asked.
+    for (const ENV of ['production', 'Development', 'development ', undefined]) {
+      expect(await verifyTurnstile(env({ ENV, TURNSTILE_SECRET_KEY: TEST_SECRET }), DUMMY, '1.2.3.4'), String(ENV)).toEqual({ ok: false, reason: 'not-configured' });
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(await verifyTurnstile(env({ ENV: 'development', TURNSTILE_SECRET_KEY: 'a-real-secret' }), DUMMY, '1.2.3.4')).toEqual({ ok: false, reason: 'rejected' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('refuses a wrong hostname when one is expected', async () => {

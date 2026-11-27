@@ -239,3 +239,64 @@ export async function appPage(request: Request, env: Pick<Env, 'ASSETS'>): Promi
   if (!page.ok) throw new Error(`The page of the app could not be read: the asset layer answered ${page.status}.`);
   return new Response(page.body, { status: 200, headers: { ...NEVER, 'Content-Type': 'text/html; charset=utf-8' } });
 }
+
+/** The not-found page when `public/404.html` cannot be read: a few lines of the same meaning, never nothing. */
+const LAST_RESORT =
+  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Page not found</title><meta name="robots" content="noindex"></head><body><main><h1>Page not found</h1><p>The page you asked for is not here.</p><p><a href="/">Go to the home page</a></p></main></body></html>';
+
+/**
+ * The not-found page (`public/404.html`), answered with 404 by the Worker itself, so that it carries the headers as
+ * every other answer does. With `not_found_handling` set, the asset layer answers an address that matches nothing
+ * itself, before the Worker is asked, and without `_headers` in the local dev runtime. So that setting is not set, and
+ * the runtime calls the Worker for every such address.
+ *
+ * The page is read through the binding. Asked for `/404.html`, the binding of Cloudflare answers a redirect to `/404`
+ * (`html_handling`), and the one of the local dev runtime serves the file. So one redirect is followed, and only to
+ * the same origin. When the page cannot be read, a few lines of the same meaning are sent in its place.
+ */
+export async function notFoundPage(request: Request, env: Pick<Env, 'ASSETS'>): Promise<Response> {
+  const origin = new URL(request.url).origin;
+  let page = await env.ASSETS.fetch(new Request(new URL('/404.html', request.url)));
+  const location = page.headers.get('Location');
+  if (page.status >= 300 && page.status < 400 && location) {
+    const target = new URL(location, request.url);
+    if (target.origin === origin) page = await env.ASSETS.fetch(new Request(target));
+  }
+  const html = page.ok ? await page.text() : LAST_RESORT;
+  return new Response(request.method === 'HEAD' ? null : html, { status: 404, headers: { ...NEVER, 'Content-Type': 'text/html; charset=utf-8' } });
+}
+
+/** The most a body is read and thrown away for before an answer leaves: see `drain`. */
+export const DRAIN_LIMIT = 8 * 1024 * 1024;
+
+/**
+ * Reads the rest of a body and throws it away, so that no answer leaves while a body is still arriving. The local dev
+ * runtime breaks a request whose body the Worker did not read to the end before it answered: the visitor then gets
+ * the runtime's own error instead of the answer. A body is drained up to `limit` bytes and for `wait` milliseconds at
+ * most. Past either it is cancelled, so nothing can hold a request open. A body that fails while it is drained is not
+ * this answer's business. A body a handler has read, or is reading, is left alone.
+ */
+export async function drain(request: Request, limit: number = DRAIN_LIMIT, wait: number = 2000): Promise<void> {
+  const body = request.body;
+  if (!body || body.locked) return;
+  const reader = body.getReader();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const enough = new Promise<void>((resolve) => {
+    timer = setTimeout(() => void reader.cancel().catch(() => resolve()), wait);
+  });
+  let size = 0;
+  const read = async (): Promise<void> => {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return;
+      size += value.byteLength;
+      if (size > limit) return;
+    }
+  };
+  try {
+    await Promise.race([read().catch(() => undefined), enough]);
+  } finally {
+    clearTimeout(timer);
+    await reader.cancel().catch(() => undefined);
+  }
+}

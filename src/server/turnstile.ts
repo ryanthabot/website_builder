@@ -15,10 +15,10 @@ export type TurnstileResult =
   | { ok: false; reason: 'not-configured' | 'missing' | 'rejected' | 'wrong-host' | 'unreachable' };
 
 /**
- * Whether a token may be trusted. With no secret it answers `not-configured`: the route that needs it then stays
- * closed. In development only, and only with the published test secret, the published dummy token is accepted without
- * a call, so that a builder needs no network. Everywhere else the token is sent to Cloudflare, and the hostname is
- * compared when `TURNSTILE_EXPECTED_HOST` is set.
+ * Whether a token may be trusted. With no secret it answers `not-configured`, and so it does with Cloudflare's
+ * published test secret outside development: the route that needs it then stays closed. In development only, and only
+ * with that test secret, the published dummy token is accepted without a call, so that a builder needs no network.
+ * Everywhere else the token is sent to Cloudflare, and the hostname is compared when `TURNSTILE_EXPECTED_HOST` is set.
  */
 export async function verifyTurnstile(
   env: Pick<Env, 'ENV' | 'TURNSTILE_SECRET_KEY' | 'TURNSTILE_EXPECTED_HOST'>,
@@ -26,7 +26,9 @@ export async function verifyTurnstile(
   ip: string,
 ): Promise<TurnstileResult> {
   const secret = env.TURNSTILE_SECRET_KEY;
-  if (!secret) return { ok: false, reason: 'not-configured' };
+  // Cloudflare's published test secret makes the published dummy token pass, so outside development it is no secret
+  // at all: with it the route stays closed, as with no secret.
+  if (!secret || (secret === TEST_SECRET && env.ENV !== 'development')) return { ok: false, reason: 'not-configured' };
   if (!token) return { ok: false, reason: 'missing' };
   if (env.ENV === 'development' && secret === TEST_SECRET && token === DUMMY_TOKEN) return { ok: true };
   if (token.length > LONGEST_TOKEN) return { ok: false, reason: 'rejected' };

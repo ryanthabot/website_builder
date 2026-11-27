@@ -12,6 +12,7 @@ import {
   Refusal,
   appPage,
   clientIp,
+  drain,
   error,
   json,
   randomToken,
@@ -31,9 +32,10 @@ import { block, blocks, edited, prose, readPlan, section, type Plan } from './pl
  * factory does not run Playwright locally (four agents share one machine), and CI runs that spec against the real dev
  * server. Here the asset layer of Cloudflare is stood in for, as its documentation describes it:
  *   - `/` is the page of `index.html`, and a request for `/index.html` is answered `307 to /` (`html_handling`);
- *   - a path that matches no file answers the not-found page with 404 (`not_found_handling: "404-page"`);
- *   - the rule for every path of `public/_headers` is put on each answer. Cloudflare never applies that file to what
- *     the Worker answers, so the Worker adds the headers itself.
+ *   - a path that matches no file answers 404 with nothing, as it does where `not_found_handling` is not set. The
+ *     Worker then answers the not-found page itself;
+ *   - the rule for every path of `public/_headers` is put on each file. Cloudflare never applies that file to what the
+ *     Worker answers, and the local dev runtime does not apply it at all, so the Worker adds the headers itself.
  * What the real layer sends is proven by the end-to-end run in CI, not here. The one test of the spec that needs a
  * browser cannot run in Node, and is reported as not run.
  *
@@ -141,7 +143,8 @@ describe('the files of Task 4.1 are the plan\'s text', () => {
       expect(asFound, path).not.toBe(file(path));
       expect(wrongInFiles(PLAN, { [path]: asFound }), path).toEqual([expect.stringContaining(path)]);
     }
-    const other = file(WRANGLER).replace('"not_found_handling": "404-page"', '"not_found_handling": "single-page-application"');
+    // The assets block as Task 4.1 first had it, which let the asset layer answer a missing address by itself.
+    const other = file(WRANGLER).replace('"binding": "ASSETS",', '"binding": "ASSETS",\n    "not_found_handling": "404-page",');
     expect(other).not.toBe(file(WRANGLER));
     expect(wrongInFiles(PLAN, { [WRANGLER]: other })).toEqual(['The `assets` of wrangler.jsonc are not the block of Task 4.1.']);
   });
@@ -193,9 +196,10 @@ function assetLayer(): { asked: string[]; fetch: (given: Request | string) => Pr
       const { pathname } = new URL(given instanceof Request ? given.url : given, ORIGIN);
       asked.push(pathname);
       if (pathname === '/index.html') return new Response(null, { status: 307, headers: { location: '/' } });
-      const found = [pathname === '/' ? join(ROOT, 'index.html') : join(ROOT, 'public', pathname), join(ROOT, 'public', '404.html')].find((one) => existsSync(one) && statSync(one).isFile())!;
-      const notFound = found.endsWith('404.html') && pathname !== '/404.html';
-      return new Response(readFileSync(found), { status: notFound ? 404 : 200, headers: { 'content-type': 'text/html; charset=utf-8', ...Object.fromEntries(headersFor(pathname)) } });
+      const onDisk = pathname === '/' ? join(ROOT, 'index.html') : join(ROOT, 'public', pathname);
+      // A path that matches no file: 404 and nothing, as the asset layer answers where `not_found_handling` is not set.
+      if (!existsSync(onDisk) || !statSync(onDisk).isFile()) return new Response(null, { status: 404 });
+      return new Response(readFileSync(onDisk), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', ...Object.fromEntries(headersFor(pathname)) } });
     },
   };
 }
@@ -273,6 +277,12 @@ describe('the end-to-end spec of Task 4.1, run against the Worker in Node', () =
       console.log(`Not run in Node: this test needs ${one.fixtures.filter((name) => name !== 'request').join(', ')}, so a browser and the real dev server. CI runs it there.`);
     });
   }
+
+  it('and an empty Origin, which the local dev runtime drops before the Worker, is refused the same way', async () => {
+    const res = await worker.fetch!(toWorker(new Request(`${ORIGIN}/api/designs`, { method: 'POST', body: '{}', headers: { origin: '', 'content-length': '2' } })), environment(), ctx as never);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ ok: false, error: 'cross-origin' });
+  });
 });
 
 // ---------- Each function, on its own ----------
@@ -475,20 +485,27 @@ describe('the router', () => {
     expect((await handle(at('/api/designs', {}, 'OPTIONS'), env, ctx as never)).status).toBe(405);
   });
 
-  it('answers HEAD as its GET, without a body', async () => {
+  it('answers HEAD as its GET, without a body and with every header', async () => {
     const res = await handle(at('/api/config', {}, 'HEAD'), env, ctx as never);
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('application/json');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(res.headers.get('x-robots-tag')).toBe('noindex');
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(res.headers.get(name.toLowerCase()), name).toBe(value);
     expect(await res.text()).toBe('');
   });
 
-  it('checks the size of the body, then the site, before any handler runs', async () => {
+  it('checks the size of the body, then the site, before any handler runs, and drains the body before it refuses', async () => {
     let ran = 0;
     route('POST', '/api/probe', () => {
       ran++;
       return json({ ok: true });
     }, { maxBytes: 16 });
-    const tooLarge = await handle(new Request(`${ORIGIN}/api/probe`, { method: 'POST', body: 'x'.repeat(17), headers: { 'content-length': '17' } }), env, ctx as never);
+    // The body arrives in pieces, as a body does on the wire. It is read to its end before the answer leaves.
+    let pulls = 0;
+    const body = new ReadableStream<Uint8Array>({ pull: (controller) => (pulls++ === 3 ? controller.close() : void controller.enqueue(new Uint8Array(6).fill(120))) });
+    const tooLarge = await handle(new Request(`${ORIGIN}/api/probe`, { method: 'POST', body, duplex: 'half', headers: { 'content-length': '18' } } as RequestInit), env, ctx as never);
+    expect(pulls).toBe(4);
     expect(tooLarge.status).toBe(413);
     expect(await tooLarge.json()).toEqual({ ok: false, error: 'too-large' });
     const both = await handle(new Request(`${ORIGIN}/api/probe`, { method: 'POST', body: 'x'.repeat(17), headers: { 'content-length': '17', origin: 'http://evil.test' } }), env, ctx as never);
@@ -530,6 +547,54 @@ describe('the router', () => {
   });
 });
 
+describe('drain', () => {
+  type Source = ReadableStreamDefaultController<Uint8Array>;
+  const post = (body: BodyInit | null): Request => new Request(ORIGIN, { method: 'POST', body, duplex: 'half' } as RequestInit);
+
+  it('reads a body to its end and throws it away', async () => {
+    let pulls = 0;
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      pull: (controller: Source) => (pulls++ === 3 ? controller.close() : void controller.enqueue(new Uint8Array(pulls))),
+      cancel: () => void (cancelled = true),
+    });
+    await drain(post(body), 1024, 10_000);
+    expect(pulls).toBe(4);
+    expect(cancelled).toBe(false);
+  });
+
+  it('stops at its limit and cancels the rest, so that an endless body cannot hold the request', async () => {
+    let pulls = 0;
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      pull: (controller: Source) => (pulls++, void controller.enqueue(new Uint8Array(64 * 1024))),
+      cancel: () => void (cancelled = true),
+    });
+    await drain(post(body), 100 * 1024, 10_000);
+    expect(cancelled).toBe(true);
+    expect(pulls).toBeLessThan(5);
+  });
+
+  it('stops after its wait, and cancels a body that never arrives', async () => {
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({ pull: () => new Promise<void>(() => {}), cancel: () => void (cancelled = true) });
+    const started = Date.now();
+    await drain(post(body), 1024, 40);
+    expect(cancelled).toBe(true);
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
+
+  it('leaves alone a body a handler is reading, and a request that has no body', async () => {
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({ pull: (controller: Source) => void controller.enqueue(new Uint8Array(1)), cancel: () => void (cancelled = true) });
+    const request = post(body);
+    void request.body!.getReader();
+    await drain(request, 1024, 10);
+    expect(cancelled).toBe(false);
+    await drain(new Request(ORIGIN), 1024, 10);
+  });
+});
+
 describe('the Worker', () => {
   it('sends /api/* to the router, /d/* and /admin/* to the app page, and everything else to the files', async () => {
     const layer = assetLayer();
@@ -550,14 +615,58 @@ describe('the Worker', () => {
     expect(layer.asked).toEqual(['/fonts/inter/LICENSE']);
   });
 
-  it('puts the security headers on a file the asset layer answers without them', async () => {
-    const bare = { fetch: async () => new Response('not here', { status: 404 }) };
+  it('answers the not-found page itself, with every header, when no file matches', async () => {
+    const layer = assetLayer();
+    const res = await worker.fetch!(at('/no-such-page'), environment({ ASSETS: layer }), ctx as never);
+    expect(res.status).toBe(404);
+    expect(await res.text()).toContain('Page not found');
+    expect(res.headers.get('content-type')).toContain('text/html');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(res.headers.get('x-robots-tag')).toBe('noindex');
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(res.headers.get(name.toLowerCase()), name).toBe(value);
+    // It asked the asset layer for the page where the dev runtime serves it, and for nothing else.
+    expect(layer.asked).toEqual(['/no-such-page', '/404.html']);
+  });
+
+  it('follows one redirect of the asset layer, and only to its own origin', async () => {
+    const page = (location: string) => async (given: Request | string) => {
+      const { pathname } = new URL(given instanceof Request ? given.url : given);
+      if (pathname === '/no-such-page') return new Response(null, { status: 404 });
+      if (pathname === '/404.html') return new Response(null, { status: 307, headers: { location } });
+      return new Response('<h1>Page not found</h1>', { headers: { 'content-type': 'text/html' } });
+    };
+    const asked: string[] = [];
+    const layer = { asked, fetch: async (given: Request | string) => (asked.push(new URL(given instanceof Request ? given.url : given).pathname), page('/404')(given)) };
+    const home = await worker.fetch!(at('/no-such-page'), { ASSETS: layer } as unknown as Env, ctx as never);
+    expect(await home.text()).toContain('<h1>Page not found</h1>');
+    expect(home.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(asked).toEqual(['/no-such-page', '/404.html', '/404']);
+    const away = await worker.fetch!(at('/no-such-page'), { ASSETS: { fetch: page('https://elsewhere.test/404.html') } } as unknown as Env, ctx as never);
+    const elsewhere = await away.text();
+    expect(elsewhere).toContain('Page not found');
+    expect(elsewhere).not.toContain('elsewhere');
+  });
+
+  it('still answers a page and the headers when the asset layer has no not-found page', async () => {
+    const bare = { fetch: async () => new Response(null, { status: 404 }) };
     const res = await worker.fetch!(at('/no-such-page'), { ASSETS: bare } as unknown as Env, ctx as never);
     expect(res.status).toBe(404);
-    expect(await res.text()).toBe('not here');
+    expect(await res.text()).toContain('Go to the home page');
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(res.headers.get(name.toLowerCase()), name).toBe(value);
-    expect(res.headers.get('x-robots-tag')).toBe('noindex');
-    expect(res.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('logs a failure without the path, which may hold the token of a private link', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const res = await worker.fetch!(at('/d/s3cret-token-of-a-private-link'), {} as Env, ctx as never);
+      expect(res.status).toBe(500);
+      expect(await res.json()).toEqual({ ok: false, error: 'server-error' });
+      const said = log.mock.calls.flat().map(String).join(' ');
+      expect(said).toContain('an app page');
+      expect(said).not.toContain('s3cret-token');
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it('answers 500, as JSON and with the headers, when the asset layer itself is missing', async () => {

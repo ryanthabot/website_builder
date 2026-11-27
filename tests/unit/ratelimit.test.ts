@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { checkRate, rateKey } from '../../src/server/ratelimit';
 
 function limiter(limit: number) {
@@ -51,12 +52,18 @@ describe('checkRate', () => {
     try {
       expect(await checkRate({ LOGIN_LIMITER: undefined, DB: store.d1 } as never, 'LOGIN_LIMITER', 'login:203.0.113.7')).toBe(false);
       expect(await checkRate({ LOGIN_LIMITER: undefined } as never, 'LOGIN_LIMITER', 'login:203.0.113.7')).toBe(false);
-      expect(await checkRate({ LOGIN_LIMITER: undefined, DB: { exec: async () => { throw new Error('no table'); } }, SESSION_SECRET: 'a-local-secret' } as never, 'LOGIN_LIMITER', 'x')).toBe(false);
+      expect(await checkRate({ LOGIN_LIMITER: undefined, DB: { prepare: () => { throw new Error('no table'); } }, SESSION_SECRET: 'a-local-secret' } as never, 'LOGIN_LIMITER', 'x')).toBe(false);
       expect(store.rateCounts.size).toBe(0);
     } finally {
       log.mockRestore();
       error.mockRestore();
     }
+  });
+
+  it('counts in the table the migration makes, and makes no table of its own', () => {
+    const read = (path: string): string => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+    expect(read('migrations/0001_init.sql')).toContain('CREATE TABLE rate_counts (');
+    expect(read('src/server/ratelimit.ts')).not.toContain('CREATE TABLE');
   });
 });
 
@@ -84,9 +91,6 @@ describe('rateKey', () => {
 function localDatabase() {
   const rateCounts = new Map<string, { minute: number; hits: number }>();
   const d1 = {
-    exec: async (sql: string) => {
-      if (!sql.startsWith('CREATE TABLE IF NOT EXISTS rate_counts')) throw new Error(`The stand-in does not know this statement: ${sql}`);
-    },
     prepare: (sql: string) => {
       // A statement that holds its own parameters, as D1's does.
       const statement = (params: unknown[]) => ({

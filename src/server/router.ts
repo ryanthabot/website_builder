@@ -1,4 +1,4 @@
-import { BODY_LIMIT, Refusal, error, json, sameOrigin, secured } from './security';
+import { BODY_LIMIT, Refusal, drain, error, json, sameOrigin, secured } from './security';
 import { config } from './routes/config';
 
 /** What a handler is given: the request, the bindings, the context (absent in a test that calls the Worker in Node), and the `:name` segments of its path. */
@@ -39,10 +39,19 @@ function find(method: string, path: string[]): { found?: Route; others: Route[] 
 }
 
 /**
+ * Answers a refusal. The body is drained first, so that the answer does not leave while a body is still arriving
+ * (`drain` in security.ts).
+ */
+async function refuse(request: Request, response: Response): Promise<Response> {
+  await drain(request);
+  return response;
+}
+
+/**
  * Answers a request under `/api/`. An unknown path answers 404 as JSON, and a path that exists with another method
  * 405 with `Allow`. Then, for a method that changes something, the size of the body and the site it comes from, in
  * that order, before any handler runs. A refusal a handler throws becomes its answer, and any other failure a 500 that
- * tells the visitor nothing.
+ * tells the visitor nothing. Every answer carries the security headers, a HEAD answer included.
  */
 export async function handle(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
   const method = request.method.toUpperCase();
@@ -54,14 +63,14 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
   }
   const { found, others } = path ? find(method === 'HEAD' ? 'GET' : method, path) : { others: [] };
   if (!found) {
-    if (others.length === 0) return error(404, 'not-found');
+    if (others.length === 0) return refuse(request, error(404, 'not-found'));
     const allowed = [...new Set(others.map((one) => one.method))].sort();
-    return json({ ok: false, error: 'method-not-allowed', allowed }, 405, { Allow: allowed.join(', ') });
+    return refuse(request, json({ ok: false, error: 'method-not-allowed', allowed }, 405, { Allow: allowed.join(', ') }));
   }
   if (STATE_CHANGING.has(method)) {
-    // By the `Content-Length` the request declares, so that nothing is read yet. `readJson` counts as a handler reads.
-    if (Number(request.headers.get('Content-Length')) > found.maxBytes) return error(413, 'too-large');
-    if (!sameOrigin(request)) return error(403, 'cross-origin');
+    // By the `Content-Length` the request declares, so that nothing is read to refuse it. `readJson` counts as a handler reads.
+    if (Number(request.headers.get('Content-Length')) > found.maxBytes) return refuse(request, error(413, 'too-large'));
+    if (!sameOrigin(request)) return refuse(request, error(403, 'cross-origin'));
   }
   const params: Params = {};
   found.segments.forEach((segment, at) => {
@@ -70,11 +79,14 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
   try {
     const answer = await found.handler(request, env, ctx, params);
     if (!(answer instanceof Response)) throw new Error('A handler answered with something that is not a Response.');
-    if (method === 'HEAD') return new Response(null, { status: answer.status, statusText: answer.statusText, headers: answer.headers });
+    // What a handler left of the body is drained, so that its answer does not leave while a body is still arriving.
+    await drain(request);
+    if (method === 'HEAD') return secured(new Response(null, { status: answer.status, statusText: answer.statusText, headers: answer.headers }));
     return secured(answer);
   } catch (refused) {
-    if (refused instanceof Refusal) return error(refused.status, refused.code, refused.extra);
-    console.error(`${method} ${found.path}: a handler failed.`, refused);
+    if (refused instanceof Refusal) return refuse(request, error(refused.status, refused.code, refused.extra));
+    // The route's pattern, never the path: a private link's path holds its token.
+    console.error(`${method} ${found.path}: a handler failed, and the visitor got 500.`, refused);
     return error(500, 'server-error');
   }
 }

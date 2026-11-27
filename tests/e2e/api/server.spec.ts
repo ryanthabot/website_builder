@@ -17,8 +17,10 @@ test('an unknown API path answers 404 as JSON, and a wrong method 405', async ({
 
 test('a state-changing request from another site is refused', async ({ request }) => {
   // `null` is the Origin of a page that has no origin of its own, such as a sandboxed frame or a file opened from disk.
-  // An empty Origin is not a web address either.
-  for (const origin of ['http://evil.test', 'null', '']) {
+  // An empty Origin is not a web address either, and is refused the same way: that case is read by
+  // tests/unit/server-skeleton.test.ts, because the local dev runtime drops a header with an empty value before the
+  // Worker, so it cannot be sent from here.
+  for (const origin of ['http://evil.test', 'null']) {
     const res = await request.post('/api/designs', { data: {}, headers: { origin } });
     expect(res.status(), origin).toBe(403);
     expect(await res.json(), origin).toEqual({ ok: false, error: 'cross-origin' });
@@ -61,7 +63,7 @@ test('every answer the server gives carries the five security headers of `_heade
   const wanted = securityHeaders();
   expect(Object.keys(wanted).sort()).toEqual(['content-security-policy', 'permissions-policy', 'referrer-policy', 'x-content-type-options', 'x-frame-options']);
   // `_headers` is applied to the files Cloudflare serves and never to what the Worker answers, so the Worker adds them itself.
-  // The kinds of answer are: a JSON answer, each refusal, the app page, and the not-found page.
+  // The kinds of answer are: a JSON answer, each refusal, the app page, and the not-found page, which the Worker answers.
   const answers: [string, () => Promise<APIResponse>][] = [
     ['a JSON answer', () => request.get('/api/config')],
     ['an unknown API path', () => request.get('/api/nope')],

@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import worker from '../../src/server/index';
 import { runCleanup } from '../../src/server/cleanup';
 
+/** A moment that can be right: 24 December 2026, after the migration. */
+const NOW = Date.UTC(2026, 11, 24, 12);
+
 it('deletes drafts older than 30 days, their photos and expired links, and nothing else', async () => {
   const now = Date.parse('2026-12-24T12:00:00Z');
   const deleted: string[] = [];
@@ -26,20 +29,49 @@ it('removes the photo files before the rows, so a draft whose files could not be
     deleteDesign: async (id: string) => { order.push(`rows ${id}`); },
     deleteExpiredLinks: async () => 0,
   };
-  await runCleanup(db, { removeObjects: async (keys: string[]) => { order.push(`files ${keys.length}`); } }, 0);
+  await runCleanup(db, { removeObjects: async (keys: string[]) => { order.push(`files ${keys.length}`); } }, NOW);
   expect(order).toEqual(['files 1', 'rows a']);
   order.length = 0;
-  await expect(runCleanup(db, { removeObjects: async () => { throw new Error('the store is down'); } }, 0)).rejects.toThrow('the store is down');
+  await expect(runCleanup(db, { removeObjects: async () => { throw new Error('the store is down'); } }, NOW)).rejects.toThrow('the store is down');
   expect(order).toEqual([]);
 });
 
 it('leaves a draft that has no photo files nothing to remove, and counts nothing when there is nothing', async () => {
   const removed: string[] = [];
   const nothing = { expiredDrafts: async () => [], photoKeys: async () => [], deleteDesign: async () => {}, deleteExpiredLinks: async () => 0 };
-  expect(await runCleanup(nothing, { removeObjects: async (keys: string[]) => { removed.push(...keys); } }, 0)).toEqual({ designs: 0, objects: 0, links: 0 });
+  expect(await runCleanup(nothing, { removeObjects: async (keys: string[]) => { removed.push(...keys); } }, NOW)).toEqual({ designs: 0, objects: 0, links: 0 });
   const bare = { ...nothing, expiredDrafts: async () => [{ id: 'bare' }] };
-  expect(await runCleanup(bare, { removeObjects: async (keys: string[]) => { removed.push(...keys); } }, 0)).toEqual({ designs: 1, objects: 0, links: 0 });
+  expect(await runCleanup(bare, { removeObjects: async (keys: string[]) => { removed.push(...keys); } }, NOW)).toEqual({ designs: 1, objects: 0, links: 0 });
   expect(removed).toEqual([]);
+});
+
+it('refuses to run on a clock that cannot be right, or a limit that is not a positive number, and touches nothing', async () => {
+  const touched: string[] = [];
+  const db = {
+    expiredDrafts: async () => { touched.push('drafts'); return []; },
+    photoKeys: async () => { touched.push('keys'); return []; },
+    deleteDesign: async () => { touched.push('design'); },
+    deleteExpiredLinks: async () => { touched.push('links'); return 0; },
+  };
+  const storage = { removeObjects: async () => { touched.push('objects'); } };
+  // The migration is dated 27 November 2026. A clock before it stored no row, and one far in the future would make
+  // every draft old enough to delete.
+  const cases: [string, unknown, unknown][] = [
+    ['a day before the migration', Date.UTC(2026, 10, 26), 30],
+    ['far in the future', Date.UTC(2101, 0, 1), 30],
+    ['not a moment', Number.NaN, 30],
+    ['not a number at all', '2026-12-24', 30],
+    ['no limit', Date.UTC(2026, 11, 24), 0],
+    ['a negative limit', Date.UTC(2026, 11, 24), -1],
+    ['a limit that is not a number', Date.UTC(2026, 11, 24), Number.NaN],
+  ];
+  for (const [name, now, daysKept] of cases) {
+    await expect(runCleanup(db, storage, now as number, daysKept as number), name).rejects.toThrow('The cleanup did not run');
+  }
+  expect(touched).toEqual([]);
+  // The same clock and the same limit, kept, are the cutoff the plan's test reads.
+  expect(await runCleanup(db, storage, Date.UTC(2026, 11, 24, 12), 30)).toEqual({ designs: 0, objects: 0, links: 0 });
+  expect(touched).toEqual(['drafts', 'links']);
 });
 
 describe('the nightly cleanup on the server\'s own stores', () => {
