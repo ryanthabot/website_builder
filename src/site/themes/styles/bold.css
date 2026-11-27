@@ -1,0 +1,68 @@
+[data-theme="bold"] {
+  --font-display: "Archivo", "Arial Black", sans-serif;
+  --font-body: "Archivo", system-ui, sans-serif;
+  --weight-display: 800;
+  --weight-body: 400;
+  --weight-medium: 500;
+  --weight-bold: 700;
+  --tracking-heading: 0.01em;
+  --tracking-wide: 0.2em;
+  --heading-transform: uppercase;
+  --eyebrow-transform: uppercase;
+  --text-xs: 0.8rem;
+  --text-sm: 0.92rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: clamp(1.4rem, 1.2rem + 0.8vw, 1.75rem);
+  --text-2xl: clamp(2rem, 1rem + 3vw, 3.6rem);
+  --text-3xl: clamp(2.8rem, 0.6rem + 8.4vw, 5.6rem);
+  --leading-tight: 1;
+  --leading-snug: 1.2;
+  --leading-normal: 1.55;
+  --container: 1240px;
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --space-section: clamp(3.5rem, 9vw, 7rem);
+  --space-content: clamp(2rem, 5vw, 3.25rem);
+  --space-gap: clamp(1rem, 2vw, 1.5rem);
+  --pad-card: clamp(1.25rem, 3vw, 2rem);
+  --pad-item: 1rem;
+  --pad-btn-y: 0.9rem;
+  --pad-btn-x: 1.5rem;
+  --radius-sm: 0px;
+  --radius-md: 2px;
+  --radius-lg: 4px;
+  --radius-pill: 4px;
+  --btn-radius: var(--radius-sm);
+  --btn-border-w: 2px;
+  --btn-weight: var(--weight-bold);
+  --btn-transform: uppercase;
+  --border-w: 2px;
+  --border-style: solid;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-card: none;
+  --shadow-hover: none;
+  --card-hover-lift: 0px;
+  --card-hover-border: var(--action-light);
+  --card-radius: var(--radius-sm);
+  --card-bg: var(--surface);
+  --card-border: var(--line-strong);
+  --eyebrow-color: var(--action-text);
+  --chip-radius: var(--radius-sm);
+  --chip-border: var(--line-strong);
+  --field-radius: var(--radius-sm);
+  --field-pad: 0.85rem 1rem;
+  --header-bg: var(--bg-85);
+  --header-ink: var(--ink);
+  --reveal-distance: 24px;
+  --reveal-time: 0.4s;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* A grid on the page, and links that are always underlined. */
+[data-theme="bold"] .ui-band-page {
+  background-image: linear-gradient(var(--line-15) 1px, transparent 1px), linear-gradient(90deg, var(--line-15) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+[data-theme="bold"] a.ui-link { text-decoration: underline; text-decoration-color: var(--action-light); text-underline-offset: 0.25em; }
