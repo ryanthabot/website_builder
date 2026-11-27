@@ -13,7 +13,7 @@ import { blocks, edited, readPlan, section, type Block, type Edit, type Plan } f
  * the plan is held to its own standard for the two tasks:
  *
  * - `scripts/make-placeholders.mjs` (Task 1.11, Step 4) records the 16 placeholders, named as the generator reads them;
- * - `npx vitest run tests/generated` passes as many tests as the plan promises: 18 in `project.test.ts`, 30 in
+ * - `npx vitest run tests/generated` passes as many tests as the plan promises: 18 in `project.test.ts`, 31 in
  *   `worker.test.ts` (Step 6 of Task 1.11), and 28 in `checks.test.ts` (Step 4 of Task 1.12), the 29th being the test
  *   that reports the kit's check as not run where Python is missing;
  * - `npx tsc --noEmit` reports nothing in a file the plan gives;
@@ -695,7 +695,7 @@ describe('the same checks on a copy with the faults of issue #24 put back into t
     const worker = ran.files.find((one) => one.file === WORKER);
     expect([project?.total, project?.passed], saidOfRun).toEqual([0, 0]);
     expect(project?.couldNotRun, saidOfRun).toContain('imagePaths.filter is not a function');
-    expect([worker?.total, worker?.passed], saidOfRun).toEqual([30, 0]);
+    expect([worker?.total, worker?.passed], saidOfRun).toEqual([31, 0]);
     expect(failing(ran.files).every((one) => one.includes('imagePaths.filter is not a function')), saidOfRun).toBe(true);
     expect(worker?.failures[0]?.reason, saidOfRun).toMatch(/^TypeError: imagePaths\.filter is not a function \(src\/site\/generator\/project\.ts, plan\.md line \d+/);
   }, A_COPY);
@@ -709,7 +709,7 @@ describe('the same checks on a copy with the faults of issue #24 put back into t
     expect(names(ran.files, PROJECT), said).toEqual([]);
     expect(names(ran.files, CHECKS), said).toEqual([]);
     const worker = ran.files.find((one) => one.file === WORKER);
-    expect(worker?.failures, said).toHaveLength(30);
+    expect(worker?.failures, said).toHaveLength(31);
     expect(worker?.failures.every((failure) => failure.reason.startsWith('TypeError: A dynamic import callback was not specified')), said).toBe(true);
     expect(worker?.failures[0]?.reason, said).toMatch(/^TypeError: A dynamic import callback was not specified\. \(tests\/helpers\/project\.ts, plan\.md line \d+/);
   }, A_COPY);

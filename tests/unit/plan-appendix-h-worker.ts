@@ -58,8 +58,8 @@ const INBOX = BUSINESS.email;
 const CAP = 512 * 1024;
 const CLEAN = (value, max) => String(value ?? "").trim().slice(0, max);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-// What a link may hold, as a button's target may (B.3).
-const MAIL_RE = /^[^\s"<>\x60\\]+@[^\s@]+\.[^\s@]+$/;
+// What a link may hold, as a button's target may (B.3). None of the five characters stands before the @ or after it (#137).
+const MAIL_RE = /^[^\s"<>\x60\\@]+@[^\s"<>\x60\\@]+\.[^\s"<>\x60\\@]+$/;
 const PHONE_RE = /^\+?[0-9 ().-]{5,25}$/;
 const escapeXml = (text) => String(text).replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" })[c]);
 

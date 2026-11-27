@@ -3628,6 +3628,19 @@ describe('the client-site form endpoint', () => {
     expect(links.join(' ')).not.toMatch(/[<>`\\]/);
   });
 
+  // #137. Appendix H: a link is made from an email address that has none of a quote, <, >, a backtick or a backslash,
+  // before the @ or after it. MAIL_RE let each of them stand after the @.
+  it('makes no link from an email address with a quote after the @, and shows it as text', async () => {
+    const input = projectInput();
+    const site = { ...input.content.site, email: 'jo@example.com"' };
+    worker = await loadWorker(await generateProject({ ...input, content: { ...input.content, site } }));
+    failFirst = true;
+    const page = await (await worker.fetch(formPost(), env())).text();
+    const links = [...page.matchAll(/href="([^"]*)"/g)].map((m) => m[1]!);
+    expect(links.filter((href) => href.startsWith('mailto:'))).toEqual([]);
+    expect(readAloud(page)).toContain('jo@example.com"');
+  });
+
   it('carries the headers of _headers on every answer it builds, and no-store on a page', async () => {
     allowance = 100;
     const get = (path: string) => worker.fetch(new Request(SITE + path), env());
@@ -3933,7 +3946,7 @@ Start by reading the kit's starter code, which this task builds on: `Website Red
 - [ ] **Step 6: Run and see them pass**
 
 Run: `npx vitest run tests/generated`
-Expected: PASS, 19 tests in `project.test.ts` and 30 in `worker.test.ts`.
+Expected: PASS, 19 tests in `project.test.ts` and 31 in `worker.test.ts`.
 
 - [ ] **Step 7: Commit**
 
@@ -13097,7 +13110,7 @@ Every answer:
 | The email to the business refused | 502, `{ ok: false, error: "send-failed" }`, and nothing else is sent |
 | The email to the business sent | 200, `{ ok: true, copySent: true }` or `{ ok: true, copySent: false }` |
 
-A form post answers with a page, on success and on every refusal, and the page keeps the status of the answer. `Request received` on success, and otherwise a short page that says `Your request was not sent`, with a `mailto:` link and the business's phone number. This holds before the body is read, for each of the five checks and for a body counted over the cap, because a form post is known by its `Content-Type` header, `application/x-www-form-urlencoded`. The page is built when it is asked for, from `site.config.js`, so it shows each value as text and never as markup: `<b>`, `"` and `'` typed in the business's name or phone number are characters on the page. It makes a link only from a value a link may hold, as a button's target may (B.3): an email address with no whitespace and none of `"`, `<`, `>`, a backtick or a backslash, and a phone number of digits, spaces, brackets, dots and dashes with a leading `+`. Any other value is shown as text, without a link.
+A form post answers with a page, on success and on every refusal, and the page keeps the status of the answer. `Request received` on success, and otherwise a short page that says `Your request was not sent`, with a `mailto:` link and the business's phone number. This holds before the body is read, for each of the five checks and for a body counted over the cap, because a form post is known by its `Content-Type` header, `application/x-www-form-urlencoded`. The page is built when it is asked for, from `site.config.js`, so it shows each value as text and never as markup: `<b>`, `"` and `'` typed in the business's name or phone number are characters on the page. It makes a link only from a value a link may hold, as a button's target may (B.3): an email address with no whitespace and none of `"`, `<`, `>`, a backtick or a backslash, before the `@` or after it (#137), and a phone number of digits, spaces, brackets, dots and dashes with a leading `+`. Any other value is shown as text, without a link.
 
 ## Appendix I: The database
 
