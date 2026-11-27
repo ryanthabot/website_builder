@@ -26,8 +26,23 @@ import { blocks, edited, readPlan, section, type Block, type Edit, type Plan } f
  * Not read here:
  *
  * - A path that no task's Files make. That is a Files line gone missing, and not an order gone wrong. #118 holds it.
- * - The imports of G.2 that are not `?raw`. Tasks 1.15 and 1.16 add theirs to the generator: each lists `project.ts`
- *   under Modify.
+ * - Nothing more. Since #24 the three readings below read the imports of G.2 that are not `?raw` too.
+ *
+ * **The generator of G.2 holds the lines of Tasks 1.15 and 1.16.** G.2 says at its head how: "A line is a later task's
+ * when the last thing on it is the comment `(Task 1.15)` or `(Task 1.16)`. Task 1.11 copies the block without every
+ * such line, and writes in their place each line that a comment `// Task 1.11 writes: …` gives, as code and where the
+ * comment stands." Before #24 the imports of `./legal`, `../consent/banner`, `../consent/tools` and `./head` were
+ * plain lines of the block, and a builder who copied G.2 at Task 1.11 named four files that no earlier task makes
+ * (rule 0.3.2). Measured for #24, on `main` at ac02ff8: in a copy of Tasks 1.1 to 1.12 the generator could not be
+ * loaded without those four files.
+ *
+ * Three readings of that, each on the plan alone:
+ *
+ * - **As Task 1.11 writes it.** The block with its marked lines left out and its `// Task 1.11 writes:` lines written as
+ *   code. Every import of that file that starts with a dot names a file that Task 1.11, or a task before it, makes.
+ * - **Marked.** An import of the block as a whole that names a file only a later task makes is on a line marked with
+ *   that task's number or a later one, and the task of the marker lists the generator under "Modify", so it may add it.
+ * - **Used on marked lines.** A name a marked import brings is used on a marked line alone.
  *
  * Measured before the change, on `main` at 674b732: each reading reports one, and the two are the two of the issue.
  * The first reads the code of every task of Part 1 but Task 1.1, whose code imports nothing by a path that starts with
@@ -223,6 +238,90 @@ function laterTemplates(plan: Plan): string[] {
     .map((read) => `plan.md line ${read.at}: ${read.reader.id} writes ${read.where}, the generator of G.2, which reads ${read.spec} as text. ${orderGoneWrong(read)}`);
 }
 
+// ---------- The generator of G.2 as Task 1.11 writes it, and the lines of the later tasks ----------
+
+/** A line is a later task's when the last thing on it is the comment `(Task 1.15)` or `(Task 1.16)` (G.2, at its head). The number is the task's. */
+const MARKED = /\(Task (1\.\d+)\)\s*(?:\*\/)?\s*$/;
+
+/** The comment that gives Task 1.11 a line of its own where a marked line stands. It keeps its indentation. */
+const WRITES = /^(\s*)\/\/ Task 1\.11 writes: /;
+
+/** The block of G.2 as Task 1.11 writes it: its marked lines left out, and each `// Task 1.11 writes:` comment as the code it gives. `at` is where the line is in the block. */
+const asTask111Writes = (body: string[]): { line: string; at: number }[] =>
+  body.flatMap((line, at) => (MARKED.test(line) ? [] : [{ line: line.replace(WRITES, '$1'), at }]));
+
+/** The task of Part 1 whose number is the one a marker names. It stops when there is none. */
+function taskNumbered(tasks: Task[], number: string): Task {
+  const found = tasks.find((task) => task.id === `Task ${number}`);
+  if (!found) throw new Error(`plan.md has no Task ${number} in Part 1, and a line of G.2 is marked for it.`);
+  return found;
+}
+
+/** The paths on the "Modify" lines of a task's Files. A bracket says why and is not read, wherever it stands. A bare name continues the folder of the path before it. */
+function modifiesOf(task: Task): string[] {
+  const out: string[] = [];
+  for (const line of task.lines.filter((one) => /^- Modify: /.test(one))) {
+    let folder = '';
+    for (const path of quoted(line.replace(/\([^()]*\)/g, ''))) {
+      if (path.includes('/')) {
+        out.push(path);
+        folder = folderOf(path);
+      } else out.push(folder + path);
+    }
+  }
+  return out;
+}
+
+/** How a report ends when a file is made only by a task after the one that writes the import. */
+const madeOnlyBy = (made: NonNullable<ReturnType<typeof makerOfImport>>): string => `Only ${made.task.id} makes that file, which comes after it in the one stream of Part 1.`;
+
+/** What is wrong with the imports of the generator as Task 1.11 writes it. Every one that starts with a dot must name a file that Task 1.11, or a task before it, makes. */
+function laterImportsOfTask111(plan: Plan): string[] {
+  const tasks = tasksOf(plan);
+  const { block, file } = generator(plan);
+  const reader = makerOf(tasks, file);
+  if (!reader) throw new Error(`No task of Part 1 makes ${file}, the generator of G.2.`);
+  const written = asTask111Writes(block.body);
+  return importsOf(written.map((one) => one.line)).flatMap(({ spec, at }) => {
+    const made = makerOfImport(tasks, folderOf(file), spec);
+    if (!made || tasks.indexOf(made.task) <= tasks.indexOf(reader)) return [];
+    const line = block.line + (written[at]?.at ?? at);
+    return [`plan.md line ${line}: Task 1.11 writes ${file}, the generator of G.2, which imports ${spec}, the file ${made.path}. ${madeOnlyBy(made)} On the day Task 1.11 is built, the import names no file.`];
+  });
+}
+
+/** What is wrong with an import of the block as a whole that names a file only a later task makes. Its line must be marked for that task or one after it, and that task must list the generator under "Modify". */
+function laterImportsNotMarked(plan: Plan): string[] {
+  const tasks = tasksOf(plan);
+  const { block, file } = generator(plan);
+  const reader = makerOf(tasks, file);
+  if (!reader) throw new Error(`No task of Part 1 makes ${file}, the generator of G.2.`);
+  return importsOf(block.body).flatMap(({ spec, at }) => {
+    const made = makerOfImport(tasks, folderOf(file), spec);
+    if (!made || tasks.indexOf(made.task) <= tasks.indexOf(reader)) return [];
+    const said = `plan.md line ${block.line + at}: G.2's generator imports ${spec}, the file ${made.path}. ${madeOnlyBy(made)}`;
+    const marker = MARKED.exec(block.body[at] ?? '')?.[1];
+    if (!marker) return [`${said} The import line is marked for no task, so Task 1.11 writes it, and on that day the import names no file.`];
+    const later = taskNumbered(tasks, marker);
+    if (tasks.indexOf(later) < tasks.indexOf(made.task)) return [`${said} The import line is marked for ${later.id}, which comes before ${made.task.id}.`];
+    if (!modifiesOf(later).includes(file)) return [`${said} The import line is marked for ${later.id}, which does not list ${file} under "Modify".`];
+    return [];
+  });
+}
+
+/** The names an import line brings in: `{ a, type B }` gives a and B. */
+const namesBrought = (line: string): string[] => /\{([^}]*)\}/.exec(line)?.[1]!.split(',').map((name) => name.trim().replace(/^type /, '')).filter(Boolean) ?? [];
+
+/** What is wrong with the lines of G.2 that use a name a marked import brings: each must be a marked line, since Task 1.11 leaves the import out. */
+function namesUsedOffTheMarkedLines(plan: Plan): string[] {
+  const { block } = generator(plan);
+  const names = block.body.filter((line) => MARKED.test(line) && /^import /.test(line)).flatMap(namesBrought);
+  return block.body.flatMap((line, at) => {
+    if (MARKED.test(line) || /^\s*\/\//.test(line)) return [];
+    return names.filter((name) => new RegExp(`\\b${name}\\b`).test(line)).map((name) => `plan.md line ${block.line + at}: ${name} is brought by an import that is a later task's, and it is used on a line Task 1.11 writes.`);
+  });
+}
+
 describe('no task of Part 1 reads a file that only a later task makes', () => {
   it('the code each task writes imports what that task, or an earlier one, makes', () => {
     expect(laterImports(PLAN)).toEqual([]);
@@ -242,6 +341,37 @@ describe('no task of Part 1 reads a file that only a later task makes', () => {
     expect(reads).toContainEqual({ reader: expect.objectContaining({ id: 'Task 1.11' }), at: expect.any(Number), where: 'tests/generated/project.test.ts', spec: '../../src/site/generator/project', path: 'src/site/generator/project.ts', maker: expect.objectContaining({ id: 'Task 1.11' }) });
     // G.2's import of check-site.mjs is read, and the task that makes the file is found.
     expect(readsInGenerator(tasks, PLAN)).toContainEqual({ reader: expect.objectContaining({ id: 'Task 1.11' }), at: expect.any(Number), where: 'src/site/generator/project.ts', spec: './check-site.mjs?raw', path: 'src/site/generator/check-site.mjs', maker: expect.any(Object) });
+  });
+
+  it('the generator of G.2, as Task 1.11 writes it, imports what Task 1.11 or an earlier task makes', () => {
+    expect(laterImportsOfTask111(PLAN)).toEqual([]);
+  });
+
+  it('and an import of G.2 that names a file only a later task makes is on a line marked for that task or one after it, which lists the generator under "Modify"', () => {
+    expect(laterImportsNotMarked(PLAN)).toEqual([]);
+  });
+
+  it('and a name such an import brings is used on a marked line alone', () => {
+    expect(namesUsedOffTheMarkedLines(PLAN)).toEqual([]);
+  });
+
+  it('and the three readings looked: at the four imports of Tasks 1.15 and 1.16, and at the lines Task 1.11 writes in their place', () => {
+    const { block } = generator(PLAN);
+    const markedImports = importsOf(block.body).map(({ spec, at }) => ({ spec, marked: MARKED.test(block.body[at] ?? '') })).filter((one) => one.marked);
+    expect(markedImports.map((one) => one.spec)).toEqual(['../consent/banner', '../consent/tools', './legal', './head']);
+    // Three of the four name a file that only a task after Task 1.11 makes. The fourth, `./head`, names a file Task 1.11
+    // makes itself: it is marked because the generator uses what it brings from Task 1.15, and an import nothing uses
+    // fails the lint.
+    const tasks = tasksOf(PLAN);
+    const reader = tasks.findIndex((task) => task.id === 'Task 1.11');
+    expect(markedImports.filter(({ spec }) => tasks.indexOf(makerOfImport(tasks, 'src/site/generator/', spec)!.task) > reader).map((one) => one.spec)).toEqual(['../consent/banner', '../consent/tools', './legal']);
+    // The generator of Task 1.11 has the lines the comments give it, and none of the marked lines.
+    const written = asTask111Writes(block.body).map((one) => one.line.trim());
+    expect(written).toContain('const behaviours = [...new Set(modules.flatMap((mod) => mod.meta.behaviours))];');
+    expect(written).toContain('const body = renderBody(render);');
+    expect(written).toContain("const policy = replaceAll(headers, { inlineScriptHash: inlineHash, toolScriptOrigins: '', toolConnectOrigins: '' });");
+    expect(written.filter((line) => MARKED.test(line))).toEqual([]);
+    expect(written.filter((line) => WRITES.test(line))).toEqual([]);
   });
 });
 
@@ -297,5 +427,55 @@ describe('the same readings on a scratch copy of the plan with a fault put in', 
     // The "Test" line of Task 1.12 names its one test file. With the line gone, the block of its tests can be placed nowhere.
     const plan = edited(PLAN, [{ from: /^- Test: `tests\/generated\/checks\.test\.ts`$/, to: '' }]);
     expect(() => laterImports(plan)).toThrow(/cannot place a block of ts under Task 1\.12/);
+  });
+});
+
+/** The plan as issue #24 found it: the imports of G.2 that name the files of Tasks 1.15 and 1.16, marked for no task. */
+const UNMARKED: Edit[] = [
+  "import { consentBanner, heldScripts, type ActiveTool } from '../consent/banner'; // (Task 1.16)",
+  "import { CONSENT_TOOLS } from '../consent/tools'; // (Task 1.16)",
+  "import { legalPages } from './legal'; // (Task 1.15)",
+  "import { prioritiseHero, relativeTo } from './head'; // (Task 1.15)",
+].map((line) => ({ from: line, to: line.replace(/ \/\/ \(Task 1\.\d+\)$/, '') }));
+
+/** The import each report of the three readings names. */
+const imported = (report: string): string => /imports (\S+), the file /.exec(report)![1]!;
+
+describe('the same readings of the generator, on a scratch copy of the plan with a fault put in', () => {
+  it('report the plan as issue #24 found it: imports that Task 1.11 would write before their files exist', () => {
+    // `edited` throws when a line to change is not there, so a fault is never passed over as planted.
+    const plan = edited(PLAN, UNMARKED);
+    // Three of the four. `./head` names a file Task 1.11 makes, so on its own the import is in time.
+    const three = ['../consent/banner', '../consent/tools', './legal'];
+    expect(laterImportsOfTask111(plan).map(imported)).toEqual(three);
+    expect(laterImportsNotMarked(plan).map(imported)).toEqual(three);
+    expect(laterImportsNotMarked(plan).every((report) => /The import line is marked for no task, so Task 1\.11 writes it, and on that day the import names no file\.$/.test(report))).toBe(true);
+    // Their names are still used on marked lines only, so the third reading has nothing to say.
+    expect(namesUsedOffTheMarkedLines(plan)).toEqual([]);
+  });
+
+  it('report an import marked for a task that comes before the one that makes its file', () => {
+    const plan = edited(PLAN, [{ from: "import { legalPages } from './legal'; // (Task 1.15)", to: "import { legalPages } from './legal'; // (Task 1.14)" }]);
+    expect(laterImportsNotMarked(plan)).toEqual([expect.stringMatching(/The import line is marked for Task 1\.14, which comes before Task 1\.15\.$/)]);
+    // As Task 1.11 writes it, the import is left out all the same.
+    expect(laterImportsOfTask111(plan)).toEqual([]);
+  });
+
+  it('report a name a marked import brings, used on a line that Task 1.11 writes', () => {
+    const legal = '  const legal = input.legal === false ? [] : legalPages(input, { body, tools, today: lastmod, og }, remember); // (Task 1.15)';
+    const plan = edited(PLAN, [{ from: legal, to: legal.replace(/ \/\/ \(Task 1\.15\)$/, '') }]);
+    expect(namesUsedOffTheMarkedLines(plan)).toEqual([
+      expect.stringMatching(/^plan\.md line \d+: legalPages is brought by an import that is a later task's, and it is used on a line Task 1\.11 writes\.$/),
+    ]);
+    expect(namesUsedOffTheMarkedLines(edited(PLAN, [{ from: /^ {4}href: \(target\) => relativeTo\(from, target\), \/\/ \(Task 1\.15\)$/, to: '    href: (target) => relativeTo(from, target),' }]))).toEqual([
+      expect.stringMatching(/^plan\.md line \d+: relativeTo is brought by an import that is a later task's, and it is used on a line Task 1\.11 writes\.$/),
+    ]);
+    // The line Task 1.11 writes there is kept, with the indentation of the comment that gives it.
+    expect(asTask111Writes(generator(PLAN).block.body).map((one) => one.line)).toContain('    href: (target) => target,');
+  });
+
+  it('stop on a marker that names a task Part 1 has not, so the second reading cannot pass on a number it cannot read', () => {
+    const plan = edited(PLAN, [{ from: "import { legalPages } from './legal'; // (Task 1.15)", to: "import { legalPages } from './legal'; // (Task 1.99)" }]);
+    expect(() => laterImportsNotMarked(plan)).toThrow('plan.md has no Task 1.99 in Part 1, and a line of G.2 is marked for it.');
   });
 });

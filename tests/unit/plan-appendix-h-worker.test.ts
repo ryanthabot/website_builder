@@ -28,13 +28,12 @@ import { block, blocks, readPlan, section, testsOf, type Block } from './plan-re
  * of issues #72, #83 and #105 is put into a scratch copy of the endpoint, and the tests that own it must fail, and no
  * other: so no test passes because it looks at nothing, and none is wider than its fault.
  *
- * One workaround, and #24 holds it: the plan's `loadWorker` loads the Worker through `new Function('url', 'return
- * import(url)')`, which this runner refuses with "A dynamic import callback was not specified". The copy here loads
- * it with `createRequire`. Nothing else of the plan's code is changed.
+ * The helper that loads a Worker is the plan's own. Before #24 the plan loaded the Worker through `new Function`, which
+ * this runner refused with "A dynamic import callback was not specified", and the copy here loaded it with
+ * `createRequire`. The plan does that now.
  *
- * The page's script is not made by the plan's `buildClientScript` either: as F.5 writes it, the result is not
- * JavaScript. The stand-in is below, with the reason, and with the tests of the plan's spec that fail as it writes
- * them, which are not run.
+ * The page's script is not made by the plan's `buildClientScript` either: the stand-in is below, with the reason, and
+ * with the tests of the plan's spec that fail as it writes them, which are not run.
  *
  * Each run has its own folder under `artifacts/`, which git ignores, so that it finds the installed packages. All of
  * them are removed after the tests.
@@ -222,20 +221,8 @@ export function buildClientScript(behaviours: string[]): string {
 }
 `;
 
-/** The plan's helper that loads a Worker, with the one change #24 holds. Throws if the plan's lines are not as #24 left them. */
-function projectHelperAsRun(): string {
-  const plan = block(PLAN, /^### Task 1\.11: /, /^`tests\/helpers\/project\.ts`:/).body.join('\n');
-  const importLine = "import { pathToFileURL } from 'node:url';";
-  const newFunction = "  const nativeImport = new Function('url', 'return import(url)') as (url: string) => Promise<{ default: Worker }>;";
-  const load = "  return (await nativeImport(pathToFileURL(join(dir, 'src/index.js')).href)).default;";
-  if (![importLine, newFunction, load].every((line) => plan.includes(line))) {
-    throw new Error('The plan changed loadWorker. This stand-in no longer needs its workaround, or needs a new one.');
-  }
-  return plan
-    .replace(importLine, "import { createRequire } from 'node:module';")
-    .replace(newFunction, '')
-    .replace(load, "  return createRequire(import.meta.url)(join(dir, 'src/index.js')).default as Worker;");
-}
+/** The plan's helper that loads a Worker, as the plan gives it. Since #24 it loads the Worker through `createRequire`, which runs under the test runner. */
+const projectHelperAsRun = (): string => block(PLAN, /^### Task 1\.11: /, /^`tests\/helpers\/project\.ts`:/).body.join('\n');
 
 // Scratch folders and runs.
 

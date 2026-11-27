@@ -320,7 +320,7 @@ export function notFoundPage(colours) {
     "</style>",
     "</head>",
     "<body><main>",
-    "<h1>That page isn’t here.</h1>",
+    "<h1>That page isn't here.</h1>",
     "<p>The address may be mistyped, or the page has moved.</p>",
     '<p><a href="/">Back to ' + shown(BUSINESS.name) + "</a></p>",
     "</main></body>",

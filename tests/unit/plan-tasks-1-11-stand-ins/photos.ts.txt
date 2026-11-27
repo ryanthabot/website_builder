@@ -1,0 +1,7 @@
+// A STAND-IN for issue #24, not a file of the project. Task 1.11 lists `photos.ts` under Create and its Produces line
+// names `PLACEHOLDERS`, `isPlaceholder(bytes)` and `placeholderName(shapeId, width)`. The plan gives no code for them
+// and G.2 imports none of them: the generator reads each placeholder through `assets.read`.
+import { PLACEHOLDERS, isPlaceholder, placeholderName } from '../placeholders';
+
+/** The placeholders a client site may ship, and how to tell one from a photo. */
+export { PLACEHOLDERS, isPlaceholder, placeholderName };
