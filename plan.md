@@ -471,6 +471,7 @@ ENV=development
 ADMIN_SETUP_KEY=local-setup-key
 SESSION_SECRET=local-session-secret-at-least-32-characters-long
 RESEND_API_KEY=
+MAIL_FROM=onboarding@resend.dev
 ADMIN_NOTIFY_EMAIL=you@example.com
 TURNSTILE_SITE_KEY=1x00000000000000000000AA
 TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
@@ -546,6 +547,7 @@ declare global {
     ADMIN_NOTIFY_EMAIL: string;
     SESSION_SECRET?: string;
     RESEND_API_KEY?: string;
+    MAIL_FROM?: string;
     TURNSTILE_SITE_KEY: string;
     TURNSTILE_SECRET_KEY?: string;
     TURNSTILE_EXPECTED_HOST: string;
@@ -8040,24 +8042,26 @@ git commit -m "Task 4.1: server skeleton and first migration"
 
 **Files:**
 - Create: `src/server/ratelimit.ts`, `src/server/turnstile.ts`, `src/server/mailer.ts`, `src/server/cleanup.ts`
-- Modify: `src/server/index.ts` (the `scheduled` handler), `.dev.vars.example`
-- Test: `tests/unit/ratelimit.test.ts`, `tests/unit/turnstile.test.ts`, `tests/unit/mailer.test.ts`, `tests/unit/cleanup.test.ts`
+- Modify: `src/server/index.ts` (the `scheduled` handler), `.dev.vars.example`, `src/server/env.d.ts` (gains `MAIL_FROM?: string`, the sender `sendMail` reads)
+- Test: `tests/unit/ratelimit.test.ts`, `tests/unit/turnstile.test.ts`, `tests/unit/mailer.test.ts`, `tests/unit/cleanup.test.ts`, `tests/unit/plan-task-4-2.test.ts`
 
 **Needs:** Task 4.1. **Protected:** a real email (`vision.md`, "Protected areas"). The code and its tests are merged by the factory: the tests send nothing, because `fetch` is replaced by a stub.
 **Produces:** `checkRate(env, binding: 'SUBMIT_LIMITER' | 'LOGIN_LIMITER', key): Promise<boolean>`; `rateKey(request, env, name: string)`; `verifyTurnstile(env, token, ip)`; `sendMail(env, message)`; `runCleanup(db, storage, now)`; the email builders `leadEmail`, `clientReceiptEmail`, `linkEmail`.
 
-- **Rate limits.** `checkRate` calls the binding. If the binding is missing, because the owner's plan does not have it, it counts in a small database table and says so once in the log. `rateKey` is `<name>:<ip>`. While `ENV` is exactly `development`, a request header `x-test-rate-key` replaces the ip, which is how the tests exercise the real limiter without slowing each other down. The header is ignored everywhere else.
+- **Rate limits.** `checkRate` calls the binding. If the binding is missing, because the owner's plan does not have it, it counts in a small database table and says so once in the log. The database holds no address and no tracking data (`vision.md`), so a row of that table is never named by the key, which holds the address: it is named by a signature of the key under `SESSION_SECRET`. Without that secret nothing can be counted, and the request is refused. `rateKey` is `<name>:<ip>`. While `ENV` is exactly `development`, a request header `x-test-rate-key` replaces the ip, which is how the tests exercise the real limiter without slowing each other down. The header is ignored everywhere else.
 - **The bot check.** `verifyTurnstile` returns `{ ok: true }` or `{ ok: false, reason }`. With no secret it answers `not-configured`. In development only, and only with Cloudflare's published test secret, the published dummy token is accepted without a call. Everywhere else the token is sent to `https://challenges.cloudflare.com/turnstile/v0/siteverify`, and the hostname is compared when `TURNSTILE_EXPECTED_HOST` is set.
 - **Email.** `sendMail` calls Resend's API with the key in the header, returns `true` or `false`, and never throws. The sender is `MAIL_FROM`. Until the owner has a verified domain, Resend only delivers to the owner's own address, so a failed send to a client is logged and nothing more. Email is a courtesy. The stored design is the record.
-- **Cleanup.** Every night at 03:17 UTC the `scheduled` handler calls `runCleanup`. It deletes drafts not updated for 30 days, their photo files, and expired one-time links.
+- **Cleanup.** Every night at 03:17 UTC the `scheduled` handler calls `runCleanup`. It deletes drafts not updated for 30 days, their photo files, and expired one-time links. The photo files go first: when the store cannot remove them, the rows stay and the draft is tried again the next night.
+
+**Nothing leaves a test.** The tests send nothing, because `fetch` is replaced by a stub. In each test file that can reach `fetch`, the real one is put away for the whole file behind a guard that refuses, and a test puts its stub in its place. A test that forgets the stub fails, and reaches no network.
 
 - [ ] **Step 1: Write the failing tests**
 
 `tests/unit/ratelimit.test.ts`:
 
 ```ts
-import { describe, expect, it } from 'vitest';
-import { checkRate } from '../../src/server/ratelimit';
+import { describe, expect, it, vi } from 'vitest';
+import { checkRate, rateKey } from '../../src/server/ratelimit';
 
 function limiter(limit: number) {
   let count = 0;
@@ -8081,19 +8085,123 @@ describe('checkRate', () => {
     const env = { SUBMIT_LIMITER: { limit: async () => { throw new Error('down'); } }, DB: undefined } as never;
     expect(await checkRate(env, 'SUBMIT_LIMITER', 'x')).toBe(false);
   });
+
+  it('counts in the database when the binding is missing, and says so once', async () => {
+    const store = localDatabase();
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      const env = () => ({ LOGIN_LIMITER: undefined, DB: store.d1, SESSION_SECRET: 'a-local-secret' }) as never;
+      const results: boolean[] = [];
+      for (let i = 0; i < 6; i++) results.push(await checkRate(env(), 'LOGIN_LIMITER', 'login:203.0.113.7'));
+      expect(results).toEqual([true, true, true, true, true, false]);
+      expect(log.mock.calls).toHaveLength(1);
+      // The database holds no address: a row is named by a signature that needs the secret, never by the key itself.
+      const names = [...store.rateCounts.keys()];
+      expect(names).toHaveLength(1);
+      expect(names[0]).toMatch(/^[0-9a-f]{64}$/);
+      expect(names.join(' ')).not.toContain('203.0.113.7');
+      expect(store.rateCounts.get(names[0]!)?.hits).toBe(6);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('refuses when the binding is missing and there is no secret to count under, or no database', async () => {
+    const store = localDatabase();
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(await checkRate({ LOGIN_LIMITER: undefined, DB: store.d1 } as never, 'LOGIN_LIMITER', 'login:203.0.113.7')).toBe(false);
+      expect(await checkRate({ LOGIN_LIMITER: undefined } as never, 'LOGIN_LIMITER', 'login:203.0.113.7')).toBe(false);
+      expect(await checkRate({ LOGIN_LIMITER: undefined, DB: { exec: async () => { throw new Error('no table'); } }, SESSION_SECRET: 'a-local-secret' } as never, 'LOGIN_LIMITER', 'x')).toBe(false);
+      expect(store.rateCounts.size).toBe(0);
+    } finally {
+      log.mockRestore();
+      error.mockRestore();
+    }
+  });
 });
+
+describe('rateKey', () => {
+  const request = (headers: Record<string, string> = {}) => new Request('http://builder.test/api/designs', { headers });
+  const ADDRESS = { 'cf-connecting-ip': '203.0.113.7' };
+
+  it('is the name and the address', () => {
+    expect(rateKey(request(ADDRESS), { ENV: 'production' }, 'submit')).toBe('submit:203.0.113.7');
+    expect(rateKey(request(), { ENV: 'production' }, 'login')).toBe('login:unknown');
+  });
+
+  it('lets a test name its own key only while ENV is exactly development', () => {
+    const test = { ...ADDRESS, 'x-test-rate-key': 'test-key-1' };
+    expect(rateKey(request(test), { ENV: 'development' }, 'submit')).toBe('submit:test-key-1');
+    // Everywhere else the header is ignored: a visitor could not else pick a fresh limit with every request.
+    for (const ENV of ['production', 'Development', 'development ', ' dev', '']) expect(rateKey(request(test), { ENV }, 'submit'), JSON.stringify(ENV)).toBe('submit:203.0.113.7');
+    expect(rateKey(request(test), {} as never, 'submit')).toBe('submit:203.0.113.7');
+    // An empty header is no key.
+    expect(rateKey(request({ ...ADDRESS, 'x-test-rate-key': '' }), { ENV: 'development' }, 'submit')).toBe('submit:203.0.113.7');
+  });
+});
+
+/** A stand-in for the local database that knows the three statements of the fallback counter. */
+function localDatabase() {
+  const rateCounts = new Map<string, { minute: number; hits: number }>();
+  const d1 = {
+    exec: async (sql: string) => {
+      if (!sql.startsWith('CREATE TABLE IF NOT EXISTS rate_counts')) throw new Error(`The stand-in does not know this statement: ${sql}`);
+    },
+    prepare: (sql: string) => {
+      // A statement that holds its own parameters, as D1's does.
+      const statement = (params: unknown[]) => ({
+        bind: (...more: unknown[]) => statement(more),
+        first: async () => {
+          if (!sql.startsWith('INSERT INTO rate_counts')) throw new Error(`The stand-in does not know this statement: ${sql}`);
+          const [key, minute] = params as [string, number];
+          const row = rateCounts.get(key) ?? { minute, hits: 0 };
+          row.hits++;
+          rateCounts.set(key, row);
+          return { hits: row.hits };
+        },
+        run: async () => {
+          if (!sql.startsWith('DELETE FROM rate_counts')) throw new Error(`The stand-in does not know this statement: ${sql}`);
+          const before = rateCounts.size;
+          for (const [key, row] of rateCounts) if (row.minute < Number(params[0])) rateCounts.delete(key);
+          return { meta: { changes: before - rateCounts.size } };
+        },
+      });
+      return statement([]);
+    },
+  };
+  return { d1, rateCounts };
+}
 ```
 
 `tests/unit/turnstile.test.ts`:
 
 ```ts
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, afterAll, describe, expect, it, vi } from 'vitest';
 import { verifyTurnstile } from '../../src/server/turnstile';
 
 const DUMMY = 'XXXX.DUMMY.TOKEN.XXXX';
 const TEST_SECRET = '1x0000000000000000000000000000000AA';
 const env = (over: Record<string, string | undefined>) => over as never;
-const reply = (body: unknown) => vi.fn(async () => new Response(JSON.stringify(body), { status: 200 }));
+// A stub says what it is given, so that a test can read the request it was called with.
+const reply = (body: unknown) => vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response(JSON.stringify(body), { status: 200 }));
+
+// Nothing may leave this file. `fetch` is a guard that refuses, for the whole file, unless a test stubs it. The
+// `afterEach` below then puts the guard back, and never the real `fetch`.
+const leaving = globalThis.fetch;
+const refused = { count: 0 };
+const guard = async (): Promise<Response> => {
+  refused.count++;
+  throw new Error('fetch was called by a test that did not stub it. Nothing may leave a test run.');
+};
+
+beforeAll(() => {
+  globalThis.fetch = guard;
+});
+afterAll(() => {
+  globalThis.fetch = leaving;
+});
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -8116,7 +8224,7 @@ describe('verifyTurnstile', () => {
   });
 
   it('treats a network failure as a rejection', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    vi.stubGlobal('fetch', vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => { throw new Error('offline'); }));
     expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: 'k' }), 'tok', '1.2.3.4')).toEqual({ ok: false, reason: 'unreachable' });
   });
 
@@ -8128,6 +8236,47 @@ describe('verifyTurnstile', () => {
     const body = JSON.parse(String(fetchMock.mock.calls[0]![1]?.body)) as { secret: string; response: string };
     expect(body).toMatchObject({ secret: 'k', response: 'tok' });
     expect(JSON.stringify(log.mock.calls)).not.toContain('k');
+    log.mockRestore();
+  });
+
+  it('reaches no network when a test forgets to stub fetch', async () => {
+    const before = refused.count;
+    expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: 'k' }), 'tok', '1.2.3.4')).toEqual({ ok: false, reason: 'unreachable' });
+    expect(refused.count).toBe(before + 1);
+  });
+
+  it('accepts a token for the expected host, and sends the address with it', async () => {
+    const fetchMock = reply({ success: true, hostname: 'builder.example' });
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: 'k', TURNSTILE_EXPECTED_HOST: 'builder.example' }), 'tok', '203.0.113.7')).toEqual({ ok: true });
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body))).toMatchObject({ secret: 'k', response: 'tok', remoteip: '203.0.113.7' });
+    expect(String(fetchMock.mock.calls[0]![0])).toBe('https://challenges.cloudflare.com/turnstile/v0/siteverify');
+  });
+
+  it('treats a reply that is not JSON as unreachable', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response('<html>down</html>', { status: 200 })));
+    expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: 'k' }), 'tok', '1.2.3.4')).toEqual({ ok: false, reason: 'unreachable' });
+  });
+
+  it('refuses a token that is too long without asking, and logs nothing on any path', async () => {
+    const fetchMock = reply({ success: true });
+    vi.stubGlobal('fetch', fetchMock);
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      // Cloudflare says a token is at most 2048 characters.
+      expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: 'k' }), 'x'.repeat(2049), '1.2.3.4')).toEqual({ ok: false, reason: 'rejected' });
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: 'k' }), 'tok', '1.2.3.4')).toEqual({ ok: true });
+      expect(await verifyTurnstile(env({ ENV: 'production' }), 'tok', '1.2.3.4')).toEqual({ ok: false, reason: 'not-configured' });
+      expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: 'k' }), '', '1.2.3.4')).toEqual({ ok: false, reason: 'missing' });
+      expect([log.mock.calls.length, error.mock.calls.length, warn.mock.calls.length]).toEqual([0, 0, 0]);
+    } finally {
+      log.mockRestore();
+      error.mockRestore();
+      warn.mockRestore();
+    }
   });
 });
 ```
@@ -8135,16 +8284,32 @@ describe('verifyTurnstile', () => {
 `tests/unit/mailer.test.ts`:
 
 ```ts
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { clientReceiptEmail, leadEmail, linkEmail, sendMail } from '../../src/server/mailer';
 
 const env = () => ({ RESEND_API_KEY: 'sk_test', MAIL_FROM: 'onboarding@resend.dev' }) as never;
+
+// Nothing may leave this file. `fetch` is a guard that refuses, for the whole file, unless a test stubs it. The
+// `afterEach` below then puts the guard back, and never the real `fetch`.
+const leaving = globalThis.fetch;
+const refused = { count: 0 };
+const guard = async (): Promise<Response> => {
+  refused.count++;
+  throw new Error('fetch was called by a test that did not stub it. Nothing may leave a test run.');
+};
+
+beforeAll(() => {
+  globalThis.fetch = guard;
+});
+afterAll(() => {
+  globalThis.fetch = leaving;
+});
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('sendMail', () => {
   it('sends through Resend with the key in the header and the sender from settings', async () => {
-    const fetchMock = vi.fn(async () => new Response('{"id":"ok"}', { status: 200 }));
+    const fetchMock = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response('{"id":"ok"}', { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
     expect(await sendMail(env(), { to: 'jo@example.com', subject: 'Hi', html: '<p>Hi</p>', text: 'Hi' })).toBe(true);
     const [url, init] = fetchMock.mock.calls[0]!;
@@ -8154,11 +8319,46 @@ describe('sendMail', () => {
   });
 
   it('answers false, and does not throw, when sending fails or no key is set', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"name":"error"}', { status: 500 })));
+    vi.stubGlobal('fetch', vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response('{"name":"error"}', { status: 500 })));
     expect(await sendMail(env(), { to: 'a@b.co', subject: 's', html: 'h', text: 't' })).toBe(false);
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    vi.stubGlobal('fetch', vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => { throw new Error('offline'); }));
     expect(await sendMail(env(), { to: 'a@b.co', subject: 's', html: 'h', text: 't' })).toBe(false);
     expect(await sendMail({} as never, { to: 'a@b.co', subject: 's', html: 'h', text: 't' })).toBe(false);
+  });
+
+  it('reaches no network when a test forgets to stub fetch', async () => {
+    const before = refused.count;
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(await sendMail(env(), { to: 'a@b.co', subject: 's', html: 'h', text: 't' })).toBe(false);
+      expect(refused.count).toBe(before + 1);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('sends to a list, and never puts the key or an address in the log', async () => {
+    const fetchMock = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response('{"name":"error"}', { status: 500 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(await sendMail(env(), { to: 'a@b.co', subject: 's', html: 'h', text: 't' })).toBe(false);
+      expect(JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)).to).toEqual(['a@b.co']);
+      expect(log.mock.calls.length).toBeGreaterThan(0);
+      expect(JSON.stringify(log.mock.calls)).not.toContain('sk_test');
+      expect(JSON.stringify(log.mock.calls)).not.toContain('a@b.co');
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('sends nothing without a key or without a sender', async () => {
+    const fetchMock = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const mail = { to: 'a@b.co', subject: 's', html: 'h', text: 't' };
+    expect(await sendMail({ RESEND_API_KEY: 'sk_test' } as never, mail)).toBe(false);
+    expect(await sendMail({ MAIL_FROM: 'onboarding@resend.dev' } as never, mail)).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
@@ -8171,13 +8371,39 @@ describe('the email builders', () => {
     expect(clientReceiptEmail('https://builder.example/d/tok_en', 'Jo').html).toContain('https://builder.example/d/tok_en');
     expect(linkEmail('https://builder.example/admin/accept?token=abc', 'invite').subject).not.toContain('token');
   });
+
+  it('show every typed value as text, in the text of each mail as it was typed', () => {
+    const typed = 'Jo & "Sons" <b>\'Café\'</b>';
+    const lead = leadEmail({ name: typed, businessName: typed, email: typed, town: typed }, { id: 'd1', theme: 'Sunlit', sections: 5 }, 'https://builder.example');
+    expect(lead.html).not.toContain('<b>');
+    expect(lead.html).toContain('&lt;b&gt;&#39;Café&#39;&lt;/b&gt;');
+    expect(lead.text).toContain(typed);
+    for (const built of [clientReceiptEmail('https://builder.example/d/tok_en', typed), linkEmail('https://builder.example/admin/accept?token=abc', 'reset')]) {
+      expect(built.html).not.toContain('<b>');
+      expect(built.text).toContain('https://builder.example');
+    }
+    for (const kind of ['invite', 'reset'] as const) {
+      const built = linkEmail('https://builder.example/admin/accept?token=abc', kind);
+      // The link is the mail's business, so its body holds it. Its subject does not: a subject is read by more eyes.
+      expect(built.subject).not.toContain('token');
+      expect(built.html).toContain('https://builder.example/admin/accept?token=abc');
+      expect(built.text).toContain('https://builder.example/admin/accept?token=abc');
+    }
+  });
+
+  it('make no link of an address that is not a web address', () => {
+    expect(clientReceiptEmail('javascript:alert(1)', 'Jo').html).not.toContain('href="javascript:');
+    expect(clientReceiptEmail('javascript:alert(1)', 'Jo').text).not.toContain('javascript:');
+    expect(leadEmail({ name: 'Jo', businessName: 'Café', email: 'jo@example.com', town: 'Northside' }, { id: 'd/1', theme: 'Sunlit', sections: 5 }, 'https://builder.example/').html).toContain('https://builder.example/admin/designs/d%2F1');
+  });
 });
 ```
 
 `tests/unit/cleanup.test.ts`:
 
 ```ts
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import worker from '../../src/server/index';
 import { runCleanup } from '../../src/server/cleanup';
 
 it('deletes drafts older than 30 days, their photos and expired links, and nothing else', async () => {
@@ -8195,19 +8421,217 @@ it('deletes drafts older than 30 days, their photos and expired links, and nothi
   expect(deleted).toEqual(['a']);
   expect(removed).toHaveLength(2);
 });
+
+it('removes the photo files before the rows, so a draft whose files could not be removed is kept for the next night', async () => {
+  const order: string[] = [];
+  const db = {
+    expiredDrafts: async () => [{ id: 'a' }],
+    photoKeys: async () => ['designs/a/p1/master'],
+    deleteDesign: async (id: string) => { order.push(`rows ${id}`); },
+    deleteExpiredLinks: async () => 0,
+  };
+  await runCleanup(db, { removeObjects: async (keys: string[]) => { order.push(`files ${keys.length}`); } }, 0);
+  expect(order).toEqual(['files 1', 'rows a']);
+  order.length = 0;
+  await expect(runCleanup(db, { removeObjects: async () => { throw new Error('the store is down'); } }, 0)).rejects.toThrow('the store is down');
+  expect(order).toEqual([]);
+});
+
+it('leaves a draft that has no photo files nothing to remove, and counts nothing when there is nothing', async () => {
+  const removed: string[] = [];
+  const nothing = { expiredDrafts: async () => [], photoKeys: async () => [], deleteDesign: async () => {}, deleteExpiredLinks: async () => 0 };
+  expect(await runCleanup(nothing, { removeObjects: async (keys: string[]) => { removed.push(...keys); } }, 0)).toEqual({ designs: 0, objects: 0, links: 0 });
+  const bare = { ...nothing, expiredDrafts: async () => [{ id: 'bare' }] };
+  expect(await runCleanup(bare, { removeObjects: async (keys: string[]) => { removed.push(...keys); } }, 0)).toEqual({ designs: 1, objects: 0, links: 0 });
+  expect(removed).toEqual([]);
+});
+
+describe('the nightly cleanup on the server\'s own stores', () => {
+  it('removes an old draft with its versions, messages and photo rows and files, an expired link, and nothing else', async () => {
+    const store = localDatabase();
+    const removed: string[] = [];
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      // The handler uses the clock, so the stand-in's times are counted from now.
+      const env = { DB: store.d1, PHOTOS: { delete: async (keys: string[]) => { removed.push(...keys); } } } as never;
+      const waited: Promise<unknown>[] = [];
+      worker.scheduled!({ noRetry: () => {} } as never, env, { waitUntil: (work: Promise<unknown>) => { waited.push(work); } } as never);
+      expect(waited).toHaveLength(1);
+      await waited[0];
+      expect(store.tables.designs.map((row) => row.id)).toEqual(['recent-draft', 'old-sent']);
+      expect(store.tables.versions).toEqual([{ design_id: 'old-sent', number: 1 }]);
+      expect(store.tables.messages).toEqual([{ design_id: 'recent-draft', body: 'kept' }]);
+      expect(store.tables.photos).toEqual([]);
+      expect(store.tables.one_time_links).toHaveLength(1);
+      expect(removed).toEqual(['designs/old-draft/p1/master', 'designs/old-draft/p1/thumb']);
+      expect(String(log.mock.calls[0]![0])).toBe('The nightly cleanup removed 1 draft, 2 photo files and 1 expired link.');
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('says so, and fails the run, when a store is down', async () => {
+    const store = localDatabase();
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const env = { DB: store.d1, PHOTOS: {} } as never;
+      const waited: Promise<unknown>[] = [];
+      worker.scheduled!({ noRetry: () => {} } as never, env, { waitUntil: (work: Promise<unknown>) => { waited.push(work); } } as never);
+      await waited[0];
+      expect(log.mock.calls).toHaveLength(1);
+      expect(String(log.mock.calls[0]![0])).toContain('The nightly cleanup failed');
+      // Nothing was deleted from the database: the files could not be removed.
+      expect(store.tables.designs).toHaveLength(3);
+    } finally {
+      log.mockRestore();
+    }
+  });
+});
+
+/** A stand-in for the local database that knows the statements of the cleanup, with three designs in it, their times counted from now. */
+function localDatabase() {
+  const daysAgo = (days: number): string => new Date(Date.now() - days * 86_400_000).toISOString();
+  const tables = {
+    designs: [
+      { id: 'old-draft', status: 'draft', updated_at: daysAgo(31) },
+      { id: 'recent-draft', status: 'draft', updated_at: daysAgo(1) },
+      { id: 'old-sent', status: 'new', updated_at: daysAgo(31) },
+    ] as Record<string, string>[],
+    versions: [{ design_id: 'old-draft', number: 1 }, { design_id: 'old-sent', number: 1 }] as Record<string, unknown>[],
+    messages: [{ design_id: 'old-draft', body: 'gone' }, { design_id: 'recent-draft', body: 'kept' }] as Record<string, unknown>[],
+    photos: [{ design_id: 'old-draft', id: 'p1', kind: 'master' }, { design_id: 'old-draft', id: 'p1', kind: 'thumb' }] as Record<string, unknown>[],
+    one_time_links: [{ expires_at: daysAgo(1) }, { expires_at: daysAgo(-1) }] as Record<string, unknown>[],
+  };
+  const run = async (sql: string, params: unknown[]): Promise<{ results?: unknown[]; meta?: { changes: number } }> => {
+    if (sql.startsWith('SELECT id FROM designs')) return { results: tables.designs.filter((row) => row.status === 'draft' && row.updated_at! < String(params[0])).map((row) => ({ id: row.id })) };
+    if (sql.startsWith('SELECT id, kind FROM photos')) return { results: tables.photos.filter((row) => row.design_id === params[0]) };
+    for (const table of ['versions', 'messages', 'photos'] as const) {
+      if (sql.startsWith(`DELETE FROM ${table} WHERE design_id = ?`)) {
+        const before = tables[table].length;
+        tables[table] = tables[table].filter((row) => row.design_id !== params[0]);
+        return { meta: { changes: before - tables[table].length } };
+      }
+    }
+    if (sql.startsWith('DELETE FROM designs WHERE id = ?')) {
+      const before = tables.designs.length;
+      tables.designs = tables.designs.filter((row) => row.id !== params[0]);
+      return { meta: { changes: before - tables.designs.length } };
+    }
+    if (sql.startsWith('DELETE FROM one_time_links')) {
+      const before = tables.one_time_links.length;
+      tables.one_time_links = tables.one_time_links.filter((row) => String(row.expires_at) >= String(params[0]));
+      return { meta: { changes: before - tables.one_time_links.length } };
+    }
+    throw new Error(`The stand-in does not know this statement: ${sql}`);
+  };
+  const prepare = (sql: string) => {
+    // A statement that holds its own parameters, as D1's does.
+    const statement = (params: unknown[]) => ({
+      bind: (...more: unknown[]) => statement(more),
+      all: async () => ({ results: (await run(sql, params)).results ?? [] }),
+      run: () => run(sql, params),
+    });
+    return statement([]);
+  };
+  const d1 = { prepare, batch: async (statements: { run: () => Promise<unknown> }[]) => Promise.all(statements.map((one) => one.run())) };
+  return { tables, d1 };
+}
+```
+
+`tests/unit/plan-task-4-2.test.ts` holds the four files above, and `.dev.vars.example`, to the blocks of the plan:
+
+```ts
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { blocks, prose, readPlan, section, testsOf, type Part, type Plan } from './plan-read';
+
+/**
+ * Issue #183, Task 4.2. The test files the plan gives, and `.dev.vars.example`, are the blocks of the plan, line for
+ * line. And the number of tests Step 3 expects is the number the four test blocks hold: the plan said ten, where its
+ * own blocks held eleven. Each reading is proven to fail on a copy that differs.
+ */
+
+const ROOT = process.cwd();
+const PLAN = readPlan();
+const TASK = /^### Task 4\.2: /;
+const SKELETON = /^### Task 1\.1: /;
+const OWN = 'tests/unit/plan-task-4-2.test.ts';
+const TESTS = ['tests/unit/ratelimit.test.ts', 'tests/unit/turnstile.test.ts', 'tests/unit/mailer.test.ts', 'tests/unit/cleanup.test.ts', OWN];
+const EXAMPLE = '.dev.vars.example';
+
+/** The text of a file of the repository, with LF line endings. */
+const file = (path: string): string => readFileSync(join(ROOT, path), 'utf8').replaceAll('\r\n', '\n');
+const text = (body: string[]): string => `${body.join('\n')}\n`;
+
+/** What is wrong with the files Task 4.2 gives, as a report says it. Nothing wrong gives an empty list. */
+function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
+  const wrong: string[] = [];
+  const task = section(plan, TASK);
+  let held = 0;
+  for (const path of TESTS) {
+    const given = blocks(task).filter((one) => one.before.startsWith(`\`${path}\``));
+    if (given.length !== 1) wrong.push(`Task 4.2 gives ${given.length} blocks whose line above names ${path}, and this reads one.`);
+    else if ((files[path] ?? file(path)) !== text(given[0]!.body)) wrong.push(`${path} is not the block of the plan that gives it, line for line.`);
+    if (given.length === 1) held += testsOf(given[0]!).length;
+  }
+  const example = blocks(section(plan, SKELETON)).find((one) => one.before.startsWith(`\`${EXAMPLE}\`.`));
+  if (!example) wrong.push(`Task 1.1 gives no block whose line above names ${EXAMPLE}.`);
+  else if ((files[EXAMPLE] ?? file(EXAMPLE)) !== text(example.body)) wrong.push(`${EXAMPLE} is not the block of Task 1.1 that gives it, line for line.`);
+  const said = prose(task).find(({ text }) => /^Expected: PASS, \d+ tests\./.test(text));
+  const expected = said ? /\d+/.exec(said.text)![0] : '';
+  if (!said) wrong.push('Step 3 of Task 4.2 does not say how many tests it expects.');
+  else if (Number(expected) !== held) wrong.push(`plan.md line ${said.line}: Step 3 of Task 4.2 expects ${expected} tests, and the test blocks of Task 4.2 hold ${held}.`);
+  return wrong;
+}
+
+const stepCount = (plan: Plan): { part: Part; line: number } => {
+  const part = section(plan, TASK);
+  const found = prose(part).find(({ text }) => /^Expected: PASS, \d+ tests\./.test(text));
+  if (!found) throw new Error('Task 4.2 no longer says how many tests Step 3 expects.');
+  return { part, line: found.line };
+};
+
+describe('the files of Task 4.2 are the plan\'s text', () => {
+  it('say nothing wrong, read as they are', () => {
+    expect(wrongIn(PLAN)).toEqual([]);
+  });
+
+  it('report a test file or an example of settings that differs from the plan', () => {
+    for (const path of TESTS) {
+      const asFound = `${file(path)}\n// one line more\n`;
+      expect(asFound, path).not.toBe(file(path));
+      expect(wrongIn(PLAN, { [path]: asFound }), path).toEqual([expect.stringContaining(path)]);
+    }
+    const example = file(EXAMPLE).replace('MAIL_FROM=onboarding@resend.dev\n', '');
+    expect(example).not.toBe(file(EXAMPLE));
+    expect(wrongIn(PLAN, { [EXAMPLE]: example })).toEqual([expect.stringContaining(EXAMPLE)]);
+  });
+
+  it('report the plan as it was, which said ten tests', () => {
+    const { line } = stepCount(PLAN);
+    const asFound = [...PLAN];
+    asFound[line - 1] = 'Expected: PASS, 10 tests.';
+    // The fault is in the copy of the plan, and nowhere else.
+    expect(asFound).not.toEqual(PLAN);
+    const held = Number(/\d+/.exec(PLAN[line - 1]!)![0]);
+    expect(held).toBeGreaterThan(10);
+    expect(wrongIn(asFound)).toEqual([`plan.md line ${line}: Step 3 of Task 4.2 expects 10 tests, and the test blocks of Task 4.2 hold ${held}.`]);
+  });
+});
 ```
 
 - [ ] **Step 2: Run and see them fail**
 
-Run: `npx vitest run tests/unit/ratelimit.test.ts tests/unit/turnstile.test.ts tests/unit/mailer.test.ts tests/unit/cleanup.test.ts`
+Run: `npx vitest run tests/unit/ratelimit.test.ts tests/unit/turnstile.test.ts tests/unit/mailer.test.ts tests/unit/cleanup.test.ts tests/unit/plan-task-4-2.test.ts`
 Expected: FAIL, `Failed to resolve import`.
 
 - [ ] **Step 3: Write the four modules, then run again**
 
 Add `MAIL_FROM=onboarding@resend.dev` to `.dev.vars.example` and to your `.dev.vars`.
 
-Run: `npx vitest run tests/unit/ratelimit.test.ts tests/unit/turnstile.test.ts tests/unit/mailer.test.ts tests/unit/cleanup.test.ts`
-Expected: PASS, 10 tests.
+Run: `npx vitest run tests/unit/ratelimit.test.ts tests/unit/turnstile.test.ts tests/unit/mailer.test.ts tests/unit/cleanup.test.ts tests/unit/plan-task-4-2.test.ts`
+Expected: PASS, 31 tests. Eleven are those the four test blocks held when this task was written (the plan first said ten), seventeen were added with them, and three are the reading file's.
 
 - [ ] **Step 4: Commit**
 

@@ -10,6 +10,7 @@ declare global {
     ADMIN_NOTIFY_EMAIL: string;
     SESSION_SECRET?: string;
     RESEND_API_KEY?: string;
+    MAIL_FROM?: string;
     TURNSTILE_SITE_KEY: string;
     TURNSTILE_SECRET_KEY?: string;
     TURNSTILE_EXPECTED_HOST: string;

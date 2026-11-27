@@ -1,0 +1,92 @@
+// The nightly cleanup (Task 4.2): every night at 03:17 UTC the `scheduled` handler of index.ts calls `runCleanup`.
+//
+// Drafts that are never sent, and their photos, are deleted after 30 days (vision.md). A draft is removed with every
+// row that belongs to it and every file of its photos, so that nothing remains in the database or in the photo store.
+// The photo files go first: when the store cannot remove them, the rows stay, and the draft is tried again the next
+// night. Task 4.13 uses the same way of removing a design when the owner or a client asks for it.
+
+/** The key of one photo file in the photo store (R2). */
+export const photoKey = (designId: string, photoId: string, kind: string): string => `designs/${designId}/${photoId}/${kind}`;
+
+/** How long a draft that was never sent is kept. */
+const DAYS_KEPT = 30;
+
+/** What the cleanup reads and removes in the database. */
+export interface CleanupDb {
+  /** The drafts not updated since `cutoff`, as ISO text in UTC. */
+  expiredDrafts(cutoff: string): Promise<{ id: string }[]>;
+  /** The key of every photo file of a design. */
+  photoKeys(designId: string): Promise<string[]>;
+  /** Removes a design and every row that belongs to it. */
+  deleteDesign(designId: string): Promise<void>;
+  /** Removes the one-time links that expired before `now`, and says how many. */
+  deleteExpiredLinks(now: string): Promise<number>;
+}
+
+/** What the cleanup removes from the photo store. */
+export interface CleanupStorage {
+  removeObjects(keys: string[]): Promise<unknown>;
+}
+
+export interface CleanupResult {
+  designs: number;
+  objects: number;
+  links: number;
+}
+
+/** The cutoff of a moment: 30 days before it, as ISO text in UTC. */
+const cutoffOf = (now: number): string => new Date(now - DAYS_KEPT * 86_400_000).toISOString();
+
+export async function runCleanup(db: CleanupDb, storage: CleanupStorage, now: number): Promise<CleanupResult> {
+  const expired = await db.expiredDrafts(cutoffOf(now));
+  let objects = 0;
+  for (const { id } of expired) {
+    const keys = await db.photoKeys(id);
+    if (keys.length > 0) await storage.removeObjects(keys);
+    await db.deleteDesign(id);
+    objects += keys.length;
+  }
+  const links = await db.deleteExpiredLinks(new Date(now).toISOString());
+  return { designs: expired.length, objects, links };
+}
+
+/** The cleanup on the server's own stores: the database (D1) and the photo store (R2). */
+export function storesOf(env: Env): { db: CleanupDb; storage: CleanupStorage } {
+  const database = env.DB;
+  return {
+    db: {
+      async expiredDrafts(cutoff) {
+        const { results } = await database.prepare("SELECT id FROM designs WHERE status = 'draft' AND updated_at < ?").bind(cutoff).all<{ id: string }>();
+        return results;
+      },
+      async photoKeys(designId) {
+        const { results } = await database.prepare('SELECT id, kind FROM photos WHERE design_id = ?').bind(designId).all<{ id: string; kind: string }>();
+        return results.map((row) => photoKey(designId, row.id, row.kind));
+      },
+      async deleteDesign(designId) {
+        // A batch runs as one transaction: either every row of the design goes, or none does.
+        await database.batch([
+          database.prepare('DELETE FROM versions WHERE design_id = ?').bind(designId),
+          database.prepare('DELETE FROM messages WHERE design_id = ?').bind(designId),
+          database.prepare('DELETE FROM photos WHERE design_id = ?').bind(designId),
+          database.prepare('DELETE FROM designs WHERE id = ?').bind(designId),
+        ]);
+      },
+      async deleteExpiredLinks(now) {
+        return (await database.prepare('DELETE FROM one_time_links WHERE expires_at < ?').bind(now).run()).meta.changes;
+      },
+    },
+    storage: {
+      // R2 takes a thousand keys at a time. A design holds at most 30 photos in two sizes.
+      async removeObjects(keys) {
+        for (let at = 0; at < keys.length; at += 1000) await env.PHOTOS.delete(keys.slice(at, at + 1000));
+      },
+    },
+  };
+}
+
+/** The cleanup, now, on the server's own stores. */
+export function cleanup(env: Env, now: number = Date.now()): Promise<CleanupResult> {
+  const { db, storage } = storesOf(env);
+  return runCleanup(db, storage, now);
+}

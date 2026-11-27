@@ -1,3 +1,4 @@
+import { cleanup } from './cleanup';
 import { appPage, error, secured } from './security';
 import { handle } from './router';
 
@@ -7,6 +8,9 @@ const isApi = (pathname: string): boolean => pathname === '/api' || pathname.sta
 /** `/d/*` (a private link) and `/admin/*` are the app's own pages. */
 const isAppPage = (pathname: string): boolean =>
   pathname === '/d' || pathname.startsWith('/d/') || pathname === '/admin' || pathname.startsWith('/admin/');
+
+/** "1 draft", "2 photo files". */
+const count = (howMany: number, noun: string): string => `${howMany} ${noun}${howMany === 1 ? '' : 's'}`;
 
 export default {
   async fetch(request, env, ctx): Promise<Response> {
@@ -23,5 +27,16 @@ export default {
       console.error(`${request.method} ${pathname}: the server failed.`, failure);
       return error(500, 'server-error');
     }
+  },
+
+  // Every night at 03:17 UTC (`triggers.crons` of wrangler.jsonc): drafts that were never sent, their photos, and
+  // expired one-time links are removed. What was removed is written in the log, with numbers and no names.
+  scheduled(_controller, env, ctx) {
+    ctx.waitUntil(
+      cleanup(env).then(
+        ({ designs, objects, links }) => console.log(`The nightly cleanup removed ${count(designs, 'draft')}, ${count(objects, 'photo file')} and ${count(links, 'expired link')}.`),
+        (failure: unknown) => console.error('The nightly cleanup failed. It stops there, and runs again tomorrow.', failure),
+      ),
+    );
   },
 } satisfies ExportedHandler<Env>;
