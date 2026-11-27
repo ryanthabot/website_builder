@@ -35,7 +35,9 @@ for (const key of LAYOUTS.keys()) {
         await page.setViewportSize({ width, height: 800 });
         await page.goto(`http://site.test/${key}/${theme.id}/default.html`);
         const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-        expect(scan.violations.map((v) => `${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
+        // An incomplete result is read as a violation is: text at 1:1 with its background is one, and it is invisible.
+        const found = [...scan.violations, ...scan.incomplete].map((v) => `${v.id}: ${v.nodes.length} nodes: ${v.nodes.map((node) => node.target.join(' ')).join(', ')}`);
+        expect(found).toEqual([]);
       });
     }
   }
@@ -86,10 +88,19 @@ async function fontsOfPage(): Promise<{ faces: number; loaded: number; failed: n
   return { faces: faces.length, loaded: faces.filter((status) => status === 'loaded').length, failed: faces.filter((status) => status === 'error').length };
 }
 
-/** The audit's violations of a page, each as "rule: how many nodes". */
-async function violationsOf(page: import('@playwright/test').Page): Promise<string[]> {
+/**
+ * What the audit reports of a page: every rule that found something, a violation or an incomplete result, as
+ * "rule: how many nodes: the elements". Text at 1:1 with its background is an incomplete result for axe, and it is invisible.
+ */
+async function foundOf(page: import('@playwright/test').Page): Promise<string[]> {
   const scan = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-  return scan.violations.map((v) => `${v.id}: ${v.nodes.length} nodes`);
+  return [...scan.violations, ...scan.incomplete].map((v) => `${v.id}: ${v.nodes.length} nodes: ${v.nodes.map((node) => node.target.join(' ')).join(', ')}`);
+}
+
+/** What a page hides until a script shows it, and how much of it is seen: the items of reveal at full opacity. Runs in the page. */
+function itemsSeen(): { scripts: number; items: number; seen: number } {
+  const items = [...document.querySelectorAll('[data-reveal]')];
+  return { scripts: document.querySelectorAll('script').length, items: items.length, seen: items.filter((el) => getComputedStyle(el).opacity === '1').length };
 }
 
 // K.3's `layoutDocument` writes the styles of the preview into one <style>. `buildPreviewStyles()` is a list, and a
@@ -168,21 +179,51 @@ test('the sweep does not count what a box that scrolls on its own clips', async 
   expect(await page.evaluate(measure)).toEqual({ overflow: 0, offenders: [] });
 });
 
-/** A page known to break one rule of each tag of the audit: what is put at the top of a layout page's body, and what the audit reports for it. */
-const KNOWN_BAD: [tag: string, reported: string, html: string][] = [
-  ['wcag2a', 'image-alt: 1 nodes', '<img src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2740%27 height=%2740%27%3E%3Crect width=%2740%27 height=%2740%27/%3E%3C/svg%3E" />'],
-  // 2.85:1. Text at 1:1 with its background is not a violation for axe, but "incomplete", which the audit does not read.
-  ['wcag2aa', 'color-contrast: 1 nodes', '<p style="margin:0;padding:16px;color:#999999;background:#ffffff">A sentence known to be too pale on its background</p>'],
-  ['wcag21a', 'label-content-name-mismatch: 1 nodes', '<button type="button" aria-label="Another name">Known bad</button>'],
-  ['wcag21aa', 'autocomplete-valid: 1 nodes', '<p style="margin:0"><label>Known bad <input autocomplete="emal" /></label></p>'],
+// K.3's `layoutDocument` writes a page that carries no script, and says so: the body has no class "js". With that class
+// and no script, what reveal hides until a script shows it was never shown: faq-1 and faq-2 drew their heading alone.
+const REVEALING = [...LAYOUTS].filter(([, mod]) => mod.meta.behaviours.includes('reveal'));
+expect(REVEALING.length, 'no layout uses reveal, so the reading below reads nothing').toBeGreaterThan(0);
+for (const [key, mod] of REVEALING) {
+  test(`${key}: a page with no script shows what reveal would reveal, on the gallery page and on a sheet`, async ({ page }) => {
+    await serveGallery(page);
+    await page.goto(pageOf(key));
+    const shown = await page.evaluate(itemsSeen);
+    expect(shown.scripts).toBe(0);
+    expect(shown.items).toBeGreaterThan(0);
+    expect(shown.seen, `${key}: ${shown.seen} of ${shown.items} items seen`).toBe(shown.items);
+    await page.goto(`http://site.test/__sheet/${firstTheme.id}/${mod.meta.type}`);
+    const frame = await (await page.locator(`iframe[title="${key}"]`).elementHandle()).contentFrame();
+    await frame!.waitForSelector('[data-reveal]');
+    const inSheet = await frame!.evaluate(itemsSeen);
+    expect(inSheet.seen, `${key} in a sheet: ${inSheet.seen} of ${inSheet.items} items seen`).toBe(inSheet.items);
+  });
+}
+
+test('the reading of what is hidden reports the page with the class "js" put back, as K.3 first wrote it', async ({ page }) => {
+  await serveGallery(page, (html) => html.replace('<body>', '<body class="js">'));
+  await page.goto(pageOf(REVEALING[0]![0]));
+  const shown = await page.evaluate(itemsSeen);
+  expect(shown.items).toBeGreaterThan(0);
+  expect(shown.scripts).toBe(0);
+  expect(shown.seen, `${shown.seen} of ${shown.items} items seen with the class "js" and no script`).toBe(0);
+});
+
+/** A page known to be reported by the audit under each tag: what is put at the top of a layout page's body, and what the audit says of it. */
+const KNOWN_BAD: [tag: string, what: string, reported: string, html: string][] = [
+  ['wcag2a', 'a violation', 'image-alt: 1 nodes', '<img src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2740%27 height=%2740%27%3E%3Crect width=%2740%27 height=%2740%27/%3E%3C/svg%3E" />'],
+  ['wcag2aa', 'a violation, a sentence at 2.85:1', 'color-contrast: 1 nodes', '<p style="margin:0;padding:16px;color:#999999;background:#ffffff">A sentence known to be too pale on its background</p>'],
+  ['wcag21a', 'a violation', 'label-content-name-mismatch: 1 nodes', '<button type="button" aria-label="Another name">Known bad</button>'],
+  ['wcag21aa', 'a violation', 'autocomplete-valid: 1 nodes', '<p style="margin:0"><label>Known bad <input autocomplete="emal" /></label></p>'],
   // Two small targets side by side: one alone passes, for the space around it.
-  ['wcag22aa', 'target-size: 2 nodes', '<p style="margin:0"><button type="button" aria-label="Known bad" style="display:inline-block;width:12px;height:12px;background:#000;border:0"></button><button type="button" aria-label="Known bad too" style="display:inline-block;width:12px;height:12px;background:#000;border:0"></button></p>'],
+  ['wcag22aa', 'a violation', 'target-size: 2 nodes', '<p style="margin:0"><button type="button" aria-label="Known bad" style="display:inline-block;width:12px;height:12px;background:#000;border:0"></button><button type="button" aria-label="Known bad too" style="display:inline-block;width:12px;height:12px;background:#000;border:0"></button></p>'],
+  // Axe cannot tell it from text hidden on purpose, so it is an incomplete result; the audit reports it as it does a violation.
+  ['wcag2aa', 'an incomplete result, a sentence at 1:1 with its background', 'color-contrast: 1 nodes', '<p style="margin:0;padding:16px;color:#767676;background:#767676">A sentence known to be invisible on its background</p>'],
 ];
-for (const [tag, reported, html] of KNOWN_BAD) {
-  test(`the audit reports a page known to break a rule of ${tag}`, async ({ page }) => {
-    await serveGallery(page, (served) => served.replace('<body class="js">', `<body class="js">${html}`));
+for (const [tag, what, reported, html] of KNOWN_BAD) {
+  test(`the audit reports a page known to give ${what} under ${tag}`, async ({ page }) => {
+    await serveGallery(page, (served) => served.replace('<body>', `<body>${html}`));
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto(pageOf(firstLayout));
-    expect(await violationsOf(page)).toEqual([reported]);
+    expect(await foundOf(page)).toEqual([expect.stringMatching(new RegExp(`^${reported}: `))]);
   });
 }

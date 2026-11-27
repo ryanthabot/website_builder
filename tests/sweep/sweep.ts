@@ -38,7 +38,7 @@ export function layoutDocument(layout: string, themeId: string, size: FixtureSiz
     `<html lang="en" data-theme="${themeId}" style="${roles}">`,
     '<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />',
     `<title>${layout} on ${themeId}</title><style>${buildPreviewStyles().join('\n')}</style></head>`,
-    `<body class="js"><svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">${iconSymbols(icons)}</svg>`,
+    `<body><svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">${iconSymbols(icons)}</svg>`,
     body,
     '</body></html>',
   ].join('\n');
