@@ -6319,8 +6319,10 @@ git commit -m "Task 3.2: the preview frame"
 **Files:**
 - Create: `src/builder/pages/DesignStep.tsx`, `src/builder/preview/SectionControls.tsx`, `src/builder/preview/Toolbar.tsx`
 - Create: `src/builder/controls/ThemeMenu.tsx`, `src/builder/controls/ColourPanel.tsx`, `src/builder/controls/DeviceToggle.tsx`, `src/builder/controls/AddSection.tsx`
+- Modify: `src/builder/app.tsx` (the design step shows `DesignStep`: the spec can pass only when the page renders the step, and the page is Task 3.1's file)
 - Modify: `tests/e2e/preview.spec.ts`, `tests/e2e/start.spec.ts`
 - Test: `tests/e2e/design.spec.ts`
+- Test: `tests/unit/design-step.test.tsx`, with its reader `tests/unit/builder-markup.ts`. It is not given here as a block: it holds the step to what the browser spec looks up, by role, by name and by label, read from the markup in Node, and to the parts of a listbox and of a bar that can be worked out without a page. A browser spec is the gate; this can be run for every change. (Issue #195.)
 
 **Needs:** Task 3.2.
 **Produces:** the components above.
@@ -6340,6 +6342,30 @@ import { expect, test, type Page } from '@playwright/test';
 import { openBuilder, previewHtml } from '../helpers/builder';
 
 const htmlOf = (page: Page) => page.frameLocator('iframe[name="preview"]').locator('html');
+const actionText = (page: Page) => htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
+
+// The preview is brought up to date after a change in an effect of its own, which runs after a paint (Task 3.2). A read
+// of the preview made at once after an action can so come before the change. Read at once, it was too early in 17 of 20
+// rounds for a layout and in 20 of 20 for a section added (issue #195). So every read of the preview that follows an
+// action waits until it holds what the action changed.
+
+/**
+ * Lends the page's catalog `cta-1`, so that a section of a repeatable type can be added. No layout of such a type
+ * exists until Task 2.2, which is built at the same time (issue #195, rule 3). The page has a catalog of its own, in the
+ * browser: the one the test process loads is another. So the loan is made in the page, from the page's own modules, and
+ * only when the page's catalog has none. When Task 2.2 is in, this lends nothing.
+ */
+async function lendCta(page: Page) {
+  await page.evaluate(async () => {
+    const catalog = '/src/site/contract/catalog.ts';
+    const parts = '/src/site/parts/index.tsx';
+    const { LAYOUTS } = (await import(catalog)) as { LAYOUTS: Map<string, unknown> };
+    if (LAYOUTS.has('cta-1')) return;
+    const { Section } = (await import(parts)) as { Section: (props: Record<string, unknown>, ...children: unknown[]) => unknown };
+    const meta = { type: 'cta', layout: 1, name: 'Lent for a test', description: 'A layout the catalog is lent, so that a section can be added.', band: 'tint', behaviours: [], slots: [], density: 'many' };
+    LAYOUTS.set('cta-1', { default: (props: { section: unknown }) => Section({ section: props.section, meta }, 'Lent for a test'), meta, css: '' });
+  });
+}
 
 test('the arrows cycle a section’s layouts and say which is showing', async ({ page }) => {
   await openBuilder(page);
@@ -6347,9 +6373,9 @@ test('the arrows cycle a section’s layouts and say which is showing', async ({
   await expect(faq.getByRole('status')).toHaveText(/Layout 1 of \d+/);
   await faq.getByRole('button', { name: 'Next layout' }).click();
   await expect(faq.getByRole('status')).toHaveText(/Layout 2 of \d+/);
-  expect(await previewHtml(page)).toContain('class="s-faq-2 ');
+  await expect.poll(() => previewHtml(page)).toContain('class="s-faq-2 ');
   await faq.getByRole('button', { name: 'Previous layout' }).click();
-  expect(await previewHtml(page)).toContain('class="s-faq-1 ');
+  await expect.poll(() => previewHtml(page)).toContain('class="s-faq-1 ');
 });
 
 test('the theme menu changes the whole site at once, by mouse and by keyboard', async ({ page }) => {
@@ -6367,13 +6393,12 @@ test('the theme menu changes the whole site at once, by mouse and by keyboard', 
 test('a preset and a custom colour both reach the page', async ({ page }) => {
   await openBuilder(page);
   await page.getByRole('button', { name: 'Colours' }).click();
-  const before = await htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
+  const before = await actionText(page);
   await page.getByRole('button', { name: 'Ocean' }).click();
-  const preset = await htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
-  expect(preset).not.toBe(before);
+  await expect.poll(() => actionText(page)).not.toBe(before);
+  const preset = await actionText(page);
   await page.getByLabel('Brand colour').fill('#c02663');
-  const custom = await htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
-  expect(custom).not.toBe(preset);
+  await expect.poll(() => actionText(page)).not.toBe(preset);
   await expect(page.getByText(/Text contrast/)).toContainText('Passes');
 });
 
@@ -6387,14 +6412,15 @@ test('the preview narrows to a tablet and a phone', async ({ page }) => {
 
 test('sections can be added, moved and removed, within the rules', async ({ page }) => {
   await openBuilder(page);
+  await lendCta(page);
   await page.getByRole('button', { name: 'Add a section' }).click();
   await page.getByRole('option', { name: 'Call to action' }).click();
-  expect(await previewHtml(page)).toContain('id="cta"');
+  await expect.poll(() => previewHtml(page)).toContain('id="cta"');
   const cta = page.getByRole('group', { name: 'Call to action section' });
   await cta.getByRole('button', { name: 'Move up' }).click();
-  expect(await previewHtml(page)).toMatch(/id="cta"[\s\S]*id="faq"/);
+  await expect.poll(() => previewHtml(page)).toMatch(/id="cta"[\s\S]*id="faq"/);
   await cta.getByRole('button', { name: 'Remove section' }).click();
-  expect(await previewHtml(page)).not.toContain('id="cta"');
+  await expect.poll(() => previewHtml(page)).not.toContain('id="cta"');
   await expect(page.getByRole('group', { name: 'Header section' }).getByRole('button', { name: 'Remove section' })).toHaveCount(0);
 });
 ```
@@ -6402,15 +6428,24 @@ test('sections can be added, moved and removed, within the rules', async ({ page
 Add a second test to `tests/e2e/preview.spec.ts`:
 
 ```ts
+// Two readings of this test, as the plan first gave them, did not hold (issue #195):
+// - The preview is brought up to date after a change in an effect of its own, which runs after a paint. A read made at
+//   once after the click came before the change in 3 of 20 rounds, and a scroll position read then says nothing.
+// - The scroll number itself moves: the new layout of the FAQ is 2.5px taller, and the browser keeps what is in view
+//   where it is by moving the scroll position by 3px (1500 became 1503 in 10 of 10 rounds, while the next section stood
+//   within half a pixel of where it was). So the test holds the view, to the pixel, and not the number.
 test('a layout change replaces that section and keeps the scroll position', async ({ page }) => {
   await openBuilder(page);
   const body = page.frameLocator('iframe[name="preview"]').locator('body');
   await body.evaluate((el) => { el.style.minHeight = '6000px'; });
   await body.evaluate(() => window.scrollTo(0, 1500));
-  const before = await body.evaluate(() => window.scrollY);
+  // Where the next section stands in the frame's viewport, to the pixel: what a visitor sees kept in place.
+  const view = () => body.evaluate(() => Math.round(document.getElementById('contact')!.getBoundingClientRect().top));
+  expect(await body.evaluate(() => window.scrollY)).toBe(1500);
+  const before = await view();
   await page.getByRole('group', { name: 'FAQ section' }).getByRole('button', { name: 'Next layout' }).click();
-  expect(await body.evaluate(() => window.scrollY)).toBe(before);
-  expect(await previewHtml(page)).toContain('class="s-faq-2 ');
+  await expect.poll(() => previewHtml(page)).toContain('class="s-faq-2 ');
+  expect(await view()).toBe(before);
   expect(await previewHtml(page)).toContain('class="s-hero-1 ');
 });
 ```

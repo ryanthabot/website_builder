@@ -1,9 +1,9 @@
 import { useEffect } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { effect } from '@preact/signals';
-import { PreviewFrame } from '../shared/preview/PreviewFrame';
-import { content, design, examples, snapshot, step } from './state';
+import { snapshot, step } from './state';
 import { saveLocalDraft } from './state/draft';
+import { DesignStep } from './pages/DesignStep';
 import { StartPage } from './pages/StartPage';
 import { StepShell } from './pages/StepShell';
 
@@ -65,7 +65,7 @@ function Builder() {
         <StartPage />
       ) : at === 'design' ? (
         <StepShell title="Design">
-          <PreviewFrame design={design.value} content={content.value} examples={examples.value} mode="edit" width="full" />
+          <DesignStep />
         </StepShell>
       ) : at === 'wording' ? (
         <StepShell title="Your wording" />
