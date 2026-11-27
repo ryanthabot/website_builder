@@ -4603,7 +4603,7 @@ import { projectInput } from '../fixtures/input';
 
 describe('the engine', () => {
   it('has a light theme and a dark one', () => {
-    expect(THEMES.map((t) => t.base).sort()).toEqual(['dark', 'light']);
+    expect([...new Set(THEMES.map((t) => t.base))].sort()).toEqual(['dark', 'light']);
   });
 
   it('turns a design into a complete site on every theme', async () => {
@@ -5497,7 +5497,7 @@ export default {
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/unit/themes.test.ts tests/unit/themes-differ.test.ts tests/unit/presets.test.ts`
-Expected: PASS, 11 tests across the three files.
+Expected: PASS, 15 tests across the three files.
 
 - [ ] **Step 5: Commit**
 
@@ -10479,7 +10479,7 @@ h1, h2, h3 {
   text-transform: var(--heading-transform);
   color: var(--ink);
   font-optical-sizing: auto;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere; /* a word wider than its column breaks, and never widens the column: with break-word the longest word set the least width */
 }
 h1 { font-size: var(--text-3xl); text-wrap: balance; }
 h2 { font-size: var(--text-2xl); text-wrap: balance; }
@@ -10492,6 +10492,8 @@ h3 { font-size: var(--text-xl); }
 
 .ui-container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
 main > section { padding-block: var(--space-section); }
+/* A grid item or a flex item may be narrower than its longest word, so the word wraps instead of pushing the page sideways: the kit's rule 3 (01-design-system.md, section 8). */
+.ui-container * { min-width: 0; }
 
 .ui-band-page { background: var(--bg); }
 .ui-band-surface { background: var(--surface); }
@@ -11358,7 +11360,7 @@ A theme gives `--card-bg` one of the three page bands, as Sunlit and Bold do. A 
 | `clean-modern` | Clean & Modern | light | Manrope and Inter | round, flat, calm, sentence | White, a strict grid, hairline borders, no shadows | `ocean` |
 | `luxury` | Luxury & Elegant | light | Cormorant Garamond and Jost | sharp, soft, none, sentence | A fine serif, thin rules, wide margins, nothing moves | `ink` |
 | `playful` | Playful & Fun | light | Baloo 2 and Nunito | pill, soft, lively, sentence | Round type, bouncy reveals, tilted cards | `copper` |
-| `nature` | Nature & Organic | light | Lora and Work Sans | round, soft, calm, sentence | Earth tones, a leaf line as a divider, calm | `forest` |
+| `nature` | Nature & Organic | light | Lora and Work Sans | round, soft, none, sentence | Earth tones, a leaf line as a divider, calm | `forest` |
 | `retro` | Retro & Nostalgic | light | DM Serif Display and Libre Franklin | sharp, hard, none, sentence | Bordered sections and a hard offset shadow | `copper` |
 | `corporate` | Corporate & Professional | light | IBM Plex Sans and IBM Plex Sans | round, flat, none, sentence | Structured columns, many cards, nothing decorative | `slate-clay` |
 | `creative` | Creative & Artistic | dark | Syne and Inter | pill, hard, lively, upper | Mixed weights, a hard offset shadow, strong motion | `plum` |

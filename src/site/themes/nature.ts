@@ -7,6 +7,6 @@ export default {
   base: 'light',
   fonts: { display: 'lora', body: 'work-sans' },
   colours: { preset: 'forest' },
-  traits: { corners: 'round', depth: 'soft', motion: 'calm', headings: 'sentence' },
+  traits: { corners: 'round', depth: 'soft', motion: 'none', headings: 'sentence' },
   css,
 } satisfies Theme;

@@ -55,8 +55,8 @@
   --field-pad: 0.85rem 1rem;
   --header-bg: var(--bg-90);
   --header-ink: var(--ink);
-  --reveal-distance: 14px;
-  --reveal-time: 0.6s;
+  --reveal-distance: 0px;
+  --reveal-time: 0s;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 

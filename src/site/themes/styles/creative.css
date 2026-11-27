@@ -65,8 +65,3 @@
   background-image: repeating-linear-gradient(135deg, var(--line-15) 0 2px, transparent 2px 22px);
 }
 [data-theme="creative"] a.ui-link { text-decoration: underline; text-decoration-color: var(--action-light); text-underline-offset: 0.25em; }
-
-/* A heading in capitals, in so wide a face, holds words a phone cannot fit on one line. It may break inside a word,
-   as the base lets any heading do once its box is narrower than the word: a grid track grows to the longest word
-   otherwise, and the page scrolls sideways (hero-1 and faq-1 at 320px). */
-[data-theme="creative"] h1, [data-theme="creative"] h2, [data-theme="creative"] h3 { overflow-wrap: anywhere; }
