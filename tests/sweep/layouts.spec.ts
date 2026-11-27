@@ -638,6 +638,107 @@ test('header-1 on a site a download writes: with no script every place is reache
   expect(shut.hidden.length - open.hidden.length).toBe(open.places.length);
 });
 
+// ---------- Issue #196: with no script on a phone the header holds its card, and it sticks: so it stands over the page's content while the visitor scrolls ----------
+
+type ProjectFile = import('./sweep').ProjectFile;
+
+/**
+ * Where the header stands against the first section, as the visitor sees the page now: how far the page is scrolled,
+ * and, in pixels from the top of the window, the bottom of the card of the header, the bottom of the header (the box
+ * that covers: its bar, and the card under it) and the top of the first thing the first section holds. The content is
+ * below the card when its top is at or after the card's bottom. Runs in the page.
+ */
+function headerAgainstFirst(): { js: boolean; position: string; scrolled: number; cardBottom: number; headerBottom: number; contentTop: number } {
+  const header = document.querySelector<HTMLElement>('header[data-nav]')!;
+  const card = header.querySelector('[data-nav-panel] .ui-nav')!;
+  const content = document.querySelector('main > section')!.querySelector('.ui-container > *')!;
+  return {
+    js: document.documentElement.classList.contains('js'),
+    position: getComputedStyle(header).position,
+    scrolled: Math.round(window.scrollY),
+    cardBottom: card.getBoundingClientRect().bottom,
+    headerBottom: header.getBoundingClientRect().bottom,
+    contentTop: content.getBoundingClientRect().top,
+  };
+}
+
+/** The page scrolled to `top` at once: the base gives the page a smooth scroll, and a reading waits for no animation. Runs in the page. */
+const scrollTo = (top: number): void => window.scrollTo({ top, behavior: 'instant' });
+
+/** A site a download writes with every rule taken away that gives the header its place in the flow (`position: static`), and how many were taken. */
+function withoutTheHeaderInTheFlow(files: ProjectFile[]): { files: ProjectFile[]; taken: number } {
+  let taken = 0;
+  const out = files.map((file) =>
+    file.path === 'public/styles.css'
+      ? {
+          ...file,
+          data: String(file.data).replace(/[^{}]+\{[^{}]*\}/g, (rule) => {
+            if (!/^[^{}]*\{[^{}]*\bposition:\s*static\b/.test(rule)) return rule;
+            taken += 1;
+            return '';
+          }),
+        }
+      : file,
+  );
+  return { files: out, taken };
+}
+
+/** How far the page is scrolled for the second reading of a header: more than the header is tall with its card, so a header that stuck would stand still there, over the content. */
+const SCROLLED = 400;
+
+/** A site a download writes in a browser that runs no script, read by `headerAgainstFirst` at the top of its page and scrolled by `SCROLLED`. */
+async function readHeaderWithoutScript(browser: import('@playwright/test').Browser, files: ProjectFile[], width: number): Promise<{ top: Awaited<ReturnType<typeof headerAgainstFirst>>; scrolled: Awaited<ReturnType<typeof headerAgainstFirst>> }> {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await serveProject(page, files);
+    await page.goto('http://site.test/');
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await page.evaluate(scrollTo, 0);
+    const top = await page.evaluate(headerAgainstFirst);
+    await page.evaluate(scrollTo, SCROLLED);
+    return { top, scrolled: await page.evaluate(headerAgainstFirst) };
+  } finally {
+    await context.close();
+  }
+}
+
+test('header-1 with no script at 320px, 390px and 767px: the header and its card stand over none of the first section, at the top and scrolled', async ({ browser }) => {
+  const files = await generateProject(projectInput());
+  for (const width of [320, 390, 767]) {
+    const { top, scrolled } = await readHeaderWithoutScript(browser, files, width);
+    // The page is one with no script, the page was scrolled, and nothing of the page moved under the header by itself.
+    expect([top.js, scrolled.js, top.scrolled, scrolled.scrolled], `${width}px: the page and its scroll`).toEqual([false, false, 0, SCROLLED]);
+    for (const [when, read] of [['at the top', top], [`scrolled by ${SCROLLED}px`, scrolled]] as const) {
+      expect(read.cardBottom, `${width}px, ${when}: the bottom of the header's card, which must come before the top of the first section's content at ${read.contentTop}`).toBeLessThanOrEqual(read.contentTop);
+      expect(read.headerBottom, `${width}px, ${when}: the bottom of the header, which must come before the top of the first section's content at ${read.contentTop}`).toBeLessThanOrEqual(read.contentTop);
+    }
+  }
+  // With the script the page has the class "js", and the header sticks as before.
+  const context = await browser.newContext({ viewport: { width: 390, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await serveProject(page, files);
+    await page.goto('http://site.test/');
+    const read = await page.evaluate(headerAgainstFirst);
+    expect([read.js, read.position]).toEqual([true, 'sticky']);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the reading of what the header covers reports header-1 with its rule for a page with no script taken away', async ({ browser }) => {
+  const { files, taken } = withoutTheHeaderInTheFlow(await generateProject(projectInput()));
+  // The rule was in the site's stylesheet, so it was taken.
+  expect(taken).toBeGreaterThan(0);
+  const { top, scrolled } = await readHeaderWithoutScript(browser, files, 390);
+  // Without the rule the header sticks again. At the top its card is in the flow as before, so that reading alone cannot tell the two apart: it is the scrolled page that shows the header standing over the first section's content.
+  expect([top.js, top.position, scrolled.position, scrolled.scrolled]).toEqual([false, 'sticky', 'sticky', SCROLLED]);
+  expect(top.cardBottom).toBeLessThanOrEqual(top.contentTop);
+  expect(scrolled.cardBottom, 'scrolled: the bottom of the header\'s card against the top of the first section\'s content').toBeGreaterThan(scrolled.contentTop);
+  expect(scrolled.headerBottom, 'scrolled: the bottom of the header against the top of the first section\'s content').toBeGreaterThan(scrolled.contentTop);
+});
+
 // ---------- Task 1.14, after the plan's text (issue #169): the grid of D.4 behind the text of the page band, which axe reports as incomplete and the audit measures ----------
 
 /** The grid that D.4 gives Bold, as bold.css writes it, drawn whatever the theme is, so that a reading reads the same on a tree that has not Bold yet. */
