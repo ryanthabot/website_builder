@@ -171,3 +171,138 @@ for (const theme of THEMES) {
     }
   });
 }
+
+// ---------- Each rule of consent, proven to fail where a browser is needed (issue #175, its rule 9) ----------
+//
+// The readings are the plan's own, above: what a page shows, how big its two buttons are, how often the page is
+// loaded and what it asks for. Each runs once more on a page with the fault put in, and must report, so that a reading
+// cannot pass on nothing. A fault is put in in memory, in one file of the download. Nothing is fetched: the tool's
+// address is answered from the test, and the one request to another server that a known-bad makes is stopped inside
+// Playwright, before it leaves the browser.
+
+type ProjectFile = import('../../src/site/generator/project').ProjectFile;
+
+/** The tool's address, answered from the test. `asked()` counts how often the page asked for it. */
+async function answerTheTool(page: import('@playwright/test').Page): Promise<() => number> {
+  let asked = 0;
+  await page.route('https://static.cloudflareinsights.com/**', (route) => {
+    asked += 1;
+    return route.fulfill({ contentType: 'text/javascript', body: '' });
+  });
+  return () => asked;
+}
+
+/** A download with one tool on and one file of it changed, served as `siteWithTool` serves a site, at the width of a phone. */
+async function siteWithFault(page: import('@playwright/test').Page, path: string, change: (text: string) => string, transform?: (html: string) => string): Promise<() => number> {
+  const asked = await answerTheTool(page);
+  const files = await generateProject({ ...projectInput(), tools: [{ id: 'cloudflare', account: 'abc123' }] });
+  const changed = files.map((file: ProjectFile) => (file.path === path ? { ...file, data: change(typeof file.data === 'string' ? file.data : new TextDecoder().decode(file.data)) } : file));
+  await serveProject(page, changed, transform);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('http://site.test/');
+  return asked;
+}
+
+test('known-bad, rule 3: without JavaScript the banner never opens and nothing is asked for, and the page keeps everything a visitor needs', async ({ browser }) => {
+  // A context with no JavaScript, so no script of the page runs. Its page is served as the others are.
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 800 } });
+  const page = await context.newPage();
+  /** The reading: the banner stays closed, the heading, the message field and the footer's links are drawn, and the tool stays held. */
+  const read = (): Promise<{ wrong: string[]; held: number }> =>
+    page.evaluate(() => {
+      const drawn = (selector: string): boolean => (document.querySelector(selector)?.getBoundingClientRect().height ?? 0) > 0;
+      const banner = document.querySelector<HTMLElement>('[data-consent]');
+      return {
+        wrong: [
+          ...(banner && !banner.hidden ? ['the banner is open'] : []),
+          ...(!drawn('h1') ? ['the heading is hidden'] : []),
+          ...(!drawn('#contact-message') ? ['the message field is hidden'] : []),
+          ...(!drawn('footer a') ? ['the footer’s links are hidden'] : []),
+        ],
+        held: document.querySelectorAll('script[type="text/plain"]').length,
+      };
+    });
+  const files = await generateProject({ ...projectInput(), tools: [{ id: 'cloudflare', account: 'abc123' }] });
+  const asked = await answerTheTool(page);
+  await serveProject(page, files);
+  await page.goto('http://site.test/');
+  expect(await read()).toEqual({ wrong: [], held: 1 });
+  expect(asked()).toBe(0);
+  expect(await context.cookies()).toEqual([]);
+  // The known-bad: the same page with its content hidden where no script runs. The reading must report it.
+  await serveProject(page, files, (html) => html.replace('</head>', '<style>html:not(.js) main, html:not(.js) footer { display: none; }</style></head>'));
+  await page.goto('http://site.test/');
+  expect((await read()).wrong).toEqual(['the heading is hidden', 'the message field is hidden', 'the footer’s links are hidden']);
+  await context.close();
+});
+
+test('known-bad, rule 5: a Reject made smaller by a rule is reported by the reading of the two sizes', async ({ page }) => {
+  /** The reading of the test above: Reject is as high and as wide as Accept, and on the same line. */
+  const sameSize = async (): Promise<boolean> => {
+    const accept = (await page.getByRole('button', { name: 'Accept' }).boundingBox())!;
+    const reject = (await page.getByRole('button', { name: 'Reject' }).boundingBox())!;
+    return Math.abs(reject.height - accept.height) < 1 && Math.abs(reject.width - accept.width) < 2 && Math.abs(reject.y - accept.y) < 1;
+  };
+  await siteWithTool(page);
+  await expect(page.getByRole('region', BANNER)).toBeVisible();
+  expect(await sameSize()).toBe(true);
+  // A rule after all the others, which makes Reject smaller, narrower and paler.
+  await siteWithFault(page, 'public/styles.css', (css) => `${css}\n.ui-consent .ui-consent-reject { flex: 0 0 4rem; min-block-size: 24px; padding: 0; font-size: 0.75rem; opacity: 0.6; }\n`);
+  await expect(page.getByRole('region', BANNER)).toBeVisible();
+  expect(await sameSize(), 'the reading of the sizes let a smaller Reject pass').toBe(false);
+});
+
+test('known-bad, rule 6: a script that loads the page again on a first choice is reported: the page is thrown away and the sentence is gone', async ({ page }) => {
+  /** The reading of the two tests above: a first "Accept" keeps the page, so nothing is loaded again and the sentence stays in the field. */
+  const keepsThePage = async (): Promise<{ loads: number; sentence: string }> => {
+    const loads = loadsFrom(page);
+    await page.locator('#contact-message').fill(SENTENCE);
+    await page.getByRole('button', { name: 'Accept' }).click();
+    await settle(page);
+    return { loads: loads(), sentence: await page.locator('#contact-message').inputValue() };
+  };
+  await siteWithTool(page);
+  expect(await keepsThePage()).toEqual({ loads: 0, sentence: SENTENCE });
+  // The line that loads the page again only when a tool runs in the page, made to load it again on every click. The
+  // yes that was just stored is taken out first: with a choice stored, the banner never opens.
+  await page.context().clearCookies();
+  await siteWithFault(page, 'public/script.js', (script) => script.replace('if (running) { location.reload(); return; }', 'location.reload(); return;'));
+  const thrown = await keepsThePage();
+  expect(thrown.loads, 'the page was loaded again').toBe(1);
+  expect(thrown.sentence, 'what the visitor typed was still in the field').toBe('');
+});
+
+test('known-bad, rule 10: the page asks nothing of any server but its own and the tool’s stand-in, and a request to one more server is reported', async ({ page }) => {
+  const servers = new Set<string>();
+  page.on('request', (request) => servers.add(new URL(request.url()).host));
+  /** The reading: every server the page asked is the test's own, or the stand-in that answers for the tool. An address that is its own data asks no server. */
+  const askedOf = (): string[] => [...servers].filter((host) => host !== '').sort();
+  const elsewhere = (): string[] => askedOf().filter((host) => host !== 'site.test' && host !== 'static.cloudflareinsights.com');
+  const asked = await siteWithTool(page);
+  await page.getByRole('button', { name: 'Accept' }).click();
+  await expect.poll(() => asked()).toBe(1);
+  expect(askedOf()).toEqual(['site.test', 'static.cloudflareinsights.com']);
+  expect(elsewhere()).toEqual([]);
+  // The known-bad: a page that asks one more server. The request is stopped before it leaves the browser.
+  await page.route('http://127.0.0.1:9/**', (route) => route.abort());
+  await siteWithFault(page, 'public/index.html', (html) => html, (html) => html.replace('</body>', '<img src="http://127.0.0.1:9/pixel.png" alt="" /></body>'));
+  await page.waitForLoadState('networkidle');
+  expect(elsewhere()).toEqual(['127.0.0.1:9']);
+});
+
+test('known-bad, the two rules of M.4 (#176): from 60rem the banner has two columns on the home page and one on the Cookie policy page, as :not() gave', async ({ page }) => {
+  /** The reading: the Cookie policy page’s banner is in one column at a desktop width. */
+  const oneColumn = async (): Promise<boolean> => {
+    await page.goto('http://site.test/cookies/');
+    return page.getByRole('region', BANNER).evaluate((banner) => getComputedStyle(banner).gridTemplateColumns.split(' ').length === 1);
+  };
+  await siteWithTool(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('http://site.test/');
+  expect(await page.getByRole('region', BANNER).evaluate((banner) => getComputedStyle(banner).gridTemplateColumns.split(' ').length)).toBe(2);
+  expect(await oneColumn()).toBe(true);
+  // The known-bad: the rule that takes the two columns back, taken out of the stylesheet. The reading must report it.
+  await siteWithFault(page, 'public/styles.css', (css) => css.replace('  .ui-consent[data-consent-always] { grid-template-columns: none; align-items: normal; }\n', ''));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  expect(await oneColumn(), 'the Cookie policy page’s banner was left in two columns').toBe(false);
+});
