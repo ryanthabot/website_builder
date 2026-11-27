@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { effect } from '@preact/signals';
 import { snapshot, step } from './state';
 import { saveLocalDraft } from './state/draft';
+import { ContentStep } from './pages/ContentStep';
 import { DesignStep } from './pages/DesignStep';
 import { StartPage } from './pages/StartPage';
 import { StepShell } from './pages/StepShell';
@@ -68,7 +69,9 @@ function Builder() {
           <DesignStep />
         </StepShell>
       ) : at === 'wording' ? (
-        <StepShell title="Your wording" />
+        <StepShell title="Your wording">
+          <ContentStep />
+        </StepShell>
       ) : (
         <StepShell title="Review and send" />
       )}

@@ -23,7 +23,8 @@ function attributes(source: string): Record<string, string> {
   return attrs;
 }
 
-const decode = (value: string): string =>
+/** The five entities preact-render-to-string writes, read back. */
+export const decode = (value: string): string =>
   value.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&amp;', '&');
 
 /** The markup of one root element. */
@@ -105,16 +106,17 @@ export function roles(root: Markup, role: string): Markup[] {
 }
 
 /**
- * The controls a label names, as Playwright's `getByLabel` finds them: the control's own label, or the text of the
- * `<label>` that points at it or holds it. A text is looked for in whole when `exact`, and as a part otherwise.
+ * The elements a label names, as Playwright's `getByLabel` finds them: any element with a label of its own (`aria-label`),
+ * and a control by the text of the `<label>` that points at it or holds it. A text is looked for in whole when `exact`,
+ * and as a part otherwise, without regard to case. So a name with "question" in it is found for "Question".
  */
 export function labelled(root: Markup, label: string, exact = false): Markup[] {
   const labels = all(root, (one) => one.name === 'label');
-  const matches = (one: string): boolean => (exact ? one.trim() === label : one.includes(label));
-  return all(root, (one) => ['input', 'select', 'textarea'].includes(one.name) && !('hidden' in one.attrs)).filter((control) => {
-    if (control.attrs['aria-label'] !== undefined) return matches(control.attrs['aria-label']);
-    return labels
-      .filter((one) => pointsAt(one, control) || holds(one, control))
-      .some((one) => matches(text(one)));
+  const wanted = label.trim().toLowerCase();
+  const matches = (one: string): boolean => (exact ? one.trim().toLowerCase() === wanted : one.toLowerCase().includes(wanted));
+  const control = (one: Markup): boolean => ['input', 'select', 'textarea'].includes(one.name);
+  return all(root, (one) => !('hidden' in one.attrs) && (control(one) || one.attrs['aria-label'] !== undefined)).filter((one) => {
+    if (one.attrs['aria-label'] !== undefined) return matches(one.attrs['aria-label']);
+    return labels.filter((other) => pointsAt(other, one) || holds(other, one)).some((other) => matches(text(other)));
   });
 }
