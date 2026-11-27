@@ -40,3 +40,6 @@ export const catalog: Catalog = {
   themeIds: THEMES.map((theme) => theme.id),
   presetIds: COLOUR_PRESETS.map((preset) => preset.id),
 };
+
+/** Every layout's stylesheet, in order. */
+export const ALL_LAYOUT_CSS: string[] = [...LAYOUTS.values()].map((mod) => mod.css);

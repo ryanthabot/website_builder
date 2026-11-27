@@ -3005,6 +3005,7 @@ git commit -m "Task 1.10: the interactions and the client-site script"
 - Create: `src/site/placeholders/index.ts`, `src/site/placeholders/placeholders.json`, `public/placeholders/*`, `scripts/make-placeholders.mjs`
 - Create: `tests/fixtures/input.ts`, `tests/helpers/project.ts`
 - Modify: `eslint.config.js` (the list of globals for `src/site/generator/worker/inquiry.js`, only as Step 5 says)
+- Modify: `src/site/contract/catalog.ts` (gains `ALL_LAYOUT_CSS`, as F.5 gives it), `src/site/generator/render.tsx` (gains `PageSpec` and `renderDocument`, finished from the skeleton of F.4)
 - Test: `tests/generated/project.test.ts`, `tests/generated/worker.test.ts`
 
 **Needs:** Task 1.10.
