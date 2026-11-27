@@ -2318,11 +2318,16 @@ The FAQ layout here is the worked example for all 150 layouts. Its full code is 
 - [ ] **Step 1: Write the failing test**
 
 ```ts
-import { describe, expect, it } from 'vitest';
-import { renderBody, renderSection } from '../../src/site/generator/render';
-import { buildFixtureContent } from '../../src/site/spec/fixtures';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { h } from 'preact';
 import { LAYOUTS } from '../../src/site/contract/catalog';
+import { lintLayoutCss } from '../../src/site/contract/lint';
+import type { LayoutComponent, LayoutMeta, LayoutProps } from '../../src/site/contract/section';
+import { renderBody, renderSection } from '../../src/site/generator/render';
+import { SECTION_TYPES } from '../../src/site/spec/design';
 import type { Design } from '../../src/site/spec/design';
+import { buildFixtureContent } from '../../src/site/spec/fixtures';
+import { validateContent } from '../../src/site/spec/validate';
 
 const ctx = { mode: 'export' as const, href: (target: string) => target, photoSrc: (id: string, s: string, w: number) => `${id}-${s}-${w}.webp`, placeholderSrc: (s: string, w: number) => `placeholder-${s}-${w}.webp` };
 const design: Design = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: 'faq', type: 'faq', layout: 1 }] };
@@ -2366,6 +2371,102 @@ describe('renderBody', () => {
     expect(html.indexOf('id="main"')).toBeLessThan(html.indexOf('id="faq"'));
   });
 });
+
+describe('what a visitor typed', () => {
+  it('is written as text, never as markup', () => {
+    // The special size holds, in every text, the characters that end a tag and an attribute.
+    const html = renderSection({ design, content: buildFixtureContent(design, 'special'), mode: 'export', ctx }, design.sections[0]!);
+    expect(html).not.toContain('<b>');
+    expect(html).not.toContain('</script>');
+    expect(html).toContain('&lt;b>');
+  });
+});
+
+describe('the stylesheet of faq-1', () => {
+  it('uses tokens only, as the stylesheet check reads it', () => {
+    expect(lintLayoutCss(LAYOUTS.get('faq-1')!.css, 'faq', 1)).toEqual([]);
+  });
+});
+
+describe('the fixture content', () => {
+  // Every section type once, so that every rule is reached.
+  const whole: Design = { ...design, sections: SECTION_TYPES.map((type) => ({ id: type, type, layout: 1 })) };
+  it('has nothing wrong with it in each of its five sizes', () => {
+    for (const size of ['default', 'long', 'min', 'many', 'special'] as const) {
+      expect(validateContent(buildFixtureContent(whole, size), whole), size).toEqual([]);
+    }
+  });
+});
+
+describe('a link whose target a visitor typed', () => {
+  // faq-1 writes no link, so the catalog is lent a layout that does, for this group alone. It writes the links of
+  // the site's social networks inside an address block, each with its words as a title before its address, and goes
+  // to a section through the context, as every layout does (E.1).
+  const key = 'footer-9';
+  const before = LAYOUTS.get(key);
+  const meta: LayoutMeta = { type: 'footer', layout: 9, name: 'Links of a test', description: 'Writes the links of the site as a link each.', band: 'dark', behaviours: [], slots: [], density: 'many' };
+  const links = ({ site, ctx: context }: LayoutProps) =>
+    h('address', {}, h('ul', {}, site.social?.map((link) => h('li', { key: link.label }, h('a', { title: link.label, href: link.url.startsWith('#') ? context.href(link.url) : link.url }, link.label)))));
+  beforeAll(() => LAYOUTS.set(key, { default: links, meta, css: '' }));
+  afterAll(() => {
+    if (before) LAYOUTS.set(key, before);
+    else LAYOUTS.delete(key);
+  });
+
+  const page: Design = { ...design, sections: [{ id: 'footer', type: 'footer', layout: 9 }] };
+  /** The footer with these links, each the address of its link and its words, as one context writes it. */
+  const written = (urls: string[], context = ctx): string => {
+    const content = buildFixtureContent(page, 'default');
+    content.site.social = urls.map((url) => ({ label: url, url }));
+    return renderSection({ design: page, content, mode: 'export', ctx: context }, page.sections[0]!);
+  };
+  /** What the list of these links is when each is a link, and when each is only its words. */
+  const list = (urls: string[], linked: boolean): string => `<ul>${urls.map((url) => `<li>${linked ? `<a title="${url}" href="${url}">${url}</a>` : url}</li>`).join('')}</ul>`;
+  /** Every link the HTML opens. "<address>" is no link. */
+  const linksIn = (html: string): string[] => html.match(/<a[\s/>]/g) ?? [];
+  /** Runs `body` with another layout in the place of the lent one, and puts the lent one back, whatever comes of it. */
+  const instead = (layout: LayoutComponent, body: () => void): void => {
+    const lent = LAYOUTS.get(key)!;
+    try {
+      LAYOUTS.set(key, { ...lent, default: layout });
+      body();
+    } finally {
+      LAYOUTS.set(key, lent);
+    }
+  };
+
+  it('is written as text, and not as a link, unless it is one of the four places a link may go, or an address the context gives', () => {
+    const refused = ['javascript:alert(1)', '../admin', ' javascript:alert(1) ', 'java\tscript:alert(1)', 'data:text/html,x', '//evil.example/', 'JAVAscript:alert(1)'];
+    const html = written(refused);
+    expect(html).toContain(list(refused, false));
+    expect(linksIn(html)).toEqual([]);
+    // A double quote inside the target is an entity in the HTML, and the target is still refused. A ">" is written
+    // as it is, and does not end the tag: the address after it is still read.
+    const marked = written(['javascript:alert("x")', 'javascript:alert(<x>)']);
+    expect(marked).toContain('<ul><li>javascript:alert(&quot;x&quot;)</li><li>javascript:alert(&lt;x>)</li></ul>');
+    expect(linksIn(marked)).toEqual([]);
+
+    // A section of the page, a phone number, an email address and a web address stay links: trimmed, and in capitals.
+    const kept = ['#contact', 'tel:+1 (555) 010-2030', 'mailto:hello@northside.example', 'https://example.com/', ' https://example.com/ ', 'HTTPS://EXAMPLE.COM/x'];
+    expect(written(kept)).toContain(list(kept, true));
+
+    // So does the address the context gives, for a section of the page and for a page of the site. A legal page sits
+    // one folder down (Task 1.15): there the context's address for a section is "../#footer".
+    const folder = { ...ctx, href: (target: string) => `../${target.replace(/^\//, '')}` };
+    expect(written(['#footer', '../privacy/'], folder)).toContain('<ul><li><a title="#footer" href="../#footer">#footer</a></li><li><a title="../privacy/" href="../privacy/">../privacy/</a></li></ul>');
+    // An address the context gives for neither is still not a link.
+    expect(written(['#contact'], folder)).toContain('<li>#contact</li>');
+    expect(linksIn(written(['#contact'], folder))).toEqual([]);
+
+    // A link inside a link is taken out alone, and the link around it stays.
+    const around = ({ site }: LayoutProps) => h('a', { href: 'https://example.com/' }, site.social?.map((link) => h('a', { href: link.url }, link.label)));
+    instead(around, () => expect(written(['javascript:alert(1)'])).toContain('<a href="https://example.com/">javascript:alert(1)</a>'));
+    // An anchor with no address is left alone, and an element whose name starts with "a" is no link and hides none.
+    const mixed = ({ site }: LayoutProps) =>
+      h('p', {}, h('a', { id: 'top' }, 'no address'), site.social?.map((link) => h('a', { href: link.url }, 'before', h('abbr', { title: 'A' }, link.label), 'after')));
+    instead(mixed, () => expect(written(['javascript:alert(1)'])).toContain('<p><a id="top">no address</a>before<abbr title="A">javascript:alert(1)</abbr>after</p>'));
+  });
+});
 ```
 
 - [ ] **Step 2: Run and see it fail**
@@ -2376,6 +2477,8 @@ Expected: FAIL, `Failed to resolve import`.
 - [ ] **Step 3: Write the layout, then the renderer**
 
 The layout's three files are in Appendix E.4, the fixture builder (`src/site/spec/fixtures.ts`, which no earlier task makes) is in Appendix B.5, and the renderer is in Appendix F.1.
+
+The renderer also holds the rule for a link whose target a visitor typed, which F.1 gives after its code: such a target is a link only when it is one of the four places a link may go, or an address the context gives. The test proves it both ways, with `javascript:alert(1)` and `../admin` written as text and not as a link. It holds three rules every layout is built under as well: what a visitor typed is written as text and never as markup, the stylesheet of `faq-1` uses tokens only, and the fixture content has nothing wrong with it in each of its five sizes.
 
 `tests/fixtures/seed.ts` names the layouts of Task 1.9, so it is made here and nothing calls it before Task 1.10:
 
@@ -2401,7 +2504,9 @@ export function seed(
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/unit/render.test.ts`
-Expected: PASS, 5 tests.
+Expected: PASS, 9 tests.
+
+The five above, and one for each rule of the task: what a visitor typed is text and never markup, the stylesheet of `faq-1` uses tokens only, the fixture content has nothing wrong with it in its five sizes, and a link whose target a visitor typed goes only where a link may go.
 
 - [ ] **Step 5: Commit**
 
@@ -11491,13 +11596,73 @@ const moduleFor = (section: SectionInstance) => {
   return mod;
 };
 
+/**
+ * Where a link may go: the four places B.3 lets a target point to. A browser drops tabs and line breaks before it
+ * reads a scheme, so a target must *start* with what it is.
+ */
+const LINK_RE = /^(#[a-z0-9-]{1,24}|tel:\+?[0-9 ().-]{5,25}|mailto:[^\s@"<>`\\]+@[^\s@"<>`\\]+\.[^\s@"<>`\\]+|https?:\/\/[^\s"<>`\\]{4,})$/i;
+
+/** Where the tag that opens at `from` ends: the first ">" that is not inside a value between quotes. */
+function endOfTag(html: string, from: number): number {
+  let quote = '';
+  for (let at = from; at < html.length; at++) {
+    const c = html[at];
+    if (quote) {
+      if (c === quote) quote = '';
+    } else if (c === '"' || c === "'") quote = c;
+    else if (c === '>') return at;
+  }
+  return -1;
+}
+
+/**
+ * The HTML of a section with every link that may not go where it goes written as text: its words stay, and neither
+ * tag of the link does. A visitor's target may go to the four places of B.3. `validateContent` refuses any other
+ * before a design is sent; this is the second line, for wording that never went through it, as in a preview. The
+ * plan's own targets pass as the context gives them (E.1): a section of the page and a page of the site.
+ * preact-render-to-string writes a double quote inside an attribute as an entity, so an address is read whole from
+ * between its quotes; the entities it writes for "&" and "<" name no scheme, so the address is held as it is written.
+ * A link cannot hold a link, so each `</a>` closes the last `<a>` that is open.
+ */
+function withoutLinksNotGiven(html: string, input: RenderInput): string {
+  const given = new Set(input.design.sections.map((section) => input.ctx.href('#' + section.id)));
+  const mayGo = (address: string): boolean => {
+    const target = address.trim();
+    if (LINK_RE.test(target) || given.has(target)) return true;
+    const page = /^(?:\.\.\/)?\/?([a-z0-9-]{1,24})\/$/.exec(target);
+    return page !== null && input.ctx.href(`/${page[1]}/`) === target;
+  };
+  const taken: [number, number][] = [];
+  const open: { start: number; end: number; mayGo: boolean }[] = [];
+  for (const tag of html.matchAll(/<a(?=[\s/>])|<\/a>/g)) {
+    if (tag[0] === '</a>') {
+      const link = open.pop();
+      if (link && !link.mayGo) taken.push([link.start, link.end], [tag.index!, tag.index! + 4]);
+      continue;
+    }
+    const end = endOfTag(html, tag.index! + 2);
+    if (end === -1) break;
+    const href = /\shref="([^"]*)"/i.exec(html.slice(tag.index! + 2, end));
+    open.push({ start: tag.index!, end: end + 1, mayGo: href === null || mayGo(href[1]!) });
+  }
+  if (taken.length === 0) return html;
+  let out = '';
+  let at = 0;
+  for (const [start, end] of taken.sort((one, other) => one[0] - other[0])) {
+    out += html.slice(at, start);
+    at = end;
+  }
+  return out + html.slice(at);
+}
+
 /** One section as HTML. `band` overrides the layout's own band, after the rhythm rule. */
 export function renderSection(input: RenderInput, section: SectionInstance, band?: Band): string {
   const mod = moduleFor(section);
   const ctx: RenderContext = { ...input.ctx, mode: input.mode, examples: input.examples };
   // A layout is given the whole design, so a header can list the other sections.
   const props = { design: input.design, section, content: input.content.sections[section.id], site: input.content.site, ctx } as LayoutProps;
-  return toHtml(<BandContext.Provider value={band ?? mod.meta.band}>{h(mod.default, props)}</BandContext.Provider>);
+  const html = toHtml(<BandContext.Provider value={band ?? mod.meta.band}>{h(mod.default, props)}</BandContext.Provider>);
+  return withoutLinksNotGiven(html, input);
 }
 
 /** The header, then the other sections in order inside <main>, then the footer. */
@@ -11521,6 +11686,10 @@ export function renderBody(input: RenderInput): string {
   return html;
 }
 ```
+
+**A link goes only where a link may go.** After a section is written, `renderSection` reads its HTML. A link stays a link only when its address, trimmed, is one of the four places a target may point to (B.3): a section of the page, a phone number, an email address or a web address. It stays a link too when the address is one the context gives, for a section of the page (`ctx.href('#contact')`) or for a page of the site (`ctx.href('/privacy/')`), as E.1 gives both. Any other link is written as text: its words stay, and neither tag of the link does.
+
+`validateContent` refuses such a target before a design is sent. The renderer is the second line, for wording that never went through it, as in a preview, where a design is drawn as it is typed. So a layout writes a target from the content into `href` as it is, and nothing a visitor types becomes a link to anywhere else. Task 1.8's test lends the catalog a layout that writes links, because `faq-1` writes none.
 
 `renderDocument` in the same file writes the whole page from Appendix F.4.
 
