@@ -1,0 +1,245 @@
+TASK 2.1: THE OTHER NINE THEMES. Raw output of the runs, in the order they were made. Head 3eba718 on codeden/task-2-1-the-other-072a.
+
+===== 1. Step 2 of Task 2.1: the task's test before the themes existed (14:57:31, on main 8eed4af plus tests/unit/themes-differ.test.ts alone; copied from that run's output) =====
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/072a34ac
+
+ ❯ tests/unit/themes-differ.test.ts (3 tests | 1 failed) 20ms
+   ❯ the ten themes (3)
+     × are all there 13ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/themes-differ.test.ts > the ten themes > are all there
+AssertionError: expected [ 'bold', 'sunlit' ] to deeply equal [ 'bold', 'clean-modern', …(8) ]
+
+- Expected
++ Received
+
+  [
+    "bold",
+-   "clean-modern",
+-   "corporate",
+-   "creative",
+-   "luxury",
+-   "nature",
+-   "playful",
+-   "retro",
+    "sunlit",
+-   "warm",
+  ]
+
+ ❯ tests/unit/themes-differ.test.ts:10:44
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed (3)
+   Start at  14:57:31
+   Duration  4.28s
+
+
+===== 2. Step 4 of Task 2.1: the three files after the nine themes (artifacts/task-2-1/logs/step4-after.txt) =====
+$ node vitest run tests/unit/themes.test.ts tests/unit/themes-differ.test.ts tests/unit/presets.test.ts
+exit 1 after 1 s
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/072a34ac
+
+ ❯ tests/unit/themes-differ.test.ts (3 tests | 1 failed) 8ms
+   ❯ the ten themes (3)
+     × differ from each other in at least three visible traits 3ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 14 passed (15)
+   Start at  15:04:20
+   Duration  588ms (transform 64%, import 29%, tests 4%, worker 3%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/themes-differ.test.ts > the ten themes > differ from each other in at least three visible traits
+AssertionError: nature against warm: expected 2 to be greater than or equal to 3
+ ❯ tests/unit/themes-differ.test.ts:18:54
+     16|         if (a.id >= b.id) continue;
+     17|         const differing = signature(a).filter((value, i) => value !== …
+     18|         expect(differing, `${a.id} against ${b.id}`).toBeGreaterThanOr…
+       |                                                      ^
+     19|       }
+     20|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+===== 3. artifacts/task-2-1/check.mjs: each theme against its row of D.5, the stylesheet check, the fonts, each colour set on its base, every pair of themes =====
+## The nine themes, each against its row of D.5
+
+| Theme | Name | Base | Fonts | Traits | Colour set | `src/site/themes/<id>.ts` is its row, byte for byte |
+|---|---|---|---|---|---|---|
+| `warm` | Warm & Inviting | light | quicksand and nunito | round, soft, calm, sentence | `berry` | yes |
+| `clean-modern` | Clean & Modern | light | manrope and inter | round, flat, calm, sentence | `ocean` | yes |
+| `luxury` | Luxury & Elegant | light | cormorant-garamond and jost | sharp, soft, none, sentence | `ink` | yes |
+| `playful` | Playful & Fun | light | baloo-2 and nunito | pill, soft, lively, sentence | `copper` | yes |
+| `nature` | Nature & Organic | light | lora and work-sans | round, soft, calm, sentence | `forest` | yes |
+| `retro` | Retro & Nostalgic | light | dm-serif-display and libre-franklin | sharp, hard, none, sentence | `copper` | yes |
+| `corporate` | Corporate & Professional | light | ibm-plex-sans and ibm-plex-sans | round, flat, none, sentence | `slate-clay` | yes |
+| `creative` | Creative & Artistic | dark | syne and inter | pill, hard, lively, upper | `plum` | yes |
+
+`tests/unit/themes-differ.test.ts` is the first block of TypeScript of Task 2.1, byte for byte: yes.
+
+THEMES holds 10 themes, in this order: sunlit, warm, clean-modern, luxury, bold, playful, nature, retro, corporate, creative.
+
+## The stylesheet check on each new stylesheet, and what its block declares
+
+| Theme | The stylesheet check | validateTheme | `--btn-radius` | `--shadow-card` | `--reveal-distance` / `--reveal-time` | `--heading-transform` | `--eyebrow-color` | `--card-bg` |
+|---|---|---|---|---|---|---|---|---|
+| `warm` | 0 errors | 0 problems | `var(--radius-md)` | `0 2px 6px var(--ink-05), 0 12px 28px -14px var(--ink-18)` (soft) | `14px` / `0.6s` | `none` | `var(--action-text)` | `var(--surface)` |
+| `clean-modern` | 0 errors | 0 problems | `var(--radius-md)` | `none` (flat) | `12px` / `0.45s` | `none` | `var(--action-text)` | `var(--surface)` |
+| `luxury` | 0 errors | 0 problems | `var(--radius-sm)` | `0 18px 44px -30px var(--ink-28)` (soft) | `0px` / `0s` | `none` | `var(--action-text)` | `var(--surface)` |
+| `playful` | 0 errors | 0 problems | `var(--radius-pill)` | `0 8px 22px -10px var(--ink-28)` (soft) | `28px` / `0.5s` | `none` | `var(--action-text)` | `var(--surface)` |
+| `nature` | 0 errors | 0 problems | `var(--radius-md)` | `0 10px 26px -18px var(--ink-28), 0 2px 6px var(--ink-05)` (soft) | `14px` / `0.6s` | `none` | `var(--action-text)` | `var(--surface)` |
+| `retro` | 0 errors | 0 problems | `var(--radius-sm)` | `4px 4px 0 var(--line-strong)` (hard) | `0px` / `0s` | `none` | `var(--action-text)` | `var(--surface)` |
+| `corporate` | 0 errors | 0 problems | `var(--radius-md)` | `none` (flat) | `0px` / `0s` | `none` | `var(--action-text)` | `var(--surface)` |
+| `creative` | 0 errors | 0 problems | `var(--radius-pill)` | `6px 6px 0 var(--action)` (hard) | `32px` / `0.55s` | `uppercase` | `var(--action-text)` | `var(--surface)` |
+
+## The fonts
+
+| Font | Package | Version installed | File | Weight | Source file | `public/fonts/<font>/` | Licence |
+|---|---|---|---|---|---|---|---|
+| Quicksand (`quicksand`) | `@fontsource-variable/quicksand` | 5.3.0 | `quicksand-latin-wght-normal.woff2` | 300 700 | D.4's shape | the file and its licence, byte for byte | OFL-1.1 |
+| Nunito (`nunito`) | `@fontsource-variable/nunito` | 5.3.0 | `nunito-latin-wght-normal.woff2` | 200 1000 | D.4's shape | the file and its licence, byte for byte | OFL-1.1 |
+| Manrope (`manrope`) | `@fontsource-variable/manrope` | 5.3.0 | `manrope-latin-wght-normal.woff2` | 200 800 | D.4's shape | the file and its licence, byte for byte | OFL-1.1 |
+| Cormorant Garamond (`cormorant-garamond`) | `@fontsource-variable/cormorant-garamond` | 5.3.0 | `cormorant-garamond-latin-wght-normal.woff2` | 300 700 | D.4's shape | the file and its licence, byte for byte | OFL-1.1 |
+| Jost (`jost`) | `@fontsource-variable/jost` | 5.3.0 | `jost-latin-wght-normal.woff2` | 100 900 | D.4's shape | the file and its licence, byte for byte | OFL-1.1 |
+| Baloo 2 (`baloo-2`) | `@fontsource-variable/baloo-2` | 5.3.0 | `baloo-2-latin-wght-normal.woff2` | 400 800 | D.4's shape | the file and its licence, byte for byte | OFL-1.1 |
+| Lora (`lora`) | `@fontsource-variable/lora` | 5.3.0 | `lora-latin-wght-normal.woff2` | 400 700 | D.4's shape | the file and its licence, byte for byte | OFL-1.1 |
+| Work Sans (`work-sans`) | `@fontsource-variable/work-sans` | 5.3.0 | `work-sans-latin-wght-normal.woff2` | 100 900 | D.4's shape | the file and its licence, byte for byte | OFL-1.1 |
+| DM Serif Display (`dm-serif-display`) | `@fontsource/dm-serif-display` | 5.3.0 | `dm-serif-display-latin-400-normal.woff2` | 400 | D.4's shape | the file and its licence, byte for byte | OFL-1.1 |
+| Libre Franklin (`libre-franklin`) | `@fontsource-variable/libre-franklin` | 5.3.0 | `libre-franklin-latin-wght-normal.woff2` | 100 900 | D.4's shape | the file and its licence, byte for byte | OFL-1.1 |
+| IBM Plex Sans (`ibm-plex-sans`) | `@fontsource-variable/ibm-plex-sans` | 5.3.0 | `ibm-plex-sans-latin-wght-normal.woff2` | 100 700 | D.4's shape | the file and its licence, byte for byte | OFL-1.1 |
+| Syne (`syne`) | `@fontsource-variable/syne` | 5.3.0 | `syne-latin-wght-normal.woff2` | 400 800 | D.4's shape | the file and its licence, byte for byte | OFL-1.1 |
+
+package.json: 12 lines added, all twelve packages at 5.3.0; 0 taken away. package-lock.json: 132 lines added, 0 taken away (against origin/main).
+
+## The colour set of each theme on its base
+
+| Theme | Base | Colour set | Pairs | Failing | Fallbacks | The lowest pair |
+|---|---|---|---|---|---|---|
+| `sunlit` | light | Teal and sun | 31 | 0 | 0 | 3.03:1, input-border on tint (the least 3:1) |
+| `warm` | light | Berry | 31 | 0 | 0 | 4.62:1, action-text on tint (the least 4.5:1) |
+| `clean-modern` | light | Ocean | 31 | 0 | 0 | 4.58:1, on-action on action (the least 4.5:1) |
+| `luxury` | light | Ink | 31 | 0 | 0 | 4.67:1, muted on tint (the least 4.5:1) |
+| `bold` | dark | Ember | 31 | 0 | 0 | 4.87:1, on-action on action (the least 4.5:1) |
+| `playful` | light | Copper | 31 | 0 | 0 | 4.59:1, action-text on tint (the least 4.5:1) |
+| `nature` | light | Forest | 31 | 0 | 0 | 4.65:1, muted on tint (the least 4.5:1) |
+| `retro` | light | Copper | 31 | 0 | 0 | 4.59:1, action-text on tint (the least 4.5:1) |
+| `corporate` | light | Slate and clay | 31 | 0 | 0 | 4.69:1, action-text on tint (the least 4.5:1) |
+| `creative` | dark | Plum | 31 | 0 | 0 | 4.53:1, action-light on dark (the least 4.5:1) |
+
+## The pairs of themes
+
+Of 45 pairs, 1 differ in fewer than three traits: nature against warm: 2.
+
+
+Every reading above is what the task asks.
+
+===== 4. artifacts/task-2-1/probe-structure.mjs: the structure check on a download under each theme =====
+sunlit        32 files; errors 0; mustFix 34; fonts shipped: 2 files and 2 licences (fraunces, inter); each with its licence.
+warm          32 files; errors 0; mustFix 34; fonts shipped: 2 files and 2 licences (quicksand, nunito); each with its licence.
+clean-modern  32 files; errors 0; mustFix 34; fonts shipped: 2 files and 2 licences (manrope, inter); each with its licence.
+luxury        32 files; errors 0; mustFix 34; fonts shipped: 2 files and 2 licences (cormorant-garamond, jost); each with its licence.
+bold          30 files; errors 0; mustFix 34; fonts shipped: 1 files and 1 licences (archivo); each with its licence.
+playful       32 files; errors 0; mustFix 34; fonts shipped: 2 files and 2 licences (baloo-2, nunito); each with its licence.
+nature        32 files; errors 0; mustFix 34; fonts shipped: 2 files and 2 licences (lora, work-sans); each with its licence.
+retro         32 files; errors 0; mustFix 34; fonts shipped: 2 files and 2 licences (dm-serif-display, libre-franklin); each with its licence.
+corporate     30 files; errors 0; mustFix 34; fonts shipped: 1 files and 1 licences (ibm-plex-sans); each with its licence.
+creative      32 files; errors 0; mustFix 34; fonts shipped: 2 files and 2 licences (syne, inter); each with its licence.
+Every theme: 0 errors, and each of its fonts shipped with its licence.
+
+===== 5. The layout sweep, tests/sweep/layouts.spec.ts, run once whole (artifacts/task-2-1/logs/sweep-layouts.txt): its failures and its sum =====
+  1) [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on creative, long wording: no sideways scroll at 13 widths 
+    Error: hero-1 creative long at 320px: div.s-hero-1-text, p.ui-eyebrow, h1.s-hero-1-title, p.s-hero-1-lede, div.s-hero-1-actions
+  2) [sweep] › tests\sweep\layouts.spec.ts:294:7 › faq-1 on creative, default wording: no sideways scroll at 13 widths 
+    Error: faq-1 creative default at 320px: div.ui-section-heading, h2.ui-heading, div.s-faq-1-list, details.s-faq-1-item, summary.s-faq-1-question
+  3) [sweep] › tests\sweep\layouts.spec.ts:294:7 › faq-1 on creative, min wording: no sideways scroll at 13 widths 
+    Error: faq-1 creative min at 320px: div.ui-section-heading, h2.ui-heading, div.s-faq-1-list, details.s-faq-1-item, summary.s-faq-1-question
+  4) [sweep] › tests\sweep\layouts.spec.ts:294:7 › faq-1 on creative, many wording: no sideways scroll at 13 widths 
+    Error: faq-1 creative many at 320px: div.ui-section-heading, h2.ui-heading, div.s-faq-1-list, details.s-faq-1-item, summary.s-faq-1-question
+  5) [sweep] › tests\sweep\layouts.spec.ts:294:7 › faq-2 on creative, default wording: no sideways scroll at 13 widths 
+    Error: faq-2 creative default at 320px: div.s-faq-2-side, div.ui-section-heading, h2.ui-heading, div.s-faq-2-list, details.s-faq-2-item
+  6) [sweep] › tests\sweep\layouts.spec.ts:294:7 › faq-2 on creative, min wording: no sideways scroll at 13 widths 
+    Error: faq-2 creative min at 320px: div.s-faq-2-side, div.ui-section-heading, h2.ui-heading, div.s-faq-2-list, details.s-faq-2-item
+  7) [sweep] › tests\sweep\layouts.spec.ts:294:7 › faq-2 on creative, many wording: no sideways scroll at 13 widths 
+    Error: faq-2 creative many at 320px: div.s-faq-2-side, div.ui-section-heading, h2.ui-heading, div.s-faq-2-list, details.s-faq-2-item
+  404 passed (1.7m)
+
+===== 6. The sweep again for the one theme it failed, after the change to creative.css (artifacts/task-2-1/logs/sweep-creative-after.txt): its sum =====
+Running 38 tests using 2 workers
+  38 passed (21.6s)
+
+===== 7. artifacts/task-2-1/sweep-readings.mjs: what the two runs measured =====
+Lines "ok": 442. Tests reported failed: 7.
+Audits that passed: 132 (bold 12, clean-modern 12, corporate 12, creative 24, luxury 12, nature 12, playful 12, retro 12, sunlit 12, warm 12).
+Nodes the audit measured over a gradient, and the lowest ratio among them:
+  bold: 30 nodes, the lowest 6.21:1 (hero-1 at 390px: 6.21:1, #e87d5e on #2a150f).
+  creative: 60 nodes, the lowest 5.97:1 (hero-1 at 1280px: 5.97:1, #9d86e7 on #191428).
+  playful: 30 nodes, the lowest 4.77:1 (hero-1 at 390px: 4.77:1, #ab4f08 on #ffece3).
+  warm: 30 nodes, the lowest 4.71:1 (hero-1 at 390px: 4.71:1, #ad4566 on #ffe8ed).
+Failures read in the logs:
+  hero-1 on creative, long wording, at 320px (sweep-layouts.txt): div.s-hero-1-text, p.ui-eyebrow, h1.s-hero-1-title, p.s-hero-1-lede, div.s-hero-1-actions
+  faq-1 on creative, default wording, at 320px (sweep-layouts.txt): div.ui-section-heading, h2.ui-heading, div.s-faq-1-list, details.s-faq-1-item, summary.s-faq-1-question
+  faq-1 on creative, min wording, at 320px (sweep-layouts.txt): div.ui-section-heading, h2.ui-heading, div.s-faq-1-list, details.s-faq-1-item, summary.s-faq-1-question
+  faq-1 on creative, many wording, at 320px (sweep-layouts.txt): div.ui-section-heading, h2.ui-heading, div.s-faq-1-list, details.s-faq-1-item, summary.s-faq-1-question
+  faq-2 on creative, default wording, at 320px (sweep-layouts.txt): div.s-faq-2-side, div.ui-section-heading, h2.ui-heading, div.s-faq-2-list, details.s-faq-2-item
+  faq-2 on creative, min wording, at 320px (sweep-layouts.txt): div.s-faq-2-side, div.ui-section-heading, h2.ui-heading, div.s-faq-2-list, details.s-faq-2-item
+  faq-2 on creative, many wording, at 320px (sweep-layouts.txt): div.s-faq-2-side, div.ui-section-heading, h2.ui-heading, div.s-faq-2-list, details.s-faq-2-item
+
+===== 8. The unit files that read the themes and the fonts, on the final head (artifacts/task-2-1/logs/unit-themes-fonts-final.txt): the command, its failures and its sum =====
+$ node vitest run tests/unit/themes.test.ts tests/unit/themes-differ.test.ts tests/unit/fonts.test.ts tests/unit/lint.test.ts tests/unit/presets.test.ts tests/unit/colour.test.ts tests/unit/derive.test.ts tests/unit/eyebrow-colour.test.ts tests/unit/card-on-dark-band.test.ts tests/unit/focus-ring-colour.test.ts tests/unit/intro-figure-label-colour.test.ts tests/unit/border-declaration.test.ts tests/unit/layout-draws-on-its-band.test.ts tests/generated/engine.test.ts --reporter=dot
+exit 1 after 243 s
+xx·········stdout | tests/unit/layout-draws-on-its-band.test.ts > footer-1 and contact-1 draw on the band the rhythm gives them > under "clean-modern", every text measures at its minimum in Chromium on the page band and on the dark band, for all ten presets at 390px and 1280px, and every link under hover
+·stdout | tests/unit/layout-draws-on-its-band.test.ts > footer-1 and contact-1 draw on the band the rhythm gives them > under "corporate", every text measures at its minimum in Chromium on the page band and on the dark band, for all ten presets at 390px and 1280px, and every link under hover
+·stdout | tests/unit/layout-draws-on-its-band.test.ts > footer-1 and contact-1 draw on the band the rhythm gives them > under "creative", every text measures at its minimum in Chromium on the page band and on the dark band, for all ten presets at 390px and 1280px, and every link under hover
+·stdout | tests/unit/layout-draws-on-its-band.test.ts > footer-1 and contact-1 draw on the band the rhythm gives them > under "luxury", every text measures at its minimum in Chromium on the page band and on the dark band, for all ten presets at 390px and 1280px, and every link under hover
+·stdout | tests/unit/layout-draws-on-its-band.test.ts > footer-1 and contact-1 draw on the band the rhythm gives them > under "nature", every text measures at its minimum in Chromium on the page band and on the dark band, for all ten presets at 390px and 1280px, and every link under hover
+·stdout | tests/unit/layout-draws-on-its-band.test.ts > footer-1 and contact-1 draw on the band the rhythm gives them > under "playful", every text measures at its minimum in Chromium on the page band and on the dark band, for all ten presets at 390px and 1280px, and every link under hover
+·stdout | tests/unit/layout-draws-on-its-band.test.ts > footer-1 and contact-1 draw on the band the rhythm gives them > under "retro", every text measures at its minimum in Chromium on the page band and on the dark band, for all ten presets at 390px and 1280px, and every link under hover
+·stdout | tests/unit/layout-draws-on-its-band.test.ts > footer-1 and contact-1 draw on the band the rhythm gives them > under "warm", every text measures at its minimum in Chromium on the page band and on the dark band, for all ten presets at 390px and 1280px, and every link under hover
+ Test Files  6 failed | 8 passed (14)
+      Tests  13 failed | 169 passed | 1 skipped (183)
+ FAIL  tests/generated/engine.test.ts > the engine > has a light theme and a dark one
+ FAIL  tests/unit/card-on-dark-band.test.ts > the same check on a scratch copy of the shared parts with the rules of the card taken out > fails as it did before the fix, naming the theme and the roles
+ FAIL  tests/unit/card-on-dark-band.test.ts > the same check on a scratch copy of the shared parts with the rules of the card taken out > fails for one rule taken out alone, naming that thing and nothing else
+ FAIL  tests/unit/eyebrow-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails as it did before issue #81, naming the theme and the roles, and measures the eyebrow under 4.5:1
+ FAIL  tests/unit/eyebrow-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the eyebrow in a card on the dark band, which then keeps the colour of the band
+ FAIL  tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of the shared parts with the rule of the ring taken out > fails as it did before the fix, naming the theme, the place and the roles, and measures it under 3:1
+ FAIL  tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of the shared parts with the rule of the ring taken out > fails for the form card alone when only ".ui-form-card" is taken out of the rule
+ FAIL  tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of the shared parts with the rule of the ring taken out > fails for a rule heavy enough to cover the rings a field sets for itself, although every ring still reaches 3:1
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the intro as it did before issue #87, naming the theme and the roles, and measures it under 4.5:1
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the figure label as it did before issue #87, naming the theme and the roles, and measures it under 4.5:1
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the intro in a card on the dark band, which then takes the colour of the band
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the figure label in a card on the dark band, which then takes the colour of the band
+ FAIL  tests/unit/themes-differ.test.ts > the ten themes > differ from each other in at least three visible traits
+
+===== 9. The whole vitest suite, run once before the project manager asked for none (artifacts/task-2-1/logs/vitest-all-1.txt): the command, its failures and its sum =====
+$ node vitest run --reporter=dot
+exit 1 after 320 s
+ Test Files  7 failed | 70 passed (77)
+      Tests  14 failed | 1352 passed | 12 skipped (1378)
+ FAIL  tests/generated/engine.test.ts > the engine > has a light theme and a dark one
+ FAIL  tests/unit/card-on-dark-band.test.ts > the same check on a scratch copy of the shared parts with the rules of the card taken out > fails as it did before the fix, naming the theme and the roles
+ FAIL  tests/unit/card-on-dark-band.test.ts > the same check on a scratch copy of the shared parts with the rules of the card taken out > fails for one rule taken out alone, naming that thing and nothing else
+ FAIL  tests/unit/eyebrow-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails as it did before issue #81, naming the theme and the roles, and measures the eyebrow under 4.5:1
+ FAIL  tests/unit/eyebrow-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the eyebrow in a card on the dark band, which then keeps the colour of the band
+ FAIL  tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of the shared parts with the rule of the ring taken out > fails as it did before the fix, naming the theme, the place and the roles, and measures it under 3:1
+ FAIL  tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of the shared parts with the rule of the ring taken out > fails for the form card alone when only ".ui-form-card" is taken out of the rule
+ FAIL  tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of the shared parts with the rule of the ring taken out > fails for a rule heavy enough to cover the rings a field sets for itself, although every ring still reaches 3:1
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the intro as it did before issue #87, naming the theme and the roles, and measures it under 4.5:1
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the figure label as it did before issue #87, naming the theme and the roles, and measures it under 4.5:1
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the intro in a card on the dark band, which then takes the colour of the band
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the figure label in a card on the dark band, which then takes the colour of the band
+ FAIL  tests/unit/select-in-the-rules-of-a-field.test.ts > the same run with the fault of the issue put back into the two files > fails on the four tests that own a select in no rule they read, each saying what it said before the fix, and on no other
+ FAIL  tests/unit/themes-differ.test.ts > the ten themes > differ from each other in at least three visible traits
+
+===== 10. npm run typecheck and npm run lint, on the final head =====
+$ node tsc --noEmit
+exit 0 after 10 s
+$ node eslint .
+exit 0 after 8 s
+
