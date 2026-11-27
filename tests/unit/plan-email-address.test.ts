@@ -302,10 +302,10 @@ function theWordingOfB5(plan: Plan): string[] {
       .map((issue) => `${issue.code}: ${issue.message}`);
     if (reported.length > 0) wrong.push(`B.5 gives ${JSON.stringify(value)} for site.email at size ${size}, and B.3 reports it: ${reported.join(' ')}`);
   }
-  // B.5 says of itself: a size fills a rule up to its limit and never past it.
+  // B.5 says of itself: the long size fills a rule up to its limit.
   const long = given.get('long');
   if (long !== undefined && long.length !== LIMIT) {
-    wrong.push(`B.5 gives an address of ${long.length} characters at size long. A size fills a rule up to its limit, which is ${LIMIT} for the address.`);
+    wrong.push(`B.5 gives an address of ${long.length} characters at size long. The long size fills a rule up to its limit, which is ${LIMIT} for the address.`);
   }
   return wrong;
 }
