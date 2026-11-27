@@ -1,0 +1,43 @@
+/* The heading, the timeline and the button stand in one column through the middle of the section. */
+.s-process-2 { --s-process-2-mark: 2rem; display: grid; justify-items: center; gap: var(--space-content); }
+.s-process-2-head, .s-process-2-list, .s-process-2-actions { width: 100%; max-width: 44rem; }
+
+.s-process-2-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--s-process-2-mark) minmax(0, 1fr);
+  gap: var(--pad-item);
+  padding-block-end: var(--space-content);
+}
+.s-process-2-step:last-child { padding-block-end: 0; }
+/* The line of the timeline, from under one marker to the top of the next. */
+.s-process-2-step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: var(--s-process-2-mark);
+  bottom: 0;
+  left: calc(var(--s-process-2-mark) / 2);
+  width: var(--border-w);
+  translate: -50% 0;
+  background: var(--line-strong);
+}
+.s-process-2-marker {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--s-process-2-mark);
+  height: var(--s-process-2-mark);
+  border-radius: var(--radius-pill);
+  background: var(--action);
+  color: var(--on-action);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+/* The title's first line sits level with the middle of the marker. */
+.s-process-2-body { display: grid; gap: 0.25rem; padding-block-start: 0.3rem; }
+.s-process-2-text { color: var(--body); }
+
+@media (min-width: 640px) {
+  .s-process-2 { --s-process-2-mark: 2.5rem; }
+  .s-process-2-body { padding-block-start: 0.5rem; }
+}
