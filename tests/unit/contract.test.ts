@@ -6,6 +6,9 @@ import { buildFixtureContent } from '../../src/site/spec/fixtures';
 import { sampleMarks } from '../../src/site/spec/samples';
 import { iconSymbols } from '../../src/site/icons';
 import { SECTION_TYPES } from '../../src/site/spec/design';
+import { SECTION_RULES, SITE_RULES, type FieldRule } from '../../src/site/spec/schema';
+import { expand } from '../../src/site/spec/validate';
+import type { Content } from '../../src/site/spec/content';
 import type { Design, SectionInstance, SectionType } from '../../src/site/spec/design';
 import type { RenderContext } from '../../src/site/contract/section';
 
@@ -23,6 +26,31 @@ const render1 = (type: SectionType, layout: number, size: 'default' | 'long' | '
   const examples = buildFixtureContent(design, 'default');
   return renderSection({ design, content, mode: 'export', ctx, examples: withExamples ? examples : undefined }, design.sections[0]!);
 };
+
+/** A rule for one text that nothing requires: what a visitor may leave empty. */
+const isAnOptionalText = (rule: FieldRule): boolean => !rule.required && ['text', 'long', 'url', 'target', 'email'].includes(rule.type);
+
+/**
+ * The default wording of a page with every optional text of a layout set to `text`: in its section and in the site,
+ * each one where its rule reaches it, inside the items of a list too. `undefined` takes each one out altogether.
+ * `validateContent` counts the two as the same thing (B.3): an optional text that is blank is missing.
+ */
+function withOptionalTexts(design: Design, text: string | undefined): Content {
+  const content = buildFixtureContent(design, 'default');
+  const set = (root: unknown, rules: readonly FieldRule[]): void => {
+    for (const rule of rules.filter(isAnOptionalText)) {
+      for (const { where } of expand(root, rule.path)) {
+        const keys = where.split('.');
+        const holder = keys.slice(0, -1).reduce((at: Record<string, unknown>, key) => at[key] as Record<string, unknown>, root as Record<string, unknown>);
+        if (text === undefined) delete holder[keys.at(-1)!];
+        else holder[keys.at(-1)!] = text;
+      }
+    }
+  };
+  set(content.site, SITE_RULES);
+  set(content.sections[design.sections[0]!.id], SECTION_RULES[design.sections[0]!.type].fields);
+  return content;
+}
 
 describe('every layout obeys the contract', () => {
   for (const [key, mod] of LAYOUTS) {
@@ -136,5 +164,29 @@ describe('the reference set', () => {
       expect(listed.length, type).toBeGreaterThan(0);
       expect(listed.filter((href) => !/^\.\.\/#[\w-]+$/.test(href)), type).toEqual([]);
     }
+  });
+
+  it('leaves out an optional text that is blank, as one that is not there', () => {
+    // Issue #67. Nothing requires an optional text, so one that is blank passes the validator, and it counts as
+    // missing (B.3). Blank is empty, only spaces, or made only of characters a reader cannot see. A layout asks
+    // `shown` from the parts wherever it decides to draw an optional text (E.4), so the page is the same for a blank
+    // text as for one that was never typed. Every optional text of every layout is asked for: in its section and in
+    // the site, and inside the items of a list.
+    const held: string[] = [];
+    const drawn: string[] = [];
+    for (const [key, mod] of LAYOUTS) {
+      const design: Design = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: mod.meta.type, type: mod.meta.type, layout: mod.meta.layout }] };
+      const page = (text: string | undefined): string =>
+        renderSection({ design, content: withOptionalTexts(design, text), mode: 'export', ctx }, design.sections[0]!);
+      const notThere = page(undefined);
+      // With its wording, a layout draws at least one of those texts. One that draws none has nothing to be held to here.
+      if (render1(mod.meta.type, mod.meta.layout, 'default') === notThere) continue;
+      held.push(key);
+      for (const blank of ['', '   ', '\u200B']) if (page(blank) !== notThere) drawn.push(`${key}, blank as ${JSON.stringify(blank)}`);
+    }
+    // Every layout that draws one, each said, so that a failure reports all of them.
+    expect(drawn, 'layouts that draw an optional text which is blank').toEqual([]);
+    // So that this does not pass by holding no layout.
+    expect(held.length).toBeGreaterThan(0);
   });
 });

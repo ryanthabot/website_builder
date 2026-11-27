@@ -1,4 +1,4 @@
-import { Container, Icon, LegalLinks, NavLinks, Section, isSample } from '../../../parts';
+import { Container, Icon, LegalLinks, NavLinks, Section, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { ContentOf } from '../../../spec/content';
 import { meta } from './meta';
@@ -11,13 +11,19 @@ export default function Footer1({ design, section, content, site, ctx }: LayoutP
   const links = footer.links ?? [];
   const hours = site.hours ?? [];
   const social = site.social ?? [];
+  // An optional text that is blank counts as missing (E.4), so each one is asked for before it is drawn, and a blank
+  // name in the copyright line gives way to the business name as a missing one does.
+  const tagline = shown(footer.tagline);
+  const phone = shown(site.phone);
+  const email = shown(site.email);
+  const copyrightName = shown(footer.copyrightName) ?? site.businessName;
   return (
     <Section section={section} meta={meta}>
       <Container class="s-footer-1-grid">
         <div class="s-footer-1-about">
           <p class="s-footer-1-name">{site.businessName}</p>
-          {footer.tagline ? (
-            <p class="s-footer-1-tagline" {...isSample(ctx, section.id, 'tagline', footer.tagline)}>{footer.tagline}</p>
+          {tagline ? (
+            <p class="s-footer-1-tagline" {...isSample(ctx, section.id, 'tagline', tagline)}>{tagline}</p>
           ) : null}
         </div>
         <nav class="s-footer-1-links" aria-label="Footer">
@@ -36,16 +42,16 @@ export default function Footer1({ design, section, content, site, ctx }: LayoutP
         </nav>
         <div class="s-footer-1-contact">
           <ul class="s-footer-1-details">
-            {site.phone ? (
+            {phone ? (
               <li>
                 <Icon name="phone" />
-                <a href={tel(site.phone)}>{site.phone}</a>
+                <a href={tel(phone)}>{phone}</a>
               </li>
             ) : null}
-            {site.email ? (
+            {email ? (
               <li>
                 <Icon name="mail" />
-                <a href={'mailto:' + site.email}>{site.email}</a>
+                <a href={'mailto:' + email}>{email}</a>
               </li>
             ) : null}
             {hours.map((row, index) => (
@@ -67,7 +73,7 @@ export default function Footer1({ design, section, content, site, ctx }: LayoutP
         </div>
       </Container>
       <Container>
-        <p class="s-footer-1-copy">© {new Date().getFullYear()} {footer.copyrightName ?? site.businessName}</p>
+        <p class="s-footer-1-copy">© {new Date().getFullYear()} {copyrightName}</p>
       </Container>
     </Section>
   );
