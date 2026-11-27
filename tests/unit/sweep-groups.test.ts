@@ -39,9 +39,9 @@ function run(args: string[], cwd = ROOT, input = ''): { status: number | null; o
 const groupsOf = (): Group[] => JSON.parse(run(['groups']).out) as Group[];
 const namesOf = (groups: Group[]): string[] => groups.map((one) => one.name);
 
-/** What the script decides, from its one line of JSON. */
-function planned(args: string[], input = ''): { groups: string[]; why: string; status: number | null; out: string } {
-  const ran = run(['plan', ...args], ROOT, input);
+/** What the script decides, from its one line of JSON. `cwd` is the tree the script reads: the repository, or a scratch tree with fewer types. */
+function planned(args: string[], input = '', cwd = ROOT): { groups: string[]; why: string; status: number | null; out: string } {
+  const ran = run(['plan', ...args], cwd, input);
   const line = ran.out.split('\n').find((one) => one.startsWith('{"groups"'));
   if (!line) throw new Error(`The script printed no decision:\n${ran.out}`);
   return { ...(JSON.parse(line) as { groups: string[]; why: string }), status: ran.status, out: ran.out };
@@ -55,6 +55,22 @@ function changedFiles(paths: string[]): string {
   const file = join(folder, 'changed.txt');
   writeFileSync(file, `${paths.join('\n')}\n`);
   return file;
+}
+
+/**
+ * A scratch tree with one layout of one type (`hero/1`) and the script, where every other type has no layout. The
+ * repository gives `offers` its layouts in Task 2.2, and each type in turn after it, so a reading that needs a type
+ * with no layout is made here and never on the tree on disk.
+ */
+function treeWithOneType(): string {
+  const folder = mkdtempSync(join(ROOT, 'artifacts', 'sweep-groups-tree-'));
+  FOLDERS.push(folder);
+  mkdirSync(join(folder, 'src', 'site', 'sections', 'hero', '1'), { recursive: true });
+  mkdirSync(join(folder, 'scripts'), { recursive: true });
+  writeFileSync(join(folder, 'src', 'site', 'sections', 'hero', '1', 'index.tsx'), 'export const one = 1;\n');
+  writeFileSync(join(folder, 'src', 'site', 'sections', 'hero', '1', 'style.css'), '.s-hero-1 { display: block; }\n');
+  writeFileSync(join(folder, SCRIPT), readFileSync(join(ROOT, SCRIPT), 'utf8'));
+  return folder;
 }
 
 afterAll(() => {
@@ -146,7 +162,8 @@ describe('every test of the sweep is in exactly one group', () => {
     // Known-bad: a title that names layouts of two types is in both groups and in no other, so it is never lost.
     expect(which('footer-1 and contact-1 on a page')).toEqual(['contact', 'footer']);
     // Known-bad: a type with no layout on disk has no group, so a test that names one is in the rest until it has.
-    expect(which('offers-1 on sunlit')).toEqual(['rest']);
+    // Read on a scratch tree with hero alone: on the tree on disk, offers has its layouts since Task 2.2.
+    expect(run(['which', 'offers-1 on sunlit'], treeWithOneType()).out.trim().split('\n')).toEqual(['rest']);
     // Known-bad: the pattern is not tied to the start of the title, where Playwright puts the file's path.
     expect(which('sweep/layouts.spec.ts header-1 on sunlit')).toEqual(['header']);
   });
@@ -177,7 +194,6 @@ describe('which groups CI runs', () => {
       ['a layout and a test', ['src/site/sections/hero/1/style.css', 'tests/sweep/layouts.spec.ts']],
       ['the folder of a type itself', ['src/site/sections/hero']],
       ['a file directly under the sections folder', ['src/site/sections/README.md']],
-      ['a type that has no layout on disk', ['src/site/sections/offers/1/style.css']],
       ['nothing under the sections folder', ['plan.md', '.github/workflows/ci.yml']],
     ];
     for (const [name, paths] of cases) {
@@ -185,6 +201,11 @@ describe('which groups CI runs', () => {
       expect(plan.groups, name).toEqual(every);
       expect(plan.why, name).toContain('they are not all under one folder');
     }
+    // Known-bad: a type that has no layout on disk has no group, so a change under its folder is not all under one folder
+    // that has one. Read on a scratch tree with hero alone: on the tree on disk, offers has its layouts since Task 2.2.
+    const lone = planned(['--event', 'pull_request', '--changed', changedFiles(['src/site/sections/offers/1/style.css'])], '', treeWithOneType());
+    expect(lone.groups).toEqual(['hero', 'rest', 'tools']);
+    expect(lone.why).toContain('they are not all under one folder');
     // Known-bad: the one decision that is not the whole sweep needs both that it is a pull request and one type's folder.
     expect(planned(['--event', 'push', '--changed', changedFiles(['src/site/sections/hero/1/style.css'])]).groups).toEqual(every);
   });
@@ -207,7 +228,8 @@ describe('which groups CI runs', () => {
   });
 
   it('refuses a group that is not one, and names the groups there are', () => {
-    const ran = run(['run', 'offers']);
+    // On a scratch tree with hero alone, so that "offers" is no group there whichever layouts the tree on disk holds.
+    const ran = run(['run', 'offers'], treeWithOneType());
     expect(ran.status).not.toBe(0);
     expect(ran.out).toContain('"offers" is no group of the sweep');
   });

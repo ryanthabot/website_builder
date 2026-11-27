@@ -1,0 +1,51 @@
+.s-pricing-1-inner { display: grid; gap: var(--space-content); }
+
+/* A card per plan, as many in a row as fit: one on a phone, two from 560px, three from 880px and four on a wide screen.
+   The button sits at the foot of every card. */
+.s-pricing-1-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-gap); }
+.s-pricing-1-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--card-bg);
+  border: var(--border-w) var(--border-style) var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-card);
+}
+.s-pricing-1-band { padding: var(--pad-item) var(--pad-card); border-block-end: var(--border-w) var(--border-style) var(--line); }
+.s-pricing-1-name { font-size: var(--text-lg); }
+.s-pricing-1-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-gap); padding: var(--pad-card); }
+.s-pricing-1-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.s-pricing-1-amount { font-size: clamp(1.75rem, 1.25rem + 1.5vw, 2.5rem); overflow-wrap: break-word; }
+.s-pricing-1-period {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-normal);
+  color: var(--muted);
+}
+.s-pricing-1-text { color: var(--body); }
+.s-pricing-1-list { display: grid; gap: 0.5rem; }
+.s-pricing-1-list li { display: flex; align-items: start; gap: 0.5rem; color: var(--body); }
+.s-pricing-1-list .ui-icon { flex: none; margin-block-start: 0.2em; color: var(--action-text); }
+.s-pricing-1-btn { margin-top: auto; align-self: start; }
+/* A second button stands on its own here, with no fill, so it keeps the line of a button under every theme. */
+.s-pricing-1-btn.ui-btn-secondary { border-width: var(--border-w); }
+
+/* The one thing the highlight colour marks in this layout: the band over the plan that is marked. */
+.s-pricing-1-marked { border-color: var(--line-strong); box-shadow: var(--shadow-md); }
+.s-pricing-1-marked .s-pricing-1-band { background: var(--highlight); border-block-end-color: transparent; }
+.s-pricing-1-marked .s-pricing-1-name { color: var(--on-highlight); }
+
+.s-pricing-1-note { font-size: var(--text-sm); color: var(--muted); text-align: center; }

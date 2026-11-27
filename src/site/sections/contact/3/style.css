@@ -1,0 +1,24 @@
+/* A narrow column in the middle of the page. The form stands on the page band with no card around it. */
+.s-contact-3-inner { display: grid; justify-items: stretch; gap: var(--space-content); max-width: 40rem; }
+.s-contact-3 .ui-section-heading { justify-items: center; text-align: center; }
+.s-contact-3 .ui-heading { max-width: 24ch; }
+.s-contact-3 .ui-intro { text-wrap: balance; }
+
+.s-contact-3-form { min-width: 0; }
+.s-contact-3 .ui-form-card { display: grid; gap: var(--pad-item); }
+.s-contact-3-fields { display: grid; gap: var(--pad-item); }
+.s-contact-3 textarea { resize: vertical; }
+/* The button and the note take the whole width of the form. */
+.s-contact-3-send { justify-self: center; }
+.s-contact-3 .ui-form-note { min-height: 1.5em; font-size: var(--text-sm); color: var(--body); text-align: center; }
+
+.s-contact-3-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-content); font-weight: var(--weight-medium); color: var(--ink); text-align: center; }
+.s-contact-3-ways li { display: inline-flex; align-items: center; min-height: var(--tap-min); overflow-wrap: anywhere; }
+.s-contact-3-ways a { display: inline-flex; align-items: center; min-height: var(--tap-min); color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
+.s-contact-3-ways a:hover { color: var(--action-text); }
+
+@media (min-width: 560px) {
+  /* Two fields on a row, as the kit lays out a short form. */
+  .s-contact-3-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-contact-3-wide { grid-column: 1 / -1; }
+}
