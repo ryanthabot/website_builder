@@ -17,7 +17,11 @@ import { blocks, edited, readPlan, section, type Block, type Edit, type Plan } f
  *   `worker.test.ts` (Step 6 of Task 1.11), and 28 in `checks.test.ts` (Step 4 of Task 1.12), the 29th being the test
  *   that reports the kit's check as not run where Python is missing;
  * - `npx tsc --noEmit` reports nothing in a file the plan gives;
- * - the kit's own `check_site.py`, unchanged, passes on a generated site, which is one of those tests.
+ * - the kit's own `check_site.py`, unchanged, passes on a generated site, which is one of those tests;
+ * - the security policy of a generated site is whole: no placeholder of a template is left in `_headers` or in the
+ *   headers the Worker answers with. No check of the kit, of Task 1.11 or of Task 1.12 saw the one the first pull
+ *   request of issue #24 left there: the kit reads lower-case names in files of certain extensions, `_headers` being
+ *   none of them.
  *
  * Tasks 1.1 to 1.5 are built, so their files are the repository's. Tasks 1.6 to 1.12 are the plan's blocks, and the
  * generator (G.2) is written as G.2 says at its head: without the lines marked `(Task 1.15)` and `(Task 1.16)`, and with
@@ -34,7 +38,8 @@ import { blocks, edited, readPlan, section, type Block, type Edit, type Plan } f
  * - `src/site/check/structure.ts`: ported rule for rule from the kit's `check_site.py`, plus the rows of K.1.
  *
  * Last, the same is run on copies with the faults of the issue put back into the plan, each fault where it was. The
- * check that owns a fault must report it, so none passes by looking at nothing.
+ * check that owns a fault must report it, so none passes by looking at nothing. One fault is the first pull request's
+ * own: the security policy Task 1.11 wrote with two placeholders left in it.
  *
  * The blocks are found by their headings and by the line that names them, not by line number, so that editing the plan
  * does not break this. Each copy goes inside the repository, under `artifacts/`, in a folder git ignores, so that it finds
@@ -485,6 +490,51 @@ const PYTHON = ['python3', 'python'].find((cmd) => spawnSync(cmd, ['--version'],
 /** The tests of `checks.test.ts` that need Python: the two that run the kit's check, and the one that reports it as not run. */
 const OF_PYTHON = /the kit’s own structure check/;
 
+/** A placeholder of a template, as G.2's `replaceAll` reads one: a name in double braces. The name may hold capitals. */
+const BLANK = /\{\{[a-zA-Z][a-zA-Z0-9_]*\}\}/g;
+
+/**
+ * A test written into a copy, which makes the copy's generator write a site and keeps the two files that hold its
+ * security policy: `_headers`, and the Worker's `src/index.js`, whose every answer carries the same policy.
+ */
+const POLICY_PROBE = 'tests/generated/zz-the-policy.test.ts';
+const POLICY_PROBE_SOURCE = [
+  "import { writeFileSync } from 'node:fs';",
+  "import { it } from 'vitest';",
+  "import { generateProject } from '../../src/site/generator/project';",
+  "import { projectInput } from '../fixtures/input';",
+  "import { textOf } from '../helpers/project';",
+  '',
+  "it('keeps the two files that hold the security policy', async () => {",
+  '  const files = await generateProject(projectInput());',
+  "  const kept = files.filter((f) => f.path === 'public/_headers' || f.path === 'src/index.js');",
+  "  writeFileSync('the-policy.json', JSON.stringify(kept.map((f) => ({ path: f.path, text: textOf(f.data) }))));",
+  '});',
+  '',
+].join('\n');
+
+/** The security policy of a site the copy's generator makes: every placeholder left in the two files that hold it, each as "the file: {{the placeholder}}", the policy of `_headers`, and the text of the Worker. */
+function policyOf(copy: Copy): { blanks: string[]; policy: string; worker: string } {
+  writeFileSync(join(copy.folder, POLICY_PROBE), POLICY_PROBE_SOURCE);
+  try {
+    const ran = test([POLICY_PROBE], copy);
+    const failures = ran.files.flatMap((one) => one.failures);
+    if (failures.length > 0 || ran.status !== 0) throw new Error(`The generator of the copy did not write a site: ${failures.map((one) => `${one.test}: ${one.reason}`).join('; ')}`);
+    if (!existsSync(join(copy.folder, 'the-policy.json'))) throw new Error('The probe wrote nothing.');
+    const kept = JSON.parse(readFileSync(join(copy.folder, 'the-policy.json'), 'utf8')) as { path: string; text: string }[];
+    const headers = kept.find((one) => one.path === 'public/_headers')?.text ?? '';
+    const worker = kept.find((one) => one.path === 'src/index.js')?.text ?? '';
+    return {
+      blanks: kept.flatMap((one) => [...one.text.matchAll(BLANK)].map((found) => `${one.path}: ${found[0]}`)),
+      policy: headers.split('\n').find((line) => line.startsWith('  Content-Security-Policy: '))?.slice('  Content-Security-Policy: '.length) ?? '',
+      worker,
+    };
+  } finally {
+    rmSync(join(copy.folder, POLICY_PROBE), { force: true });
+    rmSync(join(copy.folder, 'the-policy.json'), { force: true });
+  }
+}
+
 /** How long a copy may take: three scripts, a test runner with a worker of its own, and a type check. */
 const A_COPY = 420_000;
 
@@ -525,6 +575,17 @@ describe('plan.md Tasks 1.11 and 1.12, copied as the tasks say', () => {
   it('pass the type check', () => {
     const errors = types(clean);
     expect(errors).toEqual([]);
+  }, A_COPY);
+
+  it('leave no placeholder in the security policy: `_headers` and the Worker’s headers are whole', () => {
+    // The policy of a client site must be valid from the first download that has it (G.4, Appendix H row 7). Task 1.11
+    // fills every blank of its template: no tool is on before Task 1.16.
+    const { blanks, policy, worker } = policyOf(clean);
+    expect(blanks).toEqual([]);
+    // One inline script, by its hash, and nothing from another server.
+    expect(policy).toMatch(/^default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-[A-Za-z0-9+/=]+'; font-src 'self'; connect-src 'self'; frame-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'$/);
+    // It is written once: the Worker holds the same policy, as the text of a JSON string (G.2, `headersForTheWorker`).
+    expect(worker).toContain(JSON.stringify(policy).slice(1, -1));
   }, A_COPY);
 });
 
@@ -605,6 +666,14 @@ const WORDING_AS_FOUND: Edit[] = [
   { from: "'public/fonts/inter/inter-latin-wght-normal.woff2', 'public/images/p-logo-0-avatar-160.webp',", to: "      'public/fonts/inter/inter-latin-wght-normal.woff2'," },
   { from: /^ {2}\/\/ A link to a section of the page must have a target/, to: 'return { site, sections };', until: 'return { site, sections };' },
   { from: 'url("${at}/${id}/${font.file}")', to: asFound('${id}/${font.file}', '${font.file}') },
+];
+
+/** The security policy as Task 1.11 wrote it in the first pull request of issue #24: the hash was filled, and the two blanks of the tools were left in the policy. */
+const POLICY_AS_FOUND: Edit[] = [
+  {
+    from: "// Task 1.11 writes: const policy = replaceAll(headers, { inlineScriptHash: inlineHash, toolScriptOrigins: '', toolConnectOrigins: '' });",
+    to: '// Task 1.11 writes: const policy = replaceAll(headers, { inlineScriptHash: inlineHash });',
+  },
 ];
 
 describe('the same checks on a copy with the faults of issue #24 put back into the plan', () => {
@@ -704,5 +773,25 @@ describe('the same checks on a copy with the faults of issue #24 put back into t
       'the structure check reports an email address that is not an address',
       'the structure check reports nothing structural on an untouched generated site',
     ]);
+  }, A_COPY);
+
+  it('report the security policy of Task 1.11 with its two placeholders left in it, naming each file and each placeholder', () => {
+    const copy = newCopy(edited(PLAN, POLICY_AS_FOUND));
+    makeAssets(copy);
+    const { blanks, policy } = policyOf(copy);
+    expect(blanks).toEqual([
+      'public/_headers: {{toolScriptOrigins}}',
+      'public/_headers: {{toolConnectOrigins}}',
+      'src/index.js: {{toolScriptOrigins}}',
+      'src/index.js: {{toolConnectOrigins}}',
+    ]);
+    // So the hash of the one inline script is glued to a placeholder, and is no source a browser can read.
+    expect(policy).toMatch(/'sha256-[A-Za-z0-9+/=]+'\{\{toolScriptOrigins\}\}; font-src 'self'; connect-src 'self'\{\{toolConnectOrigins\}\};/);
+    // The plan's own test of Task 1.11 reports it, by name, and nothing else in the three files fails.
+    const ran = test([PROJECT, WORKER, CHECKS], copy);
+    const said = saidOf(ran.files);
+    expect(names(ran.files, PROJECT), said).toEqual(['generateProject leaves no blank of a template in any text file of the download']);
+    expect(names(ran.files, WORKER), said).toEqual([]);
+    expect(names(ran.files, CHECKS), said).toEqual([]);
   }, A_COPY);
 });

@@ -369,7 +369,7 @@ describe('no task of Part 1 reads a file that only a later task makes', () => {
     const written = asTask111Writes(block.body).map((one) => one.line.trim());
     expect(written).toContain('const behaviours = [...new Set(modules.flatMap((mod) => mod.meta.behaviours))];');
     expect(written).toContain('const body = renderBody(render);');
-    expect(written).toContain('const policy = replaceAll(headers, { inlineScriptHash: inlineHash });');
+    expect(written).toContain("const policy = replaceAll(headers, { inlineScriptHash: inlineHash, toolScriptOrigins: '', toolConnectOrigins: '' });");
     expect(written.filter((line) => MARKED.test(line))).toEqual([]);
     expect(written.filter((line) => WRITES.test(line))).toEqual([]);
   });

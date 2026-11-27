@@ -2537,7 +2537,7 @@ git commit -m "Task 1.10: the interactions and the client-site script"
 **Needs:** Task 1.10.
 **Produces:** `ProjectFile`, `PhotoRendition`, `HandoffData`, `GenerateInput`, `generateProject(input): Promise<ProjectFile[]>`, `PLACEHOLDERS`, `isPlaceholder(bytes)`, `placeholderName(shapeId, width)`, `emails({ roles, content, samples })`.
 
-**The generator works out the title and the description of the home page in this task**, as G.2 gives both, on the lines it marks "(Task 1.15)" for the title and for the description: the title in the kit's form when the client gave the parts, and never over 60 characters; the description, the first line of the client's own that is 70 to 160 characters, and none when there is not one. They cannot wait for Task 1.15, because the test of the head below reads both. Task 1.15 adds the legal pages and holds every page to the same rules (K.1).
+**The generator works out the title and the description of the home page in this task**, as G.2 gives both. Their lines are Task 1.11's own and carry no marker for a later task (G.2, at its head): the title in the kit's form when the client gave the parts, and never over 60 characters; the description, the first line of the client's own that is 70 to 160 characters, and none when there is not one. They cannot wait for Task 1.15, because the test of the head below reads both. Task 1.15 adds the legal pages and holds every page to the same rules (K.1).
 
 - [ ] **Step 1: Write the helpers**
 
@@ -2566,7 +2566,7 @@ export async function loadWorker(files: ProjectFile[]): Promise<Worker> {
   const dir = mkdtempSync(join(tmpdir(), 'wc-worker-'));
   writeFileSync(join(dir, 'package.json'), '{ "type": "module" }\n');
   writeProject(dir, files.filter((f) => f.path === 'site.config.js' || f.path.startsWith('src/')));
-  // Node loads a module written with import and export through require as well, from Node 22. A dynamic import made
+  // Node loads a module written with import and export through require as well, from Node 22.12. A dynamic import made
   // with `new Function` has no import callback under the test runner, so no Worker test could run.
   return createRequire(import.meta.url)(join(dir, 'src/index.js')).default as Worker;
 }
@@ -2783,6 +2783,16 @@ describe('generateProject', () => {
     expect(html.match(/<script>/g)).toHaveLength(1);
     const hash = createHash('sha256').update(inline!).digest('base64');
     expect(text(files, 'public/_headers')).toContain(`'sha256-${hash}'`);
+  });
+
+  it('leaves no blank of a template in any text file of the download', () => {
+    // A blank nothing filled is a template shown to the world. Left in the security policy, "{{toolScriptOrigins}}" made
+    // the one inline script the policy allows no source a browser can read. Every file is read but the fonts and the
+    // photos, which are not text. The name between the braces may hold capitals: the kit's check reads lower case only.
+    const textFiles = files.filter((f) => !/\.(webp|woff2|jpe?g|png)$/.test(f.path));
+    // The reading looks at the two files that hold the security policy.
+    expect(textFiles.map((f) => f.path)).toEqual(expect.arrayContaining(['public/_headers', 'src/index.js']));
+    for (const file of textFiles) expect(textOf(file.data), file.path).not.toMatch(/\{\{[a-zA-Z][a-zA-Z0-9_]*\}\}/);
   });
 
   it('marks marketing lines that still show their example', async () => {
@@ -3448,7 +3458,7 @@ Start by reading the kit's starter code, which this task builds on: `Website Red
 - [ ] **Step 6: Run and see them pass**
 
 Run: `npx vitest run tests/generated`
-Expected: PASS, 18 tests in `project.test.ts` and 30 in `worker.test.ts`.
+Expected: PASS, 19 tests in `project.test.ts` and 30 in `worker.test.ts`.
 
 - [ ] **Step 7: Commit**
 
@@ -11995,7 +12005,10 @@ export async function generateProject(input: GenerateInput): Promise<ProjectFile
   files.push({ path: 'public/favicon.svg', data: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${roles.action}"/><text x="32" y="44" font-family="${FONTS[theme.fonts.display]!.family}, Georgia, serif" font-size="36" font-weight="700" text-anchor="middle" fill="${roles['on-action']}">${initial}</text></svg>` });
   // The security policy allows the servers of the tools that are on, and no others. (Task 1.16)
   // It is written once: the same text goes into `_headers` and into the Worker's own answers. (Appendix H)
-  // Task 1.11 writes: const policy = replaceAll(headers, { inlineScriptHash: inlineHash });
+  // Task 1.11 fills both blanks of the tools with nothing, because no tool is on before Task 1.16, and Task 1.16 fills
+  // them with the servers of its tools. A blank left in the policy is no source a browser can read: it takes the one
+  // inline script down with it.
+  // Task 1.11 writes: const policy = replaceAll(headers, { inlineScriptHash: inlineHash, toolScriptOrigins: '', toolConnectOrigins: '' });
   const policy = replaceAll(headers, { inlineScriptHash: inlineHash, toolScriptOrigins: originsOf(tools, 'scriptOrigin'), toolConnectOrigins: originsOf(tools, 'connectOrigin') }); // (Task 1.16)
   files.push({ path: 'public/_headers', data: policy });
   files.push({ path: 'public/robots.txt', data: replaceAll(robots, { domain: input.domain }) });
