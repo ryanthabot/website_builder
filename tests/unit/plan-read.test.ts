@@ -94,6 +94,91 @@ describe('the reader of plan.md, on a small document', () => {
   });
 });
 
+/**
+ * A small plan with sections inside sections, as plan.md has in every part: a `##` holds `###` sections, and one of
+ * them holds a `####`. Each block names its file, so that a case can say which blocks a section reads.
+ */
+const NESTED: Plan = [
+  '# A plan',
+  '',
+  '## Part one',
+  '',
+  '### Task one',
+  '',
+  '`src/one.ts`:',
+  '```ts',
+  'export const one = 1;',
+  '```',
+  '',
+  '#### The steps of Task one',
+  '',
+  '`src/step.ts`:',
+  '```ts',
+  'export const step = 1;',
+  '```',
+  '',
+  '### Task two',
+  '',
+  '`src/two.ts`:',
+  '```ts',
+  'export const two = 2;',
+  '```',
+  '',
+  '## Part two',
+  '',
+  '### Task three',
+  '',
+  '`src/three.ts`:',
+  '```ts',
+  'export const three = 3;',
+  '```',
+];
+
+describe('the reader of plan.md, on a small document with a section inside a section', () => {
+  // Issue #140. The reader ended a section at the next heading of the same or a deeper level, and said in its comment
+  // that it ended at the next of the same or a higher level. Markdown means the second: a deeper heading is part of
+  // the section it is in, and the next heading of the same or a higher level ends it. On plan.md as issue #140 found
+  // it, that moved 36 of the 155 sections: 19 were cut at their first deeper heading, and the last section of each
+  // part ran on into the part that follows it.
+
+  it('is not ended by a deeper heading: a `####` inside a section, and its block, are part of the section', () => {
+    const one = section(NESTED, /^### Task one$/);
+    expect(one.lines).toContain('#### The steps of Task one');
+    expect(blocks(one).map((each) => each.body)).toEqual([['export const one = 1;'], ['export const step = 1;']]);
+  });
+
+  it('is ended by the next heading of the same level, and by no line before it', () => {
+    // Task one runs up to Task two, past the `####` and its block.
+    const one = section(NESTED, /^### Task one$/);
+    expect(one.lines.at(-1)).toBe('');
+    expect(NESTED[one.at + one.lines.length]).toBe('### Task two');
+    // A section of the second level holds the sections of the third level that are in it.
+    const part = section(NESTED, /^## Part one$/);
+    expect(part.lines.filter((line) => line.startsWith('### '))).toEqual(['### Task one', '### Task two']);
+    expect(blocks(part).map((each) => each.body)).toEqual([
+      ['export const one = 1;'],
+      ['export const step = 1;'],
+      ['export const two = 2;'],
+    ]);
+    expect(NESTED[part.at + part.lines.length]).toBe('## Part two');
+  });
+
+  it('is ended by the next heading of a higher level, which lends it nothing of what follows', () => {
+    const two = section(NESTED, /^### Task two$/);
+    expect(two.lines.some((line) => /^#{1,2} /.test(line))).toBe(false);
+    expect(blocks(two).map((each) => each.body)).toEqual([['export const two = 2;']]);
+    expect(NESTED[two.at + two.lines.length]).toBe('## Part two');
+    // The last section of a plan runs on to its end: no heading of its level or a higher one follows it.
+    const three = section(NESTED, /^### Task three$/);
+    expect(three.at + three.lines.length).toBe(NESTED.length);
+    expect(three.lines.at(-1)).toBe('```');
+  });
+
+  it('refuses a pattern that matches a line that is not a heading, instead of reading on from it to the end of the plan', () => {
+    expect(() => section(NESTED, /^`src\/one\.ts`:/)).toThrow(/^plan\.md line 7 matches .* and is not a heading: `src\/one\.ts`:/);
+  });
+});
+
 describe('one reader of plan.md, beside the known files that still open plan.md themselves', () => {
   /** The plan tests that issue #51 names. Each used to open plan.md and find its sections and blocks its own way. */
   const THROUGH_THE_READER = [

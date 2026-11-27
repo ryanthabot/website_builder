@@ -88,7 +88,11 @@ function pathsOf(lines: string[], kinds: RegExp): string[] {
   return out;
 }
 
-/** The tasks of Part 1, in the order of the plan. They are cut here, and not with `section` of plan-read.ts, which ends a heading of the second level at the first heading of the third. */
+/**
+ * The tasks of Part 1, in the order of the plan. They are cut here, each from its heading to before the next heading
+ * of the same or a higher level. That is how `section` of plan-read.ts ends a section since #140, which gives the same
+ * lines for each of them; the walk stays because it reads the whole part at once.
+ */
 function tasksOf(plan: Plan): Task[] {
   const first = plan.findIndex((line) => /^## Part 1: /.test(line));
   const after = plan.findIndex((line, at) => at > first && /^## Part 2: /.test(line));
