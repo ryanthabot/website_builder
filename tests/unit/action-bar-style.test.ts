@@ -18,6 +18,11 @@ import { blocks, readPlan, section } from './plan-read';
  * reading passes on nothing.
  *
  * The site is written to `artifacts/issue-137/action-bar-390.png` at the phone width, with the bar shown.
+ *
+ * The scrolls are instant and are waited for. A client page scrolls smoothly (D.1), and the browser on CI animates a
+ * plain `scrollTo`: the first run of #166 read the end of the page one frame after asking for it, found the page where
+ * it was left, and reported the footer as covered. One test keeps every scroll 400 ms late, so that is never read too
+ * early again.
  */
 
 /** `src/site/parts/parts.css`, with LF line endings. */
@@ -80,8 +85,8 @@ const TYPES: [RegExp, string][] = [
   [/\.svg$/, 'image/svg+xml'],
 ];
 
-/** What the browser draws of the bar on a site served from memory, at `width`: once the main button has left the screen, and at the end of the page. */
-async function drawn(site: Site, width: number, picture?: string): Promise<Record<string, unknown>> {
+/** What the browser draws of the bar on a site served from memory, at `width`: once the main button has left the screen, and at the end of the page. With `afterADelay`, every scroll happens 400 ms after it was asked for. */
+async function drawn(site: Site, width: number, picture?: string, afterADelay = false): Promise<Record<string, unknown>> {
   const context = await browser.newContext({ viewport: { width, height: 800 } });
   try {
     const page = await context.newPage();
@@ -94,10 +99,19 @@ async function drawn(site: Site, width: number, picture?: string): Promise<Recor
       return route.fulfill({ status: 200, contentType: type, body: typeof file.data === 'string' ? file.data : Buffer.from(file.data as Uint8Array<ArrayBuffer>) });
     });
     await page.goto('http://site.test/');
-    // The bar is shown once the main button has left the screen, and hidden again when the form comes into view.
+    // Stands in for a browser that takes its time over a scroll, as the one on CI does (#166's first run): every scroll
+    // happens 400 ms after it was asked for.
+    if (afterADelay) {
+      await page.evaluate(() => {
+        const scroll = window.scrollTo.bind(window);
+        window.scrollTo = (options?: ScrollToOptions) => setTimeout(() => scroll(options), 400);
+      });
+    }
+    // The bar is shown once the main button has left the screen, and hidden again when the form comes into view. The
+    // scroll is instant on purpose: a client page scrolls smoothly (D.1), and an animation is not over when read.
     await page.evaluate(() => {
       const button = document.querySelector('[data-action-watch="button"]');
-      if (button) window.scrollTo(0, Math.ceil(button.getBoundingClientRect().bottom + window.scrollY + 24));
+      if (button) window.scrollTo({ top: Math.ceil(button.getBoundingClientRect().bottom + window.scrollY + 24), behavior: 'instant' });
     });
     await page.locator('.ui-action-bar').waitFor({ state: 'visible', timeout: 5_000 }).catch(() => undefined);
     const read = await page.evaluate(() => {
@@ -123,18 +137,18 @@ async function drawn(site: Site, width: number, picture?: string): Promise<Recor
       mkdirSync(join(process.cwd(), 'artifacts/issue-137'), { recursive: true });
       await page.screenshot({ path: join(process.cwd(), 'artifacts/issue-137', picture) });
     }
-    // The end of the page: where the footer ends and where the bar begins.
-    const atEnd = await page.evaluate(
-      () =>
-        new Promise<{ barTop: number; footerBottom: number }>((done) => {
-          window.scrollTo(0, document.documentElement.scrollHeight);
-          requestAnimationFrame(() => {
-            const bar = document.querySelector('.ui-action-bar')?.getBoundingClientRect();
-            const footer = document.querySelector('footer')?.getBoundingClientRect();
-            done({ barTop: bar?.top ?? -1, footerBottom: footer?.bottom ?? -1 });
-          });
-        }),
-    );
+    // The end of the page, reached before it is read: where the footer ends and where the bar begins. The position is
+    // waited for and never assumed, or the page is read where it was left, and the footer looks covered.
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    const reached = await page
+      .waitForFunction(() => window.scrollY >= document.documentElement.scrollHeight - window.innerHeight - 1, undefined, { timeout: 5_000 })
+      .then(() => true, () => false);
+    const atEnd = await page.evaluate(() => {
+      const bar = document.querySelector('.ui-action-bar')?.getBoundingClientRect();
+      const footer = document.querySelector('footer')?.getBoundingClientRect();
+      return { barTop: bar?.top ?? -1, footerBottom: footer?.bottom ?? -1 };
+    });
+    return { ...read, atEnd: { ...atEnd, reached } };
     return { ...read, atEnd };
   } finally {
     await context.close();
@@ -157,8 +171,8 @@ function wrongAtPhone(read: Record<string, unknown>): string[] {
   if (read.boxShadow === 'none') out.push('The bar has no shadow, and the kit’s casts one upwards.');
   const heights = read.linkHeights as number[];
   if (heights.length === 0 || heights.some((height) => height < 44)) out.push(`The links of the bar are ${heights.join('px, ')}px high, and a target is 44px at least.`);
-  const end = read.atEnd as { barTop: number; footerBottom: number } | undefined;
-  if (!end) out.push('The end of the page was not read.');
+  const end = read.atEnd as { barTop: number; footerBottom: number; reached: boolean } | undefined;
+  if (!end?.reached) out.push('The end of the page was not reached, so where the footer ends was not read.');
   else if (end.barTop < end.footerBottom - 1) out.push(`At the end of the page the bar begins at ${end.barTop}px and the footer ends at ${end.footerBottom}px: its last lines lie under the bar.`);
   return out;
 }
@@ -197,6 +211,14 @@ describe('the action bar has the kit’s own rules, in tokens, in parts.css (#13
   it('Chromium, 1280px: no bar, as the kit hides its own from a tablet’s width up', async () => {
     const read = await drawn(await generateProject(projectInput()), 1280);
     expect(read.display).toBe('none');
+  }, 60_000);
+
+  it('and when the browser takes its time over a scroll, as the one on CI does, the end of the page is read once it is reached', async () => {
+    // CI's first run of #166 read the page where it was left, one frame after asking for the end of it, and reported the
+    // footer as covered. So this is kept: every scroll happens 400 ms late.
+    const input = projectInput();
+    const site = await generateProject({ ...input, content: { ...input.content, site: { ...input.content.site, phone: '416 555 0134' } } });
+    expect(wrongAtPhone(await drawn(site, 390, undefined, true))).toEqual([]);
   }, 60_000);
 
   it('and with the rules taken out of the stylesheet, as the bar was before #137, each is reported', async () => {
