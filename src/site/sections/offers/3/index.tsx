@@ -49,7 +49,7 @@ export default function Offers3({ section, content, ctx }: LayoutProps) {
       <Container class="s-offers-3-inner">
         <SectionHeading id={section.id} section={section} ctx={ctx} heading={offers.heading} intro={offers.intro} />
         <div class="s-offers-3-menu">
-          {groupsOf(items).map((group, at) => (
+          {groupsOf(items).map((group) => (
             <div class="s-offers-3-group" key={group.name ?? ''}>
               {group.name ? <h3 class="s-offers-3-group-name">{group.name}</h3> : null}
               <dl class="s-offers-3-list">
