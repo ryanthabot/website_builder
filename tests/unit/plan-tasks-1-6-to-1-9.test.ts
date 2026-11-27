@@ -175,7 +175,7 @@ function filesUnder(heading: RegExp): File[] {
   });
 }
 
-/** What the last step of a task says. Task 1.6: "Expected: PASS, 17 tests." Task 1.9: "Expected: PASS, 51 tests: …". */
+/** What the last step of a task says. Task 1.6: "Expected: PASS, 20 tests." Task 1.9: "Expected: PASS, 51 tests: …". */
 function promised(task: Task): number {
   const said = partOf(task).lines.filter((line) => line.includes('Expected: PASS')).at(-1);
   const count = said ? /\D(\d+)\D*$/.exec(said.trim()) : null;
