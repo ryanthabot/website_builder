@@ -1,0 +1,194 @@
+=== 0. The script that wrote the three files, run again on the committed tree (idempotent): node artifacts/issue-148/copy-the-plan.mjs ===
+src/site/themes/styles/base.css: written from plan.md 9607 to 9698 (css, under ### D.1 The base stylesheet), 92 lines. Before: 92 lines. Read back: the same bytes, the same lines, line for line.
+src/site/parts/index.tsx: written from plan.md 9917 to 10152 (tsx, under ### D.3 The shared parts), 236 lines. Before: 236 lines. Read back: the same bytes, the same lines, line for line.
+src/site/parts/parts.css: written from plan.md 10158 to 10283 (css, under ### D.3 The shared parts), 126 lines. Before: 126 lines. Read back: the same bytes, the same lines, line for line.
+All three files are the text of their blocks.
+
+=== 0b. Every block of plan.md that names a file, held to that file: node artifacts/issue-148/stale-copies.mjs (first 37 lines) ===
+Blocks of plan.md that name a file: 137
+
+The same as the plan (29):
+  public/_headers (plan.md 501, 10 lines)
+  src/builder/main.tsx (plan.md 518, 3 lines)
+  src/server/index.ts (plan.md 526, 7 lines)
+  src/server/env.d.ts (plan.md 538, 17 lines)
+  tests/sweep/smoke.spec.ts (plan.md 596, 17 lines)
+  scripts/kit-manifest.mjs (plan.md 625, 18 lines)
+  tests/unit/presets.test.ts (plan.md 1331, 81 lines)
+  tests/unit/themes.test.ts (plan.md 1455, 31 lines)
+  tests/unit/parts.test.tsx (plan.md 1493, 126 lines)
+  src/site/fonts/sources/fraunces.json (plan.md 1633, 7 lines)
+  src/site/fonts/sources/inter.json (plan.md 1645, 7 lines)
+  scripts/copy-fonts.mjs (plan.md 1659, 16 lines)
+  scripts/build-icons.mjs (plan.md 1680, 28 lines)
+  src/site/icons/index.ts (plan.md 1716, 27 lines)
+  src/site/spec/design.ts (plan.md 7992, 181 lines)
+  src/site/spec/content.ts (plan.md 8182, 190 lines)
+  src/site/spec/validate.ts (plan.md 8654, 216 lines)
+  src/site/spec/samples.ts (plan.md 8877, 30 lines)
+  src/site/tokens/colour.ts (plan.md 9067, 114 lines)
+  src/site/themes/styles/base.css (plan.md 9607, 92 lines)
+  src/site/themes/tokens.ts (plan.md 9708, 13 lines)
+  src/site/themes/types.ts (plan.md 9726, 16 lines)
+  src/site/themes/index.ts (plan.md 9747, 58 lines)
+  src/site/fonts/index.ts (plan.md 9810, 14 lines)
+  src/site/themes/sunlit.ts (plan.md 9829, 12 lines)
+  src/site/themes/styles/sunlit.css (plan.md 9846, 64 lines)
+  src/site/parts/index.tsx (plan.md 9917, 236 lines)
+  src/site/parts/parts.css (plan.md 10158, 126 lines)
+  src/site/contract/section.ts (plan.md 10434, 122 lines)
+
+Different from the plan (5):
+  tests/unit/kit-untouched.test.ts (plan.md 562: plan 29 lines, disk 181 lines)
+  tests/unit/field-hint.test.ts (plan.md 9206: plan 69 lines, disk 544 lines)
+  src/site/tokens/presets/types.ts (plan.md 9423: plan 13 lines, disk 12 lines)
+
+=== 1. GitHub, run 45950785540 on a712525 (push to main), job "check", step "Run npm run check": what it printed ===
+ FAIL  tests/unit/border-declaration.test.ts [ tests/unit/border-declaration.test.ts ]
+Error: This check cannot read ".ui-field input": it names no text area, so it is not the rule of a field of D.3.
+ FAIL  tests/unit/card-on-dark-band.test.ts > a card on the dark band > draws the text of everything it holds in a role the verifier holds to 4.5:1 on what it is drawn on, and an edge in one held to 3:1, in every theme
+ FAIL  tests/unit/card-on-dark-band.test.ts > a card on the dark band > draws everything as a card on the page band of its fill does, at rest and under hover, in every theme
+ Test Files  8 failed | 53 passed (61)
+      Tests  41 failed | 1007 passed | 6 skipped (1054)
+ FAIL  tests/unit/card-on-dark-band.test.ts > a card on the dark band > reaches 4.5:1 for the text and 3:1 for an edge for every preset and common brand colour, on the base of each theme
+ FAIL  tests/unit/card-on-dark-band.test.ts > a card on the dark band > reaches 4.5:1 for the text and 3:1 for an edge for 10,000 random brand colours, on the base of each theme
+ FAIL  tests/unit/card-on-dark-band.test.ts > the same check on a scratch copy of the shared parts with the rules of the card taken out > fails as it did before the fix, naming the theme and the roles
+ FAIL  tests/unit/card-on-dark-band.test.ts > the same check on a scratch copy of the shared parts with the rules of the card taken out > measures the text under 4.5:1, as the issue does
+ FAIL  tests/unit/card-on-dark-band.test.ts > the same check on a scratch copy of the shared parts with the rules of the card taken out > fails for one rule taken out alone, naming that thing and nothing else
+ FAIL  tests/unit/card-on-dark-band.test.ts > the same check on a scratch copy of a theme's stylesheet that fills the card with another role > reads the fill from the theme, so a card filled with --tint is drawn and held on --tint
+ FAIL  tests/unit/card-on-dark-band.test.ts > the same check on a scratch copy of a theme's stylesheet that fills the card with another role > holds nothing on a card filled with a role that no page band has, and says so
+ FAIL  tests/unit/eyebrow-colour.test.ts > the eyebrow on the dark band, as the stylesheets draw it > is a role that the verifier holds to 4.5:1 on what it is drawn on, in every theme and in every place
+ FAIL  tests/unit/eyebrow-colour.test.ts > the eyebrow on the dark band, as the stylesheets draw it > reaches 4.5:1 there for every preset and common brand colour, on the base of each theme
+ FAIL  tests/unit/eyebrow-colour.test.ts > the eyebrow on the dark band, as the stylesheets draw it > reaches 4.5:1 there for 10,000 random brand colours, on the base of each theme
+ FAIL  tests/unit/eyebrow-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails as it did before issue #81, naming the theme and the roles, and measures the eyebrow under 4.5:1
+ FAIL  tests/unit/eyebrow-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the eyebrow in a card on the dark band, which then keeps the colour of the band
+ FAIL  tests/unit/field-hint.test.ts > the hint of a field > has a colour of its own in the stylesheets: a role, drawn at full strength, on every band a field stands in
+ FAIL  tests/unit/field-hint.test.ts > the hint of a field > is drawn on a fill the stylesheets give the field, the same one everywhere, and the verifier holds that pair at 4.5:1
+ FAIL  tests/unit/field-hint.test.ts > the hint of a field > reaches 4.5:1 on the fill of the field for every colour set
+ FAIL  tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports the hint that no rule gives a colour, which is the stylesheet before the fix
+ FAIL  tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports a hint in a role that is too close to the fill of the field
+ FAIL  tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports a hint that is not drawn at full strength
+ FAIL  tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports a hint that takes another role on one band, so that it is not one pair
+ FAIL  tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports a control that no stylesheet fills, because its hint is then drawn on the fill the browser gives it
+ FAIL  tests/unit/focus-ring-colour.test.ts > the focus ring in a card on the dark band > is drawn in a role the verifier holds to 3:1 on the fill behind it, for everything in the card and in the form card of contact-1 that can take focus, in every theme
+ FAIL  tests/unit/focus-ring-colour.test.ts > the focus ring in a card on the dark band > reaches 3:1 there for every preset and common brand colour, on the base of each theme
+ FAIL  tests/unit/focus-ring-colour.test.ts > the focus ring in a card on the dark band > reaches 3:1 there for 10,000 random brand colours, on the base of each theme
+ FAIL  tests/unit/focus-ring-colour.test.ts > the focus ring in a card on the dark band > draws each ring as a card on the page band of its fill does, so that nothing of the dark band reaches into the card, in every theme
+ FAIL  tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of the shared parts with the rule of the ring taken out > fails as it did before the fix, naming the theme, the place and the roles, and measures it under 3:1
+ FAIL  tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of the shared parts with the rule of the ring taken out > fails for the form card alone when only ".ui-form-card" is taken out of the rule
+ FAIL  tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of the shared parts with the rule of the ring taken out > fails for a rule heavy enough to cover the rings a field sets for itself, although every ring still reaches 3:1
+ FAIL  tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of a stylesheet that it cannot read > stops on a ring whose colour is not a role
+ FAIL  tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of a theme's stylesheet that fills the card with another role > reads the fill from the theme, so a card filled with a dark role draws every ring on that role, where the verifier holds none of them
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the intro and the figure label on the dark band, as the stylesheets draw them > are drawn in a role that the verifier holds to 4.5:1 on what they are drawn on, in every theme and in every place
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the intro and the figure label on the dark band, as the stylesheets draw them > reach 4.5:1 there for every preset and common brand colour, on the base of each theme
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the intro and the figure label on the dark band, as the stylesheets draw them > reach 4.5:1 there for 10,000 random brand colours, on the base of each theme
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the intro as it did before issue #87, naming the theme and the roles, and measures it under 4.5:1
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the figure label as it did before issue #87, naming the theme and the roles, and measures it under 4.5:1
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the intro in a card on the dark band, which then takes the colour of the band
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the figure label in a card on the dark band, which then takes the colour of the band
+ FAIL  tests/unit/parts-stylesheet-is-the-plan.test.ts > the stylesheet of the shared parts > src/site/parts/parts.css is the text of D.3, line for line
+ FAIL  tests/unit/select-in-the-rules-of-a-field.test.ts > the tests of a border and of a focus ring on the stylesheet of the shared parts as pull request #77 writes it > pass: every test of tests/unit/border-declaration.test.ts and of tests/unit/focus-ring-colour.test.ts
+
+=== 2. Before the fix: this worktree at a712525, untouched. Command: npx vitest run (exit 1) ===
+ FAIL  tests/unit/border-declaration.test.ts [ tests/unit/border-declaration.test.ts ]
+ FAIL  tests/unit/card-on-dark-band.test.ts > a card on the dark band > draws the text of everything it holds in a role the verifier holds to 4.5:1 on what it is drawn on, and an edge in one held to 3:1, in every theme
+ FAIL  tests/unit/card-on-dark-band.test.ts > a card on the dark band > draws everything as a card on the page band of its fill does, at rest and under hover, in every theme
+ FAIL  tests/unit/card-on-dark-band.test.ts > a card on the dark band > reaches 4.5:1 for the text and 3:1 for an edge for every preset and common brand colour, on the base of each theme
+ FAIL  tests/unit/card-on-dark-band.test.ts > a card on the dark band > reaches 4.5:1 for the text and 3:1 for an edge for 10,000 random brand colours, on the base of each theme
+ FAIL  tests/unit/card-on-dark-band.test.ts > the same check on a scratch copy of the shared parts with the rules of the card taken out > fails as it did before the fix, naming the theme and the roles
+ FAIL  tests/unit/card-on-dark-band.test.ts > the same check on a scratch copy of the shared parts with the rules of the card taken out > measures the text under 4.5:1, as the issue does
+ FAIL  tests/unit/card-on-dark-band.test.ts > the same check on a scratch copy of the shared parts with the rules of the card taken out > fails for one rule taken out alone, naming that thing and nothing else
+ FAIL  tests/unit/card-on-dark-band.test.ts > the same check on a scratch copy of a theme's stylesheet that fills the card with another role > reads the fill from the theme, so a card filled with --tint is drawn and held on --tint
+ FAIL  tests/unit/card-on-dark-band.test.ts > the same check on a scratch copy of a theme's stylesheet that fills the card with another role > holds nothing on a card filled with a role that no page band has, and says so
+ FAIL  tests/unit/eyebrow-colour.test.ts > the eyebrow on the dark band, as the stylesheets draw it > is a role that the verifier holds to 4.5:1 on what it is drawn on, in every theme and in every place
+ FAIL  tests/unit/eyebrow-colour.test.ts > the eyebrow on the dark band, as the stylesheets draw it > reaches 4.5:1 there for every preset and common brand colour, on the base of each theme
+ FAIL  tests/unit/eyebrow-colour.test.ts > the eyebrow on the dark band, as the stylesheets draw it > reaches 4.5:1 there for 10,000 random brand colours, on the base of each theme
+ FAIL  tests/unit/eyebrow-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails as it did before issue #81, naming the theme and the roles, and measures the eyebrow under 4.5:1
+ FAIL  tests/unit/eyebrow-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the eyebrow in a card on the dark band, which then keeps the colour of the band
+ FAIL  tests/unit/field-hint.test.ts > the hint of a field > has a colour of its own in the stylesheets: a role, drawn at full strength, on every band a field stands in
+ FAIL  tests/unit/field-hint.test.ts > the hint of a field > is drawn on a fill the stylesheets give the field, the same one everywhere, and the verifier holds that pair at 4.5:1
+ FAIL  tests/unit/field-hint.test.ts > the hint of a field > reaches 4.5:1 on the fill of the field for every colour set
+ FAIL  tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports the hint that no rule gives a colour, which is the stylesheet before the fix
+ FAIL  tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports a hint in a role that is too close to the fill of the field
+ FAIL  tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports a hint that is not drawn at full strength
+ FAIL  tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports a hint that takes another role on one band, so that it is not one pair
+ FAIL  tests/unit/field-hint.test.ts > the same check on a stylesheet with a fault put into it > reports a control that no stylesheet fills, because its hint is then drawn on the fill the browser gives it
+ FAIL  tests/unit/focus-ring-colour.test.ts > the focus ring in a card on the dark band > is drawn in a role the verifier holds to 3:1 on the fill behind it, for everything in the card and in the form card of contact-1 that can take focus, in every theme
+ FAIL  tests/unit/focus-ring-colour.test.ts > the focus ring in a card on the dark band > reaches 3:1 there for every preset and common brand colour, on the base of each theme
+ FAIL  tests/unit/focus-ring-colour.test.ts > the focus ring in a card on the dark band > reaches 3:1 there for 10,000 random brand colours, on the base of each theme
+ FAIL  tests/unit/focus-ring-colour.test.ts > the focus ring in a card on the dark band > draws each ring as a card on the page band of its fill does, so that nothing of the dark band reaches into the card, in every theme
+ FAIL  tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of the shared parts with the rule of the ring taken out > fails as it did before the fix, naming the theme, the place and the roles, and measures it under 3:1
+ FAIL  tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of the shared parts with the rule of the ring taken out > fails for the form card alone when only ".ui-form-card" is taken out of the rule
+ FAIL  tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of the shared parts with the rule of the ring taken out > fails for a rule heavy enough to cover the rings a field sets for itself, although every ring still reaches 3:1
+ FAIL  tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of a stylesheet that it cannot read > stops on a ring whose colour is not a role
+ FAIL  tests/unit/focus-ring-colour.test.ts > the same check on a scratch copy of a theme's stylesheet that fills the card with another role > reads the fill from the theme, so a card filled with a dark role draws every ring on that role, where the verifier holds none of them
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the intro and the figure label on the dark band, as the stylesheets draw them > are drawn in a role that the verifier holds to 4.5:1 on what they are drawn on, in every theme and in every place
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the intro and the figure label on the dark band, as the stylesheets draw them > reach 4.5:1 there for every preset and common brand colour, on the base of each theme
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the intro and the figure label on the dark band, as the stylesheets draw them > reach 4.5:1 there for 10,000 random brand colours, on the base of each theme
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the intro as it did before issue #87, naming the theme and the roles, and measures it under 4.5:1
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the figure label as it did before issue #87, naming the theme and the roles, and measures it under 4.5:1
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the intro in a card on the dark band, which then takes the colour of the band
+ FAIL  tests/unit/intro-figure-label-colour.test.ts > the same check on a scratch copy of the shared parts with a rule of the dark band taken out > fails for the figure label in a card on the dark band, which then takes the colour of the band
+ FAIL  tests/unit/parts-stylesheet-is-the-plan.test.ts > the stylesheet of the shared parts > src/site/parts/parts.css is the text of D.3, line for line
++   "src/site/parts/parts.css is not the text of the stylesheet D.3 gives in plan.md (10158 to 10283): the file lacks 44 of the 126 lines, and holds 4 lines D.3 does not give.",
+ FAIL  tests/unit/select-in-the-rules-of-a-field.test.ts > the tests of a border and of a focus ring on the stylesheet of the shared parts as pull request #77 writes it > pass: every test of tests/unit/border-declaration.test.ts and of tests/unit/focus-ring-colour.test.ts
+ FAIL  tests/unit/select-in-the-rules-of-a-field.test.ts > the same run with the fault of the issue put back into the two files > fails on the four tests that own a select in no rule they read, each saying what it said before the fix, and on no other
+ Test Files  8 failed | 53 passed (61)
+      Tests  41 failed | 1007 passed | 6 skipped (1054)
+   Start at  02:21:54
+   Duration  273.28s (tests 99%, import 1%)
+
+=== 3. After the fix, the final state (three files): npm run typecheck (exit 0), npm run lint (exit 0), then the eight test files once (exit 0) ===
+Command: npx vitest run tests/unit/parts-stylesheet-is-the-plan.test.ts tests/unit/border-declaration.test.ts tests/unit/card-on-dark-band.test.ts tests/unit/eyebrow-colour.test.ts tests/unit/field-hint.test.ts tests/unit/focus-ring-colour.test.ts tests/unit/intro-figure-label-colour.test.ts tests/unit/select-in-the-rules-of-a-field.test.ts
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/a7dd8f6b
+
+
+ Test Files  8 passed (8)
+      Tests  76 passed | 2 skipped (78)
+   Start at  02:38:15
+   Duration  17.42s (tests 95%, import 4%, transform 1%)
+
+
+=== 4. After the fix, with parts.css alone changed (an earlier state of this branch): npm run check (exit 0) and npm run test:e2e (exit 0) ===
+
+> website-creator@0.0.0 check
+> npm run typecheck && npm run lint && npm run test && npm run test:sweep
+
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+
+> website-creator@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/a7dd8f6b
+
+
+ Test Files  61 passed (61)
+      Tests  1056 passed | 6 skipped (1062)
+   Start at  02:30:22
+   Duration  193.10s (tests 98%, import 1%)
+
+
+> website-creator@0.0.0 test:sweep
+> playwright test --project=sweep
+
+
+Running 2 tests using 2 workers
+
+  ok 2 [sweep] › tests\sweep\smoke.spec.ts:7:1 › the sweep measures a page that is known to overflow (146ms)
+  ok 1 [sweep] › tests\sweep\smoke.spec.ts:13:1 › the sweep measures a page that fits (161ms)
+
+  2 passed (3.9s)
+
+> website-creator@0.0.0 test:e2e
+> playwright test --project=e2e --project=e2e-phone --pass-with-no-tests
+
+
