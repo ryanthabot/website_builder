@@ -1,0 +1,142 @@
+
+Running 107 tests using 8 workers
+
+  ok   3 [sweep] › tests\sweep\layouts.spec.ts:216:7 › header-1 on sunlit, long wording: no sideways scroll at 13 widths (718ms)
+  ok   6 [sweep] › tests\sweep\layouts.spec.ts:216:7 › header-1 on sunlit, many wording: no sideways scroll at 13 widths (706ms)
+  ok   5 [sweep] › tests\sweep\layouts.spec.ts:216:7 › header-1 on bold, default wording: no sideways scroll at 13 widths (744ms)
+  ok   2 [sweep] › tests\sweep\layouts.spec.ts:216:7 › header-1 on sunlit, default wording: no sideways scroll at 13 widths (1.1s)
+  ok   8 [sweep] › tests\sweep\layouts.spec.ts:216:7 › header-1 on bold, long wording: no sideways scroll at 13 widths (575ms)
+  ok   1 [sweep] › tests\sweep\layouts.spec.ts:216:7 › header-1 on sunlit, min wording: no sideways scroll at 13 widths (1.1s)
+  ok   9 [sweep] › tests\sweep\layouts.spec.ts:216:7 › header-1 on bold, min wording: no sideways scroll at 13 widths (404ms)
+  ok   4 [sweep] › tests\sweep\layouts.spec.ts:228:7 › header-1 on sunlit at 390px: no accessibility violations (1.2s)
+  ok  10 [sweep] › tests\sweep\layouts.spec.ts:216:7 › header-1 on bold, many wording: no sideways scroll at 13 widths (439ms)
+  ok  13 [sweep] › tests\sweep\layouts.spec.ts:216:7 › hero-1 on sunlit, default wording: no sideways scroll at 13 widths (568ms)
+  ok   7 [sweep] › tests\sweep\layouts.spec.ts:228:7 › header-1 on sunlit at 1280px: no accessibility violations (1.4s)
+  ok  15 [sweep] › tests\sweep\layouts.spec.ts:216:7 › hero-1 on sunlit, min wording: no sideways scroll at 13 widths (513ms)
+  ok  14 [sweep] › tests\sweep\layouts.spec.ts:216:7 › hero-1 on sunlit, long wording: no sideways scroll at 13 widths (613ms)
+  ok  16 [sweep] › tests\sweep\layouts.spec.ts:216:7 › hero-1 on sunlit, many wording: no sideways scroll at 13 widths (559ms)
+header-1 on bold at 390px, measured: .ui-container: 15.86:1, #fcf3f0 on #2a150f (a gradient on header.s-header-1.ui-band-page), the least 4.5:1
+  ok  11 [sweep] › tests\sweep\layouts.spec.ts:228:7 › header-1 on bold at 390px: no accessibility violations (1.0s)
+header-1 on bold at 1280px, measured: .ui-container: 15.86:1, #fcf3f0 on #2a150f (a gradient on header.s-header-1.ui-band-page), the least 4.5:1
+  ok  20 [sweep] › tests\sweep\layouts.spec.ts:216:7 › hero-1 on bold, long wording: no sideways scroll at 13 widths (543ms)
+  ok  12 [sweep] › tests\sweep\layouts.spec.ts:228:7 › header-1 on bold at 1280px: no accessibility violations (1.2s)
+  ok  21 [sweep] › tests\sweep\layouts.spec.ts:216:7 › hero-1 on bold, min wording: no sideways scroll at 13 widths (545ms)
+  ok  19 [sweep] › tests\sweep\layouts.spec.ts:216:7 › hero-1 on bold, default wording: no sideways scroll at 13 widths (599ms)
+  ok  22 [sweep] › tests\sweep\layouts.spec.ts:216:7 › hero-1 on bold, many wording: no sideways scroll at 13 widths (540ms)
+  ok  17 [sweep] › tests\sweep\layouts.spec.ts:228:7 › hero-1 on sunlit at 390px: no accessibility violations (1.1s)
+  ok  18 [sweep] › tests\sweep\layouts.spec.ts:228:7 › hero-1 on sunlit at 1280px: no accessibility violations (1.1s)
+  ok  25 [sweep] › tests\sweep\layouts.spec.ts:216:7 › faq-1 on sunlit, default wording: no sideways scroll at 13 widths (527ms)
+  ok  27 [sweep] › tests\sweep\layouts.spec.ts:216:7 › faq-1 on sunlit, min wording: no sideways scroll at 13 widths (513ms)
+  ok  26 [sweep] › tests\sweep\layouts.spec.ts:216:7 › faq-1 on sunlit, long wording: no sideways scroll at 13 widths (553ms)
+  ok  28 [sweep] › tests\sweep\layouts.spec.ts:216:7 › faq-1 on sunlit, many wording: no sideways scroll at 13 widths (548ms)
+hero-1 on bold at 390px, measured: .ui-eyebrow: 6.21:1, #e87d5e on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on bold at 390px, measured: #hero-heading: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on bold at 390px, measured: .s-hero-1-lede: 12.02:1, #ded5d3 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on bold at 390px, measured: .ui-btn-secondary: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on bold at 390px, measured: li:nth-child(1) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on bold at 390px, measured: li:nth-child(1) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on bold at 390px, measured: li:nth-child(2) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on bold at 390px, measured: li:nth-child(2) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on bold at 390px, measured: li:nth-child(3) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on bold at 390px, measured: li:nth-child(3) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+  ok  23 [sweep] › tests\sweep\layouts.spec.ts:228:7 › hero-1 on bold at 390px: no accessibility violations (1.2s)
+  ok  32 [sweep] › tests\sweep\layouts.spec.ts:216:7 › faq-1 on bold, long wording: no sideways scroll at 13 widths (554ms)
+hero-1 on bold at 1280px, measured: .ui-eyebrow: 6.21:1, #e87d5e on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on bold at 1280px, measured: #hero-heading: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on bold at 1280px, measured: .s-hero-1-lede: 12.02:1, #ded5d3 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on bold at 1280px, measured: .ui-btn-secondary: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on bold at 1280px, measured: li:nth-child(1) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on bold at 1280px, measured: li:nth-child(1) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on bold at 1280px, measured: li:nth-child(2) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on bold at 1280px, measured: li:nth-child(2) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on bold at 1280px, measured: li:nth-child(3) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on bold at 1280px, measured: li:nth-child(3) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+  ok  33 [sweep] › tests\sweep\layouts.spec.ts:216:7 › faq-1 on bold, min wording: no sideways scroll at 13 widths (559ms)
+  ok  29 [sweep] › tests\sweep\layouts.spec.ts:228:7 › faq-1 on sunlit at 390px: no accessibility violations (1.1s)
+  ok  31 [sweep] › tests\sweep\layouts.spec.ts:216:7 › faq-1 on bold, default wording: no sideways scroll at 13 widths (601ms)
+  ok  34 [sweep] › tests\sweep\layouts.spec.ts:216:7 › faq-1 on bold, many wording: no sideways scroll at 13 widths (526ms)
+  ok  24 [sweep] › tests\sweep\layouts.spec.ts:228:7 › hero-1 on bold at 1280px: no accessibility violations (1.2s)
+  ok  30 [sweep] › tests\sweep\layouts.spec.ts:228:7 › faq-1 on sunlit at 1280px: no accessibility violations (1.1s)
+  ok  37 [sweep] › tests\sweep\layouts.spec.ts:216:7 › faq-2 on sunlit, default wording: no sideways scroll at 13 widths (576ms)
+  ok  38 [sweep] › tests\sweep\layouts.spec.ts:216:7 › faq-2 on sunlit, long wording: no sideways scroll at 13 widths (605ms)
+  ok  40 [sweep] › tests\sweep\layouts.spec.ts:216:7 › faq-2 on sunlit, many wording: no sideways scroll at 13 widths (602ms)
+  ok  39 [sweep] › tests\sweep\layouts.spec.ts:216:7 › faq-2 on sunlit, min wording: no sideways scroll at 13 widths (605ms)
+faq-1 on bold at 390px, measured: #faq-heading: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-faq-1.ui-band-page), the least 3:1
+faq-1 on bold at 390px, measured: details:nth-child(1) > summary > span: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-faq-1.ui-band-page), the least 4.5:1
+faq-1 on bold at 390px, measured: details:nth-child(2) > summary > span: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-faq-1.ui-band-page), the least 4.5:1
+faq-1 on bold at 390px, measured: details:nth-child(3) > summary > span: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-faq-1.ui-band-page), the least 4.5:1
+  ok  35 [sweep] › tests\sweep\layouts.spec.ts:228:7 › faq-1 on bold at 390px: no accessibility violations (1.2s)
+  ok  43 [sweep] › tests\sweep\layouts.spec.ts:216:7 › faq-2 on bold, default wording: no sideways scroll at 13 widths (406ms)
+  ok  45 [sweep] › tests\sweep\layouts.spec.ts:216:7 › faq-2 on bold, min wording: no sideways scroll at 13 widths (388ms)
+  ok  41 [sweep] › tests\sweep\layouts.spec.ts:228:7 › faq-2 on sunlit at 390px: no accessibility violations (1.0s)
+  ok  44 [sweep] › tests\sweep\layouts.spec.ts:216:7 › faq-2 on bold, long wording: no sideways scroll at 13 widths (434ms)
+  ok  46 [sweep] › tests\sweep\layouts.spec.ts:216:7 › faq-2 on bold, many wording: no sideways scroll at 13 widths (485ms)
+faq-1 on bold at 1280px, measured: #faq-heading: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-faq-1.ui-band-page), the least 3:1
+faq-1 on bold at 1280px, measured: details:nth-child(1) > summary > span: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-faq-1.ui-band-page), the least 4.5:1
+faq-1 on bold at 1280px, measured: details:nth-child(2) > summary > span: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-faq-1.ui-band-page), the least 4.5:1
+faq-1 on bold at 1280px, measured: details:nth-child(3) > summary > span: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-faq-1.ui-band-page), the least 4.5:1
+  ok  36 [sweep] › tests\sweep\layouts.spec.ts:228:7 › faq-1 on bold at 1280px: no accessibility violations (1.2s)
+  ok  42 [sweep] › tests\sweep\layouts.spec.ts:228:7 › faq-2 on sunlit at 1280px: no accessibility violations (1.0s)
+  ok  49 [sweep] › tests\sweep\layouts.spec.ts:216:7 › contact-1 on sunlit, default wording: no sideways scroll at 13 widths (495ms)
+  ok  51 [sweep] › tests\sweep\layouts.spec.ts:216:7 › contact-1 on sunlit, min wording: no sideways scroll at 13 widths (472ms)
+  ok  50 [sweep] › tests\sweep\layouts.spec.ts:216:7 › contact-1 on sunlit, long wording: no sideways scroll at 13 widths (529ms)
+  ok  52 [sweep] › tests\sweep\layouts.spec.ts:216:7 › contact-1 on sunlit, many wording: no sideways scroll at 13 widths (535ms)
+  ok  47 [sweep] › tests\sweep\layouts.spec.ts:228:7 › faq-2 on bold at 390px: no accessibility violations (1.0s)
+  ok  55 [sweep] › tests\sweep\layouts.spec.ts:216:7 › contact-1 on bold, default wording: no sideways scroll at 13 widths (494ms)
+  ok  56 [sweep] › tests\sweep\layouts.spec.ts:216:7 › contact-1 on bold, long wording: no sideways scroll at 13 widths (497ms)
+  ok  57 [sweep] › tests\sweep\layouts.spec.ts:216:7 › contact-1 on bold, min wording: no sideways scroll at 13 widths (456ms)
+  ok  48 [sweep] › tests\sweep\layouts.spec.ts:228:7 › faq-2 on bold at 1280px: no accessibility violations (1.1s)
+  ok  58 [sweep] › tests\sweep\layouts.spec.ts:216:7 › contact-1 on bold, many wording: no sideways scroll at 13 widths (611ms)
+  ok  53 [sweep] › tests\sweep\layouts.spec.ts:228:7 › contact-1 on sunlit at 390px: no accessibility violations (1.2s)
+  ok  61 [sweep] › tests\sweep\layouts.spec.ts:216:7 › footer-1 on sunlit, default wording: no sideways scroll at 13 widths (452ms)
+  ok  62 [sweep] › tests\sweep\layouts.spec.ts:216:7 › footer-1 on sunlit, long wording: no sideways scroll at 13 widths (452ms)
+  ok  54 [sweep] › tests\sweep\layouts.spec.ts:228:7 › contact-1 on sunlit at 1280px: no accessibility violations (1.1s)
+  ok  63 [sweep] › tests\sweep\layouts.spec.ts:216:7 › footer-1 on sunlit, min wording: no sideways scroll at 13 widths (512ms)
+  ok  64 [sweep] › tests\sweep\layouts.spec.ts:216:7 › footer-1 on sunlit, many wording: no sideways scroll at 13 widths (462ms)
+  ok  59 [sweep] › tests\sweep\layouts.spec.ts:228:7 › contact-1 on bold at 390px: no accessibility violations (1.1s)
+  ok  68 [sweep] › tests\sweep\layouts.spec.ts:216:7 › footer-1 on bold, long wording: no sideways scroll at 13 widths (491ms)
+  ok  67 [sweep] › tests\sweep\layouts.spec.ts:216:7 › footer-1 on bold, default wording: no sideways scroll at 13 widths (516ms)
+  ok  69 [sweep] › tests\sweep\layouts.spec.ts:216:7 › footer-1 on bold, min wording: no sideways scroll at 13 widths (476ms)
+  ok  60 [sweep] › tests\sweep\layouts.spec.ts:228:7 › contact-1 on bold at 1280px: no accessibility violations (1.1s)
+  ok  70 [sweep] › tests\sweep\layouts.spec.ts:216:7 › footer-1 on bold, many wording: no sideways scroll at 13 widths (483ms)
+  ok  72 [sweep] › tests\sweep\layouts.spec.ts:241:1 › the sweep itself reports a layout known to overflow (197ms)
+  ok  74 [sweep] › tests\sweep\layouts.spec.ts:297:3 › header-1: its page keeps every rule of the styles it is given (239ms)
+  ok  75 [sweep] › tests\sweep\layouts.spec.ts:297:3 › hero-1: its page keeps every rule of the styles it is given (238ms)
+  ok  76 [sweep] › tests\sweep\layouts.spec.ts:297:3 › faq-1: its page keeps every rule of the styles it is given (195ms)
+  ok  77 [sweep] › tests\sweep\layouts.spec.ts:297:3 › faq-2: its page keeps every rule of the styles it is given (200ms)
+  ok  65 [sweep] › tests\sweep\layouts.spec.ts:228:7 › footer-1 on sunlit at 390px: no accessibility violations (1.0s)
+  ok  66 [sweep] › tests\sweep\layouts.spec.ts:228:7 › footer-1 on sunlit at 1280px: no accessibility violations (1.0s)
+  ok  78 [sweep] › tests\sweep\layouts.spec.ts:297:3 › contact-1: its page keeps every rule of the styles it is given (253ms)
+  ok  79 [sweep] › tests\sweep\layouts.spec.ts:297:3 › footer-1: its page keeps every rule of the styles it is given (220ms)
+  ok  81 [sweep] › tests\sweep\layouts.spec.ts:319:3 › sunlit: a layout page is given the fonts of its theme as files (199ms)
+  ok  80 [sweep] › tests\sweep\layouts.spec.ts:307:1 › the reading of the rules reports a page that writes its styles as a list, as K.3 first did (222ms)
+  ok  82 [sweep] › tests\sweep\layouts.spec.ts:319:3 › bold: a layout page is given the fonts of its theme as files (217ms)
+  ok  83 [sweep] › tests\sweep\layouts.spec.ts:335:1 › the reading of the fonts reports a page whose fonts are answered with something else, as K.3 first did (190ms)
+  ok  85 [sweep] › tests\sweep\layouts.spec.ts:353:1 › the sweep names what sticks out (187ms)
+  ok  84 [sweep] › tests\sweep\layouts.spec.ts:344:1 › the gallery answers 404 for a path that is no layout page, no sheet and no file (245ms)
+  ok  86 [sweep] › tests\sweep\layouts.spec.ts:362:1 › the sweep does not count what a box that scrolls on its own clips (210ms)
+  ok  89 [sweep] › tests\sweep\layouts.spec.ts:389:1 › the reading of what is hidden reports the page with the class "js" put back, as K.3 first wrote it (202ms)
+  ok  71 [sweep] › tests\sweep\layouts.spec.ts:228:7 › footer-1 on bold at 390px: no accessibility violations (1.0s)
+  ok  73 [sweep] › tests\sweep\layouts.spec.ts:228:7 › footer-1 on bold at 1280px: no accessibility violations (1.0s)
+  ok  88 [sweep] › tests\sweep\layouts.spec.ts:374:3 › faq-2: a page with no script shows what reveal would reveal, on the gallery page and on a sheet (457ms)
+  ok  87 [sweep] › tests\sweep\layouts.spec.ts:374:3 › faq-1: a page with no script shows what reveal would reveal, on the gallery page and on a sheet (500ms)
+  ok  96 [sweep] › tests\sweep\layouts.spec.ts:478:3 › header-1: a page with no script at 390px hides only what it says it hides (193ms)
+  ok  97 [sweep] › tests\sweep\layouts.spec.ts:478:3 › hero-1: a page with no script at 390px hides only what it says it hides (220ms)
+  ok  98 [sweep] › tests\sweep\layouts.spec.ts:478:3 › faq-1: a page with no script at 390px hides only what it says it hides (176ms)
+  ok  99 [sweep] › tests\sweep\layouts.spec.ts:478:3 › faq-2: a page with no script at 390px hides only what it says it hides (165ms)
+  ok  90 [sweep] › tests\sweep\layouts.spec.ts:410:3 › the audit reports a page known to give a violation under wcag2a (870ms)
+  ok 100 [sweep] › tests\sweep\layouts.spec.ts:478:3 › contact-1: a page with no script at 390px hides only what it says it hides (188ms)
+  ok  91 [sweep] › tests\sweep\layouts.spec.ts:410:3 › the audit reports a page known to give a violation, a sentence at 2.85:1 under wcag2aa (913ms)
+  ok  92 [sweep] › tests\sweep\layouts.spec.ts:410:3 › the audit reports a page known to give a violation under wcag21a (874ms)
+  ok 101 [sweep] › tests\sweep\layouts.spec.ts:478:3 › footer-1: a page with no script at 390px hides only what it says it hides (165ms)
+  ok  93 [sweep] › tests\sweep\layouts.spec.ts:410:3 › the audit reports a page known to give a violation under wcag21aa (892ms)
+  ok  94 [sweep] › tests\sweep\layouts.spec.ts:410:3 › the audit reports a page known to give a violation under wcag22aa (867ms)
+  ok 102 [sweep] › tests\sweep\layouts.spec.ts:498:1 › header-1: a page with no script at 390px shows every link, or a button seen that opens it (189ms)
+  ok  95 [sweep] › tests\sweep\layouts.spec.ts:410:3 › the audit reports a page known to give an incomplete result, a sentence at 1:1 with its background under wcag2aa (830ms)
+  ok 103 [sweep] › tests\sweep\layouts.spec.ts:509:1 › the reading of what is hidden reports header-1 with its rules for a page with no script taken away (201ms)
+  ok 104 [sweep] › tests\sweep\layouts.spec.ts:527:1 › header-1 on a site a download writes: with no script every place is reached at 390px, and with the script the menu is as F.2 says (568ms)
+  ok 105 [sweep] › tests\sweep\layouts.spec.ts:574:1 › the audit reports a text at 1:1 on the grid, which axe reports as incomplete and no more (675ms)
+  ok 106 [sweep] › tests\sweep\layouts.spec.ts:586:1 › the audit reports a gradient whose stop gives too little contrast under a text that passes elsewhere (679ms)
+  ok 107 [sweep] › tests\sweep\layouts.spec.ts:599:3 › bold: the text of the layouts on the page band passes over the grid, and the audit says it measured it (1.4s)
+
+  107 passed (15.9s)
