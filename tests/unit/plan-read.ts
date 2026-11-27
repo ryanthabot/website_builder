@@ -39,14 +39,20 @@ function fenced(plan: Plan): boolean[] {
 export type Part = { at: number; lines: string[] };
 
 /**
- * One section of the plan: from a heading to the next heading of the same or a higher level.
- * A heading inside a fenced block is not a heading, so a section is neither ended nor begun by one.
+ * One section of the plan: from a heading to before the next heading of the same or a higher level. That is how
+ * Markdown ends a section, so a deeper heading is part of the section it is in: a `##` holds the `###` sections under
+ * it, and the last `###` of a part ends at the `##` that follows it. A heading inside a fenced block is not a heading,
+ * so a section is neither ended nor begun by one. A section that no heading ends runs on to the end of the plan.
  */
 export function section(plan: Plan, heading: RegExp): Part {
   const inside = fenced(plan);
   const at = plan.findIndex((line, i) => !inside[i] && heading.test(line));
   if (at === -1) throw new Error(`plan.md has no heading that matches ${heading}.`);
-  const end = plan.findIndex((line, i) => i > at && !inside[i] && levelOf(line) >= levelOf(plan[at]!));
+  const own = levelOf(plan[at]!);
+  // A pattern that matches a line that is not a heading names no section. Reading on from it would lend the test
+  // every block below, so it is refused, as a heading that is not there is.
+  if (own === 0) throw new Error(`plan.md line ${at + 1} matches ${heading} and is not a heading: ${plan[at]}`);
+  const end = plan.findIndex((line, i) => i > at && !inside[i] && levelOf(line) > 0 && levelOf(line) <= own);
   return { at, lines: plan.slice(at, end === -1 ? undefined : end) };
 }
 
