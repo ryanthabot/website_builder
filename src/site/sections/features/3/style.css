@@ -1,0 +1,20 @@
+.s-features-3 { display: grid; gap: var(--space-content); }
+.s-features-3-grid { display: grid; gap: var(--space-content); }
+.s-features-3-copy { display: grid; gap: var(--space-content); justify-items: start; }
+.s-features-3-lede { max-width: 44ch; font-size: var(--text-lg); color: var(--body); }
+.s-features-3-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+
+.s-features-3-list { display: grid; }
+.s-features-3-item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-gap); align-items: start; padding-block: var(--pad-item); }
+.s-features-3-item:not(:last-child) { border-bottom: var(--border-w) var(--border-style) var(--line); }
+.s-features-3-tick { color: var(--action-text); margin-block-start: 0.2em; }
+.s-features-3-body { display: grid; gap: 0.25rem; }
+.s-features-3-title { font-size: var(--text-lg); line-height: var(--leading-snug); }
+.s-features-3-text { color: var(--body); }
+
+@media (min-width: 880px) {
+  .s-features-3-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-section); align-items: start; }
+  /* With no sentence under the heading, the list is the whole row, at a width a line is read at. */
+  .s-features-3-alone { grid-template-columns: minmax(0, 1fr); }
+  .s-features-3-alone .s-features-3-list { max-width: 44rem; }
+}

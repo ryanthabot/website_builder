@@ -1,0 +1,44 @@
+/* On a phone the small portrait stands beside the heading, the story runs the full width under them, and the badges
+   wrap under that. From 880px the three are one row: the portrait, the heading with the story, the badges. */
+.s-about-3-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "media heading"
+    "story story"
+    "badges badges";
+  gap: var(--space-gap) var(--pad-item);
+  align-items: center;
+}
+.s-about-3-media { grid-area: media; width: 5rem; }
+.s-about-3-media .ui-photo { aspect-ratio: 1 / 1; object-position: 50% 30%; border-radius: var(--radius-pill); }
+.s-about-3-head { grid-area: heading; }
+.s-about-3-story { grid-area: story; display: grid; gap: var(--pad-item); }
+.s-about-3-para { max-width: 65ch; }
+.s-about-3-badges { grid-area: badges; display: flex; flex-wrap: wrap; gap: var(--space-gap); margin-block-start: var(--pad-item); }
+.s-about-3-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.9rem;
+  border: var(--border-w) var(--border-style) var(--line-strong);
+  border-radius: var(--chip-radius);
+  background: var(--surface);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--ink);
+}
+.s-about-3-badge .ui-icon { color: var(--action-text); }
+
+@media (min-width: 880px) {
+  .s-about-3-grid {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 15rem);
+    grid-template-areas:
+      "media heading badges"
+      "media story badges";
+    column-gap: var(--space-content);
+    align-items: center;
+  }
+  .s-about-3-media { width: 8rem; }
+  .s-about-3-badges { flex-direction: column; flex-wrap: nowrap; margin-block-start: 0; }
+}
