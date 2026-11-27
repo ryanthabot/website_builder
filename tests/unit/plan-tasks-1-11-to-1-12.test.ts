@@ -303,8 +303,8 @@ function newCopy(plan: Plan): Copy {
   for (const one of filesOf(plan, '1.11')) given(one);
   const generator = generatorOf(plan);
   const head = fromALaterTask(plan, '// head.ts (Task 1.15)');
-  // G.2 names fillHandoff and gives no code for it: the stand-in is guides.ts.
-  write('src/site/generator/project.ts', `${asTask111Writes(generator.body).join('\n')}\n\n// A STAND-IN, not a file of the plan: fillHandoff, which G.2 names and gives no code for.\nimport { fillHandoff } from './guides';\n`, 'plan', generator.line);
+  // G.2 imports fillHandoff from ./guides, which Task 1.11 makes from its prose (G.5). A stand-in import here would be a second one (#137).
+  write('src/site/generator/project.ts', `${asTask111Writes(generator.body).join('\n')}\n`, 'plan', generator.line);
   // Task 1.11 makes head.ts with both its functions, which are plain code. The generator imports it from Task 1.15.
   write('src/site/generator/head.ts', text(head.body), 'plan', head.line);
   given(fileUnder(plan, /^### G\.3 /, 'src/site/generator/config/site.config.js.template'));

@@ -12536,6 +12536,7 @@ import { prioritiseHero, relativeTo } from './head'; // (Task 1.15)
 import { renderBody, renderDocument } from './render';
 import { buildClientScript, INLINE_CLASS_SCRIPT } from './scripts';
 import { buildExportStyles } from './styles';
+import { fillHandoff } from './guides';
 // The templates, each as text.
 import checkSite from './check-site.mjs?raw';
 import siteConfig from './config/site.config.js.template?raw';
