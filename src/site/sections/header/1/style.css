@@ -34,6 +34,11 @@
 
 @media (max-width: 879px) {
   .s-header-1-nav, .s-header-1 .ui-btn { display: none; }
+  /* With no script no button opens the panel, and nothing is hidden unless JavaScript is running: the list stands under the bar as the kit's dropdown card does on a phone, and the button stays beside the name. */
+  html:not(.js) .s-header-1 .ui-btn { display: inline-flex; }
+  html:not(.js) .s-header-1-panel { display: contents; }
+  html:not(.js) .s-header-1-panel .ui-nav { flex-basis: 100%; flex-direction: column; align-items: flex-start; padding: var(--pad-item); background: var(--surface); border: var(--border-w) var(--border-style) var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); }
+  html:not(.js) .s-header-1-panel .ui-nav:empty { flex-basis: auto; padding: 0; border: 0; box-shadow: none; }
   .s-header-1.ui-nav-open .s-header-1-panel {
     position: absolute;
     inset-inline: 0;
