@@ -39,7 +39,7 @@ These apply to every task. The values are copied from `vision.md`.
 | `preact-render-to-string` | 6.8.3 | `@preact/preset-vite` | 2.10.6 |
 | `vite` | 8.3.8 | `@cloudflare/vite-plugin` | 1.70.1 |
 | `vitest` | 5.1.1 | `@playwright/test` | 1.65.1 |
-| `typescript` | 7.0.2 | `@cloudflare/workers-types` | 5.20261125.1 |
+| `typescript` | 6.0.3 | `@cloudflare/workers-types` | 5.20261125.1 |
 | `wrangler` | 4.168.0 | `postcss` | 8.5.33 |
 | `fflate` | 0.8.3 | `idb` | 8.0.4 |
 | `lucide-static` | 1.79.0 | `@axe-core/playwright` | 4.14.1 |
@@ -245,9 +245,10 @@ Expected: `true`. If it prints an error, run `git init -b main`, then `git add v
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.1",
     "@preact/preset-vite": "2.10.6",
+    "@types/node": "24.19.4",
     "eslint": "10.15.0",
     "postcss": "8.5.33",
-    "typescript": "7.0.2",
+    "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "vite": "8.3.8",
     "vitest": "5.1.1",
@@ -263,7 +264,7 @@ Expected: a lockfile with no errors. If a package will not install, use the near
 
 - [ ] **Step 4: Create the config files**
 
-`tsconfig.json`. The intent matters more than the names: strict, bundler resolution, JSX from Preact, types from Workers and Vite. TypeScript 7 may name or drop an option. Keep the intent and list any option you changed.
+`tsconfig.json`. The intent matters more than the names: strict, bundler resolution, JSX from Preact, types from Node, Workers and Vite. TypeScript 6.0.3 took every option as written. A newer one may name or drop an option: keep the intent and list any option you change. `@types/node` is in `devDependencies` and `node` is first in `types` because the tests import Node's built-in modules and read `process`, from the test of Step 6 on. The Workers types declare `process` too, as `any`: of two declarations the compiler takes the one that enters the type check first, so `node` stays first.
 
 ```json
 {
@@ -281,7 +282,7 @@ Expected: a lockfile with no errors. If a package will not install, use the near
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["@cloudflare/workers-types", "vite/client"]
+    "types": ["node", "@cloudflare/workers-types", "vite/client"]
   },
   "include": ["src", "tests", "scripts", "*.ts"]
 }
@@ -963,7 +964,7 @@ git commit -m "Task 1.3: the content format and its rules"
 - Test: `tests/unit/colour.test.ts`
 
 **Needs:** Task 1.2, which made `src/site/spec/design.ts`: `colour.ts` takes the shape of a colour from it.
-**Produces:** `RGB`, `OKLCH`, `hexToRgb`, `isHex`, `rgbToHex`, `rgbToOklab`, `oklabToRgb`, `toLch`, `fromLch`, `relativeLuminance`, `contrast`, `mix`, `Role`, `COLOUR_ROLES`, `REQUIRED_PAIRS`, `PairResult`, `verifyColourSet(roles: Partial<Record<string, string>>): PairResult[]`, `alphaSteps(roles): Record<string, string>`.
+**Produces:** `RGB`, `OKLCH`, `hexToRgb`, `isHex`, `rgbToHex`, `rgbToOklab`, `oklabToRgb`, `toLch`, `fromLch`, `relativeLuminance`, `contrast`, `mix`, `Role`, `Roles`, `COLOUR_ROLES`, `ALPHA_STEPS`, `REQUIRED_PAIRS`, `PairRule`, `PairResult`, `verifyColourSet(roles: Partial<Record<string, string>>): PairResult[]`, `alphaSteps(): Record<string, string>`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -1172,7 +1173,7 @@ describe('colour roles', () => {
 - [ ] **Step 2: Run and see it fail**
 
 Run: `npx vitest run tests/unit/colour.test.ts`
-Expected: FAIL, `Failed to resolve import`.
+Expected: FAIL, and no test runs: `Cannot find module '../../src/site/tokens/colour'`.
 
 - [ ] **Step 3: Write the implementation**
 
@@ -1193,7 +1194,7 @@ git commit -m "Task 1.4: colour maths and colour roles"
 ### Task 1.5: Working out a colour set, and the presets
 
 **Files:**
-- Create: `src/site/tokens/derive.ts`, `src/site/tokens/presets/index.ts`, `src/site/tokens/presets/<id>.ts` (one file per preset, so that no two agents edit the same file)
+- Create: `src/site/tokens/derive.ts`, `src/site/tokens/presets/types.ts`, `src/site/tokens/presets/index.ts`, `src/site/tokens/presets/<id>.ts` (one file per preset, so that no two agents edit the same file)
 - Test: `tests/unit/derive.test.ts`, `tests/unit/presets.test.ts`
 
 **Needs:** Task 1.4.
@@ -8814,7 +8815,7 @@ export function sampleMarks(content: Content, examples: Content, design: Design)
 
 ### B.5 Wording for a test or a blank design
 
-`src/site/spec/fixtures.ts`. It fills every field from the rules, so tests, the gallery and the sweep never write content by hand. What it builds has nothing wrong with it in the validation of B.3, in every size: a size fills a rule up to its limit and never past it. Its fifth size, `special`, puts into every text the characters that end a string, a template literal, a script or a tag, as many as the limit of its rule has room for. The email address is not a text: the rule of B.3 holds it to one address, which refuses all of these characters but `${`, so every size gives it the same address. A test that writes what a visitor typed into a file runs on it (Task 1.11): on wording that holds none of these characters, such a test cannot show that a value is written as code.
+`src/site/spec/fixtures.ts`. It fills every field from the rules, so tests, the gallery and the sweep never write content by hand. What it builds has nothing wrong with it in the validation of B.3, in every size, and no size goes past the limit of a rule. The `long` size fills a rule up to its limit: every text field, every address and every list is as long as its rule allows, except the business name, which every size but `special` gives as `Northside Home Services`, so that a test can name it. The `many` size gives each list as many items as it holds, and keeps the wording of the `default` size. The `min` size gives only what is required. Its fifth size, `special`, puts into every text the characters that end a string, a template literal, a script or a tag, as many as the limit of its rule has room for. The email address is not a text: the rule of B.3 holds it to one address, which refuses all of these characters but `${`, so the `special` size gives it the same address as the `default` size. A test that writes what a visitor typed into a file runs on it (Task 1.11): on wording that holds none of these characters, such a test cannot show that a value is written as code.
 
 ```ts
 import type { Content, ContentOf, SiteContent } from './content';
