@@ -21,11 +21,17 @@ import { blocks, edited, readPlan, section, testsOf, type Block, type Edit, type
  * - K.2's `check-site.mjs` read `data-blank` from the second group of its regex alone, where it never is: every blank
  *   was listed as example wording, and Task 1.15's own assertion on "a detail in a legal page that is not set" failed.
  *
- * In the third round the two sweeps ran for the first time, in the copy, with the specs loading through `library()`:
- * `legal.spec.ts` 3 of 3 and `consent.spec.ts` 9 of 9 pass. Before M.4 was changed, its own test "Accept and Reject
- * are the same size and sit on the same line" failed at 1280px: with `grid-template-columns: 1fr auto` the choices'
- * column was as wide as the two labels, under 230px, and the row of two bases wrapped. M.4 now gives that column at
- * least two bases and the gap, and each button starts from 8rem, so that the two share one line from 320px.
+ * In the third round the two sweeps ran for the first time, in the copy, with the specs loading through `library()`.
+ * Before M.4 was changed, its own test "Accept and Reject are the same size and sit on the same line" failed at
+ * 1280px: with `grid-template-columns: 1fr auto` the choices' column was as wide as the two labels, under 230px, and
+ * the row of two bases wrapped. M.4 now gives that column at least two bases and the gap, and each button starts from
+ * 8rem, so that the two share one line from 320px.
+ *
+ * In the fourth round the axe test of the banner failed on the banner's link, as the review found: the base takes the
+ * underline off every link, and M.4 gave this one a colour only, which is under 3:1 against the sentence around it.
+ * M.4 now underlines it. My own copy had missed that: its stand-in for `renderDocument` wrote no colour roles on
+ * `<html>`, so every colour in the copy was black. With the roles in place, the plan's `consent.spec.ts` fails that
+ * test without the underline (`link-in-text-block`, in both themes) and the rule passes with it.
  *
  * After the change, the same run gives, on this branch rebased on `main`: 0 errors from `tsc` in the whole copy;
  * 10 of 11 in `legal.test.ts` (the one that fails reads the structure check, a stand-in written for the copy); 4 of 4
@@ -433,6 +439,16 @@ const FAULTS: Fault[] = [
     name: 'the harness of the sweep gives its context an `href`',
     was: [{ from: /ctx: \{ mode: 'preview', href: \(target: string\) => target,/, to: (line) => line.replace('href: (target: string) => target, ', '') }],
     finds: (plan) => (sweepHarness(plan).includes("ctx: { mode: 'preview', href: (target: string) => target,") ? [] : ['K.3: `layoutDocument` gives a context with no `href`, which `RenderContext` has asked for since E.1.']),
+  },
+  {
+    name: "the banner's link is told apart from the sentence by more than its colour",
+    was: [{ from: /^\.ui-consent-text a \{ color: var\(--action-text\); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0\.25em; \}$/, to: '.ui-consent-text a { color: var(--action-text); }' }],
+    finds: (plan) => {
+      // The base takes the underline off every link (D.1), and the link's colour is held to 4.5:1 against the banner's
+      // fill, not against the sentence: there it is under 3:1 in Sunlit and in Bold, and axe reports `link-in-text-block`.
+      const rule = /^\.ui-consent-text a \{ ([^}]*) \}$/m.exec(bannerStyles(plan))?.[1] ?? '';
+      return /text-decoration: underline;/.test(rule) && /color: var\(--action-text\);/.test(rule) ? [] : ["M.4: the banner's link has no underline or has lost its colour, so it is told apart by colour alone or not at all."];
+    },
   },
   {
     name: "the banner's styles name the see-through steps with two digits",

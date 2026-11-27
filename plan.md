@@ -13344,7 +13344,10 @@ Added to `src/site/parts/parts.css`. Tokens only, as everywhere.
 }
 .ui-consent[hidden] { display: none; }
 .ui-consent-text { margin: 0; max-inline-size: 68ch; }
-.ui-consent-text a { color: var(--action-text); }
+/* The link to the Cookie policy is told apart from the sentence by an underline, never by its colour alone: the base
+   takes the underline off every link, and the link's colour is held to 4.5:1 against the banner's fill, not against
+   the sentence around it. Without the underline the plan's axe scan of the banner reports `link-in-text-block`. */
+.ui-consent-text a { color: var(--action-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
 .ui-consent-state { margin: 0; font-weight: 600; color: var(--ink); }
 .ui-consent-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
 /* The two choices have the same size. Only the fill differs. Each starts from 8rem, so that the two share one line
@@ -13379,7 +13382,7 @@ Added to `src/site/parts/parts.css`. Tokens only, as everywhere.
 }
 ```
 
-The pair `--ink` on `--surface` is 4.5:1 or better by the colour rules, and `--input-border` on `--surface` is 3:1 or better, because that is the rule for a field's border.
+The pair `--ink` on `--surface` is 4.5:1 or better by the colour rules, and `--input-border` on `--surface` is 3:1 or better, because that is the rule for a field's border. The link to the Cookie policy is underlined because a link is never told apart by colour alone: the base takes the underline off every link, and the link's colour is held to 4.5:1 against the banner's fill, not against the sentence around it, where it is under 3:1, so without the underline the plan's axe scan of the banner (Task 1.16) reports `link-in-text-block`.
 
 ### M.5 Where it is switched on
 
