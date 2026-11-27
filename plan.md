@@ -4247,7 +4247,9 @@ for (const key of LAYOUTS.keys()) {
         await page.setViewportSize({ width, height: 800 });
         await page.goto(`http://site.test/${key}/${theme.id}/default.html`);
         const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-        expect(scan.violations.map((v) => `${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
+        // An incomplete result is read as a violation is: text at 1:1 with its background is one, and it is invisible.
+        const found = [...scan.violations, ...scan.incomplete].map((v) => `${v.id}: ${v.nodes.length} nodes: ${v.nodes.map((node) => node.target.join(' ')).join(', ')}`);
+        expect(found).toEqual([]);
       });
     }
   }
@@ -11710,7 +11712,7 @@ Built in Task 1.8 and Task 1.9, exactly like E.4.
 | `faq-1` "Single column list" | `page` | `reveal` | none | E.4 |
 | `faq-2` "Two columns, heading stays in view" | `surface` | `reveal` | none | From 900px the heading stays in view on the left while the list scrolls on the right. An FAQ has no small label and no sentence under its heading, so the left column holds the heading alone |
 | `contact-1` "Dark band with a form card" | `dark` | `form`, `action-bar` | none | The heading and its sentence, the numbered steps when there are any, and the phone, email and hours from the site. A white card with the form of E.6 |
-| `footer-1` "Three columns" | `dark` | none | none | The business name and tagline. The links, or the automatic ones. The phone, the email and the hours. The social links when the site has them. The copyright line with the year |
+| `footer-1` "Three columns" | `dark` | none | none | The business name and tagline. The links, or the automatic ones. The phone, the email and the hours, each beside its icon on a line that wraps inside its column (`overflow-wrap: anywhere`, as the kit's own contact line does), so a long address never sticks out of the column. The social links when the site has them, on lines that wrap the same way. The copyright line with the year |
 
 **A layout that asks for `dark` is drawn on `page` too.** The rhythm of E.2 gives the page band to the second of two neighbours that ask for the same band, so a `contact-1` under a dark section and a `footer-1` under a dark section are both drawn on `page`. A layout's stylesheet writes no colour of the dark band outside `.ui-band-dark`: it writes the colours of a page band first, with no band in the selector, and the colours of the dark band after them, under `.ui-band-dark`, as the shared parts do for a sentence under a heading. The band is the root of the layout, so a rule that needs the layout's own class beside the band writes the two as one: `.s-footer-1.ui-band-dark .ui-nav a`, never `.ui-band-dark .s-footer-1 .ui-nav a`, which matches nothing. `tests/unit/layout-draws-on-its-band.test.ts` reads what Chromium draws on both bands.
 
@@ -13475,7 +13477,7 @@ export async function library<T>(path: string): Promise<T> {
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { layoutDocument, sheetDocument, type ProjectFile } from '../sweep/sweep';
+import { LAYOUTS, THEMES, layoutDocument, sheetDocument, type ProjectFile } from '../sweep/sweep';
 
 const MIME: Record<string, string> = {
   html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8',
@@ -13510,12 +13512,13 @@ export async function serveGallery(page: Page, transform: (html: string) => stri
     if (parts[0] === '__sheet' && parts[1] && parts[2]) {
       return route.fulfill({ contentType: MIME.html!, body: transform(sheetDocument(parts[1], parts[2])) });
     }
-    if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
+    const disk = fromDisk(join('public', ...parts));
+    if (disk) return route.fulfill({ status: 200, contentType: typeOf(parts.at(-1) ?? ''), body: disk });
+    if (parts.length === 3 && parts[0] && parts[1] && parts[2] && LAYOUTS.has(parts[0]) && THEMES.some((one) => one.id === parts[1])) {
       const size = parts[2].replace(/\.html$/, '');
       return route.fulfill({ contentType: MIME.html!, body: transform(layoutDocument(parts[0], parts[1], size as never)) });
     }
-    const disk = fromDisk(join('public', ...parts));
-    return disk ? route.fulfill({ status: 200, contentType: typeOf(parts.at(-1) ?? ''), body: disk }) : route.fulfill({ status: 404, body: 'Not found' });
+    return route.fulfill({ status: 404, body: 'Not found' });
   });
 }
 ```
@@ -13562,8 +13565,8 @@ export function layoutDocument(layout: string, themeId: string, size: FixtureSiz
     '<!doctype html>',
     `<html lang="en" data-theme="${themeId}" style="${roles}">`,
     '<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />',
-    `<title>${layout} on ${themeId}</title><style>${buildPreviewStyles()}</style></head>`,
-    `<body class="js"><svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">${iconSymbols(icons)}</svg>`,
+    `<title>${layout} on ${themeId}</title><style>${buildPreviewStyles().join('\n')}</style></head>`,
+    `<body><svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">${iconSymbols(icons)}</svg>`,
     body,
     '</body></html>',
   ].join('\n');
@@ -13637,7 +13640,7 @@ for (const theme of THEMES) {
 
 The project `tools` in `playwright.config.ts` is `{ name: 'tools', testMatch: /tests\/tools\/.*\.spec\.ts/, workers: 4 }`. It is not part of `npm run check`. The `webServer` of the same file stays as Task 1.1 gives it: the dev server runs on a port of the tree's own, and a run never uses a server that another tree started.
 
-The accessibility scan of Task 1.13 reports `bypass` as a violation on no layout page, so the scan keeps its tags and a layout page gets no shell of a page around it. A run on 2026-11-26 with `@axe-core/playwright` 4.14.1, on the six layouts at 390px and at 1280px, found the rule `passes` on `hero-1`, `contact-1` and `footer-1`, `inapplicable` on `faq-1` and `faq-2`, and `incomplete` on `header-1`, whose page holds a header and no `main`. The scan reads violations only.
+The accessibility scan of Task 1.13 reports `bypass` as a violation on no layout page, so the scan keeps its tags and a layout page gets no shell of a page around it. A run on 2026-11-26 with `@axe-core/playwright` 4.14.1, on the six layouts at 390px and at 1280px, found the rule `passes` on `hero-1`, `contact-1` and `footer-1`, `inapplicable` on `faq-1` and `faq-2`, and `incomplete` on `header-1`, whose page holds a header and no `main`. The scan reads the incomplete results of axe too, and fails on any of them as on a violation, each with its rule and its elements: text at 1:1 with its background is one, and it is invisible. On 2026-11-27, with the two blocks above corrected, a run on the six layouts at 390px and at 1280px found no violation and no incomplete result.
 
 ## Appendix L: The briefs for the 150 layouts
 
