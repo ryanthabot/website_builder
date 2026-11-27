@@ -1,5 +1,5 @@
 $ npm run sheets   (cwd: artifacts/i49/scratch)
-exit: 0   signal: -   seconds: 9.3
+exit: 0   signal: -   seconds: 9.2
 
 
 > website-creator@0.0.0 sheets
@@ -8,22 +8,26 @@ exit: 0   signal: -   seconds: 9.3
 
 Running 15 tests using 4 workers
 
-  -   1 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit trust
-  -   2 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit offers
+  -   3 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit trust
+  -   4 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit offers
   -   5 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit about
   -   6 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit process
   -   7 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit features
   -   8 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit gallery
   -   9 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit pricing
+  ok  2 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit header (685ms)
+  ok  1 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit hero (690ms)
   -  10 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit reviews
-  ok  3 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit hero (592ms)
   -  11 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit location
-  ok  4 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit header (574ms)
   -  13 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit cta
-  ok 15 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit footer (420ms)
-  ok 12 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit faq (546ms)
-  ok 14 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit contact (507ms)
+  ok 14 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit contact (562ms)
+  ok 15 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit footer (545ms)
+  ok 12 [tools] › tests\tools\sheets.spec.ts:17:5 › sheet: sunlit faq (624ms)
 
   10 skipped
-  5 passed (8.0s)
+  5 passed (8.1s)
 
+WebSocket server error: Port 24678 is already in use
+WebSocket server error: Port 24678 is already in use
+WebSocket server error: Port 24678 is already in use
+WebSocket server error: Port 24678 is already in use

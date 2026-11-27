@@ -1,0 +1,15 @@
+$ npm run gallery   (cwd: artifacts/i49/scratch)
+exit: 0   signal: -   seconds: 22.5
+
+
+> website-creator@0.0.0 gallery
+> playwright test --project=tools tests/tools/gallery.spec.ts
+
+
+Running 1 test using 1 worker
+
+  ok 1 [tools] › tests\tools\gallery.spec.ts:15:1 › gallery: every layout page and every sheet page (119ms)
+
+  1 passed (21.3s)
+
+WebSocket server error: Port 24678 is already in use

@@ -1,0 +1,8 @@
+$ npm run lint   (cwd: artifacts/i49/scratch)
+exit: 0   signal: -   seconds: 7.6
+
+
+> website-creator@0.0.0 lint
+> eslint .
+
+

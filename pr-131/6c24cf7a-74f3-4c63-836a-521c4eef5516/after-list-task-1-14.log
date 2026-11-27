@@ -1,0 +1,11 @@
+$ npx playwright test --project=sweep --list   (cwd: artifacts/i49/scratch)
+exit: 1   signal: -   seconds: 3.8
+
+Listing tests:
+Total: 0 tests in 0 files
+
+[2m7:13:10 PM[22m [31m[1m[vite][22m[39m [31m[2m(ssr)[22m[39m [31mError when evaluating SSR module /src/site/generator/project.ts: Failed to load url ../consent/banner (resolved id: ../consent/banner) in C:/Users/ourde/.codeden/wt/website-builder/6c24cf7a/artifacts/i49/scratch/src/site/generator/project.ts. Does the file exist?[39m
+      at loadAndTransform (file:///C:/Users/ourde/.codeden/wt/website-builder/6c24cf7a/node_modules/vite/dist/node/chunks/node.js:20101:31)
+
+Error: Failed to load url ../consent/banner (resolved id: ../consent/banner) in C:/Users/ourde/.codeden/wt/website-builder/6c24cf7a/artifacts/i49/scratch/src/site/generator/project.ts. Does the file exist?
+    at loadAndTransform (C:\Users\ourde\.codeden\wt\website-builder\6c24cf7a\node_modules\vite\dist\node\chunks\node.js:20101:31)

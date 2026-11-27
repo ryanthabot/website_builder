@@ -1,5 +1,5 @@
 $ npm run typecheck   (cwd: artifacts/i49/scratch)
-exit: 2   signal: -   seconds: 5.9
+exit: 2   signal: -   seconds: 13.9
 
 
 > website-creator@0.0.0 typecheck
@@ -24,5 +24,4 @@ tests/generated/checks.test.ts(62,58): error TS2339: Property 'code' does not ex
 tests/generated/checks.test.ts(68,27): error TS2554: Expected 0 arguments, but got 1.
 tests/generated/checks.test.ts(72,48): error TS2554: Expected 0 arguments, but got 1.
 tests/generated/checks.test.ts(74,41): error TS2339: Property 'kind' does not exist on type 'string'.
-tests/helpers/page.ts(16,30): error TS2740: Type 'Response' is missing the following properties from type 'APIResponse<any>': dispose, headersArray, securityDetails, serverAddr, and 2 more.
 

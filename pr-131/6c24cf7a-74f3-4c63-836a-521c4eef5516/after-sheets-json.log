@@ -1,0 +1,872 @@
+$ npx playwright test --project=tools tests/tools/sheets.spec.ts --reporter=json   (cwd: artifacts/i49/scratch)
+exit: 0   signal: -   seconds: 11.1
+
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--project=tools",
+      "tests/tools/sheets.spec.ts",
+      "--reporter=json"
+    ],
+    "configFile": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\playwright.config.ts",
+    "rootDir": "C:/Users/ourde/.codeden/wt/website-builder/6c24cf7a/artifacts/i49/scratch/tests",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 4
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/ourde/.codeden/wt/website-builder/6c24cf7a/artifacts/i49/scratch/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 4
+        },
+        "id": "sweep",
+        "name": "sweep",
+        "testDir": "C:/Users/ourde/.codeden/wt/website-builder/6c24cf7a/artifacts/i49/scratch/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/tests\\/sweep\\/.*\\.spec\\.ts/"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "C:/Users/ourde/.codeden/wt/website-builder/6c24cf7a/artifacts/i49/scratch/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 4
+        },
+        "id": "e2e",
+        "name": "e2e",
+        "testDir": "C:/Users/ourde/.codeden/wt/website-builder/6c24cf7a/artifacts/i49/scratch/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/tests\\/e2e\\/.*\\.spec\\.ts/"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "C:/Users/ourde/.codeden/wt/website-builder/6c24cf7a/artifacts/i49/scratch/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 4
+        },
+        "id": "e2e-phone",
+        "name": "e2e-phone",
+        "testDir": "C:/Users/ourde/.codeden/wt/website-builder/6c24cf7a/artifacts/i49/scratch/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/tests\\/e2e\\/.*\\.spec\\.ts/"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "C:/Users/ourde/.codeden/wt/website-builder/6c24cf7a/artifacts/i49/scratch/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 4
+        },
+        "id": "tools",
+        "name": "tools",
+        "testDir": "C:/Users/ourde/.codeden/wt/website-builder/6c24cf7a/artifacts/i49/scratch/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/tests\\/tools\\/.*\\.spec\\.ts/"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 4
+        },
+        "name": "tools",
+        "testDir": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests",
+        "snapshotDir": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 30000,
+        "use": {
+          "trace": "retain-on-failure"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "tools"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 8,
+    "webServer": {
+      "command": "npm run dev -- --port 5199",
+      "port": 5199,
+      "reuseExistingServer": true,
+      "timeout": 120000
+    }
+  },
+  "suites": [
+    {
+      "title": "tools\\sheets.spec.ts",
+      "file": "tools/sheets.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "sheet: sunlit header",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tools",
+              "projectName": "tools",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 735,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T00:12:57.162Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "eca59866385faa4bf9e6-9761f1fb644f3e71b277",
+          "file": "tools/sheets.spec.ts",
+          "line": 17,
+          "column": 5
+        },
+        {
+          "title": "sheet: sunlit hero",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tools",
+              "projectName": "tools",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 769,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T00:12:57.146Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "eca59866385faa4bf9e6-a440016815376f41f85f",
+          "file": "tools/sheets.spec.ts",
+          "line": 17,
+          "column": 5
+        },
+        {
+          "title": "sheet: sunlit trust",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "no layout of the type trust is built yet",
+                  "location": {
+                    "file": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests\\tools\\sheets.spec.ts",
+                    "line": 20,
+                    "column": 12
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "tools",
+              "projectName": "tools",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "skipped",
+                  "duration": 228,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T00:12:57.161Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "no layout of the type trust is built yet",
+                      "location": {
+                        "file": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests\\tools\\sheets.spec.ts",
+                        "line": 20,
+                        "column": 12
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "eca59866385faa4bf9e6-5e02927f206e955e3d64",
+          "file": "tools/sheets.spec.ts",
+          "line": 17,
+          "column": 5
+        },
+        {
+          "title": "sheet: sunlit offers",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "no layout of the type offers is built yet",
+                  "location": {
+                    "file": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests\\tools\\sheets.spec.ts",
+                    "line": 20,
+                    "column": 12
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "tools",
+              "projectName": "tools",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 3,
+                  "status": "skipped",
+                  "duration": 203,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T00:12:57.162Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "no layout of the type offers is built yet",
+                      "location": {
+                        "file": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests\\tools\\sheets.spec.ts",
+                        "line": 20,
+                        "column": 12
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "eca59866385faa4bf9e6-98e87fc1133bee393257",
+          "file": "tools/sheets.spec.ts",
+          "line": 17,
+          "column": 5
+        },
+        {
+          "title": "sheet: sunlit about",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "no layout of the type about is built yet",
+                  "location": {
+                    "file": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests\\tools\\sheets.spec.ts",
+                    "line": 20,
+                    "column": 12
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "tools",
+              "projectName": "tools",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "skipped",
+                  "duration": 125,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T00:12:57.555Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "no layout of the type about is built yet",
+                      "location": {
+                        "file": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests\\tools\\sheets.spec.ts",
+                        "line": 20,
+                        "column": 12
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "eca59866385faa4bf9e6-ef0780d20e8ec463287e",
+          "file": "tools/sheets.spec.ts",
+          "line": 17,
+          "column": 5
+        },
+        {
+          "title": "sheet: sunlit process",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "no layout of the type process is built yet",
+                  "location": {
+                    "file": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests\\tools\\sheets.spec.ts",
+                    "line": 20,
+                    "column": 12
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "tools",
+              "projectName": "tools",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 3,
+                  "status": "skipped",
+                  "duration": 116,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T00:12:57.573Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "no layout of the type process is built yet",
+                      "location": {
+                        "file": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests\\tools\\sheets.spec.ts",
+                        "line": 20,
+                        "column": 12
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "eca59866385faa4bf9e6-6bbcc8d0f2ea597d022c",
+          "file": "tools/sheets.spec.ts",
+          "line": 17,
+          "column": 5
+        },
+        {
+          "title": "sheet: sunlit features",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "no layout of the type features is built yet",
+                  "location": {
+                    "file": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests\\tools\\sheets.spec.ts",
+                    "line": 20,
+                    "column": 12
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "tools",
+              "projectName": "tools",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "skipped",
+                  "duration": 124,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T00:12:57.700Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "no layout of the type features is built yet",
+                      "location": {
+                        "file": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests\\tools\\sheets.spec.ts",
+                        "line": 20,
+                        "column": 12
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "eca59866385faa4bf9e6-c4045959d4c7301752d1",
+          "file": "tools/sheets.spec.ts",
+          "line": 17,
+          "column": 5
+        },
+        {
+          "title": "sheet: sunlit gallery",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "no layout of the type gallery is built yet",
+                  "location": {
+                    "file": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests\\tools\\sheets.spec.ts",
+                    "line": 20,
+                    "column": 12
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "tools",
+              "projectName": "tools",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 3,
+                  "status": "skipped",
+                  "duration": 111,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T00:12:57.708Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "no layout of the type gallery is built yet",
+                      "location": {
+                        "file": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests\\tools\\sheets.spec.ts",
+                        "line": 20,
+                        "column": 12
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "eca59866385faa4bf9e6-6259262d2d6eae18f913",
+          "file": "tools/sheets.spec.ts",
+          "line": 17,
+          "column": 5
+        },
+        {
+          "title": "sheet: sunlit pricing",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "no layout of the type pricing is built yet",
+                  "location": {
+                    "file": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests\\tools\\sheets.spec.ts",
+                    "line": 20,
+                    "column": 12
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "tools",
+              "projectName": "tools",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "skipped",
+                  "duration": 92,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T00:12:57.839Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "no layout of the type pricing is built yet",
+                      "location": {
+                        "file": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests\\tools\\sheets.spec.ts",
+                        "line": 20,
+                        "column": 12
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "eca59866385faa4bf9e6-108b4a3c7bd6d27ad6d4",
+          "file": "tools/sheets.spec.ts",
+          "line": 17,
+          "column": 5
+        },
+        {
+          "title": "sheet: sunlit reviews",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "no layout of the type reviews is built yet",
+                  "location": {
+                    "file": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests\\tools\\sheets.spec.ts",
+                    "line": 20,
+                    "column": 12
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "tools",
+              "projectName": "tools",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 3,
+                  "status": "skipped",
+                  "duration": 103,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T00:12:57.840Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "no layout of the type reviews is built yet",
+                      "location": {
+                        "file": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests\\tools\\sheets.spec.ts",
+                        "line": 20,
+                        "column": 12
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "eca59866385faa4bf9e6-65db4a13d271223a83c2",
+          "file": "tools/sheets.spec.ts",
+          "line": 17,
+          "column": 5
+        },
+        {
+          "title": "sheet: sunlit location",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "no layout of the type location is built yet",
+                  "location": {
+                    "file": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests\\tools\\sheets.spec.ts",
+                    "line": 20,
+                    "column": 12
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "tools",
+              "projectName": "tools",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 3,
+                  "status": "skipped",
+                  "duration": 121,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T00:12:57.962Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "no layout of the type location is built yet",
+                      "location": {
+                        "file": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests\\tools\\sheets.spec.ts",
+                        "line": 20,
+                        "column": 12
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "eca59866385faa4bf9e6-eae134b817355dfc4e83",
+          "file": "tools/sheets.spec.ts",
+          "line": 17,
+          "column": 5
+        },
+        {
+          "title": "sheet: sunlit faq",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tools",
+              "projectName": "tools",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 623,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T00:12:57.963Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "eca59866385faa4bf9e6-1d4c512844298dc70e1d",
+          "file": "tools/sheets.spec.ts",
+          "line": 17,
+          "column": 5
+        },
+        {
+          "title": "sheet: sunlit cta",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "no layout of the type cta is built yet",
+                  "location": {
+                    "file": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests\\tools\\sheets.spec.ts",
+                    "line": 20,
+                    "column": 12
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "tools",
+              "projectName": "tools",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 90,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T00:12:58.058Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "no layout of the type cta is built yet",
+                      "location": {
+                        "file": "C:\\Users\\ourde\\.codeden\\wt\\website-builder\\6c24cf7a\\artifacts\\i49\\scratch\\tests\\tools\\sheets.spec.ts",
+                        "line": 20,
+                        "column": 12
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "eca59866385faa4bf9e6-ec93d0a88b1f3bb895e9",
+          "file": "tools/sheets.spec.ts",
+          "line": 17,
+          "column": 5
+        },
+        {
+          "title": "sheet: sunlit contact",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tools",
+              "projectName": "tools",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 490,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T00:12:58.065Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "eca59866385faa4bf9e6-869bd6a5500d37b22be2",
+          "file": "tools/sheets.spec.ts",
+          "line": 17,
+          "column": 5
+        },
+        {
+          "title": "sheet: sunlit footer",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tools",
+              "projectName": "tools",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 3,
+                  "status": "passed",
+                  "duration": 565,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T00:12:58.102Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "eca59866385faa4bf9e6-25c9742f2a594f00445a",
+          "file": "tools/sheets.spec.ts",
+          "line": 17,
+          "column": 5
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-27T00:12:50.169Z",
+    "duration": 8896.527,
+    "expected": 5,
+    "skipped": 10,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}
+
