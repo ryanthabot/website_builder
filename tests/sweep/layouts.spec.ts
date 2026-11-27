@@ -550,6 +550,10 @@ const HIDDEN_WITHOUT_SCRIPT: Record<string, string[]> = {
   'header-1': ['button.s-header-1-toggle "Menu"'],
   // The spam trap of the form is hidden from sight and from assistive technology, script or no script (the kit's baseline). It is no link.
   'contact-1': ['input ""'],
+  // The same trap (E.6), in the contact layouts of Task 2.2.
+  'contact-2': ['input ""'],
+  'contact-3': ['input ""'],
+  'contact-4': ['input ""'],
 };
 
 for (const key of LAYOUTS.keys()) {
