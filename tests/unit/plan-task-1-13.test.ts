@@ -662,7 +662,8 @@ describe('Task 1.14 and the two helpers, read in the plan', () => {
     ]);
     expect(readWrongly(edited(PLAN, [{ from: /^- Create: `src\/site\/fonts\/sources\/archivo\.json`, `public\/fonts\/archivo\/\*`$/, to: (line: string) => `${line}\n**Protected:** \`public/fonts/**\`.` }]))).toContain('Task 1.14 has a **Protected:** part, and the vision protects none of its files.');
     const loader = needed(blockOf(PLAN, headingOf('K.3'), ['`tests/helpers/vite.ts`:'], VITE), VITE);
-    const otherOptions = { ...loader, body: loader.body.map((line: string) => line.replace('server: { middlewareMode: true },', 'server: { middlewareMode: true, ws: false },')) };
+    // The loader with `ws: false` taken out again, as it was before issue #143: its server then has other options than the helper of Task 1.10.
+    const otherOptions = { ...loader, body: loader.body.map((line: string) => line.replace('server: { middlewareMode: true, ws: false },', 'server: { middlewareMode: true },')) };
     expect(serverOptions(otherOptions)).not.toEqual(serverOptions(needed(blockOf(PLAN, headingOfTask('1.10'), ['`tests/helpers/page.ts`'], 'tests/helpers/page.ts'), 'tests/helpers/page.ts')));
     expect(readWrongly(edited(PLAN, [{ from: /^`tests\/helpers\/vite\.ts`:$/, to: '`tests/helpers/none.ts`:' }]))).toEqual(['K.3 gives no `tests/helpers/vite.ts`, so a sweep, gallery or sheet test cannot load the library.']);
   });

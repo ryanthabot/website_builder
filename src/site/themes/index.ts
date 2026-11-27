@@ -50,7 +50,7 @@ export function fontFaces(theme: Theme, folder: string): string {
         '  font-style: normal;',
         `  font-weight: ${font.weight};`,
         '  font-display: swap;',
-        `  src: url("${at}/${font.file}") format("woff2");`,
+        `  src: url("${at}/${id}/${font.file}") format("woff2");`,
         '}',
       ].join('\n');
     })
