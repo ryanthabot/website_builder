@@ -52,6 +52,20 @@ describe('parts', () => {
     expect(html.match(/<h2/g)).toHaveLength(1);
   });
 
+  it('SectionHeading leaves out an eyebrow and an intro that are blank, and draws words as they were typed', () => {
+    // Issue #67. The validator counts a text made only of characters a reader cannot see as empty (`isBlank`, the rule
+    // of issue #50), so an optional text like that passes it. The part asked only whether the text was truthy, and
+    // drew a paragraph with no words in it, with the margins of its class.
+    const blank = render(<SectionHeading id="faq" section={section} ctx={ctx} eyebrow={'\u200B'} heading="Questions" intro="   " />);
+    expect(blank).not.toContain('ui-eyebrow');
+    expect(blank).not.toContain('ui-intro');
+    expect(blank).toContain('<h2 id="faq-heading"');
+    // A text with words is drawn as it was typed: nothing trims it.
+    const words = render(<SectionHeading id="faq" section={section} ctx={ctx} eyebrow={'  Good to know\u200B '} heading="Questions" intro={'  Ask us.  '} />);
+    expect(words).toContain('<p class="ui-eyebrow">  Good to know\u200B </p>');
+    expect(words).toContain('<p class="ui-intro">  Ask us.  </p>');
+  });
+
   it('Button renders a link or a button, with one variant class', () => {
     expect(render(<Button variant="primary" href="#contact">Go</Button>)).toContain('class="ui-btn ui-btn-primary"');
     expect(render(<Button variant="secondary" type="submit">Send</Button>)).toContain('<button');

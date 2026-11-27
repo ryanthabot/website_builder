@@ -1544,6 +1544,20 @@ describe('parts', () => {
     expect(html.match(/<h2/g)).toHaveLength(1);
   });
 
+  it('SectionHeading leaves out an eyebrow and an intro that are blank, and draws words as they were typed', () => {
+    // Issue #67. The validator counts a text made only of characters a reader cannot see as empty (`isBlank`, the rule
+    // of issue #50), so an optional text like that passes it. The part asked only whether the text was truthy, and
+    // drew a paragraph with no words in it, with the margins of its class.
+    const blank = render(<SectionHeading id="faq" section={section} ctx={ctx} eyebrow={'\u200B'} heading="Questions" intro="   " />);
+    expect(blank).not.toContain('ui-eyebrow');
+    expect(blank).not.toContain('ui-intro');
+    expect(blank).toContain('<h2 id="faq-heading"');
+    // A text with words is drawn as it was typed: nothing trims it.
+    const words = render(<SectionHeading id="faq" section={section} ctx={ctx} eyebrow={'  Good to know\u200B '} heading="Questions" intro={'  Ask us.  '} />);
+    expect(words).toContain('<p class="ui-eyebrow">  Good to know\u200B </p>');
+    expect(words).toContain('<p class="ui-intro">  Ask us.  </p>');
+  });
+
   it('Button renders a link or a button, with one variant class', () => {
     expect(render(<Button variant="primary" href="#contact">Go</Button>)).toContain('class="ui-btn ui-btn-primary"');
     expect(render(<Button variant="secondary" type="submit">Send</Button>)).toContain('<button');
@@ -1798,7 +1812,7 @@ The code is in Appendix D: D.1 `base.css`, D.2 style tokens and the Sunlit theme
 - [ ] **Step 5: Run and see them pass**
 
 Run: `npx vitest run tests/unit/themes.test.ts tests/unit/parts.test.tsx`
-Expected: PASS, 20 tests. Three of `parts.test.tsx` hold the mark of a marketing line to the parts that take one.
+Expected: PASS, 21 tests. Three of `parts.test.tsx` hold the mark of a marketing line to the parts that take one, and one holds that the parts leave out an optional text that is blank.
 
 - [ ] **Step 6: Commit**
 
@@ -10792,6 +10806,17 @@ export function isSample(ctx: RenderContext, sectionId: string, path: string, va
   return typeof value === 'string' && value !== '' && value === shown ? { 'data-sample': '' } : {};
 }
 
+/**
+ * Whether an optional text is drawn: `undefined` when `isBlank` says the text is blank, and the text as it was typed
+ * otherwise. A blank text is empty, only spaces, or made only of characters a reader cannot see. `isBlank` is the one
+ * rule the validators hold a text to (B.3): an optional text that is blank passes them, and counts as missing. So a
+ * part that asked only whether the text was there drew a paragraph with no words a reader can see, with the margins
+ * of its class (issue #67). Nothing here trims a text: one with words is drawn as it was typed.
+ */
+export function shown(text: string | undefined): string | undefined {
+  return text !== undefined && !isBlank(text) ? text : undefined;
+}
+
 /** What a layout may give `Section` for the root: any attribute but the ones `Section` sets itself. */
 type RootAttributes = Omit<HTMLAttributes<HTMLElement>, 'id' | 'class' | 'children'>;
 
@@ -10832,11 +10857,13 @@ export function SectionHeading({ id, section, ctx, eyebrow, heading, intro }: {
   heading: string;
   intro?: string;
 }) {
+  const eyebrowShown = shown(eyebrow);
+  const introShown = shown(intro);
   return (
     <div class="ui-section-heading">
-      {eyebrow ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrow)}>{eyebrow}</p> : null}
+      {eyebrowShown ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrowShown)}>{eyebrowShown}</p> : null}
       <h2 id={`${id}-heading`} class="ui-heading" {...isSample(ctx, section.id, 'heading', heading)}>{heading}</h2>
-      {intro ? <p class="ui-intro" {...isSample(ctx, section.id, 'intro', intro)}>{intro}</p> : null}
+      {introShown ? <p class="ui-intro" {...isSample(ctx, section.id, 'intro', introShown)}>{introShown}</p> : null}
     </div>
   );
 }
@@ -11028,6 +11055,8 @@ export function LegalLinks({ links, class: extra }: { links: { label: string; ur
   );
 }
 ```
+
+`SectionHeading` is the one part that decides whether to draw an optional text of the content: its eyebrow and its intro. It asks `shown` at both lines, and `shown` asks `isBlank` (Appendix A), the rule the validators hold a text to (B.3). So a text that is empty, only spaces, or made only of characters a reader cannot see is left out of the page, as it counts as missing for `validateContent` (issue #50), and a text with words is drawn as it was typed. Before issue #67 the part asked only whether the text was there, and a zero-width space is there: an optional eyebrow made only of one passed the validator and was drawn as a paragraph with no words a reader can see, with the margins of its class. `shown` is exported for a layout that decides the same for an optional text of its own. `tests/unit/parts.test.tsx` holds the part to this.
 
 `src/site/parts/parts.css`:
 
