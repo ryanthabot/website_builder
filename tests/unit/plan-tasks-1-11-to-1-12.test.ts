@@ -795,3 +795,25 @@ describe('the same checks on a copy with the faults of issue #24 put back into t
     expect(names(ran.files, CHECKS), said).toEqual([]);
   }, A_COPY);
 });
+
+// ---------- Issue #137, item 7: the script makes the folder of its record ----------
+
+/** What is wrong with `scripts/make-placeholders.mjs` as the plan gives it, about the folder of its record. Nothing wrong gives an empty list. */
+function makesTheFolderOfItsRecord(plan: Plan): string[] {
+  const script = fileUnder(plan, headingOf('1.11'), 'scripts/make-placeholders.mjs').body;
+  const makes = script.findIndex((line) => line.startsWith("mkdirSync('src/site/placeholders', { recursive: true });"));
+  const writes = script.findIndex((line) => line.startsWith("writeFileSync('src/site/placeholders/placeholders.json'"));
+  return makes !== -1 && writes !== -1 && makes < writes
+    ? []
+    : ['scripts/make-placeholders.mjs does not make src/site/placeholders before it writes placeholders.json there, so in a checkout without that folder the write fails with ENOENT.'];
+}
+
+describe('scripts/make-placeholders.mjs makes the folder of its record before it writes the record (#137)', () => {
+  it('as the plan gives it', () => {
+    expect(makesTheFolderOfItsRecord(PLAN)).toEqual([]);
+  });
+
+  it('and the script as it was, which wrote its record into a folder it never made, is reported', () => {
+    expect(makesTheFolderOfItsRecord(edited(PLAN, [{ from: /^mkdirSync\('src\/site\/placeholders'/, to: '' }]))).toHaveLength(1);
+  });
+});
