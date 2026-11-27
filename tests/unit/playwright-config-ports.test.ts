@@ -55,6 +55,8 @@ const VITE = 'vite.config.ts';
 const FIRST = 10_000;
 const LAST = 19_999;
 const SOCKET = 'WebSocket server error';
+/** The one line K.3 gives the project `tools`, which Task 1.13 adds to `playwright.config.ts` after Task 1.1: the list of the projects gains it and nothing else. */
+const TOOLS_PROJECT = "    { name: 'tools', testMatch: /tests\\/tools\\/.*\\.spec\\.ts/, workers: 4 },";
 
 /** The text of a file of the repository, with LF line endings. */
 const file = (path: string): string => readFileSync(join(ROOT, path), 'utf8').replaceAll('\r\n', '\n');
@@ -182,7 +184,8 @@ function wrongInPlan(plan: Plan): string[] {
     [VITE, wrongInViteConfig],
   ] as const) {
     const block = textOf(blockNamed(plan, headingOfTask('1.1'), `\`${path}\`:`, path));
-    const onDisk = file(path);
+    // The file holds the project `tools` once Task 1.13 adds it, and the block of Task 1.1 does not.
+    const onDisk = path === CONFIG ? file(path).replace(`${TOOLS_PROJECT}\n`, '') : file(path);
     if (block !== onDisk) {
       const lines = [block, onDisk].map((one) => one.split('\n'));
       const at = lines[0]!.findIndex((line, index) => line !== lines[1]![index]);

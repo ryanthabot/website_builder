@@ -33,6 +33,7 @@ export default defineConfig({
     // Task 4.12 removes that flag from the script.
     { name: 'e2e', testMatch: /tests\/e2e\/.*\.spec\.ts/, use: { ...devices['Desktop Chrome']! } },
     { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, use: { ...devices['Pixel 5']! } },
+    { name: 'tools', testMatch: /tests\/tools\/.*\.spec\.ts/, workers: 4 },
   ],
   // `--strictPort`: a taken port stops Vite. It never moves to the next one, which no run would read.
   // `reuseExistingServer: false`: a taken port stops the run, with the port in its message. A run never tests a server
