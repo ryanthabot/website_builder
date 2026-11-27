@@ -1,0 +1,15 @@
+.s-trust-2-inner { display: grid; gap: var(--space-content); justify-items: center; }
+
+/* A strip: the heading is a small label over the row, as a strip is usually read. */
+.s-trust-2-heading {
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: var(--eyebrow-transform);
+  text-align: center;
+  color: var(--eyebrow-color);
+}
+
+.s-trust-2-strip { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-gap) var(--space-content); }
+.s-trust-2-logo { flex: none; width: 4.5rem; height: 4.5rem; object-fit: contain; border-radius: var(--radius-sm); background: none; }
