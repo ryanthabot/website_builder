@@ -1,0 +1,9 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/9de2dee0/artifacts/issue-51/scratch-guard
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed | 7 skipped (9)
+   Start at  23:19:28
+   Duration  450ms (import 55%, transform 37%, worker 5%, tests 3%)
+
