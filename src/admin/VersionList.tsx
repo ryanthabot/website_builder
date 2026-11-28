@@ -9,8 +9,8 @@ import { arrived } from './InboxTable';
 
 /** Said by a version the client did not approve. */
 export const NOT_APPROVED = 'This is not the version the client approved.';
-/** Said under the list while the download is not built. */
-export const DOWNLOAD_COMING = 'The download of a version is not built yet (Task 4.11).';
+/** Said under the list while the download is not built: the owner's words, not the plan's. */
+export const DOWNLOAD_COMING = 'Downloading a version is not built yet.';
 
 /** What is said under a download button while photos remain to look at: "1 photo to look at first". */
 export const toLookFirst = (count: number): string => (count > 0 ? `${count} ${count === 1 ? 'photo' : 'photos'} to look at first` : '');
@@ -87,6 +87,8 @@ const VERSIONS_CSS = `
 .a-version-ok{color:var(--ink)}
 .a-version-ok::before{content:"";display:inline-block;width:.5rem;height:.5rem;margin-inline-end:.45rem;border-radius:50%;background:var(--action-text);vertical-align:middle}
 .a-download{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .7rem;margin-block-start:.2rem}
+/* A download that waits is drawn as one that cannot be pressed yet: quieter, and with the usual sign of a control that is off. */
+.a-versions .ui-btn:disabled{opacity:.55;cursor:not-allowed}
 .a-btn-note{margin:0;font-size:var(--text-xs);color:var(--muted)}
 .a-hint{margin:0;font-size:var(--text-sm);color:var(--muted)}
 `;

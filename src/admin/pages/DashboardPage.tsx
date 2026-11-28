@@ -329,6 +329,9 @@ const DASHBOARD_CSS = `
 .a-card{grid-column:span 2}
 .a-card:nth-child(4),.a-card:nth-child(5),.a-card:last-child:nth-child(odd){grid-column:span 3}
 }
+@media (max-width:30rem){
+.a-filter{max-width:none}
+}
 @media (min-width:60rem){
 .a-cards{grid-template-columns:repeat(5,minmax(0,1fr))}
 .a-card:last-child:nth-child(odd){grid-column:auto}

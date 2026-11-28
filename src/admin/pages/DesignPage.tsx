@@ -81,12 +81,18 @@ export function clientLink(token: string | null, origin: string): string | null 
 
 const typed = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
-/** Above the tabs: the design's name, who sent it, the demo in a new tab, the two statuses and the client's link. These are on the page whatever tab is open, as the plan's first test reads them without opening one. */
-export function DesignHead({ state, id, shown, form, saved, saving, copy, notice, onChange, onCopy }: {
+/** The way to the design as a full page, which opens in a new tab: a link of this tool alone, standing above the demo it opens. */
+export function ViewTemplate({ id, shown }: { id: string; shown: number }) {
+  return (
+    <a class="ui-btn ui-btn-secondary" href={`${designPage(id)}/demo?v=${shown}`} target="_blank" rel="noopener">
+      View template
+    </a>
+  );
+}
+
+/** Above the tabs: the design's name, who sent it, the two statuses and the client's link. These are on the page whatever tab is open, as the plan's first test reads them without opening one. */
+export function DesignHead({ state, form, saved, saving, copy, notice, onChange, onCopy }: {
   state: AdminDesign;
-  id: string;
-  /** The version shown in the demo, which "View template" opens. */
-  shown: number;
   form: { status: string; paidStatus: string };
   /** "Saved" once a change was stored; nothing before. */
   saved: string;
@@ -108,9 +114,9 @@ export function DesignHead({ state, id, shown, form, saved, saving, copy, notice
     <header class="a-head">
       <div class="a-head-top">
         <h1 class="a-title">{nameOf(state)}</h1>
-        <a class="ui-btn ui-btn-secondary" href={`${designPage(id)}/demo?v=${shown}`} target="_blank" rel="noopener">
-          View template
-        </a>
+        <button type="button" class="ui-btn ui-btn-secondary" onClick={onCopy}>
+          Copy client link
+        </button>
       </div>
       <p class="a-lede">{[who, stand].filter(Boolean).join(' · ')}</p>
       <div class="a-controls">
@@ -145,9 +151,6 @@ export function DesignHead({ state, id, shown, form, saved, saving, copy, notice
             <option value="paid">Paid</option>
           </select>
         </div>
-        <button type="button" class="ui-btn ui-btn-secondary" onClick={onCopy}>
-          Copy client link
-        </button>
       </div>
       {saving || saved ? (
         <p class="a-saved" role="status">
@@ -358,13 +361,14 @@ export function DesignPage({ id, version }: { id: string; version?: number }) {
             Showing version {shownVersion.number}
             {shownVersion.number !== current ? ` (the current one is ${current})` : ''}
           </p>
+          <ViewTemplate id={id} shown={shownVersion.number} />
         </div>
         <div class="a-canvas">
           <PreviewFrame design={shownVersion.design} content={shownVersion.content} mode="view" width={DEVICE_WIDTHS[size]} photoUrl={(photoId) => storedPhoto(photoId, 'master')} />
         </div>
       </section>
       <div class="a-side">
-        <DesignHead state={state} id={id} shown={shownVersion.number} form={form} saved={saved} saving={saving} copy={copy} notice={notice} onChange={(body) => void change(body)} onCopy={() => void copyLink()} />
+        <DesignHead state={state} form={form} saved={saved} saving={saving} copy={copy} notice={notice} onChange={(body) => void change(body)} onCopy={() => void copyLink()} />
         <Tabs tab={tab} notOpened={notOpened} go={setTab} />
         <div role="tabpanel" id="a-panel-summary" aria-labelledby="a-tab-summary" tabIndex={0} hidden={tab !== 'summary'}>
           <SummaryPanel state={state} id={id} shown={shownVersion.number} toLookAt={notOpened} onChoose={choose} client={client} />
@@ -395,15 +399,16 @@ const DESIGN_CSS = `
 .a-side{display:grid;gap:.6rem;min-width:0}
 .a-head{display:grid;gap:.3rem}
 .a-head-top{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem}
-.a-title{margin:0;margin-inline-end:auto;overflow-wrap:anywhere}
+.a-title{flex:1 1 0;min-width:0;margin:0;overflow-wrap:anywhere}
 .a-controls{display:flex;flex-wrap:wrap;align-items:end;gap:.6rem;margin-block-start:.2rem}
 .a-select{flex:0 1 9.5rem}
 .a-saved{margin:0;font-size:var(--text-sm);font-weight:var(--weight-medium);color:var(--ink)}
 .a-link{display:block;width:100%;min-height:var(--tap-min);margin-block-start:.35rem;padding:.55rem .6rem;border:var(--border-w) var(--border-style) var(--input-border);border-radius:8px;background:var(--field);color:var(--ink);font-size:var(--text-sm)}
 .a-alert{margin:0;padding:.7rem 1rem;border-inline-start:4px solid var(--error);background:var(--tint);color:var(--ink)}
-.a-tabs{display:flex;border-block-end:var(--border-w) var(--border-style) var(--line);overflow-x:auto;scrollbar-width:none}
+/* The strip of tabs. A strip that can scroll has no least size of its own, so it is given one: it is never squeezed. */
+.a-tabs{display:flex;min-height:var(--tap-min);border-block-end:var(--border-w) var(--border-style) var(--line);overflow-x:auto;scrollbar-width:none}
 .a-tabs::-webkit-scrollbar{display:none}
-.a-tab{display:inline-flex;flex:none;align-items:center;gap:.35rem;min-height:var(--tap-min);padding:0 .9rem;margin-block-end:-1px;border:0;border-block-end:3px solid transparent;background:none;color:var(--muted);font-weight:var(--weight-medium);white-space:nowrap;cursor:pointer}
+.a-tab{display:inline-flex;flex:none;align-items:center;gap:.35rem;min-height:var(--tap-min);padding:0 .6rem;margin-block-end:-1px;border:0;border-block-end:3px solid transparent;background:none;color:var(--muted);font-weight:var(--weight-medium);white-space:nowrap;cursor:pointer}
 .a-tab:hover{color:var(--ink)}
 .a-tab[aria-selected="true"]{color:var(--ink);border-color:var(--ink)}
 .a-tab:focus-visible{outline-offset:-3px}
@@ -411,17 +416,19 @@ const DESIGN_CSS = `
 .a-count-words{white-space:nowrap}
 .a-side [role="tabpanel"]{min-height:0;padding-block:.3rem}
 @media (max-width:30rem){
-.a-side .a-box{grid-template-columns:minmax(0,1fr)}
-.a-side .a-box .ui-btn{grid-column:1;justify-self:end}
-.a-tab{padding-inline:.6rem}
 .a-count-words{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
+/*
+ * From 64rem the page is as high as the window, and no shorter than 46rem: in a window that is not tall (a laptop under
+ * the browser's own bars, a screen at 125 per cent) the page scrolls, as any page does, and the tabs, their content and
+ * the two boxes each keep their least. The content of a tab keeps 14rem and scrolls inside.
+ */
 @media (min-width:64rem){
-#app:has(.a-design){display:flex;flex-direction:column;height:100dvh;overflow:hidden}
-main:has(> .a-design){flex:1 1 auto;display:grid;grid-template-rows:minmax(0,1fr);max-width:none;min-height:0;padding-block:var(--space-gap)}
-.a-design{align-content:stretch;min-height:0;grid-template-columns:minmax(0,1fr) minmax(20rem,25rem)}
+#app:has(.a-design){display:flex;flex-direction:column;height:100dvh;min-height:46rem}
+main:has(> .a-design){flex:1 1 auto;display:grid;grid-template-rows:minmax(0,1fr);max-width:none;min-height:0;padding-block:.75rem}
+.a-design{align-content:stretch;min-height:0;grid-template-columns:minmax(0,1fr) minmax(20rem,26rem)}
 .a-demo{grid-template-rows:auto minmax(0,1fr);min-height:0}
-.a-side{align-content:stretch;min-height:0;grid-template-rows:auto auto minmax(0,1fr) auto}
+.a-side{align-content:stretch;min-height:0;grid-template-rows:auto max-content minmax(14rem,1fr) auto}
 .a-side [role="tabpanel"]{overflow:auto}
 }
 `;

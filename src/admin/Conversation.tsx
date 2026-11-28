@@ -81,7 +81,8 @@ function Box({ label, id, button, quiet, value, onInput, onSend, busy, notice }:
     >
       <div class="ui-field">
         <label for={id}>{label}</label>
-        <textarea id={id} rows={2} maxlength={MESSAGE_MAX + 80} value={value} onInput={(event) => onInput((event.currentTarget as HTMLTextAreaElement).value)} />
+        {/* One line tall, and it grows with what is typed where the browser can (field-sizing). */}
+        <textarea id={id} rows={1} maxlength={MESSAGE_MAX + 80} value={value} onInput={(event) => onInput((event.currentTarget as HTMLTextAreaElement).value)} />
       </div>
       <button type="submit" class={`ui-btn ${quiet ? 'ui-btn-secondary' : 'ui-btn-primary'}`} disabled={busy}>
         {button}
@@ -171,7 +172,12 @@ const COMPOSER_CSS = `
 .a-box{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:.6rem;align-items:end}
 .a-box .ui-field{grid-column:1;grid-row:1}
 .a-box .ui-btn{grid-column:2;grid-row:1}
-.a-box .a-notice{grid-column:1 / -1}
-.a-box textarea{resize:vertical;min-height:3.4rem}
+.a-box .a-notice{grid-column:1 / -1;grid-row:2}
+.a-box textarea{resize:vertical;min-height:var(--tap-min);max-height:9rem;padding-block:.4rem;field-sizing:content}
+@media (max-width:30rem){
+.a-box{grid-template-columns:minmax(0,1fr)}
+.a-box .ui-btn{grid-column:1;grid-row:2;justify-self:end}
+.a-box .a-notice{grid-row:3}
+}
 .a-notice{margin:0;padding:.6rem .8rem;border-inline-start:4px solid var(--error);background:var(--tint);color:var(--ink);font-size:var(--text-sm)}
 `;

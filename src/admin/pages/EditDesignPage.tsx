@@ -151,10 +151,10 @@ const EDIT_CSS = `
 .a-edit-stage{display:flex;flex-direction:column;min-height:0}
 .a-edit-wait{display:grid;gap:.6rem;justify-items:start}
 .a-edit-wait p{margin:0}
-/* From 64rem the page is as high as the window and the step's canvas takes what is left; below that the step's own height stands (tool.css, for a step inside another page). */
+/* From 64rem the page is as high as the window, and no shorter than 42rem: in a window that is not tall the page scrolls, and the step keeps its canvas (tool.css gives it its least). Below that the step's own height stands, for a step inside another page. */
 @media (min-width:64rem){
-#app:has(.a-edit){display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+#app:has(.a-edit){display:flex;flex-direction:column;height:100dvh;min-height:42rem}
 main:has(> .a-edit){flex:1 1 auto;display:grid;grid-template-rows:minmax(0,1fr);max-width:none;min-height:0;padding-block:var(--space-gap)}
-.a-edit .b-main > .b-canvas{flex:1 1 auto;height:auto;min-height:0}
+.a-edit .b-main > .b-canvas{flex:1 1 auto;height:auto}
 }
 `;

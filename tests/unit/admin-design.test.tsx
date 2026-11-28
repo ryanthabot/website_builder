@@ -12,7 +12,7 @@ import { Composer, sendMessage, Thread } from '../../src/admin/Conversation';
 import { notOpenedLine, PhotosPanel, photosOf } from '../../src/admin/PhotosPanel';
 import { SummaryPanel } from '../../src/admin/SummaryPanel';
 import { NOT_APPROVED, VersionList } from '../../src/admin/VersionList';
-import { clientLink, DesignHead, panelFailure, Tabs } from '../../src/admin/pages/DesignPage';
+import { clientLink, DesignHead, panelFailure, Tabs, ViewTemplate } from '../../src/admin/pages/DesignPage';
 import { saveChange, saveFailure } from '../../src/admin/pages/EditDesignPage';
 import { ApiError } from '../../src/shared/api';
 import { startEditing } from '../../src/review/EditPage';
@@ -45,13 +45,19 @@ const TASK = /^### Task 4\.10: /;
 const HELPERS = 'tests/helpers/server.ts';
 const FIXTURE = 'tests/fixtures/input.ts';
 const SPEC = 'tests/e2e/admin-design.spec.ts';
+/** The spec that measures the look (after the review of PR #249). */
+const LOOK = 'tests/e2e/admin-look.spec.ts';
 const OWN = 'tests/unit/admin-design.test.tsx';
 const ROUTES = 'src/builder/app.tsx';
 const OLDER = 'tests/unit/admin-pages.test.tsx';
 /** The files of earlier tasks this task changes a little, which its text has to list. */
 const TOUCHED = ['src/admin/AdminShell.tsx', 'src/admin/InboxTable.tsx'];
-/** The files Task 4.10 gives as blocks of the plan: the spec by the heading above it, this file by the line that names it. */
-const HELD = [SPEC, OWN];
+/** The files Task 4.10 gives as blocks of the plan: the spec by the heading above it, the others by the line that names them. */
+const HELD = [SPEC, OWN, LOOK];
+
+function blockOf(given: Block[], path: string): Block | undefined {
+  return given.find((one) => (path === SPEC ? one.before === '- [ ] **Step 1: Write the failing test**' : one.before === `\`${path}\`:`));
+}
 
 /** The text of a file of the repository, with LF line endings. */
 const file = (path: string): string => readFileSync(join(ROOT, path), 'utf8').replaceAll('\r\n', '\n');
@@ -60,11 +66,6 @@ const quoted = (line: string): string => line.trim().slice(0, 100);
 
 /** The imports of a test in Playwright that load the library, or a helper that needs it, directly: it takes them through `library()` (K.3). The helpers of Vite and of the builder need none as a value: the builder's takes the double through `library()` itself. */
 const directImports = (spec: string[]): string[] => spec.filter((line) => /^import .* from '\.\.?\//.test(line) && !/from '\.\.\/helpers\/(vite|builder)'/.test(line));
-
-/** The block of a section that gives `path`: the spec by the heading above it, this file by the line that names it. */
-function blockOf(given: Block[], path: string): Block | undefined {
-  return given.find((one) => (path === SPEC ? one.before === '- [ ] **Step 1: Write the failing test**' : one.before === `\`${path}\`:`));
-}
 
 /** What is wrong with the files Task 4.10 gives, as a report says it. Nothing wrong gives an empty list. */
 function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
@@ -103,6 +104,12 @@ function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
     if (!edit.some((line) => line.includes('toHaveURL(new RegExp(`/admin/designs/${id}$`))'))) wrong.push(`${SPEC}: its test of the edit page hopes for an address that is true while the page is still the edit page, so it never waits for the return to the design.`);
     // Since the builder's own look (issue #234) a section's bar on a phone is one bar, for the section nearest the top of the frame: the preview is brought to the section before its bar is used.
     if (!edit.some((line) => line.includes("bringSection(page, 'faq')"))) wrong.push(`${SPEC}: its test of the edit page uses the bar of the FAQ without bringing the preview to the FAQ first, so on a phone no such bar stands.`);
+    // The spec that measures the look makes its calls on the page's own request too, and takes the helper and the fixture through `library()`.
+    const look = blockOf(given, LOOK)?.body ?? [];
+    if (look.some((line) => line.includes('{ page, request }')) || !look.some((line) => line.includes('context.request'))) wrong.push(`${LOOK} makes its calls on the isolated request fixture, whose cookies never reach the page.`);
+    for (const taken of [HELPERS, FIXTURE]) {
+      if (!look.some((line) => line.includes('library<') && line.includes(`'/${taken}'`))) wrong.push(`${LOOK} does not take /${taken} through \`library()\`.`);
+    }
   }
   const said = prose(task).find(({ text: line }) => /^Expected: PASS, \d+ tests?\./.test(line));
   if (!said) wrong.push('Step 3 of Task 4.10 does not say how many tests it expects.');
@@ -111,7 +118,7 @@ function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
     if (expected !== counts[SPEC]) wrong.push(`plan.md line ${said.line}: Step 3 of Task 4.10 expects ${expected} tests, and the block of the plan holds ${counts[SPEC] ?? 0}.`);
   }
   const words = prose(task).map(({ text: line }) => line).join('\n');
-  for (const path of [ROUTES, OWN, OLDER, ...TOUCHED]) if (!words.includes(`\`${path}\``)) wrong.push(`Task 4.10 does not list ${path}.`);
+  for (const path of [ROUTES, OWN, OLDER, LOOK, ...TOUCHED]) if (!words.includes(`\`${path}\``)) wrong.push(`Task 4.10 does not list ${path}.`);
   return wrong;
 }
 
@@ -135,14 +142,18 @@ describe("the files of Task 4.10 are the plan's text", () => {
   });
 
   it("report the spec as the plan first wrote it: the fixture and the helper imported directly, a photo's id fixed, and a test that never reads the client's answer", () => {
-    // Patterns that name lines of the spec's block, and not lines of this file, which holds the same words in strings.
-    const asFound = edited(PLAN, [
-      { from: /^const \{ TEST_WEBP \} = await library<typeof import\('\.\.\/fixtures\/input'\)/, to: PLAN_FIRST_WROTE.imports[0]! },
-      { from: /^const \{ adminSession, createDesign, submitDesign, testKey \} = await library/, to: '' },
-      { from: /^ {2}const photoId = `photo-\$\{randomBytes/, to: '' },
-      { from: /^ {2}const saved = await request\.put\(`\/api\/designs\/\$\{token\}\/photos\/\$\{photoId\}/, to: PLAN_FIRST_WROTE.photo },
-      { from: /^ {2}expect\(messages\.map\(\(m\) => m\.body\)\)\.toEqual\(\[\]\);$/, to: '  expect(messages.length).toBeGreaterThan(-1);' },
-    ]);
+    // The lines are changed inside the spec's block alone: the spec that measures the look holds the same two imports, and the reader of the plan refuses an edit that is not unique.
+    const block = blockOf(blocks(section(PLAN, TASK)), SPEC)!;
+    const first = block.line - 1;
+    const asPlanFirstWrote = (line: string): string => {
+      if (/^const \{ TEST_WEBP \} = await library/.test(line)) return PLAN_FIRST_WROTE.imports[0]!;
+      if (/^const \{ adminSession, createDesign, submitDesign, testKey \} = await library/.test(line)) return '';
+      if (/^ {2}const photoId = `photo-\$\{randomBytes/.test(line)) return '';
+      if (/^ {2}const saved = await request\.put\(`\/api\/designs\/\$\{token\}\/photos\/\$\{photoId\}/.test(line)) return PLAN_FIRST_WROTE.photo;
+      if (/^ {2}expect\(messages\.map\(\(m\) => m\.body\)\)\.toEqual\(\[\]\);/.test(line)) return '  expect(messages.length).toBeGreaterThan(-1);';
+      return line;
+    };
+    const asFound = PLAN.map((line, at) => (at >= first && at < first + block.body.length ? asPlanFirstWrote(line) : line));
     expect(asFound).not.toEqual(PLAN);
     expect(wrongIn(asFound)).toEqual([
       `${SPEC} is not the block of the plan that gives it, line for line.`,
@@ -187,6 +198,32 @@ describe("the files of Task 4.10 are the plan's text", () => {
   });
 });
 
+// ---------- The three faults of the review of PR #249, as the styles read ----------
+
+describe('the styles carry what the review of PR #249 asked for (the measurements themselves are tests/e2e/admin-look.spec.ts)', () => {
+  const page_ = file('src/admin/pages/DesignPage.tsx');
+  const boxes = file('src/admin/Conversation.tsx');
+  const edit = file('src/admin/pages/EditDesignPage.tsx');
+
+  it('on a desk the page is the window and no shorter: a window that is not tall scrolls the page instead of squeezing the tabs', () => {
+    expect(page_).toContain('#app:has(.a-design){display:flex;flex-direction:column;height:100dvh;min-height:46rem}');
+    expect(page_).not.toContain('height:100dvh;overflow:hidden}');
+    expect(page_).toContain('grid-template-rows:auto max-content minmax(14rem,1fr) auto}');
+    expect(edit).toContain('#app:has(.a-edit){display:flex;flex-direction:column;height:100dvh;min-height:42rem}');
+  });
+
+  it('the strip of tabs is never squeezed, and its tabs are narrow enough for the column of a desk', () => {
+    expect(page_).toContain('.a-tabs{display:flex;min-height:var(--tap-min);');
+    expect(page_).toContain('padding:0 .6rem;margin-block-end:-1px');
+    expect(page_).not.toContain('padding:0 .9rem;');
+  });
+
+  it('on a phone each button of the two boxes stands in a row of its own, under its box', () => {
+    expect(boxes).toContain('.a-box .ui-btn{grid-column:1;grid-row:2;justify-self:end}');
+    expect(boxes).toContain('.a-box .ui-field{grid-column:1;grid-row:1}');
+  });
+});
+
 // ---------- The helper, as a builder loads it ----------
 
 const helpers = (await loadModule(file(HELPERS), { 'node:crypto': await import('node:crypto'), '@playwright/test': { expect }, '../fixtures/seed': { seed } })) as typeof import('../helpers/server');
@@ -217,7 +254,7 @@ const STATE: AdminDesign = {
 };
 const page = (element: unknown): Markup => parse(render(element as never));
 const noop = (): void => undefined;
-const head = (over: Partial<Parameters<typeof DesignHead>[0]> = {}): Markup => page(<DesignHead state={STATE} id="d1" shown={2} form={{ status: 'new', paidStatus: 'unpaid' }} saved="" saving={false} onChange={noop} onCopy={noop} {...over} />);
+const head = (over: Partial<Parameters<typeof DesignHead>[0]> = {}): Markup => page(<DesignHead state={STATE} form={{ status: 'new', paidStatus: 'unpaid' }} saved="" saving={false} onChange={noop} onCopy={noop} {...over} />);
 const hrefs = (root: Markup): string[] => all(root, (one) => one.name === 'a').map((one) => one.attrs.href ?? '');
 const buttons = (root: Markup): string[] => roles(root, 'button').map((one) => named(one));
 const options = (root: Markup): string[] => all(root, (one) => one.name === 'option').map((one) => text(one));
@@ -253,13 +290,15 @@ describe('the page of one design, as tests/e2e/admin-design.spec.ts finds it', (
   it('names the design, opens its demo in a new tab from this tool alone, and holds no part of the private link', () => {
     const root = head();
     expect(all(root, (one) => one.name === 'h1').map((one) => text(one))).toEqual(['Northside Café']);
-    const view = all(root, (one) => one.name === 'a').filter((one) => named(one) === 'View template');
-    expect(view.map((one) => one.attrs)).toEqual([expect.objectContaining({ href: '/admin/designs/d1/demo?v=2', target: '_blank', rel: 'noopener' })]);
-    for (const href of hrefs(root)) expect(href.startsWith('/admin/'), href).toBe(true);
-    const html = render(<DesignHead state={STATE} id="d1" shown={2} form={{ status: 'new', paidStatus: 'unpaid' }} saved="" saving={false} onChange={noop} onCopy={noop} />);
-    expect(html).not.toContain(TOKEN);
-    expect(html).not.toContain(TOKEN.slice(0, 12));
-    expect(html).not.toContain('/d/');
+    // The way to the demo stands above the demo (ViewTemplate), not in the head: on a desk that gives the tab's content a row more.
+    const view = all(page(<ViewTemplate id="d1" shown={2} />), (one) => one.name === 'a');
+    expect(view.map((one) => [named(one), one.attrs.href, one.attrs.target, one.attrs.rel])).toEqual([['View template', '/admin/designs/d1/demo?v=2', '_blank', 'noopener']]);
+    expect(hrefs(root)).toEqual([]);
+    for (const one of [render(<DesignHead state={STATE} form={{ status: 'new', paidStatus: 'unpaid' }} saved="" saving={false} onChange={noop} onCopy={noop} />), render(<ViewTemplate id="d1" shown={2} />)]) {
+      expect(one).not.toContain(TOKEN);
+      expect(one).not.toContain(TOKEN.slice(0, 12));
+      expect(one).not.toContain('/d/');
+    }
   });
 
   it('has three tabs, the second named for the photos it holds to look at', () => {

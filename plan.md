@@ -15555,7 +15555,7 @@ git commit -m "Task 4.9: dashboard and inbox"
 **Files:**
 - Create: `src/admin/pages/DesignPage.tsx`, `src/admin/pages/DemoPage.tsx`, `src/admin/pages/EditDesignPage.tsx`, `src/admin/Conversation.tsx`, `src/admin/SummaryPanel.tsx`, `src/admin/PhotosPanel.tsx`, `src/admin/VersionList.tsx`
 - Modify: `src/builder/app.tsx` (the routes of `/admin/designs/:id`, of its demo and of its edit page alone), `src/admin/pages/DashboardPage.tsx` (it gives the later pages the styles of the panel's controls), `src/admin/AdminShell.tsx` (two controls of its bar reach 44px, and on a phone the bar is two rows), `src/admin/InboxTable.tsx` (in a card, the email sits under the name), `tests/unit/admin-pages.test.tsx` (its list of the files under `src/admin` grows by the seven this task makes)
-- Test: `tests/e2e/admin-design.spec.ts`, `tests/unit/admin-design.test.tsx`
+- Test: `tests/e2e/admin-design.spec.ts`, `tests/e2e/admin-look.spec.ts`, `tests/unit/admin-design.test.tsx`
 
 **Needs:** Task 4.9.
 **Produces:** `/admin/designs/:id`, `/admin/designs/:id/demo?v=<version>` and `/admin/designs/:id/edit`.
@@ -15574,6 +15574,7 @@ git commit -m "Task 4.9: dashboard and inbox"
 - **"Download version N" waits for Task 4.11**, which builds the zip: the button is there and not active, and the page says so. "Export everything stored" and "Delete this design" are there for Task 4.13, which gives them their action.
 - **The edit page mounts the builder's own design step** (`DesignStep`, with its toolbar row, its bars, the theme menu, the colours, the sizes and "Add a section"), as the review page of Task 3.7 mounts it through `startEditing`: since the builder's own look (issue #234), inside the root of the tool (`b-tool b-tool-embed`) and as a plain container, because the page already has its main region. The step draws its toolbar row, its line of help and its canvas itself. This page draws no bar of the tool, so the step's action "Next: your wording" is shown nowhere: the client's wording is the client's. Its "Save as a new version" is one `PUT /api/admin/designs/:id/content` with the note as text, and it returns to the design page. A refusal is one sentence of the page's own.
 - **The demo page stands behind the same session check** (`loggedInAdmin`, the one the shell makes) and draws nothing before it answers. It has no bar of the panel, so the frame fills the window.
+- **The look is held by measurements** (`tests/e2e/admin-look.spec.ts`, after the review of PR #249), because the size of one control cannot say whether two controls share a square. On a desk that is not tall (1280×800, 1280×650 and 1152×640) every tab is at least 44px high, the strip of tabs does not scroll, the content of a tab keeps 224px (256px on a window of 800px) and scrolls inside, and no two controls share a square; on a phone (390px) each button of the two boxes stands under its own box; on the dashboard no two controls share a square; on the edit page the preview keeps 240px and its save is in view. So, from 64rem, the page of a design is as high as the window and no shorter than 46rem (the edit page: 42rem): in a window that is not tall the page scrolls, as any page does, where it could not before. "View template" stands above the demo it opens, which gives the content of a tab one row more; the name of a design may wrap beside "Copy client link"; each box is one line tall and grows with what is typed.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -15693,7 +15694,7 @@ import { Composer, sendMessage, Thread } from '../../src/admin/Conversation';
 import { notOpenedLine, PhotosPanel, photosOf } from '../../src/admin/PhotosPanel';
 import { SummaryPanel } from '../../src/admin/SummaryPanel';
 import { NOT_APPROVED, VersionList } from '../../src/admin/VersionList';
-import { clientLink, DesignHead, panelFailure, Tabs } from '../../src/admin/pages/DesignPage';
+import { clientLink, DesignHead, panelFailure, Tabs, ViewTemplate } from '../../src/admin/pages/DesignPage';
 import { saveChange, saveFailure } from '../../src/admin/pages/EditDesignPage';
 import { ApiError } from '../../src/shared/api';
 import { startEditing } from '../../src/review/EditPage';
@@ -15726,13 +15727,19 @@ const TASK = /^### Task 4\.10: /;
 const HELPERS = 'tests/helpers/server.ts';
 const FIXTURE = 'tests/fixtures/input.ts';
 const SPEC = 'tests/e2e/admin-design.spec.ts';
+/** The spec that measures the look (after the review of PR #249). */
+const LOOK = 'tests/e2e/admin-look.spec.ts';
 const OWN = 'tests/unit/admin-design.test.tsx';
 const ROUTES = 'src/builder/app.tsx';
 const OLDER = 'tests/unit/admin-pages.test.tsx';
 /** The files of earlier tasks this task changes a little, which its text has to list. */
 const TOUCHED = ['src/admin/AdminShell.tsx', 'src/admin/InboxTable.tsx'];
-/** The files Task 4.10 gives as blocks of the plan: the spec by the heading above it, this file by the line that names it. */
-const HELD = [SPEC, OWN];
+/** The files Task 4.10 gives as blocks of the plan: the spec by the heading above it, the others by the line that names them. */
+const HELD = [SPEC, OWN, LOOK];
+
+function blockOf(given: Block[], path: string): Block | undefined {
+  return given.find((one) => (path === SPEC ? one.before === '- [ ] **Step 1: Write the failing test**' : one.before === `\`${path}\`:`));
+}
 
 /** The text of a file of the repository, with LF line endings. */
 const file = (path: string): string => readFileSync(join(ROOT, path), 'utf8').replaceAll('\r\n', '\n');
@@ -15741,11 +15748,6 @@ const quoted = (line: string): string => line.trim().slice(0, 100);
 
 /** The imports of a test in Playwright that load the library, or a helper that needs it, directly: it takes them through `library()` (K.3). The helpers of Vite and of the builder need none as a value: the builder's takes the double through `library()` itself. */
 const directImports = (spec: string[]): string[] => spec.filter((line) => /^import .* from '\.\.?\//.test(line) && !/from '\.\.\/helpers\/(vite|builder)'/.test(line));
-
-/** The block of a section that gives `path`: the spec by the heading above it, this file by the line that names it. */
-function blockOf(given: Block[], path: string): Block | undefined {
-  return given.find((one) => (path === SPEC ? one.before === '- [ ] **Step 1: Write the failing test**' : one.before === `\`${path}\`:`));
-}
 
 /** What is wrong with the files Task 4.10 gives, as a report says it. Nothing wrong gives an empty list. */
 function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
@@ -15784,6 +15786,12 @@ function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
     if (!edit.some((line) => line.includes('toHaveURL(new RegExp(`/admin/designs/${id}$`))'))) wrong.push(`${SPEC}: its test of the edit page hopes for an address that is true while the page is still the edit page, so it never waits for the return to the design.`);
     // Since the builder's own look (issue #234) a section's bar on a phone is one bar, for the section nearest the top of the frame: the preview is brought to the section before its bar is used.
     if (!edit.some((line) => line.includes("bringSection(page, 'faq')"))) wrong.push(`${SPEC}: its test of the edit page uses the bar of the FAQ without bringing the preview to the FAQ first, so on a phone no such bar stands.`);
+    // The spec that measures the look makes its calls on the page's own request too, and takes the helper and the fixture through `library()`.
+    const look = blockOf(given, LOOK)?.body ?? [];
+    if (look.some((line) => line.includes('{ page, request }')) || !look.some((line) => line.includes('context.request'))) wrong.push(`${LOOK} makes its calls on the isolated request fixture, whose cookies never reach the page.`);
+    for (const taken of [HELPERS, FIXTURE]) {
+      if (!look.some((line) => line.includes('library<') && line.includes(`'/${taken}'`))) wrong.push(`${LOOK} does not take /${taken} through \`library()\`.`);
+    }
   }
   const said = prose(task).find(({ text: line }) => /^Expected: PASS, \d+ tests?\./.test(line));
   if (!said) wrong.push('Step 3 of Task 4.10 does not say how many tests it expects.');
@@ -15792,7 +15800,7 @@ function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
     if (expected !== counts[SPEC]) wrong.push(`plan.md line ${said.line}: Step 3 of Task 4.10 expects ${expected} tests, and the block of the plan holds ${counts[SPEC] ?? 0}.`);
   }
   const words = prose(task).map(({ text: line }) => line).join('\n');
-  for (const path of [ROUTES, OWN, OLDER, ...TOUCHED]) if (!words.includes(`\`${path}\``)) wrong.push(`Task 4.10 does not list ${path}.`);
+  for (const path of [ROUTES, OWN, OLDER, LOOK, ...TOUCHED]) if (!words.includes(`\`${path}\``)) wrong.push(`Task 4.10 does not list ${path}.`);
   return wrong;
 }
 
@@ -15816,14 +15824,18 @@ describe("the files of Task 4.10 are the plan's text", () => {
   });
 
   it("report the spec as the plan first wrote it: the fixture and the helper imported directly, a photo's id fixed, and a test that never reads the client's answer", () => {
-    // Patterns that name lines of the spec's block, and not lines of this file, which holds the same words in strings.
-    const asFound = edited(PLAN, [
-      { from: /^const \{ TEST_WEBP \} = await library<typeof import\('\.\.\/fixtures\/input'\)/, to: PLAN_FIRST_WROTE.imports[0]! },
-      { from: /^const \{ adminSession, createDesign, submitDesign, testKey \} = await library/, to: '' },
-      { from: /^ {2}const photoId = `photo-\$\{randomBytes/, to: '' },
-      { from: /^ {2}const saved = await request\.put\(`\/api\/designs\/\$\{token\}\/photos\/\$\{photoId\}/, to: PLAN_FIRST_WROTE.photo },
-      { from: /^ {2}expect\(messages\.map\(\(m\) => m\.body\)\)\.toEqual\(\[\]\);$/, to: '  expect(messages.length).toBeGreaterThan(-1);' },
-    ]);
+    // The lines are changed inside the spec's block alone: the spec that measures the look holds the same two imports, and the reader of the plan refuses an edit that is not unique.
+    const block = blockOf(blocks(section(PLAN, TASK)), SPEC)!;
+    const first = block.line - 1;
+    const asPlanFirstWrote = (line: string): string => {
+      if (/^const \{ TEST_WEBP \} = await library/.test(line)) return PLAN_FIRST_WROTE.imports[0]!;
+      if (/^const \{ adminSession, createDesign, submitDesign, testKey \} = await library/.test(line)) return '';
+      if (/^ {2}const photoId = `photo-\$\{randomBytes/.test(line)) return '';
+      if (/^ {2}const saved = await request\.put\(`\/api\/designs\/\$\{token\}\/photos\/\$\{photoId\}/.test(line)) return PLAN_FIRST_WROTE.photo;
+      if (/^ {2}expect\(messages\.map\(\(m\) => m\.body\)\)\.toEqual\(\[\]\);/.test(line)) return '  expect(messages.length).toBeGreaterThan(-1);';
+      return line;
+    };
+    const asFound = PLAN.map((line, at) => (at >= first && at < first + block.body.length ? asPlanFirstWrote(line) : line));
     expect(asFound).not.toEqual(PLAN);
     expect(wrongIn(asFound)).toEqual([
       `${SPEC} is not the block of the plan that gives it, line for line.`,
@@ -15868,6 +15880,32 @@ describe("the files of Task 4.10 are the plan's text", () => {
   });
 });
 
+// ---------- The three faults of the review of PR #249, as the styles read ----------
+
+describe('the styles carry what the review of PR #249 asked for (the measurements themselves are tests/e2e/admin-look.spec.ts)', () => {
+  const page_ = file('src/admin/pages/DesignPage.tsx');
+  const boxes = file('src/admin/Conversation.tsx');
+  const edit = file('src/admin/pages/EditDesignPage.tsx');
+
+  it('on a desk the page is the window and no shorter: a window that is not tall scrolls the page instead of squeezing the tabs', () => {
+    expect(page_).toContain('#app:has(.a-design){display:flex;flex-direction:column;height:100dvh;min-height:46rem}');
+    expect(page_).not.toContain('height:100dvh;overflow:hidden}');
+    expect(page_).toContain('grid-template-rows:auto max-content minmax(14rem,1fr) auto}');
+    expect(edit).toContain('#app:has(.a-edit){display:flex;flex-direction:column;height:100dvh;min-height:42rem}');
+  });
+
+  it('the strip of tabs is never squeezed, and its tabs are narrow enough for the column of a desk', () => {
+    expect(page_).toContain('.a-tabs{display:flex;min-height:var(--tap-min);');
+    expect(page_).toContain('padding:0 .6rem;margin-block-end:-1px');
+    expect(page_).not.toContain('padding:0 .9rem;');
+  });
+
+  it('on a phone each button of the two boxes stands in a row of its own, under its box', () => {
+    expect(boxes).toContain('.a-box .ui-btn{grid-column:1;grid-row:2;justify-self:end}');
+    expect(boxes).toContain('.a-box .ui-field{grid-column:1;grid-row:1}');
+  });
+});
+
 // ---------- The helper, as a builder loads it ----------
 
 const helpers = (await loadModule(file(HELPERS), { 'node:crypto': await import('node:crypto'), '@playwright/test': { expect }, '../fixtures/seed': { seed } })) as typeof import('../helpers/server');
@@ -15898,7 +15936,7 @@ const STATE: AdminDesign = {
 };
 const page = (element: unknown): Markup => parse(render(element as never));
 const noop = (): void => undefined;
-const head = (over: Partial<Parameters<typeof DesignHead>[0]> = {}): Markup => page(<DesignHead state={STATE} id="d1" shown={2} form={{ status: 'new', paidStatus: 'unpaid' }} saved="" saving={false} onChange={noop} onCopy={noop} {...over} />);
+const head = (over: Partial<Parameters<typeof DesignHead>[0]> = {}): Markup => page(<DesignHead state={STATE} form={{ status: 'new', paidStatus: 'unpaid' }} saved="" saving={false} onChange={noop} onCopy={noop} {...over} />);
 const hrefs = (root: Markup): string[] => all(root, (one) => one.name === 'a').map((one) => one.attrs.href ?? '');
 const buttons = (root: Markup): string[] => roles(root, 'button').map((one) => named(one));
 const options = (root: Markup): string[] => all(root, (one) => one.name === 'option').map((one) => text(one));
@@ -15934,13 +15972,15 @@ describe('the page of one design, as tests/e2e/admin-design.spec.ts finds it', (
   it('names the design, opens its demo in a new tab from this tool alone, and holds no part of the private link', () => {
     const root = head();
     expect(all(root, (one) => one.name === 'h1').map((one) => text(one))).toEqual(['Northside Café']);
-    const view = all(root, (one) => one.name === 'a').filter((one) => named(one) === 'View template');
-    expect(view.map((one) => one.attrs)).toEqual([expect.objectContaining({ href: '/admin/designs/d1/demo?v=2', target: '_blank', rel: 'noopener' })]);
-    for (const href of hrefs(root)) expect(href.startsWith('/admin/'), href).toBe(true);
-    const html = render(<DesignHead state={STATE} id="d1" shown={2} form={{ status: 'new', paidStatus: 'unpaid' }} saved="" saving={false} onChange={noop} onCopy={noop} />);
-    expect(html).not.toContain(TOKEN);
-    expect(html).not.toContain(TOKEN.slice(0, 12));
-    expect(html).not.toContain('/d/');
+    // The way to the demo stands above the demo (ViewTemplate), not in the head: on a desk that gives the tab's content a row more.
+    const view = all(page(<ViewTemplate id="d1" shown={2} />), (one) => one.name === 'a');
+    expect(view.map((one) => [named(one), one.attrs.href, one.attrs.target, one.attrs.rel])).toEqual([['View template', '/admin/designs/d1/demo?v=2', '_blank', 'noopener']]);
+    expect(hrefs(root)).toEqual([]);
+    for (const one of [render(<DesignHead state={STATE} form={{ status: 'new', paidStatus: 'unpaid' }} saved="" saving={false} onChange={noop} onCopy={noop} />), render(<ViewTemplate id="d1" shown={2} />)]) {
+      expect(one).not.toContain(TOKEN);
+      expect(one).not.toContain(TOKEN.slice(0, 12));
+      expect(one).not.toContain('/d/');
+    }
   });
 
   it('has three tabs, the second named for the photos it holds to look at', () => {
@@ -16190,6 +16230,176 @@ describe("the plan's spec of Task 4.10, against the real Worker", () => {
     expect((await put(first.token, id)).status()).toBe(201);
     expect((await put(second.token, `${id}-again`)).status()).toBe(201);
   });
+});
+```
+
+`tests/e2e/admin-look.spec.ts`:
+
+```ts
+import { randomBytes } from 'node:crypto';
+import { expect, test } from '@playwright/test';
+import { library } from '../helpers/vite';
+
+// The fixture and the helper need the library, so they come through Vite too (K.3). The types are named with `typeof import(...)`, which TypeScript erases.
+const { TEST_WEBP } = await library<typeof import('../fixtures/input')>('/tests/fixtures/input.ts');
+const { adminSession, createDesign, submitDesign, testKey } = await library<typeof import('../helpers/server')>('/tests/helpers/server.ts');
+
+// Every call goes through `context.request`, which shares the cookies of the page: the `request` fixture is an isolated context, whose cookies never reach it.
+
+/**
+ * What the size of one control cannot say: whether two controls share a square. Read in the page, among the controls
+ * that are drawn, each cut down to what is seen of it: a control inside a box that scrolls is only the part of it that
+ * is in the box, so a link scrolled under another control is not sharing a square with it.
+ */
+const SHARED_SQUARES = (): string[] => {
+  const seen = (one: HTMLElement): DOMRect | null => {
+    let box = one.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0 || one.closest('[hidden]') || one.closest('dialog:not([open])')) return null;
+    for (let around = one.parentElement; around; around = around.parentElement) {
+      const style = getComputedStyle(around);
+      if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+      const own = around.getBoundingClientRect();
+      const left = Math.max(box.left, own.left);
+      const right = Math.min(box.right, own.right);
+      const top = Math.max(box.top, own.top);
+      const bottom = Math.min(box.bottom, own.bottom);
+      if (right <= left || bottom <= top) return null;
+      box = new DOMRect(left, top, right - left, bottom - top);
+    }
+    return box;
+  };
+  const drawn = [...document.querySelectorAll<HTMLElement>('button, a[href], input:not([type="radio"]), select, textarea')]
+    .map((one) => ({ one, box: seen(one) }))
+    .filter((one): one is { one: HTMLElement; box: DOMRect } => one.box !== null);
+  const nameOf = (one: HTMLElement): string => (one.getAttribute('aria-label') || one.textContent || one.getAttribute('placeholder') || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  const shared: string[] = [];
+  drawn.forEach((first, at) => {
+    for (const second of drawn.slice(at + 1)) {
+      const across = Math.min(first.box.right, second.box.right) - Math.max(first.box.left, second.box.left);
+      const down = Math.min(first.box.bottom, second.box.bottom) - Math.max(first.box.top, second.box.top);
+      if (across > 1 && down > 1) shared.push(`${nameOf(first.one)} and ${nameOf(second.one)}`);
+    }
+  });
+  return shared;
+};
+
+/** Windows of a desk that are not tall: a laptop under the browser's own bars, a screen at 125 or 150 per cent. */
+const NOT_TALL = [
+  [1280, 800],
+  [1280, 650],
+  [1152, 640],
+] as const;
+/** What the content of a tab keeps, in pixels, on any of them: the least in which a fact can be read and scrolled. */
+const LEAST_CONTENT = 224;
+/** What it keeps on a window of 800px, where nothing is short (it was 110px before the review of PR #249). */
+const LEAST_AT_800 = 256;
+/** What the preview of the edit page keeps on any of them. */
+const LEAST_PREVIEW = 240;
+
+test('on a desk that is not tall, the tabs of a design stay usable and their content keeps its room', async ({ page, context }) => {
+  const request = context.request;
+  const { id, token } = await createDesign(request);
+  await submitDesign(request, token);
+  // Four photos, so that the tab "Photos" carries its count: the widest the strip of tabs is.
+  for (let at = 0; at < 4; at++) {
+    const photoId = `photo-${randomBytes(6).toString('hex')}`;
+    const saved = await request.put(`/api/designs/${token}/photos/${photoId}?kind=master&width=1&height=1`, {
+      data: Buffer.from(TEST_WEBP),
+      headers: { 'content-type': 'image/webp', ...testKey() },
+    });
+    expect(saved.status(), await saved.text()).toBe(201);
+  }
+  await adminSession(request);
+  for (const [width, height] of NOT_TALL) {
+    const window = `${width}x${height}`;
+    await page.setViewportSize({ width, height });
+    await page.goto(`/admin/designs/${id}`);
+    await expect(page.locator('iframe[name="preview"]')).toBeVisible();
+    const tabs = await page.getByRole('tab').all();
+    expect(tabs, `${window}: the tabs`).toHaveLength(3);
+    for (const tab of tabs) {
+      const box = await tab.boundingBox();
+      expect(box, `${window}: a tab is not drawn`).not.toBeNull();
+      expect(box!.height, `${window}: a tab is under 44px`).toBeGreaterThanOrEqual(44);
+    }
+    const content = await page.getByRole('tabpanel').boundingBox();
+    expect(content, `${window}: the content of a tab is not drawn`).not.toBeNull();
+    expect(content!.height, `${window}: the content of a tab is under ${LEAST_CONTENT}px`).toBeGreaterThanOrEqual(LEAST_CONTENT);
+    const strip = page.getByRole('tablist');
+    expect(await strip.evaluate((one) => one.scrollWidth <= one.clientWidth), `${window}: the strip of tabs scrolls`).toBe(true);
+    expect(await page.evaluate(SHARED_SQUARES), `${window}: two controls share a square`).toEqual([]);
+  }
+});
+
+test('on a window of 800px the design page is the window: it does not scroll by itself', async ({ page, context }) => {
+  const request = context.request;
+  const { id } = await createDesign(request);
+  await adminSession(request);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/admin/designs/${id}`);
+  await expect(page.locator('iframe[name="preview"]')).toBeVisible();
+  const room = await page.evaluate(() => ({ beyond: document.documentElement.scrollHeight - document.documentElement.clientHeight, content: document.querySelector('[role="tabpanel"]')!.getBoundingClientRect().height }));
+  expect(room.beyond, 'the page scrolls by itself').toBeLessThanOrEqual(0);
+  expect(room.content, `the content of a tab at 1280x800 is under ${LEAST_AT_800}px`).toBeGreaterThanOrEqual(LEAST_AT_800);
+});
+
+test('on a phone no button sits on its text area, and no two controls share a square', async ({ page, context }) => {
+  const request = context.request;
+  const { id } = await createDesign(request);
+  await adminSession(request);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/admin/designs/${id}`);
+  await page.getByLabel('Write to the client').waitFor();
+  const boxes: [string, string][] = [
+    ['Write to the client', 'Send'],
+    ['Note for the team only', 'Add note'],
+  ];
+  for (const [label, button] of boxes) {
+    const area = await page.getByLabel(label).boundingBox();
+    const box = await page.getByRole('button', { name: button, exact: true }).boundingBox();
+    expect(area, label).not.toBeNull();
+    expect(box, button).not.toBeNull();
+    const { x, y, width, height } = area!;
+    const apart = y + height <= box!.y || box!.y + box!.height <= y || x + width <= box!.x || box!.x + box!.width <= x;
+    expect(apart, `${button} sits on ${label}`).toBe(true);
+  }
+  expect(await page.evaluate(SHARED_SQUARES)).toEqual([]);
+});
+
+test('on the dashboard no two controls share a square', async ({ page, context }) => {
+  const request = context.request;
+  const { token } = await createDesign(request);
+  await submitDesign(request, token);
+  await adminSession(request);
+  for (const [width, height] of [
+    [1280, 800],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/admin');
+    await page.getByRole('heading', { name: 'New' }).waitFor();
+    await page.locator('a[href^="/admin/designs/"]').first().waitFor();
+    expect(await page.evaluate(SHARED_SQUARES), `${width}x${height}`).toEqual([]);
+  }
+});
+
+test('on a desk that is not tall, the edit page keeps its preview and its save', async ({ page, context }) => {
+  const request = context.request;
+  const { id } = await createDesign(request);
+  await adminSession(request);
+  for (const [width, height] of NOT_TALL) {
+    const window = `${width}x${height}`;
+    await page.setViewportSize({ width, height });
+    await page.goto(`/admin/designs/${id}/edit`);
+    const preview = page.locator('iframe[name="preview"]');
+    await expect(preview).toBeVisible();
+    const box = await preview.boundingBox();
+    expect(box, `${window}: the preview is not drawn`).not.toBeNull();
+    expect(box!.height, `${window}: the preview is under ${LEAST_PREVIEW}px`).toBeGreaterThanOrEqual(LEAST_PREVIEW);
+    await expect(page.getByRole('button', { name: 'Save as a new version' }), `${window}: the save`).toBeInViewport();
+    await preview.scrollIntoViewIfNeeded();
+    await expect(preview, `${window}: the preview`).toBeInViewport();
+  }
 });
 ```
 

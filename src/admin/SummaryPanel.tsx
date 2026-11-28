@@ -106,7 +106,7 @@ export function SummaryPanel({ state, id, shown, toLookAt, onChoose, client }: {
           <a class="a-out" href={exportUrl(id)} download>
             Export everything stored
           </a>
-          <a class="a-quiet" href={designPage(id)} aria-disabled="true" tabIndex={-1} title="Deleting a design comes with Task 4.13" onClick={(event) => event.preventDefault()}>
+          <a class="a-quiet" href={designPage(id)} aria-disabled="true" tabIndex={-1} title="Deleting a design is not built yet" onClick={(event) => event.preventDefault()}>
             Delete this design
           </a>
         </nav>
