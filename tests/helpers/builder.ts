@@ -7,13 +7,25 @@ import { stubTurnstile } from './turnstile';
 // TypeScript erases.
 const { installApiMock } = await library<typeof import('./api')>('/tests/helpers/api.ts');
 
-/** Opens the builder on a blank design, with the server and the bot check replaced by doubles. */
+/**
+ * The designer's own place on a page: the region the home page gives it (plan.md O.6, `aria-label="The designer"`). Its
+ * headings and its controls are looked for there. From Task 3.9 on the designer is one part of the owner's home page, whose
+ * own headings carry the same words ("Design your one-page website before you pay", three of its questions), so a lookup
+ * by name over the whole page took five headings for the designer's one (CI run 46146348000).
+ */
+export const designer = (page: Page) => page.getByRole('region', { name: 'The designer' });
+
+/**
+ * Opens the builder on a blank design, with the server and the bot check replaced by doubles. On the home page the
+ * designer's code loads once the page has loaded (O.6), so "Start from scratch" appears a moment later and the click
+ * waits for it, as a visitor's does.
+ */
 export async function openBuilder(page: Page, config: Partial<ApiConfig> = {}, path = '/') {
   await stubTurnstile(page);
   await installApiMock(page, config);
   await page.goto(path);
-  await page.getByRole('link', { name: 'Start from scratch' }).click();
-  await expect(page.getByRole('heading', { name: 'Design' })).toBeVisible();
+  await designer(page).getByRole('link', { name: 'Start from scratch' }).click();
+  await expect(designer(page).getByRole('heading', { name: 'Design' })).toBeVisible();
 }
 
 export const preview = (page: Page) => page.frameLocator('iframe[name="preview"]');

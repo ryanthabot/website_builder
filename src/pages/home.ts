@@ -128,13 +128,15 @@ export function homePage(site: Site, home: MarkdownFile, faq: Faq[], posts: Post
     theme: theme.id,
     roles: rolesAsStyle(resolveColourSet(site.colours, theme.base).roles),
     head: headOf(input),
-    // The wrapper opens here and closes in the second half, with the designer's balanced section in between: so the
-    // page's <main> holds the opening, the designer's place and the rest of the page.
+    // What a private link or an admin page hides is everything marked data-route="home". The designer's place, which the
+    // plugin puts between the two halves, is outside those wrappers and inside the page's <main>, which opens before the
+    // first of them and closes after the last: so a private link shows the designer alone, and nothing of it is hidden.
+    // Each wrapper opens and closes inside one half, so no element is left open for the other half to close.
     before: [
-      '<div data-route="home">',
-      '  <a class="ui-skip-link" href="#content">Skip to content</a>',
-      `  ${headerOf(site, '', nav, 'root')}`,
-      '  <main id="content" class="pg-home">',
+      '<main id="content" class="pg-home">',
+      '  <div data-route="home">',
+      '    <a class="ui-skip-link" href="#content">Skip to content</a>',
+      `    ${headerOf(site, '', nav, 'root')}`,
       '    <section class="pg-opening" aria-labelledby="pg-title">',
       '      <div class="ui-container">',
       '        <div class="pg-opening-inner">',
@@ -144,7 +146,16 @@ export function homePage(site: Site, home: MarkdownFile, faq: Faq[], posts: Post
       '        </div>',
       '      </div>',
       '    </section>',
+      '  </div>',
     ].join('\n'),
-    after: ['    <div class="pg-after">', ...pieces, '    </div>', '  </main>', `  ${footerOf(site, '', nav, legal, 'root')}`, '</div>'].join('\n'),
+    after: [
+      '  <div data-route="home">',
+      '    <div class="pg-after">',
+      ...pieces.map((piece) => `    ${piece}`),
+      '    </div>',
+      '  </div>',
+      '</main>',
+      `  <div data-route="home">${footerOf(site, '', nav, legal, 'root')}</div>`,
+    ].join('\n'),
   };
 }

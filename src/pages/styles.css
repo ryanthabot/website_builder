@@ -48,17 +48,20 @@ html[data-route="app"] [data-route="home"] { display: none; }
 /* ---------- An opening: the home page's, a page's title, the not-found page ---------- */
 /* The page fills the window, so that the footer of a short page (the not-found page) sits at its foot and not above blank room. */
 body.pg { min-height: 100vh; display: flex; flex-direction: column; }
-body.pg > main, body.pg > [data-route="home"] { flex: 1 1 auto; }
+body.pg > main { flex: 1 1 auto; }
 .pg-opening { padding-block: var(--space-content); }
-/* The title block stands in a column of its own, at the left of the container, where the text column below it begins. */
-.pg-opening-inner { display: grid; gap: var(--space-gap); max-inline-size: 46rem; }
+/* The measures are the kit's (starter styles.css, lines 175, 181 and 492): a hero's copy in 40rem, a section's title in 42rem. */
+.pg-opening-inner { display: grid; gap: var(--space-gap); max-inline-size: 40rem; }
+/* The title of a page of words stands in the middle, above the column of its text, as the kit centres a section's head. */
+.pg-opening-page .pg-opening-inner { max-inline-size: 42rem; margin-inline: auto; }
 .pg-opening-page { background: var(--tint); border-block-end: var(--border-w) var(--border-style) var(--line); }
 .pg-opening h1 { font-size: var(--text-2xl); }
-.pg-lede { max-inline-size: 40rem; font-size: var(--text-lg); line-height: var(--leading-normal); color: var(--body); }
+.pg-lede { max-inline-size: 36em; font-size: var(--text-lg); line-height: var(--leading-normal); color: var(--body); }
 .pg-opening-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); padding-block-start: var(--space-gap); }
 
 /* ---------- A text a person reads ---------- */
-.pg-prose { display: grid; gap: var(--space-gap); padding-block: var(--space-content) var(--space-section); }
+/* One column, 68ch wide at the size of the body and in the middle: the measure the plan gives a page of mostly words (D.3, .ui-prose). */
+.pg-prose { display: grid; gap: var(--space-gap); max-inline-size: 68ch; padding-block: var(--space-content) var(--space-section); }
 .pg-prose > :first-child { margin-block-start: 0; }
 .pg-prose h2 { margin-block-start: var(--space-content); font-size: var(--text-xl); }
 .pg-prose h3 { margin-block-start: var(--space-gap); font-size: var(--text-lg); }
@@ -142,9 +145,9 @@ html[data-route="home"] .b-main {
   background: var(--surface);
   box-shadow: var(--shadow-card);
 }
-/* Its start page is a column, in the middle of the card. */
+/* Its start page is a column, in the middle of the card. On the home page its own title is not shown: the hero's h1 stands right above it, and the plan's rule for this page is that the step headings sit one level under that h1. */
 html[data-route="home"] .b-start { margin-inline: auto; }
-html[data-route="home"] .b-start h2 { margin: 0; font-size: var(--text-xl); }
+html[data-route="home"] .b-start > h2:first-child { display: none; }
 html[data-route="home"] .b-industry h3 { font-size: var(--text-lg); }
 
 /* ---------- Posts: the blog's list, a post, the home page's three newest ---------- */

@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { describe, expect, it } from 'vitest';
 import { SITE } from '../../content/site';
 import { ROUTE_SCRIPT } from '../../scripts/home-plugin';
-import { activeTools, content, headersOf, notFoundPage } from '../../src/pages/build';
+import { activeTools, content, forget, headersOf, notFoundPage } from '../../src/pages/build';
 
 /**
  * Two of the files `npm run pages` writes stay in the tree, tracked, so that a fresh checkout holds them and `npm run
@@ -20,6 +21,20 @@ const RUN_PAGES = 'is not what `npm run pages` writes today. Run `npm run pages`
 
 describe('the two tracked files the pages build writes', () => {
   const { nav, legalLinks } = content();
+
+  it('takes away what an earlier build wrote under public/ and this one does not, and never a tracked file', () => {
+    // A post made a draft again, or deleted: its page must not stay in the tree to be served (the first review of PR #248 found two).
+    const stale = 'public/zz-a-page-no-build-writes.test-only';
+    const headers = tracked('public/_headers');
+    writeFileSync(stale, 'stale');
+    try {
+      expect(() => forget([stale, 'public/_headers', 'public/404.html', join(tmpdir(), 'wc-never-touched', 'x')])).not.toThrow();
+    } finally {
+      rmSync(stale, { force: true });
+    }
+    expect(existsSync(stale)).toBe(false);
+    expect(tracked('public/_headers')).toBe(headers);
+  });
 
   it('public/_headers is what the build writes', () => {
     expect(tracked('public/_headers'), `public/_headers ${RUN_PAGES}`).toBe(headersOf(SITE));

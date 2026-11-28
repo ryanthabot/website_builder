@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { SITE } from '../../content/site';
 import { need, readFolder, readMarkdownFile, type MarkdownFile } from '../../src/pages/read';
 import { homePage } from '../../src/pages/home';
-import { footerOf, headOf, headerOf, markdown, prose, renderPage } from '../../src/pages/render';
+import { footerOf, headOf, headerOf, markdown, prose, renderPage, shown } from '../../src/pages/render';
 
 /**
  * What Task 3.9 makes a page with (O.3 and O.5), as its end-to-end spec cannot read it: HTML written in a Markdown file
@@ -88,16 +88,29 @@ describe('the home page around the designer', () => {
     expect(home.before).toContain('<a class="ui-btn ui-btn-primary" href="#designer">Start designing</a>');
   });
 
-  it('opens its wrapper and its main in the first half and closes them in the second, with nothing left open', () => {
+  it('keeps every wrapper of the home page closed inside its own half, so that the designer between the halves is outside what a private link hides', () => {
     const opens = (text: string, tag: string): number => text.split(`<${tag}`).length - 1;
     const closes = (text: string, tag: string): number => text.split(`</${tag}>`).length - 1;
-    expect(home.before.startsWith('<div data-route="home">')).toBe(true);
-    expect(opens(home.before, 'div data-route="home"')).toBe(1);
+    expect(home.before.startsWith('<main id="content" class="pg-home">')).toBe(true);
+    // The page's main opens in the first half and closes in the second, after the last wrapper of home content.
     expect(opens(home.before, 'main ')).toBe(1);
     expect(closes(home.before, 'main')).toBe(0);
-    expect(home.after).toMatch(/<\/main>\n {2}<footer[\s\S]*<\/footer>\n<\/div>$/);
-    // Every div opened in the second half is closed in it, and the wrapper opened in the first half is closed here too.
-    expect(closes(home.after, 'div')).toBe(opens(home.after, 'div') + 1);
+    expect(opens(home.after, 'main')).toBe(0);
+    expect(closes(home.after, 'main')).toBe(1);
+    expect(home.after).toMatch(/<\/main>\n {2}<div data-route="home"><footer[\s\S]*<\/footer><\/div>$/);
+    // Every div a half opens, it closes: nothing is left open for the other half, where the plugin puts the designer.
+    for (const [name, half] of [['before', home.before], ['after', home.after]] as const) {
+      expect(closes(half, 'div'), name).toBe(opens(half, 'div'));
+      expect(opens(half, 'div data-route="home"'), name).toBeGreaterThan(0);
+    }
+    // The page as the plugin makes it: a private link hides everything marked as the home page's content. The designer's
+    // section must not be inside any of it, or the app itself is hidden on /d/<token> and on /admin/*.
+    const page = `${home.before}\n<section class="pg-designer" id="designer"><div id="app"></div></section>\n${home.after}`;
+    const until = page.slice(0, page.indexOf('<section class="pg-designer"'));
+    expect((until.match(/<div\b/g) ?? []).length).toBe((until.match(/<\/div>/g) ?? []).length);
+    expect((page.match(/<div\b/g) ?? []).length).toBe((page.match(/<\/div>/g) ?? []).length);
+    expect((page.match(/<main\b/g) ?? []).length).toBe(1);
+    expect((page.match(/<\/main>/g) ?? []).length).toBe(1);
   });
 });
 
@@ -119,6 +132,12 @@ describe('a page', () => {
     expect(html).toContain(`<meta property="og:url" content="${AT}/prices/" />`);
     expect(html).toContain(`<meta property="og:image" content="${AT}/og.jpg" />`);
     expect(headOf(input)).toContain('<meta name="description" content="What a page costs." />');
+  });
+
+  it('shows a blank as a highlighted mark wherever the content shows one outside its Markdown, as every blank in the Markdown is', () => {
+    expect(shown('By [SAMPLE: the name] & co')).toBe('By <mark class="pg-blank">[SAMPLE: the name]</mark> &amp; co');
+    expect(footerOf(SITE, '', NAV, LEGAL)).toContain('<mark class="pg-blank">[SAMPLE: the postal address, or the region]</mark>');
+    expect(footerOf(SITE, '', NAV, LEGAL)).toContain('<mark class="pg-blank">[SAMPLE: the email address]</mark></a>');
   });
 
   it('writes its links relative to its own folder, and carries no banner when no tool is on', () => {

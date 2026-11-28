@@ -2,15 +2,26 @@ import { expect, test } from '@playwright/test';
 
 for (const path of ['/', '/prices/', '/how-it-works/']) {
   test(`${path}: the first screen is at most 300 KB in 15 requests`, async ({ page }) => {
+    let beforeLoad = true;
     let requests = 0;
     // The size of each answer, read in its own time. A read that cannot finish, because the page is closed, is nothing.
     const sizes: Promise<number>[] = [];
-    page.on('response', (response) => {
+    // The first screen is what the page asks for before its `load` event. What is asked for after it is not the first
+    // screen: on the home page that is the designer's code, which waits for the load on purpose (plan.md O.6). So a
+    // request is counted when it starts before `load`, and one that starts after it is not, whatever the clock does.
+    const asked = new Set<import('@playwright/test').Request>();
+    page.on('request', (request) => {
+      if (!beforeLoad) return;
       requests += 1;
+      asked.add(request);
+    });
+    page.on('response', (response) => {
+      if (!asked.has(response.request())) return;
       sizes.push(response.body().then((body) => body.byteLength, () => 0));
     });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(path, { waitUntil: 'load' });
+    beforeLoad = false;
     let bytes = 0;
     while (sizes.length) bytes += (await sizes.shift())!;
     expect(requests, path).toBeLessThanOrEqual(15);

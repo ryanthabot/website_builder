@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { SITE, type Site } from '../../content/site';
@@ -16,7 +16,7 @@ import { dayWord as dayWordOfHome } from './home';
 import { postUrl, readPosts, type Post } from './blog';
 import { renderFeed } from './feed';
 import { need, readFolder, readMarkdownFile, type MarkdownFile, type NavLink } from './read';
-import { esc, prose, renderPage } from './render';
+import { esc, prose, renderPage, shown } from './render';
 import headersTemplate from './templates/_headers?raw';
 import ownStyles from './styles.css?raw';
 
@@ -196,7 +196,8 @@ export const postText = (post: Post, at: (target: string) => string, images = 'c
 
 /** The line under a post's title, or under a post in a list: who wrote it and when. */
 function metaOf(post: Post, attributes = ''): string {
-  const line = `By ${esc(post.author)}. Published <time datetime="${post.published}">${dayWord(post.published)}</time>. Updated <time datetime="${post.updated}">${dayWord(post.updated)}</time>.`;
+  // The author is the owner's, and is a blank until they fill it in: shown as a highlighted mark, as every blank is.
+  const line = `By ${shown(post.author)}. Published <time datetime="${post.published}">${dayWord(post.published)}</time>. Updated <time datetime="${post.updated}">${dayWord(post.updated)}</time>.`;
   return attributes ? `<p class="pg-post-meta" data-author="${esc(post.author)}" data-published="${post.published}" data-updated="${post.updated}">${line}</p>` : `<p class="pg-post-meta">${line}</p>`;
 }
 
@@ -334,8 +335,41 @@ const write = (path: string, text: string): string => {
   return path;
 };
 
+/** Where the build remembers what it wrote: a cache folder nothing tracks, which a fresh checkout does not have. */
+const REMEMBERED = join('node_modules', '.cache', 'website-creator-pages.json');
+/** The two files the build writes that are tracked, and are never taken away. */
+const TRACKED = ['public/_headers', 'public/404.html'];
+
+function rememberedBefore(): string[] {
+  try {
+    const list = JSON.parse(readFileSync(REMEMBERED, 'utf8'));
+    return Array.isArray(list) ? list.filter((path): path is string => typeof path === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Takes away what an earlier build wrote and this one does not: a page that is gone (a post made a draft again, or
+ * deleted) must not stay in the tree to be served and listed. Only a file under public/ is touched, and never one of the two tracked files.
+ */
+export function forget(paths: string[]): void {
+  for (const path of paths) {
+    if (!path.startsWith('public/') || TRACKED.includes(path)) continue;
+    rmSync(path, { force: true, recursive: true });
+    // Its folder goes too when nothing else is in it: rmdirSync refuses one that is not empty, where other pages live.
+    try {
+      rmdirSync(join(path, '..'));
+    } catch {
+      // Not empty: a folder that holds other pages.
+    }
+  }
+}
+
 /** Runs the build from the root of the project. It gives back every path it wrote, in the order it wrote them. */
 export function build(): string[] {
+  // What an earlier build wrote, read before anything is written.
+  const earlier = rememberedBefore();
   // 1. SITE, and its address.
   const site = SITE;
   checkedUrl(site);
@@ -377,6 +411,10 @@ export function build(): string[] {
   written.push('public/designer.webp');
   // Only when a tool is on: the consent script the banner waits for.
   if (tools.length) written.push(write('public/consent.js', buildClientScript(['consent'])));
+  // What this build did not write, and an earlier one did, is taken away; then what was written is remembered.
+  forget(earlier.filter((path) => !written.includes(path)));
+  mkdirSync(join(REMEMBERED, '..'), { recursive: true });
+  writeFileSync(REMEMBERED, `${JSON.stringify(written)}\n`);
   return written;
 }
 

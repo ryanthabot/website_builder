@@ -17,12 +17,17 @@ marked.use({
 
 export const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
+/** Each blank, "[SAMPLE: …]", becomes a highlighted mark, so nobody mistakes it for finished text. */
+const marks = (html: string): string => html.replace(/\[SAMPLE:[^\]]*\]/g, (blank) => `<mark class="pg-blank">${blank}</mark>`);
+
+/** A text of the content as a page shows it outside its Markdown: escaped, and with each blank as a highlighted mark. */
+export const shown = (text: string): string => marks(esc(text));
+
 /**
  * Markdown to HTML. Headings in the source start at the second level: each page has one h1, and it is the page's title.
- * A blank, "[SAMPLE: …]", becomes a highlighted mark, so nobody mistakes it for finished text.
+ * A blank is a highlighted mark, as it is everywhere.
  */
-export const markdown = (text: string): string =>
-  marked.parse(text, { async: false }).replace(/\[SAMPLE:[^\]]*\]/g, (blank) => `<mark class="pg-blank">${blank}</mark>`);
+export const markdown = (text: string): string => marks(marked.parse(text, { async: false }));
 
 /** The Markdown of a page's text. A table sits in a box that scrolls inside the column, so a wide table never widens the page. */
 export const prose = (text: string): string =>
@@ -130,7 +135,7 @@ export function footerOf(site: Site, path: string, nav: NavLink[], legal: NavLin
     '  <div class="ui-container pg-footer-inner">',
     `    <p class="pg-footer-name">${esc(site.name)}</p>`,
     // Where enquiries go, and where the business is: what the home page's structured data says of the organization is shown here.
-    `    <p class="pg-footer-contact">${esc(site.address)} · <a href="mailto:${esc(site.contactEmail)}">${esc(site.contactEmail)}</a></p>`,
+    `    <p class="pg-footer-contact">${shown(site.address)} · <a href="mailto:${esc(site.contactEmail)}">${shown(site.contactEmail)}</a></p>`,
     // A list with nothing in it is no list: the legal pages come with Task 3.11.
     nav.length ? `    <nav class="pg-footer-nav" aria-label="Site">${links(nav, at)}</nav>` : '',
     legal.length ? `    <nav class="pg-footer-legal" aria-label="Legal">${links(legal, at)}</nav>` : '',

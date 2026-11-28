@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fillRequiredFacts, openBuilder } from '../helpers/builder';
+import { designer, fillRequiredFacts, openBuilder } from '../helpers/builder';
 import { library } from '../helpers/vite';
 
 // The double's state comes through Vite, from the same module `openBuilder` installs the double from (K.3): what a
@@ -74,7 +74,7 @@ test('a save refused for its design shows each error at its control, brings the 
     ],
   });
   await page.getByRole('button', { name: 'Save and get a link' }).click();
-  await expect(page.getByRole('heading', { name: 'Design' })).toBeVisible();
+  await expect(designer(page).getByRole('heading', { name: 'Design' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveText('We could not save your design. Nothing you typed is lost.');
   const theme = page.getByRole('button', { name: 'Theme: Sunlit' });
   await expect(theme).toHaveAccessibleDescription(/Change this and try again\./);

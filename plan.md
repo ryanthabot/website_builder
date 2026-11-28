@@ -6189,12 +6189,25 @@ import { stubTurnstile } from './turnstile';
 const { installApiMock } = await library<typeof import('./api')>('/tests/helpers/api.ts');
 
 /** Opens the builder on a blank design, with the server and the bot check replaced by doubles. */
+/**
+ * The designer's own place on a page: the region the home page gives it (plan.md O.6, `aria-label="The designer"`). Its
+ * headings and its controls are looked for there. From Task 3.9 on the designer is one part of the owner's home page, whose
+ * own headings carry the same words ("Design your one-page website before you pay", three of its questions), so a lookup
+ * by name over the whole page took five headings for the designer's one (CI run 46146348000).
+ */
+export const designer = (page: Page) => page.getByRole('region', { name: 'The designer' });
+
+/**
+ * Opens the builder on a blank design, with the server and the bot check replaced by doubles. On the home page the
+ * designer's code loads once the page has loaded (O.6), so "Start from scratch" appears a moment later and the click
+ * waits for it, as a visitor's does.
+ */
 export async function openBuilder(page: Page, config: Partial<ApiConfig> = {}, path = '/') {
   await stubTurnstile(page);
   await installApiMock(page, config);
   await page.goto(path);
-  await page.getByRole('link', { name: 'Start from scratch' }).click();
-  await expect(page.getByRole('heading', { name: 'Design' })).toBeVisible();
+  await designer(page).getByRole('link', { name: 'Start from scratch' }).click();
+  await expect(designer(page).getByRole('heading', { name: 'Design' })).toBeVisible();
 }
 
 export const preview = (page: Page) => page.frameLocator('iframe[name="preview"]');
@@ -6218,12 +6231,13 @@ test('a visitor starts from scratch and reaches the design step', async ({ page 
   await installApiMock(page);
   await page.goto('/');
   await page.getByRole('link', { name: 'Start from scratch' }).click();
-  await expect(page.getByRole('heading', { name: 'Design' })).toBeVisible();
+  // The designer's heading is looked for in the designer's own region: the home page around it has headings with "design" in their names (Task 3.9).
+  await expect(page.getByRole('region', { name: 'The designer' }).getByRole('heading', { name: 'Design' })).toBeVisible();
   await expect(page.locator('iframe[name="preview"]')).toHaveAttribute('title', 'Preview of your website');
 });
 ```
 
-The heading is looked up by name and not by level. Until Task 3.9 it is the page's `h1`. From Task 3.9 on, the home page has its own `h1`, so the step headings on that page are `h2`. On every other route they stay `h1`.
+The heading is looked up by name and not by level. Until Task 3.9 it is the page's `h1`. From Task 3.9 on, the home page has its own `h1`, so the step headings on that page are `h2`. On every other route they stay `h1`. From Task 3.9 on too, the specs look the designer's headings up inside the designer's own region (`designer(page)` in `tests/helpers/builder.ts`), because the home page around it has headings with the same words in their names: a lookup by name over the whole page took five headings for the designer's one (CI run 46146348000). The start screen stays on the home page: O.6 loads the designer there, and this task's `start.spec.ts` starts there.
 
 - [ ] **Step 2: Run and see them fail**
 
@@ -6810,7 +6824,7 @@ git commit -m "Task 3.5: photos"
 
 ```ts
 import { expect, test, type Page } from '@playwright/test';
-import { fillRequiredFacts, openBuilder } from '../helpers/builder';
+import { designer, fillRequiredFacts, openBuilder } from '../helpers/builder';
 import { library } from '../helpers/vite';
 
 // The double's state comes through Vite, from the same module `openBuilder` installs the double from (K.3): what a
@@ -6885,7 +6899,7 @@ test('a save refused for its design shows each error at its control, brings the 
     ],
   });
   await page.getByRole('button', { name: 'Save and get a link' }).click();
-  await expect(page.getByRole('heading', { name: 'Design' })).toBeVisible();
+  await expect(designer(page).getByRole('heading', { name: 'Design' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveText('We could not save your design. Nothing you typed is lost.');
   const theme = page.getByRole('button', { name: 'Theme: Sunlit' });
   await expect(theme).toHaveAccessibleDescription(/Change this and try again\./);
@@ -7136,7 +7150,7 @@ The checks a person does by hand are in Stage 5 (5.4). An agent may do them firs
 - Create: `scripts/home-plugin.ts`, `scripts/make-pictures.mjs`, `src/builder/boot.tsx`, `public/favicon.svg`
 - Create: `content/site.ts`, `content/home.md`, `content/faq.json`, `content/pages/prices.md`, `content/pages/how-it-works.md`
 - Create by hand, once: `content/og.jpg` and `content/designer.webp`, with `scripts/make-pictures.mjs`
-- Modify: `index.html`, `vite.config.ts`, `package.json`, `.gitignore`, `eslint.config.js`, `tsconfig.json` (it takes `content` in, so `site.ts` is type-checked), `vitest.config.ts`, `playwright.config.ts`, `src/builder/main.tsx`, `src/builder/pages/StartPage.tsx` (the level of its headings follows the route, as `StepShell`'s already does), `src/server/security.ts` (its `SECURITY_HEADERS` carries the policy the build writes, the hash of the inline line included), `.github/workflows/ci.yml` (the block of Task 1.1: `build` and `test:pages` are run once, and the pages are written before the sweep), `tests/unit/lint.test.ts` (it reads `src/pages/styles.css`)
+- Modify: `index.html`, `vite.config.ts`, `package.json`, `.gitignore`, `eslint.config.js`, `tsconfig.json` (it takes `content` in, so `site.ts` is type-checked), `vitest.config.ts`, `playwright.config.ts`, `src/builder/main.tsx`, `src/builder/pages/StartPage.tsx`, `tests/helpers/builder.ts`, `tests/e2e/start.spec.ts`, `tests/e2e/send.spec.ts` (the designer's headings are looked up in its region) (the level of its headings follows the route, as `StepShell`'s already does), `src/server/security.ts` (its `SECURITY_HEADERS` carries the policy the build writes, the hash of the inline line included), `.github/workflows/ci.yml` (the block of Task 1.1: `build` and `test:pages` are run once, and the pages are written before the sweep), `tests/unit/lint.test.ts` (it reads `src/pages/styles.css`)
 - Written again by `npm run pages`, and kept in the tree tracked: `public/_headers` and `public/404.html`. The tree holds what the build wrote (`tests/pages/written.test.ts` reads it), so a fresh checkout's `npm run test` needs no build before it (issue #242).
 - Create for the tests: `tests/fixtures/bad/seo/`
 - Test: `tests/pages/seo.test.ts`, `tests/pages/written.test.ts`, `tests/pages/render.test.ts`, `tests/unit/start-page-heading.test.tsx`, `tests/e2e/public.spec.ts`, `tests/e2e/public-weight.spec.ts`
@@ -7254,15 +7268,26 @@ import { expect, test } from '@playwright/test';
 
 for (const path of ['/', '/prices/', '/how-it-works/']) {
   test(`${path}: the first screen is at most 300 KB in 15 requests`, async ({ page }) => {
+    let beforeLoad = true;
     let requests = 0;
     // The size of each answer, read in its own time. A read that cannot finish, because the page is closed, is nothing.
     const sizes: Promise<number>[] = [];
-    page.on('response', (response) => {
+    // The first screen is what the page asks for before its `load` event. What is asked for after it is not the first
+    // screen: on the home page that is the designer's code, which waits for the load on purpose (plan.md O.6). So a
+    // request is counted when it starts before `load`, and one that starts after it is not, whatever the clock does.
+    const asked = new Set<import('@playwright/test').Request>();
+    page.on('request', (request) => {
+      if (!beforeLoad) return;
       requests += 1;
+      asked.add(request);
+    });
+    page.on('response', (response) => {
+      if (!asked.has(response.request())) return;
       sizes.push(response.body().then((body) => body.byteLength, () => 0));
     });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(path, { waitUntil: 'load' });
+    beforeLoad = false;
     let bytes = 0;
     while (sizes.length) bytes += (await sizes.shift())!;
     expect(requests, path).toBeLessThanOrEqual(15);
@@ -7272,7 +7297,9 @@ for (const path of ['/', '/prices/', '/how-it-works/']) {
 }
 ```
 
-This test is also the proof that the designer waits. If its code loaded before the `load` event, the weight would be far over.
+This test is also the proof that the designer waits. If its code loaded before the `load` event, the weight would be far over. The first screen is what the page asks for before its `load` event: a request is counted when it starts before it, and one that starts after it is not. (CI's first run counted 18 where 15 are allowed: the designer began to load after `load` while the test was still reading sizes.)
+
+From the review of the first run, Task 3.9 also changes three files of earlier tasks, each with its block: `tests/helpers/builder.ts` and the two lines of `tests/e2e/start.spec.ts` and `tests/e2e/send.spec.ts` that look the designer's heading up, which are now looked up inside the designer's region.
 
 `tests/pages/seo.test.ts`:
 
@@ -17913,7 +17940,9 @@ export function homePlugin(): Plugin {
 }
 ```
 
-Each half of the home page carries its own wrapper, which opens in the first half and closes in the second, with the designer's balanced section in between: so the page's `<main>`, opened in the first half, holds the opening, the designer's place and the rest. The halves wrap nothing that the plugin closes for them. The home page is also the page of every private link and of every admin page, so its links and its files are paths from the root (`address: 'root'` in O.5), and a bare anchor stays a bare anchor. One rule in `src/pages/styles.css` decides what is seen:
+The page's `<main>` opens in the first half, before its first wrapper, and closes in the second, after its last. Three wrappers are marked as the home page's content (`data-route="home"`): the header and the opening, the rest of the page, and the footer. Each opens and closes inside one half. The designer's section, which the plugin puts between the halves, is inside the `<main>` and outside every wrapper, so a private link and an admin page, which hide the wrappers, show the designer alone. The first build put that section inside a wrapper, and hid the app itself on every private link and admin page (CI run 46146348000; `tests/pages/render.test.ts` reads it now). The home page is also the page of every private link and of every admin page, so its links and its files are paths from the root (`address: 'root'` in O.5), and a bare anchor stays a bare anchor. The measure of a page of words is the plan's own for one (D.3, `.ui-prose`): one column, 68ch wide, in the middle. A page's title is kept to 42rem and its lead to 36em, as the kit keeps a section's head and its lead (the starter's `styles.css`, lines 175 and 181), and a hero's copy to 40rem (line 492).
+
+One rule in `src/pages/styles.css` decides what is seen:
 
 ```css
 /* On the app's own pages (a private link, an admin page) the home page's content is hidden. With no script at all, it is not. */
@@ -17944,7 +17973,7 @@ if (location.pathname === '/') {
 Two changes in `src/builder/main.tsx`:
 
 - When the designer appears on the home page, it removes `#designer-fallback`. From then on the picture is gone and the designer is in its place.
-- The level of the step headings depends on the route: `h2` when `document.documentElement.dataset.route === 'home'`, and `h1` otherwise. The tests look the headings up by name, so they pass either way.
+- The level of the step headings depends on the route: `h2` when `document.documentElement.dataset.route === 'home'`, and `h1` otherwise. The tests look the headings up by name, inside the designer's region, so they pass either way and never take a heading of the home page for one of the designer's. On the home page the start screen's own title is not shown (`src/pages/styles.css`): the hero's `h1` stands right above it.
 
 The hash in `public/_headers` is the hash of `ROUTE_SCRIPT`, the one line the plugin writes. `src/pages/build.ts` imports that constant and hashes it, so the file and the page cannot disagree; `SECURITY_HEADERS` in `src/server/security.ts` carries the same policy, and Task 4.1's `tests/unit/server-skeleton.test.ts` holds the two equal. When the line changes: run `npm run pages`, and put the new hash in `security.ts`.
 
@@ -18279,7 +18308,7 @@ export function renderFeed(posts: Post[], site: Pick<Site, 'name' | 'url'>): str
 **A post's page** is `renderPage` with `<article class="pg-post">` as its body:
 
 - the title as the page's `h1`;
-- one line with the author and the two dates. It carries them as `data-author`, `data-published` and `data-updated`, and shows them as `<time datetime="…">`;
+- one line with the author and the two dates. It carries them as `data-author`, `data-published` and `data-updated`, and shows them as `<time datetime="…">`. The author, while it is still a blank, is shown as every blank is, a highlighted mark;
 - the cover, when there is one, as the page's link-preview picture too;
 - the Markdown;
 - the tags as plain words;
