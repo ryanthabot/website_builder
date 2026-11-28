@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact-render-to-string';
 import { ApiError } from '../../src/shared/api';
-import { writeAt } from '../../src/builder/content/FieldEditor';
+import { writeAt, FieldEditor, FormContext, type FieldFault, type FormScope } from '../../src/builder/content/FieldEditor';
+import PhotoPicker from '../../src/builder/content/PhotoPicker';
 import { newItem } from '../../src/builder/content/ListEditor';
+import { dropPhoto, keepPhoto } from '../../src/builder/photos/store';
 import { blankDesign, ruleExamples } from '../../src/builder/blank';
 import { ContentStep } from '../../src/builder/pages/ContentStep';
 import { DesignStep } from '../../src/builder/pages/DesignStep';
@@ -15,7 +17,7 @@ import {
 import { sampleMarks } from '../../src/site/spec/samples';
 import type { DesignError } from '../../src/site/spec/design';
 import type { ContentIssue } from '../../src/site/spec/validate';
-import { SECTION_RULES } from '../../src/site/spec/schema';
+import { SECTION_RULES, type FieldRule } from '../../src/site/spec/schema';
 import { validateContent } from '../../src/site/spec/validate';
 import { all, decode, labelled, named, parse, roles, text, type Markup } from './builder-markup';
 
@@ -304,6 +306,70 @@ describe('a save refused for its design', () => {
     design.value = { ...design.value, sections: design.value.sections.map((section) => (section.id === 'faq' ? { ...section, layout: 2 } : section)) };
     forgetChangedFaults();
     expect(saveFault.value).toBeUndefined();
+  });
+});
+
+describe('a message at every kind of field', () => {
+  const fault: FieldFault = { id: 'the-fault', text: FAULT_MESSAGE };
+  /** One field, drawn with a message at it, as the wording step draws it. */
+  const drawn = (rule: FieldRule, value: unknown): Markup => {
+    const scope: FormScope = { onPatch: () => undefined, examples: {}, design: design.value, site: content.value.site, key: 'site', faults: { [rule.path]: fault } };
+    return parse(render(<FormContext.Provider value={scope}><FieldEditor rule={rule} path={rule.path} value={value} /></FormContext.Provider>)).children[0]!;
+  };
+  const marked = (root: Markup, name: string): number => all(root, (one) => one.name === name && one.attrs['aria-invalid'] === 'true').length;
+  const described = (root: Markup): number => all(root, (one) => (one.attrs['aria-describedby'] ?? '').split(' ').includes('the-fault')).length;
+  const inputs = (root: Markup, type: string): Markup[] => all(root, (one) => one.name === 'input' && one.attrs.type === type);
+
+  it('lands on what can be typed in or chosen, and never on a switch: a button, a price, an icon', () => {
+    const button: FieldRule = { path: 'primaryButton', kind: 'interface', type: 'button', label: 'Main button', example: 'Get a quote', required: true };
+    const field = drawn(button, { label: 'Get a quote', target: '#hero' });
+    expect(field.attrs['data-field']).toBe('primaryButton');
+    expect([marked(field, 'input'), marked(field, 'select'), described(field)]).toEqual([1, 1, 2]);
+    const price: FieldRule = { path: 'price', kind: 'fact', type: 'price', label: 'Price' };
+    const priced = drawn(price, { kind: 'range', low: '1', high: 'x' });
+    expect(priced.attrs['data-field']).toBe('price');
+    expect([marked(priced, 'input'), inputs(priced, 'radio').length, described(priced)]).toEqual([2, 4, 2]);
+    expect(inputs(priced, 'radio').filter((one) => 'aria-invalid' in one.attrs)).toHaveLength(0);
+    const icon: FieldRule = { path: 'icon', kind: 'interface', type: 'icon', label: 'Icon', example: 'check' };
+    const iconned = drawn(icon, 'check');
+    const group = all(iconned, (one) => one.attrs.role === 'radiogroup')[0]!;
+    expect([group.attrs['aria-invalid'], group.attrs['aria-describedby'], iconned.attrs['data-field']]).toEqual(['true', 'the-fault', 'icon']);
+    expect(inputs(iconned, 'radio').filter((one) => 'aria-invalid' in one.attrs)).toHaveLength(0);
+  });
+
+  it('lands on a switch itself', () => {
+    const flag: FieldRule = { path: 'showPhone', kind: 'interface', type: 'boolean', label: 'Show the phone number', example: 'true' };
+    const flagged = drawn(flag, true);
+    expect([marked(flagged, 'input'), described(flagged), flagged.attrs['data-field']]).toEqual([1, 1, 'showPhone']);
+  });
+
+  it('lands on the way to add a photo, and on its description once there is one', () => {
+    const none = parse(render(<PhotoPicker label="Photo" value={undefined} onChange={() => undefined} path="photo" fault={fault} />)).children[0]!;
+    expect([none.attrs['data-field'], marked(none, 'input'), described(none)]).toEqual(['photo', 1, 1]);
+    const id = keepPhoto({ blob: new Blob(['x']), thumb: new Blob(['t']), width: 100, height: 80, bytes: 1 });
+    try {
+      const some = parse(render(<PhotoPicker label="Photo" value={{ photoId: id, alt: '' }} onChange={() => undefined} path="photo" fault={fault} />)).children[0]!;
+      expect([marked(some, 'input'), described(some)]).toEqual([1, 1]);
+      expect(labelled(some, 'Photo description', true)[0]!.attrs['aria-invalid']).toBe('true');
+    } finally {
+      dropPhoto(id);
+    }
+  });
+});
+
+describe('the wording step will not go on with a wording its own check refuses', () => {
+  it('which is why the browser spec writes its two refused values at the review step: typed on the wording step, they switch the way off', () => {
+    let wording = patched(content.value, 'site.businessName', 'Northside Café');
+    wording = patched(wording, 'site.phone', 'Your phone number');
+    wording = patched(wording, 'site.email', 'not-an-address');
+    [['Do you deliver?', 'Yes, within 5 km.'], ['Are you open on Sunday?', 'Yes, from 9.'], ['Can I book ahead?', 'Yes, by phone.']].forEach(([question, answer], at) => {
+      wording = patched(wording, `faq.items.${at}.question`, question);
+      wording = patched(wording, `faq.items.${at}.answer`, answer);
+    });
+    content.value = wording;
+    const root = parse(render(<ContentStep />));
+    expect(validateContent(wording, design.value).map((issue) => issue.code)).toEqual(['EXAMPLE_FACT', 'BAD_FORMAT']);
+    expect('disabled' in roles(root, 'button').find((one) => named(one) === 'Next: review and send')!.attrs).toBe(true);
   });
 });
 
