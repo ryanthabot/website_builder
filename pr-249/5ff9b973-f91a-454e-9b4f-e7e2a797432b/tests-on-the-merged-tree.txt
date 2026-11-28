@@ -1,0 +1,51 @@
+PR #249, the tests on the merged tree (eea8119), exactly as each command printed it.
+
+$ npm run typecheck
+
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+$ npm run lint
+
+> website-creator@0.0.0 lint
+> eslint .
+
+$ npx vitest run
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/5ff9b973
+
+ Test Files  99 passed (99)
+      Tests  3207 passed | 13 skipped (3220)
+   Start at  11:34:27
+   Duration  223.38s (tests 88%, import 11%, transform 1%)
+
+$ npx playwright test tests/e2e/admin-dashboard.spec.ts tests/e2e/admin-design.spec.ts tests/e2e/admin-look.spec.ts --no-deps
+
+Running 24 tests using 8 workers
+
+  ok  8 [e2e] › tests\e2e\admin-design.spec.ts:51:1 › the demo opens as a full page (4.3s)
+  ok  1 [e2e] › tests\e2e\admin-dashboard.spec.ts:22:1 › search narrows the inbox to what was typed (5.5s)
+  ok  5 [e2e] › tests\e2e\admin-design.spec.ts:37:1 › a note for the team is never shown on the client’s link (4.6s)
+  ok  2 [e2e] › tests\e2e\admin-dashboard.spec.ts:8:1 › the dashboard shows the counts and the newest designs (5.8s)
+  ok  4 [e2e] › tests\e2e\admin-design.spec.ts:76:1 › the photos tab shows every photo, and counts the ones not opened yet (4.9s)
+  ok  7 [e2e] › tests\e2e\admin-design.spec.ts:11:1 › the owner opens a design, sees the demo, the summary and the conversation, and changes the status (5.2s)
+  ok  6 [e2e] › tests\e2e\admin-design.spec.ts:59:1 › the owner changes a layout in the panel, and it becomes a new version with a message (5.5s)
+  ok  9 [e2e] › tests\e2e\admin-look.spec.ts:96:1 › on a window of 800px the design page is the window: it does not scroll by itself (2.2s)
+  ok 10 [e2e] › tests\e2e\admin-look.spec.ts:108:1 › on a phone no button sits on its text area, and no two controls share a square (2.4s)
+  ok  3 [e2e] › tests\e2e\admin-look.spec.ts:61:1 › on a desk that is not tall, the tabs of a design stay usable and their content keeps their room (7.3s)
+  ok 11 [e2e] › tests\e2e\admin-look.spec.ts:131:1 › on the dashboard no two controls share a square (2.8s)
+  ok 12 [e2e] › tests\e2e\admin-look.spec.ts:148:1 › on a desk that is not tall, the edit page keeps its preview and its save (3.7s)
+  ok 14 [e2e-phone] › tests\e2e\admin-dashboard.spec.ts:8:1 › the dashboard shows the counts and the newest designs (1.4s)
+  ok 13 [e2e-phone] › tests\e2e\admin-dashboard.spec.ts:22:1 › search narrows the inbox to what was typed (1.7s)
+  ok 15 [e2e-phone] › tests\e2e\admin-design.spec.ts:11:1 › the owner opens a design, sees the demo, the summary and the conversation, and changes the status (2.1s)
+  ok 18 [e2e-phone] › tests\e2e\admin-look.spec.ts:96:1 › on a window of 800px the design page is the window: it does not scroll by itself (1.6s)
+  ok 19 [e2e-phone] › tests\e2e\admin-design.spec.ts:51:1 › the demo opens as a full page (1.7s)
+  ok 16 [e2e-phone] › tests\e2e\admin-design.spec.ts:37:1 › a note for the team is never shown on the client’s link (2.1s)
+  ok 20 [e2e-phone] › tests\e2e\admin-look.spec.ts:108:1 › on a phone no button sits on its text area, and no two controls share a square (2.1s)
+  ok 21 [e2e-phone] › tests\e2e\admin-design.spec.ts:76:1 › the photos tab shows every photo, and counts the ones not opened yet (2.2s)
+  ok 17 [e2e-phone] › tests\e2e\admin-design.spec.ts:59:1 › the owner changes a layout in the panel, and it becomes a new version with a message (3.1s)
+  ok 23 [e2e-phone] › tests\e2e\admin-look.spec.ts:131:1 › on the dashboard no two controls share a square (2.7s)
+  ok 24 [e2e-phone] › tests\e2e\admin-look.spec.ts:148:1 › on a desk that is not tall, the edit page keeps its preview and its save (3.0s)
+  ok 22 [e2e-phone] › tests\e2e\admin-look.spec.ts:61:1 › on a desk that is not tall, the tabs of a design stay usable and their content keeps their room (2.4s)
+
+  24 passed (25.2s)
