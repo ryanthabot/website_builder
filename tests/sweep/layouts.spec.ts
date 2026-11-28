@@ -864,9 +864,9 @@ function windowFaults(layout: number, height: number, start: MenuReading, end: M
   return wrong;
 }
 
-test('header-2, header-3 and header-4 with nine links in the menu, on a phone: with no script the header and its open panel stand in the flow over none of the first section, and with the script the panel ends inside the window and scrolls to its last link', async ({ browser }) => {
+test('header-2 to header-10 with nine links in the menu, on a phone: with no script the header and its open panel stand in the flow over none of the first section, and with the script the panel ends inside the window and scrolls to its last link', async ({ browser }) => {
   const wrong: string[] = [];
-  for (const layout of [2, 3, 4]) {
+  for (const layout of [2, 3, 4, 5, 6, 7, 8, 9, 10]) {
     const files = await siteWithNineLinks(layout);
     for (const height of PHONE_HEIGHTS) {
       const withoutScript = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height } });

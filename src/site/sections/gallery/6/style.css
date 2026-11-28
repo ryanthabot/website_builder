@@ -1,0 +1,41 @@
+.s-gallery-6-inner { display: grid; gap: var(--space-content); }
+.s-gallery-6-sets { display: grid; gap: var(--space-content); }
+/* On a phone a set is a stack: the large photo across, then the two small ones side by side. */
+.s-gallery-6-set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-gap); }
+.s-gallery-6-set li { min-width: 0; }
+.s-gallery-6-large { grid-column: 1 / -1; }
+.s-gallery-6-set .ui-photo { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-md); }
+
+/* The rest of the sets, behind a box a visitor opens and closes. It works with no script. */
+.s-gallery-6-more { display: grid; justify-items: center; }
+.s-gallery-6-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--tap-min);
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  border: var(--btn-border-w) var(--border-style) var(--input-border);
+  border-radius: var(--btn-radius);
+  font-weight: var(--btn-weight);
+  text-transform: var(--btn-transform);
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.s-gallery-6-toggle::-webkit-details-marker { display: none; }
+.s-gallery-6-toggle:focus-visible { outline-offset: 3px; }
+.s-gallery-6-more-icon { color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+.s-gallery-6-more[open] > .s-gallery-6-toggle { margin-block-end: var(--space-content); }
+.s-gallery-6-more[open] > .s-gallery-6-toggle .s-gallery-6-more-icon { rotate: 45deg; }
+
+@media (min-width: 640px) {
+  /* From 640px the large photo stands at the left, as tall as the two small ones together. */
+  .s-gallery-6-set { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: repeat(2, 1fr); }
+  .s-gallery-6-large { grid-column: auto; grid-row: 1 / span 2; }
+  .s-gallery-6-large .ui-photo { height: 100%; aspect-ratio: auto; }
+}
+
+@media (min-width: 1024px) {
+  /* Two sets on a row. */
+  .s-gallery-6-sets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-content) var(--space-gap); }
+}

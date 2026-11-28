@@ -51,6 +51,8 @@ const ROOT = process.cwd();
 const PLAN = readPlan();
 const CONFIG = 'playwright.config.ts';
 const VITE = 'vite.config.ts';
+/** The workflow of CI, which Task 1.1 gives as a block too (issue #220: the block and the file are held together). */
+const WORKFLOW = '.github/workflows/ci.yml';
 /** The range `playwright.config.ts` names for its port. */
 const FIRST = 10_000;
 const LAST = 19_999;
@@ -200,6 +202,23 @@ function wrongInPlan(plan: Plan): string[] {
   return wrong;
 }
 
+/**
+ * What is wrong when the block of the workflow in Task 1.1 is not the file, line for line, as a report says (issue
+ * #220). Nothing wrong gives an empty list. `onDisk` is the text the file is compared with: the file itself, or a copy
+ * with a fault in it.
+ */
+function wrongInWorkflowBlock(plan: Plan, onDisk = file(WORKFLOW)): string[] {
+  const found = blocks(section(plan, headingOfTask('1.1'))).filter((one) => one.lang === 'yaml' && one.before.startsWith(`\`${WORKFLOW}\`.`));
+  if (found.length !== 1) return [`plan.md gives ${found.length} yaml blocks under Task 1.1 whose line above names \`${WORKFLOW}\`. This reads one.`];
+  const block = textOf(found[0]!);
+  if (block === onDisk) return [];
+  const lines = [block, onDisk].map((one) => one.split('\n'));
+  const at = lines[0]!.findIndex((line, index) => line !== lines[1]![index]);
+  return [
+    `The block of ${WORKFLOW} in Task 1.1 is not the file, line for line. They first differ on line ${at + 1} of the file: the file says "${(lines[1]![at] ?? '').trim()}", and the plan says "${(lines[0]![at] ?? '').trim()}".`,
+  ];
+}
+
 // ---------- The socket, by a run ----------
 
 // The scratch folders, each removed after the tests.
@@ -291,6 +310,10 @@ describe('playwright.config.ts and vite.config.ts, as the repository has them', 
 describe('plan.md says the same as the files', () => {
   it('its blocks of Task 1.1 are the files, line for line, and they hold the points', () => {
     expect(wrongInPlan(PLAN)).toEqual([]);
+  });
+
+  it('its block of the workflow in Task 1.1 is the file, line for line (issue #220)', () => {
+    expect(wrongInWorkflowBlock(PLAN)).toEqual([]);
   });
 
   it.each(HELPERS)('the Vite server of $path ($part) prints no "WebSocket server error", by a run', (helper) => {
@@ -424,5 +447,30 @@ describe('the same readings, with each fault of issue #143 put back', () => {
     expect(wrongPortsIn(edited(PLAN, [{ from: /^Add `baseURL` to `use` in `playwright\.config\.ts`/, to: 'Remove `passWithNoTests` from the script.' }]))).toEqual([
       'Task 4.1 does not say to add `baseURL` to `use` in `playwright.config.ts`.',
     ]);
+  });
+
+  it('report a block of the workflow that is not the file: the plan changed alone, the file changed alone, and two blocks', () => {
+    const above = blocks(section(PLAN, headingOfTask('1.1'))).find((one) => one.lang === 'yaml' && one.before.startsWith(`\`${WORKFLOW}\`.`))?.before;
+    if (above === undefined) throw new Error(`Task 1.1 gives no yaml block whose line above names ${WORKFLOW}.`);
+    const line = file(WORKFLOW).split('\n').indexOf('    timeout-minutes: 17') + 1;
+    expect(line).toBeGreaterThan(0);
+    // The plan alone: the sweep may run 30 minutes again, as before issue #220.
+    const inPlan = editedIn(PLAN, headingOfTask('1.1'), above, '    timeout-minutes: 17', '    timeout-minutes: 30');
+    // The fault is in the copy of the plan, and nowhere else.
+    expect(inPlan).not.toEqual(PLAN);
+    expect(wrongInWorkflowBlock(inPlan)).toEqual([
+      `The block of ${WORKFLOW} in Task 1.1 is not the file, line for line. They first differ on line ${line} of the file: the file says "timeout-minutes: 17", and the plan says "timeout-minutes: 30".`,
+    ]);
+    // The file alone: the workflow without its block of concurrency, as before issue #220.
+    const onDisk = file(WORKFLOW).replace(/^concurrency:\n(?:\x20{2}.*\n)+\n/m, '');
+    expect(onDisk).not.toBe(file(WORKFLOW));
+    expect(wrongInWorkflowBlock(PLAN, onDisk)).toEqual([
+      `The block of ${WORKFLOW} in Task 1.1 is not the file, line for line. They first differ on line ${file(WORKFLOW).split('\n').indexOf('concurrency:') + 1} of the file: the file says "jobs:", and the plan says "concurrency:".`,
+    ]);
+    // Two blocks that name the workflow: this reads one.
+    const open = blocks(section(PLAN, headingOfTask('1.1'))).find((one) => one.lang === 'yaml' && one.before.startsWith(`\`${WORKFLOW}\`.`));
+    if (!open) throw new Error(`Task 1.1 gives no yaml block whose line above names ${WORKFLOW}.`);
+    const twice = [...PLAN.slice(0, open.line + open.body.length + 1), ...[above, '', '```yaml', ...open.body, '```'], ...PLAN.slice(open.line + open.body.length + 1)];
+    expect(wrongInWorkflowBlock(twice)).toEqual([`plan.md gives 2 yaml blocks under Task 1.1 whose line above names \`${WORKFLOW}\`. This reads one.`]);
   });
 });

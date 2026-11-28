@@ -657,20 +657,34 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  # One run at a time for one pull request (issue #220). A push to a branch that already has a run cancels it, so two
+  # pushes in a minute leave one workflow running. A push to main has its own group (ci-refs/heads/main), and a run of
+  # it that is going is never cancelled: `cancel-in-progress` is true for a pull request alone. A newer push to main
+  # replaces only a run that is still waiting, so the newest commit always gets its run.
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # What runs (issue #184). `check` runs what `npm run check` runs beside the sweep, in one job. The sweep runs in
   # parallel jobs, one per group: one per section type that has a layout, `rest` (every test of the sweep that names
   # no layout, from any spec file) and `tools` (the gallery and the sheets). Every job must pass.
   #
   # Which groups a pull request runs is decided by scripts/sweep-groups.mjs: the group of one section type alone when
-  # every changed file is under src/site/sections/<type>/, and otherwise every group. A push to main runs every group.
-  # The unit tests always run whole. `npm run check` stays the command that runs everything in sequence on a machine.
+  # every changed file is under src/site/sections/<type>/; no group at all when no changed file is one the sweep reads
+  # (issue #220), and the summary of the `groups` job says why; and otherwise every group. A push to main runs every
+  # group. The unit tests always run whole. `npm run check` stays the command that runs everything in sequence on a
+  # machine.
+  #
+  # No job runs for ever (issue #220). A job that runs one thing after another gets 25 minutes. A job of the sweep gets
+  # 17, twice the longest job of the last ten runs on main (`check`, 8.15 minutes, read on 2026-11-28) and never more
+  # than 25. Read the runs again the day a group needs longer.
   #
   # The comments here are indented on purpose: the plan gives this file as a block, and a line of a block that starts
   # with "# " is read as a heading there.
   groups:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     outputs:
       groups: ${{ steps.groups.outputs.groups }}
     steps:
@@ -686,7 +700,7 @@ jobs:
 
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -709,7 +723,7 @@ jobs:
   sweep:
     needs: groups
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 17
     name: sweep (${{ matrix.group }})
     strategy:
       # Every group runs to its end, so that one failure does not hide what the others found.
@@ -14866,7 +14880,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 5 | Centre logo | page | The logo in the middle, with the links split to the left and the right |
 | 6 | Side drawer | page | The name and a "Menu" button. The links slide in from the side |
 | 7 | Bottom tabs | page | A row with the name, and a fixed tab bar at the bottom of a phone with four icons and labels |
-| 8 | Two-tier bar | surface | A first row with the name, the phone and the social links. A second row with the links and the button |
+| 8 | Two-tier bar | surface | A first row with the name, the phone and the social links. A second row with the links and the button. The name, or the logo, is a link to the first section of the page under the header: a page that shows links must offer a way inside the page, which the audit of the sweep reads on a page of the header alone (issue #204) |
 | 9 | Big wordmark | page | A large wordmark on the left and the links with wide spacing. No button |
 | 10 | Announcement bar and minimal bar | page | An announcement line in the highlight colour above a minimal bar with the name and a menu button |
 
