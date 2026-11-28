@@ -1,0 +1,18 @@
+.s-reviews-1-inner { display: grid; gap: var(--space-content); }
+.s-reviews-1-grid { display: grid; gap: var(--space-gap); }
+/* The cards of one row are as tall as the tallest, and the name sits at the foot of each. */
+.s-reviews-1-grid > li { display: flex; min-width: 0; }
+.s-reviews-1-card { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-gap); }
+.s-reviews-1-mark { width: 1.6rem; height: 1.6rem; color: var(--action-text); }
+.s-reviews-1-quote { font-size: var(--text-lg); line-height: var(--leading-normal); color: var(--ink); }
+.s-reviews-1-who { display: grid; gap: 0.15rem; margin-block-start: auto; font-size: var(--text-sm); }
+.s-reviews-1-name { font-weight: var(--weight-bold); color: var(--ink); }
+.s-reviews-1-context, .s-reviews-1-date { color: var(--muted); }
+
+@media (min-width: 640px) {
+  .s-reviews-1-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+  .s-reviews-1-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-content) var(--space-gap); }
+}

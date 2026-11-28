@@ -1,0 +1,105 @@
+/*
+ * The bar is solid and ruled. With a script running, and until the page has scrolled 8px (the shared nav interaction
+ * writes data-scrolled="true" from there), it has no fill and no line: the band shows through it, so the page opens as
+ * if it had no bar, and the bar appears on the first scroll. With no script that is never written, so the bar keeps its
+ * fill and its line from the start: nothing waits for a script.
+ *
+ * The bar stands in the flow, above the hero and never over it. So its words keep one colour, the colour of the header
+ * ink of the theme, on every band: no word of it can come to stand on a photo or on the dark band.
+ */
+.s-header-4 {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--header-bg);
+  color: var(--header-ink);
+  box-shadow: 0 var(--border-w) 0 var(--line-strong);
+  transition: background-color 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out);
+}
+.js .s-header-4:not([data-scrolled="true"]) { background: transparent; box-shadow: none; }
+.s-header-4-announcement { padding-block: 0.5rem; background: var(--action); color: var(--on-action); font-size: var(--text-sm); font-weight: var(--weight-medium); text-align: center; }
+
+/* The bar runs from edge to edge, with the gutter at its sides, and is roomier at the top of the page: it draws in once the page scrolls. */
+.s-header-4-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-gap);
+  min-height: 4.5rem;
+  padding-block: 0.5rem;
+  padding-inline: var(--gutter);
+  transition: min-height 0.3s var(--ease-out);
+}
+.s-header-4-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  margin-inline-end: auto;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+  color: var(--header-ink);
+}
+.s-header-4-logo { width: 2.25rem; height: 2.25rem; border-radius: var(--radius-pill); }
+
+/* The menu of a phone is a native expand/collapse element. It is drawn there alone: from 880px the links stand in the bar. */
+.s-header-4-menu { display: none; }
+
+@media (max-width: 879px) {
+  .s-header-4-inline, .s-header-4-bar > .ui-btn { display: none; }
+  .s-header-4-menu { display: block; }
+  .s-header-4-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--tap-min);
+    padding-inline: var(--pad-btn-x);
+    border: var(--btn-border-w) solid var(--input-border);
+    border-radius: var(--btn-radius);
+    font-weight: var(--btn-weight);
+    text-transform: var(--btn-transform);
+    color: var(--header-ink);
+    cursor: pointer;
+    list-style: none;
+  }
+  .s-header-4-toggle::-webkit-details-marker { display: none; }
+  .s-header-4-menu-icon { color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+  .s-header-4-menu[open] .s-header-4-menu-icon { rotate: 90deg; }
+  /* With the script, the open panel hangs under the bar, over the page. It is never taller than the window below the bar, and it scrolls by itself, so its last link can be reached in any window. */
+  .s-header-4-panel {
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    display: grid;
+    justify-items: start;
+    gap: var(--pad-item);
+    padding: var(--pad-item) var(--gutter) var(--space-content);
+    background: var(--surface);
+    border-block-end: var(--border-w) var(--border-style) var(--line);
+    box-shadow: var(--shadow-lg);
+    max-height: calc(100vh - 100%);
+    max-height: calc(100dvh - 100%);
+    overflow-y: auto;
+  }
+  .s-header-4-menu-links { flex-direction: column; align-items: flex-start; }
+  /* With no script the header stands in the flow, and its open panel with it, as header-1's card does: so it covers none of the page, however short the window. The nav and the menu make no box of their own, so the button of the menu stays beside the name, and the open panel takes a line of its own under the two. */
+  html:not(.js) .s-header-4 { position: static; }
+  html:not(.js) .s-header-4-nav, html:not(.js) .s-header-4-menu { display: contents; }
+  html:not(.js) .s-header-4-panel {
+    position: static;
+    flex-basis: 100%;
+    margin-block-end: var(--pad-item);
+    padding: var(--pad-item);
+    border: var(--border-w) var(--border-style) var(--line);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
+@media (min-width: 880px) {
+  .js .s-header-4:not([data-scrolled="true"]) .s-header-4-bar { min-height: 5.5rem; }
+}

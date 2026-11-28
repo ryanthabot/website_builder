@@ -1,0 +1,43 @@
+.s-gallery-4-inner { display: grid; gap: var(--space-content); }
+.s-gallery-4-pairs { display: grid; gap: var(--space-content); }
+/* A pair: two photos side by side, of one height. */
+.s-gallery-4-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-gap); }
+.s-gallery-4-shot { min-width: 0; }
+.s-gallery-4-shot .ui-photo { display: block; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-md); }
+/* The label stands under the photo, never on it. "After" carries the accent colour: it is the result. */
+.s-gallery-4-label {
+  padding-block-start: 0.5rem;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: var(--eyebrow-transform);
+  color: var(--muted);
+}
+.s-gallery-4-after { color: var(--action-text); }
+
+/* The rest of the pairs, behind a box a visitor opens and closes. It works with no script. */
+.s-gallery-4-more { display: grid; }
+.s-gallery-4-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-min);
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  border: var(--border-w) var(--border-style) var(--input-border);
+  border-radius: var(--btn-radius);
+  font-weight: var(--btn-weight);
+  text-transform: var(--btn-transform);
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.s-gallery-4-toggle::-webkit-details-marker { display: none; }
+.s-gallery-4-toggle:focus-visible { outline-offset: 3px; }
+.s-gallery-4-more-icon { color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+.s-gallery-4-more[open] > .s-gallery-4-toggle { margin-block-end: var(--space-content); }
+.s-gallery-4-more[open] > .s-gallery-4-toggle .s-gallery-4-more-icon { rotate: 45deg; }
+
+@media (min-width: 1024px) {
+  /* Two pairs on a row. */
+  .s-gallery-4-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-content) var(--space-gap); }
+}
