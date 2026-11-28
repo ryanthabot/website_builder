@@ -14826,7 +14826,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 5 | Centre logo | page | The logo in the middle, with the links split to the left and the right |
 | 6 | Side drawer | page | The name and a "Menu" button. The links slide in from the side |
 | 7 | Bottom tabs | page | A row with the name, and a fixed tab bar at the bottom of a phone with four icons and labels |
-| 8 | Two-tier bar | surface | A first row with the name, the phone and the social links. A second row with the links and the button |
+| 8 | Two-tier bar | surface | A first row with the name, the phone and the social links. A second row with the links and the button. The name, or the logo, is a link to the first section of the page under the header: a page that shows links must offer a way inside the page, which the audit of the sweep reads on a page of the header alone (issue #204) |
 | 9 | Big wordmark | page | A large wordmark on the left and the links with wide spacing. No button |
 | 10 | Announcement bar and minimal bar | page | An announcement line in the highlight colour above a minimal bar with the name and a menu button |
 

@@ -130,6 +130,13 @@ function briefs(plan: Plan, type: SectionType): Brief[] {
   });
 }
 
+/** What the row of a layout says in the last column of the table of its type, by the number of the layout. */
+const saysOf = (plan: Plan, type: SectionType, number: number): string | undefined => {
+  // The heading of a type under Appendix L is "### `header`" and nothing after it.
+  const rows = table(section(plan, new RegExp(`^### \`${type}\`$`)), /^\| # \| Name \|/);
+  return rows.find((cells) => cells[0] === String(number))?.at(-1);
+};
+
 /** What is wrong with the meta of a layout against its row. Empty when it is the row. */
 function metaFaults(meta: LayoutMeta, brief: Brief | undefined): string[] {
   const said = (what: string): string => `${meta.type}-${meta.layout}: ${what}`;
@@ -1074,6 +1081,10 @@ describe('the eighteen layouts of wave 2, batch G', () => {
     expect(links.filter((place) => place.startsWith('#'))).toEqual(['#header']);
     // Known-bad: the name written without its link, as the layout first had it.
     expect(homeOf(headerPage(8).replace(/<a class="s-header-8-home" href="[^"]*">/, '').replace('</a>', ''))).toBeUndefined();
+    // The row of header-8 in Appendix L says so, by the decision of the project manager for issue #204: the reading holds the plan and the layout together.
+    expect(saysOf(PLAN, 'header', 8)).toContain('The name, or the logo, is a link to the first section of the page under the header');
+    // The reading says a row that does not: no other row of the table carries the sentence.
+    expect([1, 2, 3, 4, 5, 6, 7, 9, 10].filter((number) => saysOf(PLAN, 'header', number)?.includes('is a link to the first section of the page'))).toEqual([]);
   });
 
   it('gallery-5 is a strip that scrolls by itself from edge to edge, and gallery-7 is one photo at a time', () => {
