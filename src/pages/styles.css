@@ -148,17 +148,22 @@ body.pg .pg-after-text { padding-block: 0; }
 @media (max-width: 48rem) {
   .pg-designer-fallback img { aspect-ratio: 780 / 1040; }
 }
-/* On the home page the designer stands between the opening and the rest. While the start screen shows, its place has the
-   page's gutter, as every card of the page has, and the card is held to 72rem and centred. From the first step on the
-   tool has the whole width, as it had before: that is also the width tests/e2e/preview.spec.ts reads a scroll position
-   at, to the pixel (with the gutter round the steps too, the preview was 80px narrower at 1280 and the test read the
-   view one pixel off). Its tool (issue #234) asks for the whole window; inside the home page its start screen takes only
-   the room it needs, as a card. The card is the start screen's alone (the main that holds the start block): every other
-   step draws a main of its own, in the tool's own layout. */
+/* On the home page the designer stands between the opening and the rest. While the start screen shows, and until the
+   designer arrives, its place is the page's column: the room a `.ui-container` leaves its content, the container centred
+   in the window and the gutter inside it. So the card, and the picture that stands in its place, have their edge where
+   the hero's title and the wordmark begin. (With the gutter alone round the place, the card was as wide as its content
+   and stood 13px inside the column.) From the first step on the tool has the whole width, as it had before: that is also
+   the width tests/e2e/preview.spec.ts reads a scroll position at, to the pixel (with the gutter round the steps too, the
+   preview was 80px narrower at 1280 and the test read the view one pixel off). Its tool (issue #234) asks for the whole
+   window; inside the home page its start screen takes only the room it needs, as a card. The card is the start screen's
+   alone (the main that holds the start block): every other step draws a main of its own, in the tool's own layout. */
 .pg-designer { padding-block: 0; }
-html[data-route="home"] .pg-designer:has(.b-start-wrap) { padding-inline: var(--gutter); }
+html[data-route="home"] .pg-designer:is(:has(.b-start-wrap), :not(:has(.b-tool))) {
+  padding-inline: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter)));
+}
 html[data-route="home"] .b-tool.b-page { min-height: 0; }
 html[data-route="home"] .b-main:has(> .b-start-wrap) {
+  inline-size: 100%;
   max-inline-size: 72rem;
   margin-inline: auto;
   min-height: 0;
@@ -168,9 +173,23 @@ html[data-route="home"] .b-main:has(> .b-start-wrap) {
   background: var(--surface);
   box-shadow: var(--shadow-card);
 }
-/* The tool's bar carries the steps and each step's action, so it stays on the home page. There it does not stick over the page's own header, which carries the name: the bar's name is not shown a second time. The designer's headings sit one level under the page's own h1 (StepShell and StartPage place them by the route). */
-html[data-route="home"] .b-bar { position: static; }
+/* The tool's bar carries the steps and each step's action, so it stays on the home page, and shows no name a second time:
+   the page's own header carries the name. The designer's headings sit one level under the page's own h1 (StepShell and
+   StartPage place them by the route). */
 html[data-route="home"] .b-bar .b-brand { display: none; }
+/* While a design is open on the home page (the tool says so on <html>, `data-design="open"`: src/builder/app.tsx), the
+   tool's bar is the one bar that sticks at the top of the window, with the step's action always at hand (issue #234,
+   target 1): the wording step is more than 5000px tall, and its one "Next" stood at the top only, out of reach at the
+   foot. For the same time the page's own header is neither sticky nor carries "Start designing" (the page showed it
+   twice, there and in the hero): the tool's bar carries the action. On the start screen, with no design open, the header
+   is as it is, and the bar is not drawn. The design step keeps the window's height, its bar inside it, as the tool made
+   it: nothing stands over it now, and the tool brings itself to the top of the window on each step. */
+html[data-route="home"][data-design="open"] .b-bar { position: sticky; top: 0; }
+html[data-route="home"][data-design="open"] .pg-header { position: static; }
+html[data-route="home"][data-design="open"] .pg-header .pg-start { display: none; }
+/* And the page keeps no room under its own header for what is scrolled into view (the library's base leaves 5.5rem):
+   the tool's bar is the first thing in the tool, and it comes to the top of the window itself. */
+html[data-route="home"][data-design="open"] { scroll-padding-top: 0; }
 /* On the start screen the bar has nothing to carry: no step, no action, and no name (hidden just above). There it is not
    drawn, so no empty band stands over the card; from the first step on, it carries the steps and is back. */
 html[data-route="home"] .b-tool.b-page:has(.b-start-wrap) > .b-bar { display: none; }

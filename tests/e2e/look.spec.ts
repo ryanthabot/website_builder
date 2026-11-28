@@ -19,8 +19,9 @@ const { installApiMock } = await library<typeof import('../helpers/api')>('/test
  * the page, and what is read now:
  * - its bar was the page's banner: it stands inside the page's <main> now, is found by its class inside the designer's
  *   region, and is read as no banner (the page's own header is the one);
- * - its canvas filled the window, and the page did not scroll: the page is the owner's and goes on under the tool, so
- *   the canvas is read as standing under the bar, and the page as scrolling;
+ * - its canvas filled the window, and the page did not scroll: the canvas fills the window again, from the tool's bar at
+ *   the top of it (the one bar that sticks while a design is open), and the page, which is the owner's and goes on under
+ *   the tool, is read as scrolling;
  * - its wordmark was shown, and had its own row on a narrow screen: on the home page it is not shown (the page's header
  *   carries the name), and is read as hidden;
  * - the start screen's title was shown, at most 48px (32px on a phone), balanced, with "one-page" unbroken: on the home
@@ -52,7 +53,7 @@ test('the bar shows the four steps, marks the current one, and an earlier step g
   await expect(stepHeading(page)).toHaveText('Design');
 });
 
-test('"Next" lies outside the preview, the canvas stands under the bar, and the frame is as wide as the canvas at 1280px', async ({ page }, testInfo) => {
+test('"Next" lies outside the preview, the canvas fills the window, and the frame is as wide as the canvas at 1280px', async ({ page }, testInfo) => {
   await openBuilder(page);
   // The bar is the tool's, found by its class inside the designer's region. On the home page it stands inside the page's
   // <main>, so it is no banner: the page's own header is the one banner, and it holds no "Next".
@@ -62,15 +63,30 @@ test('"Next" lies outside the preview, the canvas stands under the bar, and the 
   await expect(bar.getByRole('button', { name: 'Next: your wording' })).toBeVisible();
   // "Next" lies outside the preview: it is in the bar, and not in the tool's own container, where the preview is.
   await expect(designer(page).locator('.b-main').getByRole('button', { name: 'Next: your wording' })).toHaveCount(0);
-  // The bar does not stick over the page's own header, which carries the name: the bar shows no name a second time.
-  expect(await bar.evaluate((el) => getComputedStyle(el).position)).toBe('static');
+  // The bar shows no name a second time: the page's own header carries the name.
   await expect(bar.locator('.b-brand')).toBeHidden();
-  // The canvas stands under the bar.
+  // While a design is open on the home page, the tool's bar is the one bar that sticks at the top of the window, with the
+  // step's action always at hand (issue #234, target 1). For the same time the page's own header is neither sticky nor
+  // carries "Start designing": the tool's bar carries the action. The tool says so on <html>, and on each step it brings
+  // itself to the top of the window: on the home page a step began under the page's opening before.
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'open');
+  expect(await bar.evaluate((el) => getComputedStyle(el).position)).toBe('sticky');
+  expect(await page.locator('.pg-header').evaluate((el) => getComputedStyle(el).position)).toBe('static');
+  await expect(page.locator('.pg-header .pg-start')).toBeHidden();
+  // The canvas stands under the bar, and the two fill the window from its top: the tool keeps the window's height, its
+  // bar inside it, and nothing stands over it. (Before, the page's sticky header stood over it, and the canvas's last
+  // 87px on a desk and 141px on a phone were below the fold.)
   const barBox = (await bar.boundingBox())!;
+  expect(Math.abs(barBox.y)).toBeLessThanOrEqual(1);
+  const toolBox = (await designer(page).locator('.b-tool.b-page').boundingBox())!;
   const canvas = (await page.locator('.b-canvas').boundingBox())!;
   expect(canvas.y).toBeGreaterThanOrEqual(barBox.y + barBox.height - 1);
-  // The page is the owner's, and goes on under the tool: the canvas does not end at the foot of the window, and the page scrolls.
-  expect(canvas.y + canvas.height).not.toBeCloseTo(page.viewportSize()!.height, 0);
+  // The tool is the window's height to the pixel (100dvh), at the top of the window within a pixel (a scroll may stop
+  // half a pixel short of it), and the canvas ends where the tool does.
+  expect(toolBox.height).toBeCloseTo(page.viewportSize()!.height, 0);
+  expect(Math.abs(toolBox.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(canvas.y + canvas.height - (toolBox.y + toolBox.height))).toBeLessThanOrEqual(1);
+  // The page is the owner's, and goes on under the tool: it scrolls.
   expect(await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight)).toBeGreaterThan(0);
   if (testInfo.project.name !== 'e2e') return;
   const frame = page.locator('iframe[name="preview"]');
@@ -169,6 +185,15 @@ test('the start screen shows its button and three steps in one row, and on the h
   await expect(designer(page).locator('.b-start > :is(h1, h2):first-of-type')).toBeHidden();
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   expect(await page.getByRole('heading', { level: 1 }).evaluate((el) => el.closest('[aria-label="The designer"]') === null)).toBe(true);
+  // On the start screen, with no design open, the page's header is as it is: sticky, and carrying "Start designing".
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'closed');
+  expect(await page.locator('.pg-header').evaluate((el) => getComputedStyle(el).position)).toBe('sticky');
+  await expect(page.locator('.pg-header .pg-start')).toBeVisible();
+  // The card stands in the page's column: its edge is where the hero's title and the wordmark begin.
+  const left = (selector: string): Promise<number> => page.locator(selector).evaluate((el) => Math.round(el.getBoundingClientRect().left));
+  const card = await designer(page).locator('.b-main').evaluate((el) => Math.round(el.getBoundingClientRect().left));
+  expect(Math.abs(card - (await left('.pg-wordmark'))), 'the card against the wordmark').toBeLessThanOrEqual(1);
+  expect(Math.abs(card - (await left('.pg-opening h1'))), 'the card against the title').toBeLessThanOrEqual(1);
   // The three steps, in one row.
   const tiles = designer(page).locator('.b-start-step');
   await expect(tiles).toHaveCount(3);
@@ -178,17 +203,20 @@ test('the start screen shows its button and three steps in one row, and on the h
   expect(await sideways(page)).toBe(0);
 });
 
-test('on the home page, with the tool open, the page has one main with the designer\'s region inside it, and no accessibility violation: on the start screen, and on the design step', async ({ page }) => {
+test('on the home page, with the tool open, the page has one main with the designer\'s region inside it, no accessibility violation, and the tool at the top of the window: on the five steps', async ({ page }) => {
   await stubTurnstile(page);
   await installApiMock(page);
   await page.goto('/');
-  const read = async (where: string): Promise<void> => {
+  const read = async (where: string, barShown: boolean): Promise<void> => {
     // A main may not stand inside another. The owner's page has one; the tool, inside the designer's region, adds none
     // there (src/builder/shell/StepView.tsx), and the region stands inside the page's one main.
     expect(await page.evaluate(() => document.querySelectorAll('main').length), where).toBe(1);
     await expect(page.getByRole('main'), where).toHaveCount(1);
     await expect(designer(page), where).toHaveCount(1);
     expect(await designer(page).evaluate((el) => el.closest('main') !== null), where).toBe(true);
+    // On each step the tool comes to the top of the window (src/builder/app.tsx): its bar is at the top, on a step of
+    // 5000px as on one of 800. (The bar is not drawn on the start screen.)
+    if (barShown) expect(Math.abs((await designer(page).locator('.b-bar').boundingBox())!.y), `${where}: the bar at the top`).toBeLessThanOrEqual(1);
     // The project's tags, as every scan of these tests reads them.
     const wcag = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     expect(wcag.violations.map((one) => `${where}: ${one.id}: ${one.nodes.length} nodes`)).toEqual([]);
@@ -197,10 +225,20 @@ test('on the home page, with the tool open, the page has one main with the desig
     expect(landmarks.violations.map((one) => `${where}: ${one.id}: ${one.nodes.length} nodes`)).toEqual([]);
   };
   await expect(designer(page).getByRole('link', { name: 'Start from scratch' })).toBeVisible();
-  await read('the start screen');
+  await read('the start screen', false);
   await designer(page).getByRole('link', { name: 'Start from scratch' }).click();
   await expect(designer(page).getByRole('heading', { name: 'Design' })).toBeVisible();
-  await read('the design step');
+  await read('the design step', true);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await expect(designer(page).getByRole('heading', { name: 'Your wording' })).toBeVisible();
+  await read('the wording step', true);
+  await fillRequiredFacts(page);
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
+  await expect(designer(page).getByRole('heading', { name: 'Your photos' })).toBeVisible();
+  await read('the photos step', true);
+  await page.getByRole('button', { name: 'Next: review and send' }).click();
+  await expect(designer(page).getByRole('heading', { name: 'Review and send' })).toBeVisible();
+  await read('the review step', true);
 });
 test('every icon of the tool has its drawing on the design step and on the wording step', async ({ page }, testInfo) => {
   await openBuilder(page);

@@ -1,4 +1,4 @@
-import { useEffect } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { effect } from '@preact/signals';
 import { getConfig } from '../shared/api';
@@ -122,6 +122,20 @@ function Builder() {
     forgetChangedFaults();
   }), []);
 
+  const tool = useRef<HTMLDivElement>(null);
+  // On the owner's home page (plan.md O.6), while a design is open the page gives way to the tool: its own header is
+  // neither sticky nor carries "Start designing", and the tool's bar is the one bar that sticks at the top of the window,
+  // with the step's action always at hand (issue #234, target 1). The page's stylesheet reads this on <html>. On the
+  // start screen, with no design open, the header is as it is.
+  useEffect(() => effect(() => {
+    if (typeof document === 'undefined') return;
+    const open = step.value !== 'start';
+    document.documentElement.dataset.design = open ? 'open' : 'closed';
+    // And on each step the tool comes to the top of the window: on the home page it stands under the page's opening,
+    // and a step began out of view (on a phone, three buttons of the page stood above a sliver of the canvas).
+    if (open) tool.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }), []);
+
   // What the server says of itself (J.1): the bot check's site key, and the most photos. Until it has answered, and
   // still then when it could not, no site key is set, so nothing that needs the bot check can be sent.
   useEffect(() => {
@@ -136,7 +150,7 @@ function Builder() {
 
   const at = step.value;
   return (
-    <div class={`b-tool b-page${at === 'design' ? ' b-page-fixed' : ''}`}>
+    <div ref={tool} class={`b-tool b-page${at === 'design' ? ' b-page-fixed' : ''}`}>
       {/* Where the tool is the page, this goes to its main. On the owner's home page the tool is one part of the page and
           its root is no main: the page's own skip link goes to the page's main, which holds the designer's region. */}
       {onHomePage() ? null : <a class="b-skip" href="#main">Skip to content</a>}

@@ -6425,7 +6425,7 @@ git commit -m "Task 3.2: the preview frame"
 - `AddSection` lists the section types not on the page, or the repeatable ones, and adds one before the footer, with its wording: what `ruleExamples` makes for that section, as "Start from scratch" does, kept in `content` and in `examples`, so the preview draws the section at once and a line that still shows its example is marked as one. (Issue #212. A layout is always given the wording of its section: added to the design alone, the section stopped the preview on the library's own `cta-1`. The loan in the spec below lends a layout that reads no wording, so the spec passed while the library had no layout of the type.)
 - (Issue #234, the builder's own look.) The tool has its own tokens, defined once in `src/builder/tool/tokens.css` and used by `tool.css` beside it, and no control takes a colour or a font of the site. The bar of the tool (`src/builder/shell/ToolBar.tsx`) holds the wordmark, the four steps and the step's primary action; `src/builder/shell/Canvas.tsx` is the framed preview; each step draws its toolbar row and its line of help (`StepView.tsx`) and gives the bar its action (`useStepAction`). Tests: `tests/e2e/look.spec.ts`, `tests/unit/steps.test.tsx` and `tests/unit/tool-tokens.test.ts`.
 
-(Task 3.9, review rounds 3 and 4.) `tests/e2e/look.spec.ts` was written for the builder as the whole page, as `/` was before Task 3.9. From Task 3.9 on, `/` is the owner's home page and the builder is one part of it (O.6), and no page is left where the tool is the whole page: on a private link its steps stand inside the review page, in a plain container. So the spec is read on the home page, and each of its readings is kept as what the plan makes of it there. The bar is found by its class inside the designer's region and read as no banner, since it stands inside the page's `<main>` (the page's own header is the one banner). The step's heading is an `h2` under the page's own `h1`, so it is looked up as an `h1` or an `h2`. "Next" is in the bar and not in the tool's own container. The canvas stands under the bar, does not end at the foot of the window, and the page scrolls on under the tool. The bar does not stick over the page's header and shows no name a second time. The wordmark is not shown, and is read as hidden. The start screen's own title is not shown, and is read as hidden, with the three steps in their row. (On CI, at `cc0e552`, ten of its readings failed, all on the home page, each on one of these lookups. A reading of two of them on a private link, tried in the third round, was wrong: that page is the review page.) From the fourth round it also scans the home page with the tool open, on the start screen and on the design step: one `main`, the designer's region inside it, and no accessibility violation (the project manager's decision on a `main` inside a `main`, O.6). The spec, as it stands:
+(Task 3.9, review rounds 3 to 5.) `tests/e2e/look.spec.ts` was written for the builder as the whole page, as `/` was before Task 3.9. From Task 3.9 on, `/` is the owner's home page and the builder is one part of it (O.6), and no page is left where the tool is the whole page: on a private link its steps stand inside the review page, in a plain container. So the spec is read on the home page, and each of its readings is kept as what the plan makes of it there. The bar is found by its class inside the designer's region and read as no banner, since it stands inside the page's `<main>` (the page's own header is the one banner). While a design is open, the bar is read as the one that sticks at the top of the window, the page's header as neither sticky nor carrying "Start designing", and on each of the five steps the tool as brought to the top of the window. The step's heading is an `h2` under the page's own `h1`, so it is looked up as an `h1` or an `h2`. "Next" is in the bar and not in the tool's own container. The canvas stands under the bar and fills the window from it, and the page scrolls on under the tool. The bar shows no name a second time. The wordmark is not shown, and is read as hidden. The start screen's own title is not shown, and is read as hidden, with the three steps in their row; on the start screen the page's header is read as it is, and the card is read as standing in the page's column, its edge where the hero's title and the wordmark begin. (On CI, at `cc0e552`, ten of its readings failed, all on the home page, each on one of these lookups. A reading of two of them on a private link, tried in the third round, was wrong: that page is the review page.) From the fourth round it also scans the home page with the tool open, from the fifth on each of the five steps: one `main`, the designer's region inside it, and no accessibility violation (the project manager's decision on a `main` inside a `main`, O.6). The spec, as it stands:
 
 `tests/e2e/look.spec.ts`:
 
@@ -6451,8 +6451,9 @@ const { installApiMock } = await library<typeof import('../helpers/api')>('/test
  * the page, and what is read now:
  * - its bar was the page's banner: it stands inside the page's <main> now, is found by its class inside the designer's
  *   region, and is read as no banner (the page's own header is the one);
- * - its canvas filled the window, and the page did not scroll: the page is the owner's and goes on under the tool, so
- *   the canvas is read as standing under the bar, and the page as scrolling;
+ * - its canvas filled the window, and the page did not scroll: the canvas fills the window again, from the tool's bar at
+ *   the top of it (the one bar that sticks while a design is open), and the page, which is the owner's and goes on under
+ *   the tool, is read as scrolling;
  * - its wordmark was shown, and had its own row on a narrow screen: on the home page it is not shown (the page's header
  *   carries the name), and is read as hidden;
  * - the start screen's title was shown, at most 48px (32px on a phone), balanced, with "one-page" unbroken: on the home
@@ -6484,7 +6485,7 @@ test('the bar shows the four steps, marks the current one, and an earlier step g
   await expect(stepHeading(page)).toHaveText('Design');
 });
 
-test('"Next" lies outside the preview, the canvas stands under the bar, and the frame is as wide as the canvas at 1280px', async ({ page }, testInfo) => {
+test('"Next" lies outside the preview, the canvas fills the window, and the frame is as wide as the canvas at 1280px', async ({ page }, testInfo) => {
   await openBuilder(page);
   // The bar is the tool's, found by its class inside the designer's region. On the home page it stands inside the page's
   // <main>, so it is no banner: the page's own header is the one banner, and it holds no "Next".
@@ -6494,15 +6495,30 @@ test('"Next" lies outside the preview, the canvas stands under the bar, and the 
   await expect(bar.getByRole('button', { name: 'Next: your wording' })).toBeVisible();
   // "Next" lies outside the preview: it is in the bar, and not in the tool's own container, where the preview is.
   await expect(designer(page).locator('.b-main').getByRole('button', { name: 'Next: your wording' })).toHaveCount(0);
-  // The bar does not stick over the page's own header, which carries the name: the bar shows no name a second time.
-  expect(await bar.evaluate((el) => getComputedStyle(el).position)).toBe('static');
+  // The bar shows no name a second time: the page's own header carries the name.
   await expect(bar.locator('.b-brand')).toBeHidden();
-  // The canvas stands under the bar.
+  // While a design is open on the home page, the tool's bar is the one bar that sticks at the top of the window, with the
+  // step's action always at hand (issue #234, target 1). For the same time the page's own header is neither sticky nor
+  // carries "Start designing": the tool's bar carries the action. The tool says so on <html>, and on each step it brings
+  // itself to the top of the window: on the home page a step began under the page's opening before.
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'open');
+  expect(await bar.evaluate((el) => getComputedStyle(el).position)).toBe('sticky');
+  expect(await page.locator('.pg-header').evaluate((el) => getComputedStyle(el).position)).toBe('static');
+  await expect(page.locator('.pg-header .pg-start')).toBeHidden();
+  // The canvas stands under the bar, and the two fill the window from its top: the tool keeps the window's height, its
+  // bar inside it, and nothing stands over it. (Before, the page's sticky header stood over it, and the canvas's last
+  // 87px on a desk and 141px on a phone were below the fold.)
   const barBox = (await bar.boundingBox())!;
+  expect(Math.abs(barBox.y)).toBeLessThanOrEqual(1);
+  const toolBox = (await designer(page).locator('.b-tool.b-page').boundingBox())!;
   const canvas = (await page.locator('.b-canvas').boundingBox())!;
   expect(canvas.y).toBeGreaterThanOrEqual(barBox.y + barBox.height - 1);
-  // The page is the owner's, and goes on under the tool: the canvas does not end at the foot of the window, and the page scrolls.
-  expect(canvas.y + canvas.height).not.toBeCloseTo(page.viewportSize()!.height, 0);
+  // The tool is the window's height to the pixel (100dvh), at the top of the window within a pixel (a scroll may stop
+  // half a pixel short of it), and the canvas ends where the tool does.
+  expect(toolBox.height).toBeCloseTo(page.viewportSize()!.height, 0);
+  expect(Math.abs(toolBox.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(canvas.y + canvas.height - (toolBox.y + toolBox.height))).toBeLessThanOrEqual(1);
+  // The page is the owner's, and goes on under the tool: it scrolls.
   expect(await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight)).toBeGreaterThan(0);
   if (testInfo.project.name !== 'e2e') return;
   const frame = page.locator('iframe[name="preview"]');
@@ -6601,6 +6617,15 @@ test('the start screen shows its button and three steps in one row, and on the h
   await expect(designer(page).locator('.b-start > :is(h1, h2):first-of-type')).toBeHidden();
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   expect(await page.getByRole('heading', { level: 1 }).evaluate((el) => el.closest('[aria-label="The designer"]') === null)).toBe(true);
+  // On the start screen, with no design open, the page's header is as it is: sticky, and carrying "Start designing".
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'closed');
+  expect(await page.locator('.pg-header').evaluate((el) => getComputedStyle(el).position)).toBe('sticky');
+  await expect(page.locator('.pg-header .pg-start')).toBeVisible();
+  // The card stands in the page's column: its edge is where the hero's title and the wordmark begin.
+  const left = (selector: string): Promise<number> => page.locator(selector).evaluate((el) => Math.round(el.getBoundingClientRect().left));
+  const card = await designer(page).locator('.b-main').evaluate((el) => Math.round(el.getBoundingClientRect().left));
+  expect(Math.abs(card - (await left('.pg-wordmark'))), 'the card against the wordmark').toBeLessThanOrEqual(1);
+  expect(Math.abs(card - (await left('.pg-opening h1'))), 'the card against the title').toBeLessThanOrEqual(1);
   // The three steps, in one row.
   const tiles = designer(page).locator('.b-start-step');
   await expect(tiles).toHaveCount(3);
@@ -6610,17 +6635,20 @@ test('the start screen shows its button and three steps in one row, and on the h
   expect(await sideways(page)).toBe(0);
 });
 
-test('on the home page, with the tool open, the page has one main with the designer\'s region inside it, and no accessibility violation: on the start screen, and on the design step', async ({ page }) => {
+test('on the home page, with the tool open, the page has one main with the designer\'s region inside it, no accessibility violation, and the tool at the top of the window: on the five steps', async ({ page }) => {
   await stubTurnstile(page);
   await installApiMock(page);
   await page.goto('/');
-  const read = async (where: string): Promise<void> => {
+  const read = async (where: string, barShown: boolean): Promise<void> => {
     // A main may not stand inside another. The owner's page has one; the tool, inside the designer's region, adds none
     // there (src/builder/shell/StepView.tsx), and the region stands inside the page's one main.
     expect(await page.evaluate(() => document.querySelectorAll('main').length), where).toBe(1);
     await expect(page.getByRole('main'), where).toHaveCount(1);
     await expect(designer(page), where).toHaveCount(1);
     expect(await designer(page).evaluate((el) => el.closest('main') !== null), where).toBe(true);
+    // On each step the tool comes to the top of the window (src/builder/app.tsx): its bar is at the top, on a step of
+    // 5000px as on one of 800. (The bar is not drawn on the start screen.)
+    if (barShown) expect(Math.abs((await designer(page).locator('.b-bar').boundingBox())!.y), `${where}: the bar at the top`).toBeLessThanOrEqual(1);
     // The project's tags, as every scan of these tests reads them.
     const wcag = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     expect(wcag.violations.map((one) => `${where}: ${one.id}: ${one.nodes.length} nodes`)).toEqual([]);
@@ -6629,10 +6657,20 @@ test('on the home page, with the tool open, the page has one main with the desig
     expect(landmarks.violations.map((one) => `${where}: ${one.id}: ${one.nodes.length} nodes`)).toEqual([]);
   };
   await expect(designer(page).getByRole('link', { name: 'Start from scratch' })).toBeVisible();
-  await read('the start screen');
+  await read('the start screen', false);
   await designer(page).getByRole('link', { name: 'Start from scratch' }).click();
   await expect(designer(page).getByRole('heading', { name: 'Design' })).toBeVisible();
-  await read('the design step');
+  await read('the design step', true);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await expect(designer(page).getByRole('heading', { name: 'Your wording' })).toBeVisible();
+  await read('the wording step', true);
+  await fillRequiredFacts(page);
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
+  await expect(designer(page).getByRole('heading', { name: 'Your photos' })).toBeVisible();
+  await read('the photos step', true);
+  await page.getByRole('button', { name: 'Next: review and send' }).click();
+  await expect(designer(page).getByRole('heading', { name: 'Review and send' })).toBeVisible();
+  await read('the review step', true);
 });
 test('every icon of the tool has its drawing on the design step and on the wording step', async ({ page }, testInfo) => {
   await openBuilder(page);
@@ -24502,7 +24540,7 @@ export function homePlugin(): Plugin {
 
 The page's `<main>` opens in the first half, before its first wrapper, and closes in the second, after its last. Three wrappers are marked as the home page's content (`data-route="home"`): the header and the opening, the rest of the page, and the footer. Each opens and closes inside one half. The designer's section, which the plugin puts between the halves, is inside the `<main>` and outside every wrapper, so a private link and an admin page, which hide the wrappers, show the designer alone. The first build put that section inside a wrapper, and hid the app itself on every private link and admin page (CI run 46146348000; `tests/pages/render.test.ts` reads it now). The home page is also the page of every private link and of every admin page, so its links and its files are paths from the root (`address: 'root'` in O.5), and a bare anchor stays a bare anchor. The measure of a page of words is the plan's own for one (D.3, `.ui-prose`): one column, 42rem wide (68ch at the size of the body), in the middle. A page's title stands in a box of the same 42rem, in the same place, so it stands exactly over its text; its lead is kept to 36em, as the kit keeps a section's lead (the starter's `styles.css`, line 181), and a hero's copy to 40rem (line 492). A list of pages (the blog's) and a post's "Read next" keep the same width. The box of a text is wider than its text by the gutter on each side (`calc(42rem + 2 * var(--gutter))`), because `.ui-container` pads it by the gutter: with the box at 42rem the text stood one gutter (40px at 1280) to the right of the title (the review of PR #248, third round). "Read next" has the same box. **A rule of the page that meets a rule of the library's base is written under `body.pg`:** on the home page the designer's code loads the base again, after the page's stylesheet, and `.ui-container` there sets the width of the same element; written with one class alone the page's rule lost to it by order (the text after the designer ran as wide as the page). Under `body.pg` the page wins whatever the order.
 
-With the builder's own look (issue #234) the tool's bar carries the steps and each step's action. On the home page the bar stays, does not stick over the page's own header, and shows no name a second time; the start screen is the card, with its sentence and its button centred; the tool's start screen does not ask for the window's height there; and the start screen's own title is not shown, whatever its level. While the start screen shows, the designer's place has the page's gutter and the card is held to 72rem and centred, as the picture that stands in its place is (the review of PR #248, third round). From the first step on the tool has the whole width, as it had before. (In that round the gutter went round the steps too: the preview was then 80px narrower at 1280, and `tests/e2e/preview.spec.ts`, which reads a scroll position to the pixel, read the view one pixel off.) On the start screen the bar has nothing to carry there (no step, no action, and no name), so it is not drawn until a step is chosen.
+With the builder's own look (issue #234) the tool's bar carries the steps and each step's action. On the home page the bar stays and shows no name a second time. **While a design is open there, the tool's bar is the one bar that sticks at the top of the window, with the step's action always at hand** (issue #234, target 1: the wording step is more than 5000px tall, and its one "Next" stood at the top only, out of reach at the foot). For the same time the page's own header is neither sticky nor carries "Start designing" (the page showed it twice, there and in the hero): the tool's bar carries the action. On the start screen, with no design open, the header is as it is, and the bar is not drawn. The tool says which it is on `<html>` (`data-design="open"`, `src/builder/app.tsx`), and on each step it brings itself to the top of the window: on the home page a step began under the page's opening, and on a phone three buttons of the page stood above a sliver of the canvas. The design step keeps the window's height, its bar inside it, as the tool made it: nothing stands over it now, and the canvas ends at the foot of the window (before, the page's sticky header stood over it, and the canvas's last 87px on a desk and 141px on a phone were below the fold). (The fifth round of the review of PR #248.) the start screen is the card, with its sentence and its button centred; the tool's start screen does not ask for the window's height there; and the start screen's own title is not shown, whatever its level. While the start screen shows, and until the designer arrives, the designer's place is the page's column, the room a `.ui-container` leaves its content, and the card and the picture that stands in its place are as wide as that column: their edge is where the hero's title and the wordmark begin. (In the third round of the review of PR #248 the place had the gutter alone and the card was held to 72rem and centred; a card with automatic side margins is only as wide as its content, so on a desk it stood 13px inside the column.) From the first step on the tool has the whole width, as it had before. (In that round the gutter went round the steps too: the preview was then 80px narrower at 1280, and `tests/e2e/preview.spec.ts`, which reads a scroll position to the pixel, read the view one pixel off.) On the start screen the bar has nothing to carry there (no step, no action, and no name), so it is not drawn until a step is chosen.
 
 One rule in `src/pages/styles.css` decides what is seen:
 
