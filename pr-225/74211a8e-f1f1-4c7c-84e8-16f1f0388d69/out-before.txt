@@ -1,0 +1,8 @@
+[before] 390px, the photos step: Add a photo: 0; Photo description: 0; Save and get a link: 0; Send my design: 0; Copy link: 0; Your name: 0; Your email: 0; Your private link: 0
+[before] 390px, the photo the preview draws: null
+[before] 390px, the save step: Save and get a link: 0; Send my design: 0; Copy link: 0; Your name: 0; Your email: 0; Your private link: 0
+[before] 390px, console errors: 0
+[before] 1280px, the photos step: Add a photo: 0; Photo description: 0; Save and get a link: 0; Send my design: 0; Copy link: 0; Your name: 0; Your email: 0; Your private link: 0
+[before] 1280px, the photo the preview draws: null
+[before] 1280px, the save step: Save and get a link: 0; Send my design: 0; Copy link: 0; Your name: 0; Your email: 0; Your private link: 0
+[before] 1280px, console errors: 0

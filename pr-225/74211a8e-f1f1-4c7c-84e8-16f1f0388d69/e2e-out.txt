@@ -1,0 +1,28 @@
+The one local run of the two browser specs Task 3.5 and Task 3.6 add, on both projects (rule 3 of issue #209: once, before the push).
+
+    npx playwright test tests/e2e/photos.spec.ts tests/e2e/send.spec.ts --project=e2e --project=e2e-phone
+
+    Running 14 tests using 8 workers
+
+      ok  7 [e2e-phone] › tests\e2e\photos.spec.ts:21:1 › a visitor adds a photo and its description, and sees it in the preview (5.7s)
+      ok  2 [e2e] › tests\e2e\photos.spec.ts:31:1 › a file that is not a photo is refused with a plain message (6.3s)
+      ok  5 [e2e] › tests\e2e\send.spec.ts:36:1 › the two legal links lead to their pages in a new tab, and news is not ticked in advance (6.1s)
+      ok  1 [e2e] › tests\e2e\photos.spec.ts:21:1 › a visitor adds a photo and its description, and sees it in the preview (6.4s)
+      ok  8 [e2e] › tests\e2e\send.spec.ts:57:1 › a save refused for its design shows each error at its control, brings the first into view and keeps what was typed (6.1s)
+      ok  4 [e2e] › tests\e2e\send.spec.ts:46:1 › sending is switched off when no bot-check key is configured (6.6s)
+      ok  9 [e2e-phone] › tests\e2e\photos.spec.ts:31:1 › a file that is not a photo is refused with a plain message (1.5s)
+      ok  6 [e2e] › tests\e2e\send.spec.ts:84:1 › a save refused for its wording shows each issue at its field, brings the first into view and keeps what was typed (8.6s)
+      ok  3 [e2e] › tests\e2e\send.spec.ts:20:1 › sending needs the tick for the terms, then adds the contact details and carries the bot token (9.0s)
+      ok 10 [e2e-phone] › tests\e2e\send.spec.ts:36:1 › the two legal links lead to their pages in a new tab, and news is not ticked in advance (2.5s)
+      ok 12 [e2e-phone] › tests\e2e\send.spec.ts:46:1 › sending is switched off when no bot-check key is configured (2.7s)
+      ok 13 [e2e-phone] › tests\e2e\send.spec.ts:57:1 › a save refused for its design shows each error at its control, brings the first into view and keeps what was typed (3.0s)
+      ok 11 [e2e-phone] › tests\e2e\send.spec.ts:20:1 › sending needs the tick for the terms, then adds the contact details and carries the bot token (4.3s)
+      ok 14 [e2e-phone] › tests\e2e\send.spec.ts:84:1 › a save refused for its wording shows each issue at its field, brings the first into view and keeps what was typed (4.6s)
+
+      14 passed (22.3s)
+
+Beside the results the dev server printed "ResizeObserver loop completed with undelivered notifications" as an unhandled error, 23 times.
+It is the notice pull request #208 left open (its "After CI" part): it fails no test. This change adds no observer.
+
+Made on 2026-11-28 at 23:23, on the code of the second commit, before one stylesheet of `SendStep.tsx` was widened with the
+device toggle's rules (a style only: no test reads it).

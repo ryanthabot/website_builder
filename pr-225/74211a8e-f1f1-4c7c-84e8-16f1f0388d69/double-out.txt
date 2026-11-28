@@ -1,0 +1,8 @@
+[main] POST /api/designs, nothing armed: 201, 1 held.
+[main] POST /api/designs, a refusal of the design armed: 201, 2 held.
+[main] PUT /api/designs/:token, a refusal armed: 400 invalid-design, 2 held.
+[main] POST /api/designs, a refusal of the wording armed: 201, 3 held.
+[this branch] POST /api/designs, nothing armed: 201, 1 held.
+[this branch] POST /api/designs, a refusal of the design armed: 400 invalid-design, 1 held.
+[this branch] PUT /api/designs/:token, a refusal armed: 400 invalid-design, 1 held.
+[this branch] POST /api/designs, a refusal of the wording armed: 400 invalid-content, 1 held.

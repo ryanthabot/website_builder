@@ -1,0 +1,10 @@
+[after] 390px, the photos step: Add a photo: 1; Photo description: 1; Save and get a link: 0; Send my design: 0; Copy link: 0; Your name: 0; Your email: 0; Your private link: 0
+[after] 390px, the photo the preview draws: {"src":"blob:http://localhost:4599/88f1d51e-255f","alt":"A bright kitchen \"with an <island>\""}
+[after] 390px, the save step: Save and get a link: 1; Send my design: 1; Copy link: 0; Your name: 1; Your email: 1; Your private link: 0
+[after] 390px, after "Save and get a link": the link ends in /d/<token>: true; the step says it is saved.
+[after] 390px, console errors: 0
+[after] 1280px, the photos step: Add a photo: 1; Photo description: 1; Save and get a link: 0; Send my design: 0; Copy link: 0; Your name: 0; Your email: 0; Your private link: 0
+[after] 1280px, the photo the preview draws: {"src":"blob:http://localhost:4599/2a2d0a34-b98c","alt":"A bright kitchen \"with an <island>\""}
+[after] 1280px, the save step: Save and get a link: 1; Send my design: 1; Copy link: 0; Your name: 1; Your email: 1; Your private link: 0
+[after] 1280px, after "Save and get a link": the link ends in /d/<token>: true; the step says it is saved.
+[after] 1280px, console errors: 0

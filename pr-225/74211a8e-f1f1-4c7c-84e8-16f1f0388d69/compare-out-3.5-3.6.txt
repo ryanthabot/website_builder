@@ -1,0 +1,18 @@
+tests/unit/photo-maths.test.ts: the block has 17 lines, the file 17; 0 lines differ (0 of the block, 0 of the file).
+tests/e2e/photos.spec.ts: the block has 36 lines, the file 36; 0 lines differ (0 of the block, 0 of the file).
+tests/e2e/send.spec.ts: the block has 134 lines, the file 124; 14 lines differ (12 of the block, 2 of the file).
+  - // The first test needs the review page of Task 3.7, which adds it to the file (Task 3.7, Step 3). It is held here
+  - // so that the plan shows the whole spec.
+  - test('saving gives a private link, and the link brings the work back', async ({ page }) => {
+  -   const { lastApiState } = await double;
+  -   await reachSend(page);
+  -   await page.getByRole('button', { name: 'Save and get a link' }).click();
+  -   const link = page.getByLabel('Your private link');
+  -   await expect(link).toHaveValue(/\/d\/[\w-]+$/);
+  -   expect(lastApiState().designs).toHaveLength(1);
+  -   await page.goto(await link.inputValue());
+  -   await expect(page.getByRole('heading', { name: 'A design for your website' })).toBeVisible();
+  - });
+  + // The first test, as the plan gives it, opens the private link and looks for the review page of Task 3.7. It is left
+  + // out of this file until that task, which adds it (Task 3.7, Step 3).
+3 block(s) named by Task 3.5 and Task 3.6.

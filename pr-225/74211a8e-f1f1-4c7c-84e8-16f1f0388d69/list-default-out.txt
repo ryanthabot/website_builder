@@ -1,0 +1,6 @@
+[main] a new link of the footer starts as {"label":"Services"}.
+[main] the page's own check says of it: Where the link goes is needed..
+[main] a new plan's button starts as undefined.
+[this branch] a new link of the footer starts as {"label":"Services","target":"#hero"}.
+[this branch] the page's own check says of it: nothing.
+[this branch] a new plan's button starts as {"label":"Choose","target":"#hero"}.
