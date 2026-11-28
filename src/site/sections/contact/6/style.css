@@ -39,11 +39,16 @@
   box-shadow: var(--shadow-card);
 }
 .s-contact-6 .ui-form-card { display: grid; gap: var(--pad-item); color: var(--body); }
+.s-contact-6-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pad-item); }
 .s-contact-6 textarea { resize: vertical; }
 .s-contact-6 .ui-form-note { min-height: 1.5em; font-size: var(--text-sm); color: var(--body); }
 
 @media (min-width: 560px) {
   .s-contact-6-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 760px) {
+  .s-contact-6-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (min-width: 880px) {

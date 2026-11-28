@@ -100,46 +100,49 @@ export default function Contact6({ section, content, site, ctx }: LayoutProps) {
             data-success-text={successText ?? ''}
           >
             <input type="text" name="website" value="" tabindex={-1} autocomplete="off" aria-hidden="true" hidden />
-            <div class="ui-field">
-              <label for={id('name')}>Name</label>
-              <input id={id('name')} name="name" type="text" required autocomplete="name" maxlength={80} />
+            {/* The short questions stand two abreast from 760px; the message takes the whole width under them. */}
+            <div class="s-contact-6-fields">
+              <div class="ui-field">
+                <label for={id('name')}>Name</label>
+                <input id={id('name')} name="name" type="text" required autocomplete="name" maxlength={80} />
+              </div>
+              <div class="ui-field">
+                <label for={id('email')}>Email</label>
+                <input id={id('email')} name="email" type="email" required autocomplete="email" maxlength={120} />
+              </div>
+              {fields.phone ? (
+                <div class="ui-field">
+                  <label for={id('phone')}>Phone</label>
+                  <input id={id('phone')} name="phone" type="tel" autocomplete="tel" maxlength={30} />
+                </div>
+              ) : null}
+              {fields.service ? (
+                <div class="ui-field">
+                  <label for={id('service')}>What do you need?</label>
+                  <select id={id('service')} name="service">
+                    <option value="">Choose</option>
+                  </select>
+                </div>
+              ) : null}
+              {fields.date ? (
+                <div class="ui-field">
+                  <label for={id('date')}>Date</label>
+                  <input id={id('date')} name="date" type="date" />
+                </div>
+              ) : null}
+              {fields.time ? (
+                <div class="ui-field">
+                  <label for={id('time')}>Time</label>
+                  <input id={id('time')} name="time" type="time" />
+                </div>
+              ) : null}
+              {fields.partySize ? (
+                <div class="ui-field">
+                  <label for={id('party')}>How many people?</label>
+                  <input id={id('party')} name="party" type="number" min={1} max={99} />
+                </div>
+              ) : null}
             </div>
-            <div class="ui-field">
-              <label for={id('email')}>Email</label>
-              <input id={id('email')} name="email" type="email" required autocomplete="email" maxlength={120} />
-            </div>
-            {fields.phone ? (
-              <div class="ui-field">
-                <label for={id('phone')}>Phone</label>
-                <input id={id('phone')} name="phone" type="tel" autocomplete="tel" maxlength={30} />
-              </div>
-            ) : null}
-            {fields.service ? (
-              <div class="ui-field">
-                <label for={id('service')}>What do you need?</label>
-                <select id={id('service')} name="service">
-                  <option value="">Choose</option>
-                </select>
-              </div>
-            ) : null}
-            {fields.date ? (
-              <div class="ui-field">
-                <label for={id('date')}>Date</label>
-                <input id={id('date')} name="date" type="date" />
-              </div>
-            ) : null}
-            {fields.time ? (
-              <div class="ui-field">
-                <label for={id('time')}>Time</label>
-                <input id={id('time')} name="time" type="time" />
-              </div>
-            ) : null}
-            {fields.partySize ? (
-              <div class="ui-field">
-                <label for={id('party')}>How many people?</label>
-                <input id={id('party')} name="party" type="number" min={1} max={99} />
-              </div>
-            ) : null}
             {fields.message ? (
               <div class="ui-field">
                 <label for={id('message')}>Message</label>
