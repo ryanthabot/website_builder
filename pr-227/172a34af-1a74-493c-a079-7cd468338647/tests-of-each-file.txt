@@ -1,0 +1,23 @@
+tests/unit/auth.test.ts: 4 passed, 0 failed, 0 skipped, 4 tests
+tests/unit/cleanup.test.ts: 6 passed, 0 failed, 0 skipped, 6 tests
+tests/unit/mailer.test.ts: 8 passed, 0 failed, 0 skipped, 8 tests
+tests/unit/plan-protected-areas.test.ts: 11 passed, 0 failed, 0 skipped, 11 tests
+tests/unit/plan-read.test.ts: 13 passed, 0 failed, 0 skipped, 13 tests
+tests/unit/plan-stage-2-to-5.test.ts: 38 passed, 0 failed, 0 skipped, 38 tests
+tests/unit/plan-task-4-2.test.ts: 4 passed, 0 failed, 0 skipped, 4 tests
+tests/unit/plan-task-4-3-server-checks.test.ts: 29 passed, 0 failed, 0 skipped, 29 tests
+tests/unit/plan-task-order.test.ts: 15 passed, 0 failed, 0 skipped, 15 tests
+tests/unit/plan-tasks-1-15-and-1-16.test.ts: 46 passed, 0 failed, 0 skipped, 46 tests
+tests/unit/plan-tool.test.ts: 4 passed, 0 failed, 0 skipped, 4 tests
+tests/unit/playwright-config-ports.test.ts: 20 passed, 0 failed, 0 skipped, 20 tests
+tests/unit/ratelimit.test.ts: 7 passed, 0 failed, 0 skipped, 7 tests
+tests/unit/server-auth.test.ts: 37 passed, 0 failed, 0 skipped, 37 tests
+tests/unit/server-bounds.test.ts: 29 passed, 0 failed, 0 skipped, 29 tests
+tests/unit/server-catalog.test.ts: 1 passed, 0 failed, 0 skipped, 1 tests
+tests/unit/server-designs.test.ts: 55 passed, 0 failed, 0 skipped, 55 tests
+tests/unit/server-photos.test.ts: 32 passed, 0 failed, 0 skipped, 32 tests
+tests/unit/server-review.test.ts: 30 passed, 0 failed, 0 skipped, 30 tests
+tests/unit/server-skeleton.test.ts: 44 passed, 0 failed, 8 skipped, 52 tests
+tests/unit/turnstile.test.ts: 9 passed, 0 failed, 0 skipped, 9 tests
+Files: 21 passed, 0 failed, 21 in all.
+Tests: 442 passed, 0 failed, 8 skipped, 450 in all.
