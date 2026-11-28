@@ -561,10 +561,6 @@ const HIDDEN_WITHOUT_SCRIPT: Record<string, string[]> = {
   'contact-8': ['input ""'],
   'contact-9': ['input ""'],
   'contact-10': ['input ""'],
-  // The picker of pricing-6 (the same batch): each period is a native expand/collapse element, and a browser that reads
-  // their shared name keeps one open at a time. The buttons of the two closed periods wait behind their controls, which
-  // need no script.
-  'pricing-6': ['a.ui-btn "Choose"', 'a.ui-btn "Choose"'],
 };
 
 for (const key of LAYOUTS.keys()) {
