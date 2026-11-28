@@ -1,0 +1,32 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/9c21f7f2
+
+ Γ£ô tests/unit/team-page.test.tsx > the box "Send the link by email" of the team page > makes the page ask the server to send when it is ticked, and not when it is unticked, and reads `sent` from the answer 19ms
+ Γ£ô tests/unit/team-page.test.tsx > the box "Send the link by email" of the team page > keeps the link, and whether the mail went, as the answer says 0ms
+ Γ£ô tests/unit/team-page.test.tsx > the box "Send the link by email" of the team page > shows the link in its read-only field, says the mail went, and offers no mail program, when the server sent it 2ms
+ Γ£ô tests/unit/team-page.test.tsx > the box "Send the link by email" of the team page > keeps the link in its read-only field, and offers the mail program with the link written in, when the mail was not sent 2ms
+ Γ£ô tests/unit/server-mail.test.ts > a design that is sent > makes the server send two emails: the lead to ADMIN_NOTIFY_EMAIL and the receipt to the address the client typed, each to that one address and no other 27ms
+ Γ£ô tests/unit/server-mail.test.ts > a design that is sent > shows a name with a tag and a quote as text, in both emails 5ms
+ Γ£ô tests/unit/server-mail.test.ts > a design that is sent > sends no lead email while ADMIN_NOTIFY_EMAIL is empty, and says once in the log why 24ms
+ Γ£ô tests/unit/server-mail.test.ts > a design that is sent > sends nothing while RESEND_API_KEY is empty, and says once in the log why 19ms
+ Γ£ô tests/unit/server-mail.test.ts > a design that is sent > sends nothing while MAIL_FROM is empty, and says once in the log why 18ms
+ Γ£ô tests/unit/server-mail.test.ts > a design that is sent > answers as it would have, and logs one line, when a send fails 3ms
+ Γ£ô tests/unit/server-mail.test.ts > a design that is sent > logs one line for each mail when the sending service cannot be reached, and the answer is the same 3ms
+ Γ£ô tests/unit/server-mail.test.ts > a design that is sent > sends nothing for a design that is refused 6ms
+ Γ£ô tests/unit/server-mail.test.ts > a design that is sent > and that fails on a copy of the routes that sends before the design is stored 58ms
+ Γ£ô tests/unit/server-mail.test.ts > a design that is sent > answers the visitor before the sending service has answered, where the Worker is given a context 3ms
+ Γ£ô tests/unit/server-mail.test.ts > a design that is sent > waits for the sends itself where the Worker is given no context, as when a test calls a handler itself 27ms
+ Γ£ô tests/unit/server-mail.test.ts > an invitation > goes by email, to the invited address alone and holding the link that was made, when the owner asks and a key is set 132ms
+ Γ£ô tests/unit/server-mail.test.ts > an invitation > is not sent, and the answer says so, when the box is unticked 102ms
+ Γ£ô tests/unit/server-mail.test.ts > an invitation > is not sent with no key, and the answer says so 98ms
+ Γ£ô tests/unit/server-mail.test.ts > an invitation > answers sent: false, and changes nothing else, when the send fails 128ms
+ Γ£ô tests/unit/server-mail.test.ts > an invitation > sends nothing for an invitation that is refused 87ms
+ Γ£ô tests/unit/server-mail.test.ts > the plan says what the server does with its emails > and nothing is missing 6ms
+ Γ£ô tests/unit/server-mail.test.ts > the plan says what the server does with its emails > and reports a copy of the plan where a line is left out 31ms
+ Γ£ô tests/unit/server-mail.test.ts > the plan says what the server does with its emails > and reports itself, when the plan gives it otherwise 4ms
+
+ Test Files  2 passed (2)
+      Tests  23 passed (23)
+   Start at  13:26:25
+   Duration  1.77s (tests 41%, transform 35%, import 24%, worker 1%)
+

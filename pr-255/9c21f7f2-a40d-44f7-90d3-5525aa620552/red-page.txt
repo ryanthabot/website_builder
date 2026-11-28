@@ -1,0 +1,81 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/9c21f7f2
+
+ Γ¥» tests/unit/team-page.test.tsx (4 tests | 4 failed) 32ms
+   Γ¥» the box "Send the link by email" of the team page (4)
+     ├ù makes the page ask the server to send when it is ticked, and not when it is unticked, and reads `sent` from the answer 27ms
+     ├ù keeps the link, and whether the mail went, as the answer says 1ms
+     ├ù shows the link in its read-only field, says the mail went, and offers no mail program, when the server sent it 0ms
+     ├ù keeps the link in its read-only field, and offers the mail program with the link written in, when the mail was not sent 1ms
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 4 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/unit/team-page.test.tsx > the box "Send the link by email" of the team page > makes the page ask the server to send when it is ticked, and not when it is unticked, and reads `sent` from the answer
+AssertionError: expected [ { ΓÇª(3) } ] to deeply equal [ { ΓÇª(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "body": {
+        "email": "cousin@example.com",
+-       "send": true,
+      },
+      "method": "POST",
+      "path": "/api/admin/team/invites",
+    },
+  ]
+
+ Γ¥» tests/unit/team-page.test.tsx:69:24
+     67|     const sent = server({ ok: true, url: LINK, expiresAt: '2026-12-01TΓÇª
+     68|     expect(await invite(COUSIN, true)).toEqual({ ok: true, url: LINK, ΓÇª
+     69|     expect(sent.asked).toEqual([{ path: INVITES, method: 'POST', body:ΓÇª
+       |                        ^
+     70|     const notSent = server({ ok: true, url: LINK, expiresAt: '2026-12-ΓÇª
+     71|     expect(await invite(COUSIN, false)).toMatchObject({ url: LINK, senΓÇª
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/4]ΓÄ»
+
+ FAIL  tests/unit/team-page.test.tsx > the box "Send the link by email" of the team page > keeps the link, and whether the mail went, as the answer says
+TypeError: invitation is not a function
+ Γ¥» tests/unit/team-page.test.tsx:80:12
+     78|
+     79|   it('keeps the link, and whether the mail went, as the answer says', ΓÇª
+     80|     expect(invitation(COUSIN, { url: LINK, sent: true })).toEqual({ kiΓÇª
+       |            ^
+     81|     // An answer that does not say is one whose mail did not go.
+     82|     expect(invitation(COUSIN, { url: LINK })).toEqual({ kind: 'invite'ΓÇª
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[2/4]ΓÄ»
+
+ FAIL  tests/unit/team-page.test.tsx > the box "Send the link by email" of the team page > shows the link in its read-only field, says the mail went, and offers no mail program, when the server sent it
+TypeError: invitation is not a function
+ Γ¥» tests/unit/team-page.test.tsx:87:24
+     85|
+     86|   it('shows the link in its read-only field, says the mail went, and oΓÇª
+     87|     const root = shown(invitation(COUSIN, { url: LINK, sent: true }));
+       |                        ^
+     88|     expect(fieldOf(root).attrs.value).toBe(LINK);
+     89|     expect('readonly' in fieldOf(root).attrs).toBe(true);
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[3/4]ΓÄ»
+
+ FAIL  tests/unit/team-page.test.tsx > the box "Send the link by email" of the team page > keeps the link in its read-only field, and offers the mail program with the link written in, when the mail was not sent
+TypeError: invitation is not a function
+ Γ¥» tests/unit/team-page.test.tsx:97:26
+     95|   it('keeps the link in its read-only field, and offers the mail progrΓÇª
+     96|     for (const answer of [{ url: LINK, sent: false }, { url: LINK }]) {
+     97|       const root = shown(invitation(COUSIN, answer));
+       |                          ^
+     98|       expect(fieldOf(root).attrs.value, JSON.stringify(answer)).toBe(LΓÇª
+     99|       expect('readonly' in fieldOf(root).attrs, JSON.stringify(answer)ΓÇª
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[4/4]ΓÄ»
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed (4)
+   Start at  13:14:51
+   Duration  586ms (transform 60%, import 29%, tests 9%, worker 2%)
+

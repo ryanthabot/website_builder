@@ -1,0 +1,278 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/9c21f7f2
+
+ Γ¥» tests/unit/server-mail.test.ts (13 tests | 13 failed) 169ms
+   Γ¥» a design that is sent (10)
+     ├ù makes the server send two emails: the lead to ADMIN_NOTIFY_EMAIL and the receipt to the address the client typed, each to that one address and no other 38ms
+     ├ù shows a name with a tag and a quote as text, in both emails 5ms
+     ├ù sends no lead email while ADMIN_NOTIFY_EMAIL is empty, and says once in the log why 27ms
+     ├ù sends nothing while RESEND_API_KEY is empty, and says once in the log why 23ms
+     ├ù sends nothing while MAIL_FROM is empty, and says once in the log why 19ms
+     ├ù answers as it would have, and logs one line, when a send fails 4ms
+     ├ù logs one line for each mail when the sending service cannot be reached, and the answer is the same 3ms
+     ├ù sends nothing for a design that is refused 6ms
+     ├ù answers the visitor before the sending service has answered, where the Worker is given a context 3ms
+     ├ù waits for the sends itself where the Worker is given no context, as when a test calls a handler itself 29ms
+   Γ¥» the plan says what the server does with the emails of a send (3)
+     ├ù and nothing is missing 5ms
+     ├ù and reports a copy of the plan where a line is left out 2ms
+     ├ù and reports itself, when the plan gives it otherwise 2ms
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 13 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/unit/server-mail.test.ts > a design that is sent > makes the server send two emails: the lead to ADMIN_NOTIFY_EMAIL and the receipt to the address the client typed, each to that one address and no other
+AssertionError: expected [] to deeply equal [ ΓÇª(2) ]
+
+- Expected
++ Received
+
+- [
+-   "https://api.resend.com/emails",
+-   "https://api.resend.com/emails",
+- ]
++ []
+
+ Γ¥» tests/unit/server-mail.test.ts:154:19
+    152|     await done();
+    153|     // Two mails were asked of the sending service, at its own addressΓÇª
+    154|     expect(asked).toEqual([RESEND, RESEND]);
+       |                   ^
+    155|     expect(mails.map((one) => one.to)).toEqual([[MAIL.ADMIN_NOTIFY_EMAΓÇª
+    156|     // Each holds one address and no copy to anyone else, and the sendΓÇª
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/12]ΓÄ»
+
+ FAIL  tests/unit/server-mail.test.ts > a design that is sent > shows a name with a tag and a quote as text, in both emails
+TypeError: Cannot read properties of undefined (reading 'subject')
+ Γ¥» tests/unit/server-mail.test.ts:192:17
+    190|     }
+    191|     // A subject is text too: what was typed, as it was typed.
+    192|     expect(lead.subject).toBe(`New design from ${typed}`);
+       |                 ^
+    193|     expect(receipt.html).toContain('Hi Jo &lt;b&gt;&quot;Sons&quot; &aΓÇª
+    194|   });
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[2/12]ΓÄ»
+
+ FAIL  tests/unit/server-mail.test.ts > a design that is sent > sends no lead email while ADMIN_NOTIFY_EMAIL is empty, and says once in the log why
+AssertionError: expected [] to deeply equal [ [ 'jo@example.com' ], ΓÇª(1) ]
+
+- Expected
++ Received
+
+- [
+-   [
+-     "jo@example.com",
+-   ],
+-   [
+-     "jo@example.com",
+-   ],
+- ]
++ []
+
+ Γ¥» tests/unit/server-mail.test.ts:214:44
+    212|         await done();
+    213|         // Two sends, and only the mails that can go went.
+    214|         expect(mails.map((one) => one.to)).toEqual([...goes, ...goes]);
+       |                                            ^
+    215|         // One line says why, on the first send. The second says nothiΓÇª
+    216|         expect(log.mock.calls).toHaveLength(1);
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[3/12]ΓÄ»
+
+ FAIL  tests/unit/server-mail.test.ts > a design that is sent > sends nothing while RESEND_API_KEY is empty, and says once in the log why
+ FAIL  tests/unit/server-mail.test.ts > a design that is sent > sends nothing while MAIL_FROM is empty, and says once in the log why
+AssertionError: expected [] to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ Γ¥» tests/unit/server-mail.test.ts:216:32
+    214|         expect(mails.map((one) => one.to)).toEqual([...goes, ...goes]);
+    215|         // One line says why, on the first send. The second says nothiΓÇª
+    216|         expect(log.mock.calls).toHaveLength(1);
+       |                                ^
+    217|         expect(line(log.mock.calls[0]!)).toContain(said);
+    218|         expect(line(log.mock.calls[0]!)).not.toContain(CONTACT.email);
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[4/12]ΓÄ»
+
+ FAIL  tests/unit/server-mail.test.ts > a design that is sent > answers as it would have, and logs one line, when a send fails
+AssertionError: expected [] to deeply equal [ [ 'owner@example.com' ], ΓÇª(1) ]
+
+- Expected
++ Received
+
+- [
+-   [
+-     "owner@example.com",
+-   ],
+-   [
+-     "jo@example.com",
+-   ],
+- ]
++ []
+
+ Γ¥» tests/unit/server-mail.test.ts:238:42
+    236|       expect([res.status(), await res.json()]).toEqual([200, { ok: truΓÇª
+    237|       expect(designRow(store)).toMatchObject({ status: 'new' });
+    238|       expect(mails.map((one) => one.to)).toEqual([[MAIL.ADMIN_NOTIFY_EΓÇª
+       |                                          ^
+    239|       // One mail did not go: one line, with the route's name and the ΓÇª
+    240|       expect(log.mock.calls).toHaveLength(1);
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[5/12]ΓÄ»
+
+ FAIL  tests/unit/server-mail.test.ts > a design that is sent > logs one line for each mail when the sending service cannot be reached, and the answer is the same
+AssertionError: expected [] to have a length of 2 but got +0
+
+- Expected
++ Received
+
+- 2
++ 0
+
+ Γ¥» tests/unit/server-mail.test.ts:261:21
+    259|       expect([res.status(), await res.json()]).toEqual([200, { ok: truΓÇª
+    260|       expect(designRow(store)).toMatchObject({ status: 'new' });
+    261|       expect(mails).toHaveLength(2);
+       |                     ^
+    262|       expect(log.mock.calls).toHaveLength(2);
+    263|       for (const call of log.mock.calls) {
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[6/12]ΓÄ»
+
+ FAIL  tests/unit/server-mail.test.ts > a design that is sent > sends nothing for a design that is refused
+AssertionError: expected [ 400, { ok: false, ΓÇª(2) } ] to deeply equal [ 400, ΓÇª(1) ]
+
+- Expected
++ Received
+
+  [
+    400,
+    {
+      "error": "wording-incomplete",
++     "issues": [
++       {
++         "code": "REQUIRED",
++         "message": "Business name is needed.",
++         "path": "businessName",
++         "sectionId": "site",
++       },
++     ],
+      "ok": false,
+    },
+  ]
+
+ Γ¥» tests/unit/server-mail.test.ts:292:48
+    290|     for (const [status, refusedSend] of refusals) {
+    291|       const res = await refusedSend();
+    292|       expect([res.status(), await res.json()]).toEqual([status, { ok: ΓÇª
+       |                                                ^
+    293|     }
+    294|     // Five sends from one address in a minute: the sixth is refused bΓÇª
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[7/12]ΓÄ»
+
+ FAIL  tests/unit/server-mail.test.ts > a design that is sent > answers the visitor before the sending service has answered, where the Worker is given a context
+AssertionError: expected [] to have a length of 2 but got +0
+
+- Expected
++ Received
+
+- 2
++ 0
+
+ Γ¥» tests/unit/server-mail.test.ts:321:19
+    319|     expect((await send(request, token)).status()).toBe(200);
+    320|     // Both mails were asked for, and the answer did not wait for the ΓÇª
+    321|     expect(mails).toHaveLength(2);
+       |                   ^
+    322|     expect(answered.count).toBe(0);
+    323|     release();
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[8/12]ΓÄ»
+
+ FAIL  tests/unit/server-mail.test.ts > a design that is sent > waits for the sends itself where the Worker is given no context, as when a test calls a handler itself
+AssertionError: expected [] to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ Γ¥» tests/unit/server-mail.test.ts:351:19
+    349|     await new Promise((resolve) => setTimeout(resolve, 20));
+    350|     // The lead was asked for, and nothing answers the visitor until tΓÇª
+    351|     expect(mails).toHaveLength(1);
+       |                   ^
+    352|     expect(settled).toBe(false);
+    353|     release();
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[9/12]ΓÄ»
+
+ FAIL  tests/unit/server-mail.test.ts > the plan says what the server does with the emails of a send > and nothing is missing
+AssertionError: expected [ ΓÇª(9) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "Task 4.3 gives 0 blocks whose line above names tests/unit/server-mail.test.ts, and this reads one.",
++   "Task 4.3 has no line that starts with \"**The two emails of a send**\" and says that a mail goes out only after the send is stored.",
++   "Task 4.3 has no line that starts with \"**The two emails of a send**\" and says the builder of the lead email.",
++   "Task 4.3 has no line that starts with \"**The two emails of a send**\" and says the builder of the client's receipt.",
++   "Task 4.3 has no line that starts with \"**The two emails of a send**\" and says where the lead goes.",
++   "Task 4.3 has no line that starts with \"**The two emails of a send**\" and says where the client's link is built from.",
++   "Task 4.3 has no line that starts with \"**The two emails of a send**\" and says where the sends are waited for.",
++   "Task 4.3 has no line that starts with \"**The two emails of a send**\" and says that a failed send is one line in the log.",
++   "J.1: the row of POST /api/designs/:token/submit does not say that the route sends two emails.",
++ ]
+
+ Γ¥» tests/unit/server-mail.test.ts:401:28
+    399| describe('the plan says what the server does with the emails of a sendΓÇª
+    400|   it('and nothing is missing', () => {
+    401|     expect(unsaidIn(PLAN)).toEqual([]);
+       |                            ^
+    402|   });
+    403|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[10/12]ΓÄ»
+
+ FAIL  tests/unit/server-mail.test.ts > the plan says what the server does with the emails of a send > and reports a copy of the plan where a line is left out
+Error: "/^\*\*The two emails of a send\*\*/" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:165:35
+    163|   for (const { from, to, until } of edits) {
+    164|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    165|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    166|     const start = found[0]!;
+    167|     let end = start;
+ Γ¥» tests/unit/server-mail.test.ts:406:22
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[11/12]ΓÄ»
+
+ FAIL  tests/unit/server-mail.test.ts > the plan says what the server does with the emails of a send > and reports itself, when the plan gives it otherwise
+Error: "/^describe\('the plan says what the server does with the emails of a send'/" is on 0 lines of the plan, not on one.
+ Γ¥» edited tests/unit/plan-read.ts:165:35
+    163|   for (const { from, to, until } of edits) {
+    164|     const found = out.flatMap((line, at) => ((typeof from === 'string'ΓÇª
+    165|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.lΓÇª
+       |                                   ^
+    166|     const start = found[0]!;
+    167|     let end = start;
+ Γ¥» tests/unit/server-mail.test.ts:418:21
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[12/12]ΓÄ»
+
+
+ Test Files  1 failed (1)
+      Tests  13 failed (13)
+   Start at  13:01:56
+   Duration  1.35s (transform 49%, import 36%, tests 15%)
+

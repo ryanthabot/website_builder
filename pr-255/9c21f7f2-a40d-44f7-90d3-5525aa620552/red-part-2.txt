@@ -1,0 +1,220 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/9c21f7f2
+
+ Γ¥» tests/unit/server-mail.test.ts (19 tests | 8 failed) 767ms
+   Γ¥» an invitation (5)
+     ├ù goes by email, to the invited address alone and holding the link that was made, when the owner asks and a key is set 100ms
+     ├ù is not sent, and the answer says so, when the box is unticked 97ms
+     ├ù is not sent with no key, and the answer says so 108ms
+     ├ù answers sent: false, and changes nothing else, when the send fails 104ms
+     ├ù sends nothing for an invitation that is refused 117ms
+   Γ¥» the plan says what the server does with its emails (3)
+     ├ù and nothing is missing 11ms
+     ├ù and reports a copy of the plan where a line is left out 8ms
+     ├ù and reports itself, when the plan gives it otherwise 9ms
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 8 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/unit/server-mail.test.ts > an invitation > goes by email, to the invited address alone and holding the link that was made, when the owner asks and a key is set
+AssertionError: expected [ 201, true, undefined, 'string' ] to deeply equal [ 201, true, true, 'string' ]
+
+- Expected
++ Received
+
+  [
+    201,
+    true,
+-   true,
++   undefined,
+    "string",
+  ]
+
+ Γ¥» tests/unit/server-mail.test.ts:433:77
+    431|     await done();
+    432|     const answer = (await res.json()) as Invitation;
+    433|     expect([res.status(), answer.ok, answer.sent, typeof answer.expireΓÇª
+       |                                                                             ^
+    434|     // One mail, to the invited address and to no other, holding the lΓÇª
+    435|     expect(asked).toEqual([RESEND]);
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/8]ΓÄ»
+
+ FAIL  tests/unit/server-mail.test.ts > an invitation > is not sent, and the answer says so, when the box is unticked
+AssertionError: expected [ 201, undefined, 'string' ] to deeply equal [ 201, false, 'string' ]
+
+- Expected
++ Received
+
+  [
+    201,
+-   false,
++   undefined,
+    "string",
+  ]
+
+ Γ¥» tests/unit/server-mail.test.ts:454:62
+    452|       const res = await request.post(INVITE_PATH, { data });
+    453|       const answer = (await res.json()) as Invitation;
+    454|       expect([res.status(), answer.sent, typeof answer.url]).toEqual([ΓÇª
+       |                                                              ^
+    455|     }
+    456|     await done();
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[2/8]ΓÄ»
+
+ FAIL  tests/unit/server-mail.test.ts > an invitation > is not sent with no key, and the answer says so
+AssertionError: expected [ 201, undefined, 'string' ] to deeply equal [ 201, false, 'string' ]
+
+- Expected
++ Received
+
+  [
+    201,
+-   false,
++   undefined,
+    "string",
+  ]
+
+ Γ¥» tests/unit/server-mail.test.ts:469:64
+    467|         const res = await request.post(INVITE_PATH, { data: { email, sΓÇª
+    468|         const answer = (await res.json()) as Invitation;
+    469|         expect([res.status(), answer.sent, typeof answer.url]).toEqualΓÇª
+       |                                                                ^
+    470|       }
+    471|       await done();
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[3/8]ΓÄ»
+
+ FAIL  tests/unit/server-mail.test.ts > an invitation > answers sent: false, and changes nothing else, when the send fails
+AssertionError: expected [ 201, undefined, 'string', 'string' ] to deeply equal [ 201, false, 'string', 'string' ]
+
+- Expected
++ Received
+
+  [
+    201,
+-   false,
++   undefined,
+    "string",
+    "string",
+  ]
+
+ Γ¥» tests/unit/server-mail.test.ts:492:87
+    490|       await done();
+    491|       const answer = (await res.json()) as Invitation;
+    492|       expect([res.status(), answer.sent, typeof answer.url, typeof ansΓÇª
+       |                                                                                       ^
+    493|       expect(mails.map((one) => one.to)).toEqual([[COUSIN]]);
+    494|       // One line, with the route's name and the status, and nothing oΓÇª
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[4/8]ΓÄ»
+
+ FAIL  tests/unit/server-mail.test.ts > an invitation > sends nothing for an invitation that is refused
+AssertionError: expected [ 201, { ok: true, ΓÇª(2) } ] to deeply equal [ 400, ΓÇª(1) ]
+
+- Expected
++ Received
+
+  [
+-   400,
++   201,
+    {
+-     "error": Any<String>,
+-     "ok": false,
++     "expiresAt": "2026-11-29T18:12:58.165Z",
++     "ok": true,
++     "url": "http://builder.test/admin/accept?token=TuXCs1FeAo3w6yGo2pBY7yFfNKZdL-zc-4L2FMtMog4",
+    },
+  ]
+
+ Γ¥» tests/unit/server-mail.test.ts:521:48
+    519|     for (const [status, invite] of refusals) {
+    520|       const res = await invite();
+    521|       expect([res.status(), await res.json()]).toEqual([status, { ok: ΓÇª
+       |                                                ^
+    522|     }
+    523|     expect(mails).toEqual([]);
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[5/8]ΓÄ»
+
+ FAIL  tests/unit/server-mail.test.ts > the plan says what the server does with its emails > and nothing is missing
+AssertionError: expected [ ΓÇª(5) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "J.2: the row of POST /api/admin/team/invites does not say that the body takes `send`.",
++   "J.2: the row of POST /api/admin/team/invites does not say that the answer says `sent`.",
++   "J.2: the row of POST /api/admin/team/invites does not say that the mail needs a key.",
++   "Task 4.12 does not say \"`send: true`\" of the box that sends an invitation by email.",
++   "Task 4.12 does not say \"`sent`\" of the box that sends an invitation by email.",
++ ]
+
+ Γ¥» tests/unit/server-mail.test.ts:582:28
+    580| describe('the plan says what the server does with its emails', () => {
+    581|   it('and nothing is missing', () => {
+    582|     expect(unsaidIn(PLAN)).toEqual([]);
+       |                            ^
+    583|   });
+    584|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[6/8]ΓÄ»
+
+ FAIL  tests/unit/server-mail.test.ts > the plan says what the server does with its emails > and reports a copy of the plan where a line is left out
+AssertionError: expected [ ΓÇª(5) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "J.2: the row of POST /api/admin/team/invites does not say that the body takes `send`.",
++   "J.2: the row of POST /api/admin/team/invites does not say that the answer says `sent`.",
++   "J.2: the row of POST /api/admin/team/invites does not say that the mail needs a key.",
++   "Task 4.12 does not say \"`send: true`\" of the box that sends an invitation by email.",
++   "Task 4.12 does not say \"`sent`\" of the box that sends an invitation by email.",
++ ]
+
+ Γ¥» tests/unit/server-mail.test.ts:590:80
+    588|     expect(noBullet).not.toEqual(PLAN);
+    589|     const ofTheTask = unsaidIn(noBullet);
+    590|     expect(ofTheTask.filter((one) => !one.startsWith('Task 4.3 has no ΓÇª
+       |                                                                                ^
+    591|     expect(ofTheTask).toHaveLength(7);
+    592|     // The row of J.1 without the two emails: the reading of J.1 speakΓÇª
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[7/8]ΓÄ»
+
+ FAIL  tests/unit/server-mail.test.ts > the plan says what the server does with its emails > and reports itself, when the plan gives it otherwise
+AssertionError: expected [ ΓÇª(6) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
+    "tests/unit/server-mail.test.ts is not the block of the plan that gives it, line for line.",
++   "J.2: the row of POST /api/admin/team/invites does not say that the body takes `send`.",
++   "J.2: the row of POST /api/admin/team/invites does not say that the answer says `sent`.",
++   "J.2: the row of POST /api/admin/team/invites does not say that the mail needs a key.",
++   "Task 4.12 does not say \"`send: true`\" of the box that sends an invitation by email.",
++   "Task 4.12 does not say \"`sent`\" of the box that sends an invitation by email.",
+  ]
+
+ Γ¥» tests/unit/server-mail.test.ts:612:31
+    610|     // The fault is in the copy of the plan, and nowhere else.
+    611|     expect(asFound).not.toEqual(PLAN);
+    612|     expect(unsaidIn(asFound)).toEqual([`${OWN} is not the block of theΓÇª
+       |                               ^
+    613|   });
+    614| });
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[8/8]ΓÄ»
+
+
+ Test Files  1 failed (1)
+      Tests  8 failed | 11 passed (19)
+   Start at  13:12:56
+   Duration  2.01s (tests 42%, transform 33%, import 25%)
+
