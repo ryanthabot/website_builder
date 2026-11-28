@@ -241,11 +241,11 @@ function optionalText(value: unknown, limit: number): string | null {
   return text;
 }
 
-/** The names a request is counted under, and the binding each is counted on. The upload of a photo has a binding of its own, sixty a minute; the rest are five. */
-type Kind = 'create' | 'save' | 'submit' | 'photo' | 'upload';
-const BINDING: Record<Kind, Limiter> = { create: 'SUBMIT_LIMITER', save: 'SUBMIT_LIMITER', submit: 'SUBMIT_LIMITER', photo: 'SUBMIT_LIMITER', upload: 'UPLOAD_LIMITER' };
+/** The names a request is counted under, and the binding each is counted on. The upload of a photo has a binding of its own, sixty a minute; the rest are five. A message and an approval are each counted apart (Task 4.5). */
+type Kind = 'create' | 'save' | 'submit' | 'message' | 'approve' | 'photo' | 'upload';
+const BINDING: Record<Kind, Limiter> = { create: 'SUBMIT_LIMITER', save: 'SUBMIT_LIMITER', submit: 'SUBMIT_LIMITER', message: 'SUBMIT_LIMITER', approve: 'SUBMIT_LIMITER', photo: 'SUBMIT_LIMITER', upload: 'UPLOAD_LIMITER' };
 
-/** Whether a request may go on: five a minute for a visitor and a kind, on the binding of the submit limit. The photo routes are counted too: the delete under `photo`, the upload under `upload`, sixty a minute. */
+/** Whether a request may go on: five a minute for a visitor and a kind, on the binding of the submit limit. The routes of a photo, of a message and of an approval are counted too: the delete under `photo`, the upload under `upload`, sixty a minute. */
 export async function limited(request: Request, env: Env, kind: Kind): Promise<void> {
   if (!(await checkRate(env, BINDING[kind], rateKey(request, env, kind)))) throw new Refusal(429, 'too-many');
 }
@@ -308,6 +308,14 @@ const versionOf = (row: VersionRow): Record<string, unknown> => ({
 const MESSAGE_OF_A_NOTE =
   "INSERT INTO messages (id, design_id, author_role, visibility, section_id, version_number, body, created_at) SELECT ?, id, 'client', 'client', NULL, current_version, ?, ? FROM designs WHERE id = ? AND ";
 
+/**
+ * A change saved after an approval becomes a message too (Task 4.5), by the client and for the client to see: the
+ * design changed since the version the client approved. It is tied to the version the save makes, and it is written
+ * only while the status still says `approved`, so it is made once, by the first change after the approval.
+ */
+const MESSAGE_OF_A_CHANGE =
+  "INSERT INTO messages (id, design_id, author_role, visibility, section_id, version_number, body, created_at) SELECT ?, id, 'client', 'client', NULL, current_version + 1, 'The design changed after version ' || approved_version || ' was approved.', ? FROM designs WHERE id = ? AND status = 'approved' AND approved_version IS NOT NULL AND ";
+
 /** The bytes of a text as it is stored, in UTF-8. */
 const bytesOf = (text: string): number => new TextEncoder().encode(text).byteLength;
 
@@ -344,18 +352,24 @@ async function store(env: Env, id: string, status: unknown, design: Design, cont
   const guard = draft ? STILL_A_DRAFT : room(bytesOf(designJson) + bytesOf(contentJson) + bytesOf(note ?? ''));
   const tail = ` WHERE id = ? AND ${guard.text}`;
   const statements: D1PreparedStatement[] = [];
+  /** Where the statement that changes the design's own row is among them: its count says whether anything was written. */
+  let changed: number;
   if (draft) {
     statements.push(
       env.DB.prepare(`UPDATE versions SET design_json = ?, content_json = ?, note = ? WHERE design_id = ? AND number = 1 AND EXISTS (SELECT 1 FROM designs WHERE id = ? AND ${guard.text})`).bind(designJson, contentJson, note, id, id, ...guard.values),
     );
+    changed = statements.length;
     statements.push(env.DB.prepare(`UPDATE designs SET updated_at = ?${tail}`).bind(at, id, ...guard.values));
   } else {
+    // The message of a change after an approval comes first, while the status still says `approved` (Task 4.5).
+    statements.push(env.DB.prepare(`${MESSAGE_OF_A_CHANGE}${guard.text}`).bind(crypto.randomUUID(), at, id, ...guard.values));
+    changed = statements.length;
     statements.push(
       env.DB.prepare(`UPDATE designs SET current_version = current_version + 1, updated_at = ?, status = CASE WHEN status = 'approved' THEN 'changes_requested' ELSE status END${tail}`).bind(at, id, ...guard.values),
     );
   }
-  // The message is tied to the current version, which the first statement above has just made. It comes before the
-  // version is written, so that it finds the same room the version will.
+  // The note's message is tied to the current version, which the statement that changes the design above has just
+  // made. It comes before the version is written, so that it finds the same room the version will.
   if (note) statements.push(env.DB.prepare(`${MESSAGE_OF_A_NOTE}${guard.text}`).bind(crypto.randomUUID(), note, at, id, ...guard.values));
   if (!draft) {
     statements.push(
@@ -363,7 +377,7 @@ async function store(env: Env, id: string, status: unknown, design: Design, cont
     );
   }
   const written = await env.DB.batch(statements);
-  if (!(Number(written[0]?.meta.changes) > 0)) {
+  if (!(Number(written[changed]?.meta.changes) > 0)) {
     // Nothing was written. A design that is gone, as the cleanup takes a draft a moment after it was read, is nobody's.
     if ((await db(env).one('SELECT 1 FROM designs WHERE id = ?', id)) === null) throw new Refusal(404, 'not-found');
     throw draft ? new Refusal(409, 'not-draft') : new Refusal(429, 'too-many');

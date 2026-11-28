@@ -2,6 +2,7 @@ import { BODY_LIMIT, Refusal, drain, error, json, sameOrigin, secured } from './
 import { config } from './routes/config';
 import { createDesign, getDesign, saveDesign, submitDesign } from './routes/designs';
 import { PHOTO_LIMIT, deletePhoto, getPhoto, putPhoto } from './routes/photos';
+import { approveDesign, postMessage } from './routes/review';
 
 /** What a handler is given: the request, the bindings, the context (absent in a test that calls the Worker in Node), and the `:name` segments of its path. */
 export type Handler = (request: Request, env: Env, ctx: ExecutionContext | undefined, params: Params) => Response | Promise<Response>;
@@ -35,6 +36,9 @@ route('POST', '/api/designs/:token/submit', submitDesign, { maxBytes: BODY_LIMIT
 route('PUT', '/api/designs/:token/photos/:photoId', putPhoto, { maxBytes: PHOTO_LIMIT });
 route('GET', '/api/photos/:photoId/:kind', getPhoto);
 route('DELETE', '/api/designs/:token/photos/:photoId', deletePhoto);
+// Task 4.5 (J.1). The conversation and the approve step: the private link is their only key, and each is counted apart.
+route('POST', '/api/designs/:token/messages', postMessage, { maxBytes: BODY_LIMIT });
+route('POST', '/api/designs/:token/approve', approveDesign, { maxBytes: BODY_LIMIT });
 
 // ---------- Dispatching ----------
 
