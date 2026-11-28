@@ -554,6 +554,13 @@ const HIDDEN_WITHOUT_SCRIPT: Record<string, string[]> = {
   'contact-2': ['input ""'],
   'contact-3': ['input ""'],
   'contact-4': ['input ""'],
+  // And in the six of wave 2, batch E (issue #202), which carry the same form of E.6.
+  'contact-5': ['input ""'],
+  'contact-6': ['input ""'],
+  'contact-7': ['input ""'],
+  'contact-8': ['input ""'],
+  'contact-9': ['input ""'],
+  'contact-10': ['input ""'],
 };
 
 for (const key of LAYOUTS.keys()) {
