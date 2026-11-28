@@ -257,6 +257,10 @@ const rowOf = (design: Stored): Record<string, unknown> => {
 // ---------- J.1: the public routes ----------
 
 async function createDesign(route: Route, same: boolean): Promise<void> {
+  // A refusal a test armed answers the next save, whatever it holds, and stores nothing (J.4: the next POST or PUT).
+  const armed = armedRefusal;
+  armedRefusal = undefined;
+  if (armed) return reply(route, 400, { ok: false, ...armed });
   const read = jsonBody(route);
   if (!read.ok) return refuse(route, read.status, read.error);
   if (!same) return refuse(route, 403, 'cross-origin');
@@ -351,6 +355,8 @@ async function submitDesign(route: Route, design: Stored, same: boolean): Promis
     ...(town !== undefined ? { town } : {}),
     ...(about !== undefined ? { about } : {}),
     marketingOptIn: marketingOptIn === true,
+    // What the visitor agreed to, and when: the stored record is the source of truth (J.1, Task 3.6).
+    agreed: true,
     agreedAt: at,
   };
   return reply(route, 200, { ok: true });

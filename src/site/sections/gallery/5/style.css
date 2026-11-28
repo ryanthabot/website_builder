@@ -1,0 +1,42 @@
+.s-gallery-5-head { display: grid; }
+/* The strip: wide photos, flush, from edge to edge. It scrolls by itself and snaps each photo to its start. */
+.s-gallery-5-strip {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.s-gallery-5-item { flex: 0 0 clamp(16rem, 68vw, 36rem); min-width: 0; scroll-snap-align: start; }
+.s-gallery-5-strip .ui-photo { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.s-gallery-5-foot { padding-block-start: var(--space-content); }
+/* The rest of the photos, behind a box a visitor opens and closes. It works with no script. */
+.s-gallery-5-more { display: grid; justify-items: center; }
+.s-gallery-5-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--tap-min);
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  border: var(--btn-border-w) var(--border-style) var(--input-border);
+  border-radius: var(--btn-radius);
+  font-weight: var(--btn-weight);
+  text-transform: var(--btn-transform);
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.s-gallery-5-toggle::-webkit-details-marker { display: none; }
+.s-gallery-5-toggle:focus-visible { outline-offset: 3px; }
+.s-gallery-5-more-icon { color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+/* The colours of the dark band, which the strip asks for: written under the band alone (E.5). */
+.ui-band-dark .s-gallery-5-toggle { color: var(--on-dark); border-color: var(--on-dark-30); }
+.ui-band-dark .s-gallery-5-more-icon { color: var(--action-light); }
+.s-gallery-5-more[open] > .s-gallery-5-toggle { margin-block-end: var(--space-content); }
+.s-gallery-5-more[open] > .s-gallery-5-toggle .s-gallery-5-more-icon { rotate: 45deg; }
+.s-gallery-5-rest { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: var(--space-gap); }
+.s-gallery-5-rest .ui-photo { display: block; aspect-ratio: 4 / 3; object-fit: cover; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .s-gallery-5-strip { scroll-behavior: smooth; }
+}

@@ -1,0 +1,76 @@
+.s-gallery-7-inner { display: grid; gap: var(--space-content); }
+.s-gallery-7-carousel { position: relative; display: grid; }
+/* The track: one wide photo at a time. It scrolls by itself and snaps each one, so every photo can be reached with no script. */
+.s-gallery-7-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.s-gallery-7-slide { min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.s-gallery-7-slide .ui-photo { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-lg); }
+/*
+ * The cross-fade: where a browser can tie an animation to the scroll, each photo is whole while it fills the track and
+ * gives way as the next one comes. Elsewhere, and for a visitor who has asked for less motion, the photos slide.
+ */
+@keyframes s-gallery-7-fade {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 1; }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .s-gallery-7-slide { animation: s-gallery-7-fade linear both; animation-timeline: view(x); animation-range: cover 0% cover 100%; }
+  }
+}
+/* The arrows stand on the photo, at its foot, each on an opaque button of its own. */
+.s-gallery-7-arrows { position: absolute; inset-inline-end: var(--pad-item); bottom: var(--pad-item); display: flex; gap: 0.5rem; }
+.s-gallery-7-arrow {
+  display: inline-grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  background: var(--surface);
+  border: var(--btn-border-w) var(--border-style) var(--input-border);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+/* An arrow the shared interaction switches off, because there is nothing that way. */
+.s-gallery-7-arrow:disabled { color: var(--muted); border-color: var(--line-strong); cursor: default; }
+/* The ring of the keyboard focus is drawn inside the button, on its opaque fill, on every band. */
+.s-gallery-7-arrow:focus-visible { outline-offset: -3px; outline-color: var(--action-text); }
+
+/* The rest of the photos, behind a box a visitor opens and closes. It works with no script. */
+.s-gallery-7-more { display: grid; justify-items: center; }
+.s-gallery-7-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--tap-min);
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  border: var(--btn-border-w) var(--border-style) var(--input-border);
+  border-radius: var(--btn-radius);
+  font-weight: var(--btn-weight);
+  text-transform: var(--btn-transform);
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.s-gallery-7-toggle::-webkit-details-marker { display: none; }
+.s-gallery-7-toggle:focus-visible { outline-offset: 3px; }
+.s-gallery-7-more-icon { color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+/* The colours of the dark band, which the slideshow asks for: written under the band alone (E.5). */
+.ui-band-dark .s-gallery-7-toggle { color: var(--on-dark); border-color: var(--on-dark-30); }
+.ui-band-dark .s-gallery-7-more-icon { color: var(--action-light); }
+.s-gallery-7-more[open] > .s-gallery-7-toggle { margin-block-end: var(--space-content); }
+.s-gallery-7-more[open] > .s-gallery-7-toggle .s-gallery-7-more-icon { rotate: 45deg; }
+.s-gallery-7-rest { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: var(--space-gap); }
+.s-gallery-7-rest .ui-photo { display: block; aspect-ratio: 4 / 3; object-fit: cover; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .s-gallery-7-track { scroll-behavior: smooth; }
+}

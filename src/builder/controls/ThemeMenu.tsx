@@ -4,8 +4,9 @@ import { FONTS } from '../../site/fonts';
 import { THEMES, getTheme } from '../../site/themes';
 import type { Theme } from '../../site/themes/types';
 import { resolveColourSet } from '../../site/tokens/presets';
-import { design } from '../state';
+import { design, placeOf, saveFault } from '../state';
 import { setTheme } from '../state/actions';
+import { faultProps, type FieldFault } from '../content/FieldEditor';
 
 /** What one key does in an open listbox. */
 export interface ListboxKey {
@@ -61,7 +62,7 @@ let made = 0;
  * option, and that option has the focus; the keys are those of `listboxKey`. When an option is chosen, or the listbox
  * is closed, the focus goes back to the button. When the focus leaves the listbox by Tab, it closes.
  */
-export function Listbox({ label, name, options, value, onChoose }: {
+export function Listbox({ label, name, options, value, fault, faultAt, onChoose }: {
   /** What the button says, and how it is named. */
   label: string;
   /** How the listbox is named, for a reader of the page. */
@@ -69,6 +70,9 @@ export function Listbox({ label, name, options, value, onChoose }: {
   options: ListboxOption[];
   /** The option chosen now, when one is. */
   value?: string;
+  /** A message at the button, from a save the server refused (Task 3.6), and the place it names: the button is marked, and carries the message as its description. */
+  fault?: FieldFault;
+  faultAt?: string;
   onChoose(value: string): void;
 }) {
   const [open, setOpen] = useState(false);
@@ -131,6 +135,8 @@ export function Listbox({ label, name, options, value, onChoose }: {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
+        data-fault={fault ? faultAt : undefined}
+        {...faultProps(fault, undefined)}
         onClick={() => (open ? close() : setOpen(true))}
       >
         {label}
@@ -174,16 +180,19 @@ function ThemeOption({ theme }: { theme: Theme }) {
   );
 }
 
-/** The theme of the whole site, chosen from one listbox. The button says which theme is showing. */
+/** The theme of the whole site, chosen from one listbox. The button says which theme is showing, and carries the message of a refused save when the error names the theme (Task 3.6). */
 export function ThemeMenu() {
   const chosen = design.value.theme;
   const theme = getTheme(chosen) ?? THEMES[0];
+  const refused = saveFault.value?.errors.some((error) => placeOf(error.path) === 'theme');
   return (
     <Listbox
       label={`Theme: ${theme?.name ?? chosen}`}
       name="Theme"
       value={chosen}
       options={THEMES.map((one) => ({ value: one.id, name: one.name, content: <ThemeOption theme={one} /> }))}
+      fault={refused ? { id: 'b-fault-theme', text: '' } : undefined}
+      faultAt="theme"
       onChoose={(id) => (design.value = setTheme(design.value, id))}
     />
   );
