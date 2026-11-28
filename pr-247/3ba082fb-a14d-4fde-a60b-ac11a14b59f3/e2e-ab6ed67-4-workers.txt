@@ -1,0 +1,113 @@
+
+> website-creator@0.0.0 test:e2e
+> playwright test --project=e2e --project=e2e-phone --pass-with-no-tests --workers=4 tests/e2e/look.spec.ts tests/e2e/journey.spec.ts tests/e2e/preview.spec.ts tests/e2e/content.spec.ts tests/e2e/photos.spec.ts tests/e2e/send.spec.ts tests/e2e/phone.spec.ts tests/e2e/start.spec.ts tests/e2e/design.spec.ts tests/e2e/review.spec.ts
+
+
+Running 74 tests using 4 workers
+
+  ok  3 [e2e] ΓÇ║ tests\e2e\content.spec.ts:20:1 ΓÇ║ a fact starts empty and shows its hint. A marketing line starts with its example. (3.2s)
+  ok  4 [e2e] ΓÇ║ tests\e2e\content.spec.ts:43:1 ΓÇ║ a list grows within its limits (3.3s)
+  ok  2 [e2e] ΓÇ║ tests\e2e\content.spec.ts:11:1 ΓÇ║ wording typed in the form appears in the preview (3.3s)
+  ok  1 [e2e] ΓÇ║ tests\e2e\content.spec.ts:30:1 ΓÇ║ the step lists what is missing, and will not go on until it is filled (4.3s)
+  ok  5 [e2e] ΓÇ║ tests\e2e\design.spec.ts:30:1 ΓÇ║ the arrows cycle a sectionΓÇÖs layouts and say which is showing (1.5s)
+  ok  7 [e2e] ΓÇ║ tests\e2e\design.spec.ts:55:1 ΓÇ║ a preset and a custom colour both reach the page (1.6s)
+  ok  6 [e2e] ΓÇ║ tests\e2e\design.spec.ts:43:1 ΓÇ║ the theme menu changes the whole site at once, by mouse and by keyboard (1.7s)
+  ok  8 [e2e] ΓÇ║ tests\e2e\design.spec.ts:72:1 ΓÇ║ the preview narrows to a tablet and a phone (1.6s)
+[WebServer] 7:52:39 AM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
+  ok  9 [e2e] ΓÇ║ tests\e2e\design.spec.ts:88:1 ΓÇ║ sections can be added, moved and removed, within the rules (1.6s)
+  ok 12 [e2e] ΓÇ║ tests\e2e\look.spec.ts:20:1 ΓÇ║ the bar shows the four steps, marks the current one, and an earlier step goes back (1.6s)
+[WebServer] 7:52:41 AM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
+  ok 13 [e2e] ΓÇ║ tests\e2e\look.spec.ts:36:1 ΓÇ║ "Next" lies outside the preview, the canvas fills the window, and the frame is as wide as the canvas at 1280px (1.5s)
+[WebServer] 7:52:42 AM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
+  ok 14 [e2e] ΓÇ║ tests\e2e\look.spec.ts:56:1 ΓÇ║ every control of the toolbar is a button or a radio with a name, 44px at least, with an edge or a fill (1.3s)
+  ok 15 [e2e] ΓÇ║ tests\e2e\look.spec.ts:79:1 ΓÇ║ at 390px the toolbar wraps evenly, one section bar stands over no content and follows the nearest section, and the steps are one short line (1.4s)
+  ok 16 [e2e] ΓÇ║ tests\e2e\look.spec.ts:121:1 ΓÇ║ the wording step has a short list of anchors that jump to their forms (1.3s)
+  ok 17 [e2e] ΓÇ║ tests\e2e\look.spec.ts:132:1 ΓÇ║ the start screen has a heading of at most 48px, 32px on a phone, whose "one-page" never breaks at its hyphen, and three steps in one row (897ms)
+  ok 10 [e2e] ΓÇ║ tests\e2e\journey.spec.ts:11:1 ΓÇ║ a person can design, add wording and send on a phone (5.5s)
+  ok 18 [e2e] ΓÇ║ tests\e2e\phone.spec.ts:34:1 ΓÇ║ in a preview narrower than 600px the header's menu is shut until its button opens it, as on a site with the script, and the frame runs no script (1.9s)
+  ok 11 [e2e] ΓÇ║ tests\e2e\journey.spec.ts:31:1 ΓÇ║ the builder and the review page have no accessibility violations (6.8s)
+  ok 20 [e2e] ΓÇ║ tests\e2e\phone.spec.ts:164:1 ΓÇ║ leaving the design step reports no "ResizeObserver loop" error (1.8s)
+  ok 19 [e2e] ΓÇ║ tests\e2e\phone.spec.ts:77:1 ΓÇ║ with fourteen sections, a floating bar stands over the top corner of its section inside the frame, and on a phone one bar stands for the section nearest the top, over no content (2.5s)
+  ok 23 [e2e] ΓÇ║ tests\e2e\photos.spec.ts:21:1 ΓÇ║ a visitor adds a photo and its description, and sees it in the preview (1.8s)
+  ok 24 [e2e] ΓÇ║ tests\e2e\photos.spec.ts:33:1 ΓÇ║ a file that is not a photo is refused with a plain message (1.6s)
+  ok 21 [e2e] ΓÇ║ tests\e2e\phone.spec.ts:174:1 ΓÇ║ on the review page a version can be looked at, the dialog of the approve step gives the focus back, and a change makes a new version (4.6s)
+  ok 22 [e2e] ΓÇ║ tests\e2e\phone.spec.ts:219:1 ΓÇ║ a design the server no longer holds: the same button saves it again as a new one, and every word is still there (4.6s)
+  ok 25 [e2e] ΓÇ║ tests\e2e\preview.spec.ts:17:1 ΓÇ║ the preview writes the page a download would write (1.0s)
+  ok 28 [e2e] ΓÇ║ tests\e2e\review.spec.ts:30:1 ΓÇ║ a link that does not work says so, and shows nothing (871ms)
+  ok 27 [e2e] ΓÇ║ tests\e2e\review.spec.ts:10:1 ΓÇ║ the client sees the demo, writes in the conversation and approves one version (1.5s)
+  ok 26 [e2e] ΓÇ║ tests\e2e\preview.spec.ts:31:1 ΓÇ║ a link in the preview does not leave the preview (2.0s)
+  ok 30 [e2e] ΓÇ║ tests\e2e\send.spec.ts:31:1 ΓÇ║ sending needs the tick for the terms, then adds the contact details and carries the bot token (2.5s)
+  ok 31 [e2e] ΓÇ║ tests\e2e\send.spec.ts:47:1 ΓÇ║ the two legal links lead to their pages in a new tab, and news is not ticked in advance (2.2s)
+[WebServer] 7:52:54 AM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
+  ok 32 [e2e] ΓÇ║ tests\e2e\preview.spec.ts:78:1 ΓÇ║ a layout change replaces that section and keeps the scroll position (1.6s)
+  ok 29 [e2e] ΓÇ║ tests\e2e\send.spec.ts:20:1 ΓÇ║ saving gives a private link, and the link brings the work back (3.1s)
+  ok 36 [e2e] ΓÇ║ tests\e2e\start.spec.ts:9:1 ΓÇ║ a visitor starts from scratch and reaches the design step (1.2s)
+  ok 33 [e2e] ΓÇ║ tests\e2e\send.spec.ts:57:1 ΓÇ║ sending is switched off when no bot-check key is configured (2.2s)
+  ok 34 [e2e] ΓÇ║ tests\e2e\send.spec.ts:69:1 ΓÇ║ a save refused for its design shows each error at its control, brings the first into view and keeps what was typed (2.7s)
+  ok 35 [e2e] ΓÇ║ tests\e2e\send.spec.ts:98:1 ΓÇ║ a save refused for its wording shows each issue at its field, brings the first into view and keeps what was typed (3.1s)
+  ok 37 [e2e] ΓÇ║ tests\e2e\start.spec.ts:18:1 ΓÇ║ a visitor who comes back is offered their work (2.1s)
+  ok 38 [e2e-phone] ΓÇ║ tests\e2e\content.spec.ts:11:1 ΓÇ║ wording typed in the form appears in the preview (1.4s)
+  ok 39 [e2e-phone] ΓÇ║ tests\e2e\content.spec.ts:20:1 ΓÇ║ a fact starts empty and shows its hint. A marketing line starts with its example. (1.4s)
+  ok 42 [e2e-phone] ΓÇ║ tests\e2e\design.spec.ts:30:1 ΓÇ║ the arrows cycle a sectionΓÇÖs layouts and say which is showing (1.4s)
+  ok 43 [e2e-phone] ΓÇ║ tests\e2e\design.spec.ts:43:1 ΓÇ║ the theme menu changes the whole site at once, by mouse and by keyboard (1.6s)
+  ok 41 [e2e-phone] ΓÇ║ tests\e2e\content.spec.ts:43:1 ΓÇ║ a list grows within its limits (1.9s)
+  ok 40 [e2e-phone] ΓÇ║ tests\e2e\content.spec.ts:30:1 ΓÇ║ the step lists what is missing, and will not go on until it is filled (2.5s)
+[WebServer] 7:53:03 AM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
+  ok 44 [e2e-phone] ΓÇ║ tests\e2e\design.spec.ts:55:1 ΓÇ║ a preset and a custom colour both reach the page (1.5s)
+  ok 45 [e2e-phone] ΓÇ║ tests\e2e\design.spec.ts:72:1 ΓÇ║ the preview narrows to a tablet and a phone (1.3s)
+[WebServer] 7:53:04 AM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
+  ok 46 [e2e-phone] ΓÇ║ tests\e2e\design.spec.ts:88:1 ΓÇ║ sections can be added, moved and removed, within the rules (1.6s)
+  ok 49 [e2e-phone] ΓÇ║ tests\e2e\look.spec.ts:20:1 ΓÇ║ the bar shows the four steps, marks the current one, and an earlier step goes back (1.5s)
+[WebServer] 7:53:05 AM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
+  ok 50 [e2e-phone] ΓÇ║ tests\e2e\look.spec.ts:36:1 ΓÇ║ "Next" lies outside the preview, the canvas fills the window, and the frame is as wide as the canvas at 1280px (1.2s)
+  ok 51 [e2e-phone] ΓÇ║ tests\e2e\look.spec.ts:56:1 ΓÇ║ every control of the toolbar is a button or a radio with a name, 44px at least, with an edge or a fill (1.2s)
+  ok 52 [e2e-phone] ΓÇ║ tests\e2e\look.spec.ts:79:1 ΓÇ║ at 390px the toolbar wraps evenly, one section bar stands over no content and follows the nearest section, and the steps are one short line (1.4s)
+  ok 54 [e2e-phone] ΓÇ║ tests\e2e\look.spec.ts:132:1 ΓÇ║ the start screen has a heading of at most 48px, 32px on a phone, whose "one-page" never breaks at its hyphen, and three steps in one row (887ms)
+  ok 53 [e2e-phone] ΓÇ║ tests\e2e\look.spec.ts:121:1 ΓÇ║ the wording step has a short list of anchors that jump to their forms (1.2s)
+  ok 47 [e2e-phone] ΓÇ║ tests\e2e\journey.spec.ts:11:1 ΓÇ║ a person can design, add wording and send on a phone (5.7s)
+[WebServer] 7:53:09 AM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
+  ok 55 [e2e-phone] ΓÇ║ tests\e2e\phone.spec.ts:34:1 ΓÇ║ in a preview narrower than 600px the header's menu is shut until its button opens it, as on a site with the script, and the frame runs no script (1.6s)
+  ok 48 [e2e-phone] ΓÇ║ tests\e2e\journey.spec.ts:31:1 ΓÇ║ the builder and the review page have no accessibility violations (6.0s)
+  ok 57 [e2e-phone] ΓÇ║ tests\e2e\phone.spec.ts:164:1 ΓÇ║ leaving the design step reports no "ResizeObserver loop" error (1.6s)
+[WebServer] 7:53:11 AM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
+  ok 56 [e2e-phone] ΓÇ║ tests\e2e\phone.spec.ts:77:1 ΓÇ║ with fourteen sections, a floating bar stands over the top corner of its section inside the frame, and on a phone one bar stands for the section nearest the top, over no content (3.2s)
+  ok 60 [e2e-phone] ΓÇ║ tests\e2e\photos.spec.ts:21:1 ΓÇ║ a visitor adds a photo and its description, and sees it in the preview (1.4s)
+  ok 61 [e2e-phone] ΓÇ║ tests\e2e\photos.spec.ts:33:1 ΓÇ║ a file that is not a photo is refused with a plain message (1.2s)
+  ok 58 [e2e-phone] ΓÇ║ tests\e2e\phone.spec.ts:174:1 ΓÇ║ on the review page a version can be looked at, the dialog of the approve step gives the focus back, and a change makes a new version (4.1s)
+  ok 59 [e2e-phone] ΓÇ║ tests\e2e\phone.spec.ts:219:1 ΓÇ║ a design the server no longer holds: the same button saves it again as a new one, and every word is still there (4.2s)
+  ok 62 [e2e-phone] ΓÇ║ tests\e2e\preview.spec.ts:17:1 ΓÇ║ the preview writes the page a download would write (964ms)
+  ok 64 [e2e-phone] ΓÇ║ tests\e2e\review.spec.ts:30:1 ΓÇ║ a link that does not work says so, and shows nothing (795ms)
+  ok 63 [e2e-phone] ΓÇ║ tests\e2e\review.spec.ts:10:1 ΓÇ║ the client sees the demo, writes in the conversation and approves one version (1.3s)
+  ok 65 [e2e-phone] ΓÇ║ tests\e2e\preview.spec.ts:31:1 ΓÇ║ a link in the preview does not leave the preview (1.8s)
+[WebServer] 7:53:17 AM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
+  ok 68 [e2e-phone] ΓÇ║ tests\e2e\preview.spec.ts:78:1 ΓÇ║ a layout change replaces that section and keeps the scroll position (1.3s)
+  ok 67 [e2e-phone] ΓÇ║ tests\e2e\send.spec.ts:31:1 ΓÇ║ sending needs the tick for the terms, then adds the contact details and carries the bot token (2.2s)
+  ok 66 [e2e-phone] ΓÇ║ tests\e2e\send.spec.ts:20:1 ΓÇ║ saving gives a private link, and the link brings the work back (2.8s)
+  ok 69 [e2e-phone] ΓÇ║ tests\e2e\send.spec.ts:47:1 ΓÇ║ the two legal links lead to their pages in a new tab, and news is not ticked in advance (2.1s)
+  ok 70 [e2e-phone] ΓÇ║ tests\e2e\send.spec.ts:57:1 ΓÇ║ sending is switched off when no bot-check key is configured (2.1s)
+  ok 73 [e2e-phone] ΓÇ║ tests\e2e\start.spec.ts:9:1 ΓÇ║ a visitor starts from scratch and reaches the design step (1.1s)
+  ok 71 [e2e-phone] ΓÇ║ tests\e2e\send.spec.ts:69:1 ΓÇ║ a save refused for its design shows each error at its control, brings the first into view and keeps what was typed (2.5s)
+  ok 72 [e2e-phone] ΓÇ║ tests\e2e\send.spec.ts:98:1 ΓÇ║ a save refused for its wording shows each issue at its field, brings the first into view and keeps what was typed (2.8s)
+  ok 74 [e2e-phone] ΓÇ║ tests\e2e\start.spec.ts:18:1 ΓÇ║ a visitor who comes back is offered their work (1.7s)
+
+  74 passed (54.6s)

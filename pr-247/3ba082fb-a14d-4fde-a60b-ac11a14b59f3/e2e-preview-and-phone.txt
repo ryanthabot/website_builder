@@ -1,0 +1,43 @@
+
+> website-creator@0.0.0 test:e2e
+> playwright test --project=e2e --project=e2e-phone --pass-with-no-tests tests/e2e/preview.spec.ts tests/e2e/phone.spec.ts
+
+
+Running 16 tests using 8 workers
+
+[WebServer] 7:46:15 AM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
+  ok  6 [e2e] ΓÇ║ tests\e2e\preview.spec.ts:17:1 ΓÇ║ the preview writes the page a download would write (3.8s)
+  ok  4 [e2e] ΓÇ║ tests\e2e\phone.spec.ts:164:1 ΓÇ║ leaving the design step reports no "ResizeObserver loop" error (6.0s)
+[WebServer] 7:46:15 AM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
+  ok  3 [e2e] ΓÇ║ tests\e2e\phone.spec.ts:34:1 ΓÇ║ in a preview narrower than 600px the header's menu is shut until its button opens it, as on a site with the script, and the frame runs no script (6.2s)
+[WebServer] 7:46:15 AM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
+  ok  8 [e2e] ΓÇ║ tests\e2e\preview.spec.ts:78:1 ΓÇ║ a layout change replaces that section and keeps the scroll position (4.1s)
+  ok  1 [e2e] ΓÇ║ tests\e2e\phone.spec.ts:77:1 ΓÇ║ with fourteen sections, a floating bar stands over the top corner of its section inside the frame, and on a phone one bar stands for the section nearest the top, over no content (6.9s)
+  ok  7 [e2e] ΓÇ║ tests\e2e\preview.spec.ts:31:1 ΓÇ║ a link in the preview does not leave the preview (4.8s)
+  ok  2 [e2e] ΓÇ║ tests\e2e\phone.spec.ts:174:1 ΓÇ║ on the review page a version can be looked at, the dialog of the approve step gives the focus back, and a change makes a new version (8.8s)
+  ok  5 [e2e] ΓÇ║ tests\e2e\phone.spec.ts:219:1 ΓÇ║ a design the server no longer holds: the same button saves it again as a new one, and every word is still there (9.1s)
+  ok 10 [e2e-phone] ΓÇ║ tests\e2e\phone.spec.ts:164:1 ΓÇ║ leaving the design step reports no "ResizeObserver loop" error (2.7s)
+[WebServer] 7:46:21 AM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
+  ok 12 [e2e-phone] ΓÇ║ tests\e2e\phone.spec.ts:34:1 ΓÇ║ in a preview narrower than 600px the header's menu is shut until its button opens it, as on a site with the script, and the frame runs no script (2.9s)
+[WebServer] 7:46:23 AM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
+  ok  9 [e2e-phone] ΓÇ║ tests\e2e\phone.spec.ts:77:1 ΓÇ║ with fourteen sections, a floating bar stands over the top corner of its section inside the frame, and on a phone one bar stands for the section nearest the top, over no content (4.7s)
+  ok 14 [e2e-phone] ΓÇ║ tests\e2e\preview.spec.ts:17:1 ΓÇ║ the preview writes the page a download would write (966ms)
+  ok 11 [e2e-phone] ΓÇ║ tests\e2e\phone.spec.ts:174:1 ΓÇ║ on the review page a version can be looked at, the dialog of the approve step gives the focus back, and a change makes a new version (5.4s)
+  ok 13 [e2e-phone] ΓÇ║ tests\e2e\phone.spec.ts:219:1 ΓÇ║ a design the server no longer holds: the same button saves it again as a new one, and every word is still there (5.1s)
+[WebServer] 7:46:25 AM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
+  ok 16 [e2e-phone] ΓÇ║ tests\e2e\preview.spec.ts:78:1 ΓÇ║ a layout change replaces that section and keeps the scroll position (1.1s)
+  ok 15 [e2e-phone] ΓÇ║ tests\e2e\preview.spec.ts:31:1 ΓÇ║ a link in the preview does not leave the preview (1.5s)
+
+  16 passed (24.5s)
