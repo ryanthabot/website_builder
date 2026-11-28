@@ -1,0 +1,97 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/51a25305/artifacts/i239/before
+
+ ❯ tests/unit/sweep-server.test.ts (10 tests | 4 failed) 3729ms
+   ❯ the servers of the sweep, as each helper starts one (5)
+     × tests/helpers/page.ts tells Vite to discover no dependency, so it scans no folder a page of the sweep never loads 5ms
+     × tests/helpers/page.ts prints nothing about a dependency scan, by a run 1420ms
+   ❯ the same readings, with each fault of issue #239 put back (5)
+     × tests/helpers/page.ts: report a server that lets Vite discover dependencies, and Vite prints a scan that fails in the builder 1ms
+     × tests/helpers/page.ts: report a server that keeps its cache with the dev server 1ms
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 6 passed (10)
+   Start at  06:22:59
+   Duration  3.97s (tests 98%, transform 1%, import 1%)
+
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/sweep-server.test.ts > the servers of the sweep, as each helper starts one > tests/helpers/page.ts tells Vite to discover no dependency, so it scans no folder a page of the sweep never loads
+AssertionError: expected [ …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "tests/helpers/page.ts starts its Vite server with Vite's discovery of dependencies on, so the server scans for what to pre-bundle: from `optimizeDeps.entries` where they are given, and otherwise from every `.html` file under the root, `index.html` among them. From there the scan walks src/builder, src/admin, src/review and tests, and no page of the sweep loads any of it. The JSX runtime of the builder resolves only through the project's config, which this server does not load, so the scan fails and Vite prints \"Failed to run dependency scan\" on every fresh install (issue #239).",
++   "tests/helpers/page.ts keeps the cache of its Vite server where the dev server of the run keeps its own: `node_modules/.vite`. A server in each worker writing there left the page under test unsettled (pull request #194).",
++ ]
+
+ ❯ tests/unit/sweep-server.test.ts:171:56
+    169| describe("the servers of the sweep, as each helper starts one", () => {
+    170|   it.each(HELPERS)('$path tells Vite to discover no dependency, so it …
+    171|     expect(wrongIn(OPTIONS[helper.path], helper.path)).toEqual([]);
+       |                                                        ^
+    172|   });
+    173|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/unit/sweep-server.test.ts > the servers of the sweep, as each helper starts one > tests/helpers/page.ts prints nothing about a dependency scan, by a run
+AssertionError: expected [ …(3) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "2026-11-28T11:23:01.118Z vite:deps scanning for dependencies...",
++   "2026-11-28T11:23:01.144Z vite:deps Crawling dependencies using entries: ",
++   "(!) Failed to run dependency scan. Skipping dependency pre-bundling. Error: The following dependencies are imported but could not be resolved:",
++ ]
+
+ ❯ tests/unit/sweep-server.test.ts:177:23
+    175|     const run = scannedBy(OPTIONS[helper.path]);
+    176|     expect(run.loaded).toBe(true);
+    177|     expect(run.lines).toEqual([]);
+       |                       ^
+    178|   });
+    179|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/unit/sweep-server.test.ts > the same readings, with each fault of issue #239 put back > tests/helpers/page.ts: report a server that lets Vite discover dependencies, and Vite prints a scan that fails in the builder
+AssertionError: expected [ …(2) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
+    "tests/helpers/page.ts starts its Vite server with Vite's discovery of dependencies on, so the server scans for what to pre-bundle: from `optimizeDeps.entries` where they are given, and otherwise from every `.html` file under the root, `index.html` among them. From there the scan walks src/builder, src/admin, src/review and tests, and no page of the sweep loads any of it. The JSX runtime of the builder resolves only through the project's config, which this server does not load, so the scan fails and Vite prints \"Failed to run dependency scan\" on every fresh install (issue #239).",
++   "tests/helpers/page.ts keeps the cache of its Vite server where the dev server of the run keeps its own: `node_modules/.vite`. A server in each worker writing there left the page under test unsettled (pull request #194).",
+  ]
+
+ ❯ tests/unit/sweep-server.test.ts:203:43
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/unit/sweep-server.test.ts > the same readings, with each fault of issue #239 put back > tests/helpers/page.ts: report a server that keeps its cache with the dev server
+AssertionError: expected [ …(2) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
++   "tests/helpers/page.ts starts its Vite server with Vite's discovery of dependencies on, so the server scans for what to pre-bundle: from `optimizeDeps.entries` where they are given, and otherwise from every `.html` file under the root, `index.html` among them. From there the scan walks src/builder, src/admin, src/review and tests, and no page of the sweep loads any of it. The JSX runtime of the builder resolves only through the project's config, which this server does not load, so the scan fails and Vite prints \"Failed to run dependency scan\" on every fresh install (issue #239).",
+    "tests/helpers/page.ts keeps the cache of its Vite server where the dev server of the run keeps its own: `node_modules/.vite`. A server in each worker writing there left the page under test unsettled (pull request #194).",
+  ]
+
+ ❯ tests/unit/sweep-server.test.ts:216:43
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+

@@ -1,0 +1,12 @@
+Running 100 tests using 8 workers
+  ok   3 [sweep] ΓÇ║ tests\sweep\behaviours.spec.ts:4:1 ΓÇ║ the menu opens, closes on Escape and gives focus back to its button (2.1s)
+  ok   4 [sweep] ΓÇ║ tests\sweep\behaviours.spec.ts:28:1 ΓÇ║ the page does not scroll behind an open menu (2.1s)
+  ok   1 [sweep] ΓÇ║ tests\sweep\behaviours.spec.ts:18:1 ΓÇ║ the header knows when it is scrolled and which link is current (2.2s)
+  ok   2 [sweep] ΓÇ║ tests\sweep\behaviours.spec.ts:34:1 ΓÇ║ reveal shows what is in view, and everything at once under reduced motion (2.2s)
+  ok   5 [sweep] ΓÇ║ tests\sweep\behaviours.spec.ts:46:1 ΓÇ║ the carousel moves one item at a time and skips what is off screen (2.1s)
+  ok   9 [sweep] ΓÇ║ tests\sweep\behaviours.spec.ts:95:1 ΓÇ║ the note offers no call when the business gave no phone number (270ms)
+  ok  10 [sweep] ΓÇ║ tests\sweep\behaviours.spec.ts:104:1 ΓÇ║ the note gives the phone number when the business has one (266ms)
+... (the 92 lines between are test results, none about a dependency scan)
+  ok  71 [sweep] ΓÇ║ tests\sweep\layouts.spec.ts:1024:3 ΓÇ║ creative: the text of the layouts on the page band passes over the grid, and the audit says it measured it (39.9s)
+  100 passed (1.0m)
+Layout sweep, group rest: 100 passed, 0 failed, 0 skipped, in 62.9s.
