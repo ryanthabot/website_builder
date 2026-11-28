@@ -1,0 +1,91 @@
+$ npx playwright test tests/e2e/look.spec.ts --project=e2e --project=e2e-phone
+exit 1 in 31.9s
+
+
+Running 68 tests using 8 workers
+
+  x   1 [api] › tests\e2e\api\admin-auth.spec.ts:23:1 › the first admin needs the setup key, and setup closes afterwards (2.3s)
+  -   2 [api] › tests\e2e\api\admin-auth.spec.ts:33:1 › a wrong email and a wrong password are refused the same way
+  -   3 [api] › tests\e2e\api\admin-auth.spec.ts:45:1 › login sets a cookie the page cannot read, and the session is visible once
+  -   4 [api] › tests\e2e\api\admin-auth.spec.ts:56:1 › too many attempts are refused
+  -   5 [api] › tests\e2e\api\admin-auth.spec.ts:65:1 › an invitation makes a second admin, and a disabled admin cannot log in
+  ok  6 [api] › tests\e2e\api\admin-data.spec.ts:7:1 › the admin routes are closed without a session (726ms)
+  ok  7 [api] › tests\e2e\api\admin-data.spec.ts:14:1 › the overview counts, and the inbox lists, filters and searches (308ms)
+  ok  8 [api] › tests\e2e\api\admin-data.spec.ts:36:1 › the admin page for one design has everything the owner needs, and the private link (142ms)
+  ok  9 [api] › tests\e2e\api\admin-data.spec.ts:45:1 › status can be changed, but never to approved by an admin (112ms)
+  ok 10 [api] › tests\e2e\api\admin-data.spec.ts:53:1 › a change by an admin is a new version with a message to the client (141ms)
+  ok 11 [api] › tests\e2e\api\admin-data.spec.ts:65:1 › a download is recorded against its version (138ms)
+  ok 12 [api] › tests\e2e\api\admin-data.spec.ts:73:1 › a change by an admin is checked: a design with no header is refused, and the version is the same after (173ms)
+  ok 13 [api] › tests\e2e\api\admin-data.spec.ts:85:1 › a change by an admin is checked: a link to a script address is refused, and the version is the same after (160ms)
+  ok 14 [api] › tests\e2e\api\admin-data.spec.ts:98:1 › a change by an admin is checked: a body that is not JSON, or not an object, is refused, and the version is the same after (154ms)
+  ok 15 [api] › tests\e2e\api\admin-data.spec.ts:111:1 › a change by an admin is checked: a note of another kind is refused, and the version is the same after (147ms)
+  ok 16 [api] › tests\e2e\api\designs.spec.ts:13:1 › a design is created and can be read only with its private link (39ms)
+  ok 17 [api] › tests\e2e\api\designs.spec.ts:22:1 › a design that breaks the rules is refused with the reasons (14ms)
+  ok 18 [api] › tests\e2e\api\designs.spec.ts:30:1 › the bot check is applied, and a missing token is refused (13ms)
+  ok 19 [api] › tests\e2e\api\designs.spec.ts:34:1 › the real rate limit refuses the sixth request in a minute (54ms)
+  ok 20 [api] › tests\e2e\api\designs.spec.ts:43:1 › sending needs complete wording and stores the contact details (42ms)
+  ok 21 [api] › tests\e2e\api\designs.spec.ts:52:1 › sending is refused until the visitor has agreed to the terms (53ms)
+  ok 22 [api] › tests\e2e\api\designs.spec.ts:63:1 › saving a draft keeps version 1. Saving a sent design makes a new version (65ms)
+  ok 23 [api] › tests\e2e\api\designs.spec.ts:76:1 › a sent design does not show its contact details on the private link (43ms)
+  ok 24 [api] › tests\e2e\api\designs.spec.ts:83:1 › what is saved is checked: a link to a script address is refused, and the design reads as it did before (53ms)
+  ok 25 [api] › tests\e2e\api\designs.spec.ts:94:1 › what is saved is checked: a design with no header is refused (28ms)
+  ok 26 [api] › tests\e2e\api\designs.spec.ts:103:1 › what is saved is checked: a text over its limit is refused (26ms)
+  ok 27 [api] › tests\e2e\api\designs.spec.ts:112:1 › what is sent is checked: a script address where a web address is asked for is refused (14ms)
+  ok 28 [api] › tests\e2e\api\designs.spec.ts:120:1 › what is saved is checked: wording of the wrong shape is refused, and the design reads as it did before (60ms)
+  ok 29 [api] › tests\e2e\api\designs.spec.ts:130:1 › what is saved is checked: wording whose lists hold texts is stored, as it is on the page (32ms)
+  ok 30 [api] › tests\e2e\api\designs.spec.ts:141:1 › a body that is not JSON, or not an object, is refused, and the design reads as it did before (60ms)
+  ok 31 [api] › tests\e2e\api\designs.spec.ts:152:1 › what is sent is checked: a body that is not JSON, or not an object, is refused, and the design is still a draft (71ms)
+  ok 32 [api] › tests\e2e\api\designs.spec.ts:164:1 › an industry or a starting design of another kind is refused, and gives back no link (65ms)
+  ok 33 [api] › tests\e2e\api\designs.spec.ts:174:1 › what is saved is checked: a note of another kind is refused, and the design reads as it did before (76ms)
+  ok 34 [api] › tests\e2e\api\photos.spec.ts:20:1 › a photo is stored with its private link and can be read back (73ms)
+  ok 35 [api] › tests\e2e\api\photos.spec.ts:32:1 › a file that is not a WebP or a JPEG is refused, even when it says it is (47ms)
+  ok 36 [api] › tests\e2e\api\photos.spec.ts:40:1 › a photo over 4 MB, or with a silly size, is refused (56ms)
+  ok 37 [api] › tests\e2e\api\photos.spec.ts:46:1 › a design holds at most 30 photos, and a removed photo can be added again (938ms)
+  ok 38 [api] › tests\e2e\api\photos.spec.ts:57:1 › a photo cannot be added through a wrong private link (24ms)
+  ok 39 [api] › tests\e2e\api\review.spec.ts:10:1 › a message is stored and listed, and an empty one is refused (60ms)
+  ok 40 [api] › tests\e2e\api\review.spec.ts:19:1 › approving needs the current version and both confirmations (67ms)
+  ok 41 [api] › tests\e2e\api\review.spec.ts:32:1 › a change after approval is a new version that needs a new approval (73ms)
+  ok 42 [api] › tests\e2e\api\review.spec.ts:43:1 › a link that does not work can neither write nor approve (22ms)
+  ok 43 [api] › tests\e2e\api\server.spec.ts:5:1 › the server answers the public settings (11ms)
+  ok 44 [api] › tests\e2e\api\server.spec.ts:13:1 › an unknown API path answers 404 as JSON, and a wrong method 405 (17ms)
+  ok 45 [api] › tests\e2e\api\server.spec.ts:18:1 › a state-changing request from another site is refused (52ms)
+  ok 46 [api] › tests\e2e\api\server.spec.ts:30:1 › a body over the limit is refused (17ms)
+  ok 47 [api] › tests\e2e\api\server.spec.ts:35:1 › the app page is served for private links and admin pages, and is never indexed or cached (155ms)
+  ok 48 [api] › tests\e2e\api\server.spec.ts:45:1 › an address that matches nothing answers 404 with the not-found page (28ms)
+  ok 49 [api] › tests\e2e\api\server.spec.ts:62:1 › every answer the server gives carries the five security headers of `_headers` (107ms)
+  ok 50 [api] › tests\e2e\api\server.spec.ts:84:1 › a browser that opens a private link or an admin page is given the app page, never the not-found page (3.7s)
+
+
+  1) [api] › tests\e2e\api\admin-auth.spec.ts:23:1 › the first admin needs the setup key, and setup closes afterwards 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 409
+
+      26 |   const salt = randomBytes(16).toString('base64');
+      27 |   const body = { setupKey: 'wrong-key', email, salt, iterations: ITERATIONS, authKey: authKey(email, ADMIN.password, salt, ITERATIONS) };
+    > 28 |   expect((await request.post('/api/admin/setup', { data: body })).status()).toBe(403);
+         |                                                                             ^
+      29 |   expect((await request.post('/api/admin/setup', { data: { ...body, setupKey: 'local-setup-key' } })).status()).toBe(201);
+      30 |   expect((await request.post('/api/admin/setup', { data: { ...body, setupKey: 'local-setup-key' } })).status()).toBe(409);
+      31 | });
+        at C:\Users\ourde\.codeden\wt\website-builder\0ee333c0\tests\e2e\api\admin-auth.spec.ts:28:77
+
+    Error Context: test-results\e2e-api-admin-auth-the-fir-de715-and-setup-closes-afterwards-api\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\e2e-api-admin-auth-the-fir-de715-and-setup-closes-afterwards-api\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\e2e-api-admin-auth-the-fir-de715-and-setup-closes-afterwards-api\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [api] › tests\e2e\api\admin-auth.spec.ts:23:1 › the first admin needs the setup key, and setup closes afterwards 
+  22 did not run
+  45 passed (30.4s)
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - import "./scripts/home-plugin" without a file extension (vite.config.ts:4:28). Add the file extension
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
