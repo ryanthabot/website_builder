@@ -1,0 +1,3486 @@
+{
+  "desktop:start": {
+    "what": "start",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "noHover": false,
+    "sideways": 0,
+    "heading": {
+      "text": "Design your one-page website",
+      "font": "86.4px",
+      "family": "Fraunces",
+      "box": {
+        "x": 90,
+        "y": 105,
+        "width": 608,
+        "height": 274.7
+      },
+      "lines": [
+        {
+          "width": 278.7,
+          "top": 97
+        },
+        {
+          "width": 386.1,
+          "top": 188.6
+        },
+        {
+          "width": 514,
+          "top": 280.1
+        }
+      ]
+    },
+    "frame": null,
+    "sectionBars": 0,
+    "tags": 0,
+    "controls": [
+      {
+        "name": "Start from scratch",
+        "tag": "a",
+        "box": {
+          "x": 90,
+          "y": 472.5,
+          "width": 203.3,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgb(46, 196, 182)",
+        "radius": "999px",
+        "font": "17px Inter"
+      }
+    ]
+  },
+  "desktop:design": {
+    "what": "design",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "noHover": false,
+    "sideways": 0,
+    "heading": {
+      "text": "Design",
+      "font": "86.4px",
+      "family": "Fraunces",
+      "box": {
+        "x": 90,
+        "y": 105,
+        "width": 1100,
+        "height": 91.6
+      },
+      "lines": [
+        {
+          "width": 278.7,
+          "top": 97
+        }
+      ]
+    },
+    "frame": {
+      "x": 90,
+      "y": 300.2,
+      "width": 1100,
+      "height": 608
+    },
+    "sectionBars": 5,
+    "tags": 0,
+    "controls": [
+      {
+        "name": "Theme: Sunlit",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 220,
+          "width": 167.9,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Colours",
+        "tag": "button",
+        "box": {
+          "x": 277.1,
+          "y": 220,
+          "width": 118.6,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "",
+        "tag": "input",
+        "box": {
+          "x": 426,
+          "y": 250.2,
+          "width": 17.6,
+          "height": 17.6
+        },
+        "height": 17.6,
+        "border": "0px none rgb(10, 58, 62)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "",
+        "tag": "input",
+        "box": {
+          "x": 533.1,
+          "y": 250.2,
+          "width": 17.6,
+          "height": 17.6
+        },
+        "height": 17.6,
+        "border": "0px none rgb(10, 58, 62)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "",
+        "tag": "input",
+        "box": {
+          "x": 625.4,
+          "y": 250.2,
+          "width": 17.6,
+          "height": 17.6
+        },
+        "height": 17.6,
+        "border": "0px none rgb(10, 58, 62)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a section",
+        "tag": "button",
+        "box": {
+          "x": 723.9,
+          "y": 220,
+          "width": 166.5,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Previous layout",
+        "tag": "button",
+        "box": {
+          "x": 1105,
+          "y": 300.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Next layout",
+        "tag": "button",
+        "box": {
+          "x": 1150.6,
+          "y": 300.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Previous layout",
+        "tag": "button",
+        "box": {
+          "x": 968.2,
+          "y": 413.3,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Next layout",
+        "tag": "button",
+        "box": {
+          "x": 1013.8,
+          "y": 413.3,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Move up",
+        "tag": "button",
+        "box": {
+          "x": 1059.4,
+          "y": 413.3,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(203, 216, 212)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Move down",
+        "tag": "button",
+        "box": {
+          "x": 1105,
+          "y": 413.3,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Remove section",
+        "tag": "button",
+        "box": {
+          "x": 1150.6,
+          "y": 413.3,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Previous layout",
+        "tag": "button",
+        "box": {
+          "x": 968.2,
+          "y": 764.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Next layout",
+        "tag": "button",
+        "box": {
+          "x": 1013.8,
+          "y": 764.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Move up",
+        "tag": "button",
+        "box": {
+          "x": 1059.4,
+          "y": 764.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Move down",
+        "tag": "button",
+        "box": {
+          "x": 1105,
+          "y": 764.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Remove section",
+        "tag": "button",
+        "box": {
+          "x": 1150.6,
+          "y": 764.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Previous layout",
+        "tag": "button",
+        "box": {
+          "x": 968.2,
+          "y": 812.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Next layout",
+        "tag": "button",
+        "box": {
+          "x": 1013.8,
+          "y": 812.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Move up",
+        "tag": "button",
+        "box": {
+          "x": 1059.4,
+          "y": 812.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Move down",
+        "tag": "button",
+        "box": {
+          "x": 1105,
+          "y": 812.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(203, 216, 212)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Remove section",
+        "tag": "button",
+        "box": {
+          "x": 1150.6,
+          "y": 812.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Previous layout",
+        "tag": "button",
+        "box": {
+          "x": 1105,
+          "y": 860.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Next layout",
+        "tag": "button",
+        "box": {
+          "x": 1150.6,
+          "y": 860.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Next: your wording",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 927.4,
+          "width": 211,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgb(46, 196, 182)",
+        "radius": "999px",
+        "font": "17px Inter"
+      }
+    ]
+  },
+  "desktop:wording": {
+    "what": "wording",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "noHover": false,
+    "sideways": 0,
+    "heading": {
+      "text": "Your wording",
+      "font": "86.4px",
+      "family": "Fraunces",
+      "box": {
+        "x": 90,
+        "y": 105,
+        "width": 1100,
+        "height": 91.6
+      },
+      "lines": [
+        {
+          "width": 548.4,
+          "top": 97
+        }
+      ]
+    },
+    "frame": {
+      "x": 649.6,
+      "y": 216.6,
+      "width": 540.4,
+      "height": 608
+    },
+    "sectionBars": 0,
+    "tags": 20,
+    "controls": [
+      {
+        "name": "Clear Tagline",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 679.2,
+          "width": 540.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a area",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 1834.6,
+          "width": 98.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a row",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 1907.7,
+          "width": 93.7,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a link",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 1980.8,
+          "width": 92.2,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Announcement",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 2264.7,
+          "width": 540.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 90,
+          "y": 2494.1,
+          "width": 540.4,
+          "height": 51.2
+        },
+        "height": 51.2,
+        "border": "1px solid rgb(118, 144, 138)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "20px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Clear Small label above the headline",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 2838.4,
+          "width": 540.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Headline",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 3037.9,
+          "width": 540.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Sentence under the headline",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 3318.9,
+          "width": 540.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 90,
+          "y": 3548.2,
+          "width": 540.4,
+          "height": 51.2
+        },
+        "height": 51.2,
+        "border": "1px solid rgb(118, 144, 138)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "20px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 90,
+          "y": 3774.8,
+          "width": 540.4,
+          "height": 51.2
+        },
+        "height": 51.2,
+        "border": "1px solid rgb(118, 144, 138)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "20px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Add a fact",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 3953.5,
+          "width": 94.8,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Heading",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 4237.4,
+          "width": 540.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a question",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 4310.5,
+          "width": 129.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Heading",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 4594.4,
+          "width": 540.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Sentence under the heading",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 4875.4,
+          "width": 540.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Step title",
+        "tag": "button",
+        "box": {
+          "x": 110.2,
+          "y": 5688.1,
+          "width": 500,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear About the step",
+        "tag": "button",
+        "box": {
+          "x": 110.2,
+          "y": 5969.1,
+          "width": 500,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one up",
+        "tag": "button",
+        "box": {
+          "x": 110.2,
+          "y": 6042.2,
+          "width": 42.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one down",
+        "tag": "button",
+        "box": {
+          "x": 159,
+          "y": 6042.2,
+          "width": 63.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Remove this one",
+        "tag": "button",
+        "box": {
+          "x": 228.5,
+          "y": 6042.2,
+          "width": 79.5,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a step",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 6135.5,
+          "width": 98.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Tagline",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 6419.4,
+          "width": 540.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 110.2,
+          "y": 6814.1,
+          "width": 500,
+          "height": 51.2
+        },
+        "height": 51.2,
+        "border": "1px solid rgb(118, 144, 138)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "20px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Move this one up",
+        "tag": "button",
+        "box": {
+          "x": 110.2,
+          "y": 6884.5,
+          "width": 42.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one down",
+        "tag": "button",
+        "box": {
+          "x": 159,
+          "y": 6884.5,
+          "width": 63.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Remove this one",
+        "tag": "button",
+        "box": {
+          "x": 228.5,
+          "y": 6884.5,
+          "width": 79.5,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a link",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 6977.8,
+          "width": 92.2,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a link",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 7050.9,
+          "width": 92.2,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Back to the design",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 7143.2,
+          "width": 205.9,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Next: review and send",
+        "tag": "button",
+        "box": {
+          "x": 315.1,
+          "y": 7143.2,
+          "width": 237,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgb(46, 196, 182)",
+        "radius": "999px",
+        "font": "17px Inter"
+      }
+    ]
+  },
+  "desktop:photos": {
+    "what": "photos",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "noHover": false,
+    "sideways": 0,
+    "heading": {
+      "text": "Your wording",
+      "font": "86.4px",
+      "family": "Fraunces",
+      "box": {
+        "x": 90,
+        "y": -3131,
+        "width": 1100,
+        "height": 91.6
+      },
+      "lines": [
+        {
+          "width": 548.4,
+          "top": -3139
+        }
+      ]
+    },
+    "frame": {
+      "x": 649.6,
+      "y": 19.2,
+      "width": 540.4,
+      "height": 608
+    },
+    "sectionBars": 0,
+    "tags": 26,
+    "controls": [
+      {
+        "name": "Clear Tagline",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": -2634.3,
+          "width": 540.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a area",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": -1478.9,
+          "width": 98.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a row",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": -1405.8,
+          "width": 93.7,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a link",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": -1332.7,
+          "width": 92.2,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Announcement",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": -1048.8,
+          "width": 540.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 90,
+          "y": -819.5,
+          "width": 540.4,
+          "height": 51.2
+        },
+        "height": 51.2,
+        "border": "1px solid rgb(118, 144, 138)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "20px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Clear Small label above the headline",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": -475.2,
+          "width": 540.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Headline",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": -275.7,
+          "width": 540.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Sentence under the headline",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 5.3,
+          "width": 540.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 90,
+          "y": 234.6,
+          "width": 540.4,
+          "height": 51.2
+        },
+        "height": 51.2,
+        "border": "1px solid rgb(118, 144, 138)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "20px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 90,
+          "y": 461.2,
+          "width": 540.4,
+          "height": 51.2
+        },
+        "height": 51.2,
+        "border": "1px solid rgb(118, 144, 138)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "20px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Add a fact",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 639.9,
+          "width": 94.8,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Heading",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 923.8,
+          "width": 540.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one up",
+        "tag": "button",
+        "box": {
+          "x": 110.2,
+          "y": 1376.9,
+          "width": 42.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one down",
+        "tag": "button",
+        "box": {
+          "x": 159,
+          "y": 1376.9,
+          "width": 63.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Remove this one",
+        "tag": "button",
+        "box": {
+          "x": 228.5,
+          "y": 1376.9,
+          "width": 79.5,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one up",
+        "tag": "button",
+        "box": {
+          "x": 110.2,
+          "y": 1850.3,
+          "width": 42.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one down",
+        "tag": "button",
+        "box": {
+          "x": 159,
+          "y": 1850.3,
+          "width": 63.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Remove this one",
+        "tag": "button",
+        "box": {
+          "x": 228.5,
+          "y": 1850.3,
+          "width": 79.5,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one up",
+        "tag": "button",
+        "box": {
+          "x": 110.2,
+          "y": 2323.6,
+          "width": 42.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one down",
+        "tag": "button",
+        "box": {
+          "x": 159,
+          "y": 2323.6,
+          "width": 63.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Remove this one",
+        "tag": "button",
+        "box": {
+          "x": 228.5,
+          "y": 2323.6,
+          "width": 79.5,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a question",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 2416.9,
+          "width": 129.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Heading",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 2700.8,
+          "width": 540.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Sentence under the heading",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 2981.8,
+          "width": 540.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Step title",
+        "tag": "button",
+        "box": {
+          "x": 110.2,
+          "y": 3794.5,
+          "width": 500,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear About the step",
+        "tag": "button",
+        "box": {
+          "x": 110.2,
+          "y": 4075.5,
+          "width": 500,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one up",
+        "tag": "button",
+        "box": {
+          "x": 110.2,
+          "y": 4148.6,
+          "width": 42.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one down",
+        "tag": "button",
+        "box": {
+          "x": 159,
+          "y": 4148.6,
+          "width": 63.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Remove this one",
+        "tag": "button",
+        "box": {
+          "x": 228.5,
+          "y": 4148.6,
+          "width": 79.5,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a step",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 4241.9,
+          "width": 98.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Tagline",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 4525.8,
+          "width": 540.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 110.2,
+          "y": 4920.5,
+          "width": 500,
+          "height": 51.2
+        },
+        "height": 51.2,
+        "border": "1px solid rgb(118, 144, 138)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "20px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Move this one up",
+        "tag": "button",
+        "box": {
+          "x": 110.2,
+          "y": 4990.9,
+          "width": 42.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one down",
+        "tag": "button",
+        "box": {
+          "x": 159,
+          "y": 4990.9,
+          "width": 63.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Remove this one",
+        "tag": "button",
+        "box": {
+          "x": 228.5,
+          "y": 4990.9,
+          "width": 79.5,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a link",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 5084.2,
+          "width": 92.2,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a link",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 5157.3,
+          "width": 92.2,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Back to the design",
+        "tag": "button",
+        "box": {
+          "x": 90,
+          "y": 5249.6,
+          "width": 205.9,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Next: review and send",
+        "tag": "button",
+        "box": {
+          "x": 315.1,
+          "y": 5249.6,
+          "width": 237,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgb(46, 196, 182)",
+        "radius": "999px",
+        "font": "17px Inter"
+      }
+    ]
+  },
+  "desktop:review": {
+    "what": "review",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "noHover": false,
+    "sideways": 0,
+    "heading": {
+      "text": "Review and send",
+      "font": "86.4px",
+      "family": "Fraunces",
+      "box": {
+        "x": 90,
+        "y": -498,
+        "width": 1100,
+        "height": 91.6
+      },
+      "lines": [
+        {
+          "width": 669.6,
+          "top": -506
+        }
+      ]
+    },
+    "frame": {
+      "x": 90,
+      "y": 89.2,
+      "width": 540.4,
+      "height": 608
+    },
+    "sectionBars": 0,
+    "tags": 0,
+    "controls": [
+      {
+        "name": "",
+        "tag": "input",
+        "box": {
+          "x": 101.2,
+          "y": 50.4,
+          "width": 17.6,
+          "height": 17.6
+        },
+        "height": 17.6,
+        "border": "0px none rgb(10, 58, 62)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "",
+        "tag": "input",
+        "box": {
+          "x": 208.3,
+          "y": 50.4,
+          "width": 17.6,
+          "height": 17.6
+        },
+        "height": 17.6,
+        "border": "0px none rgb(10, 58, 62)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "",
+        "tag": "input",
+        "box": {
+          "x": 300.5,
+          "y": 50.4,
+          "width": 17.6,
+          "height": 17.6
+        },
+        "height": 17.6,
+        "border": "0px none rgb(10, 58, 62)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Save and get a link",
+        "tag": "button",
+        "box": {
+          "x": 649.6,
+          "y": 543.7,
+          "width": 208,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Send my design",
+        "tag": "button",
+        "box": {
+          "x": 876.8,
+          "y": 543.7,
+          "width": 185.6,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgb(46, 196, 182)",
+        "radius": "999px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Back to the wording",
+        "tag": "button",
+        "box": {
+          "x": 649.6,
+          "y": 639.6,
+          "width": 217.3,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "17px Inter"
+      }
+    ]
+  },
+  "desktop:errors": [],
+  "phone:start": {
+    "what": "start",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "noHover": true,
+    "sideways": 0,
+    "heading": {
+      "text": "Design your one-page website",
+      "font": "41.6px",
+      "family": "Fraunces",
+      "box": {
+        "x": 20,
+        "y": 89,
+        "width": 350,
+        "height": 88.2
+      },
+      "lines": [
+        {
+          "width": 328.3,
+          "top": 85
+        },
+        {
+          "width": 247.5,
+          "top": 129.1
+        }
+      ]
+    },
+    "frame": null,
+    "sectionBars": 0,
+    "tags": 0,
+    "controls": [
+      {
+        "name": "Start from scratch",
+        "tag": "a",
+        "box": {
+          "x": 20,
+          "y": 253.9,
+          "width": 203.3,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgb(46, 196, 182)",
+        "radius": "999px",
+        "font": "17px Inter"
+      }
+    ]
+  },
+  "phone:design": {
+    "what": "design",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "noHover": true,
+    "sideways": 0,
+    "heading": {
+      "text": "Design",
+      "font": "41.6px",
+      "family": "Fraunces",
+      "box": {
+        "x": 20,
+        "y": 89,
+        "width": 350,
+        "height": 44.1
+      },
+      "lines": [
+        {
+          "width": 134.2,
+          "top": 85
+        }
+      ]
+    },
+    "frame": {
+      "x": 20,
+      "y": 366.2,
+      "width": 350,
+      "height": 652
+    },
+    "sectionBars": 5,
+    "tags": 0,
+    "controls": [
+      {
+        "name": "Theme: Sunlit",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 153.1,
+          "width": 167.9,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Colours",
+        "tag": "button",
+        "box": {
+          "x": 199.1,
+          "y": 153.1,
+          "width": 118.6,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "",
+        "tag": "input",
+        "box": {
+          "x": 31.2,
+          "y": 255.5,
+          "width": 17.6,
+          "height": 17.6
+        },
+        "height": 17.6,
+        "border": "0px none rgb(10, 58, 62)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "",
+        "tag": "input",
+        "box": {
+          "x": 138.3,
+          "y": 255.5,
+          "width": 17.6,
+          "height": 17.6
+        },
+        "height": 17.6,
+        "border": "0px none rgb(10, 58, 62)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "",
+        "tag": "input",
+        "box": {
+          "x": 230.5,
+          "y": 255.5,
+          "width": 17.6,
+          "height": 17.6
+        },
+        "height": 17.6,
+        "border": "0px none rgb(10, 58, 62)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a section",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 297.5,
+          "width": 166.5,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Previous layout",
+        "tag": "button",
+        "box": {
+          "x": 285,
+          "y": 477.8,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Next layout",
+        "tag": "button",
+        "box": {
+          "x": 330.6,
+          "y": 477.8,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Previous layout",
+        "tag": "button",
+        "box": {
+          "x": 148.2,
+          "y": 826.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Next layout",
+        "tag": "button",
+        "box": {
+          "x": 193.8,
+          "y": 826.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Move up",
+        "tag": "button",
+        "box": {
+          "x": 239.4,
+          "y": 826.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(203, 216, 212)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Move down",
+        "tag": "button",
+        "box": {
+          "x": 285,
+          "y": 826.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Remove section",
+        "tag": "button",
+        "box": {
+          "x": 330.6,
+          "y": 826.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Previous layout",
+        "tag": "button",
+        "box": {
+          "x": 148.2,
+          "y": 874.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Next layout",
+        "tag": "button",
+        "box": {
+          "x": 193.8,
+          "y": 874.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Move up",
+        "tag": "button",
+        "box": {
+          "x": 239.4,
+          "y": 874.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Move down",
+        "tag": "button",
+        "box": {
+          "x": 285,
+          "y": 874.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Remove section",
+        "tag": "button",
+        "box": {
+          "x": 330.6,
+          "y": 874.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Previous layout",
+        "tag": "button",
+        "box": {
+          "x": 148.2,
+          "y": 922.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Next layout",
+        "tag": "button",
+        "box": {
+          "x": 193.8,
+          "y": 922.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Move up",
+        "tag": "button",
+        "box": {
+          "x": 239.4,
+          "y": 922.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Move down",
+        "tag": "button",
+        "box": {
+          "x": 285,
+          "y": 922.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(203, 216, 212)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Remove section",
+        "tag": "button",
+        "box": {
+          "x": 330.6,
+          "y": 922.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Previous layout",
+        "tag": "button",
+        "box": {
+          "x": 285,
+          "y": 970.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Next layout",
+        "tag": "button",
+        "box": {
+          "x": 330.6,
+          "y": 970.2,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(11, 122, 110)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "12px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Next: your wording",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 1029.4,
+          "width": 211,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgb(46, 196, 182)",
+        "radius": "999px",
+        "font": "17px Inter"
+      }
+    ]
+  },
+  "phone:wording": {
+    "what": "wording",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "noHover": true,
+    "sideways": 0,
+    "heading": {
+      "text": "Your wording",
+      "font": "41.6px",
+      "family": "Fraunces",
+      "box": {
+        "x": 20,
+        "y": 89,
+        "width": 350,
+        "height": 44.1
+      },
+      "lines": [
+        {
+          "width": 264,
+          "top": 85
+        }
+      ]
+    },
+    "frame": {
+      "x": 20,
+      "y": 153.1,
+      "width": 350,
+      "height": 320.7
+    },
+    "sectionBars": 0,
+    "tags": 20,
+    "controls": [
+      {
+        "name": "Clear Tagline",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 979.9,
+          "width": 350,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a area",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 2063.3,
+          "width": 98.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a row",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 2128.4,
+          "width": 93.7,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a link",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 2193.5,
+          "width": 92.2,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Announcement",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 2490.5,
+          "width": 350,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 20,
+          "y": 2711.9,
+          "width": 350,
+          "height": 51.2
+        },
+        "height": 51.2,
+        "border": "1px solid rgb(118, 144, 138)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "20px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Clear Small label above the headline",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 3061.3,
+          "width": 350,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Headline",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 3300.1,
+          "width": 350,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Sentence under the headline",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 3620.5,
+          "width": 350,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 20,
+          "y": 3841.8,
+          "width": 350,
+          "height": 51.2
+        },
+        "height": 51.2,
+        "border": "1px solid rgb(118, 144, 138)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "20px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 20,
+          "y": 4060.4,
+          "width": 350,
+          "height": 51.2
+        },
+        "height": 51.2,
+        "border": "1px solid rgb(118, 144, 138)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "20px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Add a fact",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 4223,
+          "width": 94.8,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Heading",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 4520,
+          "width": 350,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a question",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 4585.2,
+          "width": 129.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Heading",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 4882.2,
+          "width": 350,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Sentence under the heading",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 5202.5,
+          "width": 350,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Step title",
+        "tag": "button",
+        "box": {
+          "x": 32.2,
+          "y": 5990.5,
+          "width": 325.6,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear About the step",
+        "tag": "button",
+        "box": {
+          "x": 32.2,
+          "y": 6310.9,
+          "width": 325.6,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one up",
+        "tag": "button",
+        "box": {
+          "x": 32.2,
+          "y": 6376,
+          "width": 42.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one down",
+        "tag": "button",
+        "box": {
+          "x": 81,
+          "y": 6376,
+          "width": 63.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Remove this one",
+        "tag": "button",
+        "box": {
+          "x": 150.5,
+          "y": 6376,
+          "width": 79.5,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a step",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 6453.3,
+          "width": 98.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Tagline",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 6750.3,
+          "width": 350,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 32.2,
+          "y": 7113,
+          "width": 325.6,
+          "height": 51.2
+        },
+        "height": 51.2,
+        "border": "1px solid rgb(118, 144, 138)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "20px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Move this one up",
+        "tag": "button",
+        "box": {
+          "x": 32.2,
+          "y": 7175.4,
+          "width": 42.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one down",
+        "tag": "button",
+        "box": {
+          "x": 81,
+          "y": 7175.4,
+          "width": 63.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Remove this one",
+        "tag": "button",
+        "box": {
+          "x": 150.5,
+          "y": 7175.4,
+          "width": 79.5,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a link",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 7252.7,
+          "width": 92.2,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a link",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 7317.8,
+          "width": 92.2,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Back to the design",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 7394.1,
+          "width": 205.9,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Next: review and send",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 7462.8,
+          "width": 237,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgb(46, 196, 182)",
+        "radius": "999px",
+        "font": "17px Inter"
+      }
+    ]
+  },
+  "phone:photos": {
+    "what": "photos",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "noHover": true,
+    "sideways": 0,
+    "heading": {
+      "text": "Your wording",
+      "font": "41.6px",
+      "family": "Fraunces",
+      "box": {
+        "x": 20,
+        "y": -3383,
+        "width": 350,
+        "height": 44.1
+      },
+      "lines": [
+        {
+          "width": 264,
+          "top": -3387
+        }
+      ]
+    },
+    "frame": {
+      "x": 20,
+      "y": -3318.9,
+      "width": 350,
+      "height": 320.7
+    },
+    "sectionBars": 0,
+    "tags": 26,
+    "controls": [
+      {
+        "name": "Clear Tagline",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": -2588.8,
+          "width": 350,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a area",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": -1505.4,
+          "width": 98.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a row",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": -1440.3,
+          "width": 93.7,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a link",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": -1375.2,
+          "width": 92.2,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Announcement",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": -1078.2,
+          "width": 350,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 20,
+          "y": -856.9,
+          "width": 350,
+          "height": 51.2
+        },
+        "height": 51.2,
+        "border": "1px solid rgb(118, 144, 138)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "20px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Clear Small label above the headline",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": -507.4,
+          "width": 350,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Headline",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": -268.6,
+          "width": 350,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Sentence under the headline",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 51.7,
+          "width": 350,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 20,
+          "y": 273,
+          "width": 350,
+          "height": 51.2
+        },
+        "height": 51.2,
+        "border": "1px solid rgb(118, 144, 138)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "20px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 20,
+          "y": 491.6,
+          "width": 350,
+          "height": 51.2
+        },
+        "height": 51.2,
+        "border": "1px solid rgb(118, 144, 138)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "20px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Add a fact",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 654.3,
+          "width": 94.8,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Heading",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 951.3,
+          "width": 350,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one up",
+        "tag": "button",
+        "box": {
+          "x": 32.2,
+          "y": 1372.4,
+          "width": 42.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one down",
+        "tag": "button",
+        "box": {
+          "x": 81,
+          "y": 1372.4,
+          "width": 63.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Remove this one",
+        "tag": "button",
+        "box": {
+          "x": 150.5,
+          "y": 1372.4,
+          "width": 79.5,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one up",
+        "tag": "button",
+        "box": {
+          "x": 32.2,
+          "y": 1805.8,
+          "width": 42.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one down",
+        "tag": "button",
+        "box": {
+          "x": 81,
+          "y": 1805.8,
+          "width": 63.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Remove this one",
+        "tag": "button",
+        "box": {
+          "x": 150.5,
+          "y": 1805.8,
+          "width": 79.5,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one up",
+        "tag": "button",
+        "box": {
+          "x": 32.2,
+          "y": 2239.1,
+          "width": 42.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one down",
+        "tag": "button",
+        "box": {
+          "x": 81,
+          "y": 2239.1,
+          "width": 63.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Remove this one",
+        "tag": "button",
+        "box": {
+          "x": 150.5,
+          "y": 2239.1,
+          "width": 79.5,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a question",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 2316.4,
+          "width": 129.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Heading",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 2613.4,
+          "width": 350,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Sentence under the heading",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 2933.7,
+          "width": 350,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Step title",
+        "tag": "button",
+        "box": {
+          "x": 32.2,
+          "y": 3721.8,
+          "width": 325.6,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear About the step",
+        "tag": "button",
+        "box": {
+          "x": 32.2,
+          "y": 4042.1,
+          "width": 325.6,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one up",
+        "tag": "button",
+        "box": {
+          "x": 32.2,
+          "y": 4107.2,
+          "width": 42.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one down",
+        "tag": "button",
+        "box": {
+          "x": 81,
+          "y": 4107.2,
+          "width": 63.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Remove this one",
+        "tag": "button",
+        "box": {
+          "x": 150.5,
+          "y": 4107.2,
+          "width": 79.5,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a step",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 4184.5,
+          "width": 98.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Clear Tagline",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 4481.5,
+          "width": 350,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 32.2,
+          "y": 4844.2,
+          "width": 325.6,
+          "height": 51.2
+        },
+        "height": 51.2,
+        "border": "1px solid rgb(118, 144, 138)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "20px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Move this one up",
+        "tag": "button",
+        "box": {
+          "x": 32.2,
+          "y": 4906.6,
+          "width": 42.4,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Move this one down",
+        "tag": "button",
+        "box": {
+          "x": 81,
+          "y": 4906.6,
+          "width": 63.1,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Remove this one",
+        "tag": "button",
+        "box": {
+          "x": 150.5,
+          "y": 4906.6,
+          "width": 79.5,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a link",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 4983.9,
+          "width": 92.2,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Add a link",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 5049,
+          "width": 92.2,
+          "height": 53.9
+        },
+        "height": 53.9,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Back to the design",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 5125.3,
+          "width": 205.9,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Next: review and send",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 5194.1,
+          "width": 237,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgb(46, 196, 182)",
+        "radius": "999px",
+        "font": "17px Inter"
+      }
+    ]
+  },
+  "phone:review": {
+    "what": "review",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "noHover": true,
+    "sideways": 0,
+    "heading": {
+      "text": "Review and send",
+      "font": "41.6px",
+      "family": "Fraunces",
+      "box": {
+        "x": 20,
+        "y": -1133,
+        "width": 350,
+        "height": 44.1
+      },
+      "lines": [
+        {
+          "width": 322.4,
+          "top": -1137
+        }
+      ]
+    },
+    "frame": {
+      "x": 20,
+      "y": -996.5,
+      "width": 350,
+      "height": 652
+    },
+    "sectionBars": 0,
+    "tags": 0,
+    "controls": [
+      {
+        "name": "",
+        "tag": "input",
+        "box": {
+          "x": 31.2,
+          "y": -1035.3,
+          "width": 17.6,
+          "height": 17.6
+        },
+        "height": 17.6,
+        "border": "0px none rgb(10, 58, 62)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "",
+        "tag": "input",
+        "box": {
+          "x": 138.3,
+          "y": -1035.3,
+          "width": 17.6,
+          "height": 17.6
+        },
+        "height": 17.6,
+        "border": "0px none rgb(10, 58, 62)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "",
+        "tag": "input",
+        "box": {
+          "x": 230.5,
+          "y": -1035.3,
+          "width": 17.6,
+          "height": 17.6
+        },
+        "height": 17.6,
+        "border": "0px none rgb(10, 58, 62)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14.72px Inter"
+      },
+      {
+        "name": "Save and get a link",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 585.9,
+          "width": 208,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Send my design",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 654.7,
+          "width": 185.6,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgba(0, 0, 0, 0)",
+        "background": "rgb(46, 196, 182)",
+        "radius": "999px",
+        "font": "17px Inter"
+      },
+      {
+        "name": "Back to the wording",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 734.6,
+          "width": 217.3,
+          "height": 57.6
+        },
+        "height": 57.6,
+        "border": "0px solid rgb(118, 144, 138)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "17px Inter"
+      }
+    ]
+  },
+  "phone:errors": []
+}
