@@ -1,0 +1,59 @@
+.s-contact-10-inner { display: grid; gap: var(--space-content); }
+
+/* The form in a card on the page band, in three numbered parts. On a phone the parts stand one under another, divided
+   by lines; from 880px side by side, divided by lines, with room on each side of a line. The card sets the colour of
+   its own text. */
+.s-contact-10-form {
+  min-width: 0;
+  padding: var(--pad-card);
+  background: var(--card-bg);
+  border: var(--border-w) var(--border-style) var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-card);
+}
+.s-contact-10 .ui-form-card { display: grid; gap: var(--space-content); color: var(--body); }
+.s-contact-10-part { display: grid; gap: var(--pad-item); align-content: start; }
+.s-contact-10-part + .s-contact-10-part { padding-block-start: var(--space-content); border-block-start: var(--border-w) var(--border-style) var(--line); }
+
+/* The numbered heading of a part. The number is two digits, and is kept from assistive technology: the words of the
+   heading say what the part is. */
+.s-contact-10-title { display: flex; align-items: baseline; gap: 0.6rem; font-size: var(--text-lg); }
+.s-contact-10-number {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-wide);
+  color: var(--action-text);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.s-contact-10-ways { display: grid; }
+.s-contact-10-ways li { padding-block: 0.5rem; border-block-start: var(--border-w) var(--border-style) var(--line); color: var(--ink); font-weight: var(--weight-medium); }
+.s-contact-10-ways li:last-child { border-block-end: var(--border-w) var(--border-style) var(--line); }
+/* A link is a target of the least size. */
+.s-contact-10-link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: inherit; overflow-wrap: anywhere; }
+.s-contact-10-link:hover { color: var(--action-text); }
+.s-contact-10-hours { display: inline-flex; align-items: center; min-height: var(--tap-min); overflow-wrap: anywhere; }
+
+.s-contact-10-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pad-item); }
+.s-contact-10-message { display: grid; gap: var(--pad-item); }
+.s-contact-10-send { justify-self: start; }
+.s-contact-10 textarea { resize: vertical; }
+.s-contact-10 .ui-form-note { min-height: 1.5em; font-size: var(--text-sm); color: var(--body); }
+
+@media (min-width: 560px) {
+  .s-contact-10-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 880px) {
+  .s-contact-10 .ui-form-card { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--space-content); }
+  .s-contact-10-part + .s-contact-10-part {
+    padding-block-start: 0;
+    padding-inline-start: var(--space-content);
+    border-block-start: 0;
+    border-inline-start: var(--border-w) var(--border-style) var(--line);
+  }
+  /* Each part is one narrow column: its fields stand one under another. */
+  .s-contact-10-fields { grid-template-columns: minmax(0, 1fr); }
+}

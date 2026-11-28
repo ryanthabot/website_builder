@@ -1,0 +1,95 @@
+.s-offers-6-inner { display: grid; gap: var(--space-content); }
+
+/* On a phone the large card stands over its rows; from 880px the rows stand beside it. */
+.s-offers-6-main { display: grid; gap: var(--space-gap); align-items: start; }
+
+.s-offers-6-card {
+  display: grid;
+  gap: var(--space-gap);
+  min-width: 0;
+  padding: var(--pad-card);
+  background: var(--card-bg);
+  border: var(--border-w) var(--border-style) var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-card);
+}
+/* The photo is drawn in the shape its slot asks for, the kit's card of 4:3: the crop is on the image itself. */
+.s-offers-6-photo { aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-md); }
+.s-offers-6-asked { border-color: var(--line-strong); box-shadow: var(--shadow-md); }
+.s-offers-6-name { font-size: var(--text-xl); }
+.s-offers-6-line { color: var(--body); }
+.s-offers-6-tags { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; font-size: var(--text-sm); color: var(--muted); }
+.s-offers-6-tags li { display: inline-flex; align-items: center; gap: 0.6rem; }
+.s-offers-6-tags li + li::before { content: "·"; }
+.s-offers-6-price {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+/* The one thing the highlight colour marks in this layout: the price of the item in the large card. The mark has room
+   above and below the words, which stand taller than their line under a display font. */
+.s-offers-6-amount {
+  display: inline-flex;
+  align-items: center;
+  padding-block: 0.3em;
+  padding-inline: 0.6rem;
+  margin-inline-start: -0.6rem;
+  border-radius: var(--radius-pill);
+  background: var(--highlight);
+  color: var(--on-highlight);
+}
+
+/* The rows: the name and the price on one line, a hairline between rows. */
+.s-offers-6-list { display: grid; min-width: 0; }
+.s-offers-6-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-gap);
+  padding-block: var(--pad-item);
+}
+.s-offers-6-row + .s-offers-6-row { border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-offers-6-row-name { flex: 1 1 10rem; font-size: var(--text-lg); overflow-wrap: anywhere; }
+.s-offers-6-row-price {
+  flex: none;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The rest of the items, behind a box a visitor opens and closes. It works with no script. */
+.s-offers-6-more { display: grid; }
+.s-offers-6-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--tap-min);
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  border: var(--border-w) var(--border-style) var(--input-border);
+  border-radius: var(--btn-radius);
+  font-weight: var(--btn-weight);
+  text-transform: var(--btn-transform);
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.s-offers-6-toggle::-webkit-details-marker { display: none; }
+.s-offers-6-toggle:focus-visible { outline-offset: 3px; }
+.s-offers-6-icon { color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+.s-offers-6-more[open] > .s-offers-6-toggle { margin-block-end: var(--space-content); }
+.s-offers-6-more[open] > .s-offers-6-toggle .s-offers-6-icon { rotate: 45deg; }
+
+.s-offers-6-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-gap); }
+.s-offers-6-note { font-size: var(--text-sm); color: var(--muted); }
+
+@media (min-width: 880px) {
+  .s-offers-6-main { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: var(--space-content); }
+}

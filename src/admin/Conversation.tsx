@@ -175,7 +175,7 @@ const COMPOSER_CSS = `
 .a-box .a-notice{grid-column:1 / -1;grid-row:2}
 .a-box textarea{resize:vertical;min-height:var(--tap-min);max-height:9rem;padding-block:.4rem;field-sizing:content}
 @media (max-width:30rem){
-.a-box{grid-template-columns:minmax(0,1fr)}
+.a-box{grid-template-columns:minmax(0,1fr);row-gap:.5rem}
 .a-box .ui-btn{grid-column:1;grid-row:2;justify-self:end}
 .a-box .a-notice{grid-row:3}
 }
