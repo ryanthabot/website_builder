@@ -1,0 +1,24 @@
+.s-trust-7-inner { display: grid; gap: var(--space-content); }
+
+/* Two columns: the logos in square tiles, and the figures beside them. Each column is drawn only when the content holds it. */
+.s-trust-7-cols { display: grid; gap: var(--space-content); align-items: center; min-width: 0; }
+.s-trust-7-logos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-gap); max-width: 24rem; }
+.s-trust-7-logo {
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0.75rem;
+  object-fit: contain;
+  border: var(--border-w) var(--border-style) var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.s-trust-7-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-content) var(--space-gap); }
+.s-trust-7-figure { gap: var(--space-gap); min-width: 0; }
+.s-trust-7-value { font-size: var(--text-2xl); line-height: var(--leading-tight); overflow-wrap: anywhere; }
+.s-trust-7-label { font-size: var(--text-base); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+
+@media (min-width: 880px) {
+  .s-trust-7-cols { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: var(--space-section); }
+  /* With one column alone, it takes the whole width. */
+  .s-trust-7-cols > :only-child { grid-column: 1 / -1; }
+}
