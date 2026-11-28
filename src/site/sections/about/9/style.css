@@ -1,0 +1,25 @@
+/* The colours of a page band come first: the rhythm of E.2 gives this section the page band when the section above it
+   is dark. The colours of the dark band are written after them, under that band alone. */
+.s-about-9-grid { display: grid; gap: var(--space-content); }
+.s-about-9-story { display: grid; gap: var(--space-content); }
+.s-about-9-paragraphs { display: grid; gap: var(--pad-item); }
+.s-about-9-para { max-width: 55ch; color: var(--body); overflow-wrap: anywhere; }
+
+.s-about-9-media { width: min(100%, 22rem); }
+/* The portrait in its frame: a rule at a little distance from the photo. The photo is drawn in the shape its slot asks
+   for, the kit's portrait, so what a visitor chose to keep in frame is what the page shows. */
+.s-about-9-frame {
+  padding: var(--space-gap);
+  border: var(--border-w) var(--border-style) var(--line-strong);
+  border-radius: var(--radius-lg);
+}
+.s-about-9-frame .ui-photo { aspect-ratio: 4 / 5; border-radius: var(--radius-md); }
+
+@media (min-width: 880px) {
+  .s-about-9-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: var(--space-section); align-items: center; }
+  .s-about-9-media { width: 100%; }
+}
+
+/* The colours of the dark band, under that band alone. The heading takes its own there from the base. */
+.ui-band-dark .s-about-9-para { color: var(--on-dark-soft); }
+.ui-band-dark .s-about-9-frame { border-color: var(--on-dark-30); }

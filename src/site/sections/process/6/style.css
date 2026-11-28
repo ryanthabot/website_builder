@@ -1,0 +1,69 @@
+.s-process-6 { display: grid; gap: var(--space-content); }
+
+/* Each step is a block in the tint colour. On a phone the path runs down: the point of one step reaches the notch cut
+   into the top of the next. The gap between two steps is the depth of the point and a little more. */
+.s-process-6-path { display: grid; gap: calc(0.75rem + var(--space-gap)); }
+.s-process-6-step {
+  position: relative;
+  display: grid;
+  gap: var(--space-gap);
+  align-content: start;
+  min-width: 0;
+  padding: calc(0.75rem + var(--pad-item)) var(--pad-item);
+  background: var(--tint);
+}
+/* The point: a triangle of borders, in the fill of the step, beyond its bottom edge. */
+.s-process-6-point {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% 0;
+  width: 0;
+  height: 0;
+  border-inline: 0.75rem solid transparent;
+  border-block-start: 0.75rem solid var(--tint);
+}
+/* The notch: the same triangle in the colour of the band, cut into the top edge of the step. */
+.s-process-6-notch {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: 0;
+  height: 0;
+  border-inline: 0.75rem solid transparent;
+  border-block-start: 0.75rem solid var(--bg);
+}
+.s-process-6-number {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  color: var(--action-text);
+  font-variant-numeric: tabular-nums;
+}
+.s-process-6-title { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-process-6-text { font-size: var(--text-sm); color: var(--body); overflow-wrap: anywhere; }
+.s-process-6-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+
+@media (min-width: 1024px) {
+  /* From 1024px the path runs across: every step on one row, the point of each reaching toward the next. */
+  .s-process-6-path { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .s-process-6-step { padding: var(--pad-item) calc(0.75rem + var(--pad-item)); }
+  .s-process-6-point {
+    top: 50%;
+    left: 100%;
+    translate: 0 -50%;
+    border-inline: 0 solid transparent;
+    border-block: 0.75rem solid transparent;
+    border-inline-start: 0.75rem solid var(--tint);
+  }
+  .s-process-6-notch {
+    top: 50%;
+    left: 0;
+    translate: 0 -50%;
+    border-inline: 0 solid transparent;
+    border-block: 0.75rem solid transparent;
+    border-inline-start: 0.75rem solid var(--bg);
+  }
+}

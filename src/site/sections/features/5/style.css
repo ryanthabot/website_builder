@@ -1,0 +1,34 @@
+.s-features-5 { display: grid; gap: var(--space-content); }
+
+/* A row per item, a rule over each and one under the last: the icon in a disc on the left, the words on the right.
+   From 760px the rows run on in two columns, a rule between them, and an odd last row spans the two. */
+.s-features-5-rows { display: grid; grid-template-columns: minmax(0, 1fr); border-block-end: var(--border-w) var(--border-style) var(--line); }
+.s-features-5-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-gap);
+  align-items: start;
+  padding-block: var(--pad-item);
+  border-block-start: var(--border-w) var(--border-style) var(--line);
+}
+.s-features-5-disc {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--tint);
+  color: var(--action-text);
+}
+.s-features-5-disc .ui-icon { width: 1.35rem; height: 1.35rem; }
+.s-features-5-body { display: grid; gap: 0.25rem; }
+.s-features-5-title { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-features-5-text { color: var(--body); overflow-wrap: anywhere; }
+.s-features-5-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+
+@media (min-width: 760px) {
+  .s-features-5-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-features-5-row:nth-child(even) { border-inline-start: var(--border-w) var(--border-style) var(--line); padding-inline-start: var(--space-content); }
+  /* With an odd number of items the last one takes the whole row, and the rule down the middle stops above it. */
+  .s-features-5-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
