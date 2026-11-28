@@ -15,7 +15,7 @@
     "test:sweep": "playwright test --project=sweep",
     "test:e2e": "playwright test --project=e2e --project=e2e-phone --pass-with-no-tests",
     "test:pages": "vitest run tests/pages",
-    "test:weight": "playwright test --project=weight",
+    "test:weight": "playwright test --config playwright.weight.config.ts",
     "check:seo": "npm run build && vitest run tests/pages/seo.test.ts",
     "check:lighthouse": "node scripts/lighthouse.mjs",
     "blog:image": "node scripts/blog-image.mjs",

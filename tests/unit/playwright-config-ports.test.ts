@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import config, { portOf } from '../../playwright.config';
+import weight from '../../playwright.weight.config';
 import { blocks, edited, prose, readPlan, section, type Block, type Plan } from './plan-read';
 
 /**
@@ -52,6 +53,8 @@ import { blocks, edited, prose, readPlan, section, type Block, type Plan } from 
 const ROOT = process.cwd();
 const PLAN = readPlan();
 const CONFIG = 'playwright.config.ts';
+/** The configuration of the project `weight` (Task 3.9): one spec, one server, a file of its own. */
+const WEIGHT = 'playwright.weight.config.ts';
 const VITE = 'vite.config.ts';
 /** The workflow of CI, which Task 1.1 gives as a block too (issue #220: the block and the file are held together). */
 const WORKFLOW = '.github/workflows/ci.yml';
@@ -192,10 +195,8 @@ function wrongPortsIn(plan: Plan): string[] {
 
 /** What is wrong with the `baseURL` of a `playwright.config.ts` as Task 4.1 leaves it, as a report says it. Nothing wrong gives an empty list. */
 function wrongBaseURLIn(source: string, where: string): string[] {
-  // The dev server's own address is the one on the top-level `use` line. From Task 3.9 on the project `weight` has a
-  // `baseURL` of its own, on the port of the preview of the production build.
-  if (/^\s*use: \{[^\n]*\bbaseURL: `http:\/\/localhost:\$\{port\}`/m.test(source)) return [];
-  const other = /^\s*use: \{[^\n]*?\bbaseURL: ([^,}]+)/m.exec(source)?.[1]?.trim();
+  if (source.includes(BASE_URL)) return [];
+  const other = /baseURL: ([^,}]+)/.exec(source)?.[1]?.trim();
   return [
     other
       ? `${where} builds \`baseURL\` on ${other}, and not on the \`port\` the config draws. A run would then ask another server than the one \`webServer\` starts.`
@@ -306,25 +307,31 @@ describe('playwright.config.ts and vite.config.ts, as the repository has them', 
     expect(config.use?.baseURL).toBe(`http://localhost:${webServer.port}`);
   });
 
-  it('give the weight of a public page its own project, on a preview of the production build, and that spec to no other (Task 3.9)', () => {
-    const servers = Array.isArray(config.webServer) ? config.webServer : [];
-    const preview = servers[1];
-    const project = (name: string) => config.projects?.find((one) => one.name === name);
-    // The preview of the production build stands on the port next to the dev server's, is started by no run that did not start it, and serves `npm run build`'s output.
-    expect(servers).toHaveLength(2);
-    expect(preview?.port).toBe(Number(webServer.port) < 65_535 ? Number(webServer.port) + 1 : Number(webServer.port) - 1);
-    expect(preview?.reuseExistingServer).toBe(false);
-    expect(String(preview?.command)).toContain(`npm run build && vite preview --port ${preview?.port} --strictPort`);
-    // The project `weight` reads public-weight.spec.ts and nothing else, on the preview's address.
-    expect(project('weight')?.use?.baseURL).toBe(`http://localhost:${preview?.port}`);
-    expect(project('weight')?.testMatch).toEqual(/tests\/e2e\/public-weight\.spec\.ts/);
-    expect(project('sweep')?.testMatch).toEqual(/tests\/sweep\/.*\.spec\.ts/);
+  it('start exactly the one server it started before, and read the weight of a public page in a configuration of its own (Task 3.9)', () => {
+    // A Playwright run starts every server its configuration names. As a second server in this configuration, the
+    // preview of the production build was started by the sweep's runs and by the end-to-end runs too (CI run
+    // 46151688918: seventeen sweep jobs failed inside a minute). So this configuration names one server, the dev server.
+    expect(config.webServer && !Array.isArray(config.webServer) ? 'one server' : `several: ${JSON.stringify(config.webServer)}`).toBe('one server');
+    expect(config.projects?.map((one) => one.name)).toEqual(['sweep', 'e2e', 'e2e-phone', 'tools']);
+    // The two end-to-end projects read every spec under tests/e2e but the weight's, which is not read on the dev server.
     for (const name of ['e2e', 'e2e-phone']) {
-      // The two end-to-end projects read every spec under tests/e2e but that one.
-      expect(project(name)?.testMatch, name).toEqual(/tests\/e2e\/.*\.spec\.ts/);
-      expect(String(project(name)?.testIgnore), name).toContain('public-weight');
+      expect(config.projects?.find((one) => one.name === name)?.testMatch, name).toEqual(/tests\/e2e\/.*\.spec\.ts/);
+      expect(String(config.projects?.find((one) => one.name === name)?.testIgnore), name).toContain('public-weight');
     }
-    for (const name of ['sweep', 'e2e', 'e2e-phone', 'tools']) expect(String(project(name)?.use?.baseURL ?? ''), name).not.toContain(`localhost:${preview?.port}`);
+    // That spec has a configuration of its own: one project, one server, a preview of the production build on the port
+    // next to the dev server's, started by no run that did not start it. `npm run test:weight` runs that file alone.
+    expect(weight.projects?.map((one) => one.name)).toEqual(['weight']);
+    expect(weight.projects?.[0]?.testMatch).toEqual(/tests\/e2e\/public-weight\.spec\.ts/);
+    expect(weight.webServer && !Array.isArray(weight.webServer) ? 'one server' : `several: ${JSON.stringify(weight.webServer)}`).toBe('one server');
+    const preview = weight.webServer as Exclude<typeof weight.webServer, unknown[] | undefined>;
+    expect(preview.port).toBe(Number(webServer.port) < 65_535 ? Number(webServer.port) + 1 : Number(webServer.port) - 1);
+    expect(preview.reuseExistingServer).toBe(false);
+    expect(preview.command).toContain(`npm run build && vite preview --port ${preview.port} --strictPort`);
+    expect(weight.use?.baseURL).toBe(`http://localhost:${preview.port}`);
+    // The readings of this file on that configuration too: nothing wrong as it is, and a preview a run may reuse is reported.
+    expect(wrongInPlaywrightConfig(file(WEIGHT).replace('reuseExistingServer: false,', 'reuseExistingServer: true,'), WEIGHT)).toEqual([REUSE(WEIGHT)]);
+    expect(wrongInPlaywrightConfig(file(WEIGHT), WEIGHT)).toEqual([]);
+    expect(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts['test:weight']).toBe('playwright test --config playwright.weight.config.ts');
   });
 
   it('as a run reads the config: it never uses a server it did not start, and it waits for the port it starts the dev server on', () => {
@@ -398,8 +405,7 @@ const SOCKET_KEPT = (helper: Helper, line: number): string =>
 
 describe('the same readings, with each fault of issue #143 put back', () => {
   it('report a fixed port in the file, and a run that waits for another port than it starts the server on', () => {
-    // Task 3.9 puts the dev server first of two in `webServer`, so its lines are two spaces deeper: the fault is planted in that line.
-    const asFound = file(CONFIG).replace(GOOD_COMMAND, "      command: 'npm run dev -- --port 5199 --strictPort',").replace(/^ {6}port,$/m, '      port: 5199,');
+    const asFound = file(CONFIG).replace(GOOD_COMMAND, "    command: 'npm run dev -- --port 5199 --strictPort',").replace(/^ {4}port,$/m, '    port: 5199,');
     // The fault is in the copy, and nowhere else.
     expect(asFound).not.toBe(file(CONFIG));
     expect(wrongInPlaywrightConfig(asFound, CONFIG)).toEqual([FIXED_PORT(CONFIG, 'for `port`'), FIXED_PORT(CONFIG, 'after `--port` in the command of the dev server')]);
@@ -421,12 +427,18 @@ describe('the same readings, with each fault of issue #143 put back', () => {
   });
 
   it('report the block of Task 1.1 as the issue found it: one fixed port, and a server another tree started', () => {
-    // Task 3.9 puts the dev server first of two in `webServer`, so its lines are two spaces deeper in the block; the fault is planted in that line.
-    const asFound = edited(PLAN, [
-      { from: GOOD_COMMAND, to: OLD_COMMAND },
-      { from: /^ {6}port,$/, to: '      port: 5199,' },
-      { from: 'reuseExistingServer: false,', to: 'reuseExistingServer: true,' },
-    ]);
+    // The reuse rule is planted in the block of playwright.config.ts alone (Task 3.9 gives the project `weight` a
+    // configuration of its own, whose block in Task 3.9 says the same rule on its own line).
+    const asFound = editedIn(
+      edited(PLAN, [
+        { from: GOOD_COMMAND, to: OLD_COMMAND },
+        { from: /^ {4}port,$/, to: '    port: 5199,' },
+      ]),
+      headingOfTask('1.1'),
+      `\`${CONFIG}\`:`,
+      '    reuseExistingServer: false,',
+      '    reuseExistingServer: true,',
+    );
     // The faults are in the copy of the plan, and nowhere else.
     expect(asFound).not.toEqual(PLAN);
     expect(file(CONFIG)).toContain('reuseExistingServer: false,');
@@ -442,7 +454,7 @@ describe('the same readings, with each fault of issue #143 put back', () => {
   });
 
   it('report the fixed port put back in the block alone', () => {
-    const asFound = edited(PLAN, [{ from: GOOD_COMMAND, to: OLD_COMMAND }, { from: /^ {6}port,$/, to: '      port: 5199,' }]);
+    const asFound = edited(PLAN, [{ from: GOOD_COMMAND, to: OLD_COMMAND }, { from: /^ {4}port,$/, to: '    port: 5199,' }]);
     expect(wrongInPlan(asFound)).toEqual([
       expect.stringMatching(/^The block of playwright\.config\.ts in Task 1\.1 is not the file, line for line\. They first differ on line \d+ of the file: /),
       FIXED_PORT(BLOCK(CONFIG), 'for `port`'),
@@ -454,7 +466,7 @@ describe('the same readings, with each fault of issue #143 put back', () => {
   });
 
   it('report the silent reuse put back in the block alone', () => {
-    expect(wrongInPlan(edited(PLAN, [{ from: 'reuseExistingServer: false,', to: 'reuseExistingServer: true,' }]))).toEqual([
+    expect(wrongInPlan(editedIn(PLAN, headingOfTask('1.1'), `\`${CONFIG}\`:`, '    reuseExistingServer: false,', '    reuseExistingServer: true,'))).toEqual([
       expect.stringMatching(/^The block of playwright\.config\.ts in Task 1\.1 is not the file, line for line\. They first differ on line \d+ of the file: /),
       REUSE(BLOCK(CONFIG)),
     ]);

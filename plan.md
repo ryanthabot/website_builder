@@ -342,24 +342,7 @@ export function portOf(folder: string, setting: string | undefined = process.env
   return 10_000 + (createHash('sha256').update(folder).digest().readUInt32BE(0) % 10_000);
 }
 
-const folder = fileURLToPath(new URL('.', import.meta.url));
-const port = portOf(folder);
-
-/**
- * The port of the preview server of the production build, which the project `weight` reads. It stands next to the dev
- * server's port, and follows it when `DEV_SERVER_PORT` names one.
- */
-const previewPort = port < 65_535 ? port + 1 : port - 1;
-
-/**
- * What holds for both servers a run starts. `--strictPort`: a taken port stops Vite. It never moves to the next one,
- * which no run would read. `reuseExistingServer: false`: a taken port stops the run, with the port in its message. A run
- * never tests a server it did not start.
- */
-const own = {
-  reuseExistingServer: false,
-  timeout: 120_000,
-};
+const port = portOf(fileURLToPath(new URL('.', import.meta.url)));
 
 export default defineConfig({
   testDir: './tests',
@@ -371,31 +354,23 @@ export default defineConfig({
     { name: 'sweep', testMatch: /tests\/sweep\/.*\.spec\.ts/ },
     // From Task 4.1 on, tests/e2e/api holds the end-to-end tests. The script `test:e2e` (package.json) carries
     // --pass-with-no-tests, which Task 4.12 removes once the whole journey is a test.
-    // Task 3.9: tests/e2e/public-weight.spec.ts is read by no end-to-end project. It has the project `weight`.
+    // Task 3.9: tests/e2e/public-weight.spec.ts is left out here. It is read on the production build, by the project
+    // `weight` of playwright.weight.config.ts. That is a configuration of its own on purpose: a Playwright run starts
+    // every server its configuration names, and this one must start exactly the dev server it always started.
     { name: 'e2e', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: /tests\/e2e\/public-weight\.spec\.ts/, use: { ...devices['Desktop Chrome']! } },
     { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: /tests\/e2e\/public-weight\.spec\.ts/, use: { ...devices['Pixel 5']! } },
-    // Task 3.9: the weight of a public page's first screen is measured where a visitor gets the page, the production
-    // build served by `vite preview`. The dev server is not that: it adds its own client and serves every module on
-    // its own, which no visitor downloads (on `/`, about 225 kB more before `load`). This project reads that spec and
-    // nothing else, on the preview server's address.
-    { name: 'weight', testMatch: /tests\/e2e\/public-weight\.spec\.ts/, use: { ...devices['Desktop Chrome']!, baseURL: `http://localhost:${previewPort}` } },
   ],
-  // Each server a run starts is its own: see `own` above.
-  webServer: [
-    {
-      command: `npm run dev -- --port ${port} --strictPort`,
-      port,
-      ...own,
-      // Task 3.10: the two example posts of the blog are drafts. The tests need them, and nowhere else is a draft built.
-      env: { BLOG_DRAFTS: '1' },
-    },
-    // Task 3.9: the production build (`npm run pages` first, then `vite build`), served as a visitor gets it, for the project `weight`.
-    {
-      command: `npm run build && vite preview --port ${previewPort} --strictPort`,
-      port: previewPort,
-      ...own,
-    },
-  ],
+  // `--strictPort`: a taken port stops Vite. It never moves to the next one, which no run would read.
+  // `reuseExistingServer: false`: a taken port stops the run, with the port in its message. A run never tests a server
+  // it did not start.
+  webServer: {
+    command: `npm run dev -- --port ${port} --strictPort`,
+    port,
+    reuseExistingServer: false,
+    timeout: 120_000,
+    // Task 3.10: the two example posts of the blog are drafts. The tests need them, and nowhere else is a draft built.
+    env: { BLOG_DRAFTS: '1' },
+  },
 });
 ```
 
@@ -7218,7 +7193,7 @@ The checks a person does by hand are in Stage 5 (5.4). An agent may do them firs
 ### Task 3.9: The owner's public pages and the search check
 
 **Files:**
-- Create: `vite.pages.config.ts`, `src/pages/build.ts`, `read.ts`, `render.ts`, `home.ts`, `seo.ts`, `styles.css`, `templates/_headers`
+- Create: `vite.pages.config.ts`, `playwright.weight.config.ts` (the configuration of the project `weight`, which reads the weight of a page's first screen), `src/pages/build.ts`, `read.ts`, `render.ts`, `home.ts`, `seo.ts`, `styles.css`, `templates/_headers`
 - Create: `scripts/home-plugin.ts`, `scripts/make-pictures.mjs`, `src/builder/boot.tsx`, `public/favicon.svg`
 - Create: `content/site.ts`, `content/home.md`, `content/faq.json`, `content/pages/prices.md`, `content/pages/how-it-works.md`
 - Create by hand, once: `content/og.jpg` and `content/designer.webp`, with `scripts/make-pictures.mjs`
@@ -7338,9 +7313,9 @@ The last test is turned around in 5.5, when the owner sets `launchReady` to `tru
 ```ts
 import { expect, test } from '@playwright/test';
 
-// It runs in the project `weight` (playwright.config.ts), against a preview of the production build: the first screen is
-// measured where a visitor gets the page. The dev server adds its own client and its unbundled modules, which no visitor
-// downloads. Each path's numbers are printed, for a report.
+// It runs in the project `weight`, which has a configuration of its own (playwright.weight.config.ts), against a preview
+// of the production build: the first screen is measured where a visitor gets the page. The dev server adds its own client
+// and its unbundled modules, which no visitor downloads. Each path's numbers are printed, for a report.
 for (const path of ['/', '/prices/', '/how-it-works/']) {
   test(`${path}: the first screen is at most 300 KB in 15 requests`, async ({ page }) => {
     let beforeLoad = true;
@@ -7375,7 +7350,52 @@ for (const path of ['/', '/prices/', '/how-it-works/']) {
 
 This test is also the proof that the designer waits. If its code loaded before the `load` event, the weight would be far over. The first screen is what the page asks for before its `load` event: a request is counted when it starts before it, and one that starts after it is not. (CI's first run counted 18 where 15 are allowed: the designer began to load after `load` while the test was still reading sizes.)
 
-**It runs on the production build, not on the dev server.** The first screen is measured where a visitor gets the page. The dev server is not that: it adds its own client and serves every module on its own, which no visitor downloads, and it made `/` 408 kB before `load` against a limit of 300 kB, where the built page is about 180 kB (CI run on `7a7efca`, and the project manager's decision of the review). So the spec is read by a Playwright project of its own, `weight`, and by nothing else: `playwright.config.ts` starts a preview of the production build on the port after the dev server's, the project reads that address, and the two end-to-end projects leave the spec out (`testIgnore`). The limits stay 300 KB and 15 requests, and the three pages are still read. The workflow runs `npm run test:weight` once, after `npm run build` (which runs `npm run pages` first). Each path's numbers are printed, for a report.
+**It runs on the production build, not on the dev server.** The first screen is measured where a visitor gets the page. The dev server is not that: it adds its own client and serves every module on its own, which no visitor downloads, and it made `/` 408 kB before `load` against a limit of 300 kB, where the built page is about 180 kB (CI run on `7a7efca`, and the project manager's decision of the review). So the spec is read by one project, `weight`, in **a configuration of its own**, `playwright.weight.config.ts`, which the script `test:weight` names. Its one server is a preview of the production build (`npm run build`, which runs `npm run pages` first), on the port after the dev server's. The two end-to-end projects of `playwright.config.ts` leave the spec out (`testIgnore`), so it is never read on the dev server. **It is not a second server in `playwright.config.ts`:** a Playwright run starts every server its configuration names, and as a second server there the preview was started by the sweep's runs and by the end-to-end runs too, which build the site beside the dev server and have nothing to do with it (CI run 46151688918 on `4d5b980`: seventeen sweep jobs failed inside a minute). With a file of its own, those runs start exactly the server they started before. The limits stay 300 KB and 15 requests, and the three pages are still read. The workflow runs `npm run test:weight` once, after `npm run build`. Each path's numbers are printed, for a report.
+
+`playwright.weight.config.ts`:
+
+```ts
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from '@playwright/test';
+import { portOf } from './playwright.config';
+
+/**
+ * One project, `weight`, and one spec, tests/e2e/public-weight.spec.ts (Task 3.9): the weight of a public page's first
+ * screen is read where a visitor gets the page, the production build served by `vite preview`. The dev server is not
+ * that: it adds its own client and serves every module on its own, which no visitor downloads (on `/`, about 225 kB
+ * more before `load`). The script `test:weight` (package.json) runs it: `npm run test:weight`.
+ *
+ * It is a configuration of its own, and not a second server in playwright.config.ts. A Playwright run starts every
+ * server its configuration names: as a second server there, the preview was started by the sweep's runs and by the
+ * end-to-end runs too, which build the site beside the dev server and have nothing to do with it (CI run 46151688918
+ * on `4d5b980`: seventeen sweep jobs failed inside a minute). With this file those runs start exactly the server they
+ * started before, and this one starts exactly its own.
+ *
+ * The preview's port stands next to the dev server's, and follows it when `DEV_SERVER_PORT` names one, so the two are
+ * never the same and two trees on one machine draw two pairs.
+ */
+const folder = fileURLToPath(new URL('.', import.meta.url));
+const port = portOf(folder);
+const previewPort = port < 65_535 ? port + 1 : port - 1;
+
+export default defineConfig({
+  testDir: './tests',
+  fullyParallel: true,
+  retries: 0,
+  reporter: [['list']],
+  use: { trace: 'retain-on-failure', baseURL: `http://localhost:${previewPort}` },
+  projects: [{ name: 'weight', testMatch: /tests\/e2e\/public-weight\.spec\.ts/ }],
+  // The production build (`npm run pages` first, then `vite build`), served as a visitor gets it.
+  // `--strictPort`: a taken port stops Vite. `reuseExistingServer: false`: a taken port stops the run. A run never
+  // reads a server it did not start.
+  webServer: {
+    command: `npm run build && vite preview --port ${previewPort} --strictPort`,
+    port: previewPort,
+    reuseExistingServer: false,
+    timeout: 120_000,
+  },
+});
+```
 
 From the review of the first run, Task 3.9 also changes three files of earlier tasks, each with its block: `tests/helpers/builder.ts` and the two lines of `tests/e2e/start.spec.ts` and `tests/e2e/send.spec.ts` that look the designer's heading up, which are now looked up inside the designer's region.
 
@@ -7514,7 +7534,7 @@ Appendix O.1 to O.4 and O.6: `vite.pages.config.ts`, the four files in `src/page
 "test:pages": "vitest run tests/pages",
 "check:seo": "npm run build && vitest run tests/pages/seo.test.ts",
 "check:lighthouse": "node scripts/lighthouse.mjs",
-"test:weight": "playwright test --project=weight",
+"test:weight": "playwright test --config playwright.weight.config.ts",
 "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run test:pages && npm run test:weight && npm run test:sweep"
 ```
 
@@ -17752,12 +17772,17 @@ marked.use({
 
 export const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
+/** Each blank, "[SAMPLE: …]", becomes a highlighted mark, so nobody mistakes it for finished text. */
+const marks = (html: string): string => html.replace(/\[SAMPLE:[^\]]*\]/g, (blank) => `<mark class="pg-blank">${blank}</mark>`);
+
+/** A text of the content as a page shows it outside its Markdown: escaped, and with each blank as a highlighted mark. */
+export const shown = (text: string): string => marks(esc(text));
+
 /**
  * Markdown to HTML. Headings in the source start at the second level: each page has one h1, and it is the page's title.
- * A blank, "[SAMPLE: …]", becomes a highlighted mark, so nobody mistakes it for finished text.
+ * A blank is a highlighted mark, as it is everywhere.
  */
-export const markdown = (text: string): string =>
-  marked.parse(text, { async: false }).replace(/\[SAMPLE:[^\]]*\]/g, (blank) => `<mark class="pg-blank">${blank}</mark>`);
+export const markdown = (text: string): string => marks(marked.parse(text, { async: false }));
 
 /** The Markdown of a page's text. A table sits in a box that scrolls inside the column, so a wide table never widens the page. */
 export const prose = (text: string): string =>
@@ -17865,7 +17890,7 @@ export function footerOf(site: Site, path: string, nav: NavLink[], legal: NavLin
     '  <div class="ui-container pg-footer-inner">',
     `    <p class="pg-footer-name">${esc(site.name)}</p>`,
     // Where enquiries go, and where the business is: what the home page's structured data says of the organization is shown here.
-    `    <p class="pg-footer-contact">${esc(site.address)} · <a href="mailto:${esc(site.contactEmail)}">${esc(site.contactEmail)}</a></p>`,
+    `    <p class="pg-footer-contact">${shown(site.address)} · <a href="mailto:${esc(site.contactEmail)}">${shown(site.contactEmail)}</a></p>`,
     // A list with nothing in it is no list: the legal pages come with Task 3.11.
     nav.length ? `    <nav class="pg-footer-nav" aria-label="Site">${links(nav, at)}</nav>` : '',
     legal.length ? `    <nav class="pg-footer-legal" aria-label="Legal">${links(legal, at)}</nav>` : '',

@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-// It runs in the project `weight` (playwright.config.ts), against a preview of the production build: the first screen is
-// measured where a visitor gets the page. The dev server adds its own client and its unbundled modules, which no visitor
-// downloads. Each path's numbers are printed, for a report.
+// It runs in the project `weight`, which has a configuration of its own (playwright.weight.config.ts), against a preview
+// of the production build: the first screen is measured where a visitor gets the page. The dev server adds its own client
+// and its unbundled modules, which no visitor downloads. Each path's numbers are printed, for a report.
 for (const path of ['/', '/prices/', '/how-it-works/']) {
   test(`${path}: the first screen is at most 300 KB in 15 requests`, async ({ page }) => {
     let beforeLoad = true;
