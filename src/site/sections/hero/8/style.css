@@ -1,6 +1,11 @@
 /* The photo opens the section at its very top, with no room above it. */
 .s-hero-8 { padding-block-start: 0; }
-.s-hero-8-photo { display: block; aspect-ratio: 4 / 3; object-fit: cover; }
+/*
+ * The photo comes at two shapes, so it is a picture that holds the image. The crop is written on the image, which is
+ * what a browser crops: on the picture it would only size the box, and a tall photograph would run on under the words.
+ */
+.s-hero-8-photo { display: block; }
+.s-hero-8-photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
 .s-hero-8-inner { display: grid; gap: var(--space-content); }
 .s-hero-8-text { display: grid; gap: var(--space-gap); padding-block-start: var(--space-gap); }
 .s-hero-8-title { max-width: 18ch; }
@@ -23,7 +28,7 @@
 }
 
 @media (min-width: 880px) {
-  .s-hero-8-photo { aspect-ratio: 21 / 9; }
+  .s-hero-8-photo img { aspect-ratio: 21 / 9; }
   /* From 880px the stack is a column at the left, and the rest of the width stays empty. */
   .s-hero-8-text { max-width: 44rem; }
   .s-hero-8-facts { max-width: 44rem; }
