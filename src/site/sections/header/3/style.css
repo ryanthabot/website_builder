@@ -1,0 +1,77 @@
+.s-header-3 { position: sticky; top: 0; z-index: 50; color: var(--header-ink); }
+.s-header-3-announcement { padding-block: 0.5rem; background: var(--action); color: var(--on-action); font-size: var(--text-sm); font-weight: var(--weight-medium); text-align: center; }
+
+/* The strip: the phone as a link and the hours as a line, small, on the tint colour. Each wraps when it is long. */
+.s-header-3-strip { background: var(--tint); border-block-end: var(--border-w) var(--border-style) var(--line); }
+.s-header-3-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-content);
+  padding-block: 0.25rem;
+  font-size: var(--text-sm);
+}
+.s-header-3-phone { display: inline-flex; align-items: center; gap: 0.45em; min-height: var(--tap-min); font-weight: var(--weight-medium); color: var(--action-text); }
+.s-header-3-phone:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.s-header-3-hours { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.35em; color: var(--body); }
+.s-header-3-icon { color: var(--action-text); }
+.s-header-3-slot { min-width: 0; }
+.s-header-3-dot { color: var(--muted); }
+
+/* The slim bar: narrower than the bar of the other layouts. */
+.s-header-3-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap); min-height: 3.5rem; padding-block: 0.25rem; }
+.s-header-3-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  margin-inline-end: auto;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+  color: var(--header-ink);
+}
+.s-header-3-logo { width: 2rem; height: 2rem; border-radius: var(--radius-pill); }
+.s-header-3-inline { font-size: var(--text-sm); }
+
+/* The menu of a phone is a native expand/collapse element. It is drawn there alone: from 880px the links stand in the bar. */
+.s-header-3-menu { display: none; }
+
+@media (max-width: 879px) {
+  .s-header-3-inline, .s-header-3-bar > .ui-btn { display: none; }
+  .s-header-3-menu { display: block; }
+  .s-header-3-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--tap-min);
+    padding-inline: var(--pad-btn-x);
+    border: var(--btn-border-w) solid var(--input-border);
+    border-radius: var(--btn-radius);
+    font-weight: var(--btn-weight);
+    text-transform: var(--btn-transform);
+    color: var(--header-ink);
+    cursor: pointer;
+    list-style: none;
+  }
+  .s-header-3-toggle::-webkit-details-marker { display: none; }
+  .s-header-3-menu-icon { color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+  .s-header-3-menu[open] .s-header-3-menu-icon { rotate: 90deg; }
+  /* The panel stands under the bar, over the page, in the surface colour: one the links keep their own colour on. */
+  .s-header-3-panel {
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    display: grid;
+    justify-items: start;
+    gap: var(--pad-item);
+    padding: var(--pad-item) var(--gutter) var(--space-content);
+    background: var(--surface);
+    border-block-end: var(--border-w) var(--border-style) var(--line);
+    box-shadow: var(--shadow-lg);
+  }
+  .s-header-3-menu-links { flex-direction: column; align-items: flex-start; }
+  /* The page of a phone stays short: the strip keeps the phone and the first two rows of the hours. The rest are on every wider screen. (The icon is the first child of the line.) */
+  .s-header-3-hours > :nth-child(n+4) { display: none; }
+}
