@@ -68,6 +68,40 @@ const TOOLS_PROJECT = "    { name: 'tools', testMatch: /tests\\/tools\\/.*\\.spe
 const BASE_URL = ', baseURL: `http://localhost:${port}`';
 /** The line of comment Task 4.1 puts above it. */
 const BASE_URL_COMMENT = "  // Task 4.1: the address of every end-to-end test is the dev server's own, on the port `webServer` starts it on.";
+/**
+ * What Task 4.7 adds to the three projects of the end-to-end tests (issue #229): the specs of tests/e2e/api share one
+ * database, and two files that ran at once in CI wrote over each other. The comment it puts above them, the project
+ * `api`, and what the two projects of the browser gain on their own lines. The plan gives the three lines under
+ * Task 4.7, with the reason above them; the block of Task 1.1 stays as Task 1.1 wrote it.
+ */
+const API_COMMENT = [
+  "    // The specs of tests/e2e/api talk to one database, the dev server's, so they cannot run at once: in CI one file",
+  '    // made the first administrator while another asked whether any existed, and one counted the designs while',
+  '    // another sent one (issue #229). So they have a project of their own, in ONE worker, one file after another in',
+  '    // the order of their names. `admin-auth.spec.ts` comes first by its name: it is the only file that may find no',
+  '    // administrator, and it makes the first one. A spec of that folder must not depend on what an earlier file left,',
+  '    // except on the first administrator. The specs of the dashboard (issue #240) join this project. The two projects',
+  '    // of the browser leave that folder to it and run after it (`dependencies`), because the admin pages make the',
+  '    // first administrator too. A run of one spec of the browser alone may say `--no-deps`.',
+].join('\n');
+/** The three lines Task 4.7 gives as a block: the project `api`, then the two projects of the browser with what they gained. With Task 3.9 (PR #248) the two projects of the browser already leave the weight spec out, so their `testIgnore` is a list of the two: the folder of the `api` specs and that spec. */
+const API_LINES = [
+  "    { name: 'api', testMatch: /tests\\/e2e\\/api\\/.*\\.spec\\.ts/, workers: 1, fullyParallel: false, use: { ...devices['Desktop Chrome']! } },",
+  "    { name: 'e2e', testMatch: /tests\\/e2e\\/.*\\.spec\\.ts/, testIgnore: [/tests\\/e2e\\/api\\//, /tests\\/e2e\\/public-weight\\.spec\\.ts/], dependencies: ['api'], use: { ...devices['Desktop Chrome']! } },",
+  "    { name: 'e2e-phone', testMatch: /tests\\/e2e\\/.*\\.spec\\.ts/, testIgnore: [/tests\\/e2e\\/api\\//, /tests\\/e2e\\/public-weight\\.spec\\.ts/], dependencies: ['api'], use: { ...devices['Pixel 5']! } },",
+];
+/** The comment and the project `api`, as the file holds them one after the other. */
+const API_PROJECT = `${API_COMMENT}\n${API_LINES[0]}\n`;
+/** What each project of the browser holds on its own line, between its `testMatch` and its `use`: Task 4.7's `api` folder and `dependencies`, round Task 3.9's exclusion of the weight spec. */
+const ON_A_BROWSER_PROJECT = "testIgnore: [/tests\\/e2e\\/api\\//, /tests\\/e2e\\/public-weight\\.spec\\.ts/], dependencies: ['api'], ";
+/** What Task 3.9 left on that line, which the block of Task 1.1 holds (PR #248): the weight spec is not read on the dev server. */
+const WEIGHT_ON_A_BROWSER_PROJECT = 'testIgnore: /tests\\/e2e\\/public-weight\\.spec\\.ts/, ';
+/** What is said when a project of the browser reads the weight spec again. */
+const WITH_THE_WEIGHT = `${CONFIG} does not leave tests/e2e/public-weight.spec.ts out of both projects of the browser: it would be read on the dev server too, where the first screen is over the limit.`;
+/** The line above the block of Task 4.7 that gives the three lines. */
+const API_LINES_ABOVE = "The three lines `playwright.config.ts` holds for the last bullet above the steps, in the order of its list of projects. The block comes last, because the first block of TypeScript in a task is read as the task's spec:";
+/** What Task 4.7 says of the reason, in its prose: each is looked for as it is written here. */
+const SAID_OF_ISOLATION = ['they cannot run at once', 'must not depend on what an earlier file left, except on the first administrator', 'The specs of the dashboard to come'];
 
 /** The text of a file of the repository, with LF line endings. */
 const file = (path: string): string => readFileSync(join(ROOT, path), 'utf8').replaceAll('\r\n', '\n');
@@ -204,6 +238,43 @@ function wrongBaseURLIn(source: string, where: string): string[] {
   ];
 }
 
+/**
+ * What is wrong with the three projects Task 4.7 gives (issue #229), as a report says it. `source` is the config, or
+ * a copy of it; `block` is the block of Task 4.7 that gives the lines, when the plan holds it. Nothing wrong gives an
+ * empty list.
+ */
+function wrongInIsolation(source: string, block: Block | undefined): string[] {
+  const wrong: string[] = [];
+  if (!source.includes(API_PROJECT)) {
+    wrong.push(`${CONFIG} does not hold the comment and the project \`api\` that Task 4.7 gives, as it gives them: the specs of tests/e2e/api would run at once on one database again.`);
+  }
+  // Exactly the two projects of the browser carry it: the first line of the block has none.
+  if (source.split(ON_A_BROWSER_PROJECT).length !== 3) {
+    wrong.push(`${CONFIG} does not give both projects of the browser \`testIgnore\` and \`dependencies: ['api']\`: they would run the specs of tests/e2e/api a second time, and at the same time as the project \`api\`.`);
+  }
+  if (!block) wrong.push(`Task 4.7 gives no block whose line above is "${API_LINES_ABOVE}", and this reads one.`);
+  else if (textOf(block) !== `${API_LINES.join('\n')}\n`) wrong.push('The block of the three projects in Task 4.7 is not the three lines the file holds, line for line.');
+  return wrong;
+}
+
+/** What is wrong with the plan, as Task 4.7 says why the specs of tests/e2e/api run one after another: the block of the three lines, and the reason in its prose. */
+function wrongIsolationInPlan(plan: Plan): string[] {
+  const wrong: string[] = [];
+  const task = section(plan, headingOfTask('4.7'));
+  wrong.push(...wrongInIsolation(file(CONFIG), blocks(task).find((one) => one.before === API_LINES_ABOVE)));
+  const words = prose(task).map(({ text }) => text).join('\n');
+  for (const said of SAID_OF_ISOLATION) {
+    if (!words.includes(said)) wrong.push(`Task 4.7 does not say "${said}" of the specs of tests/e2e/api, which ${CONFIG} runs one after another for that reason.`);
+  }
+  return wrong;
+}
+
+/** What is wrong, as Task 3.9 says the weight of a public page is read (PR #248): each project of the browser leaves tests/e2e/public-weight.spec.ts out, since it is read on the production build by a configuration of its own. Nothing wrong gives an empty list. */
+function wrongInWeight(source: string): string[] {
+  const lines = source.split('\n').filter((line) => /name: 'e2e(-phone)?',/.test(line));
+  return lines.length === 2 && lines.every((line) => line.includes('/tests\\/e2e\\/public-weight\\.spec\\.ts/')) ? [] : [WITH_THE_WEIGHT];
+}
+
 /** What the plan says that the files do not, as a report says it. Nothing wrong gives an empty list. */
 function wrongInPlan(plan: Plan): string[] {
   const wrong: string[] = [];
@@ -213,8 +284,18 @@ function wrongInPlan(plan: Plan): string[] {
   ] as const) {
     const block = textOf(blockNamed(plan, headingOfTask('1.1'), `\`${path}\`:`, path));
     // The file holds the project `tools` once Task 1.13 adds it, and `baseURL` once Task 4.1 adds it; the block of
-    // Task 1.1 holds neither. `wrongBaseURLIn` reads what Task 4.1 added to the file itself.
-    const onDisk = path === CONFIG ? file(path).replace(`${TOOLS_PROJECT}\n`, '').replace(`${BASE_URL_COMMENT}\n`, '').replace(BASE_URL, '') : file(path);
+    // Task 1.1 holds neither. `wrongBaseURLIn` reads what Task 4.1 added to the file itself. It holds the comment and
+    // the project `api` once Task 4.7 adds them, and the two projects of the browser carry what they gained: the block
+    // of Task 1.1 holds neither. `wrongInIsolation` reads what Task 4.7 added, against the block of Task 4.7.
+    const onDisk =
+      path === CONFIG
+        ? file(path)
+            .replace(`${TOOLS_PROJECT}\n`, '')
+            .replace(`${BASE_URL_COMMENT}\n`, '')
+            .replace(BASE_URL, '')
+            .replace(API_PROJECT, '')
+            .replaceAll(ON_A_BROWSER_PROJECT, WEIGHT_ON_A_BROWSER_PROJECT)
+        : file(path);
     if (block !== onDisk) {
       const lines = [block, onDisk].map((one) => one.split('\n'));
       const at = lines[0]!.findIndex((line, index) => line !== lines[1]![index]);
@@ -226,6 +307,8 @@ function wrongInPlan(plan: Plan): string[] {
   }
   for (const helper of HELPERS) wrong.push(...wrongInHelper(plan, helper));
   wrong.push(...wrongPortsIn(plan));
+  wrong.push(...wrongIsolationInPlan(plan));
+  wrong.push(...wrongInWeight(file(CONFIG)));
   return wrong;
 }
 
@@ -312,12 +395,21 @@ describe('playwright.config.ts and vite.config.ts, as the repository has them', 
     // preview of the production build was started by the sweep's runs and by the end-to-end runs too (CI run
     // 46151688918: seventeen sweep jobs failed inside a minute). So this configuration names one server, the dev server.
     expect(config.webServer && !Array.isArray(config.webServer) ? 'one server' : `several: ${JSON.stringify(config.webServer)}`).toBe('one server');
-    expect(config.projects?.map((one) => one.name)).toEqual(['sweep', 'e2e', 'e2e-phone', 'tools']);
+    expect(config.projects?.map((one) => one.name)).toEqual(['sweep', 'api', 'e2e', 'e2e-phone', 'tools']);
     // The two end-to-end projects read every spec under tests/e2e but the weight's, which is not read on the dev server.
     for (const name of ['e2e', 'e2e-phone']) {
       expect(config.projects?.find((one) => one.name === name)?.testMatch, name).toEqual(/tests\/e2e\/.*\.spec\.ts/);
       expect(String(config.projects?.find((one) => one.name === name)?.testIgnore), name).toContain('public-weight');
     }
+    // Since the merge of PR #249 the same `testIgnore` leaves the folder of the `api` specs to the project `api` (Task
+    // 4.7), and the three lines of Task 4.7 are the file's lines with both. Known-bad: the weight spec put back into the
+    // first project of the browser's line is reported, as a line the file no longer holds.
+    const three = blocks(section(PLAN, headingOfTask('4.7'))).find((one) => one.before === API_LINES_ABOVE);
+    expect(wrongInIsolation(file(CONFIG), three)).toEqual([]);
+    const again = file(CONFIG).replace('[/tests\\/e2e\\/api\\//, /tests\\/e2e\\/public-weight\\.spec\\.ts/]', '[/tests\\/e2e\\/api\\//]');
+    expect(again).not.toBe(file(CONFIG));
+    expect(wrongInWeight(file(CONFIG))).toEqual([]);
+    expect(wrongInWeight(again)).toEqual([WITH_THE_WEIGHT]);
     // That spec has a configuration of its own: one project, one server, a preview of the production build on the port
     // next to the dev server's, started by no run that did not start it. `npm run test:weight` runs that file alone.
     expect(weight.projects?.map((one) => one.name)).toEqual(['weight']);
@@ -552,5 +644,65 @@ describe('the same readings, with each fault of issue #143 put back', () => {
     if (!open) throw new Error(`Task 1.1 gives no yaml block whose line above names ${WORKFLOW}.`);
     const twice = [...PLAN.slice(0, open.line + open.body.length + 1), ...[above, '', '```yaml', ...open.body, '```'], ...PLAN.slice(open.line + open.body.length + 1)];
     expect(wrongInWorkflowBlock(twice)).toEqual([`plan.md gives 2 yaml blocks under Task 1.1 whose line above names \`${WORKFLOW}\`. This reads one.`]);
+  });
+});
+
+// ---------- The specs of tests/e2e/api run one after another (issue #229) ----------
+
+describe('the specs of tests/e2e/api run one after another, in a project of their own', () => {
+  const blockOfTask = (plan: Plan): Block | undefined => blocks(section(plan, headingOfTask('4.7'))).find((one) => one.before === API_LINES_ABOVE);
+  const WITHOUT_API = `${CONFIG} does not hold the comment and the project \`api\` that Task 4.7 gives, as it gives them: the specs of tests/e2e/api would run at once on one database again.`;
+  const WITHOUT_ORDER = `${CONFIG} does not give both projects of the browser \`testIgnore\` and \`dependencies: ['api']\`: they would run the specs of tests/e2e/api a second time, and at the same time as the project \`api\`.`;
+
+  it('the file holds what the block of Task 4.7 gives', () => {
+    expect(wrongInIsolation(file(CONFIG), blockOfTask(PLAN))).toEqual([]);
+    expect(file(CONFIG)).toContain(API_PROJECT);
+    expect(file(CONFIG).split(ON_A_BROWSER_PROJECT)).toHaveLength(3);
+  });
+
+  it('report a project api that is not alone in its worker, or whose files are not run in order, or that is not there', () => {
+    for (const [fault, of] of [
+      ['workers: 1, ', 'alone in its worker'],
+      ['fullyParallel: false, ', 'in order'],
+    ] as const) {
+      const asFound = file(CONFIG).replace(fault, '');
+      expect(asFound, of).not.toBe(file(CONFIG));
+      expect(wrongInIsolation(asFound, blockOfTask(PLAN))).toEqual([WITHOUT_API]);
+    }
+    const gone = file(CONFIG).replace(API_PROJECT, '');
+    expect(gone).not.toBe(file(CONFIG));
+    expect(wrongInIsolation(gone, blockOfTask(PLAN))).toEqual([WITHOUT_API]);
+  });
+
+  it('report projects of the browser that do not leave the folder to the project api, or do not run after it', () => {
+    // The first line that carries it is the one of `e2e`.
+    const one = file(CONFIG).replace("dependencies: ['api'], ", '');
+    expect(one).not.toBe(file(CONFIG));
+    expect(wrongInIsolation(one, blockOfTask(PLAN))).toEqual([WITHOUT_ORDER]);
+    const both = file(CONFIG).replaceAll(ON_A_BROWSER_PROJECT, '');
+    expect(both.split(ON_A_BROWSER_PROJECT)).toHaveLength(1);
+    expect(wrongInIsolation(both, blockOfTask(PLAN))).toEqual([WITHOUT_ORDER]);
+  });
+
+  it('report a plan whose block gives other lines, or that loses the reason', () => {
+    const other = edited(PLAN, [{ from: /^ {4}\{ name: 'api', testMatch/, to: API_LINES[0]!.replace('workers: 1', 'workers: 2') }]);
+    expect(other).not.toEqual(PLAN);
+    expect(wrongIsolationInPlan(other)).toEqual(['The block of the three projects in Task 4.7 is not the three lines the file holds, line for line.']);
+    for (const said of SAID_OF_ISOLATION) {
+      const quiet = edited(PLAN, [{ from: said, to: (line: string) => line.replace(said, '') }]);
+      // The fault is in the copy of the plan, and nowhere else.
+      expect(quiet).not.toEqual(PLAN);
+      expect(wrongIsolationInPlan(quiet)).toEqual([`Task 4.7 does not say "${said}" of the specs of tests/e2e/api, which ${CONFIG} runs one after another for that reason.`]);
+    }
+  });
+
+  it('and the block of Task 1.1 is the file again once the three lines are taken out', () => {
+    // A copy without them is the file as it was before Task 4.7: the two projects of the browser as Task 1.1 wrote them,
+    // with what Task 3.9 left on their lines (PR #248), which the block of Task 1.1 holds.
+    const before = file(CONFIG).replace(API_PROJECT, '').replaceAll(ON_A_BROWSER_PROJECT, WEIGHT_ON_A_BROWSER_PROJECT);
+    expect(before).toContain("    { name: 'e2e', testMatch: /tests\\/e2e\\/.*\\.spec\\.ts/, testIgnore: /tests\\/e2e\\/public-weight\\.spec\\.ts/, use: { ...devices['Desktop Chrome']! } },");
+    expect(wrongInIsolation(before, blockOfTask(PLAN))).toEqual([WITHOUT_API, WITHOUT_ORDER]);
+    // With them taken out, nothing else is said of the block of Task 1.1.
+    expect(wrongInPlan(PLAN)).toEqual([]);
   });
 });

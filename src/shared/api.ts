@@ -120,7 +120,8 @@ function refused(response: Response, data: { error?: string }): ApiError {
   return Object.assign(new ApiError(response.status, data.error ?? 'unknown', data), { retryAfter: secondsToWait(response) });
 }
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** One call to the server. The admin's calls are written on it too (J.3, `src/admin/api.ts`). */
+export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const response = await fetch(path, {
     method,
     headers: body === undefined ? {} : { 'content-type': 'application/json' },

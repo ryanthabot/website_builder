@@ -85,7 +85,10 @@ test('a browser that opens a private link or an admin page is given the app page
   // A browser's request carries `Sec-Fetch-Mode: navigate`, which the asset layer answers itself unless the path runs
   // the Worker first. So `/admin` must be in `run_worker_first` on its own: `/admin/*` does not match it.
   for (const path of ['/d/anything', '/admin', '/admin/designs/abc']) {
-    const res = await page.goto(path);
+    // The answer is read when the browser has it, not when the page has loaded: an admin page without a session sends
+    // the visitor to the login page as soon as the server has answered, and from Task 3.9 on (PR #248) every app page
+    // carries the home page's head, so that answer comes before `load` and the redirect would abort this navigation.
+    const res = await page.goto(path, { waitUntil: 'commit' });
     expect(res?.status(), path).toBe(200);
     expect(res?.headers()['x-robots-tag'], path).toBe('noindex');
     await expect(page.locator('#app'), path).toBeVisible();

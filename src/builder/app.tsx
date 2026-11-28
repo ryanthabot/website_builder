@@ -4,6 +4,15 @@ import { effect } from '@preact/signals';
 import { getConfig } from '../shared/api';
 import { setTurnstileSiteKey } from '../shared/turnstile';
 import { ReviewPage } from '../review/ReviewPage';
+import { AdminShell } from '../admin/AdminShell';
+import { DashboardPage } from '../admin/pages/DashboardPage';
+import { DemoPage } from '../admin/pages/DemoPage';
+import { DesignPage } from '../admin/pages/DesignPage';
+import { EditDesignPage } from '../admin/pages/EditDesignPage';
+import { AcceptPage } from '../admin/pages/AcceptPage';
+import { LoginPage } from '../admin/pages/LoginPage';
+import { ResetPage } from '../admin/pages/ResetPage';
+import { SetupPage } from '../admin/pages/SetupPage';
 import { draftPhotos, MAX_PHOTOS, setMaxPhotos } from './photos/store';
 import { forgetChangedFaults, config, snapshot, step, type Step } from './state';
 import { saveLocalDraft } from './state/draft';
@@ -17,10 +26,11 @@ import { STEPS } from './shell/steps';
 import { onHomePage } from './shell/StepView';
 
 /**
- * The shell of the pages that are not the builder's steps: the review page of Task 3.7, and the page that says a part
- * is not built yet. They keep the kit's own look (the library's base, theme and parts, as main.tsx loads them) and take
- * the tool's bar (`ToolBar`). While a page draws a bar of its own, as the steps of a design being changed do
- * (`review/EditPage.tsx`), the shell draws none and leaves the page the whole width.
+ * The shell of the page that is not one of the builder's steps: the review page of Task 3.7. It keeps the kit's own look
+ * (the library's base, theme and parts, as main.tsx loads them) and takes the tool's bar (`ToolBar`). While a page draws
+ * a bar of its own, as the steps of a design being changed do (`review/EditPage.tsx`), the shell draws none and leaves
+ * the page the whole width. The admin panel of Part 4 has a shell of its own (`src/admin/AdminShell.tsx`), which asks
+ * who is signed in before it draws a page.
  */
 const SHELL_CSS = `
 .b-main{padding-block:var(--space-content) var(--space-section);min-height:60vh}
@@ -42,13 +52,57 @@ function Shell({ children }: { children: ComponentChildren }) {
   );
 }
 
-/** The admin dashboard, which is not built yet: it says so in one line, and offers the way back. */
-function NotBuilt({ name }: { name: string }) {
+/** A part of the address as text. One that is not a well-formed address is given as it came, and never shown. */
+function textOfAddress(part: string): string {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
+}
+
+/**
+ * The admin panel (Part 4), picked from the path as the builder's pages are. The token of a one-time link (an
+ * invitation, a reset) is in the query of its page's address: it is given to that page alone, which gives it to the
+ * plan's client, and is written nowhere else on this side. Every other page of the panel sits in the shell that asks
+ * who is signed in first.
+ */
+function AdminPages() {
+  const path = location.pathname;
+  const token = new URLSearchParams(location.search).get('token') ?? '';
+  if (path === '/admin/setup') return <SetupPage />;
+  if (path === '/admin/login') return <LoginPage />;
+  if (path === '/admin/accept') return <AcceptPage token={token} />;
+  if (path === '/admin/reset') return <ResetPage token={token} />;
+  // Task 4.9: the dashboard and the inbox, in the shell that asks first who is signed in.
+  if (path === '/admin') {
+    return (
+      <AdminShell>
+        <DashboardPage />
+      </AdminShell>
+    );
+  }
+  // Task 4.10: the page of one design and its edit page, in the same shell; and the demo, which fills the window
+  // and stands behind the same session check without the shell's bar.
+  const design = /^\/admin\/designs\/([^/]+)(\/edit|\/demo)?$/.exec(path);
+  if (design) {
+    // The id in the address is text: it is sent as the route's parameter, and shown nowhere.
+    const id = textOfAddress(design[1]!);
+    const query = new URLSearchParams(location.search);
+    const asked = Number(query.get('v') ?? query.get('version'));
+    const version = Number.isSafeInteger(asked) && asked > 0 ? asked : undefined;
+    if (design[2] === '/demo') return <DemoPage id={id} version={version} />;
+    return (
+      <AdminShell>
+        {design[2] === '/edit' ? <EditDesignPage id={id} section={query.get('section') ?? undefined} /> : <DesignPage id={id} version={version} />}
+      </AdminShell>
+    );
+  }
   return (
-    <Shell>
-      <h1>{name} is not here yet</h1>
-      <p><a href="/">Go to the home page</a></p>
-    </Shell>
+    <AdminShell>
+      <h1>{path === '/admin' ? 'Dashboard' : 'Not here yet'}</h1>
+      <p class="a-lede">This part of the admin panel is not built yet. The designs, the team and the downloads will be here.</p>
+    </AdminShell>
   );
 }
 
@@ -103,9 +157,9 @@ function Builder() {
 }
 
 /**
- * The page is picked from the path: `/` is the builder, `/d/<token>` is the review page of Task 3.7, and `/admin` is
- * the admin dashboard of Part 4. The token of a private link is the rest of the address after `/d/`: it is given to the
- * review page alone, which gives it to the plan's client, and is written nowhere else on this side.
+ * The page is picked from the path: `/` is the builder, `/d/<token>` is the review page of Task 3.7, and `/admin` and
+ * everything under it is the admin panel of Part 4. The token of a private link is the rest of the address after `/d/`:
+ * it is given to the review page alone, which gives it to the plan's client, and is written nowhere else on this side.
  */
 export function App() {
   const path = location.pathname;
@@ -116,6 +170,6 @@ export function App() {
       </Shell>
     );
   }
-  if (path === '/admin' || path.startsWith('/admin/')) return <NotBuilt name="The admin dashboard" />;
+  if (path === '/admin' || path.startsWith('/admin/')) return <AdminPages />;
   return <Builder />;
 }

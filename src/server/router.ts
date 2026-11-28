@@ -1,5 +1,11 @@
 import { BODY_LIMIT, Refusal, drain, error, json, sameOrigin, secured } from './security';
 import { config } from './routes/config';
+import { createDesign, getDesign, saveDesign, submitDesign } from './routes/designs';
+import { PHOTO_LIMIT, deletePhoto, getPhoto, putPhoto } from './routes/photos';
+import { approveDesign, postMessage } from './routes/review';
+import { AUTH_BODY_LIMIT, acceptInvite, invite, link, login, loginParams, logout, needsSetup, resetLink, resetPassword, session, setDisabled, setup, team } from './routes/admin-auth';
+import { getAdminDesign, listDesigns, overview, patchDesign, postAdminMessage, recordDownload, saveAdminContent } from './routes/admin-data';
+import { sessionSecret } from './auth';
 
 /** What a handler is given: the request, the bindings, the context (absent in a test that calls the Worker in Node), and the `:name` segments of its path. */
 export type Handler = (request: Request, env: Env, ctx: ExecutionContext | undefined, params: Params) => Response | Promise<Response>;
@@ -24,8 +30,42 @@ export function route(method: string, path: string, handler: Handler, options: R
 // ---------- The routes of Appendix J that are written so far ----------
 
 route('GET', '/api/config', config);
-// Task 4.3 gives this route its handler. Until then the path is known, so that its checks run and nothing is stored.
-route('POST', '/api/designs', () => error(501, 'not-implemented'), { maxBytes: BODY_LIMIT });
+// Task 4.3 (J.1). The three that read JSON take a body up to the limit; `readJson` in each counts it as it is read.
+route('POST', '/api/designs', createDesign, { maxBytes: BODY_LIMIT });
+route('GET', '/api/designs/:token', getDesign);
+route('PUT', '/api/designs/:token', saveDesign, { maxBytes: BODY_LIMIT });
+route('POST', '/api/designs/:token/submit', submitDesign, { maxBytes: BODY_LIMIT });
+// Task 4.4 (J.1). An upload takes a body of at most 4 MB, counted as the route reads it too.
+route('PUT', '/api/designs/:token/photos/:photoId', putPhoto, { maxBytes: PHOTO_LIMIT });
+route('GET', '/api/photos/:photoId/:kind', getPhoto);
+route('DELETE', '/api/designs/:token/photos/:photoId', deletePhoto);
+// Task 4.5 (J.1). The conversation and the approve step: the private link is their only key, and each is counted apart.
+route('POST', '/api/designs/:token/messages', postMessage, { maxBytes: BODY_LIMIT });
+route('POST', '/api/designs/:token/approve', approveDesign, { maxBytes: BODY_LIMIT });
+// Task 4.6 (J.2). The sign-in of the admin panel, before the routes of the panel itself (Task 4.7). A route that reads
+// JSON takes a body up to its own small limit; the two reset links and the list take none.
+route('GET', '/api/admin/login-params', loginParams);
+route('POST', '/api/admin/login', login, { maxBytes: AUTH_BODY_LIMIT });
+route('POST', '/api/admin/logout', logout);
+route('GET', '/api/admin/session', session);
+route('POST', '/api/admin/setup', setup, { maxBytes: AUTH_BODY_LIMIT });
+route('POST', '/api/admin/team/accept', acceptInvite, { maxBytes: AUTH_BODY_LIMIT });
+route('POST', '/api/admin/team/reset', resetPassword, { maxBytes: AUTH_BODY_LIMIT });
+route('GET', '/api/admin/team', team);
+route('POST', '/api/admin/team/invites', invite, { maxBytes: AUTH_BODY_LIMIT });
+route('POST', '/api/admin/team/:adminId/reset-links', resetLink);
+route('PATCH', '/api/admin/team/:adminId', setDisabled, { maxBytes: AUTH_BODY_LIMIT });
+// Task 4.8 (J.2). What the pages of the setup, an invitation and a reset ask before they derive a key.
+route('GET', '/api/admin/needs-setup', needsSetup);
+route('POST', '/api/admin/team/link', link, { maxBytes: AUTH_BODY_LIMIT });
+// Task 4.7 (J.2). The routes of the panel itself. The three that read JSON take a body up to the limit, as a client's save does.
+route('GET', '/api/admin/overview', overview);
+route('GET', '/api/admin/designs', listDesigns);
+route('GET', '/api/admin/designs/:id', getAdminDesign);
+route('PATCH', '/api/admin/designs/:id', patchDesign, { maxBytes: BODY_LIMIT });
+route('PUT', '/api/admin/designs/:id/content', saveAdminContent, { maxBytes: BODY_LIMIT });
+route('POST', '/api/admin/designs/:id/messages', postAdminMessage, { maxBytes: BODY_LIMIT });
+route('POST', '/api/admin/designs/:id/downloads', recordDownload, { maxBytes: BODY_LIMIT });
 
 // ---------- Dispatching ----------
 
@@ -72,6 +112,14 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
     if (Number(request.headers.get('Content-Length')) > found.maxBytes) return refuse(request, error(413, 'too-large'));
     if (!sameOrigin(request)) return refuse(request, error(403, 'cross-origin'));
   }
+  // Every route of the admin needs a same-site request, whatever its method (J.2), and answers 503 while no session
+  // secret is set, or one too short to be one (Task 4.6): nothing of the sign-in works without it, and it never falls
+  // back to being open. A read is refused from another site as a change is: a browser sends neither the cookie nor the
+  // answer across sites, and the server asks for neither.
+  if (found.path.startsWith('/api/admin/')) {
+    if (!sameOrigin(request)) return refuse(request, error(403, 'cross-origin'));
+    if (sessionSecret(env) === null) return refuse(request, error(503, 'not-configured'));
+  }
   const params: Params = {};
   found.segments.forEach((segment, at) => {
     if (segment.startsWith(':')) params[segment.slice(1)] = path![at]!;
@@ -84,7 +132,7 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
     if (method === 'HEAD') return secured(new Response(null, { status: answer.status, statusText: answer.statusText, headers: answer.headers }));
     return secured(answer);
   } catch (refused) {
-    if (refused instanceof Refusal) return refuse(request, error(refused.status, refused.code, refused.extra));
+    if (refused instanceof Refusal) return refuse(request, error(refused.status, refused.code, refused.extra, refused.headers));
     // The route's pattern, never the path: a private link's path holds its token.
     console.error(`${method} ${found.path}: a handler failed, and the visitor got 500.`, refused);
     return error(500, 'server-error');

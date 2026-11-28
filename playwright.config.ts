@@ -34,8 +34,17 @@ export default defineConfig({
     // Task 3.9: tests/e2e/public-weight.spec.ts is left out here. It is read on the production build, by the project
     // `weight` of playwright.weight.config.ts. That is a configuration of its own on purpose: a Playwright run starts
     // every server its configuration names, and this one must start exactly the dev server it always started.
-    { name: 'e2e', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: /tests\/e2e\/public-weight\.spec\.ts/, use: { ...devices['Desktop Chrome']! } },
-    { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: /tests\/e2e\/public-weight\.spec\.ts/, use: { ...devices['Pixel 5']! } },
+    // The specs of tests/e2e/api talk to one database, the dev server's, so they cannot run at once: in CI one file
+    // made the first administrator while another asked whether any existed, and one counted the designs while
+    // another sent one (issue #229). So they have a project of their own, in ONE worker, one file after another in
+    // the order of their names. `admin-auth.spec.ts` comes first by its name: it is the only file that may find no
+    // administrator, and it makes the first one. A spec of that folder must not depend on what an earlier file left,
+    // except on the first administrator. The specs of the dashboard (issue #240) join this project. The two projects
+    // of the browser leave that folder to it and run after it (`dependencies`), because the admin pages make the
+    // first administrator too. A run of one spec of the browser alone may say `--no-deps`.
+    { name: 'api', testMatch: /tests\/e2e\/api\/.*\.spec\.ts/, workers: 1, fullyParallel: false, use: { ...devices['Desktop Chrome']! } },
+    { name: 'e2e', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: [/tests\/e2e\/api\//, /tests\/e2e\/public-weight\.spec\.ts/], dependencies: ['api'], use: { ...devices['Desktop Chrome']! } },
+    { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: [/tests\/e2e\/api\//, /tests\/e2e\/public-weight\.spec\.ts/], dependencies: ['api'], use: { ...devices['Pixel 5']! } },
     { name: 'tools', testMatch: /tests\/tools\/.*\.spec\.ts/, workers: 4 },
   ],
   // `--strictPort`: a taken port stops Vite. It never moves to the next one, which no run would read.

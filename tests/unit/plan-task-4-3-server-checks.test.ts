@@ -214,7 +214,7 @@ interface Recorded {
 }
 
 /** Loads the two blocks of the plan as modules, the way a builder would, with the server replaced by a recorder. */
-function record(helpers: string, spec: string): Recorded {
+async function record(helpers: string, spec: string): Promise<Recorded> {
   const sends: Send[] = [];
   const hopes: Hope[] = [];
   const tests: Recorded['tests'] = [];
@@ -298,7 +298,7 @@ function record(helpers: string, spec: string): Recorded {
     '@playwright/test': { expect: expectThatHopes },
     '../fixtures/seed': { seed: SEED },
   };
-  const moduleOf = (source: string, names: Record<string, Record<string, unknown>>): Record<string, unknown> => {
+  const moduleOf = async (source: string, names: Record<string, Record<string, unknown>>): Promise<Record<string, unknown>> => {
     const exports: Record<string, unknown> = {};
     const javascript = ts.transpileModule(source, {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -308,12 +308,30 @@ function record(helpers: string, spec: string): Recorded {
       if (!found) throw new Error(`The plan's test code asks for "${name}", which this test does not stand in for.`);
       return found;
     };
-    new Function('require', 'exports', javascript)(require, exports);
+    // The body of an async function, so that a module may await at its top, as the spec does where it asks for `library()`.
+    const run = new Function('require', 'exports', `return (async () => {\n${javascript}\n})();`) as (require: (name: string) => Record<string, unknown>, exports: Record<string, unknown>) => Promise<void>;
+    await run(require, exports);
     return exports;
   };
 
-  const server = moduleOf(helpers, standIns);
-  moduleOf(spec, { ...standIns, '@playwright/test': { expect: expectThatHopes, test }, '../../helpers/server': server, '../../fixtures/seed': { seed: SEED } });
+  const server = await moduleOf(helpers, standIns);
+  // The spec takes the helper, the fixture and the catalog through `library()` (K.3), as every test in Playwright does:
+  // each is answered from here. The catalog stands in for the finished library, with ten layouts of every type.
+  const through: Record<string, Record<string, unknown>> = {
+    '/tests/helpers/server.ts': server,
+    '/tests/fixtures/seed.ts': { seed: SEED },
+    '/src/site/contract/catalog.ts': { catalog: CATALOG },
+  };
+  await moduleOf(spec, {
+    ...standIns,
+    '@playwright/test': { expect: expectThatHopes, test },
+    '../../helpers/vite': {
+      library: async (path: string) => {
+        if (!(path in through)) throw new Error(`The plan's spec asks \`library()\` for "${path}", which this test does not stand in for.`);
+        return through[path];
+      },
+    },
+  });
 
   return {
     tests,
@@ -513,7 +531,7 @@ type Read = { task: string[]; j1: string[]; j2: string[]; admin: string[]; run: 
 /** Reads a plan as this test reads it: its sections, what its test file sends, and what the page's own checks say about that. */
 async function readThePlan(lines: string[]): Promise<Read> {
   const task = section(lines, HEADING.task);
-  const run = record(fileOf(task, HELPERS_FILE), fileOf(task, SPEC_FILE));
+  const run = await record(fileOf(task, HELPERS_FILE), fileOf(task, SPEC_FILE));
   await run.run();
   const storing = run.sends
     .map((send, seq) => ({ send, seq }))

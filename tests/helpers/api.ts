@@ -505,7 +505,16 @@ async function adminRoute(route: Route, path: string, url: URL, method: string, 
     link.usedAt = now();
     // It signs nobody in.
     for (const [id, who] of [...kept.sessions]) if (who === admin.id) kept.sessions.delete(id);
-    return reply(route, 200, { ok: true });
+    // The address a key is derived with: the page asked for it before, of the route that says what a link is for.
+    return reply(route, 200, { ok: true, email: link.email });
+  }
+  // What a one-time link is for (J.2, Task 4.8): the address a key is derived with. The token is in the body, and nothing is spent.
+  if (path === '/api/admin/team/link' && method === 'POST') {
+    const given = await readJson();
+    if (!given) return;
+    const open = kept.oneTime.find((one) => one.token === given.token && !one.usedAt && one.expiresAt > now());
+    if (!open) return refuse(route, 400, 'invalid-link');
+    return reply(route, 200, { ok: true, kind: open.kind, email: open.email, expiresAt: open.expiresAt });
   }
 
   // Every route from here needs a session and a same-site request.
