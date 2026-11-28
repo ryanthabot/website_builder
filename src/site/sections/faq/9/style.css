@@ -1,0 +1,32 @@
+.s-faq-9-inner { display: grid; gap: var(--space-content); }
+
+/* A numbered list: each question opens with its number in the display font, and the answer under it starts where the
+   question starts. A hairline separates two questions. */
+.s-faq-9-list { display: grid; border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-faq-9-item { border-block-end: var(--border-w) var(--border-style) var(--line); }
+.s-faq-9-question {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-gap);
+  min-height: var(--tap-min);
+  padding-block: var(--pad-item);
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.s-faq-9-question::-webkit-details-marker { display: none; }
+.s-faq-9-question:focus-visible { outline-offset: -3px; }
+.s-faq-9-number {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-lg);
+  line-height: var(--leading-snug);
+  color: var(--action-text);
+  font-variant-numeric: tabular-nums;
+}
+.s-faq-9-icon { margin-block-start: 0.2em; color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+.s-faq-9-item[open] .s-faq-9-icon { rotate: 45deg; }
+.s-faq-9-answer { max-width: 68ch; padding: 0 0 var(--pad-item) calc(2.25rem + var(--space-gap)); color: var(--body); overflow-wrap: anywhere; }

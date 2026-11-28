@@ -1,0 +1,28 @@
+/* A light footer on the page background, with a hairline above it. It asks for no other band, so it writes no colour of
+   the dark bands. */
+.s-footer-8 { border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-footer-8-inner { display: grid; gap: var(--space-content); padding-block: var(--space-content); }
+.s-footer-8-top { display: grid; gap: var(--space-content); align-items: start; }
+.s-footer-8-brand { display: grid; gap: var(--space-gap); min-width: 0; }
+.s-footer-8-name {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.s-footer-8-tagline { max-width: 36ch; color: var(--muted); overflow-wrap: anywhere; }
+
+/* The links in rows that wrap: the links of the page, and the legal links under them. */
+.s-footer-8-links { display: grid; gap: var(--space-gap); min-width: 0; }
+.s-footer-8 .ui-nav { flex-wrap: wrap; gap: var(--space-gap) var(--space-content); }
+.s-footer-8 .ui-nav a { color: var(--body); overflow-wrap: anywhere; }
+.s-footer-8 .ui-nav a:hover { color: var(--action-text); }
+
+.s-footer-8-copy { font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }
+
+@media (min-width: 880px) {
+  .s-footer-8-top { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: var(--space-content); }
+  .s-footer-8 .ui-nav { justify-content: flex-end; text-align: end; }
+}

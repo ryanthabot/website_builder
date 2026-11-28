@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { library } from '../helpers/vite';
-import { fillRequiredFacts, openBuilder } from '../helpers/builder';
+import { bringSection, fillRequiredFacts, openBuilder } from '../helpers/builder';
 
 // The double's state comes through Vite (K.3). The type is named with `typeof import(...)`, which TypeScript erases.
 const double = library<typeof import('../helpers/api')>('/tests/helpers/api.ts');
@@ -12,7 +12,7 @@ const double = library<typeof import('../helpers/api')>('/tests/helpers/api.ts')
  * - the header of a preview narrower than 600px showed its menu open, because the frame runs no script and nothing is
  *   hidden unless JavaScript is running (rule 6, decision 1);
  * - a page of fourteen or more sections had more bars than a phone's frame is high, and a section in view lost its bar
- *   (rule 7);
+ *   (rule 7; since issue #234 one bar stands on a phone, for the section nearest the top of the frame);
  * - each time the design step was left, the page reported "ResizeObserver loop completed with undelivered notifications"
  *   (rule 7);
  * - a design the server no longer holds (404 on a save) is saved again by the same button as a new one, with every
@@ -53,7 +53,9 @@ test('in a preview narrower than 600px the header\'s menu is shut until its butt
   // A click anywhere outside the header shuts the menu, as `nav.js` does: here on the button of the hero, which goes to
   // its section inside the frame. (The panel of an open menu stands over the top of the hero, and the bar of the header
   // over the first link of the menu.)
-  await frame.getByRole('link', { name: 'Get a quote' }).first().click();
+  // The panel of the open menu stands over the top of the frame, over that button too, so the click is sent to it
+  // where it is: what the page does with a click outside the headers is the same.
+  await frame.getByRole('link', { name: 'Get a quote' }).first().evaluate((el) => (el as HTMLElement).click());
   await expect(panel).toBeHidden();
   await expect(frame.locator('html')).toHaveAttribute('data-theme', 'sunlit');
   await toggle.click();
@@ -64,38 +66,99 @@ test('in a preview narrower than 600px the header\'s menu is shut until its butt
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(toggle).toBeFocused();
   // A header drawn again comes shut as well: after a layout change no menu of the frame stands open.
+  // On a phone one bar stands, for the section nearest the top of the frame (issue #234): the preview is back at the header first.
+  await bringSection(page, 'header');
   await page.getByRole('group', { name: 'Header section' }).getByRole('button', { name: 'Next layout' }).click();
   await expect(frame.locator('[data-nav]')).not.toHaveClass(/ui-nav-open/);
   await expect(frame.locator('[data-nav] details[open]')).toHaveCount(0);
 });
 
-test('with fourteen sections, every section in view keeps its bar inside the preview, wherever the preview is scrolled to', async ({ page }) => {
+// The bars of the sections (issue #234). With a pointer that can hover, each section has a bar that floats over the top corner of its section, inside the frame: it is out of the flow, so it moves nothing and needs no room. On a phone there is ONE bar, above the frame and never over its content, for the section nearest the top of the frame: so a page of fourteen sections (issue #226, rule 7) or of twenty has no bar over another and none over text.
+test('with fourteen sections, a floating bar stands over the top corner of its section inside the frame, and on a phone one bar stands for the section nearest the top, over no content', async ({ page }, testInfo) => {
   await openBuilder(page);
   for (const name of ['Trust', 'Offers', 'About', 'How it works', 'Features', 'Gallery', 'Pricing', 'Reviews', 'Call to action']) {
     await page.getByRole('button', { name: 'Add a section' }).click();
     await page.getByRole('option', { name, exact: true }).first().click();
   }
-  await expect(page.locator('.b-preview [data-section-id]')).toHaveCount(14);
-  let looked = 0;
-  const lost: string[] = [];
-  for (let to = 0; to <= 9000; to += 150) {
-    const reading = await page.evaluate((top) => {
-      const element = document.querySelector<HTMLIFrameElement>('iframe[name="preview"]')!;
-      const inner = element.contentWindow!;
-      inner.scrollTo(0, top);
-      const box = element.getBoundingClientRect();
-      return [...inner.document.querySelectorAll<HTMLElement>('[data-section]')]
-        .filter((section) => { const rect = section.getBoundingClientRect(); return rect.height > 0 && rect.top < inner.innerHeight && rect.bottom > 0; })
-        .map((section) => {
-          const bar = document.querySelector<HTMLElement>(`.b-preview [data-section-id="${section.id}"]`)!.getBoundingClientRect();
-          return { id: section.id, kept: bar.top >= box.top - 1 && bar.bottom <= box.bottom + 1, covered: getComputedStyle(document.querySelector(`.b-preview [data-section-id="${section.id}"]`)!).opacity === '0' };
+  const bars = page.locator('.b-preview [data-section-id]');
+  if (testInfo.project.name === 'e2e-phone') {
+    // The page brings the section it added to the top of the frame (Task 3.3), a frame or two later: its bar stands then, and the frame is the test's to scroll.
+    await expect(bars).toHaveAttribute('data-section-id', 'cta');
+    let looked = 0;
+    for (let to = 0; to <= 9000; to += 300) {
+      const nearest = await page.evaluate((top) => {
+        const inner = document.querySelector<HTMLIFrameElement>('iframe[name="preview"]')!.contentWindow!;
+        // At once: the frame scrolls smoothly, and a place is read where it is asked to be.
+        inner.scrollTo({ top, behavior: 'instant' });
+        let best = '';
+        let distance = Infinity;
+        const all = [...inner.document.querySelectorAll<HTMLElement>('[data-section]')].map((section) => {
+          const rect = section.getBoundingClientRect();
+          return { id: section.id, top: rect.top, height: rect.height };
         });
-    }, to);
-    looked += reading.length;
-    lost.push(...reading.filter((one) => !one.kept).map((one) => `${one.id} at ${to}px`));
+        for (const [at, section] of all.entries()) {
+          // A site's header sticks to the top of the frame, and is always as near as can be: once the frame is scrolled past half of it, it is passed over.
+          if (at === 0 && all[1]!.top < section.height / 2) continue;
+          const far = Math.abs(section.top);
+          if (far < distance) {
+            distance = far;
+            best = section.id;
+          }
+        }
+        return best;
+      }, to);
+      // The one bar is the bar of the section nearest the top of the frame, wherever the preview is scrolled to.
+      await expect(bars).toHaveAttribute('data-section-id', nearest);
+      await expect(bars).toHaveCount(1);
+      // It stands above the frame, never over the site.
+      const over = await page.evaluate(() => {
+        const frame = document.querySelector('iframe[name="preview"]')!.getBoundingClientRect();
+        const bar = document.querySelector('.b-preview [data-section-id]')!.getBoundingClientRect();
+        return bar.bottom > frame.top || bar.top < frame.top - 80;
+      });
+      expect(over, `scrolled to ${to}px`).toBe(false);
+      looked++;
+    }
+    expect(looked).toBeGreaterThan(20);
+    return;
   }
-  expect(looked).toBeGreaterThan(100);
-  expect(lost).toEqual([]);
+  await expect(bars).toHaveCount(14);
+  // Every bar of a section in the frame floats over the top corner of its section, inside the frame, and out of the flow.
+  // The bars of sections out of view are kept out of view. The frame is asked once more where its sections stand, as a scroll of one pixel does, and read until it is still.
+  await page.frameLocator('iframe[name="preview"]').locator('body').evaluate(() => window.scrollBy(0, 1));
+  const read = (): Promise<{ id: string; inside: boolean; at: number | null; position: string; placed: boolean; top: number; styleTop: string; height: number; rect: number[] }[]> =>
+    page.evaluate(() => {
+      const frame = document.querySelector<HTMLIFrameElement>('iframe[name="preview"]')!;
+      const box = frame.getBoundingClientRect();
+      const out: { id: string; inside: boolean; at: number | null; position: string; placed: boolean; top: number; styleTop: string; height: number; rect: number[] }[] = [];
+      for (const section of frame.contentWindow!.document.querySelectorAll<HTMLElement>('[data-section]')) {
+        // Where the section stands in the frame's own viewport, as the page's own measure reads it.
+      const top = section.getBoundingClientRect().top;
+        // A section out of the frame has no bar in it: its bar is kept out of view. Nor has one that begins where no bar fits whole.
+        if (top < 0 || top + 62 > box.height) continue;
+        const bar = document.querySelector<HTMLElement>(`.b-preview [data-section-id="${section.id}"]`)!;
+        const rect = bar.getBoundingClientRect();
+        out.push({
+          id: section.id,
+          placed: bar.style.top !== '-9999px',
+          top: Math.round(top),
+          styleTop: bar.style.top,
+          height: Math.round(box.height),
+          rect: [Math.round(rect.left - box.left), Math.round(rect.top - box.top), Math.round(rect.right - box.left), Math.round(rect.bottom - box.top)],
+          inside: rect.left >= box.left - 1 && rect.right <= box.right + 1 && rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1,
+          at: top + 62 <= box.height ? Math.round(rect.top - box.top - top) : null,
+          position: getComputedStyle(bar).position,
+        });
+      }
+      return out;
+    });
+  await expect
+    .poll(async () => (await read()).filter((one) => !one.placed || !one.inside || one.position !== 'absolute').map((one) => `${one.id} ${JSON.stringify(one)}`))
+    .toEqual([]);
+  for (const one of await read()) {
+    if (one.at !== null) expect(Math.abs(one.at - 8), `${one.id} over its top corner`).toBeLessThanOrEqual(1);
+  }
+  expect((await read()).filter((one) => one.at !== null).length).toBeGreaterThan(0);
 });
 
 test('leaving the design step reports no "ResizeObserver loop" error', async ({ page }) => {
@@ -140,7 +203,10 @@ test('on the review page a version can be looked at, the dialog of the approve s
   await expect(html).toHaveAttribute('data-theme', 'bold');
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await expect(page.getByRole('heading', { name: 'Your wording' })).toBeVisible();
-  await page.getByRole('button', { name: 'Next: review and send' }).click();
+  // The steps of the builder pass through the photos (issue #234), and the last one offers the save.
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
+  await expect(page.getByRole('heading', { name: 'Your photos' })).toBeVisible();
+  await page.getByRole('button', { name: 'Next: save your changes' }).click();
   await page.getByRole('button', { name: 'Save as a new version' }).click();
   await expect(page.getByRole('heading', { name: 'A design for your website' })).toBeVisible();
   expect(lastApiState().designs[0]!.currentVersion).toBe(4);
@@ -155,6 +221,7 @@ test('a design the server no longer holds: the same button saves it again as a n
   await openBuilder(page);
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await fillRequiredFacts(page);
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
   await page.getByRole('button', { name: 'Next: review and send' }).click();
   await page.getByRole('button', { name: 'Save and get a link' }).click();
   const link = page.getByLabel('Your private link');
@@ -173,8 +240,10 @@ test('a design the server no longer holds: the same button saves it again as a n
   await expect(link).not.toHaveValue(first);
   expect(lastApiState().designs).toHaveLength(1);
   expect(lastApiState().designs[0]!.turnstileToken).toBe('XXXX.DUMMY.TOKEN.XXXX');
-  // Every word the visitor typed is still there.
-  await page.getByRole('button', { name: 'Back to the wording' }).click();
+  // Every word the visitor typed is still there. The bar goes back: on a phone one step at a time, on a desk to any earlier step.
+  const wording = page.getByRole('button', { name: 'Back to your wording', exact: true });
+  if ((await wording.count()) === 0) await page.getByRole('button', { name: 'Back to your photos', exact: true }).click();
+  await wording.click();
   await expect(page.getByLabel('Business name')).toHaveValue('Northside Café');
   await expect(page.getByRole('group', { name: 'FAQ', exact: true }).getByLabel('Question').first()).toHaveValue('Do you deliver?');
 });

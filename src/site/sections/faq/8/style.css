@@ -1,0 +1,26 @@
+.s-faq-8-inner { display: grid; gap: var(--space-content); }
+
+/* One card holds the whole list. Its questions run to the edges of the card, so the card has no room of its own and
+   each question keeps its own. A hairline separates two questions; the last has none under it. */
+.s-faq-8-card { padding: 0; }
+.s-faq-8-list { display: grid; }
+.s-faq-8-item { border-block-end: var(--border-w) var(--border-style) var(--line); }
+.s-faq-8-item:last-child { border-block-end: 0; }
+.s-faq-8-question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-gap);
+  min-height: var(--tap-min);
+  padding: var(--pad-item);
+  color: var(--ink);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.s-faq-8-question::-webkit-details-marker { display: none; }
+.s-faq-8-question:focus-visible { outline-offset: -3px; }
+.s-faq-8-icon { flex: none; color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+.s-faq-8-item[open] .s-faq-8-icon { rotate: 45deg; }
+.s-faq-8-answer { max-width: 68ch; padding: 0 var(--pad-item) var(--pad-item); color: var(--body); overflow-wrap: anywhere; }

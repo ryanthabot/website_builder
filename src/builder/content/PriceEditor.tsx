@@ -49,15 +49,15 @@ export function PriceEditor({ id, rule, value, path, fault, onPatch }: {
             {label}
           </label>
           {price?.kind !== kind ? null : kind === 'fixed' || kind === 'from' ? (
-            <span class="ui-field">
+            <span class="b-field">
               <input {...MONEY} placeholder="0.00" aria-label={`${rule.label}: amount`} value={amount} {...faultProps(fault, undefined)} onInput={(event) => set({ amount: event.currentTarget.value })} />
             </span>
           ) : kind === 'range' ? (
             <>
-              <span class="ui-field">
+              <span class="b-field">
                 <input {...MONEY} placeholder="From" aria-label={`${rule.label}: from`} value={amount} {...faultProps(fault, undefined)} onInput={(event) => set({ low: event.currentTarget.value })} />
               </span>
-              <span class="ui-field">
+              <span class="b-field">
                 <input {...MONEY} placeholder="To" aria-label={`${rule.label}: to`} value={high} {...faultProps(fault, undefined)} onInput={(event) => set({ high: event.currentTarget.value })} />
               </span>
             </>
@@ -66,7 +66,7 @@ export function PriceEditor({ id, rule, value, path, fault, onPatch }: {
       ))}
       <FaultNote fault={fault} />
       {price && !rule.required ? (
-        <button type="button" class="ui-btn ui-btn-ghost b-clear" aria-label={`Remove the ${rule.label.toLowerCase()}`} onClick={() => onPatch(undefined)}>
+        <button type="button" class="b-btn b-btn-quiet" aria-label={`Remove the ${rule.label.toLowerCase()}`} onClick={() => onPatch(undefined)}>
           Remove
         </button>
       ) : null}

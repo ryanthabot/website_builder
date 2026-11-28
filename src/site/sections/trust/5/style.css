@@ -1,0 +1,47 @@
+/* The colours of a page band come first: the rhythm of E.2 gives this section the page band when the section above it
+   is dark. The colours of the dark band are written after them, under that band alone. */
+.s-trust-5-inner { display: grid; gap: var(--space-content); }
+
+/* A strip: the heading is a small label over the row, and the figures stand side by side, each a large number over its label. */
+.s-trust-5-heading {
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: var(--eyebrow-transform);
+  color: var(--eyebrow-color);
+}
+.s-trust-5-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-content) var(--space-gap); }
+.s-trust-5-item { display: flex; flex-direction: column-reverse; gap: var(--space-gap); min-width: 0; }
+.s-trust-5-value {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-heading);
+  color: var(--action-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.s-trust-5-label { font-size: var(--text-sm); line-height: var(--leading-snug); color: var(--body); overflow-wrap: anywhere; }
+
+/*
+ * From 760px the label takes the start of the strip and the figures share one row, with a line between two of them. The
+ * line stands in the middle of the room between two figures: a gap before it and as much after it, on the side of the
+ * figure it opens. The room is the small one: with the large one the two figures next to a line are squeezed, and a
+ * number of two words breaks onto a second line under wide fonts (luxury and creative at 1280px). The label stands
+ * closer to the figures for the same reason, so that each keeps its width.
+ */
+@media (min-width: 760px) {
+  .s-trust-5-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); align-items: center; column-gap: var(--space-content); }
+  .s-trust-5-list { grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); }
+  /* With no heading the figures take the whole width of the strip. */
+  .s-trust-5-list:first-child { grid-column: 1 / -1; }
+  .s-trust-5-item + .s-trust-5-item { border-inline-start: var(--border-w) var(--border-style) var(--line-strong); padding-inline-start: var(--space-gap); }
+}
+
+/* The colours of the dark band, under that band alone. The heading takes its own there from the base. */
+.ui-band-dark .s-trust-5-heading { color: var(--action-light); }
+.ui-band-dark .s-trust-5-value { color: var(--action-light); }
+.ui-band-dark .s-trust-5-label { color: var(--on-dark-soft); }
+.ui-band-dark .s-trust-5-item + .s-trust-5-item { border-inline-start-color: var(--on-dark-30); }
