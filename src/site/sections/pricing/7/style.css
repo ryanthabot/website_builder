@@ -1,17 +1,17 @@
 .s-pricing-7-inner { display: grid; gap: var(--space-content); }
 
-/* A row per plan. On a phone the name stands over the price and the button; from 760px the three share one row. */
+/* A row per plan. On a phone the name stands over the price, what it is for and the button; from 760px the name is on
+   one side and they are on the other, as wide as they need, so a price never breaks. */
 .s-pricing-7-list { border-block-start: var(--border-w) var(--border-style) var(--line); }
 .s-pricing-7-row {
   display: grid;
-  grid-template-areas: "name" "price" "button";
   grid-template-columns: minmax(0, 1fr);
-  align-items: center;
   gap: var(--space-gap);
   padding-block: var(--pad-item);
   border-block-end: var(--border-w) var(--border-style) var(--line);
 }
-.s-pricing-7-name { grid-area: name; font-size: var(--text-xl); }.s-pricing-7-price { grid-area: price; display: grid; gap: 0.25rem; min-width: 0; }
+.s-pricing-7-name { font-size: var(--text-xl); }
+.s-pricing-7-price { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem var(--space-gap); min-width: 0; }
 .s-pricing-7-amount {
   font-family: var(--font-display);
   font-size: var(--text-xl);
@@ -40,18 +40,12 @@
   line-height: var(--leading-normal);
   color: var(--muted);
 }
-.s-pricing-7-btn { grid-area: button; justify-self: start; }
 /* A second button stands on its own here, with no fill, so it keeps the line of a button under every theme. */
 .s-pricing-7-btn.ui-btn-secondary { border-width: var(--border-w); }
 
 .s-pricing-7-note { font-size: var(--text-sm); color: var(--muted); text-align: center; }
 
 @media (min-width: 760px) {
-  /* The column of the prices is as wide as the widest of them, so a price never breaks, and the names take the rest. */
-  .s-pricing-7-row {
-    grid-template-areas: "name price button";
-    grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, max-content);
-    column-gap: var(--space-content);
-    padding-block: var(--space-gap);
-  }
+  .s-pricing-7-row { grid-template-columns: minmax(0, 1fr) minmax(0, max-content); align-items: center; column-gap: var(--space-content); }
+  .s-pricing-7-price { justify-content: flex-end; text-align: end; }
 }

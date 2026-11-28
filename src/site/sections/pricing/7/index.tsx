@@ -37,7 +37,7 @@ export default function Pricing7({ section, content, ctx }: LayoutProps) {
     <Section section={section} meta={meta}>
       <Container class="s-pricing-7-inner">
         <SectionHeading id={section.id} section={section} ctx={ctx} heading={pricing.heading} intro={pricing.intro} />
-        {/* A ledger: each plan is a term with its price as its definition, and its button after it. */}
+        {/* A ledger: each plan is a term, and its definition holds its price, what the price is for and its button. */}
         <dl class="s-pricing-7-list">
           {plans.map((plan, index) => {
             const marked = index === mark;
@@ -49,12 +49,12 @@ export default function Pricing7({ section, content, ctx }: LayoutProps) {
                   {/* The one thing the highlight colour marks in this layout: the price of the plan that is marked. */}
                   <span class="s-pricing-7-amount">{priceText(plan.price)}</span>
                   {period ? <span class="s-pricing-7-period">{period}</span> : null}
+                  {plan.cta ? (
+                    <Button variant={marked ? 'primary' : 'secondary'} href={address(ctx, plan.cta.target)} class="s-pricing-7-btn">
+                      {plan.cta.label}
+                    </Button>
+                  ) : null}
                 </dd>
-                {plan.cta ? (
-                  <Button variant={marked ? 'primary' : 'secondary'} href={address(ctx, plan.cta.target)} class="s-pricing-7-btn">
-                    {plan.cta.label}
-                  </Button>
-                ) : null}
               </div>
             );
           })}
