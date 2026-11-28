@@ -21,13 +21,14 @@
   align-items: baseline;
   gap: 0.25rem var(--space-gap);
   font-family: var(--font-display);
+  /* The large numeral of the kit's offer band. It may wrap: a range is two figures. */
+  font-size: var(--text-3xl);
   font-weight: var(--weight-display);
   line-height: 1;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
-/* The large numeral of the kit's offer band. It may wrap: a range is two figures. */
-.s-pricing-5-amount { font-size: var(--text-3xl); overflow-wrap: anywhere; }
 .s-pricing-5-period {
   font-family: var(--font-body);
   font-size: var(--text-lg);
@@ -58,7 +59,7 @@
 @media (min-width: 760px) {
   .s-pricing-5-band {
     grid-template-areas: "price text button";
-    grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr) minmax(0, max-content);
     align-items: center;
     column-gap: var(--space-content);
   }

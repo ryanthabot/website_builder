@@ -44,8 +44,9 @@ export default function Pricing5({ section, content, ctx }: LayoutProps) {
             const period = shown(plan.period);
             return (
               <li class={`s-pricing-5-band${marked ? ' s-pricing-5-marked' : ''}`} key={index}>
+                {/* The price is the large numeral of the band. It needs no mark of its own: the whole band is the mark. */}
                 <p class="s-pricing-5-price">
-                  <span class="s-pricing-5-amount">{priceText(plan.price)}</span>
+                  {priceText(plan.price)}
                   {period ? <span class="s-pricing-5-period">{period}</span> : null}
                 </p>
                 <div class="s-pricing-5-text">
