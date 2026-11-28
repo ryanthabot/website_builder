@@ -6,13 +6,16 @@
 .s-about-6-over { display: grid; }
 
 /* The card of the story. It comes up over the lower corner of the photo and is set above it, so its solid fill stands
-   between every word and the photograph. */
+   between every word and the photograph. Its room above its first word is at least what it has over the photo, so no
+   word stands beside the photograph: under creative at 390px the heading ran onto two lines, the first still over the
+   photo, and the audit could not read it. */
 .s-about-6-card {
   position: relative;
   display: grid;
   gap: var(--space-content);
   max-width: 40rem;
   margin-block-start: calc(0px - var(--space-section));
+  padding-block-start: max(var(--pad-card), var(--space-section));
 }
 .s-about-6-story { display: grid; gap: var(--pad-item); }
 .s-about-6-para { color: var(--body); overflow-wrap: anywhere; }
@@ -20,5 +23,5 @@
 @media (min-width: 880px) {
   .s-about-6-photo { aspect-ratio: 21 / 9; }
   /* From 880px the card sits over the lower right corner and hangs a little under the band. */
-  .s-about-6-card { justify-self: end; margin-block-start: calc(0px - var(--space-content)); }
+  .s-about-6-card { justify-self: end; margin-block-start: calc(0px - var(--space-content)); padding-block-start: max(var(--pad-card), var(--space-content)); }
 }

@@ -39,7 +39,7 @@ function catalogFaults(keys: readonly string[], folders: readonly string[]): str
 
 describe('the engine', () => {
   it('has a light theme and a dark one', () => {
-    expect(THEMES.map((t) => t.base).sort()).toEqual(['dark', 'light']);
+    expect(new Set(THEMES.map((t) => t.base))).toEqual(new Set(['dark', 'light']));
   });
 
   it('turns a design into a complete site on every theme', async () => {

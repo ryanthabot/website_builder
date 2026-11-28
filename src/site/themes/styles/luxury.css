@@ -1,0 +1,64 @@
+[data-theme="luxury"] {
+  --font-display: "Cormorant Garamond", Garamond, Georgia, serif;
+  --font-body: "Jost", "Segoe UI", system-ui, sans-serif;
+  --weight-display: 500;
+  --weight-body: 400;
+  --weight-medium: 500;
+  --weight-bold: 600;
+  --tracking-heading: 0.01em;
+  --tracking-wide: 0.24em;
+  --heading-transform: none;
+  --eyebrow-transform: uppercase;
+  --text-xs: 0.8rem;
+  --text-sm: 0.9rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.2rem;
+  --text-xl: clamp(1.5rem, 1.2rem + 1vw, 1.9rem);
+  --text-2xl: clamp(2.3rem, 1.4rem + 3vw, 4rem);
+  --text-3xl: clamp(2.9rem, 0.8rem + 9vw, 6rem);
+  --leading-tight: 1.05;
+  --leading-snug: 1.25;
+  --leading-normal: 1.7;
+  --container: 1120px;
+  --gutter: clamp(1.5rem, 6vw, 4.5rem);
+  --space-section: clamp(4rem, 10vw, 8.5rem);
+  --space-content: clamp(2.5rem, 5.5vw, 4rem);
+  --space-gap: clamp(0.8rem, 1.6vw, 1.35rem);
+  --pad-card: clamp(1.75rem, 3.6vw, 2.75rem);
+  --pad-item: 1.15rem;
+  --pad-btn-y: 0.9rem;
+  --pad-btn-x: 2.2rem;
+  --radius-sm: 0px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-pill: 2px;
+  --btn-radius: var(--radius-sm);
+  --btn-border-w: 1px;
+  --btn-weight: var(--weight-medium);
+  --btn-transform: uppercase;
+  --border-w: 1px;
+  --border-style: solid;
+  --shadow-sm: 0 2px 10px var(--ink-05);
+  --shadow-md: 0 24px 48px -30px var(--ink-28);
+  --shadow-lg: 0 30px 60px -30px var(--ink-28);
+  --shadow-card: 0 18px 44px -30px var(--ink-28);
+  --shadow-hover: 0 26px 54px -28px var(--ink-28);
+  --card-hover-lift: 2px;
+  --card-hover-border: var(--line-strong);
+  --card-radius: var(--radius-sm);
+  --card-bg: var(--surface);
+  --card-border: var(--line);
+  --eyebrow-color: var(--action-text);
+  --chip-radius: var(--radius-sm);
+  --chip-border: var(--line);
+  --field-radius: var(--radius-sm);
+  --field-pad: 0.85rem 1rem;
+  --header-bg: var(--bg-90);
+  --header-ink: var(--ink);
+  --reveal-distance: 0px;
+  --reveal-time: 0s;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* A thin rule under each section on the page. */
+[data-theme="luxury"] .ui-band-page { border-block-end: var(--border-w) var(--border-style) var(--line-strong); }
