@@ -52,7 +52,8 @@ export function barTop(rect: SectionRect, frameHeight: number): number | undefin
 
 /**
  * The section nearest the top of the frame, for the one bar of a phone: the one whose top is nearest to it, whether it
- * stands above it or below it. The first of two that are as near, in the order of the page.
+ * stands above it or below it. Of two that are as near, the one that comes later in the page: a section brought to the
+ * top of the frame stands as near as a header that sticks there.
  */
 export function nearestSection(rects: SectionRect[]): string | undefined {
   // A section that sticks to the top of the frame, as a site's header does, and stands over the one below it is passed
@@ -63,7 +64,7 @@ export function nearestSection(rects: SectionRect[]): string | undefined {
   let best: SectionRect | undefined;
   for (const rect of rects) {
     if (rect.height <= 0 || stuck(rect)) continue;
-    if (!best || Math.abs(rect.top) < Math.abs(best.top)) best = rect;
+    if (!best || Math.abs(rect.top) <= Math.abs(best.top)) best = rect;
   }
   return best?.id;
 }
@@ -100,8 +101,6 @@ export function SectionControls({ oneBar, ...props }: PreviewFrameProps & { oneB
   const [narrow, setNarrow] = useState(false);
   // Whether the frame has its document: until it has, nothing in it can be brought to its top.
   const [loaded, setLoaded] = useState(false);
-  // The section the page chose, whose bar stands until the frame is scrolled again.
-  const [chosen, setChosen] = useState<string | undefined>(undefined);
   const [hovered, setHovered] = useState<string | undefined>(undefined);
   const one = oneBar ?? useOneBar();
 
@@ -156,7 +155,6 @@ export function SectionControls({ oneBar, ...props }: PreviewFrameProps & { oneB
   useEffect(() => {
     const id = selectedSectionId.value;
     if (!id) return;
-    setChosen(id);
     let later = 0;
     const soon = requestAnimationFrame(() => {
       later = requestAnimationFrame(() => {
@@ -184,10 +182,7 @@ export function SectionControls({ oneBar, ...props }: PreviewFrameProps & { oneB
     // The listeners are on the window of the frame, which outlives a document written again.
     if (!listening.current) {
       listening.current = true;
-      win.addEventListener('scroll', () => {
-        setChosen(undefined);
-        measure();
-      }, true);
+      win.addEventListener('scroll', () => measure(), true);
       win.addEventListener('resize', () => measure());
       const over = (event: Event): void => setHovered((event.target as Element | null)?.closest('[data-section]')?.id);
       const out = (event: PointerEvent): void => {
@@ -247,7 +242,7 @@ export function SectionControls({ oneBar, ...props }: PreviewFrameProps & { oneB
     );
   };
   // The one bar of a phone: the section nearest the top of the frame.
-  const nearest = chosen ?? nearestSection(rects);
+  const nearest = nearestSection(rects);
   const nearestAt = nearest ? sections.findIndex((section) => section.id === nearest) : -1;
 
   return (

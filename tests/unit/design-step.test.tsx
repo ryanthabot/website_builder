@@ -216,7 +216,9 @@ describe('where the bars stand', () => {
     expect(nearestSection([])).toBeUndefined();
     // A header that sticks to the top of the frame and stands over the hero is passed over: the bar is for what is under it.
     expect(nearestSection([rect('header', 0, 80, true), rect('hero', -40, 500), rect('faq', 460, 200)])).toBe('hero');
-    expect(nearestSection([rect('header', 0, 80), rect('hero', 80, 500)])).toBe('header');
+    expect(nearestSection([rect('header', 0, 80, true), rect('hero', 80, 500)])).toBe('header');
+    // A section brought to the very top of the frame is as near as the header that sticks there: the section wins.
+    expect(nearestSection([rect('header', 0, 80, true), rect('hero', -620, 620), rect('faq', 0, 200)])).toBe('faq');
   });
 });
 
