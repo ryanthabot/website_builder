@@ -53,9 +53,13 @@ export function sentenceFor(error: unknown, doing: Doing): string {
   if (!(error instanceof ApiError)) return `We could not reach the server, so ${lost}: check your connection and try again.`;
   switch (error.code) {
     case 'too-many':
+      // A photo refused with `Retry-After` (ApiError.retryAfter) is the day's budget of the photo store, spent over the
+      // whole service (PR #218): there is room again tomorrow. Any other 429 is the limit of a minute.
       return error.status === 409
         ? 'That is the most photos one website can hold, so remove one to add another.'
-        : 'We received too many requests from this address in a minute, so please wait a minute and try again.';
+        : error.retryAfter !== undefined && doing === 'photo'
+          ? 'We can take no more photos today, so yours are still in this browser: please try again tomorrow.'
+          : 'We received too many requests from this address in a minute, so please wait a minute and try again.';
     case 'too-large':
       return doing === 'photo'
         ? 'A photo is too large to send, so remove it and choose a smaller one.'

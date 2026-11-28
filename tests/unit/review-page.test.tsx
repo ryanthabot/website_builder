@@ -440,9 +440,11 @@ describe('what the page keeps of a private link', () => {
     }
   });
 
-  it('the first document of the frame holds no token', () => {
+  it('the first document of the frame holds no script element and no token', () => {
     const design_ = blankDesign();
     const document = previewDocument({ design: design_, content: ruleExamples(design_) });
+    // The frame runs no script (Task 3.8): what the client site's script does at its start is done by the page.
+    expect(document.includes('<script')).toBe(false);
     expect(document.includes(TOKEN)).toBe(false);
     expect(document.includes(TOKEN.slice(0, 12))).toBe(false);
   });

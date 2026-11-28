@@ -20,6 +20,23 @@ const inside = (section: SectionInstance): boolean => section.type !== 'header' 
 const renderedApart = (input: PreviewInput): Document => new DOMParser().parseFromString(previewDocument(input), 'text/html');
 
 /**
+ * What the client site's script does at its start, for a frame that runs no script (Task 3.8). The stylesheets of the
+ * headers read the class `js` on the root, and without it a header on a phone stands with its menu open, because nothing
+ * is hidden unless JavaScript is running. The page adds the class, and does then what `nav.js` does at once: each menu
+ * of a header is shut, its button says so, and the header is marked as not scrolled. A header drawn again comes the
+ * same way. The press of a menu's button is answered by `PreviewFrame`, as `nav.js` answers it.
+ */
+export function asWithScript(doc: Document): void {
+  doc.documentElement.classList.add('js');
+  for (const nav of doc.querySelectorAll<HTMLElement>('[data-nav]')) {
+    nav.setAttribute('data-scrolled', 'false');
+    nav.classList.remove('ui-nav-open');
+    nav.querySelector('[data-nav-toggle]')?.setAttribute('aria-expanded', 'false');
+    for (const panel of nav.querySelectorAll<HTMLElement>('[data-nav-panel]')) panel.hidden = true;
+  }
+}
+
+/**
  * Brings the frame's document from `before` to `after`, in place. The frame is never loaded again and its document is
  * never opened again, so where it is scrolled to stays, and its address stays `about:srcdoc`.
  *
@@ -121,4 +138,6 @@ export function updateDocument(doc: Document, before: PreviewInput | undefined, 
       else if (sprite) body.insertBefore(doc.adoptNode(sprite), body.firstChild);
     }
   }
+  // A header drawn again comes as the renderer writes it, with its menu open: the page shuts it, as the script would.
+  asWithScript(doc);
 }

@@ -25,6 +25,12 @@ const REVIEW_CSS = `
 .r-layout{display:grid;gap:var(--space-gap)}
 .r-demo{display:grid;gap:.6rem;min-width:0}
 .r-demo .b-frame{justify-self:center;max-width:100%;height:clamp(18rem,55vh,40rem);background:var(--surface)}
+.r-demo .b-device{margin:0;padding:0;border:0}
+.r-demo .b-device legend{padding:0;font-size:var(--text-xs);font-weight:var(--weight-bold);letter-spacing:var(--tracking-wide);text-transform:var(--eyebrow-transform);color:var(--muted)}
+.r-demo .b-device-options{display:flex;flex-wrap:wrap;gap:.2rem}
+.r-demo .b-device-option{display:inline-flex;align-items:center;gap:.4rem;min-height:var(--tap-min);padding-inline:.7rem;border-radius:var(--radius-pill);cursor:pointer;font-size:var(--text-sm);color:var(--ink)}
+.r-demo .b-device-option:has(input:checked){background:var(--tint)}
+.r-demo .b-device-option input{width:1.1rem;height:1.1rem;margin:0;accent-color:var(--action)}
 .r-status{margin:0;color:var(--body)}
 .r-broken{display:grid;gap:var(--space-gap);max-width:36rem;justify-items:start}
 .r-broken h1{margin:0}
@@ -208,7 +214,11 @@ export function ReviewPage({ token }: { token: string }) {
     // Back from the steps: the page shows what the server holds, read again after a save, which made a new version.
     const back = (how: 'saved' | 'back'): void => {
       editing.value = false;
-      if (how === 'saved') void readAgain(token);
+      // After a save the demo shows the version that is current now, which is the new one.
+      if (how === 'saved') {
+        shownVersion.value = undefined;
+        void readAgain(token);
+      }
     };
     return <EditPage token={token} current={state.design.currentVersion} draft={state.design.status === 'draft'} onDone={back} />;
   }
