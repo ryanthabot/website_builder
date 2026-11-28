@@ -1,7 +1,7 @@
 .s-pricing-5-inner { display: grid; gap: var(--space-content); }
 
-/* One band per plan. On a phone the price stands over the name and the line, and the button under them; from 760px the
-   price, the words and the button share one row. */
+/* One band per plan. Below 1024px the price stands over the name and the line, and the button under them; from 1024px
+   the price, the words and the button share one row. */
 .s-pricing-5-list { display: grid; gap: var(--space-gap); }
 .s-pricing-5-band {
   display: grid;
@@ -56,11 +56,18 @@
 
 .s-pricing-5-note { font-size: var(--text-sm); color: var(--muted); text-align: center; }
 
-@media (min-width: 760px) {
+/* From 1024px the price, the words and the button share one row. The column of the price is a fixed share of the row and
+   not the width of each price: as the width of each it started the words of the three stacked bands at three places
+   under Sunlit at 1280px (the review of pull request #251). Eight parts in thirteen hold the large numeral on one line at
+   every width of the row under Sunlit, with what the price is for under it; a numeral that does not fit its share wraps,
+   as text may. The row begins at 1024px and not at 760px: between them the share left the numeral and the name of a plan
+   both broken over two lines (seen at 800px), so there a band is one column, as on a phone. */
+@media (min-width: 1024px) {
   .s-pricing-5-band {
     grid-template-areas: "price text button";
-    grid-template-columns: minmax(0, max-content) minmax(0, 1fr) minmax(0, max-content);
+    grid-template-columns: minmax(0, 8fr) minmax(0, 5fr) minmax(0, max-content);
     align-items: center;
     column-gap: var(--space-content);
   }
+  .s-pricing-5-price { flex-flow: column nowrap; align-items: flex-start; gap: 0.25rem; }
 }
