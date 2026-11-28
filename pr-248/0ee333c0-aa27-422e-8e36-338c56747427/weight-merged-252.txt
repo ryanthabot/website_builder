@@ -1,0 +1,30 @@
+$ npm run test:weight
+exit 0 in 8.6s
+
+
+> website-creator@0.0.0 test:weight
+> playwright test --config playwright.weight.config.ts
+
+
+Running 3 tests using 3 workers
+
+/prices/: 4 requests, 147338 bytes before load.
+/how-it-works/: 4 requests, 147813 bytes before load.
+  ok 2 [weight] › tests\e2e\public-weight.spec.ts:12:3 › /prices/: the first screen is at most 300 KB in 15 requests (823ms)
+  ok 1 [weight] › tests\e2e\public-weight.spec.ts:12:3 › /how-it-works/: the first screen is at most 300 KB in 15 requests (843ms)
+/: 6 requests, 185971 bytes before load.
+  ok 3 [weight] › tests\e2e\public-weight.spec.ts:12:3 › /: the first screen is at most 300 KB in 15 requests (1.0s)
+
+  3 passed (7.7s)
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - import "./scripts/home-plugin" without a file extension (vite.config.ts:4:28). Add the file extension
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - import "./scripts/home-plugin" without a file extension (vite.config.ts:4:28). Add the file extension
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - import "./scripts/home-plugin" without a file extension (vite.config.ts:4:28). Add the file extension
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - import "./scripts/home-plugin" without a file extension (vite.config.ts:4:28). Add the file extension
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
