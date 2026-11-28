@@ -1,0 +1,10 @@
+/* The colours of a page band come first: the rhythm of E.2 gives this section the page band when the section above it is dark. */
+.s-cta-2-inner { display: grid; gap: var(--space-gap); justify-items: start; }
+.s-cta-2-rule { display: block; width: 3.5rem; height: 0.25rem; margin-block-end: var(--space-gap); border-radius: var(--radius-pill); background: var(--action-text); }
+.s-cta-2-heading { max-width: 22ch; }
+.s-cta-2-text { max-width: 52ch; font-size: var(--text-lg); color: var(--body); overflow-wrap: anywhere; }
+.s-cta-2-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); padding-block-start: var(--space-gap); }
+
+/* The colours of the dark band, under that band alone. The heading takes its own there from the base. */
+.s-cta-2.ui-band-dark .s-cta-2-rule { background: var(--action-light); }
+.ui-band-dark .s-cta-2-text { color: var(--on-dark-soft); }

@@ -1,0 +1,15 @@
+.s-faq-3-inner { display: grid; gap: var(--space-content); }
+
+/* Every answer is open: a question and its answer on a card, with nothing to open or close. One column on a phone, two, then three. */
+.s-faq-3-grid { display: grid; gap: var(--space-gap); }
+.s-faq-3-card { display: grid; gap: var(--space-gap); align-content: start; min-width: 0; }
+.s-faq-3-question { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-faq-3-answer { color: var(--body); overflow-wrap: anywhere; }
+
+@media (min-width: 640px) {
+  .s-faq-3-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+  .s-faq-3-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

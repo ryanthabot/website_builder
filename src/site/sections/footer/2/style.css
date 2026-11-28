@@ -1,0 +1,22 @@
+/* Three things on one row from 880px: the mark and the name, the links, the copyright line. On a phone each one
+   takes a row of its own. Each may wrap, and the rows give way before anything sticks out. */
+.s-footer-2-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-content); padding-block: var(--space-section); }
+.s-footer-2-brand { display: flex; flex: 1 1 14rem; align-items: center; gap: var(--space-gap); min-width: 0; }
+.s-footer-2-mark { flex: none; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-pill); }
+.s-footer-2-names { display: grid; gap: 0.15rem; min-width: 0; }
+.s-footer-2-name {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.s-footer-2-tagline { font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }
+
+.s-footer-2-links { flex: 2 1 20rem; min-width: 0; }
+.s-footer-2 .ui-nav { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space-gap) var(--space-content); }
+.s-footer-2 .ui-nav a { color: var(--body); overflow-wrap: anywhere; }
+.s-footer-2 .ui-nav a:hover { color: var(--action-text); }
+
+.s-footer-2-copy { flex: 1 1 10rem; min-width: 0; font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }
