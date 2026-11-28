@@ -1,7 +1,4 @@
-server up: true
-/: 200, 409 chars, jsx runtimes named: []
-/src/builder/main.tsx: 200, 3462 chars, jsx runtimes named: ["preact_jsx-dev-runtime"]
-/src/builder/pages/StartPage.tsx: 200, 14977 chars, jsx runtimes named: ["preact_jsx-dev-runtime"]
-page: title "Website Creator"; app children = 4; link "Start from scratch" = 1; body text = "Skip to content\nWebsite Creator\nDesign your one-page website\n\nPick a starting design, or begin with a blank page. You can change everything later.\n\nStart from scratch"
-errors: 0
-server log: nothing about a jsx runtime
+[390] after the Privacy link of the footer: the frame is at http://127.0.0.1:5173/privacy/; its mark is null; its main holds 0 sections -> LEFT THE PREVIEW
+[390] stops here, as the test does.
+[1280] after the Privacy link of the footer: the frame is at http://127.0.0.1:5173/privacy/; its mark is null; its main holds 0 sections -> LEFT THE PREVIEW
+[1280] stops here, as the test does.
