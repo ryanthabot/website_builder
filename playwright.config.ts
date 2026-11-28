@@ -29,8 +29,8 @@ export default defineConfig({
   use: { trace: 'retain-on-failure', baseURL: `http://localhost:${port}` },
   projects: [
     { name: 'sweep', testMatch: /tests\/sweep\/.*\.spec\.ts/ },
-    // From Task 4.1 on, tests/e2e/api holds the end-to-end tests. The script `test:e2e` (package.json) carries
-    // --pass-with-no-tests, which Task 4.12 removes once the whole journey is a test.
+    // From Task 4.1 on, tests/e2e/api holds the end-to-end tests. The script `test:e2e` (package.json) carries no
+    // flag for a project with no test: Task 4.12 took `--pass-with-no-tests` off it once the whole journey was a test.
     // The specs of tests/e2e/api talk to one database, the dev server's, so they cannot run at once: in CI one file
     // made the first administrator while another asked whether any existed, and one counted the designs while
     // another sent one (issue #229). So they have a project of their own, in ONE worker, one file after another in

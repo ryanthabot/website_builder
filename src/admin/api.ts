@@ -4,7 +4,7 @@
 //
 // What goes through them: a key a browser derived, never a password; the token of a one-time link, in a body and never
 // in an address, for the two calls that redeem one. An id is encoded before it is put in a path.
-import { call, type DesignMessage, type DesignPhoto, type DesignSummary, type DesignVersion } from '../shared/api';
+import { ApiError, call, callFile, getConfig, photoUrl, type DesignMessage, type DesignPhoto, type DesignSummary, type DesignVersion } from '../shared/api';
 import type { Content } from '../site/spec/content';
 import type { Design } from '../site/spec/design';
 
@@ -106,3 +106,30 @@ export const saveAdminContent = (id: string, body: { design: Design; content: Co
 export const postAdminMessage = (id: string, body: { body: string; sectionId?: string | null; visibility: 'client' | 'internal' }) => call<{ ok: true; id: string; createdAt: string }>('POST', `/api/admin/designs/${encodeURIComponent(id)}/messages`, body);
 export const recordDownload = (id: string, version: number) => call<{ ok: true }>('POST', `/api/admin/designs/${encodeURIComponent(id)}/downloads`, { version });
 export const deleteDesign = (id: string) => call<{ ok: true }>('DELETE', `/api/admin/designs/${encodeURIComponent(id)}`);
+/** The version of the library, as the server names it (J.1): it goes into the brief for the agent (G.5). */
+export const libraryVersion = async (): Promise<string> => {
+  const answer = await getConfig();
+  return typeof answer.libraryVersion === 'string' ? answer.libraryVersion : '';
+};
+
+/** An id of a photo as the server holds it (J.1): letters, digits, a dash or an underscore, at most 64 of them. */
+const PHOTO_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/**
+ * The master of one of a design's photos (J.1), from the builder's own server, by an id nobody can guess. The download
+ * (Task 4.11) asks for it under an id the server listed for the design, and for no other.
+ */
+export async function masterPhoto(photoId: string): Promise<Uint8Array> {
+  if (!PHOTO_ID.test(photoId)) throw new ApiError(400, 'bad-request');
+  return callFile(photoUrl(photoId, 'master'));
+}
+
+/**
+ * A file of the builder, by its path from the repository root (`public/fonts/...`, `public/placeholders/...`): the
+ * generator asks for a font with its licence and for a placeholder. The builder serves the folder `public/` at its root,
+ * so the address is the path without that folder. Nothing outside the builder is asked.
+ */
+export async function readAsset(path: string): Promise<Uint8Array> {
+  if (!/^public\/[A-Za-z0-9_./-]+$/.test(path) || path.includes('..')) throw new ApiError(400, 'bad-request');
+  return callFile(`/${path.replace(/^public\//, '')}`);
+}

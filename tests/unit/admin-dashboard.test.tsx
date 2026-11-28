@@ -123,9 +123,9 @@ describe("the files of Task 4.9 are the plan's text", () => {
     expect(wrongIn(firstRow)).toEqual([`${SPEC} is not the block of the plan that gives it, line for line.`, expect.stringContaining('does not pick the row of the first test by the link')]);
     const said = prose(section(PLAN, TASK)).find(({ text: line }) => /^Expected: PASS, \d+ tests?\./.test(line))!;
     const other = PLAN.slice();
-    other[said.line - 1] = said.text.replace('2 tests', '3 tests');
+    other[said.line - 1] = said.text.replace('3 tests', '4 tests');
     expect(other).not.toEqual(PLAN);
-    expect(wrongIn(other)).toEqual([expect.stringContaining('Step 3 of Task 4.9 expects 3 tests')]);
+    expect(wrongIn(other)).toEqual([expect.stringContaining('Step 3 of Task 4.9 expects 4 tests')]);
   });
 
   it('report the spec as the plan first wrote it: signed in on the isolated request fixture, whose cookies never reach the page', () => {

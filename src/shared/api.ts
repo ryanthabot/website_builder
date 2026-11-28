@@ -132,6 +132,17 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
   return data;
 }
 
+/**
+ * One call to the server for a file, answered as the bytes of its body (Task 4.11): a master of a photo (J.1), or a
+ * file of the builder, as a font or a placeholder. It is thrown as `call` throws, so nothing under `src/admin` asks for
+ * anything of its own.
+ */
+export async function callFile(path: string): Promise<Uint8Array> {
+  const response = await fetch(path);
+  if (!response.ok) throw refused(response, (await response.json().catch(() => ({}))) as { error?: string });
+  return new Uint8Array(await response.arrayBuffer());
+}
+
 export const getConfig = () => call<ApiConfig>('GET', '/api/config');
 export const createDesign = (body: NewDesign) => call<{ id: string; token: string }>('POST', '/api/designs', body);
 export const getDesign = (token: string) => call<DesignState>('GET', `/api/designs/${token}`);

@@ -13,6 +13,7 @@ import { AcceptPage } from '../admin/pages/AcceptPage';
 import { LoginPage } from '../admin/pages/LoginPage';
 import { ResetPage } from '../admin/pages/ResetPage';
 import { SetupPage } from '../admin/pages/SetupPage';
+import { TeamPage } from '../admin/pages/TeamPage';
 import { draftPhotos, MAX_PHOTOS, setMaxPhotos } from './photos/store';
 import { forgetChangedFaults, config, snapshot, step, type Step } from './state';
 import { saveLocalDraft } from './state/draft';
@@ -81,6 +82,14 @@ function AdminPages() {
       </AdminShell>
     );
   }
+  // Task 4.12: the team page, in the same shell.
+  if (path === '/admin/team') {
+    return (
+      <AdminShell>
+        <TeamPage />
+      </AdminShell>
+    );
+  }
   // Task 4.10: the page of one design and its edit page, in the same shell; and the demo, which fills the window
   // and stands behind the same session check without the shell's bar.
   const design = /^\/admin\/designs\/([^/]+)(\/edit|\/demo)?$/.exec(path);
@@ -100,7 +109,7 @@ function AdminPages() {
   return (
     <AdminShell>
       <h1>{path === '/admin' ? 'Dashboard' : 'Not here yet'}</h1>
-      <p class="a-lede">This part of the admin panel is not built yet. The designs, the team and the downloads will be here.</p>
+      <p class="a-lede">This part of the admin panel is not built yet. Deleting a design, and exporting what is stored about it, will be here.</p>
     </AdminShell>
   );
 }

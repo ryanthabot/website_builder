@@ -93,6 +93,59 @@ test('on a desk that is not tall, the tabs of a design stay usable and their con
   }
 });
 
+test('the Status select shows the whole of its longest option, on a desk and on a phone', async ({ page, context }) => {
+  const request = context.request;
+  const { id, token } = await createDesign(request);
+  await submitDesign(request, token);
+  // The client approves version 1: the option that says so is the longest the Status select holds.
+  const approved = await request.post(`/api/designs/${token}/approve`, { data: { version: 1, confirmFacts: true, confirmPhotos: true }, headers: testKey() });
+  expect(approved.status(), await approved.text()).toBe(200);
+  await adminSession(request);
+  for (const [width, height] of [
+    [1280, 800],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`/admin/designs/${id}`);
+    await expect(page.locator('iframe[name="preview"]')).toBeVisible();
+    // What the select shows, and how much room it has beyond what its widest option needs. The need is read from a select of its own, drawn nowhere, that holds that option's text alone.
+    const read = await page.evaluate(() => {
+      // The page's elements, by the few members this reads. Cast through the page's own shapes: the Worker's types, which this file also sees, shadow the browser's document.
+      interface Drawn {
+        text: string;
+        options: ArrayLike<{ text: string }>;
+        selectedOptions: ArrayLike<{ text: string }>;
+        // The probe is told to be as wide as its content: a field's select is 100% of its box, which here would be the page.
+        style: { position: string; visibility: string; width: string };
+        append(child: unknown): void;
+        after(node: unknown): void;
+        remove(): void;
+        getBoundingClientRect(): { width: number };
+      }
+      const drawn = (one: unknown): Drawn => one as Drawn;
+      const select = drawn(document.querySelector('#a-status'));
+      const need = (text: string): number => {
+        const probe = drawn(document.createElement('select'));
+        const option = drawn(document.createElement('option'));
+        option.text = text;
+        probe.style.position = 'absolute';
+        probe.style.visibility = 'hidden';
+        probe.style.width = 'max-content';
+        probe.append(option);
+        select.after(probe);
+        const width = probe.getBoundingClientRect().width;
+        probe.remove();
+        return width;
+      };
+      // The options of a select are a collection, not an array: read one by one.
+      const widest = Math.max(...Array.from(select.options, (one) => need(one.text)));
+      return { shown: select.selectedOptions[0]!.text, room: select.getBoundingClientRect().width - widest };
+    });
+    expect(read.shown, `${width}x${height}`).toBe('Approved by the client');
+    expect(read.room, `${width}x${height}: the Status select is narrower than its longest option, so it cuts its text`).toBeGreaterThanOrEqual(0);
+  }
+});
+
 test('on a window of 800px the design page is the window: it does not scroll by itself', async ({ page, context }) => {
   const request = context.request;
   const { id } = await createDesign(request);
