@@ -5,20 +5,33 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  # One run at a time for one pull request (issue #220). A push to a branch that already has a run cancels it, so two
+  # pushes in a minute leave one workflow running. A push to main has its own group (ci-refs/heads/main) and is never
+  # cancelled: `cancel-in-progress` is true for a pull request alone.
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # What runs (issue #184). `check` runs what `npm run check` runs beside the sweep, in one job. The sweep runs in
   # parallel jobs, one per group: one per section type that has a layout, `rest` (every test of the sweep that names
   # no layout, from any spec file) and `tools` (the gallery and the sheets). Every job must pass.
   #
   # Which groups a pull request runs is decided by scripts/sweep-groups.mjs: the group of one section type alone when
-  # every changed file is under src/site/sections/<type>/, and otherwise every group. A push to main runs every group.
-  # The unit tests always run whole. `npm run check` stays the command that runs everything in sequence on a machine.
+  # every changed file is under src/site/sections/<type>/; no group at all when no changed file is one the sweep reads
+  # (issue #220), and the summary of the `groups` job says why; and otherwise every group. A push to main runs every
+  # group. The unit tests always run whole. `npm run check` stays the command that runs everything in sequence on a
+  # machine.
+  #
+  # No job runs for ever (issue #220). A job that runs one thing after another gets 25 minutes. A job of the sweep gets
+  # 17, twice the longest job of the last ten runs on main (`check`, 8.15 minutes, read on 2026-11-28) and never more
+  # than 25. Read the runs again the day a group needs longer.
   #
   # The comments here are indented on purpose: the plan gives this file as a block, and a line of a block that starts
   # with "# " is read as a heading there.
   groups:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     outputs:
       groups: ${{ steps.groups.outputs.groups }}
     steps:
@@ -34,7 +47,7 @@ jobs:
 
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -57,7 +70,7 @@ jobs:
   sweep:
     needs: groups
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 17
     name: sweep (${{ matrix.group }})
     strategy:
       # Every group runs to its end, so that one failure does not hide what the others found.
