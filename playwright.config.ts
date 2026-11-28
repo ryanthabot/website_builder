@@ -25,12 +25,12 @@ export default defineConfig({
   fullyParallel: true,
   retries: 0,
   reporter: [['list']],
-  use: { trace: 'retain-on-failure' },
+  // Task 4.1: the address of every end-to-end test is the dev server's own, on the port `webServer` starts it on.
+  use: { trace: 'retain-on-failure', baseURL: `http://localhost:${port}` },
   projects: [
     { name: 'sweep', testMatch: /tests\/sweep\/.*\.spec\.ts/ },
-    // No end-to-end test exists until Task 4.12. Until then `npm run test:e2e` (package.json)
-    // passes with none, because Playwright 1.65.1 has no passWithNoTests for one project.
-    // Task 4.12 removes that flag from the script.
+    // From Task 4.1 on, tests/e2e/api holds the end-to-end tests. The script `test:e2e` (package.json) carries
+    // --pass-with-no-tests, which Task 4.12 removes once the whole journey is a test.
     { name: 'e2e', testMatch: /tests\/e2e\/.*\.spec\.ts/, use: { ...devices['Desktop Chrome']! } },
     { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, use: { ...devices['Pixel 5']! } },
     { name: 'tools', testMatch: /tests\/tools\/.*\.spec\.ts/, workers: 4 },

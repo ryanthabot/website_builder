@@ -350,9 +350,8 @@ export default defineConfig({
   use: { trace: 'retain-on-failure' },
   projects: [
     { name: 'sweep', testMatch: /tests\/sweep\/.*\.spec\.ts/ },
-    // No end-to-end test exists until Task 4.12. Until then `npm run test:e2e` (package.json)
-    // passes with none, because Playwright 1.65.1 has no passWithNoTests for one project.
-    // Task 4.12 removes that flag from the script.
+    // From Task 4.1 on, tests/e2e/api holds the end-to-end tests. The script `test:e2e` (package.json) carries
+    // --pass-with-no-tests, which Task 4.12 removes once the whole journey is a test.
     { name: 'e2e', testMatch: /tests\/e2e\/.*\.spec\.ts/, use: { ...devices['Desktop Chrome']! } },
     { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, use: { ...devices['Pixel 5']! } },
   ],
@@ -472,6 +471,7 @@ ENV=development
 ADMIN_SETUP_KEY=local-setup-key
 SESSION_SECRET=local-session-secret-at-least-32-characters-long
 RESEND_API_KEY=
+MAIL_FROM=onboarding@resend.dev
 ADMIN_NOTIFY_EMAIL=you@example.com
 TURNSTILE_SITE_KEY=1x00000000000000000000AA
 TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
@@ -539,6 +539,7 @@ declare global {
   interface Env {
     DB: D1Database;
     PHOTOS: R2Bucket;
+    ASSETS: Fetcher;
     SUBMIT_LIMITER: RateLimit;
     LOGIN_LIMITER: RateLimit;
     ENV: string;
@@ -546,6 +547,7 @@ declare global {
     ADMIN_NOTIFY_EMAIL: string;
     SESSION_SECRET?: string;
     RESEND_API_KEY?: string;
+    MAIL_FROM?: string;
     TURNSTILE_SITE_KEY: string;
     TURNSTILE_SECRET_KEY?: string;
     TURNSTILE_EXPECTED_HOST: string;
@@ -647,7 +649,7 @@ Expected: `Recorded 46 files.`
 
 - [ ] **Step 9: Create the CI workflow**
 
-`.github/workflows/ci.yml`. The three actions were at their seventh major version on 2026-11-24, which is what the file uses. If a newer major exists when you write it, use that one and list it in your report.
+`.github/workflows/ci.yml`. The three actions were at their seventh major version on 2026-11-24, which is what the file uses. If a newer major exists when you write it, use that one and list it in your report. Before `npm run test:e2e`, one step writes `.dev.vars` from `.dev.vars.example`, because the dev server reads its settings from that file and the file is never committed. The example holds test values only, and the end-to-end tests assert the site key it gives (issue #183).
 
 ```yaml
 name: CI
@@ -713,6 +715,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test
+      # The end-to-end tests talk to the real local dev server, which reads its settings from `.dev.vars`. That file
+      # is never committed, so it is written here from the committed example. The example holds test values only:
+      # Cloudflare's published test keys, local keys made up for the tests, and no sending key at all.
+      - run: cp .dev.vars.example .dev.vars
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -4806,7 +4812,7 @@ function catalogFaults(keys: readonly string[], folders: readonly string[]): str
 
 describe('the engine', () => {
   it('has a light theme and a dark one', () => {
-    expect(THEMES.map((t) => t.base).sort()).toEqual(['dark', 'light']);
+    expect(new Set(THEMES.map((t) => t.base))).toEqual(new Set(['dark', 'light']));
   });
 
   it('turns a design into a complete site on every theme', async () => {
@@ -5709,7 +5715,7 @@ export default {
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/unit/themes.test.ts tests/unit/themes-differ.test.ts tests/unit/presets.test.ts`
-Expected: PASS, 11 tests across the three files.
+Expected: PASS, 15 tests across the three files.
 
 - [ ] **Step 5: Commit**
 
@@ -7629,34 +7635,41 @@ Three rules hold for the whole server:
 **Files:**
 - Create: `src/server/router.ts`, `src/server/security.ts`, `src/server/db.ts`, `src/server/routes/config.ts`, `public/404.html`
 - Create: `migrations/0001_init.sql`
-- Modify: `src/server/index.ts`, `wrangler.jsonc` (its `assets` block), `playwright.config.ts` (adds `baseURL` and removes `passWithNoTests`)
-- Test: `tests/e2e/api/server.spec.ts`
+- Modify: `src/server/index.ts`, `wrangler.jsonc` (its `assets` block), `playwright.config.ts` (adds `baseURL`), `src/server/env.d.ts` (gains `ASSETS: Fetcher`, the binding the `assets` block names)
+- Test: `tests/e2e/api/server.spec.ts`, `tests/unit/server-skeleton.test.ts`
 
 **Needs:** Task 1.16.
 **Produces:** `route(method, path, handler)`, `handle(request, env, ctx)`, `json(data, status?, headers?)`, `error(status, code, extra?)`, `readJson(request, maxBytes)`, `sameOrigin(request)`, `clientIp(request)`, `timingSafeEqual(a, b)`, `randomToken()`, `tokenHash(token)`, `appPage(request, env)`.
 
-- `router.ts` matches `:name` segments. A path that exists with another method answers 405. An unknown `/api/` path answers 404 as JSON.
-- `security.ts`: `json` always adds `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. `readJson` counts the bytes as it reads and throws a 413 over the limit. `sameOrigin` refuses a request whose `Sec-Fetch-Site` is set to anything but `same-origin` or `none`, or whose `Origin` is set to another host, or to something that is not a web address, such as `null`, or that is empty. A request that carries neither header did not come from a browser page, so it is allowed.
+- `router.ts` matches `:name` segments. A path that exists with another method answers 405, with `Allow`. An unknown `/api/` path answers 404 as JSON. For every method that changes something, `handle` checks two things before any handler runs, in the order of Part 4: a body that the request declares over its route's limit (`route` takes `{ maxBytes }`) answers 413 `too-large`, then a request from another site answers 403 `cross-origin`. A route that declares no limit takes no body. `readJson` counts the bytes as the handler reads, so a body that declares nothing is refused too. A refusal a handler throws (a `Refusal`, as `readJson` does) becomes its answer, and any other failure becomes 500 `server-error`, which tells the visitor nothing. HEAD is answered as the GET of the path, without a body and with every header. No answer leaves while a request's body is still arriving: a refusal drains the body first, up to 8 MiB and for two seconds at the most, and then cancels it, because the local dev runtime otherwise answers with its own error instead. A failure is logged with the route's pattern and the status, never the path: a private link's path holds its token. `GET /api/config` comes from `routes/config.ts`. `POST /api/designs` is registered from this task on, with a stand-in that answers 501 `not-implemented` and stores nothing: this task's own test reads 405, 403 and 413 on that path. Task 4.3 gives the route its handler.
+- `security.ts`: `json` always adds `Cache-Control: no-store`, `X-Robots-Tag: noindex` and the five security headers of the rule for every path in `public/_headers`: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy` and `Content-Security-Policy` (issue #8, and `vision.md`: "Security headers are present on every page and file"). Cloudflare applies `_headers` to the files it serves and never to what the Worker answers, so `secured` puts the same five on every answer that leaves the Worker, and a test holds the list to that rule. `readJson` counts the bytes as it reads and throws a 413 over the limit. `sameOrigin` refuses a request whose `Sec-Fetch-Site` is set to anything but `same-origin` or `none`, or whose `Origin` is set to another host, or to something that is not a web address, such as `null`, or that is empty. A request that carries neither header did not come from a browser page, so it is allowed.
 - `db.ts` wraps `env.DB` with `one(sql, ...params)` and `all(sql, ...params)`. `tokenHash` is SHA-256 in hex, so the database never holds a usable private link.
 - The migration is Appendix I. Apply it locally with `npm run db:migrate:local`.
-- **Three kinds of path.** `/api/*` goes to the router. `/d/*` and `/admin/*` are the app's own pages: `appPage` sends the page of `/index.html` for them, never cached and with `X-Robots-Tag: noindex`. So a private link or an admin page is kept out of search engines even if its address leaks. Everything else is a file or a page in `public/`, and an address that matches nothing answers 404 with `public/404.html`.
+- **Three kinds of path.** `/api/*` goes to the router. `/d/*` and `/admin/*` are the app's own pages: `appPage` sends the page of `/index.html` for them, never cached and with `X-Robots-Tag: noindex`. So a private link or an admin page is kept out of search engines even if its address leaks. Everything else is a file or a page in `public/`, which the asset layer answers. An address that matches nothing is the Worker's own answer: 404 with `public/404.html`, read through the binding at `/404.html` (one redirect is followed, to the same origin only), and a few lines of the same meaning if the page cannot be read.
 
 The `assets` block of `wrangler.jsonc` becomes:
 
 ```jsonc
 "assets": {
   "binding": "ASSETS",
-  "not_found_handling": "404-page",
-  "run_worker_first": ["/api/*", "/d/*", "/admin/*"]
+  "run_worker_first": ["/api/*", "/d/*", "/admin", "/admin/*"]
 }
 ```
 
+`/admin` is listed on its own, as well as `/admin/*`: a pattern's `*` stands for what follows the slash, so `/admin/*` does not match `/admin`, and a browser that opens `/admin` would otherwise be answered by the asset layer with the not-found page. The spec proves it with a real navigation.
+
+`not_found_handling` is not set. With it, the asset layer answers an address that matches nothing itself, before the Worker is asked, and that answer comes without the security headers in the local dev runtime (which applies `_headers` only behind an experimental switch). Without it, the runtime calls the Worker for every such address, and the Worker answers the not-found page itself (`notFoundPage`), with the headers as every other answer.
+
 `public/404.html` is short here: the heading "Page not found", one line, and the link "Go to the home page". Task 3.9 writes it again with the owner's own pages and the owner's look.
+
+`appPage` asks the `ASSETS` binding for `/`, which is the page of `/index.html`. Asked for `/index.html` itself the binding answers a redirect to `/`, as Cloudflare's `html_handling` says, so the app page would never arrive.
 
 - [ ] **Step 1: Write the failing test**
 
 ```ts
-import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test, type APIResponse } from '@playwright/test';
 
 test('the server answers the public settings', async ({ request }) => {
   const res = await request.get('/api/config');
@@ -7673,8 +7686,10 @@ test('an unknown API path answers 404 as JSON, and a wrong method 405', async ({
 
 test('a state-changing request from another site is refused', async ({ request }) => {
   // `null` is the Origin of a page that has no origin of its own, such as a sandboxed frame or a file opened from disk.
-  // An empty Origin is not a web address either.
-  for (const origin of ['http://evil.test', 'null', '']) {
+  // An empty Origin is not a web address either, and is refused the same way: that case is read by
+  // tests/unit/server-skeleton.test.ts, because the local dev runtime drops a header with an empty value before the
+  // Worker, so it cannot be sent from here.
+  for (const origin of ['http://evil.test', 'null']) {
     const res = await request.post('/api/designs', { data: {}, headers: { origin } });
     expect(res.status(), origin).toBe(403);
     expect(await res.json(), origin).toEqual({ ok: false, error: 'cross-origin' });
@@ -7701,19 +7716,781 @@ test('an address that matches nothing answers 404 with the not-found page', asyn
   expect(res.status()).toBe(404);
   expect(await res.text()).toContain('Page not found');
 });
+
+/** The headers of the rule for every path in `public/_headers`: what Cloudflare puts on the files it serves. */
+function securityHeaders(): Record<string, string> {
+  const lines = readFileSync(join(process.cwd(), 'public/_headers'), 'utf8').split(/\r?\n/);
+  const rule: string[] = [];
+  for (const line of lines.slice(lines.indexOf('/*') + 1)) {
+    if (!/^\s+\S/.test(line)) break;
+    rule.push(line);
+  }
+  return Object.fromEntries(rule.map((line) => [line.slice(0, line.indexOf(':')).trim().toLowerCase(), line.slice(line.indexOf(':') + 1).trim()]));
+}
+
+test('every answer the server gives carries the five security headers of `_headers`', async ({ request }) => {
+  const wanted = securityHeaders();
+  expect(Object.keys(wanted).sort()).toEqual(['content-security-policy', 'permissions-policy', 'referrer-policy', 'x-content-type-options', 'x-frame-options']);
+  // `_headers` is applied to the files Cloudflare serves and never to what the Worker answers, so the Worker adds them itself.
+  // The kinds of answer are: a JSON answer, each refusal, the app page, and the not-found page, which the Worker answers.
+  const answers: [string, () => Promise<APIResponse>][] = [
+    ['a JSON answer', () => request.get('/api/config')],
+    ['an unknown API path', () => request.get('/api/nope')],
+    ['a wrong method', () => request.get('/api/designs')],
+    ['a request from another site', () => request.post('/api/designs', { data: {}, headers: { origin: 'http://evil.test' } })],
+    ['a body over the limit', () => request.post('/api/designs', { data: { big: 'x'.repeat(600_000) } })],
+    ['a private link', () => request.get('/d/anything')],
+    ['an admin page', () => request.get('/admin/designs/abc')],
+    ['the not-found page', () => request.get('/no-such-page')],
+  ];
+  for (const [kind, send] of answers) {
+    const res = await send();
+    for (const [name, value] of Object.entries(wanted)) expect(res.headers()[name], `${kind}: ${name}`).toBe(value);
+    expect(res.headers()['x-content-type-options'], `${kind}: nosniff`).toBe('nosniff');
+  }
+});
+
+test('a browser that opens a private link or an admin page is given the app page, never the not-found page', async ({ page }) => {
+  // A browser's request carries `Sec-Fetch-Mode: navigate`, which the asset layer answers itself unless the path runs
+  // the Worker first. So `/admin` must be in `run_worker_first` on its own: `/admin/*` does not match it.
+  for (const path of ['/d/anything', '/admin', '/admin/designs/abc']) {
+    const res = await page.goto(path);
+    expect(res?.status(), path).toBe(200);
+    expect(res?.headers()['x-robots-tag'], path).toBe('noindex');
+    await expect(page.locator('#app'), path).toBeVisible();
+  }
+});
+```
+
+The spec talks to the real local server, so it is run by CI and by a builder who can run Playwright.
+`tests/unit/server-skeleton.test.ts` runs the code of that spec against the Worker in Node, with the asset layer stood in for, and reads each function on its own. It is what a factory that must not run Playwright locally (issue #183) has as its proof, and it holds the files of this task to the blocks of the plan:
+
+```ts
+import { createHash, randomBytes } from 'node:crypto';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import ts from 'typescript';
+import { describe, expect, it, vi } from 'vitest';
+import worker from '../../src/server/index';
+import { db } from '../../src/server/db';
+import { handle, route } from '../../src/server/router';
+import {
+  BODY_LIMIT,
+  SECURITY_HEADERS,
+  Refusal,
+  appPage,
+  clientIp,
+  drain,
+  error,
+  json,
+  randomToken,
+  readJson,
+  sameOrigin,
+  secured,
+  sha256,
+  timingSafeEqual,
+  tokenHash,
+} from '../../src/server/security';
+import { block, blocks, edited, prose, readPlan, section, type Plan } from './plan-read';
+
+/**
+ * Issue #183, Task 4.1. The server skeleton, read on its own and through the plan's own end-to-end spec.
+ *
+ * What is run: the code of `tests/e2e/api/server.spec.ts`, as the repository has it, against the Worker in Node. The
+ * factory does not run Playwright locally (four agents share one machine), and CI runs that spec against the real dev
+ * server. Here the asset layer of Cloudflare is stood in for, as its documentation describes it:
+ *   - `/` is the page of `index.html`, and a request for `/index.html` is answered `307 to /` (`html_handling`);
+ *   - a path that matches no file answers 404 with nothing, as it does where `not_found_handling` is not set. The
+ *     Worker then answers the not-found page itself;
+ *   - the rule for every path of `public/_headers` is put on each file. Cloudflare never applies that file to what the
+ *     Worker answers, and the local dev runtime does not apply it at all, so the Worker adds the headers itself.
+ * What the real layer sends is proven by the end-to-end run in CI, not here. The one test of the spec that needs a
+ * browser cannot run in Node, and is reported as not run.
+ *
+ * And the files Task 4.1 gives as blocks of the plan are read against the plan: the migration, the assets block, the
+ * spec and this file. Each reading is proven to fail on the plan as it was.
+ */
+
+const ROOT = process.cwd();
+const PLAN = readPlan();
+const ORIGIN = 'http://builder.test';
+const SPEC = 'tests/e2e/api/server.spec.ts';
+const THIS = 'tests/unit/server-skeleton.test.ts';
+const MIGRATION = 'migrations/0001_init.sql';
+const WRANGLER = 'wrangler.jsonc';
+const ENV_TYPES = 'src/server/env.d.ts';
+const HEADERS = 'public/_headers';
+const TASK_41 = /^### Task 4\.1: /;
+const TASK_11 = /^### Task 1\.1: /;
+
+/** The text of a file of the repository, with LF line endings. */
+const file = (path: string): string => readFileSync(join(ROOT, path), 'utf8').replaceAll('\r\n', '\n');
+const text = (body: string[]): string => `${body.join('\n')}\n`;
+const quoted = (line: string): string => line.trim().slice(0, 90);
+const withoutComments = (source: string): string => source.replace(/^\s*\/\/.*$/gm, '');
+
+/** The headers of the rule for every path of a `_headers` file, as `[name, value]` in file order. */
+function ruleForEveryPath(source: string): [string, string][] {
+  const out: [string, string][] = [];
+  let inRule = false;
+  for (const line of source.split('\n')) {
+    if (/^\s+\S/.test(line)) {
+      if (inRule) out.push([line.slice(0, line.indexOf(':')).trim(), line.slice(line.indexOf(':') + 1).trim()]);
+    } else inRule = line.trim() === '/*';
+  }
+  return out;
+}
+
+/** Whether a pattern of `run_worker_first` matches a path, by the rule the dev server uses: `*` is any characters. */
+function matches(pattern: string, path: string): boolean {
+  return new RegExp(`^${pattern.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`).test(path);
+}
+
+/** What is wrong with the files Task 4.1 gives, as a report says it. Nothing wrong gives an empty list. */
+function wrongInFiles(plan: Plan, files: Record<string, string> = {}): string[] {
+  const read = (path: string): string => files[path] ?? file(path);
+  const wrong: string[] = [];
+  const task = section(plan, TASK_41);
+  // What the task says, and never the code it gives: this file is one of its blocks.
+  const said = prose(task);
+  const given = blocks(task).find((one) => one.lang === 'jsonc');
+  /** The `assets` of a whole JSON text, as wrangler.jsonc is once its comments are gone. */
+  const assetsOf = (source: string): { run_worker_first?: string[] } => (JSON.parse(source) as { assets?: { run_worker_first?: string[] } }).assets ?? {};
+
+  // The migration is Appendix I.
+  if (read(MIGRATION) !== text(block(plan, /^## Appendix I: /, /^`migrations\/0001_init\.sql`/).body)) wrong.push(`${MIGRATION} is not the block of the plan that gives it, line for line.`);
+  // The spec and this file are the blocks of Task 4.1.
+  if (read(SPEC) !== text(block(plan, TASK_41, /Step 1: Write the failing test/).body)) wrong.push(`${SPEC} is not the block of the plan that gives it, line for line.`);
+  const own = blocks(task).filter((one) => one.before.startsWith(`\`${THIS}\``));
+  if (own.length !== 1) wrong.push(`Task 4.1 gives ${own.length} blocks whose line above names ${THIS}, and this reads one.`);
+  else if (read(THIS) !== text(own[0]!.body)) wrong.push(`${THIS} is not the block of the plan that gives it, line for line.`);
+  // `Env` is the block of Task 1.1, as Task 4.1 leaves it.
+  if (read(ENV_TYPES) !== text(block(plan, TASK_11, /^`Env` is declared in `src\/server\/env\.d\.ts`:/).body)) wrong.push(`${ENV_TYPES} is not the block of the plan that gives it, line for line.`);
+  // The assets of wrangler.jsonc are the block of Task 4.1: a fragment of the file, so it is read inside braces.
+  if (!given) wrong.push('Task 4.1 gives no jsonc block for the assets of wrangler.jsonc.');
+  else {
+    const planned = assetsOf(`{${given.body.join('\n')}}`);
+    if (JSON.stringify(assetsOf(withoutComments(read(WRANGLER)))) !== JSON.stringify(planned)) wrong.push(`The \`assets\` of ${WRANGLER} are not the block of Task 4.1.`);
+    for (const path of ['/api/config', '/d/anything', '/admin', '/admin/designs/abc']) {
+      if (!(planned.run_worker_first ?? []).some((one) => matches(one, path))) wrong.push(`run_worker_first lets the Worker see neither ${path}: the asset layer then answers a browser that opens it with the not-found page.`);
+    }
+  }
+  // The not-found page says what Task 4.1 asks of it.
+  for (const wanted of ['Page not found', 'Go to the home page']) {
+    if (!read('public/404.html').includes(wanted)) wrong.push(`public/404.html does not say "${wanted}".`);
+  }
+  // Task 4.1 creates the first end-to-end tests, so Task 1.1 no longer says that none exists until Task 4.12.
+  const config = blocks(section(plan, TASK_11)).find((one) => one.before === '`playwright.config.ts`:');
+  if (config?.body.some((line) => /No end-to-end test exists until Task 4\.12/.test(line)) && said.some((line) => line.text.includes('tests/e2e/'))) {
+    wrong.push(`The block of playwright.config.ts in Task 1.1 says that no end-to-end test exists until Task 4.12, and Task 4.1 creates ${SPEC}.`);
+  }
+  // `playwright.config.ts` never had passWithNoTests: the flag is on the script `test:e2e` of package.json.
+  for (const { line: at, text } of said) {
+    if (/passWithNoTests/.test(text)) wrong.push(`plan.md line ${at}: Task 4.1 names \`passWithNoTests\`, and \`playwright.config.ts\` has none. The flag is \`--pass-with-no-tests\` on the script \`test:e2e\` of package.json, which Task 4.12 removes: ${quoted(text)}`);
+  }
+  return wrong;
+}
+
+const OLD_FILES_LINE = '- Modify: `src/server/index.ts`, `wrangler.jsonc` (its `assets` block), `playwright.config.ts` (adds `baseURL` and removes `passWithNoTests`)';
+const OLD_STEP = 'Add `baseURL` to `use` in `playwright.config.ts`, as `http://localhost:` followed by the `port` the config draws for its tree (Task 1.1), which is the port `webServer` starts the dev server on, and remove `passWithNoTests`.';
+const OLD_COMMENT = [
+  '    // No end-to-end test exists until Task 4.12. Until then `npm run test:e2e` (package.json)',
+  '    // passes with none, because Playwright 1.65.1 has no passWithNoTests for one project.',
+].join('\n');
+const RUN_FIRST = /^ {2}"run_worker_first": \["\/api\/\*", "\/d\/\*", "\/admin", "\/admin\/\*"\]$/;
+const RUN_FIRST_AS_FOUND = '"run_worker_first": ["/api/*", "/d/*", "/admin/*"]';
+
+describe('the files of Task 4.1 are the plan\'s text', () => {
+  it('say nothing wrong, read as they are', () => {
+    expect(wrongInFiles(PLAN)).toEqual([]);
+  });
+
+  it('report a migration, a spec, a type file or an assets block that differs from the plan', () => {
+    for (const [path, opening] of [[MIGRATION, 'CREATE TABLE admins ('], [SPEC, "import { expect, test"], [ENV_TYPES, 'export {};']] as const) {
+      const asFound = file(path).replace(opening, `${opening} `);
+      expect(asFound, path).not.toBe(file(path));
+      expect(wrongInFiles(PLAN, { [path]: asFound }), path).toEqual([expect.stringContaining(path)]);
+    }
+    // The assets block as Task 4.1 first had it, which let the asset layer answer a missing address by itself.
+    const other = file(WRANGLER).replace('"binding": "ASSETS",', '"binding": "ASSETS",\n    "not_found_handling": "404-page",');
+    expect(other).not.toBe(file(WRANGLER));
+    expect(wrongInFiles(PLAN, { [WRANGLER]: other })).toEqual(['The `assets` of wrangler.jsonc are not the block of Task 4.1.']);
+  });
+
+  it('report the plan as it was: no `/admin` for the Worker, a stale comment, and a flag the config never had', () => {
+    const asFound = edited(PLAN, [
+      { from: RUN_FIRST, to: RUN_FIRST_AS_FOUND },
+      { from: /^ {4}\/\/ From Task 4\.1 on, tests\/e2e\/api/, until: '// --pass-with-no-tests, which Task 4.12 removes once the whole journey is a test.', to: OLD_COMMENT },
+      { from: /^- Modify: `src\/server\/index\.ts`, `wrangler\.jsonc`/, to: OLD_FILES_LINE },
+      { from: /^Add `baseURL` to `use` in `playwright\.config\.ts`/, to: OLD_STEP },
+    ]);
+    // The faults are in the copy of the plan, and nowhere else.
+    expect(asFound).not.toEqual(PLAN);
+    const task = section(asFound, TASK_41);
+    const filesLine = task.lines.indexOf(OLD_FILES_LINE);
+    const stepLine = task.lines.indexOf(OLD_STEP);
+    expect(filesLine).toBeGreaterThan(-1);
+    expect(stepLine).toBeGreaterThan(filesLine);
+    // The wrangler.jsonc of the file answers with the block as it was, so that only the plan's own fault is read.
+    expect(wrongInFiles(asFound, { [WRANGLER]: file(WRANGLER).replace('"/d/*", "/admin", "/admin/*"', '"/d/*", "/admin/*"') })).toEqual([
+      'run_worker_first lets the Worker see neither /admin: the asset layer then answers a browser that opens it with the not-found page.',
+      'The block of playwright.config.ts in Task 1.1 says that no end-to-end test exists until Task 4.12, and Task 4.1 creates tests/e2e/api/server.spec.ts.',
+      expect.stringContaining(`plan.md line ${task.at + filesLine + 1}: Task 4.1 names \`passWithNoTests\``),
+      expect.stringContaining(`plan.md line ${task.at + stepLine + 1}: Task 4.1 names \`passWithNoTests\``),
+    ]);
+  });
+});
+
+// ---------- The asset layer, stood in for ----------
+
+/** The headers the rules of `_headers` put on `path`: every rule whose pattern matches, in file order. */
+function headersFor(path: string): Headers {
+  const out = new Headers();
+  let pattern: string | null = null;
+  for (const line of file(HEADERS).split('\n')) {
+    if (/^\s+\S/.test(line)) {
+      if (pattern && matches(pattern, path)) out.append(line.slice(0, line.indexOf(':')).trim(), line.slice(line.indexOf(':') + 1).trim());
+    } else pattern = line.trim() === '' ? pattern : line.trim();
+  }
+  return out;
+}
+
+/** Stands in for Cloudflare's asset layer, as this file's head describes. `asked` is every path it was asked for. */
+function assetLayer(): { asked: string[]; fetch: (given: Request | string) => Promise<Response> } {
+  const asked: string[] = [];
+  return {
+    asked,
+    fetch: async (given) => {
+      const { pathname } = new URL(given instanceof Request ? given.url : given, ORIGIN);
+      asked.push(pathname);
+      if (pathname === '/index.html') return new Response(null, { status: 307, headers: { location: '/' } });
+      const onDisk = pathname === '/' ? join(ROOT, 'index.html') : join(ROOT, 'public', pathname);
+      // A path that matches no file: 404 and nothing, as the asset layer answers where `not_found_handling` is not set.
+      if (!existsSync(onDisk) || !statSync(onDisk).isFile()) return new Response(null, { status: 404 });
+      return new Response(readFileSync(onDisk), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', ...Object.fromEntries(headersFor(pathname)) } });
+    },
+  };
+}
+
+/** The settings of `.dev.vars.example` that the spec reads: Cloudflare's published test site key. */
+const SETTINGS = { TURNSTILE_SITE_KEY: '1x00000000000000000000AA', ENV: 'development' };
+const environment = (over: Record<string, unknown> = {}): Env => ({ ASSETS: assetLayer(), ...SETTINGS, ...over }) as unknown as Env;
+const ctx = { waitUntil() {}, passThroughOnException() {} };
+/** A request as the Worker's `fetch` takes it. */
+type ToWorker = Parameters<NonNullable<typeof worker.fetch>>[0];
+const toWorker = (request: Request): ToWorker => request as ToWorker;
+const at = (path: string, headers: Record<string, string> = {}, method = 'GET'): ToWorker => toWorker(new Request(`${ORIGIN}${path}`, { method, headers }));
+
+type Answer = { status: () => number; json: () => Promise<unknown>; text: () => Promise<string>; headers: () => Record<string, string> };
+
+/** The `request` of Playwright, as the spec uses it: each call is one request to the Worker, and nothing leaves the process. */
+function api(env: unknown): Record<string, unknown> {
+  const send = (method: string) => async (path: string, options?: { data?: unknown; headers?: Record<string, string> }): Promise<Answer> => {
+    const headers = new Headers(options?.headers);
+    let body: BodyInit | undefined;
+    if (options?.data !== undefined) {
+      body = typeof options.data === 'string' ? options.data : JSON.stringify(options.data);
+      headers.set('content-type', 'application/json');
+      // A request on the wire says how long its body is. A Request built in code does not, so it is said here.
+      headers.set('content-length', String(new TextEncoder().encode(body as string).byteLength));
+    }
+    const res = await worker.fetch!(toWorker(new Request(`${ORIGIN}${path}`, { method, headers, body })), env as Env, ctx as never);
+    return { status: () => res.status, json: async () => res.json(), text: async () => res.text(), headers: () => Object.fromEntries(res.headers) };
+  };
+  return { get: send('GET'), head: send('HEAD'), post: send('POST'), put: send('PUT'), patch: send('PATCH'), delete: send('DELETE') };
+}
+
+type SpecTest = { title: string; fixtures: string[]; run: (fixtures: Record<string, unknown>) => Promise<void> };
+
+/** The tests of a spec file, as a builder would read them. `@playwright/test` is answered from here: `expect` is this runner's, and each `test` is written down. */
+function loadSpec(source: string): SpecTest[] {
+  const out: SpecTest[] = [];
+  const javascript = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  new Function('require', 'exports', javascript)((name: string) => {
+    if (name === 'node:fs') return { readFileSync };
+    if (name === 'node:path') return { join };
+    if (name !== '@playwright/test') throw new Error(`The spec asks for "${name}", which this does not stand in for.`);
+    return {
+      expect,
+      test: (title: string, body: (fixtures: Record<string, unknown>) => Promise<void>) =>
+        out.push({ title, fixtures: /\(\s*\{([^}]*)\}/.exec(body.toString())?.[1]?.split(',').map((one) => one.trim()).filter(Boolean) ?? [], run: body }),
+    };
+  }, {});
+  return out;
+}
+
+const spec = loadSpec(file(SPEC));
+const inNode = (one: SpecTest): boolean => one.fixtures.every((name) => name === 'request');
+
+describe('the end-to-end spec of Task 4.1, run against the Worker in Node', () => {
+  it('holds the eight tests this expects, one of which needs a browser', () => {
+    expect(spec.map((one) => one.title)).toEqual([
+      'the server answers the public settings',
+      'an unknown API path answers 404 as JSON, and a wrong method 405',
+      'a state-changing request from another site is refused',
+      'a body over the limit is refused',
+      'the app page is served for private links and admin pages, and is never indexed or cached',
+      'an address that matches nothing answers 404 with the not-found page',
+      'every answer the server gives carries the five security headers of `_headers`',
+      'a browser that opens a private link or an admin page is given the app page, never the not-found page',
+    ]);
+    expect(spec.filter((one) => !inNode(one)).map((one) => one.fixtures)).toEqual([['page']]);
+  });
+
+  for (const one of spec) {
+    it.skipIf(!inNode(one))(one.title, async () => {
+      await one.run({ request: api(environment()) });
+    });
+    it.runIf(!inNode(one))(`NOT RUN here: ${one.title}`, () => {
+      console.log(`Not run in Node: this test needs ${one.fixtures.filter((name) => name !== 'request').join(', ')}, so a browser and the real dev server. CI runs it there.`);
+    });
+  }
+
+  it('and an empty Origin, which the local dev runtime drops before the Worker, is refused the same way', async () => {
+    const res = await worker.fetch!(toWorker(new Request(`${ORIGIN}/api/designs`, { method: 'POST', body: '{}', headers: { origin: '', 'content-length': '2' } })), environment(), ctx as never);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ ok: false, error: 'cross-origin' });
+  });
+});
+
+// ---------- Each function, on its own ----------
+
+describe('sameOrigin', () => {
+  it('refuses what the sentence of Task 4.1 says it refuses, and allows the rest', () => {
+    const own = ORIGIN;
+    const cases: [string, Request, boolean][] = [
+      ['neither header', at('/api/designs'), true],
+      ['Sec-Fetch-Site: same-origin', at('/api/designs', { 'sec-fetch-site': 'same-origin' }), true],
+      ['Sec-Fetch-Site: none', at('/api/designs', { 'sec-fetch-site': 'none' }), true],
+      ['Sec-Fetch-Site: same-site', at('/api/designs', { 'sec-fetch-site': 'same-site' }), false],
+      ['Sec-Fetch-Site: cross-site', at('/api/designs', { 'sec-fetch-site': 'cross-site' }), false],
+      ['the same Origin', at('/api/designs', { origin: own }), true],
+      ['another host', at('/api/designs', { origin: 'http://evil.test' }), false],
+      ['another port', at('/api/designs', { origin: 'http://builder.test:8787' }), false],
+      ['another scheme', at('/api/designs', { origin: 'https://builder.test' }), false],
+      ['Origin: null', at('/api/designs', { origin: 'null' }), false],
+      ['Origin: empty', at('/api/designs', { origin: '' }), false],
+      ['an Origin that is no web address', at('/api/designs', { origin: 'javascript:alert(1)' }), false],
+      ['Sec-Fetch-Site: same-origin and another host', at('/api/designs', { 'sec-fetch-site': 'same-origin', origin: 'http://evil.test' }), false],
+      ['Sec-Fetch-Site: cross-site and the same Origin', at('/api/designs', { 'sec-fetch-site': 'cross-site', origin: own }), false],
+    ];
+    for (const [name, request, allowed] of cases) expect(sameOrigin(request), name).toBe(allowed);
+  });
+});
+
+describe('readJson', () => {
+  const post = (body: BodyInit | null, headers: Record<string, string> = {}): Request => new Request(ORIGIN, { method: 'POST', body, headers });
+
+  it('reads a body at the limit, and refuses one byte over it, without trusting Content-Length', async () => {
+    // {"text":""} is 11 characters around the text.
+    const exact = `{"text":"${'x'.repeat(BODY_LIMIT - 11)}"}`;
+    expect(exact.length).toBe(BODY_LIMIT);
+    expect(await readJson(post(exact, { 'content-length': '1' }), BODY_LIMIT)).toEqual({ text: 'x'.repeat(BODY_LIMIT - 11) });
+    await expect(readJson(post(`${exact} `, { 'content-length': '1' }), BODY_LIMIT)).rejects.toMatchObject({ status: 413, code: 'too-large' });
+  });
+
+  it('counts the bytes as it reads, and stops a body that will not fit', async () => {
+    let pulled = 0;
+    let cancelled = false;
+    const endless = new ReadableStream<Uint8Array>({
+      pull: (controller) => {
+        pulled++;
+        controller.enqueue(new Uint8Array(64 * 1024).fill(32));
+      },
+      cancel: () => {
+        cancelled = true;
+      },
+    });
+    await expect(readJson(new Request(ORIGIN, { method: 'POST', body: endless, duplex: 'half' } as RequestInit), 64 * 1024)).rejects.toMatchObject({ status: 413, code: 'too-large' });
+    expect(cancelled).toBe(true);
+    expect(pulled).toBeLessThan(10);
+  });
+
+  it('refuses a body that is not JSON, or is missing, and gives back what JSON allows', async () => {
+    for (const body of ['{ "design":', 'hello', '']) await expect(readJson(post(body), 1024), body).rejects.toMatchObject({ status: 400, code: 'invalid-json' });
+    await expect(readJson(post(null), 1024)).rejects.toMatchObject({ status: 400, code: 'invalid-json' });
+    for (const body of ['[]', 'null', '"text"', '5']) expect(await readJson(post(body), 1024), body).toEqual(JSON.parse(body));
+  });
+});
+
+describe('json and error', () => {
+  it('answer JSON with the security headers, never cached and never indexed', async () => {
+    const res = json({ ok: true }, 201, { 'x-extra': 'yes' });
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(res.headers.get('content-type')).toContain('application/json');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(res.headers.get('x-robots-tag')).toBe('noindex');
+    expect(res.headers.get('x-extra')).toBe('yes');
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(res.headers.get(name.toLowerCase()), name).toBe(value);
+  });
+
+  it('answer an error as { ok: false, error, ...extra }, with the same headers', async () => {
+    const res = error(400, 'invalid-design', { errors: [{ code: 'MISSING_HEADER' }] });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ ok: false, error: 'invalid-design', errors: [{ code: 'MISSING_HEADER' }] });
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+  });
+});
+
+describe('the hash, the comparison and the token', () => {
+  it('is the SHA-256 of FIPS 180-4 and of Node, as 64 lower-case hex characters', () => {
+    for (const [typed, digest] of [
+      ['', 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'],
+      ['abc', 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'],
+      ['abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq', '248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1'],
+      ['abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu', 'cf5b16a778af8380036ce59e7b0492370b249b11e8f07a51afac45037afee9d1'],
+      ['a'.repeat(1_000_000), 'cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0'],
+    ] as const) {
+      expect(sha256(typed), typed.slice(0, 20)).toBe(digest);
+    }
+    // Every length to 160, of characters that UTF-8 writes as one byte and as two, so each block boundary is crossed.
+    for (let size = 0; size <= 160; size++) {
+      const typed = randomBytes(size).toString('latin1');
+      expect(sha256(typed), `length ${size}`).toBe(createHash('sha256').update(typed, 'utf8').digest('hex'));
+    }
+    const typed = 'Café & Sons — “quotes” 😀';
+    expect(sha256(typed)).toBe(createHash('sha256').update(typed, 'utf8').digest('hex'));
+  });
+
+  it('hashes a token, so that the database never holds the private link itself', () => {
+    expect(tokenHash('a-link')).toMatch(/^[0-9a-f]{64}$/);
+    expect(tokenHash('a-link')).not.toContain('a-link');
+    expect(tokenHash('a-link')).toBe(createHash('sha256').update('a-link').digest('hex'));
+    expect(tokenHash('a-link')).not.toBe(tokenHash('a-link '));
+  });
+
+  it('compares two values without leaving early at the first difference', () => {
+    const stored = tokenHash('the right one');
+    expect(timingSafeEqual(stored, tokenHash('the right one'))).toBe(true);
+    expect(timingSafeEqual('abc', 'abc')).toBe(true);
+    for (const other of ['', 'x', `${stored.slice(0, 63)}0`, stored.toUpperCase(), `${stored} `]) expect(timingSafeEqual(stored, other), other).toBe(false);
+  });
+
+  it('draws a private link that cannot be guessed', () => {
+    const drawn = new Set(Array.from({ length: 500 }, randomToken));
+    expect(drawn.size).toBe(500);
+    for (const token of drawn) expect(token).toMatch(/^[\w-]{43}$/);
+  });
+
+  it('reads the address Cloudflare sends, or says that it does not know it', () => {
+    expect(clientIp(at('/api/config', { 'cf-connecting-ip': '203.0.113.7' }))).toBe('203.0.113.7');
+    expect(clientIp(at('/api/config'))).toBe('unknown');
+  });
+});
+
+describe('the security headers', () => {
+  it('are the five of the rule for every path in public/_headers, in its order', () => {
+    expect(Object.entries(SECURITY_HEADERS)).toEqual(ruleForEveryPath(file(HEADERS)));
+    expect(Object.keys(SECURITY_HEADERS)).toEqual(['X-Content-Type-Options', 'Referrer-Policy', 'X-Frame-Options', 'Permissions-Policy', 'Content-Security-Policy']);
+  });
+
+  it('would be reported, if the two drifted apart', () => {
+    const changed = file(HEADERS).replace('X-Frame-Options: DENY', 'X-Frame-Options: SAMEORIGIN');
+    expect(changed).not.toBe(file(HEADERS));
+    expect(Object.entries(SECURITY_HEADERS)).not.toEqual(ruleForEveryPath(changed));
+    const dropped = file(HEADERS).replace(/^ {2}Referrer-Policy:.*\n/m, '');
+    expect(dropped).not.toBe(file(HEADERS));
+    expect(Object.entries(SECURITY_HEADERS)).not.toEqual(ruleForEveryPath(dropped));
+  });
+
+  it('are put on any answer that lacks them, with noindex, and no-store unless the answer says how to cache', () => {
+    const bare = secured(new Response('bytes', { headers: { 'content-type': 'image/webp' } }));
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(bare.headers.get(name.toLowerCase()), name).toBe(value);
+    expect(bare.headers.get('x-robots-tag')).toBe('noindex');
+    expect(bare.headers.get('cache-control')).toBe('no-store');
+    expect(bare.headers.get('content-type')).toBe('image/webp');
+    const photo = secured(new Response('bytes', { headers: { 'content-type': 'image/webp', 'cache-control': 'public, max-age=31536000, immutable' } }));
+    expect(photo.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    const made = json({ ok: true });
+    expect(secured(made)).toBe(made);
+    // Every header an answer set more than once is kept, each on its own: a sign-in sets a cookie this way.
+    const cookies = new Headers({ 'content-type': 'application/json' });
+    cookies.append('Set-Cookie', 'one=1; Path=/');
+    cookies.append('Set-Cookie', 'two=2; Path=/');
+    expect(secured(new Response('{}', { headers: cookies })).headers.getSetCookie()).toEqual(['one=1; Path=/', 'two=2; Path=/']);
+  });
+
+  it('are on the app page, which asks the asset layer for `/` and never for `/index.html`, which it redirects', async () => {
+    const layer = assetLayer();
+    const res = await appPage(at('/admin/designs/abc'), { ASSETS: layer } as unknown as Env);
+    expect(layer.asked).toEqual(['/']);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain('<div id="app"></div>');
+    expect(res.headers.get('x-robots-tag')).toBe('noindex');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(res.headers.get(name.toLowerCase()), name).toBe(value);
+  });
+});
+
+describe('the router', () => {
+  const env = environment();
+
+  it('matches :name segments and gives them to the handler', async () => {
+    const seen: Record<string, string>[] = [];
+    route('GET', '/api/things/:id/parts/:part', (_request, _env, _ctx, params) => {
+      seen.push(params);
+      return json({ ok: true });
+    });
+    expect((await handle(at('/api/things/a-1/parts/two?x=1#f'), env, ctx as never)).status).toBe(200);
+    expect((await handle(at('/api/things/a%2Fb/parts/two'), env, ctx as never)).status).toBe(200);
+    expect(seen).toEqual([{ id: 'a-1', part: 'two' }, { id: 'a/b', part: 'two' }]);
+    for (const path of ['/api/things/a/parts', '/api/things/a/parts/two/three', '/api/things/a/parts/two/', '/API/config', '/api/things/%zz/parts/two']) {
+      const res = await handle(at(path), env, ctx as never);
+      expect(res.status, path).toBe(404);
+      expect(await res.json(), path).toEqual({ ok: false, error: 'not-found' });
+      expect(res.headers.get('cache-control'), path).toBe('no-store');
+    }
+  });
+
+  it('answers 405 with Allow for a path that exists with another method, and nothing for another origin', async () => {
+    const res = await handle(at('/api/designs'), env, ctx as never);
+    expect(res.status).toBe(405);
+    expect(res.headers.get('allow')).toBe('POST');
+    expect(await res.json()).toEqual({ ok: false, error: 'method-not-allowed', allowed: ['POST'] });
+    expect(res.headers.get('access-control-allow-origin')).toBeNull();
+    expect((await handle(at('/api/designs', {}, 'OPTIONS'), env, ctx as never)).status).toBe(405);
+  });
+
+  it('answers HEAD as its GET, without a body and with every header', async () => {
+    const res = await handle(at('/api/config', {}, 'HEAD'), env, ctx as never);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('application/json');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(res.headers.get('x-robots-tag')).toBe('noindex');
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(res.headers.get(name.toLowerCase()), name).toBe(value);
+    expect(await res.text()).toBe('');
+  });
+
+  it('checks the size of the body, then the site, before any handler runs, and drains the body before it refuses', async () => {
+    let ran = 0;
+    route('POST', '/api/probe', () => {
+      ran++;
+      return json({ ok: true });
+    }, { maxBytes: 16 });
+    // The body arrives in pieces, as a body does on the wire. It is read to its end before the answer leaves.
+    let pulls = 0;
+    const body = new ReadableStream<Uint8Array>({ pull: (controller) => (pulls++ === 3 ? controller.close() : void controller.enqueue(new Uint8Array(6).fill(120))) });
+    const tooLarge = await handle(new Request(`${ORIGIN}/api/probe`, { method: 'POST', body, duplex: 'half', headers: { 'content-length': '18' } } as RequestInit), env, ctx as never);
+    expect(pulls).toBe(4);
+    expect(tooLarge.status).toBe(413);
+    expect(await tooLarge.json()).toEqual({ ok: false, error: 'too-large' });
+    const both = await handle(new Request(`${ORIGIN}/api/probe`, { method: 'POST', body: 'x'.repeat(17), headers: { 'content-length': '17', origin: 'http://evil.test' } }), env, ctx as never);
+    expect(both.status, 'the body is refused before the site').toBe(413);
+    const otherSite = await handle(new Request(`${ORIGIN}/api/probe`, { method: 'POST', body: '{}', headers: { 'content-length': '2', 'sec-fetch-site': 'same-site' } }), env, ctx as never);
+    expect(otherSite.status).toBe(403);
+    expect(await otherSite.json()).toEqual({ ok: false, error: 'cross-origin' });
+    expect(ran).toBe(0);
+    // No Content-Length at all: the body is read as the handler reads it, and `readJson` counts it.
+    expect((await handle(new Request(`${ORIGIN}/api/probe`, { method: 'POST', body: 'x'.repeat(16) }), env, ctx as never)).status).toBe(200);
+    expect(ran).toBe(1);
+    route('DELETE', '/api/probe', () => json({ ok: true }));
+    expect((await handle(new Request(`${ORIGIN}/api/probe`, { method: 'DELETE', body: 'x', headers: { 'content-length': '1' } }), env, ctx as never)).status).toBe(413);
+    expect((await handle(at('/api/probe', {}, 'DELETE'), env, ctx as never)).status).toBe(200);
+  });
+
+  it('turns a refusal a handler throws into its answer, and any other error into a 500 that tells nothing', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      route('POST', '/api/refuses', async (request) => {
+        await readJson(request, 8);
+        throw new Refusal(409, 'not-current');
+      }, { maxBytes: 8 });
+      route('GET', '/api/throws', () => {
+        throw new Error('a secret detail');
+      });
+      expect(await (await handle(new Request(`${ORIGIN}/api/refuses`, { method: 'POST', body: '123456789' }), env, ctx as never)).json()).toEqual({ ok: false, error: 'too-large' });
+      expect(await (await handle(new Request(`${ORIGIN}/api/refuses`, { method: 'POST', body: '{}' }), env, ctx as never)).json()).toEqual({ ok: false, error: 'not-current' });
+      const broken = await handle(at('/api/throws'), env, ctx as never);
+      expect(broken.status).toBe(500);
+      expect(await broken.json()).toEqual({ ok: false, error: 'server-error' });
+      // The log has the reason. The answer never does.
+      expect(log.mock.calls).toHaveLength(1);
+      expect(String(log.mock.calls[0]![0])).toContain('GET /api/throws');
+      expect((log.mock.calls[0]![1] as Error).message).toBe('a secret detail');
+    } finally {
+      log.mockRestore();
+    }
+  });
+});
+
+describe('drain', () => {
+  type Source = ReadableStreamDefaultController<Uint8Array>;
+  const post = (body: BodyInit | null): Request => new Request(ORIGIN, { method: 'POST', body, duplex: 'half' } as RequestInit);
+
+  it('reads a body to its end and throws it away', async () => {
+    let pulls = 0;
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      pull: (controller: Source) => (pulls++ === 3 ? controller.close() : void controller.enqueue(new Uint8Array(pulls))),
+      cancel: () => void (cancelled = true),
+    });
+    await drain(post(body), 1024, 10_000);
+    expect(pulls).toBe(4);
+    expect(cancelled).toBe(false);
+  });
+
+  it('stops at its limit and cancels the rest, so that an endless body cannot hold the request', async () => {
+    let pulls = 0;
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      pull: (controller: Source) => (pulls++, void controller.enqueue(new Uint8Array(64 * 1024))),
+      cancel: () => void (cancelled = true),
+    });
+    await drain(post(body), 100 * 1024, 10_000);
+    expect(cancelled).toBe(true);
+    expect(pulls).toBeLessThan(5);
+  });
+
+  it('stops after its wait, and cancels a body that never arrives', async () => {
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({ pull: () => new Promise<void>(() => {}), cancel: () => void (cancelled = true) });
+    const started = Date.now();
+    await drain(post(body), 1024, 40);
+    expect(cancelled).toBe(true);
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
+
+  it('leaves alone a body a handler is reading, and a request that has no body', async () => {
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({ pull: (controller: Source) => void controller.enqueue(new Uint8Array(1)), cancel: () => void (cancelled = true) });
+    const request = post(body);
+    void request.body!.getReader();
+    await drain(request, 1024, 10);
+    expect(cancelled).toBe(false);
+    await drain(new Request(ORIGIN), 1024, 10);
+  });
+});
+
+describe('the Worker', () => {
+  it('sends /api/* to the router, /d/* and /admin/* to the app page, and everything else to the files', async () => {
+    const layer = assetLayer();
+    const env = environment({ ASSETS: layer });
+    const appPages = ['/d/anything', '/d/tok_en', '/admin', '/admin/designs/abc'];
+    for (const path of appPages) {
+      const res = await worker.fetch!(at(path), env, ctx as never);
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get('x-robots-tag'), path).toBe('noindex');
+    }
+    expect(layer.asked).toEqual(appPages.map(() => '/'));
+    layer.asked.length = 0;
+    const found = await worker.fetch!(at('/fonts/inter/LICENSE'), env, ctx as never);
+    expect(found.status).toBe(200);
+    expect(layer.asked).toEqual(['/fonts/inter/LICENSE']);
+    expect(found.headers.get('cache-control')).toContain('immutable');
+    expect((await worker.fetch!(at('/api/nope'), env, ctx as never)).status).toBe(404);
+    expect(layer.asked).toEqual(['/fonts/inter/LICENSE']);
+  });
+
+  it('answers the not-found page itself, with every header, when no file matches', async () => {
+    const layer = assetLayer();
+    const res = await worker.fetch!(at('/no-such-page'), environment({ ASSETS: layer }), ctx as never);
+    expect(res.status).toBe(404);
+    expect(await res.text()).toContain('Page not found');
+    expect(res.headers.get('content-type')).toContain('text/html');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(res.headers.get('x-robots-tag')).toBe('noindex');
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(res.headers.get(name.toLowerCase()), name).toBe(value);
+    // It asked the asset layer for the page where the dev runtime serves it, and for nothing else.
+    expect(layer.asked).toEqual(['/no-such-page', '/404.html']);
+  });
+
+  it('follows one redirect of the asset layer, and only to its own origin', async () => {
+    const page = (location: string) => async (given: Request | string) => {
+      const { pathname } = new URL(given instanceof Request ? given.url : given);
+      if (pathname === '/no-such-page') return new Response(null, { status: 404 });
+      if (pathname === '/404.html') return new Response(null, { status: 307, headers: { location } });
+      return new Response('<h1>Page not found</h1>', { headers: { 'content-type': 'text/html' } });
+    };
+    const asked: string[] = [];
+    const layer = { asked, fetch: async (given: Request | string) => (asked.push(new URL(given instanceof Request ? given.url : given).pathname), page('/404')(given)) };
+    const home = await worker.fetch!(at('/no-such-page'), { ASSETS: layer } as unknown as Env, ctx as never);
+    expect(await home.text()).toContain('<h1>Page not found</h1>');
+    expect(home.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(asked).toEqual(['/no-such-page', '/404.html', '/404']);
+    const away = await worker.fetch!(at('/no-such-page'), { ASSETS: { fetch: page('https://elsewhere.test/404.html') } } as unknown as Env, ctx as never);
+    const elsewhere = await away.text();
+    expect(elsewhere).toContain('Page not found');
+    expect(elsewhere).not.toContain('elsewhere');
+  });
+
+  it('still answers a page and the headers when the asset layer has no not-found page', async () => {
+    const bare = { fetch: async () => new Response(null, { status: 404 }) };
+    const res = await worker.fetch!(at('/no-such-page'), { ASSETS: bare } as unknown as Env, ctx as never);
+    expect(res.status).toBe(404);
+    expect(await res.text()).toContain('Go to the home page');
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(res.headers.get(name.toLowerCase()), name).toBe(value);
+  });
+
+  it('logs a failure without the path, which may hold the token of a private link', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const res = await worker.fetch!(at('/d/s3cret-token-of-a-private-link'), {} as Env, ctx as never);
+      expect(res.status).toBe(500);
+      expect(await res.json()).toEqual({ ok: false, error: 'server-error' });
+      const said = log.mock.calls.flat().map(String).join(' ');
+      expect(said).toContain('an app page');
+      expect(said).not.toContain('s3cret-token');
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('answers 500, as JSON and with the headers, when the asset layer itself is missing', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const res = await worker.fetch!(at('/d/anything'), {} as Env, ctx as never);
+      expect(res.status).toBe(500);
+      expect(await res.json()).toEqual({ ok: false, error: 'server-error' });
+      expect(res.headers.get('cache-control')).toBe('no-store');
+      expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    } finally {
+      log.mockRestore();
+    }
+  });
+});
+
+describe('the database wrapper', () => {
+  it('binds the parameters in order, and gives one row or null, and a list', async () => {
+    const calls: { sql: string; params: unknown[] }[] = [];
+    const prepare = (sql: string) => {
+      const call = { sql, params: [] as unknown[] };
+      calls.push(call);
+      const statement = {
+        bind: (...params: unknown[]) => {
+          call.params = params;
+          return statement;
+        },
+        first: async () => ({ id: 'a' }),
+        all: async () => ({ results: [{ id: 'a' }, { id: 'b' }] }),
+      };
+      return statement;
+    };
+    expect(await db({ DB: { prepare } } as unknown as Env).one('SELECT * FROM designs WHERE id = ?', 'a')).toEqual({ id: 'a' });
+    expect(await db({ DB: { prepare } } as unknown as Env).all('SELECT * FROM designs WHERE status = ?', 'draft', 5)).toEqual([{ id: 'a' }, { id: 'b' }]);
+    expect(calls).toEqual([
+      { sql: 'SELECT * FROM designs WHERE id = ?', params: ['a'] },
+      { sql: 'SELECT * FROM designs WHERE status = ?', params: ['draft', 5] },
+    ]);
+    const empty = { prepare: () => ({ bind: () => ({ first: async () => null, all: async () => ({ results: [] }) }) }) };
+    expect(await db({ DB: empty } as unknown as Env).one('SELECT 1')).toBeNull();
+    expect(await db({ DB: empty } as unknown as Env).all('SELECT 1')).toEqual([]);
+  });
+});
 ```
 
 - [ ] **Step 2: Run and see it fail**
 
-Run: `npm run test:e2e -- tests/e2e/api/server.spec.ts`
-Expected: FAIL, `/api/config` lacks the settings and `/api/designs` answers 404.
+Run: `npm run test:e2e -- tests/e2e/api/server.spec.ts` and `npx vitest run tests/unit/server-skeleton.test.ts`
+Expected: FAIL. `/api/config` lacks the settings, every other path answers the app page or 404, and the unit test cannot find `src/server/db`.
 
 - [ ] **Step 3: Write the skeleton, then run again**
 
-Add `baseURL` to `use` in `playwright.config.ts`, as `http://localhost:` followed by the `port` the config draws for its tree (Task 1.1), which is the port `webServer` starts the dev server on, and remove `passWithNoTests`.
+Add `baseURL` to `use` in `playwright.config.ts`, as `http://localhost:` followed by the `port` the config draws for its tree (Task 1.1), which is the port `webServer` starts the dev server on. The flag for a project with no test is not in that file: it is `--pass-with-no-tests` on the script `test:e2e` of `package.json`, which Task 4.12 removes.
 
-Run: `npm run test:e2e -- tests/e2e/api/server.spec.ts`
-Expected: PASS, 6 tests.
+Run: `npm run test:e2e -- tests/e2e/api/server.spec.ts` and `npx vitest run tests/unit/server-skeleton.test.ts`
+Expected: PASS, 8 tests on each project; the unit test passes, and reports the one spec test that needs a browser as not run.
 
 - [ ] **Step 4: Commit**
 
@@ -7726,24 +8503,27 @@ git commit -m "Task 4.1: server skeleton and first migration"
 
 **Files:**
 - Create: `src/server/ratelimit.ts`, `src/server/turnstile.ts`, `src/server/mailer.ts`, `src/server/cleanup.ts`
-- Modify: `src/server/index.ts` (the `scheduled` handler), `.dev.vars.example`
-- Test: `tests/unit/ratelimit.test.ts`, `tests/unit/turnstile.test.ts`, `tests/unit/mailer.test.ts`, `tests/unit/cleanup.test.ts`
+- Modify: `src/server/index.ts` (the `scheduled` handler), `.dev.vars.example`, `src/server/env.d.ts` (gains `MAIL_FROM?: string`, the sender `sendMail` reads)
+- Test: `tests/unit/ratelimit.test.ts`, `tests/unit/turnstile.test.ts`, `tests/unit/mailer.test.ts`, `tests/unit/cleanup.test.ts`, `tests/unit/plan-task-4-2.test.ts`
 
 **Needs:** Task 4.1. **Protected:** a real email (`vision.md`, "Protected areas"). The code and its tests are merged by the factory: the tests send nothing, because `fetch` is replaced by a stub.
 **Produces:** `checkRate(env, binding: 'SUBMIT_LIMITER' | 'LOGIN_LIMITER', key): Promise<boolean>`; `rateKey(request, env, name: string)`; `verifyTurnstile(env, token, ip)`; `sendMail(env, message)`; `runCleanup(db, storage, now)`; the email builders `leadEmail`, `clientReceiptEmail`, `linkEmail`.
 
-- **Rate limits.** `checkRate` calls the binding. If the binding is missing, because the owner's plan does not have it, it counts in a small database table and says so once in the log. `rateKey` is `<name>:<ip>`. While `ENV` is exactly `development`, a request header `x-test-rate-key` replaces the ip, which is how the tests exercise the real limiter without slowing each other down. The header is ignored everywhere else.
-- **The bot check.** `verifyTurnstile` returns `{ ok: true }` or `{ ok: false, reason }`. With no secret it answers `not-configured`. In development only, and only with Cloudflare's published test secret, the published dummy token is accepted without a call. Everywhere else the token is sent to `https://challenges.cloudflare.com/turnstile/v0/siteverify`, and the hostname is compared when `TURNSTILE_EXPECTED_HOST` is set.
+- **Rate limits.** `checkRate` calls the binding. If the binding is missing, because the owner's plan does not have it, it counts in the database table `rate_counts`, which the migration creates (Appendix I), and says so once in the log. The database holds no address and no tracking data (`vision.md`), so a row of that table is never named by the key, which holds the address: it is named by a signature of the key under `SESSION_SECRET`. Without that secret nothing can be counted, and the request is refused. `rateKey` is `<name>:<ip>`. While `ENV` is exactly `development`, a request header `x-test-rate-key` replaces the ip, which is how the tests exercise the real limiter without slowing each other down. The header is ignored everywhere else.
+- **The bot check.** `verifyTurnstile` returns `{ ok: true }` or `{ ok: false, reason }`. With no secret it answers `not-configured`, and so it does with Cloudflare's published test secret outside development: that secret makes the published dummy token pass at Cloudflare, so there it is no secret, and the route stays closed. In development only, and only with Cloudflare's published test secret, the published dummy token is accepted without a call. Everywhere else the token is sent to `https://challenges.cloudflare.com/turnstile/v0/siteverify`, and the hostname is compared when `TURNSTILE_EXPECTED_HOST` is set.
 - **Email.** `sendMail` calls Resend's API with the key in the header, returns `true` or `false`, and never throws. The sender is `MAIL_FROM`. Until the owner has a verified domain, Resend only delivers to the owner's own address, so a failed send to a client is logged and nothing more. Email is a courtesy. The stored design is the record.
-- **Cleanup.** Every night at 03:17 UTC the `scheduled` handler calls `runCleanup`. It deletes drafts not updated for 30 days, their photo files, and expired one-time links.
+- **Cleanup.** Every night at 03:17 UTC the `scheduled` handler calls `runCleanup`. It deletes drafts not updated for 30 days, their photo files, and expired one-time links. The photo files go first: when the store cannot remove them, the rows stay and the draft is tried again the next night. It refuses to run, before it reads anything, on a clock that cannot be right (a day before the migration's, far in the future, or not a moment) or on a number of days kept that is not a positive number: a wrong clock would delete every draft, or none.
+
+**Nothing leaves a test.** The tests send nothing, because `fetch` is replaced by a stub. In each test file that can reach `fetch`, the real one is put away for the whole file behind a guard that refuses, and a test puts its stub in its place. A test that forgets the stub fails, and reaches no network.
 
 - [ ] **Step 1: Write the failing tests**
 
 `tests/unit/ratelimit.test.ts`:
 
 ```ts
-import { describe, expect, it } from 'vitest';
-import { checkRate } from '../../src/server/ratelimit';
+import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { checkRate, rateKey } from '../../src/server/ratelimit';
 
 function limiter(limit: number) {
   let count = 0;
@@ -7767,33 +8547,147 @@ describe('checkRate', () => {
     const env = { SUBMIT_LIMITER: { limit: async () => { throw new Error('down'); } }, DB: undefined } as never;
     expect(await checkRate(env, 'SUBMIT_LIMITER', 'x')).toBe(false);
   });
+
+  it('counts in the database when the binding is missing, and says so once', async () => {
+    const store = localDatabase();
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      const env = () => ({ LOGIN_LIMITER: undefined, DB: store.d1, SESSION_SECRET: 'a-local-secret' }) as never;
+      const results: boolean[] = [];
+      for (let i = 0; i < 6; i++) results.push(await checkRate(env(), 'LOGIN_LIMITER', 'login:203.0.113.7'));
+      expect(results).toEqual([true, true, true, true, true, false]);
+      expect(log.mock.calls).toHaveLength(1);
+      // The database holds no address: a row is named by a signature that needs the secret, never by the key itself.
+      const names = [...store.rateCounts.keys()];
+      expect(names).toHaveLength(1);
+      expect(names[0]).toMatch(/^[0-9a-f]{64}$/);
+      expect(names.join(' ')).not.toContain('203.0.113.7');
+      expect(store.rateCounts.get(names[0]!)?.hits).toBe(6);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('refuses when the binding is missing and there is no secret to count under, or no database', async () => {
+    const store = localDatabase();
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(await checkRate({ LOGIN_LIMITER: undefined, DB: store.d1 } as never, 'LOGIN_LIMITER', 'login:203.0.113.7')).toBe(false);
+      expect(await checkRate({ LOGIN_LIMITER: undefined } as never, 'LOGIN_LIMITER', 'login:203.0.113.7')).toBe(false);
+      expect(await checkRate({ LOGIN_LIMITER: undefined, DB: { prepare: () => { throw new Error('no table'); } }, SESSION_SECRET: 'a-local-secret' } as never, 'LOGIN_LIMITER', 'x')).toBe(false);
+      expect(store.rateCounts.size).toBe(0);
+    } finally {
+      log.mockRestore();
+      error.mockRestore();
+    }
+  });
+
+  it('counts in the table the migration makes, and makes no table of its own', () => {
+    const read = (path: string): string => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+    expect(read('migrations/0001_init.sql')).toContain('CREATE TABLE rate_counts (');
+    expect(read('src/server/ratelimit.ts')).not.toContain('CREATE TABLE');
+  });
 });
+
+describe('rateKey', () => {
+  const request = (headers: Record<string, string> = {}) => new Request('http://builder.test/api/designs', { headers });
+  const ADDRESS = { 'cf-connecting-ip': '203.0.113.7' };
+
+  it('is the name and the address', () => {
+    expect(rateKey(request(ADDRESS), { ENV: 'production' }, 'submit')).toBe('submit:203.0.113.7');
+    expect(rateKey(request(), { ENV: 'production' }, 'login')).toBe('login:unknown');
+  });
+
+  it('lets a test name its own key only while ENV is exactly development', () => {
+    const test = { ...ADDRESS, 'x-test-rate-key': 'test-key-1' };
+    expect(rateKey(request(test), { ENV: 'development' }, 'submit')).toBe('submit:test-key-1');
+    // Everywhere else the header is ignored: a visitor could not else pick a fresh limit with every request.
+    for (const ENV of ['production', 'Development', 'development ', ' dev', '']) expect(rateKey(request(test), { ENV }, 'submit'), JSON.stringify(ENV)).toBe('submit:203.0.113.7');
+    expect(rateKey(request(test), {} as never, 'submit')).toBe('submit:203.0.113.7');
+    // An empty header is no key.
+    expect(rateKey(request({ ...ADDRESS, 'x-test-rate-key': '' }), { ENV: 'development' }, 'submit')).toBe('submit:203.0.113.7');
+  });
+});
+
+/** A stand-in for the local database that knows the three statements of the fallback counter. */
+function localDatabase() {
+  const rateCounts = new Map<string, { minute: number; hits: number }>();
+  const d1 = {
+    prepare: (sql: string) => {
+      // A statement that holds its own parameters, as D1's does.
+      const statement = (params: unknown[]) => ({
+        bind: (...more: unknown[]) => statement(more),
+        first: async () => {
+          if (!sql.startsWith('INSERT INTO rate_counts')) throw new Error(`The stand-in does not know this statement: ${sql}`);
+          const [key, minute] = params as [string, number];
+          const row = rateCounts.get(key) ?? { minute, hits: 0 };
+          row.hits++;
+          rateCounts.set(key, row);
+          return { hits: row.hits };
+        },
+        run: async () => {
+          if (!sql.startsWith('DELETE FROM rate_counts')) throw new Error(`The stand-in does not know this statement: ${sql}`);
+          const before = rateCounts.size;
+          for (const [key, row] of rateCounts) if (row.minute < Number(params[0])) rateCounts.delete(key);
+          return { meta: { changes: before - rateCounts.size } };
+        },
+      });
+      return statement([]);
+    },
+  };
+  return { d1, rateCounts };
+}
 ```
 
 `tests/unit/turnstile.test.ts`:
 
 ```ts
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, afterAll, describe, expect, it, vi } from 'vitest';
 import { verifyTurnstile } from '../../src/server/turnstile';
 
 const DUMMY = 'XXXX.DUMMY.TOKEN.XXXX';
 const TEST_SECRET = '1x0000000000000000000000000000000AA';
 const env = (over: Record<string, string | undefined>) => over as never;
-const reply = (body: unknown) => vi.fn(async () => new Response(JSON.stringify(body), { status: 200 }));
+// A stub says what it is given, so that a test can read the request it was called with.
+const reply = (body: unknown) => vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response(JSON.stringify(body), { status: 200 }));
+
+// Nothing may leave this file. `fetch` is a guard that refuses, for the whole file, unless a test stubs it. The
+// `afterEach` below then puts the guard back, and never the real `fetch`.
+const leaving = globalThis.fetch;
+const refused = { count: 0 };
+const guard = async (): Promise<Response> => {
+  refused.count++;
+  throw new Error('fetch was called by a test that did not stub it. Nothing may leave a test run.');
+};
+
+beforeAll(() => {
+  globalThis.fetch = guard;
+});
+afterAll(() => {
+  globalThis.fetch = leaving;
+});
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('verifyTurnstile', () => {
   it('fails closed when no secret is configured', async () => {
     expect(await verifyTurnstile(env({ ENV: 'production' }), 'tok', '1.2.3.4')).toEqual({ ok: false, reason: 'not-configured' });
-    expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: TEST_SECRET }), '', '1.2.3.4')).toEqual({ ok: false, reason: 'missing' });
+    expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: 'k' }), '', '1.2.3.4')).toEqual({ ok: false, reason: 'missing' });
   });
 
   it('accepts the dummy token in development only', async () => {
-    vi.stubGlobal('fetch', reply({ success: false }));
+    const fetchMock = reply({ success: false });
+    vi.stubGlobal('fetch', fetchMock);
     expect(await verifyTurnstile(env({ ENV: 'development', TURNSTILE_SECRET_KEY: TEST_SECRET }), DUMMY, '1.2.3.4')).toEqual({ ok: true });
-    expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: TEST_SECRET }), DUMMY, '1.2.3.4')).toEqual({ ok: false, reason: 'rejected' });
+    // The published test secret makes the published dummy token pass at Cloudflare, so outside development it would
+    // open the route to anyone. It is refused as no secret is, and Cloudflare is not asked.
+    for (const ENV of ['production', 'Development', 'development ', undefined]) {
+      expect(await verifyTurnstile(env({ ENV, TURNSTILE_SECRET_KEY: TEST_SECRET }), DUMMY, '1.2.3.4'), String(ENV)).toEqual({ ok: false, reason: 'not-configured' });
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(await verifyTurnstile(env({ ENV: 'development', TURNSTILE_SECRET_KEY: 'a-real-secret' }), DUMMY, '1.2.3.4')).toEqual({ ok: false, reason: 'rejected' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('refuses a wrong hostname when one is expected', async () => {
@@ -7802,7 +8696,7 @@ describe('verifyTurnstile', () => {
   });
 
   it('treats a network failure as a rejection', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    vi.stubGlobal('fetch', vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => { throw new Error('offline'); }));
     expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: 'k' }), 'tok', '1.2.3.4')).toEqual({ ok: false, reason: 'unreachable' });
   });
 
@@ -7814,6 +8708,47 @@ describe('verifyTurnstile', () => {
     const body = JSON.parse(String(fetchMock.mock.calls[0]![1]?.body)) as { secret: string; response: string };
     expect(body).toMatchObject({ secret: 'k', response: 'tok' });
     expect(JSON.stringify(log.mock.calls)).not.toContain('k');
+    log.mockRestore();
+  });
+
+  it('reaches no network when a test forgets to stub fetch', async () => {
+    const before = refused.count;
+    expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: 'k' }), 'tok', '1.2.3.4')).toEqual({ ok: false, reason: 'unreachable' });
+    expect(refused.count).toBe(before + 1);
+  });
+
+  it('accepts a token for the expected host, and sends the address with it', async () => {
+    const fetchMock = reply({ success: true, hostname: 'builder.example' });
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: 'k', TURNSTILE_EXPECTED_HOST: 'builder.example' }), 'tok', '203.0.113.7')).toEqual({ ok: true });
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body))).toMatchObject({ secret: 'k', response: 'tok', remoteip: '203.0.113.7' });
+    expect(String(fetchMock.mock.calls[0]![0])).toBe('https://challenges.cloudflare.com/turnstile/v0/siteverify');
+  });
+
+  it('treats a reply that is not JSON as unreachable', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response('<html>down</html>', { status: 200 })));
+    expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: 'k' }), 'tok', '1.2.3.4')).toEqual({ ok: false, reason: 'unreachable' });
+  });
+
+  it('refuses a token that is too long without asking, and logs nothing on any path', async () => {
+    const fetchMock = reply({ success: true });
+    vi.stubGlobal('fetch', fetchMock);
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      // Cloudflare says a token is at most 2048 characters.
+      expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: 'k' }), 'x'.repeat(2049), '1.2.3.4')).toEqual({ ok: false, reason: 'rejected' });
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: 'k' }), 'tok', '1.2.3.4')).toEqual({ ok: true });
+      expect(await verifyTurnstile(env({ ENV: 'production' }), 'tok', '1.2.3.4')).toEqual({ ok: false, reason: 'not-configured' });
+      expect(await verifyTurnstile(env({ ENV: 'production', TURNSTILE_SECRET_KEY: 'k' }), '', '1.2.3.4')).toEqual({ ok: false, reason: 'missing' });
+      expect([log.mock.calls.length, error.mock.calls.length, warn.mock.calls.length]).toEqual([0, 0, 0]);
+    } finally {
+      log.mockRestore();
+      error.mockRestore();
+      warn.mockRestore();
+    }
   });
 });
 ```
@@ -7821,16 +8756,32 @@ describe('verifyTurnstile', () => {
 `tests/unit/mailer.test.ts`:
 
 ```ts
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { clientReceiptEmail, leadEmail, linkEmail, sendMail } from '../../src/server/mailer';
 
 const env = () => ({ RESEND_API_KEY: 'sk_test', MAIL_FROM: 'onboarding@resend.dev' }) as never;
+
+// Nothing may leave this file. `fetch` is a guard that refuses, for the whole file, unless a test stubs it. The
+// `afterEach` below then puts the guard back, and never the real `fetch`.
+const leaving = globalThis.fetch;
+const refused = { count: 0 };
+const guard = async (): Promise<Response> => {
+  refused.count++;
+  throw new Error('fetch was called by a test that did not stub it. Nothing may leave a test run.');
+};
+
+beforeAll(() => {
+  globalThis.fetch = guard;
+});
+afterAll(() => {
+  globalThis.fetch = leaving;
+});
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('sendMail', () => {
   it('sends through Resend with the key in the header and the sender from settings', async () => {
-    const fetchMock = vi.fn(async () => new Response('{"id":"ok"}', { status: 200 }));
+    const fetchMock = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response('{"id":"ok"}', { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
     expect(await sendMail(env(), { to: 'jo@example.com', subject: 'Hi', html: '<p>Hi</p>', text: 'Hi' })).toBe(true);
     const [url, init] = fetchMock.mock.calls[0]!;
@@ -7840,11 +8791,46 @@ describe('sendMail', () => {
   });
 
   it('answers false, and does not throw, when sending fails or no key is set', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"name":"error"}', { status: 500 })));
+    vi.stubGlobal('fetch', vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response('{"name":"error"}', { status: 500 })));
     expect(await sendMail(env(), { to: 'a@b.co', subject: 's', html: 'h', text: 't' })).toBe(false);
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    vi.stubGlobal('fetch', vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => { throw new Error('offline'); }));
     expect(await sendMail(env(), { to: 'a@b.co', subject: 's', html: 'h', text: 't' })).toBe(false);
     expect(await sendMail({} as never, { to: 'a@b.co', subject: 's', html: 'h', text: 't' })).toBe(false);
+  });
+
+  it('reaches no network when a test forgets to stub fetch', async () => {
+    const before = refused.count;
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(await sendMail(env(), { to: 'a@b.co', subject: 's', html: 'h', text: 't' })).toBe(false);
+      expect(refused.count).toBe(before + 1);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('sends to a list, and never puts the key or an address in the log', async () => {
+    const fetchMock = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response('{"name":"error"}', { status: 500 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(await sendMail(env(), { to: 'a@b.co', subject: 's', html: 'h', text: 't' })).toBe(false);
+      expect(JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)).to).toEqual(['a@b.co']);
+      expect(log.mock.calls.length).toBeGreaterThan(0);
+      expect(JSON.stringify(log.mock.calls)).not.toContain('sk_test');
+      expect(JSON.stringify(log.mock.calls)).not.toContain('a@b.co');
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('sends nothing without a key or without a sender', async () => {
+    const fetchMock = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const mail = { to: 'a@b.co', subject: 's', html: 'h', text: 't' };
+    expect(await sendMail({ RESEND_API_KEY: 'sk_test' } as never, mail)).toBe(false);
+    expect(await sendMail({ MAIL_FROM: 'onboarding@resend.dev' } as never, mail)).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
@@ -7857,14 +8843,43 @@ describe('the email builders', () => {
     expect(clientReceiptEmail('https://builder.example/d/tok_en', 'Jo').html).toContain('https://builder.example/d/tok_en');
     expect(linkEmail('https://builder.example/admin/accept?token=abc', 'invite').subject).not.toContain('token');
   });
+
+  it('show every typed value as text, in the text of each mail as it was typed', () => {
+    const typed = 'Jo & "Sons" <b>\'Café\'</b>';
+    const lead = leadEmail({ name: typed, businessName: typed, email: typed, town: typed }, { id: 'd1', theme: 'Sunlit', sections: 5 }, 'https://builder.example');
+    expect(lead.html).not.toContain('<b>');
+    expect(lead.html).toContain('&lt;b&gt;&#39;Café&#39;&lt;/b&gt;');
+    expect(lead.text).toContain(typed);
+    for (const built of [clientReceiptEmail('https://builder.example/d/tok_en', typed), linkEmail('https://builder.example/admin/accept?token=abc', 'reset')]) {
+      expect(built.html).not.toContain('<b>');
+      expect(built.text).toContain('https://builder.example');
+    }
+    for (const kind of ['invite', 'reset'] as const) {
+      const built = linkEmail('https://builder.example/admin/accept?token=abc', kind);
+      // The link is the mail's business, so its body holds it. Its subject does not: a subject is read by more eyes.
+      expect(built.subject).not.toContain('token');
+      expect(built.html).toContain('https://builder.example/admin/accept?token=abc');
+      expect(built.text).toContain('https://builder.example/admin/accept?token=abc');
+    }
+  });
+
+  it('make no link of an address that is not a web address', () => {
+    expect(clientReceiptEmail('javascript:alert(1)', 'Jo').html).not.toContain('href="javascript:');
+    expect(clientReceiptEmail('javascript:alert(1)', 'Jo').text).not.toContain('javascript:');
+    expect(leadEmail({ name: 'Jo', businessName: 'Café', email: 'jo@example.com', town: 'Northside' }, { id: 'd/1', theme: 'Sunlit', sections: 5 }, 'https://builder.example/').html).toContain('https://builder.example/admin/designs/d%2F1');
+  });
 });
 ```
 
 `tests/unit/cleanup.test.ts`:
 
 ```ts
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import worker from '../../src/server/index';
 import { runCleanup } from '../../src/server/cleanup';
+
+/** A moment that can be right: 24 December 2026, after the migration. */
+const NOW = Date.UTC(2026, 11, 24, 12);
 
 it('deletes drafts older than 30 days, their photos and expired links, and nothing else', async () => {
   const now = Date.parse('2026-12-24T12:00:00Z');
@@ -7881,19 +8896,291 @@ it('deletes drafts older than 30 days, their photos and expired links, and nothi
   expect(deleted).toEqual(['a']);
   expect(removed).toHaveLength(2);
 });
+
+it('removes the photo files before the rows, so a draft whose files could not be removed is kept for the next night', async () => {
+  const order: string[] = [];
+  const db = {
+    expiredDrafts: async () => [{ id: 'a' }],
+    photoKeys: async () => ['designs/a/p1/master'],
+    deleteDesign: async (id: string) => { order.push(`rows ${id}`); },
+    deleteExpiredLinks: async () => 0,
+  };
+  await runCleanup(db, { removeObjects: async (keys: string[]) => { order.push(`files ${keys.length}`); } }, NOW);
+  expect(order).toEqual(['files 1', 'rows a']);
+  order.length = 0;
+  await expect(runCleanup(db, { removeObjects: async () => { throw new Error('the store is down'); } }, NOW)).rejects.toThrow('the store is down');
+  expect(order).toEqual([]);
+});
+
+it('leaves a draft that has no photo files nothing to remove, and counts nothing when there is nothing', async () => {
+  const removed: string[] = [];
+  const nothing = { expiredDrafts: async () => [], photoKeys: async () => [], deleteDesign: async () => {}, deleteExpiredLinks: async () => 0 };
+  expect(await runCleanup(nothing, { removeObjects: async (keys: string[]) => { removed.push(...keys); } }, NOW)).toEqual({ designs: 0, objects: 0, links: 0 });
+  const bare = { ...nothing, expiredDrafts: async () => [{ id: 'bare' }] };
+  expect(await runCleanup(bare, { removeObjects: async (keys: string[]) => { removed.push(...keys); } }, NOW)).toEqual({ designs: 1, objects: 0, links: 0 });
+  expect(removed).toEqual([]);
+});
+
+it('refuses to run on a clock that cannot be right, or a limit that is not a positive number, and touches nothing', async () => {
+  const touched: string[] = [];
+  const db = {
+    expiredDrafts: async () => { touched.push('drafts'); return []; },
+    photoKeys: async () => { touched.push('keys'); return []; },
+    deleteDesign: async () => { touched.push('design'); },
+    deleteExpiredLinks: async () => { touched.push('links'); return 0; },
+  };
+  const storage = { removeObjects: async () => { touched.push('objects'); } };
+  // The migration is dated 27 November 2026. A clock before it stored no row, and one far in the future would make
+  // every draft old enough to delete.
+  const cases: [string, unknown, unknown][] = [
+    ['a day before the migration', Date.UTC(2026, 10, 26), 30],
+    ['far in the future', Date.UTC(2101, 0, 1), 30],
+    ['not a moment', Number.NaN, 30],
+    ['not a number at all', '2026-12-24', 30],
+    ['no limit', Date.UTC(2026, 11, 24), 0],
+    ['a negative limit', Date.UTC(2026, 11, 24), -1],
+    ['a limit that is not a number', Date.UTC(2026, 11, 24), Number.NaN],
+  ];
+  for (const [name, now, daysKept] of cases) {
+    await expect(runCleanup(db, storage, now as number, daysKept as number), name).rejects.toThrow('The cleanup did not run');
+  }
+  expect(touched).toEqual([]);
+  // The same clock and the same limit, kept, are the cutoff the plan's test reads.
+  expect(await runCleanup(db, storage, Date.UTC(2026, 11, 24, 12), 30)).toEqual({ designs: 0, objects: 0, links: 0 });
+  expect(touched).toEqual(['drafts', 'links']);
+});
+
+describe('the nightly cleanup on the server\'s own stores', () => {
+  it('removes an old draft with its versions, messages and photo rows and files, an expired link, and nothing else', async () => {
+    const store = localDatabase();
+    const removed: string[] = [];
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      // The handler uses the clock, so the stand-in's times are counted from now.
+      const env = { DB: store.d1, PHOTOS: { delete: async (keys: string[]) => { removed.push(...keys); } } } as never;
+      const waited: Promise<unknown>[] = [];
+      worker.scheduled!({ noRetry: () => {} } as never, env, { waitUntil: (work: Promise<unknown>) => { waited.push(work); } } as never);
+      expect(waited).toHaveLength(1);
+      await waited[0];
+      expect(store.tables.designs.map((row) => row.id)).toEqual(['recent-draft', 'old-sent']);
+      expect(store.tables.versions).toEqual([{ design_id: 'old-sent', number: 1 }]);
+      expect(store.tables.messages).toEqual([{ design_id: 'recent-draft', body: 'kept' }]);
+      expect(store.tables.photos).toEqual([]);
+      expect(store.tables.one_time_links).toHaveLength(1);
+      expect(removed).toEqual(['designs/old-draft/p1/master', 'designs/old-draft/p1/thumb']);
+      expect(String(log.mock.calls[0]![0])).toBe('The nightly cleanup removed 1 draft, 2 photo files and 1 expired link.');
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('says so, and fails the run, when a store is down', async () => {
+    const store = localDatabase();
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const env = { DB: store.d1, PHOTOS: {} } as never;
+      const waited: Promise<unknown>[] = [];
+      worker.scheduled!({ noRetry: () => {} } as never, env, { waitUntil: (work: Promise<unknown>) => { waited.push(work); } } as never);
+      await waited[0];
+      expect(log.mock.calls).toHaveLength(1);
+      expect(String(log.mock.calls[0]![0])).toContain('The nightly cleanup failed');
+      // Nothing was deleted from the database: the files could not be removed.
+      expect(store.tables.designs).toHaveLength(3);
+    } finally {
+      log.mockRestore();
+    }
+  });
+});
+
+/** A stand-in for the local database that knows the statements of the cleanup, with three designs in it, their times counted from now. */
+function localDatabase() {
+  const daysAgo = (days: number): string => new Date(Date.now() - days * 86_400_000).toISOString();
+  const tables = {
+    designs: [
+      { id: 'old-draft', status: 'draft', updated_at: daysAgo(31) },
+      { id: 'recent-draft', status: 'draft', updated_at: daysAgo(1) },
+      { id: 'old-sent', status: 'new', updated_at: daysAgo(31) },
+    ] as Record<string, string>[],
+    versions: [{ design_id: 'old-draft', number: 1 }, { design_id: 'old-sent', number: 1 }] as Record<string, unknown>[],
+    messages: [{ design_id: 'old-draft', body: 'gone' }, { design_id: 'recent-draft', body: 'kept' }] as Record<string, unknown>[],
+    photos: [{ design_id: 'old-draft', id: 'p1', kind: 'master' }, { design_id: 'old-draft', id: 'p1', kind: 'thumb' }] as Record<string, unknown>[],
+    one_time_links: [{ expires_at: daysAgo(1) }, { expires_at: daysAgo(-1) }] as Record<string, unknown>[],
+  };
+  const run = async (sql: string, params: unknown[]): Promise<{ results?: unknown[]; meta?: { changes: number } }> => {
+    if (sql.startsWith('SELECT id FROM designs')) return { results: tables.designs.filter((row) => row.status === 'draft' && row.updated_at! < String(params[0])).map((row) => ({ id: row.id })) };
+    if (sql.startsWith('SELECT id, kind FROM photos')) return { results: tables.photos.filter((row) => row.design_id === params[0]) };
+    for (const table of ['versions', 'messages', 'photos'] as const) {
+      if (sql.startsWith(`DELETE FROM ${table} WHERE design_id = ?`)) {
+        const before = tables[table].length;
+        tables[table] = tables[table].filter((row) => row.design_id !== params[0]);
+        return { meta: { changes: before - tables[table].length } };
+      }
+    }
+    if (sql.startsWith('DELETE FROM designs WHERE id = ?')) {
+      const before = tables.designs.length;
+      tables.designs = tables.designs.filter((row) => row.id !== params[0]);
+      return { meta: { changes: before - tables.designs.length } };
+    }
+    if (sql.startsWith('DELETE FROM one_time_links')) {
+      const before = tables.one_time_links.length;
+      tables.one_time_links = tables.one_time_links.filter((row) => String(row.expires_at) >= String(params[0]));
+      return { meta: { changes: before - tables.one_time_links.length } };
+    }
+    throw new Error(`The stand-in does not know this statement: ${sql}`);
+  };
+  const prepare = (sql: string) => {
+    // A statement that holds its own parameters, as D1's does.
+    const statement = (params: unknown[]) => ({
+      bind: (...more: unknown[]) => statement(more),
+      all: async () => ({ results: (await run(sql, params)).results ?? [] }),
+      run: () => run(sql, params),
+    });
+    return statement([]);
+  };
+  const d1 = { prepare, batch: async (statements: { run: () => Promise<unknown> }[]) => Promise.all(statements.map((one) => one.run())) };
+  return { tables, d1 };
+}
+```
+
+`tests/unit/plan-task-4-2.test.ts` holds the four files above, `.dev.vars.example` and the workflow of CI to the blocks of the plan, and holds the example to test values only, since CI gives it to the dev server:
+
+```ts
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { blocks, prose, readPlan, section, testsOf, type Part, type Plan } from './plan-read';
+
+/**
+ * Issue #183, Task 4.2. The test files the plan gives, `.dev.vars.example` and the workflow of CI are the blocks of
+ * the plan, line for line. And the number of tests Step 3 expects is the number the test blocks hold: the plan said
+ * ten, where its own blocks held eleven. Each reading is proven to fail on a copy that differs.
+ *
+ * CI writes the dev server's `.dev.vars` from the committed example, so that example is held to test values only: a
+ * key of the sending service in it would be a key CI holds, and a Turnstile key that is not one of Cloudflare's
+ * published test keys would be one of the owner's.
+ */
+
+const ROOT = process.cwd();
+const PLAN = readPlan();
+const TASK = /^### Task 4\.2: /;
+const SKELETON = /^### Task 1\.1: /;
+const OWN = 'tests/unit/plan-task-4-2.test.ts';
+const TESTS = ['tests/unit/ratelimit.test.ts', 'tests/unit/turnstile.test.ts', 'tests/unit/mailer.test.ts', 'tests/unit/cleanup.test.ts', OWN];
+const EXAMPLE = '.dev.vars.example';
+const WORKFLOW = '.github/workflows/ci.yml';
+const SPEC = 'tests/e2e/api/server.spec.ts';
+
+/** The text of a file of the repository, with LF line endings. */
+const file = (path: string): string => readFileSync(join(ROOT, path), 'utf8').replaceAll('\r\n', '\n');
+const text = (body: string[]): string => `${body.join('\n')}\n`;
+
+/** What is wrong with the files Task 4.2 gives, as a report says it. Nothing wrong gives an empty list. */
+function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
+  const wrong: string[] = [];
+  const task = section(plan, TASK);
+  let held = 0;
+  for (const path of TESTS) {
+    const given = blocks(task).filter((one) => one.before.startsWith(`\`${path}\``));
+    if (given.length !== 1) wrong.push(`Task 4.2 gives ${given.length} blocks whose line above names ${path}, and this reads one.`);
+    else if ((files[path] ?? file(path)) !== text(given[0]!.body)) wrong.push(`${path} is not the block of the plan that gives it, line for line.`);
+    if (given.length === 1) held += testsOf(given[0]!).length;
+  }
+  const example = blocks(section(plan, SKELETON)).find((one) => one.before.startsWith(`\`${EXAMPLE}\`.`));
+  if (!example) wrong.push(`Task 1.1 gives no block whose line above names ${EXAMPLE}.`);
+  else if ((files[EXAMPLE] ?? file(EXAMPLE)) !== text(example.body)) wrong.push(`${EXAMPLE} is not the block of Task 1.1 that gives it, line for line.`);
+  // The workflow of CI is a block of Task 1.1 too: it writes the settings of the dev server from the example.
+  const workflow = blocks(section(plan, SKELETON)).find((one) => one.before.startsWith(`\`${WORKFLOW}\`.`));
+  if (!workflow) wrong.push(`Task 1.1 gives no block whose line above names ${WORKFLOW}.`);
+  else if ((files[WORKFLOW] ?? file(WORKFLOW)) !== text(workflow.body)) wrong.push(`${WORKFLOW} is not the block of Task 1.1 that gives it, line for line.`);
+  for (const said of realKeysIn(files[EXAMPLE] ?? file(EXAMPLE))) wrong.push(`${EXAMPLE}: ${said}`);
+  const said = prose(task).find(({ text }) => /^Expected: PASS, \d+ tests\./.test(text));
+  const expected = said ? /\d+/.exec(said.text)![0] : '';
+  if (!said) wrong.push('Step 3 of Task 4.2 does not say how many tests it expects.');
+  else if (Number(expected) !== held) wrong.push(`plan.md line ${said.line}: Step 3 of Task 4.2 expects ${expected} tests, and the test blocks of Task 4.2 hold ${held}.`);
+  return wrong;
+}
+
+/**
+ * What a `.dev.vars.example` holds that is not a test value. Nothing wrong gives an empty list. A name that is not
+ * there at all is wrong too: the tests need each of these three.
+ */
+function realKeysIn(example: string): string[] {
+  const value = (name: string): string | undefined => example.split(/\r?\n/).find((line) => line.startsWith(`${name}=`))?.slice(name.length + 1);
+  const wrong: string[] = [];
+  if (value('RESEND_API_KEY') !== '') wrong.push('RESEND_API_KEY holds a key, where the tests need none.');
+  if (value('TURNSTILE_SITE_KEY') !== '1x00000000000000000000AA') wrong.push('TURNSTILE_SITE_KEY is not the site key Cloudflare publishes for tests.');
+  if (value('TURNSTILE_SECRET_KEY') !== '1x0000000000000000000000000000000AA') wrong.push('TURNSTILE_SECRET_KEY is not the secret key Cloudflare publishes for tests.');
+  return wrong;
+}
+
+const stepCount = (plan: Plan): { part: Part; line: number } => {
+  const part = section(plan, TASK);
+  const found = prose(part).find(({ text }) => /^Expected: PASS, \d+ tests\./.test(text));
+  if (!found) throw new Error('Task 4.2 no longer says how many tests Step 3 expects.');
+  return { part, line: found.line };
+};
+
+describe('the files of Task 4.2 are the plan\'s text', () => {
+  it('say nothing wrong, read as they are', () => {
+    expect(wrongIn(PLAN)).toEqual([]);
+  });
+
+  it('report a test file, an example of settings or a workflow that differs from the plan', () => {
+    for (const path of [...TESTS, WORKFLOW]) {
+      const asFound = `${file(path)}\n// one line more\n`;
+      expect(asFound, path).not.toBe(file(path));
+      expect(wrongIn(PLAN, { [path]: asFound }), path).toEqual([expect.stringContaining(path)]);
+    }
+    const example = file(EXAMPLE).replace('MAIL_FROM=onboarding@resend.dev\n', '');
+    expect(example).not.toBe(file(EXAMPLE));
+    expect(wrongIn(PLAN, { [EXAMPLE]: example })).toEqual([expect.stringContaining(EXAMPLE)]);
+  });
+
+  it('and the example of the settings holds test values only, which CI gives to the dev server and the end-to-end test reads', () => {
+    // Cloudflare's two published test keys, development, and no sending key at all.
+    expect(realKeysIn(file(EXAMPLE))).toEqual([]);
+    expect(file(EXAMPLE).split('\n')).toEqual(expect.arrayContaining(['ENV=development', 'TURNSTILE_SITE_KEY=1x00000000000000000000AA', 'TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA']));
+    // A key of the sending service, a site key that is not Cloudflare's, or a name that is not there: each is reported.
+    expect(realKeysIn(file(EXAMPLE).replace('RESEND_API_KEY=', 'RESEND_API_KEY=re_abcdefghijklmnop'))).toEqual(['RESEND_API_KEY holds a key, where the tests need none.']);
+    expect(realKeysIn(file(EXAMPLE).replace('TURNSTILE_SITE_KEY=1x00000000000000000000AA', 'TURNSTILE_SITE_KEY=0x4AAAAAAAnotatest0000'))).toEqual(['TURNSTILE_SITE_KEY is not the site key Cloudflare publishes for tests.']);
+    expect(realKeysIn(file(EXAMPLE).replace('TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA', 'TURNSTILE_SECRET_KEY=0x4AAAAAAAnotatest0000'))).toEqual(['TURNSTILE_SECRET_KEY is not the secret key Cloudflare publishes for tests.']);
+    expect(realKeysIn('')).toEqual(['RESEND_API_KEY holds a key, where the tests need none.', 'TURNSTILE_SITE_KEY is not the site key Cloudflare publishes for tests.', 'TURNSTILE_SECRET_KEY is not the secret key Cloudflare publishes for tests.']);
+    // Planted into the example, the key makes two readings speak: the file is no longer its block, and it holds a key.
+    expect(wrongIn(PLAN, { [EXAMPLE]: file(EXAMPLE).replace('RESEND_API_KEY=', 'RESEND_API_KEY=re_abcdefghijklmnop') })).toEqual([
+      `${EXAMPLE} is not the block of Task 1.1 that gives it, line for line.`,
+      `${EXAMPLE}: RESEND_API_KEY holds a key, where the tests need none.`,
+    ]);
+    // The workflow writes the settings from the example before the end-to-end tests, and the spec reads the example's site key.
+    const written = file(WORKFLOW).indexOf('cp .dev.vars.example .dev.vars');
+    expect(written).toBeGreaterThan(-1);
+    expect(written).toBeLessThan(file(WORKFLOW).indexOf('npm run test:e2e'));
+    expect(file(SPEC)).toContain(`turnstileSiteKey: '1x00000000000000000000AA'`);
+  });
+
+  it('report the plan as it was, which said ten tests', () => {
+    const { line } = stepCount(PLAN);
+    const asFound = [...PLAN];
+    asFound[line - 1] = 'Expected: PASS, 10 tests.';
+    // The fault is in the copy of the plan, and nowhere else.
+    expect(asFound).not.toEqual(PLAN);
+    const held = Number(/\d+/.exec(PLAN[line - 1]!)![0]);
+    expect(held).toBeGreaterThan(10);
+    expect(wrongIn(asFound)).toEqual([`plan.md line ${line}: Step 3 of Task 4.2 expects 10 tests, and the test blocks of Task 4.2 hold ${held}.`]);
+  });
+});
 ```
 
 - [ ] **Step 2: Run and see them fail**
 
-Run: `npx vitest run tests/unit/ratelimit.test.ts tests/unit/turnstile.test.ts tests/unit/mailer.test.ts tests/unit/cleanup.test.ts`
+Run: `npx vitest run tests/unit/ratelimit.test.ts tests/unit/turnstile.test.ts tests/unit/mailer.test.ts tests/unit/cleanup.test.ts tests/unit/plan-task-4-2.test.ts`
 Expected: FAIL, `Failed to resolve import`.
 
 - [ ] **Step 3: Write the four modules, then run again**
 
 Add `MAIL_FROM=onboarding@resend.dev` to `.dev.vars.example` and to your `.dev.vars`.
 
-Run: `npx vitest run tests/unit/ratelimit.test.ts tests/unit/turnstile.test.ts tests/unit/mailer.test.ts tests/unit/cleanup.test.ts`
-Expected: PASS, 10 tests.
+Run: `npx vitest run tests/unit/ratelimit.test.ts tests/unit/turnstile.test.ts tests/unit/mailer.test.ts tests/unit/cleanup.test.ts tests/unit/plan-task-4-2.test.ts`
+Expected: PASS, 34 tests. Eleven are those the four test blocks held when this task was written (the plan first said ten), nineteen were added with them, and four are the reading file's.
 
 - [ ] **Step 4: Commit**
 
@@ -11054,7 +12341,7 @@ h1, h2, h3 {
   text-transform: var(--heading-transform);
   color: var(--ink);
   font-optical-sizing: auto;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere; /* a word wider than its column breaks, and never widens the column: with break-word the longest word set the least width */
 }
 h1 { font-size: var(--text-3xl); text-wrap: balance; }
 h2 { font-size: var(--text-2xl); text-wrap: balance; }
@@ -11067,6 +12354,8 @@ h3 { font-size: var(--text-xl); }
 
 .ui-container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
 main > section { padding-block: var(--space-section); }
+/* A grid item or a flex item may be narrower than its longest word, so the word wraps instead of pushing the page sideways: the kit's rule 3 (01-design-system.md, section 8). */
+.ui-container * { min-width: 0; }
 
 .ui-band-page { background: var(--bg); }
 .ui-band-surface { background: var(--surface); }
@@ -11830,6 +13119,15 @@ export function LegalLinks({ links, class: extra }: { links: { label: string; ur
    have 238px between them in Sunlit and 252px in Bold, where two bases of 8rem and the gap need 267px and 272px. So
    each choice on that page starts from 6rem, and the two still share one line. */
 .ui-consent[data-consent-always] button { flex-basis: 6rem; }
+/* The rule above gives the two choices their line, and this one gives them their room on it. Under the wider fonts of
+   luxury, creative, warm and nature the room of a button was too much for that line: at 320px the two choices have
+   209px to 227px between them on that page, and a choice is no narrower than its side room and its label. With the
+   side room of a button a choice was 122.4px under luxury and 113.5px under creative, more than half of that, so the
+   two stood on two lines; under warm and nature "Accept" was 114.9px and 114.1px wide, 4.6px and 3.0px wider than
+   "Reject". So on that page the side room of a choice is 1rem, and its text is never smaller than on any other page:
+   a choice is then no wider than its label, its border and 2rem, which is at most 92px under the ten themes, and the
+   two are one size on one line. */
+.ui-consent[data-consent-always] button { padding-inline: 1rem; }
 /* From 60rem the sentence and the two choices sit side by side. The choices' column is at least two bases and the
    gap (8rem each, above). With `auto` alone it is only as wide as the two labels, under 230px, which is less: the
    row wrapped and "Reject" dropped under "Accept". The vision forbids that, and the plan's own test "the same size
@@ -12011,7 +13309,7 @@ A theme gives `--card-bg` one of the three page bands, as Sunlit and Bold do. A 
 | `clean-modern` | Clean & Modern | light | Manrope and Inter | round, flat, calm, sentence | White, a strict grid, hairline borders, no shadows | `ocean` |
 | `luxury` | Luxury & Elegant | light | Cormorant Garamond and Jost | sharp, soft, none, sentence | A fine serif, thin rules, wide margins, nothing moves | `ink` |
 | `playful` | Playful & Fun | light | Baloo 2 and Nunito | pill, soft, lively, sentence | Round type, bouncy reveals, tilted cards | `copper` |
-| `nature` | Nature & Organic | light | Lora and Work Sans | round, soft, calm, sentence | Earth tones, a leaf line as a divider, calm | `forest` |
+| `nature` | Nature & Organic | light | Lora and Work Sans | round, soft, none, sentence | Earth tones, a leaf line as a divider, calm | `forest` |
 | `retro` | Retro & Nostalgic | light | DM Serif Display and Libre Franklin | sharp, hard, none, sentence | Bordered sections and a hard offset shadow | `copper` |
 | `corporate` | Corporate & Professional | light | IBM Plex Sans and IBM Plex Sans | round, flat, none, sentence | Structured columns, many cards, nothing decorative | `slate-clay` |
 | `creative` | Creative & Artistic | dark | Syne and Inter | pill, hard, lively, upper | Mixed weights, a hard offset shadow, strong motion | `plum` |
@@ -14262,6 +15560,15 @@ CREATE TABLE photos (
   PRIMARY KEY (id, kind)
 );
 CREATE INDEX photos_design ON photos(design_id);
+
+-- The fallback of a missing rate-limit binding (Task 4.2). A row is named by a signature of the rate key under
+-- SESSION_SECRET, never by an address, and lives two minutes.
+CREATE TABLE rate_counts (
+  signature  TEXT NOT NULL,
+  minute     INTEGER NOT NULL,
+  hits       INTEGER NOT NULL,
+  PRIMARY KEY (signature, minute)
+);
 ```
 
 Times are ISO strings in UTC. The database holds no IP address and no tracking data.
@@ -14906,6 +16213,8 @@ The project `tools` in `playwright.config.ts` is `{ name: 'tools', testMatch: /t
 
 The accessibility scan of Task 1.13 reports `bypass` as a violation on no layout page, so the scan keeps its tags and a layout page gets no shell of a page around it. A run on 2026-11-26 with `@axe-core/playwright` 4.14.1, on the six layouts at 390px and at 1280px, found the rule `passes` on `hero-1`, `contact-1` and `footer-1`, `inapplicable` on `faq-1` and `faq-2`, and `incomplete` on `header-1`, whose page holds a header and no `main`. The scan reads the incomplete results of axe too, and fails on any of them as on a violation, each with its rule and its elements: text at 1:1 with its background is one, and it is invisible. One incomplete result is measured before it is read (Task 1.14, issue #169): axe stops at a text with a gradient behind it, as the grid of D.4 is behind the text of the page band, and reports `color-contrast` as incomplete. Only that result is measured: a node whose incomplete result is not about a gradient on the node or on an ancestor is reported as not measured. For each node of the gradient's result the audit reads, in the page, the colour of the text against every colour that can be behind it: each solid background colour of the node and of its ancestors up to the band, each gradient behind it by its colour stops and nine points sampled between two stops, and the same of a `::before` or `::after` of the node or of an ancestor that is positioned. It reads the text too, at its own rects: an element that is neither the node nor an ancestor of it, and that has a background or is an image, stands behind the text. The lowest ratio is the reading, held to what the rule of axe asks of that text: 4.5:1, or 3:1 for large text, which is 14pt bold or 18pt. Under it the node is reported as a violation is, with its ratio and its two colours; at or above it the node passes, and the audit says that it measured the node and what it read. A gradient that is not in srgb, a background image that is no gradient, a colour that is not read, and an element that stands behind the text are reported as not measured, and that fails the audit as an incomplete result does. An incomplete result of any other rule fails as it did. On 2026-11-27, with the two blocks above corrected, a run on the six layouts under Sunlit at 390px and at 1280px found no violation and no incomplete result. On 2026-11-27, under Bold (Task 1.14) and with that measurement in place, the same run passed its 12 audits: axe found no violation and reported `color-contrast` as incomplete on 6 of the 12 pages, those of `header-1`, `hero-1` and `faq-1` at each width, and the audit measured their 30 nodes over the grid, the lowest at 6.21:1.
 
+The test that reads the layouts on the page band under each theme that draws a gradient takes a limit that grows with their number, one and a half seconds for each layout. It reads one page and one audit per layout, and their number grows with every batch of Task 2.2: batch H (pull request #228) took them from 51 to 60, and the thirty seconds Playwright gives a test ran out on the runner of CI before the last layouts were read. The limit hides no layout. The reading of that test is one function, and a test of its own gives it one layout with a sentence at 1:1 with a grid line on the page band: it must report the sentence with the name of the layout, whatever limit the other test has.
+
 ## Appendix L: The briefs for the 150 layouts
 
 One row per layout. The number is the layout's number for good. The name is its `name` in its meta. "Few" is a layout that shows at most 6 items and puts the rest behind "Show more". "Many" shows every item. Where there is no list, there is no density.
@@ -15389,6 +16698,15 @@ These rules stand in `src/site/parts/parts.css` and in the block of D.3 that giv
    have 238px between them in Sunlit and 252px in Bold, where two bases of 8rem and the gap need 267px and 272px. So
    each choice on that page starts from 6rem, and the two still share one line. */
 .ui-consent[data-consent-always] button { flex-basis: 6rem; }
+/* The rule above gives the two choices their line, and this one gives them their room on it. Under the wider fonts of
+   luxury, creative, warm and nature the room of a button was too much for that line: at 320px the two choices have
+   209px to 227px between them on that page, and a choice is no narrower than its side room and its label. With the
+   side room of a button a choice was 122.4px under luxury and 113.5px under creative, more than half of that, so the
+   two stood on two lines; under warm and nature "Accept" was 114.9px and 114.1px wide, 4.6px and 3.0px wider than
+   "Reject". So on that page the side room of a choice is 1rem, and its text is never smaller than on any other page:
+   a choice is then no wider than its label, its border and 2rem, which is at most 92px under the ten themes, and the
+   two are one size on one line. */
+.ui-consent[data-consent-always] button { padding-inline: 1rem; }
 /* From 60rem the sentence and the two choices sit side by side. The choices' column is at least two bases and the
    gap (8rem each, above). With `auto` alone it is only as wide as the two labels, under 230px, which is less: the
    row wrapped and "Reject" dropped under "Accept". The vision forbids that, and the plan's own test "the same size

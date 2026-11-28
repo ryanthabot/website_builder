@@ -84,6 +84,16 @@ export function block(plan: Plan, heading: RegExp, named: RegExp): Block {
   return found;
 }
 
+/**
+ * The lines of a section that are outside every fenced block: its prose, each with the line of the plan it is on,
+ * counted from 1. A reading of what a task says reads these, and never the code the task gives.
+ */
+export function prose(part: Part): { line: number; text: string }[] {
+  const inside = new Set<number>();
+  for (const one of blocks(part)) for (let at = one.line - 1; at <= one.line + one.body.length; at++) inside.add(at);
+  return part.lines.flatMap((text, at) => (inside.has(part.at + at + 1) ? [] : [{ line: part.at + at + 1, text }]));
+}
+
 /** The blocks of one language under a heading of the plan, in the order the plan has them. */
 export function blocksIn(plan: Plan, heading: RegExp, lang: string): Block[] {
   return blocks(section(plan, heading)).filter((one) => one.lang === lang);

@@ -1,0 +1,64 @@
+[data-theme="corporate"] {
+  --font-display: "IBM Plex Sans", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --weight-display: 600;
+  --weight-body: 400;
+  --weight-medium: 500;
+  --weight-bold: 600;
+  --tracking-heading: -0.01em;
+  --tracking-wide: 0.08em;
+  --heading-transform: none;
+  --eyebrow-transform: uppercase;
+  --text-xs: 0.8rem;
+  --text-sm: 0.9rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: clamp(1.35rem, 1.15rem + 0.7vw, 1.65rem);
+  --text-2xl: clamp(1.9rem, 1.3rem + 2.2vw, 3.2rem);
+  --text-3xl: clamp(2.6rem, 0.9rem + 7.6vw, 5rem);
+  --leading-tight: 1.15;
+  --leading-snug: 1.3;
+  --leading-normal: 1.6;
+  --container: 1240px;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --space-section: clamp(3.25rem, 7.5vw, 6rem);
+  --space-content: clamp(2rem, 4.5vw, 3rem);
+  --space-gap: clamp(0.75rem, 1.5vw, 1.25rem);
+  --pad-card: clamp(1.25rem, 3vw, 2rem);
+  --pad-item: 1rem;
+  --pad-btn-y: 0.8rem;
+  --pad-btn-x: 1.5rem;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+  --btn-radius: var(--radius-md);
+  --btn-border-w: 0px;
+  --btn-weight: var(--weight-medium);
+  --btn-transform: none;
+  --border-w: 1px;
+  --border-style: solid;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-card: none;
+  --shadow-hover: none;
+  --card-hover-lift: 0px;
+  --card-hover-border: var(--line-strong);
+  --card-radius: var(--radius-sm);
+  --card-bg: var(--surface);
+  --card-border: var(--line);
+  --eyebrow-color: var(--action-text);
+  --chip-radius: var(--radius-sm);
+  --chip-border: var(--line-strong);
+  --field-radius: var(--radius-sm);
+  --field-pad: 0.8rem 1rem;
+  --header-bg: var(--surface);
+  --header-ink: var(--ink);
+  --reveal-distance: 0px;
+  --reveal-time: 0s;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* A hairline under each section on the page: the structure, and nothing else. */
+[data-theme="corporate"] .ui-band-page { border-block-end: var(--border-w) var(--border-style) var(--line); }

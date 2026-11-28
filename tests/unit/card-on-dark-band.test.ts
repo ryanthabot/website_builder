@@ -788,8 +788,9 @@ describe('the same check on a scratch copy of the shared parts with the rules of
       `Under "${theme}", the ${what} of ${stands(thing, 'dark')} is --${fg} on --${bg}, and the verifier holds no pair for --${fg} on --${bg} at ${min}:1`;
     const soft = ['the card', 'a paragraph with no class of its own', 'a link', 'an icon'];
     const strong = ['a heading of the first level', 'a heading of the second level', 'a heading of the third level', 'the heading of a section', 'a chip', 'the value of a figure', 'a secondary button'];
+    // Every theme on the disk, in the order the readings come: each fills its card with --surface, so each draws the fault.
     expect(pairProblems(found)).toEqual(
-      ['bold', 'sunlit'].flatMap((theme) => [
+      themes().flatMap(({ id: theme }) => [
         ...soft.map((name) => unheld(theme, 'text', thingNamed(name), 'on-dark-soft', 'surface', 4.5)),
         ...strong.map((name) => unheld(theme, 'text', thingNamed(name), 'on-dark', 'surface', 4.5)),
         unheld(theme, 'edge', thingNamed('a secondary button'), 'on-dark-soft', 'surface', 3),
@@ -799,7 +800,7 @@ describe('the same check on a scratch copy of the shared parts with the rules of
     // What the card draws otherwise than a card on the page band of its fill: the text of eleven things, the edge of
     // a chip and of a secondary button, and the fill a secondary button takes under hover: fifteen under each theme.
     const drawn = differences(beforeTheFix());
-    expect(drawn).toHaveLength(30);
+    expect(drawn).toHaveLength(15 * themes().length);
     expect(drawn).toContain(
       'Under "sunlit", a chip in a card on the dark band, at rest and under hover, is drawn in var(--on-dark), and a chip in a card on the surface band is drawn in var(--ink)'
     );
@@ -842,14 +843,13 @@ describe('the same check on a scratch copy of the shared parts with the rules of
 
   it('fails for one rule taken out alone, naming that thing and nothing else', () => {
     const parts = withoutTheRule(partsCss(), /^\.ui-band-dark \.ui-card \.ui-btn-ghost \{/);
-    expect(pairProblems(everyReading(parts))).toEqual([
-      'Under "bold", the text of a ghost button in a card on the dark band is --action-light on --surface, and the verifier holds no pair for --action-light on --surface at 4.5:1',
-      'Under "sunlit", the text of a ghost button in a card on the dark band is --action-light on --surface, and the verifier holds no pair for --action-light on --surface at 4.5:1',
-    ]);
-    expect(differences(parts)).toEqual([
-      'Under "bold", a ghost button in a card on the dark band, at rest and under hover, is drawn in var(--action-light), and a ghost button in a card on the surface band is drawn in var(--action-text)',
-      'Under "sunlit", a ghost button in a card on the dark band, at rest and under hover, is drawn in var(--action-light), and a ghost button in a card on the surface band is drawn in var(--action-text)',
-    ]);
+    const unheld = (theme: string): string =>
+      `Under "${theme}", the text of a ghost button in a card on the dark band is --action-light on --surface, and the verifier holds no pair for --action-light on --surface at 4.5:1`;
+    const drawnOtherwise = (theme: string): string =>
+      `Under "${theme}", a ghost button in a card on the dark band, at rest and under hover, is drawn in var(--action-light), and a ghost button in a card on the surface band is drawn in var(--action-text)`;
+    // Every theme on the disk, in the order the readings come.
+    expect(pairProblems(everyReading(parts))).toEqual(themes().map(({ id }) => unheld(id)));
+    expect(differences(parts)).toEqual(themes().map(({ id }) => drawnOtherwise(id)));
     const sets = colourSets('light');
     expect(problems(runOf(everyReading(parts), 'sunlit', 'text', 'action-light on surface'), sets)).toContain('  the preset Teal and sun: 1.49');
   });

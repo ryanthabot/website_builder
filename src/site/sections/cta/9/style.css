@@ -1,0 +1,17 @@
+.s-cta-9-inner { display: grid; gap: var(--space-gap); justify-items: center; text-align: center; }
+/* The tile is sized in em, and the glyph in it has room on every side whatever the theme's type scale. */
+.s-cta-9-tile {
+  display: inline-grid;
+  place-items: center;
+  width: 3.5em;
+  height: 3.5em;
+  font-size: var(--text-base);
+  margin-block-end: var(--space-gap);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--action-text);
+}
+.s-cta-9-tile .ui-icon { width: 1.5em; height: 1.5em; }
+.s-cta-9-heading { max-width: 24ch; overflow-wrap: anywhere; }
+.s-cta-9-text { max-width: 48ch; font-size: var(--text-lg); color: var(--body); overflow-wrap: anywhere; text-wrap: balance; }
+.s-cta-9-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-gap); padding-block-start: var(--space-gap); }
