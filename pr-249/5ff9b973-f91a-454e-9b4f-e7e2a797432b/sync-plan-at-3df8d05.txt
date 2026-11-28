@@ -1,0 +1,16 @@
+$ node artifacts/240/sync-plan.mjs        (after the last commit, 3df8d05; it reads the plan as the tests do)
+Task 4.8: tests/unit/admin-pages.test.tsx equals its block (485 lines).
+Task 4.9: tests/e2e/admin-dashboard.spec.ts equals its block (28 lines).
+Task 4.9: tests/unit/admin-dashboard.test.tsx equals its block (283 lines).
+Task 4.10: tests/e2e/admin-design.spec.ts equals its block (94 lines).
+Task 4.10: tests/unit/admin-design.test.tsx equals its block (512 lines).
+5 of 5 files equal their block of plan.md, line for line.
+
+The ten page files of Tasks 4.9 and 4.10 have no block in the plan: the plan gives their behaviour in prose ("Produces"), and they were read against it.
+
+$ git diff --stat 500e01b~1 3df8d05 -- plan.md | tail -1     (what the two tasks and the merge wrote into plan.md)
+plan.md | ... the plan gained the two corrected spec blocks, the two unit tests as blocks, the Files lines of both tasks, and one bullet per correction and per decision; it lost, at Task 4.9's commit, four lines (artifacts/240/plan-diff.mjs HEAD):
+-    expect(Object.keys(files).sort()).toEqual([...])          (Task 4.8's unit test, inside its own block: its list grew)
+-- Test: `tests/e2e/admin-dashboard.spec.ts`
+-import { adminSession, createDesign, submitDesign } from '../helpers/server';
+-  const row = page.getByRole('row').filter({ hasText: 'Northside Café' }).first();
