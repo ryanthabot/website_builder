@@ -1,0 +1,82 @@
+.s-pricing-10-inner { display: grid; gap: var(--space-content); }
+
+/* The plan in the spotlight: a large card. On a phone its price, its line and its button stand over the list of what it
+   includes; from 880px the list stands beside them, in two columns, with a line between. */
+.s-pricing-10-spot { display: grid; gap: var(--space-content); min-width: 0; }
+.s-pricing-10-main { display: grid; gap: var(--space-gap); align-content: start; justify-items: start; }
+.s-pricing-10-name { font-size: var(--text-xl); }
+.s-pricing-10-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem var(--space-gap);
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+/* The one thing the highlight colour marks in this layout: the price of the plan in the spotlight. The mark follows the
+   words when they wrap, and has room above and below the words, which stand taller than their line under a display font. */
+.s-pricing-10-amount {
+  padding-block: 0.3em;
+  padding-inline: 0.4rem;
+  margin-inline: -0.4rem;
+  border-radius: var(--radius-sm);
+  background: var(--highlight);
+  color: var(--on-highlight);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.s-pricing-10-period {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-normal);
+  color: var(--muted);
+}
+.s-pricing-10-line { color: var(--body); max-width: 60ch; }
+
+.s-pricing-10-includes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-gap) var(--space-content); }
+.s-pricing-10-includes li { display: flex; align-items: start; gap: 0.5rem; color: var(--body); }
+.s-pricing-10-includes .ui-icon { flex: none; margin-block-start: 0.2em; color: var(--action-text); }
+
+/* The other plans: one tile each, under the card. On a phone the tiles stand one under another; from 760px side by
+   side, and from 1024px as many as there are. A line stands between two tiles, with room on each side of it. */
+.s-pricing-10-rest { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); }
+.s-pricing-10-other { display: grid; gap: var(--space-gap); align-content: start; justify-items: start; min-width: 0; padding: var(--pad-item); background: var(--card-bg); border: var(--border-w) var(--border-style) var(--card-border); border-radius: var(--card-radius); }
+.s-pricing-10-other-name { font-size: var(--text-lg); }
+.s-pricing-10-other-price { display: grid; gap: 0.25rem; }
+.s-pricing-10-other-amount { font-family: var(--font-display); font-size: var(--text-lg); font-weight: var(--weight-display); line-height: var(--leading-tight); color: var(--ink); font-variant-numeric: tabular-nums; }
+.s-pricing-10-other-period { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--muted); }
+.s-pricing-10-other-btn.ui-btn-secondary { border-width: var(--border-w); }
+
+.s-pricing-10-note { font-size: var(--text-sm); color: var(--muted); text-align: center; }
+
+@media (min-width: 560px) {
+  .s-pricing-10-includes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 760px) {
+  .s-pricing-10-rest { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-pricing-10-other + .s-pricing-10-other {
+    padding-inline-start: var(--space-content);
+    border-inline-start: var(--border-w) var(--border-style) var(--line-strong);
+  }
+}
+
+@media (min-width: 880px) {
+  .s-pricing-10-spot {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    column-gap: var(--space-content);
+  }
+  /* The list stands beside the price: a line divides them, and each has room on its side of the line. */
+  .s-pricing-10-includes {
+    padding-inline-start: var(--space-content);
+    border-inline-start: var(--border-w) var(--border-style) var(--line);
+  }
+}
+
+@media (min-width: 1024px) {
+  .s-pricing-10-rest { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
