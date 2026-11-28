@@ -1,0 +1,1 @@
+Nothing to report: no page scrolls sideways, no console error, no control under 44px, and every step walked by hand was seen.

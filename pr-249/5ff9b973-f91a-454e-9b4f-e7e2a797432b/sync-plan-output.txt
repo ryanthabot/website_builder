@@ -1,0 +1,86 @@
+Issue #240: the analysis probe. It reads the worktree as it is.
+
+Task 4.9: ### Task 4.9: The dashboard and the inbox
+  Create: 3 path(s)
+    missing src/admin/pages/DashboardPage.tsx
+    missing src/admin/InboxTable.tsx
+    missing src/admin/StatusBadge.tsx
+  Modify: 0 path(s)
+  Test: tests/e2e/admin-dashboard.spec.ts (missing)
+  The block under Step 1 holds 2 test(s); Step 3 says: "Expected: PASS, 2 tests."
+  Its import lines:
+    import { expect, test } from '@playwright/test';
+    import { adminSession, createDesign, submitDesign } from '../helpers/server';
+  Its test names:
+    test('the dashboard shows the counts and the newest designs', async ({ page, request }) => {
+    test('search narrows the inbox to what was typed', async ({ page, request }) => {
+
+Task 4.10: ### Task 4.10: The page for one design
+  Create: 7 path(s)
+    missing src/admin/pages/DesignPage.tsx
+    missing src/admin/pages/DemoPage.tsx
+    missing src/admin/pages/EditDesignPage.tsx
+    missing src/admin/Conversation.tsx
+    missing src/admin/SummaryPanel.tsx
+    missing src/admin/PhotosPanel.tsx
+    missing src/admin/VersionList.tsx
+  Modify: 0 path(s)
+  Test: tests/e2e/admin-design.spec.ts (missing)
+  The block under Step 1 holds 5 test(s); Step 3 says: "Expected: PASS, 5 tests."
+  Its import lines:
+    import { expect, test } from '@playwright/test';
+    import { TEST_WEBP, adminSession, createDesign, submitDesign, testKey } from '../helpers/server';
+  Its test names:
+    test('the owner opens a design, sees the demo, the summary and the conversation, and changes the status', async ({ page, request }) => {
+    test('a note for the team is never shown on the client’s link', async ({ page, request }) => {
+    test('the demo opens as a full page', async ({ page, request }) => {
+    test('the owner changes a layout in the panel, and it becomes a new version with a message', async ({ page, request }) => {
+    test('the photos tab shows every photo, and counts the ones not opened yet', async ({ page, request }) => {
+
+What tests/helpers/server.ts exports (read from its text):
+  DUMMY, ITERATIONS, ADMIN, testKey, sentDesign, postJson, createDesign, submitDesign, adminSession, authKey
+  TEST_WEBP is one of them: false
+  TEST_WEBP is exported by tests/fixtures/input.ts: true
+
+Task 4.10's second test, as the plan wrote it: does it look at what the client's link answers?
+  test('a note for the team is never shown on the client’s link', async ({ page, request }) => {
+  Lines of its body that ask the server for something or read messages: 0
+  It names "token": false
+
+The paid statuses, as the server takes them and as the double takes them:
+  server: 'unpaid', 'deposit', 'paid'
+  double: 'deposit paid' | 'paid'
+
+J.2's row for an admin reading a photo's master, and whether the router registers it:
+  J.2 has the row: true
+  router.ts registers it: false
+
+The list of files under src/admin that tests/unit/admin-pages.test.tsx holds:
+  7 file(s)
+  Tasks 4.9 and 4.10 add 10 files under src/admin, none of them in that list:
+    not listed src/admin/pages/DashboardPage.tsx
+    not listed src/admin/InboxTable.tsx
+    not listed src/admin/StatusBadge.tsx
+    not listed src/admin/pages/DesignPage.tsx
+    not listed src/admin/pages/DemoPage.tsx
+    not listed src/admin/pages/EditDesignPage.tsx
+    not listed src/admin/Conversation.tsx
+    not listed src/admin/SummaryPanel.tsx
+    not listed src/admin/PhotosPanel.tsx
+    not listed src/admin/VersionList.tsx
+
+The routes of the admin panel in src/builder/app.tsx:
+  if (path === '/admin/setup') return <SetupPage />;
+  if (path === '/admin/login') return <LoginPage />;
+  if (path === '/admin/accept') return <AcceptPage token={token} />;
+  if (path === '/admin/reset') return <ResetPage token={token} />;
+  <h1>{path === '/admin' ? 'Dashboard' : 'Not here yet'}</h1>
+  if (path === '/admin' || path.startsWith('/admin/')) return <AdminPages />;
+
+Playwright's browser, as far as this can see without installing anything:
+  there  ms-playwright/chromium-1255
+  there  ms-playwright/chromium_headless_shell-1255
+  there  ms-playwright/ffmpeg-1013
+  there  ms-playwright/winldd-1007
+  the local settings file .dev.vars: absent
+  the local state of the dev server, .wrangler: absent
