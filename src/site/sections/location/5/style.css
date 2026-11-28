@@ -1,0 +1,54 @@
+/* The colours of a page band come first: the rhythm of E.2 gives this section the page band when the section above it is dark. */
+.s-location-5-inner { display: grid; gap: var(--space-content); }
+.s-location-5-list { display: grid; border-block-start: var(--border-w) var(--border-style) var(--line-strong); }
+.s-location-5-row { display: grid; gap: var(--space-gap); padding-block: var(--space-content); border-block-end: var(--border-w) var(--border-style) var(--line-strong); }
+.s-location-5-term {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: var(--eyebrow-transform);
+  color: var(--muted);
+}
+.s-location-5-value { display: grid; gap: var(--space-gap); min-width: 0; }
+/* The address is the lead of the band: the display font at the size of a heading. */
+.s-location-5-lines {
+  display: grid;
+  gap: 0.2rem;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.s-location-5-phone {
+  justify-self: start;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
+  color: var(--action-text);
+  overflow-wrap: anywhere;
+}
+.s-location-5-hours { display: grid; gap: 0.35rem; }
+.s-location-5-hours li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; max-width: 36rem; }
+.s-location-5-days { color: var(--ink); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
+.s-location-5-time { color: var(--body); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.s-location-5-note { max-width: 52ch; color: var(--body); overflow-wrap: anywhere; }
+
+/* The colours of the dark band, under that band alone. */
+.ui-band-dark .s-location-5-list { border-color: var(--on-dark-30); }
+.ui-band-dark .s-location-5-row { border-color: var(--on-dark-30); }
+.ui-band-dark .s-location-5-term { color: var(--on-dark-soft); }
+.ui-band-dark .s-location-5-lines { color: var(--on-dark); }
+.ui-band-dark .s-location-5-phone { color: var(--action-light); }
+.ui-band-dark .s-location-5-days { color: var(--on-dark); }
+.ui-band-dark .s-location-5-time { color: var(--on-dark-soft); }
+.ui-band-dark .s-location-5-note { color: var(--on-dark-soft); }
+
+/* From 760px the name of each detail stands in a column of its own at the start, and what the client gave beside it. */
+@media (min-width: 760px) {
+  .s-location-5-row { grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr); column-gap: var(--space-section); align-items: start; padding-block: var(--space-content); }
+}
