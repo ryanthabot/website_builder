@@ -190,8 +190,6 @@ export function SectionControls({ oneBar, ...props }: PreviewFrameProps & { oneB
     // What the frame's document does to itself, and its content growing or shrinking, moves a section.
     watchers.current.changes?.disconnect();
     watchers.current.size?.disconnect();
-    const changes = new MutationObserver(() => measure());
-    changes.observe(win.document, { childList: true, subtree: true });
     const frame = wrap.current?.querySelector('iframe');
     const size = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => {
       // The frame has left the page: nothing is watched in it any more (as above).
@@ -202,7 +200,19 @@ export function SectionControls({ oneBar, ...props }: PreviewFrameProps & { oneB
       }
       requestAnimationFrame(measure);
     });
-    size?.observe(win.document.documentElement);
+    /** The document and every section of the page are watched: a section that grows or shrinks moves what stands under it. */
+    const watch = (): void => {
+      size?.disconnect();
+      size?.observe(win.document.documentElement);
+      for (const section of win.document.querySelectorAll('[data-section]')) size?.observe(section);
+    };
+    const changes = new MutationObserver(() => {
+      // A section drawn again is another element: it is watched in its turn.
+      watch();
+      measure();
+    });
+    changes.observe(win.document, { childList: true, subtree: true });
+    watch();
     watchers.current = { changes, size };
     measure();
     setLoaded(true);
