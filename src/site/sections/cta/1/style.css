@@ -1,0 +1,22 @@
+.s-cta-1-inner { display: grid; gap: var(--space-gap); justify-items: center; }
+
+/* The one thing the highlight colour marks in this layout: the block itself. Everything in it takes the one colour the verifier holds on the highlight. */
+.s-cta-1-block {
+  display: grid;
+  gap: var(--space-content);
+  justify-items: center;
+  width: 100%;
+  padding: var(--space-section) var(--space-content);
+  border-radius: var(--radius-lg);
+  background: var(--highlight);
+  color: var(--on-highlight);
+  text-align: center;
+}
+.s-cta-1-heading { max-width: 24ch; color: var(--on-highlight); overflow-wrap: anywhere; }
+.s-cta-1-text { max-width: 48ch; font-size: var(--text-lg); color: var(--on-highlight); overflow-wrap: anywhere; }
+.s-cta-1-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-gap); }
+
+/* The kit's offer band: a button in the deep colour on the highlight colour. */
+.s-cta-1 .ui-btn-primary { background: var(--dark); color: var(--on-dark); }
+.s-cta-1 .ui-btn-primary:hover { background: var(--deeper); }
+.s-cta-1-more { display: flex; justify-content: center; }

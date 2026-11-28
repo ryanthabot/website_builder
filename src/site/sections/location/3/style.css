@@ -1,0 +1,6 @@
+.s-location-3-inner { display: grid; gap: var(--space-content); justify-items: center; text-align: center; }
+
+/* The kit's service-area strip: a line, then the towns as pills. A long name wraps inside its pill and the pills wrap onto another line. */
+.s-location-3-line { max-width: 48ch; font-size: var(--text-lg); color: var(--body); overflow-wrap: anywhere; }
+.s-location-3-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-gap); }
+.s-location-3-pill { max-width: 100%; font-size: var(--text-base); overflow-wrap: anywhere; }
