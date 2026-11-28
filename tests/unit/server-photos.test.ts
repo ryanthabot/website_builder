@@ -7,7 +7,7 @@ import { seed } from '../fixtures/seed';
 import worker from '../../src/server/index';
 import { runCleanup, storesOf } from '../../src/server/cleanup';
 import { SECURITY_HEADERS } from '../../src/server/security';
-import { api, type Answer, closeTheNetwork, loadModule, loadSpec, localEnv, mutated, ORIGIN, runSpec, ROUTES, type RequestOfPlaywright, type Routes } from './server-local';
+import { api, type Answer, closeTheNetwork, loadModule, loadSpec, localEnv, localLimiter, mutated, ORIGIN, runSpec, ROUTES, type RequestOfPlaywright, type Routes } from './server-local';
 import { blocks, edited, prose, readPlan, section, testsOf, type Plan } from './plan-read';
 
 /**
@@ -455,54 +455,65 @@ describe('after the security review of #210', () => {
     return api(worker.fetch!, { ...env, DB } as Env);
   };
 
-  it('counts a wrong private link too: six requests with wrong links, and a seventh, the last two answer 429', async () => {
+  it('counts a wrong private link too: five deletes through a link that is nobody\'s answer 404 and the sixth 429; sixty uploads and a sixty-first likewise', async () => {
     const { env } = localEnv();
     const request = api(worker.fetch!, env);
     const key = { 'x-test-rate-key': 'wrong-links' };
     const codes: number[] = [];
-    for (let at = 0; at < 3; at++) {
-      // An upload and a delete through a link that is nobody's, three times each.
-      codes.push((await request.put(`/api/designs/not-a-real-link/photos/p${at}?kind=master&width=1&height=1`, { data: WEBP, headers: { 'content-type': 'image/webp', ...key } })).status());
-      codes.push((await request.delete(`/api/designs/not-a-real-link/photos/p${at}`, { headers: key })).status());
-    }
+    // Five deletes through a link that is nobody's. The delete is counted at five a minute (issue #213).
+    for (let at = 0; at < 5; at++) codes.push((await request.delete(`/api/designs/not-a-real-link/photos/p${at}`, { headers: key })).status());
     // Five are taken, each answered 404 as a missing route is; the sixth is over the limit.
-    expect(codes).toEqual([404, 404, 404, 404, 404, 429]);
-    const seventh = await request.put('/api/designs/not-a-real-link/photos/p9?kind=master&width=1&height=1', { data: WEBP, headers: { 'content-type': 'image/webp', ...key } });
-    expect(seventh.status()).toBe(429);
-    expect(await seventh.json()).toEqual({ ok: false, error: 'too-many' });
+    expect(codes).toEqual([404, 404, 404, 404, 404]);
+    const sixth = await request.delete('/api/designs/not-a-real-link/photos/p9', { headers: key });
+    expect(sixth.status()).toBe(429);
+    expect(await sixth.json()).toEqual({ ok: false, error: 'too-many' });
+    // An upload is counted under a name of its own, sixty a minute: sixty are taken, and the sixty-first is over.
+    const uploads: number[] = [];
+    for (let at = 0; at < 60; at++) uploads.push((await request.put(`/api/designs/not-a-real-link/photos/u${at}?kind=master&width=1&height=1`, { data: WEBP, headers: { 'content-type': 'image/webp', ...key } })).status());
+    expect(uploads).toEqual(Array.from({ length: 60 }, () => 404));
+    const sixtyFirst = await request.put('/api/designs/not-a-real-link/photos/u9?kind=master&width=1&height=1', { data: WEBP, headers: { 'content-type': 'image/webp', ...key } });
+    expect(sixtyFirst.status()).toBe(429);
+    expect(await sixtyFirst.json()).toEqual({ ok: false, error: 'too-many' });
   });
 
-  it('refuses the sixth photo change of one key in a minute, on the binding, and before the body is read', async () => {
-    const { env, store } = localEnv();
+  it('refuses what is over the limit of its own name, on the binding, and before the body is read', async () => {
+    // The binding of the upload counts five here, as the stand-in of the others does: that the number is sixty is proven in
+    // tests/unit/server-bounds.test.ts, on the binding and on the database. What is proven here is the order.
+    const { env, store } = localEnv({ UPLOAD_LIMITER: localLimiter() });
     const request = api(worker.fetch!, env);
     const { token } = await designIn(request);
     const key = 'photo-changes';
-    for (let at = 0; at < 3; at++) expect((await upload(request, token, `p${at}`, { key })).status()).toBe(201);
-    // An upload and a delete are counted together, under a name of their own.
+    for (let at = 0; at < 5; at++) expect((await upload(request, token, `p${at}`, { key })).status()).toBe(201);
+    // An upload and a delete are counted under names of their own (issue #213): two deletes took two of the delete's minute.
     for (let at = 0; at < 2; at++) expect((await request.delete(`/api/designs/${token}/photos/p${at}`, { headers: { 'x-test-rate-key': key } })).status()).toBe(200);
-    // The sixth: an upload with no declared size and more bytes than the limit. The limit answers before a byte is read.
+    // The sixth upload under the key: one with no declared size and more bytes than the limit. The limit answers before a byte is read.
     const endless = new ReadableStream<Uint8Array>({
       pull: (controller) => void controller.enqueue(new Uint8Array(64 * 1024)),
     });
     const sixth = await streamed(env, `/api/designs/${token}/photos/p5?kind=master&width=1&height=1`, endless, { 'content-type': 'image/webp', 'x-test-rate-key': key });
     expect(sixth.status).toBe(429);
     expect(await sixth.json()).toEqual({ ok: false, error: 'too-many' });
+    // The delete's count is its own, five a minute: three more are taken, to five, and the sixth is refused.
+    for (const id of ['p2', 'p3', 'p0']) expect((await request.delete(`/api/designs/${token}/photos/${id}`, { headers: { 'x-test-rate-key': key } })).status()).toBe(200);
     expect((await request.delete(`/api/designs/${token}/photos/p3`, { headers: { 'x-test-rate-key': key } })).status()).toBe(429);
-    // Three uploads, two removes: the sixth change, and the seventh, were refused.
+    // Five uploads were stored, and four of the photos removed: one file is left.
     expect(store.files.size).toBe(1);
   });
 
-  it('and on the database when the binding is missing, and never by an address', async () => {
+  it('and on the database when the binding is missing, sixty a minute, and never by an address', async () => {
     const { env, store } = localEnv({ SUBMIT_LIMITER: undefined });
     const request = api(worker.fetch!, env);
     const { token } = await designIn(request);
-    // Counted under the address, since no test key is sent.
+    // Counted under the address, since no test key is sent. Thirty photos in two sizes: sixty uploads.
+    const address = { 'cf-connecting-ip': '203.0.113.9', 'x-test-rate-key': '' };
     const codes: number[] = [];
-    for (let at = 0; at < 6; at++) codes.push((await upload(request, token, `p${at}`, { headers: { 'cf-connecting-ip': '203.0.113.9', 'x-test-rate-key': '' } })).status());
-    expect(codes).toEqual([201, 201, 201, 201, 201, 429]);
-    // Two rows: the design was made under its own key (no address was sent for it), and the six uploads under the address's.
+    for (let at = 0; at < 60; at++) codes.push((await upload(request, token, `p${Math.floor(at / 2)}`, { kind: at % 2 ? 'thumb' : 'master', headers: address })).status());
+    expect(codes).toEqual(Array.from({ length: 60 }, () => 201));
+    const sixtyFirst = await upload(request, token, 'p60', { headers: address });
+    expect(sixtyFirst.status()).toBe(429);
+    // Two rows: the design was made under its own key (no address was sent for it), and the sixty-one uploads under the address's.
     const rows = store.sqlite.prepare('SELECT * FROM rate_counts').all() as Record<string, unknown>[];
-    expect(rows.map((row) => row.hits).sort()).toEqual([1, 6]);
+    expect(rows.map((row) => row.hits).sort((a, b) => Number(a) - Number(b))).toEqual([1, 61]);
     for (const row of rows) expect(row.signature).toMatch(/^[0-9a-f]{64}$/);
     expect(JSON.stringify(rows)).not.toContain('203.0.113.9');
   });

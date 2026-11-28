@@ -390,7 +390,8 @@ export default defineConfig({
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "website-creator-photos" }],
   "ratelimits": [
     { "name": "SUBMIT_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
-    { "name": "LOGIN_LIMITER", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } }
+    { "name": "LOGIN_LIMITER", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } },
+    { "name": "UPLOAD_LIMITER", "namespace_id": "1003", "simple": { "limit": 60, "period": 60 } }
   ],
   "triggers": { "crons": ["17 3 * * *"] },
   "observability": { "enabled": true },
@@ -542,6 +543,7 @@ declare global {
     ASSETS: Fetcher;
     SUBMIT_LIMITER: RateLimit;
     LOGIN_LIMITER: RateLimit;
+    UPLOAD_LIMITER: RateLimit;
     ENV: string;
     ADMIN_SETUP_KEY?: string;
     ADMIN_NOTIFY_EMAIL: string;
@@ -6579,7 +6581,7 @@ git commit -m "Task 3.4: the wording step"
 **Needs:** Task 3.4.
 **Produces:** `preparePhoto(file: Blob): Promise<PreparedPhoto>`, `targetSize(width, height, max: number)`, `PhotoError`. `PreparedPhoto` is `{ blob: Blob; thumb: Blob; width: number; height: number; bytes: number }`.
 
-All the work happens in the visitor's browser. The photo is read with `createImageBitmap(file, { imageOrientation: 'from-image' })`, shrunk so that its longest side is at most 1600px, and saved as WebP at quality 0.82. If the result is over 400 KB the quality drops in steps to 0.6. If the browser cannot write WebP, it writes JPEG. A thumbnail with its longest side at 320px is made the same way.
+All the work happens in the visitor's browser. The photo is read with `createImageBitmap(file, { imageOrientation: 'from-image' })`, shrunk so that its longest side is at most 1600px, and saved as WebP at quality 0.82. If the result is over 400 KB the quality drops in steps to 0.6. If the browser cannot write WebP, it writes JPEG. A thumbnail with its longest side at 320px is made the same way. The server keeps a thumb under 300 KB (J.1), so a thumbnail that comes out larger is written again at a lower quality.
 
 Limits and messages:
 
@@ -7433,7 +7435,7 @@ Appendix N.4 has the points each page covers. Write each one in plain English, a
 
 Then make the two tests of Task 3.9 cover the legal pages: add `/privacy/`, `/terms/`, `/service-agreement/`, `/cookies/` and `/accessibility/` to `PAGES` in `tests/e2e/public.spec.ts`, check that the footer of every page links to each of them by name, and add them to `tests/e2e/public-weight.spec.ts`.
 
-- Say only what is true of the builder. Where this plan is the source, such as "a design that is never sent is deleted after 30 days", say it plainly.
+- Say only what is true of the builder. Where this plan is the source, such as "a design that is never sent is deleted after 7 days", say it plainly.
 - Use `[SAMPLE: …]` for what only the owner or a lawyer can decide: the legal name, the address, the region whose law applies, how long a sent design is kept, what a purchase includes, how many rounds of changes, the deposit and the refund terms, the day the accessibility was last checked.
 - `{{token}}` for what the owner supplies in `content/site.ts`. Add the keys the pages need to that file, each holding a blank for now.
 - In `cookies.md`, put `<!-- cookies:table -->` where the table goes. The build replaces it. The open banner is never typed into the page: when a tool is on, `renderPage` puts it at the end of the Cookie policy page (Appendix O.5).
@@ -8369,12 +8371,12 @@ git commit -m "Task 4.1: server skeleton and first migration"
 - Test: `tests/unit/ratelimit.test.ts`, `tests/unit/turnstile.test.ts`, `tests/unit/mailer.test.ts`, `tests/unit/cleanup.test.ts`, `tests/unit/plan-task-4-2.test.ts`
 
 **Needs:** Task 4.1. **Protected:** a real email (`vision.md`, "Protected areas"). The code and its tests are merged by the factory: the tests send nothing, because `fetch` is replaced by a stub.
-**Produces:** `checkRate(env, binding: 'SUBMIT_LIMITER' | 'LOGIN_LIMITER', key): Promise<boolean>`; `rateKey(request, env, name: string)`; `verifyTurnstile(env, token, ip)`; `sendMail(env, message)`; `runCleanup(db, storage, now)`; the email builders `leadEmail`, `clientReceiptEmail`, `linkEmail`.
+**Produces:** `checkRate(env, binding: 'SUBMIT_LIMITER' | 'LOGIN_LIMITER' | 'UPLOAD_LIMITER', key): Promise<boolean>`; `rateKey(request, env, name: string)`; `verifyTurnstile(env, token, ip)`; `sendMail(env, message)`; `runCleanup(db, storage, now)`; the email builders `leadEmail`, `clientReceiptEmail`, `linkEmail`.
 
-- **Rate limits.** `checkRate` calls the binding. If the binding is missing, because the owner's plan does not have it, it counts in the database table `rate_counts`, which the migration creates (Appendix I), and says so once in the log. The database holds no address and no tracking data (`vision.md`), so a row of that table is never named by the key, which holds the address: it is named by a signature of the key under `SESSION_SECRET`. Without that secret nothing can be counted, and the request is refused. `rateKey` is `<name>:<ip>`. While `ENV` is exactly `development`, a request header `x-test-rate-key` replaces the ip, which is how the tests exercise the real limiter without slowing each other down. The header is ignored everywhere else.
+- **Rate limits.** `checkRate` calls the binding. If the binding is missing, because the owner's plan does not have it, it counts in the database table `rate_counts`, which the migration creates (Appendix I), and says so once in the log. The database holds no address and no tracking data (`vision.md`), so a row of that table is never named by the key, which holds the address: it is named by a signature of the key under `SESSION_SECRET`. Without that secret nothing can be counted, and the request is refused. `rateKey` is `<name>:<ip>`. While `ENV` is exactly `development`, a request header `x-test-rate-key` replaces the ip, which is how the tests exercise the real limiter without slowing each other down. The header is ignored everywhere else. The upload of a photo is counted under a name of its own, `upload`, on a binding of its own, `UPLOAD_LIMITER`, sixty a minute, and on sixty in the table when the binding is missing (issue #213). The delete of a photo stays under `photo`, five a minute.
 - **The bot check.** `verifyTurnstile` returns `{ ok: true }` or `{ ok: false, reason }`. With no secret it answers `not-configured`, and so it does with Cloudflare's published test secret outside development: that secret makes the published dummy token pass at Cloudflare, so there it is no secret, and the route stays closed. In development only, and only with Cloudflare's published test secret, the published dummy token is accepted without a call. Everywhere else the token is sent to `https://challenges.cloudflare.com/turnstile/v0/siteverify`, and the hostname is compared when `TURNSTILE_EXPECTED_HOST` is set.
 - **Email.** `sendMail` calls Resend's API with the key in the header, returns `true` or `false`, and never throws. The sender is `MAIL_FROM`. Until the owner has a verified domain, Resend only delivers to the owner's own address, so a failed send to a client is logged and nothing more. Email is a courtesy. The stored design is the record.
-- **Cleanup.** Every night at 03:17 UTC the `scheduled` handler calls `runCleanup`. It deletes drafts not updated for 30 days, their photo files, and expired one-time links. The photo files go first: when the store cannot remove them, the rows stay and the draft is tried again the next night. It refuses to run, before it reads anything, on a clock that cannot be right (a day before the migration's, far in the future, or not a moment) or on a number of days kept that is not a positive number: a wrong clock would delete every draft, or none.
+- **Cleanup.** Every night at 03:17 UTC the `scheduled` handler calls `runCleanup`. It deletes drafts that were never sent and not updated for 7 days, with their versions, messages, photo rows and files, and expired one-time links (issue #213; the plan first said 30 days). A design that was sent is never removed by it: how long one is kept is the owner's to say (N.4). The photo files go first: when the store cannot remove them, the rows stay and the draft is tried again the next night. It refuses to run, before it reads anything, on a clock that cannot be right (a day before the migration's, far in the future, or not a moment) or on a number of days kept that is not a positive number: a wrong clock would delete every draft, or none.
 
 **Nothing leaves a test.** The tests send nothing, because `fetch` is replaced by a stub. In each test file that can reach `fetch`, the real one is put away for the whole file behind a guard that refuses, and a test puts its stub in its place. A test that forgets the stub fails, and reaches no network.
 
@@ -8743,12 +8745,13 @@ import { runCleanup } from '../../src/server/cleanup';
 /** A moment that can be right: 24 December 2026, after the migration. */
 const NOW = Date.UTC(2026, 11, 24, 12);
 
-it('deletes drafts older than 30 days, their photos and expired links, and nothing else', async () => {
+it('deletes drafts never sent and untouched for 7 days, their photos and expired links, and nothing else', async () => {
   const now = Date.parse('2026-12-24T12:00:00Z');
   const deleted: string[] = [];
   const removed: string[] = [];
   const db = {
-    expiredDrafts: async (cutoff: string) => (expect(cutoff).toBe('2026-11-24T12:00:00.000Z'), [{ id: 'a' }]),
+    // Seven days before: a draft that was never sent goes after a week (issue #213). A design that was sent is never taken.
+    expiredDrafts: async (cutoff: string) => (expect(cutoff).toBe('2026-12-17T12:00:00.000Z'), [{ id: 'a' }]),
     photoKeys: async (id: string) => [`designs/${id}/p1/master.webp`, `designs/${id}/p1/thumb.webp`],
     deleteDesign: async (id: string) => { deleted.push(id); },
     deleteExpiredLinks: async () => 2,
@@ -8813,7 +8816,7 @@ it('refuses to run on a clock that cannot be right, or a limit that is not a pos
 });
 
 describe('the nightly cleanup on the server\'s own stores', () => {
-  it('removes an old draft with its versions, messages and photo rows and files, an expired link, and nothing else', async () => {
+  it('removes a draft untouched for 8 days with its versions, messages and photo rows and files, an expired link, and nothing else: a draft of 6 days and a sent design stay', async () => {
     const store = localDatabase();
     const removed: string[] = [];
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -8824,13 +8827,14 @@ describe('the nightly cleanup on the server\'s own stores', () => {
       worker.scheduled!({ noRetry: () => {} } as never, env, { waitUntil: (work: Promise<unknown>) => { waited.push(work); } } as never);
       expect(waited).toHaveLength(1);
       await waited[0];
-      expect(store.tables.designs.map((row) => row.id)).toEqual(['recent-draft', 'old-sent']);
-      expect(store.tables.versions).toEqual([{ design_id: 'old-sent', number: 1 }]);
+      // Eight days is past a week and six is not; a sent design of 31 days is never taken.
+      expect(store.tables.designs.map((row) => row.id)).toEqual(['six-day-draft', 'recent-draft', 'old-sent']);
+      expect(store.tables.versions).toEqual([{ design_id: 'six-day-draft', number: 1 }, { design_id: 'old-sent', number: 1 }]);
       expect(store.tables.messages).toEqual([{ design_id: 'recent-draft', body: 'kept' }]);
       expect(store.tables.photos).toEqual([]);
       expect(store.tables.one_time_links).toHaveLength(1);
-      expect(removed).toEqual(['designs/old-draft/p1/master', 'designs/old-draft/p1/thumb']);
-      expect(String(log.mock.calls[0]![0])).toBe('The nightly cleanup removed 1 draft, 2 photo files and 1 expired link.');
+      expect(removed).toEqual(['designs/old-draft/p1/master', 'designs/old-draft/p1/thumb', 'designs/eight-day-draft/p1/master']);
+      expect(String(log.mock.calls[0]![0])).toBe('The nightly cleanup removed 2 drafts, 3 photo files and 1 expired link.');
     } finally {
       log.mockRestore();
     }
@@ -8847,25 +8851,31 @@ describe('the nightly cleanup on the server\'s own stores', () => {
       expect(log.mock.calls).toHaveLength(1);
       expect(String(log.mock.calls[0]![0])).toContain('The nightly cleanup failed');
       // Nothing was deleted from the database: the files could not be removed.
-      expect(store.tables.designs).toHaveLength(3);
+      expect(store.tables.designs).toHaveLength(5);
     } finally {
       log.mockRestore();
     }
   });
 });
 
-/** A stand-in for the local database that knows the statements of the cleanup, with three designs in it, their times counted from now. */
+/** A stand-in for the local database that knows the statements of the cleanup, with five designs in it, their times counted from now. */
 function localDatabase() {
   const daysAgo = (days: number): string => new Date(Date.now() - days * 86_400_000).toISOString();
   const tables = {
     designs: [
       { id: 'old-draft', status: 'draft', updated_at: daysAgo(31) },
+      { id: 'eight-day-draft', status: 'draft', updated_at: daysAgo(8) },
+      { id: 'six-day-draft', status: 'draft', updated_at: daysAgo(6) },
       { id: 'recent-draft', status: 'draft', updated_at: daysAgo(1) },
       { id: 'old-sent', status: 'new', updated_at: daysAgo(31) },
     ] as Record<string, string>[],
-    versions: [{ design_id: 'old-draft', number: 1 }, { design_id: 'old-sent', number: 1 }] as Record<string, unknown>[],
-    messages: [{ design_id: 'old-draft', body: 'gone' }, { design_id: 'recent-draft', body: 'kept' }] as Record<string, unknown>[],
-    photos: [{ design_id: 'old-draft', id: 'p1', kind: 'master' }, { design_id: 'old-draft', id: 'p1', kind: 'thumb' }] as Record<string, unknown>[],
+    versions: [{ design_id: 'old-draft', number: 1 }, { design_id: 'eight-day-draft', number: 1 }, { design_id: 'six-day-draft', number: 1 }, { design_id: 'old-sent', number: 1 }] as Record<string, unknown>[],
+    messages: [{ design_id: 'old-draft', body: 'gone' }, { design_id: 'eight-day-draft', body: 'gone too' }, { design_id: 'recent-draft', body: 'kept' }] as Record<string, unknown>[],
+    photos: [
+      { design_id: 'old-draft', id: 'p1', kind: 'master' },
+      { design_id: 'old-draft', id: 'p1', kind: 'thumb' },
+      { design_id: 'eight-day-draft', id: 'p1', kind: 'master' },
+    ] as Record<string, unknown>[],
     one_time_links: [{ expires_at: daysAgo(1) }, { expires_at: daysAgo(-1) }] as Record<string, unknown>[],
   };
   const run = async (sql: string, params: unknown[]): Promise<{ results?: unknown[]; meta?: { changes: number } }> => {
@@ -9114,6 +9124,8 @@ test("the server's catalog is the catalog", () => {
 **A body that fails while it is read** (a stream that breaks) is a body that cannot be read: 400 `invalid-json` on the three routes, and 400 `bad-request` on the upload of a photo (Task 4.4). Nothing is logged of it, as of no refusal.
 
 **The bot check with no secret.** As Part 4 says of every route, a missing secret answers 503 `not-configured`: the route stays closed and says why. 403 `bot` is for a token that was checked and refused.
+
+**A design's stored size is capped, and a save cannot race a send** (issue #213). A save that adds a version, which is a save of a design that was sent, is refused with 429 `too-many` and stores nothing when the design already holds 20 versions, or when its versions hold 2 MB in all with the new one: the bytes of `design_json`, `content_json` and `note` of every version. A draft's save changes version 1 in place and never meets a cap, so the first save of a draft is always stored. The status and the caps are read in the write itself: every statement of the save's batch carries the same condition (the design is still a draft, or it was sent and has room for one more), which the batch's own writes do not change, and the batch is one transaction. So a save that began before a send either lands as the draft's save, or finds the design sent and answers `not-draft` (409) with nothing stored: it never overwrites version 1 of a sent design. **Sending again** is defined too: the design is set to `new` with the new time, the contact details are those of the new send, and the versions stay.
 
 - [ ] **Step 1: Write the helpers and the failing test**
 
@@ -9976,7 +9988,8 @@ describe('the migration of Appendix I', () => {
     const given = text(block(PLAN, APPENDIX_I, /^`migrations\/0001_init\.sql`/).body);
     expect(file(MIGRATION)).toBe(given);
     const sqlite = applied(file(MIGRATION));
-    expect(names(sqlite, 'table')).toEqual(['admins', 'designs', 'messages', 'one_time_links', 'photos', 'rate_counts', 'versions']);
+    // `photo_days` is the photo store's budget of a day (issue #213).
+    expect(names(sqlite, 'table')).toEqual(['admins', 'designs', 'messages', 'one_time_links', 'photo_days', 'photos', 'rate_counts', 'versions']);
     expect(names(sqlite, 'index')).toEqual(['designs_created', 'designs_status', 'messages_design', 'photos_design', 'photos_one_design']);
   });
 
@@ -10543,15 +10556,17 @@ git commit -m "Task 4.3: create, read, save and send designs"
 The server stores what it is given and checks it. It never resizes:
 
 - The path must be `master` or `thumb`, and the id must be letters, digits, a dash or an underscore, at most 64 of them. Anything else answers 400 `bad-request`.
-- The body must be 1 byte to 4 MB. An empty body answers 400 `bad-request`, and more than 4 MB 413 `too-large`.
+- The body must be 1 byte to 4 MB. An empty body answers 400 `bad-request`, and more than 4 MB 413 `too-large`. A thumb must be 1 byte to 300 KB: more answers 413 `too-large` too, for a thumb is shown small.
 - The content type must be `image/webp` or `image/jpeg`, and the first bytes must match: `RIFF` and `WEBP`, or the JPEG marker. A mismatch is refused with 415 `wrong-type`.
 - `width` and `height` come from the browser and must be whole numbers between 1 and 8000. Anything else answers 400 `bad-request`.
 - A design holds at most 30 photos, and each is counted once with its two sizes. The 31st is refused with 409 `too-many`.
-- **Both routes are counted on the rate limit**, the upload and the delete, under a name of their own (`photo`), five a minute for a visitor: the sixth answers 429 `too-many`. No bot check, as J.1 says of a route that can only change a design made behind one. Each is counted first, before the private link is looked up, so that a wrong link is counted too; and the upload before its body is read.
+- **A design takes sixty uploads in its life** (issue #213), counted in `designs.photo_uploads` as each one is stored: the 61st answers 429 `too-many`, and nothing is stored. A delete gives a place back among the thirty, never an upload.
+- **The photo store takes 1 GB in a day over the whole service** (issue #213), counted in `photo_days`, a row per day in UTC as `rate_counts` has a row per minute (Appendix I). The day is read before the body is read, and written only after the file is stored, by one statement that adds the bytes only when they fit: an upload past it answers 429 `too-many`, and what it stored is taken back.
+- **Both routes are counted on the rate limit**, before the body is read: the delete under `photo`, five a minute for a visitor, and the upload under a name of its own, `upload`, sixty a minute, on the binding `UPLOAD_LIMITER` of `wrangler.jsonc` and on sixty in the table when the binding is missing (issue #213). The next one after the limit answers 429 `too-many`. No bot check, as J.1 says of a route that can only change a design made behind one. Each is counted first, before the private link is looked up, so that a wrong link is counted too; and the upload before its body is read.
 - **A photo id is one design's alone, in either size.** A photo is read by its id alone, so an id that another design already holds, as a master or as a thumb, is refused with 409 `taken`, and that design's photo is left as it was. Only the private link of the design that holds a photo can remove it.
-- **The row is written before the file.** So no file is ever left that no row names: when the store cannot take the file, the row is put back as it was, or taken away. A row of this design and size is changed in place, and never a row of another design; a new row that another design's upload of the same id, in either size, makes impossible a moment earlier is not written, and answers 409 `taken`. The cleanup lists the store under the design's prefix (`designs/<design id>/`) as well as reading its rows, so a file no row names is removed too.
+- **The row is written before the file.** So no file is ever left that no row names: when the store cannot take the file, the row is taken away. **A photo is never replaced under its id** (issue #213): the file is read as if it never changed, so an id and kind that is stored answers 409 `taken`, by the design that holds it too; a new row that another design's upload of the same id, in either size, makes impossible a moment earlier is not written, and answers 409 `taken`. The cleanup lists the store under the design's prefix (`designs/<design id>/`) as well as reading its rows, so a file no row names is removed too.
 - Files go to the photo store under `designs/<design id>/<photo id>/<kind>`, the key the cleanup of Task 4.2 removes (`photoKey` in `cleanup.ts`). The type is kept in the row and sent with the file. (The plan first wrote `<kind>.<ext>`, a key the cleanup never removes.)
-- Reading a photo is public by its unguessable id, and cached for a year. A row whose file is not in the store answers 404.
+- Reading a photo is public by its unguessable id, and cached for a year, as immutable: nothing is ever replaced under that id. A row whose file is not in the store answers 404.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -10636,7 +10651,7 @@ import { seed } from '../fixtures/seed';
 import worker from '../../src/server/index';
 import { runCleanup, storesOf } from '../../src/server/cleanup';
 import { SECURITY_HEADERS } from '../../src/server/security';
-import { api, type Answer, closeTheNetwork, loadModule, loadSpec, localEnv, mutated, ORIGIN, runSpec, ROUTES, type RequestOfPlaywright, type Routes } from './server-local';
+import { api, type Answer, closeTheNetwork, loadModule, loadSpec, localEnv, localLimiter, mutated, ORIGIN, runSpec, ROUTES, type RequestOfPlaywright, type Routes } from './server-local';
 import { blocks, edited, prose, readPlan, section, testsOf, type Plan } from './plan-read';
 
 /**
@@ -11084,54 +11099,65 @@ describe('after the security review of #210', () => {
     return api(worker.fetch!, { ...env, DB } as Env);
   };
 
-  it('counts a wrong private link too: six requests with wrong links, and a seventh, the last two answer 429', async () => {
+  it('counts a wrong private link too: five deletes through a link that is nobody\'s answer 404 and the sixth 429; sixty uploads and a sixty-first likewise', async () => {
     const { env } = localEnv();
     const request = api(worker.fetch!, env);
     const key = { 'x-test-rate-key': 'wrong-links' };
     const codes: number[] = [];
-    for (let at = 0; at < 3; at++) {
-      // An upload and a delete through a link that is nobody's, three times each.
-      codes.push((await request.put(`/api/designs/not-a-real-link/photos/p${at}?kind=master&width=1&height=1`, { data: WEBP, headers: { 'content-type': 'image/webp', ...key } })).status());
-      codes.push((await request.delete(`/api/designs/not-a-real-link/photos/p${at}`, { headers: key })).status());
-    }
+    // Five deletes through a link that is nobody's. The delete is counted at five a minute (issue #213).
+    for (let at = 0; at < 5; at++) codes.push((await request.delete(`/api/designs/not-a-real-link/photos/p${at}`, { headers: key })).status());
     // Five are taken, each answered 404 as a missing route is; the sixth is over the limit.
-    expect(codes).toEqual([404, 404, 404, 404, 404, 429]);
-    const seventh = await request.put('/api/designs/not-a-real-link/photos/p9?kind=master&width=1&height=1', { data: WEBP, headers: { 'content-type': 'image/webp', ...key } });
-    expect(seventh.status()).toBe(429);
-    expect(await seventh.json()).toEqual({ ok: false, error: 'too-many' });
+    expect(codes).toEqual([404, 404, 404, 404, 404]);
+    const sixth = await request.delete('/api/designs/not-a-real-link/photos/p9', { headers: key });
+    expect(sixth.status()).toBe(429);
+    expect(await sixth.json()).toEqual({ ok: false, error: 'too-many' });
+    // An upload is counted under a name of its own, sixty a minute: sixty are taken, and the sixty-first is over.
+    const uploads: number[] = [];
+    for (let at = 0; at < 60; at++) uploads.push((await request.put(`/api/designs/not-a-real-link/photos/u${at}?kind=master&width=1&height=1`, { data: WEBP, headers: { 'content-type': 'image/webp', ...key } })).status());
+    expect(uploads).toEqual(Array.from({ length: 60 }, () => 404));
+    const sixtyFirst = await request.put('/api/designs/not-a-real-link/photos/u9?kind=master&width=1&height=1', { data: WEBP, headers: { 'content-type': 'image/webp', ...key } });
+    expect(sixtyFirst.status()).toBe(429);
+    expect(await sixtyFirst.json()).toEqual({ ok: false, error: 'too-many' });
   });
 
-  it('refuses the sixth photo change of one key in a minute, on the binding, and before the body is read', async () => {
-    const { env, store } = localEnv();
+  it('refuses what is over the limit of its own name, on the binding, and before the body is read', async () => {
+    // The binding of the upload counts five here, as the stand-in of the others does: that the number is sixty is proven in
+    // tests/unit/server-bounds.test.ts, on the binding and on the database. What is proven here is the order.
+    const { env, store } = localEnv({ UPLOAD_LIMITER: localLimiter() });
     const request = api(worker.fetch!, env);
     const { token } = await designIn(request);
     const key = 'photo-changes';
-    for (let at = 0; at < 3; at++) expect((await upload(request, token, `p${at}`, { key })).status()).toBe(201);
-    // An upload and a delete are counted together, under a name of their own.
+    for (let at = 0; at < 5; at++) expect((await upload(request, token, `p${at}`, { key })).status()).toBe(201);
+    // An upload and a delete are counted under names of their own (issue #213): two deletes took two of the delete's minute.
     for (let at = 0; at < 2; at++) expect((await request.delete(`/api/designs/${token}/photos/p${at}`, { headers: { 'x-test-rate-key': key } })).status()).toBe(200);
-    // The sixth: an upload with no declared size and more bytes than the limit. The limit answers before a byte is read.
+    // The sixth upload under the key: one with no declared size and more bytes than the limit. The limit answers before a byte is read.
     const endless = new ReadableStream<Uint8Array>({
       pull: (controller) => void controller.enqueue(new Uint8Array(64 * 1024)),
     });
     const sixth = await streamed(env, `/api/designs/${token}/photos/p5?kind=master&width=1&height=1`, endless, { 'content-type': 'image/webp', 'x-test-rate-key': key });
     expect(sixth.status).toBe(429);
     expect(await sixth.json()).toEqual({ ok: false, error: 'too-many' });
+    // The delete's count is its own, five a minute: three more are taken, to five, and the sixth is refused.
+    for (const id of ['p2', 'p3', 'p0']) expect((await request.delete(`/api/designs/${token}/photos/${id}`, { headers: { 'x-test-rate-key': key } })).status()).toBe(200);
     expect((await request.delete(`/api/designs/${token}/photos/p3`, { headers: { 'x-test-rate-key': key } })).status()).toBe(429);
-    // Three uploads, two removes: the sixth change, and the seventh, were refused.
+    // Five uploads were stored, and four of the photos removed: one file is left.
     expect(store.files.size).toBe(1);
   });
 
-  it('and on the database when the binding is missing, and never by an address', async () => {
+  it('and on the database when the binding is missing, sixty a minute, and never by an address', async () => {
     const { env, store } = localEnv({ SUBMIT_LIMITER: undefined });
     const request = api(worker.fetch!, env);
     const { token } = await designIn(request);
-    // Counted under the address, since no test key is sent.
+    // Counted under the address, since no test key is sent. Thirty photos in two sizes: sixty uploads.
+    const address = { 'cf-connecting-ip': '203.0.113.9', 'x-test-rate-key': '' };
     const codes: number[] = [];
-    for (let at = 0; at < 6; at++) codes.push((await upload(request, token, `p${at}`, { headers: { 'cf-connecting-ip': '203.0.113.9', 'x-test-rate-key': '' } })).status());
-    expect(codes).toEqual([201, 201, 201, 201, 201, 429]);
-    // Two rows: the design was made under its own key (no address was sent for it), and the six uploads under the address's.
+    for (let at = 0; at < 60; at++) codes.push((await upload(request, token, `p${Math.floor(at / 2)}`, { kind: at % 2 ? 'thumb' : 'master', headers: address })).status());
+    expect(codes).toEqual(Array.from({ length: 60 }, () => 201));
+    const sixtyFirst = await upload(request, token, 'p60', { headers: address });
+    expect(sixtyFirst.status()).toBe(429);
+    // Two rows: the design was made under its own key (no address was sent for it), and the sixty-one uploads under the address's.
     const rows = store.sqlite.prepare('SELECT * FROM rate_counts').all() as Record<string, unknown>[];
-    expect(rows.map((row) => row.hits).sort()).toEqual([1, 6]);
+    expect(rows.map((row) => row.hits).sort((a, b) => Number(a) - Number(b))).toEqual([1, 61]);
     for (const row of rows) expect(row.signature).toMatch(/^[0-9a-f]{64}$/);
     expect(JSON.stringify(rows)).not.toContain('203.0.113.9');
   });
@@ -17188,6 +17214,7 @@ CREATE TABLE designs (
   current_version    INTEGER NOT NULL DEFAULT 1,
   approved_version   INTEGER,
   approved_at        TEXT,
+  photo_uploads      INTEGER NOT NULL DEFAULT 0,   -- the uploads the design has taken in its life (issue #213)
   download_count     INTEGER NOT NULL DEFAULT 0,
   downloaded_at      TEXT,
   downloaded_version INTEGER
@@ -17243,6 +17270,13 @@ CREATE TABLE rate_counts (
   hits       INTEGER NOT NULL,
   PRIMARY KEY (signature, minute)
 );
+
+-- What a day has taken of the photo store (issue #213): a row per day in UTC, as the rate limits count a row per
+-- minute. It is written only after an upload is stored, and it holds no address: at most 1,073,741,824 bytes a day.
+CREATE TABLE photo_days (
+  day         TEXT PRIMARY KEY,           -- the day in UTC, as YYYY-MM-DD
+  bytes       INTEGER NOT NULL
+);
 ```
 
 Times are ISO strings in UTC. The database holds no IP address and no tracking data.
@@ -17262,10 +17296,10 @@ Every answer is JSON with `ok`. A failure is `{ ok: false, error: "<code>" }` wi
 | `GET /api/config` | none | `{ ok, libraryVersion, turnstileSiteKey, maxPhotos: 30 }` | |
 | `POST /api/designs` | `{ design, content, starterId, industry, turnstileToken }` | 201 `{ ok, id, token }` | The design must validate: the server runs `validateDesign` (400 `invalid-design` with `errors`). The wording is checked by `validateContent`: an issue that is not about something missing answers 400 `invalid-content` with `issues`. A draft may still miss things (`REQUIRED`, `TOO_FEW`). Creates a draft and its version 1 |
 | `GET /api/designs/:token` | none | `{ ok, design, versions, current, messages, photos }` | `messages` holds only what the client may see. `design` is `{ id, status, currentVersion, approvedVersion, approvedAt, createdAt, updatedAt, submittedAt, industry }`. The contact details are never in this answer |
-| `PUT /api/designs/:token` | `{ design, content, note? }` | `{ ok, version }` | The server runs the same checks as for `POST`: `validateDesign` answers 400 `invalid-design` with `errors`, and `validateContent` answers 400 `invalid-content` with `issues` for an issue that is not about something missing. A draft may still miss things (`REQUIRED`, `TOO_FEW`). Nothing is stored on a refusal. On a draft it changes version 1 in place. On a sent design it makes the next version, by `client`. After an approval it sets the status to `changes_requested`. A note becomes a message |
-| `POST /api/designs/:token/submit` | `{ contact: { name, email, phone?, businessName?, town?, about?, marketingOptIn? }, agreed: true, turnstileToken }` | `{ ok }` | The wording must be complete (400 `wording-incomplete` with `issues`). Without `agreed: true` it answers 400 `not-agreed`. Sets `new` and the time. Stores the contact details, the time of the agreement (`agreedAt`) and `marketingOptIn` |
-| `PUT /api/designs/:token/photos/:photoId?kind=master\|thumb&width=…&height=…` | the file's bytes | 201 `{ ok, id, kind, width, height, bytes }` | 415 `wrong-type` when the bytes are not a WebP or a JPEG. 413 `too-large` over 4 MB. 409 `too-many` at the 31st photo. 400 `bad-request` for another kind, an id of another shape, a size out of 1 to 8000 or an empty body. 409 `taken` when another design already holds the id. A wrong or unknown private link answers 404. Counted on the rate limit (429) before the body is read, as the delete is |
-| `GET /api/photos/:photoId/:kind` | none | the file | Public by its unguessable id. Cached for a year. |
+| `PUT /api/designs/:token` | `{ design, content, note? }` | `{ ok, version }` | The server runs the same checks as for `POST`: `validateDesign` answers 400 `invalid-design` with `errors`, and `validateContent` answers 400 `invalid-content` with `issues` for an issue that is not about something missing. A draft may still miss things (`REQUIRED`, `TOO_FEW`). Nothing is stored on a refusal. On a draft it changes version 1 in place. On a sent design it makes the next version, by `client`. After an approval it sets the status to `changes_requested`. A note becomes a message. A save that adds a version is refused with 429 `too-many`, and nothing is stored, when the design holds 20 versions already, or when its versions hold 2 MB in all with that one (issue #213); a draft's save never meets a cap. The status and the caps are read in the write itself: a draft's save that finds the design was sent before it wrote answers 409 `not-draft` and stores nothing, never over version 1 of a sent design |
+| `POST /api/designs/:token/submit` | `{ contact: { name, email, phone?, businessName?, town?, about?, marketingOptIn? }, agreed: true, turnstileToken }` | `{ ok }` | The wording must be complete (400 `wording-incomplete` with `issues`). Without `agreed: true` it answers 400 `not-agreed`. Stores the contact details, the time of the agreement (`agreedAt`) and `marketingOptIn`. A design that is sent again is set to `new` with the new time, and the contact details are those of the new send, in place of the earlier ones; its versions stay as they are (issue #213) |
+| `PUT /api/designs/:token/photos/:photoId?kind=master\|thumb&width=…&height=…` | the file's bytes | 201 `{ ok, id, kind, width, height, bytes }` | 415 `wrong-type` when the bytes are not a WebP or a JPEG. 413 `too-large` over 4 MB, and over 300 KB for a thumb. 409 `too-many` at the 31st photo. 400 `bad-request` for another kind, an id of another shape, a size out of 1 to 8000 or an empty body. 409 `taken` when another design already holds the id. A photo is never replaced under its id: an id and kind that is stored is refused as above, by the design that holds it too, and the other size of the same id is still accepted. A wrong or unknown private link answers 404. Counted on the rate limit before the body is read, under a name of its own (`upload`): 60 a minute for a visitor, so the 61st in a minute answers 429 `too-many`; the delete keeps five. A design takes 60 uploads in its life, and the 61st answers 429 `too-many`: a delete gives a place back, never an upload. The photo store takes 1 GB a day over the whole service: an upload past it answers 429 `too-many`, and nothing is stored. The day is counted only after an upload is stored (issue #213) |
+| `GET /api/photos/:photoId/:kind` | none | the file | Public by its unguessable id. Cached for a year: a stored photo is never replaced under its id, so what is read there never changes. |
 | `DELETE /api/designs/:token/photos/:photoId` | none | `{ ok }` | Removes both sizes, behind the rate limit (429 `too-many`, five a minute). Only through the private link of the design that holds the photo |
 | `POST /api/designs/:token/messages` | `{ body, sectionId? }` | 201 `{ ok, id, createdAt }` | By `client`, for the client to see. 1 to 4,000 characters |
 | `POST /api/designs/:token/approve` | `{ version, confirmFacts, confirmPhotos }` | `{ ok, version }` | 409 `not-current` for a version that is not the current one. 400 `not-confirmed` when a confirmation is missing |
@@ -18797,7 +18831,7 @@ What each point has to say. Where the builder's behaviour is the source, it is w
 | `why-it-is-used` | To answer the enquiry, to prepare a proposal, and to build the website. News and offers only if the visitor ticked the box for them, which is unticked by default |
 | `cookies` | The builder sets no cookie for a visitor. It sets one for an administrator who signs in, and one to remember a cookie choice if a statistics tool is on. A link to the Cookie policy |
 | `who-carries-it` | The companies that store and carry it: Cloudflare for hosting, storage and the bot check, Resend for email `[SAMPLE: confirm the list with the owner]` |
-| `how-long-it-is-kept` | A design that is never sent is deleted after 30 days, with its photographs. A sent design is kept `[SAMPLE: for how long, and until what event]` |
+| `how-long-it-is-kept` | A design that is never sent is deleted after 7 days, with its photographs. A sent design is kept `[SAMPLE: for how long, and until what event]` |
 | `what-is-never-done` | Not sold, not rented, not given to anyone else, not used for advertising |
 | `your-rights` | To see, to correct, to delete, to withdraw a yes. A visitor can delete their own design from their private link, with no account. A request by email is answered in `[SAMPLE: how many days]` |
 | `security` | Private links are unguessable and stored only as a hash. Administrators sign in with a password and a session that lasts 12 hours. Photographs are public only by an unguessable address |
@@ -18813,7 +18847,7 @@ What each point has to say. Where the builder's behaviour is the source, it is w
 | `your-private-link` | The link is the key. Whoever holds it can see, change and approve the design, and delete it. Keep it private. The owner cannot send it again |
 | `your-content` | The visitor owns what they upload, and promises they have the right to it. They allow the owner to use it to answer and to build the site. Photographs of people need those people's permission |
 | `acceptable-use` | Nothing unlawful, abusive, hateful or infringing. No malware. No attempt to overload the service |
-| `no-guarantee` | The service is provided as it is. It can be unavailable. A design that was never sent is deleted after 30 days |
+| `no-guarantee` | The service is provided as it is. It can be unavailable. A design that was never sent is deleted after 7 days |
 | `who-is-responsible` | The owner's responsibility is limited to `[SAMPLE: the amount a lawyer advises]`, as far as the law allows |
 | `what-belongs-to-whom` | The visitor's content is theirs. The themes, layouts and wording of the library are the owner's `[SAMPLE: the owner decides how to describe this]` |
 | `other-websites` | Cloudflare's bot check is the only thing loaded from another server when no statistics tool is on. Other websites have their own rules |

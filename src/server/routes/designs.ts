@@ -1,14 +1,3 @@
-// The routes that create, read, save and send a design (Task 4.3, J.1).
-//
-// The server runs the page's own checks on everything it stores: `validateDesign`, the shape, and `validateContent`,
-// the same code the builder page runs, so it never trusts a check that only the browser made.
-//
-// The order of checks is the one of Part 4, on every route: the body (the router refuses one that declares more than
-// the limit, and `readJson` counts the rest), the site (the router), the rate limit, the bot check where J.1 says so,
-// then the content. A body that is not JSON, or not one object, is refused before anything is read out of it, so no
-// body makes a route answer 500. A refusal stores nothing.
-//
-// Nothing is written to the log here. A private link's path holds its token, and the database holds the hash of it.
 import type { Content } from '../../site/spec/content';
 import { validateDesign, type Design } from '../../site/spec/design';
 import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type FieldType, type ListRule } from '../../site/spec/schema';
@@ -16,10 +5,10 @@ import { expand, validateContent, type ContentIssue } from '../../site/spec/vali
 import { catalog } from '../catalog';
 import { db, type Row } from '../db';
 import type { Params } from '../router';
-import { checkRate, rateKey } from '../ratelimit';
+import { checkRate, rateKey, type Limiter } from '../ratelimit';
 import { BODY_LIMIT, Refusal, clientIp, json, randomToken, readJson, tokenHash } from '../security';
 import { verifyTurnstile } from '../turnstile';
-import { LIBRARY_VERSION } from './config';
+import { LIBRARY_VERSION, MAX_DESIGN_BYTES, MAX_VERSIONS } from './config';
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 /** Whether a value is there: left out and null both read as nothing. */
@@ -237,9 +226,13 @@ function optionalText(value: unknown, limit: number): string | null {
   return text;
 }
 
-/** Whether a request may go on: five a minute for a visitor and a kind, on the binding of the submit limit. The photo routes share one kind. */
-export async function limited(request: Request, env: Env, kind: 'create' | 'save' | 'submit' | 'photo'): Promise<void> {
-  if (!(await checkRate(env, 'SUBMIT_LIMITER', rateKey(request, env, kind)))) throw new Refusal(429, 'too-many');
+/** The names a request is counted under, and the binding each is counted on. The upload of a photo has a binding of its own, sixty a minute; the rest are five. */
+type Kind = 'create' | 'save' | 'submit' | 'photo' | 'upload';
+const BINDING: Record<Kind, Limiter> = { create: 'SUBMIT_LIMITER', save: 'SUBMIT_LIMITER', submit: 'SUBMIT_LIMITER', photo: 'SUBMIT_LIMITER', upload: 'UPLOAD_LIMITER' };
+
+/** Whether a request may go on: five a minute for a visitor and a kind, on the binding of the submit limit. The photo routes are counted too: the delete under `photo`, the upload under `upload`, sixty a minute. */
+export async function limited(request: Request, env: Env, kind: Kind): Promise<void> {
+  if (!(await checkRate(env, BINDING[kind], rateKey(request, env, kind)))) throw new Refusal(429, 'too-many');
 }
 
 /** The bot check (J.1): after the rate limit, and before anything else is read out of the body. */
@@ -298,32 +291,64 @@ const versionOf = (row: VersionRow): Record<string, unknown> => ({
 
 /** A note becomes a message, by the client and for the client to see, tied to the version it came with. */
 const MESSAGE_OF_A_NOTE =
-  "INSERT INTO messages (id, design_id, author_role, visibility, section_id, version_number, body, created_at) SELECT ?, id, 'client', 'client', NULL, current_version, ?, ? FROM designs WHERE id = ?";
+  "INSERT INTO messages (id, design_id, author_role, visibility, section_id, version_number, body, created_at) SELECT ?, id, 'client', 'client', NULL, current_version, ?, ? FROM designs WHERE id = ? AND ";
+
+/** The bytes of a text as it is stored, in UTF-8. */
+const bytesOf = (text: string): number => new TextEncoder().encode(text).byteLength;
 
 /**
- * Stores a save. On a draft it changes version 1 in place. On a sent design it makes the next version, by `client`,
- * and after an approval it sets the status to `changes_requested`. The statements run as one batch, so either the
- * version, the design's count and the message of a note are all stored, or none is.
+ * The room a save that adds a version must find, read in the write itself (issue #213): the design was sent, it holds
+ * fewer than `MAX_VERSIONS` versions, and they hold `MAX_DESIGN_BYTES` in all with the new one. `designs` is the table
+ * the statement writes or reads, so the same text serves an `UPDATE` of it and a `SELECT` from it. Nothing a save's own
+ * batch writes changes what it says: a design that was sent stays sent, and its versions are counted before the new one.
+ */
+function room(size: number): { text: string; values: unknown[] } {
+  return {
+    text: "status <> 'draft' AND (SELECT COUNT(*) FROM versions WHERE design_id = designs.id) < ? AND (SELECT COALESCE(SUM(length(CAST(design_json AS BLOB)) + length(CAST(content_json AS BLOB)) + length(CAST(COALESCE(note, '') AS BLOB))), 0) FROM versions WHERE design_id = designs.id) + ? <= ?",
+    values: [MAX_VERSIONS, size, MAX_DESIGN_BYTES],
+  };
+}
+/** What a draft's save must find in the write: the design is still a draft. A send that was stored first makes it false. */
+const STILL_A_DRAFT = { text: "status = 'draft'", values: [] };
+
+/**
+ * Stores a save. On a draft it changes version 1 in place, and never meets a cap. On a sent design it makes the next
+ * version, by `client`, and after an approval it sets the status to `changes_requested`; that save is refused with
+ * 429 `too-many` when the design holds 20 versions or its versions hold 2 MB in all with the new one.
+ *
+ * The status and the caps are read in the write itself: every statement of the batch carries the same condition, which
+ * the batch's own writes do not change, and the batch is one transaction. So either the version, the design's count and
+ * the message of a note are all stored, or none is. A draft's save that finds the design sent, because a send was stored
+ * between its read and its write, writes nothing and answers 409 `not-draft`: it never overwrites version 1 of a sent design.
  */
 async function store(env: Env, id: string, status: unknown, design: Design, content: unknown, note: string | null): Promise<number> {
   const at = now();
   const designJson = JSON.stringify(design);
   const contentJson = JSON.stringify(content);
+  const draft = status === 'draft';
+  const guard = draft ? STILL_A_DRAFT : room(bytesOf(designJson) + bytesOf(contentJson) + bytesOf(note ?? ''));
+  const tail = ` WHERE id = ? AND ${guard.text}`;
   const statements: D1PreparedStatement[] = [];
-  if (status === 'draft') {
-    statements.push(env.DB.prepare('UPDATE versions SET design_json = ?, content_json = ?, note = ? WHERE design_id = ? AND number = 1').bind(designJson, contentJson, note, id));
-    statements.push(env.DB.prepare('UPDATE designs SET updated_at = ? WHERE id = ?').bind(at, id));
+  if (draft) {
+    statements.push(
+      env.DB.prepare(`UPDATE versions SET design_json = ?, content_json = ?, note = ? WHERE design_id = ? AND number = 1 AND EXISTS (SELECT 1 FROM designs WHERE id = ? AND ${guard.text})`).bind(designJson, contentJson, note, id, id, ...guard.values),
+    );
+    statements.push(env.DB.prepare(`UPDATE designs SET updated_at = ?${tail}`).bind(at, id, ...guard.values));
   } else {
     statements.push(
-      env.DB.prepare("UPDATE designs SET current_version = current_version + 1, updated_at = ?, status = CASE WHEN status = 'approved' THEN 'changes_requested' ELSE status END WHERE id = ?").bind(at, id),
-    );
-    statements.push(
-      env.DB.prepare("INSERT INTO versions (design_id, number, design_json, content_json, author_role, note, created_at) SELECT id, current_version, ?, ?, 'client', ?, ? FROM designs WHERE id = ?").bind(designJson, contentJson, note, at, id),
+      env.DB.prepare(`UPDATE designs SET current_version = current_version + 1, updated_at = ?, status = CASE WHEN status = 'approved' THEN 'changes_requested' ELSE status END${tail}`).bind(at, id, ...guard.values),
     );
   }
-  // The message is tied to the current version, which for a draft is 1 and which the first statement above has just made.
-  if (note) statements.push(env.DB.prepare(MESSAGE_OF_A_NOTE).bind(crypto.randomUUID(), note, at, id));
-  await env.DB.batch(statements);
+  // The message is tied to the current version, which the first statement above has just made. It comes before the
+  // version is written, so that it finds the same room the version will.
+  if (note) statements.push(env.DB.prepare(`${MESSAGE_OF_A_NOTE}${guard.text}`).bind(crypto.randomUUID(), note, at, id, ...guard.values));
+  if (!draft) {
+    statements.push(
+      env.DB.prepare(`INSERT INTO versions (design_id, number, design_json, content_json, author_role, note, created_at) SELECT id, current_version, ?, ?, 'client', ?, ? FROM designs${tail}`).bind(designJson, contentJson, note, at, id, ...guard.values),
+    );
+  }
+  const written = await env.DB.batch(statements);
+  if (!(Number(written[0]?.meta.changes) > 0)) throw draft ? new Refusal(409, 'not-draft') : new Refusal(429, 'too-many');
   const row = await db(env).one('SELECT current_version FROM designs WHERE id = ?', id);
   return Number(row?.current_version);
 }
@@ -389,7 +414,11 @@ export async function getDesign(_request: Request, env: Env, _ctx: ExecutionCont
   });
 }
 
-/** `PUT /api/designs/:token`: saves a design and its wording after the page's own checks, and makes a note a message. */
+/**
+ * `PUT /api/designs/:token`: saves a design and its wording after the page's own checks, and makes a note a message.
+ * On a draft it changes version 1 in place. On a sent design it makes the next version, within the caps of J.1 (429
+ * `too-many`). A save that began before a send and finds the design sent answers 409 `not-draft`, and stores nothing.
+ */
 export async function saveDesign(request: Request, env: Env, _ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
   const body = await readObject(request);
   await limited(request, env, 'save');
@@ -403,7 +432,8 @@ export async function saveDesign(request: Request, env: Env, _ctx: ExecutionCont
 /**
  * `POST /api/designs/:token/submit`: sends a design. The wording must be complete, and the visitor must have ticked that
  * they read the terms. Stores the contact details, the time of the tick and whether they asked for news, sets `new` and
- * the time. No email is sent from here: the stored design is the record.
+ * the time. A design that is sent again is set to `new` with the new time and the contact details of that send; its
+ * versions stay as they are. No email is sent from here: the stored design is the record.
  */
 export async function submitDesign(request: Request, env: Env, _ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
   const body = await readObject(request);

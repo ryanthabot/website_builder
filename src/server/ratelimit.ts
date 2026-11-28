@@ -1,10 +1,11 @@
 import { clientIp } from './security';
+import { UPLOAD_LIMIT } from './routes/config';
 
-/** The limits `wrangler.jsonc` gives the two bindings: five a minute. The database counts the same when a binding is missing. */
-const LIMIT = 5;
+/** The limits `wrangler.jsonc` gives the three bindings: five a minute, and sixty for the upload of a photo. The database counts the same when a binding is missing. */
+const LIMITS: Record<Limiter, number> = { SUBMIT_LIMITER: 5, LOGIN_LIMITER: 5, UPLOAD_LIMITER: UPLOAD_LIMIT };
 const MINUTE = 60_000;
 
-export type Limiter = 'SUBMIT_LIMITER' | 'LOGIN_LIMITER';
+export type Limiter = 'SUBMIT_LIMITER' | 'LOGIN_LIMITER' | 'UPLOAD_LIMITER';
 
 /** Whether the missing binding was already said in this Worker's log: once, and not on every request. */
 let said = false;
@@ -63,7 +64,7 @@ async function countInDatabase(env: Env, binding: Limiter, key: string): Promise
       await env.DB.prepare('DELETE FROM rate_counts WHERE minute < ?').bind(minute - 2).run();
       swept = minute;
     }
-    return typeof row?.hits === 'number' && row.hits <= LIMIT;
+    return typeof row?.hits === 'number' && row.hits <= LIMITS[binding];
   } catch (failure) {
     console.error(`A request was refused: ${binding} is missing and the database could not count it.`, failure);
     return false;

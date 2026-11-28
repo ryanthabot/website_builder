@@ -175,7 +175,8 @@ describe('the migration of Appendix I', () => {
     const given = text(block(PLAN, APPENDIX_I, /^`migrations\/0001_init\.sql`/).body);
     expect(file(MIGRATION)).toBe(given);
     const sqlite = applied(file(MIGRATION));
-    expect(names(sqlite, 'table')).toEqual(['admins', 'designs', 'messages', 'one_time_links', 'photos', 'rate_counts', 'versions']);
+    // `photo_days` is the photo store's budget of a day (issue #213).
+    expect(names(sqlite, 'table')).toEqual(['admins', 'designs', 'messages', 'one_time_links', 'photo_days', 'photos', 'rate_counts', 'versions']);
     expect(names(sqlite, 'index')).toEqual(['designs_created', 'designs_status', 'messages_design', 'photos_design', 'photos_one_design']);
   });
 

@@ -1,7 +1,8 @@
 // The nightly cleanup (Task 4.2): every night at 03:17 UTC the `scheduled` handler of index.ts calls `runCleanup`.
 //
-// Drafts that are never sent, and their photos, are deleted after 30 days (vision.md). A draft is removed with every
-// row that belongs to it and every file of its photos, so that nothing remains in the database or in the photo store.
+// Drafts that are never sent, and their photos, are deleted after 7 days (issue #213; vision.md first said 30). A draft
+// is removed with every row that belongs to it and every file of its photos, so that nothing remains in the database or
+// in the photo store. A design that was sent is never removed here: how long one is kept is the owner's to say (N.4).
 // The photo files go first: when the store cannot remove them, the rows stay, and the draft is tried again the next
 // night. Task 4.13 uses the same way of removing a design when the owner or a client asks for it.
 
@@ -12,7 +13,7 @@ export const photoPrefix = (designId: string): string => `designs/${designId}/`;
 export const photoKey = (designId: string, photoId: string, kind: string): string => `${photoPrefix(designId)}${photoId}/${kind}`;
 
 /** How long a draft that was never sent is kept. */
-const DAYS_KEPT = 30;
+export const DAYS_KEPT = 7;
 
 /** What the cleanup reads and removes in the database. */
 export interface CleanupDb {
