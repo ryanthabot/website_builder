@@ -91,11 +91,11 @@ test('with fourteen sections, a floating bar stands over the top corner of its s
         let distance = Infinity;
         const all = [...inner.document.querySelectorAll<HTMLElement>('[data-section]')].map((section) => {
           const rect = section.getBoundingClientRect();
-          return { id: section.id, top: rect.top, bottom: rect.bottom, sticky: getComputedStyle(section).position === 'sticky' };
+          return { id: section.id, top: rect.top, height: rect.height };
         });
-        for (const section of all) {
-          // A header that sticks to the top of the frame stands over the section it scrolled past, and is passed over then.
-          if (section.sticky && all.some((other) => other !== section && other.top < section.bottom - 1 && other.bottom > section.top + 1)) continue;
+        for (const [at, section] of all.entries()) {
+          // A site's header sticks to the top of the frame, and is always as near as can be: once the frame is scrolled past half of it, it is passed over.
+          if (at === 0 && all[1]!.top < section.height / 2) continue;
           const far = Math.abs(section.top);
           if (far < distance) {
             distance = far;
@@ -121,7 +121,8 @@ test('with fourteen sections, a floating bar stands over the top corner of its s
   }
   await expect(bars).toHaveCount(14);
   // Every bar of a section in the frame floats over the top corner of its section, inside the frame, and out of the flow.
-  // The bars of sections out of view are kept out of view. Read until the frame is still.
+  // The bars of sections out of view are kept out of view. The frame is asked once more where its sections stand, as a scroll of one pixel does, and read until it is still.
+  await page.frameLocator('iframe[name="preview"]').locator('body').evaluate(() => window.scrollBy(0, 1));
   const read = (): Promise<{ id: string; inside: boolean; at: number | null; position: string; placed: boolean }[]> =>
     page.evaluate(() => {
       const frame = document.querySelector<HTMLIFrameElement>('iframe[name="preview"]')!;

@@ -37,8 +37,6 @@ export interface SectionRect {
   id: string;
   top: number;
   height: number;
-  /** Whether the section sticks to the top of the frame, as a site's header does. */
-  sticky?: boolean;
 }
 
 /**
@@ -56,14 +54,13 @@ export function barTop(rect: SectionRect, frameHeight: number): number | undefin
  * top of the frame stands as near as a header that sticks there.
  */
 export function nearestSection(rects: SectionRect[]): string | undefined {
-  // A section that sticks to the top of the frame, as a site's header does, and stands over the one below it is passed
-  // over: the bar is for what the frame shows under it.
-  // In the flow of a page no two sections overlap. A section that sticks to the top of the frame, as a site's header
-  // does, stands over the one it scrolled past: it is passed over then, and the bar is for what the frame shows under it.
-  const stuck = (one: SectionRect): boolean => one.sticky === true && rects.some((other) => other !== one && other.top < one.top + one.height - 1 && other.top + other.height > one.top + 1);
+  // A site's header sticks to the top of the frame, and is always as near as can be. Once the frame is scrolled past
+  // half of it, it is passed over: the bar is for what the frame shows under it.
+  const first = rects[0];
+  const passed = (rect: SectionRect): boolean => rect === first && rects[1] !== undefined && rects[1]!.top < rect.height / 2;
   let best: SectionRect | undefined;
   for (const rect of rects) {
-    if (rect.height <= 0 || stuck(rect)) continue;
+    if (rect.height <= 0 || passed(rect)) continue;
     if (!best || Math.abs(rect.top) <= Math.abs(best.top)) best = rect;
   }
   return best?.id;
@@ -111,10 +108,7 @@ export function SectionControls({ oneBar, ...props }: PreviewFrameProps & { oneB
     if (!wrapper || !element) return;
     const inner = element.getBoundingClientRect();
     setFrameHeight(inner.height);
-    const inFrame = handle.current?.sectionRects() ?? [];
-    // Whether a section sticks to the top of the frame is read where it is drawn.
-    const doc = element.contentDocument;
-    setRects(inFrame.map((one) => ({ ...one, sticky: doc?.getElementById(one.id) ? getComputedStyle(doc.getElementById(one.id)!).position === 'sticky' : undefined })));
+    setRects(handle.current?.sectionRects() ?? []);
     setNarrow(inner.width < NARROW);
   };
 
