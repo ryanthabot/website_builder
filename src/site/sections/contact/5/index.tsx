@@ -20,73 +20,79 @@ export default function Contact5({ section, content, site, ctx }: LayoutProps) {
   return (
     <Section section={section} meta={meta}>
       <Container class="s-contact-5-inner">
-        <SectionHeading id={section.id} section={section} ctx={ctx} heading={contact.heading} intro={contact.intro} />
-        <div class="s-contact-5-card" data-action-watch="form">
-          <form
-            class="ui-form ui-form-card"
-            data-inquiry=""
-            novalidate
-            action="/api/inquiry"
-            method="post"
-            data-email={email ?? ''}
-            data-phone={phone}
-            data-success-text={successText ?? ''}
-          >
-            <input type="text" name="website" value="" tabindex={-1} autocomplete="off" aria-hidden="true" hidden />
-            {/* The date, the time and the number of people stand first, over a line from the name and the email. */}
-            {booking ? (
-              <div class="s-contact-5-lead">
-                {fields.date ? (
+        {/* One card holds the heading and the form: it is the card a visitor books through. */}
+        <div class="s-contact-5-card">
+          <SectionHeading id={section.id} section={section} ctx={ctx} heading={contact.heading} intro={contact.intro} />
+          <div class="s-contact-5-form" data-action-watch="form">
+            <form
+              class="ui-form ui-form-card"
+              data-inquiry=""
+              novalidate
+              action="/api/inquiry"
+              method="post"
+              data-email={email ?? ''}
+              data-phone={phone}
+              data-success-text={successText ?? ''}
+            >
+              <input type="text" name="website" value="" tabindex={-1} autocomplete="off" aria-hidden="true" hidden />
+              {/* The date, the time and the number of people stand first, over a line from the name and the email. */}
+              {booking ? (
+                <div class="s-contact-5-lead">
+                  {fields.date ? (
+                    <div class="ui-field">
+                      <label for={id('date')}>Date</label>
+                      <input id={id('date')} name="date" type="date" />
+                    </div>
+                  ) : null}
+                  {fields.time ? (
+                    <div class="ui-field">
+                      <label for={id('time')}>Time</label>
+                      <input id={id('time')} name="time" type="time" />
+                    </div>
+                  ) : null}
+                  {fields.partySize ? (
+                    <div class="ui-field">
+                      <label for={id('party')}>How many people?</label>
+                      <input id={id('party')} name="party" type="number" min={1} max={99} />
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+              {/* The rest of the questions, as the form of E.6 asks them. */}
+              <div class="s-contact-5-rest">
+                <div class="ui-field">
+                  <label for={id('name')}>Name</label>
+                  <input id={id('name')} name="name" type="text" required autocomplete="name" maxlength={80} />
+                </div>
+                <div class="ui-field">
+                  <label for={id('email')}>Email</label>
+                  <input id={id('email')} name="email" type="email" required autocomplete="email" maxlength={120} />
+                </div>
+                {fields.phone ? (
                   <div class="ui-field">
-                    <label for={id('date')}>Date</label>
-                    <input id={id('date')} name="date" type="date" />
+                    <label for={id('phone')}>Phone</label>
+                    <input id={id('phone')} name="phone" type="tel" autocomplete="tel" maxlength={30} />
                   </div>
                 ) : null}
-                {fields.time ? (
+                {fields.service ? (
                   <div class="ui-field">
-                    <label for={id('time')}>Time</label>
-                    <input id={id('time')} name="time" type="time" />
+                    <label for={id('service')}>What do you need?</label>
+                    <select id={id('service')} name="service">
+                      <option value="">Choose</option>
+                    </select>
                   </div>
                 ) : null}
-                {fields.partySize ? (
+                {fields.message ? (
                   <div class="ui-field">
-                    <label for={id('party')}>How many people?</label>
-                    <input id={id('party')} name="party" type="number" min={1} max={99} />
+                    <label for={id('message')}>Message</label>
+                    <textarea id={id('message')} name="message" rows={3} maxlength={2000}></textarea>
                   </div>
                 ) : null}
               </div>
-            ) : null}
-            <div class="ui-field">
-              <label for={id('name')}>Name</label>
-              <input id={id('name')} name="name" type="text" required autocomplete="name" maxlength={80} />
-            </div>
-            <div class="ui-field">
-              <label for={id('email')}>Email</label>
-              <input id={id('email')} name="email" type="email" required autocomplete="email" maxlength={120} />
-            </div>
-            {fields.phone ? (
-              <div class="ui-field">
-                <label for={id('phone')}>Phone</label>
-                <input id={id('phone')} name="phone" type="tel" autocomplete="tel" maxlength={30} />
-              </div>
-            ) : null}
-            {fields.service ? (
-              <div class="ui-field">
-                <label for={id('service')}>What do you need?</label>
-                <select id={id('service')} name="service">
-                  <option value="">Choose</option>
-                </select>
-              </div>
-            ) : null}
-            {fields.message ? (
-              <div class="ui-field">
-                <label for={id('message')}>Message</label>
-                <textarea id={id('message')} name="message" rows={3} maxlength={2000}></textarea>
-              </div>
-            ) : null}
-            <button type="submit" class="ui-btn ui-btn-primary">Send request</button>
-            <p class="ui-form-note" data-form-note="" role="alert"></p>
-          </form>
+              <button type="submit" class="ui-btn ui-btn-primary">Send request</button>
+              <p class="ui-form-note" data-form-note="" role="alert"></p>
+            </form>
+          </div>
         </div>
         {phone || email || hours.length > 0 ? (
           <ul class="s-contact-5-ways">
