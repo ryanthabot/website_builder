@@ -267,35 +267,42 @@ describe('which groups CI runs', () => {
     }
     // The reason names `public/**` whole and the specs of `tools`, and no longer the fonts alone.
     expect(said).not.toContain('public/fonts/**');
-    // Known-bad: a file the sweep reads, alone and beside others it does not, and every group runs. Each path of the
-    // list alone. The specs of `tools` are run by the `tools` group of the sweep and by no other job of CI, and a
-    // placeholder photo is read from `public/` by the generator: a list without them planned no group for either.
-    for (const path of [
-      'src/site/themes.ts',
-      'src/shared/preview/PreviewFrame.tsx',
-      'tests/sweep/layouts.spec.ts',
-      'tests/helpers/serve.ts',
-      'tests/helpers/vite.ts',
-      'tests/helpers/page.ts',
-      'tests/fixtures/pages/nav.html',
-      'tests/fixtures/input.ts',
-      'tests/tools/gallery.spec.ts',
-      'tests/tools/sheets.spec.ts',
-      'scripts/sweep-groups.mjs',
-      'public/fonts/x.woff2',
-      'public/placeholders/placeholder-square-480.webp',
-      'public/_headers',
-      'package.json',
-      'package-lock.json',
-      'vite.config.ts',
-      'playwright.config.ts',
-      'tsconfig.json',
-      'tsconfig.node.json',
-      '.github/workflows/ci.yml',
-    ]) {
-      expect(planned(['--event', 'pull_request', '--changed', changedFiles([path])]).groups, `${path} alone`).toEqual(every);
-      expect(planned(['--event', 'pull_request', '--changed', changedFiles([path, 'README.md'])]).groups, `${path} beside README.md`).toEqual(every);
+    // Known-bad, each path alone and beside a file the sweep does not read: the groups it gives are named here. A file
+    // that every group reads, as a shared stylesheet, gives every group. The specs of `tools` are run by the `tools`
+    // group of the sweep and by no other job of CI, so a change under tests/tools/ gives every group, and `tools` among
+    // them. A placeholder photo is read from `public/` by the generator, as the fonts are, and gives every group too.
+    // A list without `tests/tools/**` and without the rest of `public/` planned no group for either (review of #221).
+    const gives: [path: string, groups: string[]][] = [
+      ['src/site/themes.ts', every],
+      ['src/shared/preview/PreviewFrame.tsx', every],
+      ['tests/sweep/layouts.spec.ts', every],
+      ['tests/helpers/serve.ts', every],
+      ['tests/helpers/vite.ts', every],
+      ['tests/helpers/page.ts', every],
+      ['tests/fixtures/pages/nav.html', every],
+      ['tests/fixtures/input.ts', every],
+      ['tests/tools/gallery.spec.ts', every],
+      ['tests/tools/sheets.spec.ts', every],
+      ['scripts/sweep-groups.mjs', every],
+      ['public/fonts/x.woff2', every],
+      ['public/placeholders/placeholder-square-480.webp', every],
+      ['public/_headers', every],
+      ['package.json', every],
+      ['package-lock.json', every],
+      ['vite.config.ts', every],
+      ['playwright.config.ts', every],
+      ['tsconfig.json', every],
+      ['tsconfig.node.json', every],
+      ['.github/workflows/ci.yml', every],
+    ];
+    for (const [path, groups] of gives) {
+      expect(planned(['--event', 'pull_request', '--changed', changedFiles([path])]).groups, `${path} alone`).toEqual(groups);
+      expect(planned(['--event', 'pull_request', '--changed', changedFiles([path, 'README.md'])]).groups, `${path} beside README.md`).toEqual(groups);
     }
+    // Said apart, as the review of #221 asks: a spec of `tools` alone gives the group `tools`, and a file under
+    // `public/` alone gives every group.
+    expect(planned(['--event', 'pull_request', '--changed', changedFiles(['tests/tools/sheets.spec.ts'])]).groups).toContain('tools');
+    expect(planned(['--event', 'pull_request', '--changed', changedFiles(['public/placeholders/placeholder-square-480.webp'])]).groups).toEqual(every);
     // A name without a folder is read at any depth, so that nothing is left out.
     for (const path of ['tools/vite.config.ts', 'apps/playwright.config.ts', 'client/tsconfig.app.json', 'site/package.json']) {
       expect(planned(['--event', 'pull_request', '--changed', changedFiles([path])]).groups, path).toEqual(every);
