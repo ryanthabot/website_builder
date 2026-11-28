@@ -1,0 +1,26 @@
+.s-contact-8-inner { display: grid; gap: var(--space-content); }
+
+/* The form stands on the page band with no card around it. In its row the fields and the button stand one under another
+   on a phone, two abreast from 760px, and four abreast from 1024px. A question the content asks for joins the row and
+   wraps onto the next line when the row is full. */
+.s-contact-8-form { min-width: 0; }
+.s-contact-8 .ui-form-card { display: grid; gap: var(--pad-item); }
+.s-contact-8-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pad-item); }
+/* The button has no label over it, so it stands at the foot of its cell, beside the fields. */
+.s-contact-8-send { align-self: end; }
+.s-contact-8 textarea { resize: vertical; }
+.s-contact-8 .ui-form-note { min-height: 1.5em; font-size: var(--text-sm); color: var(--body); }
+
+/* The ways to make contact under the form, on lines that wrap. A link is a target of the least size. */
+.s-contact-8-ways { display: flex; flex-wrap: wrap; gap: 0 var(--space-content); font-weight: var(--weight-medium); color: var(--ink); }
+.s-contact-8-link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: inherit; overflow-wrap: anywhere; }
+.s-contact-8-link:hover { color: var(--action-text); }
+.s-contact-8-hours { display: inline-flex; align-items: center; min-height: var(--tap-min); overflow-wrap: anywhere; }
+
+@media (min-width: 760px) {
+  .s-contact-8-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+  .s-contact-8-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

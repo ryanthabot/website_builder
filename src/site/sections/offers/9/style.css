@@ -1,0 +1,29 @@
+.s-offers-9-inner { display: grid; gap: var(--space-content); }
+
+/* The table is wider than a phone, and the box it sits in scrolls sideways, so the page never does. Each column is as
+   wide as its share, so a long line wraps inside its cell and never widens the table. */
+.s-offers-9-scroll {
+  min-width: 0;
+  overflow-x: auto;
+  background: var(--card-bg);
+  border: var(--border-w) var(--border-style) var(--line-strong);
+  border-radius: var(--radius-md);
+}
+.s-offers-9-table { width: 100%; min-width: 34rem; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.s-offers-9-name,
+.s-offers-9-line,
+.s-offers-9-price { padding: var(--pad-item); text-align: start; vertical-align: top; border-block-end: var(--border-w) var(--border-style) var(--line); }
+.s-offers-9-row:last-child > * { border-block-end: 0; }
+.s-offers-9-name { width: 30%; font-weight: var(--weight-medium); color: var(--ink); overflow-wrap: anywhere; }
+.s-offers-9-line { width: 50%; color: var(--body); }
+.s-offers-9-price { width: 20%; font-family: var(--font-display); font-weight: var(--weight-display); color: var(--ink); font-variant-numeric: tabular-nums; }
+/* The one thing the highlight colour marks in this layout: the price cell of the item the client asked to highlight. */
+.s-offers-9-marked .s-offers-9-price { background: var(--highlight); color: var(--on-highlight); }
+
+.s-offers-9-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-gap); }
+.s-offers-9-note { font-size: var(--text-sm); color: var(--muted); }
+
+@media (min-width: 760px) {
+  .s-offers-9-name { padding-inline: var(--pad-card); }
+  .s-offers-9-price { padding-inline: var(--pad-card); }
+}

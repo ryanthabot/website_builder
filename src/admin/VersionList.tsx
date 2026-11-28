@@ -2,20 +2,17 @@
 // came with, whether the client approved it, and the way to download it. Choosing one shows it in the demo.
 //
 // A download is warned about beside any version that is not the one the client approved, and beside it as long as
-// photos remain unopened (PhotosPanel): the owner looks at each photo before a download. The zip itself is built by
-// Task 4.11, so the button is here and not active until that day, and the page says so.
+// photos remain unopened (PhotosPanel): the owner looks at each photo before a download. The owner's one question,
+// "Statistics", is asked once above the list, and each button builds the zip of its version in this browser (Task 4.11).
+import { useState } from 'preact/hooks';
 import type { AdminDesign } from './api';
+import { DownloadButton, NO_STATISTICS, StatisticsQuestion, type StatisticsAnswer } from './DownloadButton';
 import { arrived } from './InboxTable';
 
 /** Said by a version the client did not approve. */
 export const NOT_APPROVED = 'This is not the version the client approved.';
-/** Said under the list while the download is not built: the owner's words, not the plan's. */
-export const DOWNLOAD_COMING = 'Downloading a version is not built yet.';
 
-/** What is said under a download button while photos remain to look at: "1 photo to look at first". */
-export const toLookFirst = (count: number): string => (count > 0 ? `${count} ${count === 1 ? 'photo' : 'photos'} to look at first` : '');
-
-export function VersionList({ state, shown, onChoose, toLookAt, client }: {
+export function VersionList({ state, shown, onChoose, toLookAt, client, id, name, onDownloaded }: {
   state: AdminDesign;
   /** The version shown in the demo. */
   shown: number;
@@ -24,15 +21,23 @@ export function VersionList({ state, shown, onChoose, toLookAt, client }: {
   toLookAt: number;
   /** The client's name, for a version they made. */
   client?: string;
+  /** The design's id: with it, each version can be downloaded and the download counted. */
+  id?: string;
+  /** The name the design goes by, which the folder and the file of a download take. */
+  name?: string;
+  /** Called once a download is counted. */
+  onDownloaded?(): void;
 }) {
   const { currentVersion, approvedVersion, approvedAt } = state.design;
   const versions = [...state.versions].sort((one, other) => other.number - one.number);
-  const look = toLookFirst(toLookAt);
+  // The one question of a download, kept for the page: every button answers it.
+  const [answer, setAnswer] = useState<StatisticsAnswer>(NO_STATISTICS);
   return (
     <>
       <style>{VERSIONS_CSS}</style>
       <fieldset class="a-versions">
         <legend>Versions</legend>
+        <StatisticsQuestion answer={answer} onChange={setAnswer} />
         <ol class="a-version-list">
           {versions.map((version) => {
             const approved = version.number === approvedVersion;
@@ -50,19 +55,11 @@ export function VersionList({ state, shown, onChoose, toLookAt, client }: {
                 </label>
                 {version.note ? <p class="a-version-note">{version.note}</p> : null}
                 {approved ? <p class="a-version-ok">Approved by the client{when ? `, ${when}` : ''}.</p> : <p class="a-version-warn">{NOT_APPROVED}</p>}
-                <div class="a-download">
-                  <button type="button" class="ui-btn ui-btn-secondary" disabled aria-describedby="a-download-coming">
-                    Download version {version.number}
-                  </button>
-                  {look ? <p class="a-btn-note">{look}</p> : null}
-                </div>
+                <DownloadButton id={id} state={state} version={version} name={name ?? ''} answer={answer} onDownloaded={onDownloaded} toLookAt={toLookAt} />
               </li>
             );
           })}
         </ol>
-        <p class="a-hint" id="a-download-coming">
-          {DOWNLOAD_COMING}
-        </p>
       </fieldset>
     </>
   );
@@ -72,6 +69,10 @@ export function VersionList({ state, shown, onChoose, toLookAt, client }: {
 const VERSIONS_CSS = `
 .a-versions{display:grid;gap:.5rem;margin:0;padding:0;border:0;min-inline-size:0}
 .a-versions legend{padding:0;font-family:var(--font-body);font-size:var(--text-xs);font-weight:var(--weight-bold);letter-spacing:var(--tracking-wide);text-transform:var(--eyebrow-transform);color:var(--muted)}
+/* The one question of a download: the tool, and under it the box of its Site ID. The list stands in a column of its own on a desk and in the page on a phone, and both are narrow: the two are stacked, so a tool's whole name is read. */
+.a-stats{display:grid;gap:.5rem;padding-block:.15rem .65rem;margin-block-end:.1rem;border-block-end:var(--border-w) var(--border-style) var(--line)}
+.a-stats .a-select,.a-stats .a-site-id{max-width:18rem}
+.a-stats .a-hint{max-width:36rem}
 .a-version-list{display:grid;gap:.5rem;margin:0;padding:0;list-style:none}
 .a-version{display:grid;gap:.25rem;padding:.6rem .75rem;border:var(--border-w) var(--border-style) var(--line);border-radius:8px}
 .a-version-pick{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .5rem;min-height:var(--tap-min);cursor:pointer;color:var(--ink)}
@@ -86,9 +87,11 @@ const VERSIONS_CSS = `
 .a-version-warn::before{content:"";display:inline-block;width:.5rem;height:.5rem;margin-inline-end:.45rem;border-radius:50%;background:var(--error);vertical-align:middle}
 .a-version-ok{color:var(--ink)}
 .a-version-ok::before{content:"";display:inline-block;width:.5rem;height:.5rem;margin-inline-end:.45rem;border-radius:50%;background:var(--action-text);vertical-align:middle}
-.a-download{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .7rem;margin-block-start:.2rem}
-/* A download that waits is drawn as one that cannot be pressed yet: quieter, and with the usual sign of a control that is off. */
-.a-versions .ui-btn:disabled{opacity:.55;cursor:not-allowed}
-.a-btn-note{margin:0;font-size:var(--text-xs);color:var(--muted)}
+.a-download{display:grid;gap:.2rem;margin-block-start:.2rem}
+.a-download > button{justify-self:start}
+/* A download that is being built is switched off, and every page of the panel draws a button that is off alike (TOOL_CSS). */
+.a-btn-note,.a-said{margin:0;font-size:var(--text-xs);color:var(--muted);overflow-wrap:anywhere}
+.a-said{font-size:var(--text-sm);color:var(--ink)}
+.a-download .a-alert{margin:0}
 .a-hint{margin:0;font-size:var(--text-sm);color:var(--muted)}
 `;

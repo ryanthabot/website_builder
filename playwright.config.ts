@@ -29,8 +29,8 @@ export default defineConfig({
   use: { trace: 'retain-on-failure', baseURL: `http://localhost:${port}` },
   projects: [
     { name: 'sweep', testMatch: /tests\/sweep\/.*\.spec\.ts/ },
-    // From Task 4.1 on, tests/e2e/api holds the end-to-end tests. The script `test:e2e` (package.json) carries
-    // --pass-with-no-tests, which Task 4.12 removes once the whole journey is a test.
+    // From Task 4.1 on, tests/e2e/api holds the end-to-end tests. The script `test:e2e` (package.json) carries no
+    // flag for a project with no test: Task 4.12 took `--pass-with-no-tests` off it once the whole journey was a test.
     // Task 3.9: tests/e2e/public-weight.spec.ts is left out here. It is read on the production build, by the project
     // `weight` of playwright.weight.config.ts. That is a configuration of its own on purpose: a Playwright run starts
     // every server its configuration names, and this one must start exactly the dev server it always started.

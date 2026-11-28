@@ -1,0 +1,41 @@
+/* One card in the middle of the page holds the heading and the form. On the page band the card sets the colour of its
+   own text. The heading and its sentence sit in the middle. */
+.s-contact-5-inner { display: grid; gap: var(--space-content); justify-items: center; }
+
+.s-contact-5-card {
+  display: grid;
+  gap: var(--space-content);
+  width: 100%;
+  max-width: 42rem;
+  min-width: 0;
+  padding: var(--pad-card);
+  background: var(--card-bg);
+  border: var(--border-w) var(--border-style) var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-card);
+}
+.s-contact-5 .ui-section-heading { justify-items: center; text-align: center; }
+.s-contact-5 .ui-heading { max-width: 28ch; }
+.s-contact-5-form { min-width: 0; }
+.s-contact-5 .ui-form-card { display: grid; gap: var(--pad-item); color: var(--body); }
+/* The questions of a booking: one under another on a phone, side by side from 560px, over a line from what follows. */
+.s-contact-5-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pad-item);
+  padding-block-end: var(--pad-item);
+  border-block-end: var(--border-w) var(--border-style) var(--line);
+}
+.s-contact-5-rest { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pad-item); }
+.s-contact-5 textarea { resize: vertical; }
+.s-contact-5 .ui-form-note { min-height: 1.5em; font-size: var(--text-sm); color: var(--body); }
+
+/* The ways to make contact under the card. A link is a target of the least size. */
+.s-contact-5-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-content); font-weight: var(--weight-medium); color: var(--ink); text-align: center; }
+.s-contact-5-ways li { display: inline-flex; align-items: center; min-height: var(--tap-min); overflow-wrap: anywhere; }
+.s-contact-5-link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: inherit; }
+.s-contact-5-link:hover { color: var(--action-text); }
+
+@media (min-width: 560px) {
+  .s-contact-5-lead { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}

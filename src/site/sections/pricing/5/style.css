@@ -1,0 +1,73 @@
+.s-pricing-5-inner { display: grid; gap: var(--space-content); }
+
+/* One band per plan. Below 1024px the price stands over the name and the line, and the button under them; from 1024px
+   the price, the words and the button share one row. */
+.s-pricing-5-list { display: grid; gap: var(--space-gap); }
+.s-pricing-5-band {
+  display: grid;
+  grid-template-areas: "price" "text" "button";
+  gap: var(--space-gap);
+  min-width: 0;
+  padding: var(--pad-card);
+  background: var(--card-bg);
+  border: var(--border-w) var(--border-style) var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-card);
+}
+.s-pricing-5-price {
+  grid-area: price;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem var(--space-gap);
+  font-family: var(--font-display);
+  /* The large numeral of the kit's offer band. It may wrap: a range is two figures. */
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-display);
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.s-pricing-5-period {
+  font-family: var(--font-body);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-normal);
+  color: var(--muted);
+}
+.s-pricing-5-text { grid-area: text; display: grid; gap: var(--space-gap); }
+.s-pricing-5-name { font-size: var(--text-xl); }
+.s-pricing-5-line { color: var(--body); max-width: 60ch; }
+.s-pricing-5-btn { grid-area: button; justify-self: start; }
+/* A second button stands on its own here, with no fill, so it keeps the line of a button under every theme. */
+.s-pricing-5-btn.ui-btn-secondary { border-width: var(--border-w); }
+
+/* The one thing the highlight colour marks in this layout: the band of the plan that is marked, the kit's offer band.
+   Everything on it takes the one colour the verifier holds on the highlight, and its button is in the deep colour, as
+   the kit draws it. */
+.s-pricing-5-marked { background: var(--highlight); color: var(--on-highlight); border-color: transparent; box-shadow: none; }
+.s-pricing-5-marked .s-pricing-5-price,
+.s-pricing-5-marked .s-pricing-5-name,
+.s-pricing-5-marked .s-pricing-5-period,
+.s-pricing-5-marked .s-pricing-5-line { color: var(--on-highlight); }
+.s-pricing-5-marked .ui-btn-primary { background: var(--dark); color: var(--on-dark); }
+.s-pricing-5-marked .ui-btn-primary:hover { background: var(--deeper); }
+
+.s-pricing-5-note { font-size: var(--text-sm); color: var(--muted); text-align: center; }
+
+/* From 1024px the price, the words and the button share one row. The column of the price is a fixed share of the row and
+   not the width of each price: as the width of each it started the words of the three stacked bands at three places
+   under Sunlit at 1280px (the review of pull request #251). Eight parts in thirteen hold the large numeral on one line at
+   every width of the row under Sunlit, with what the price is for under it; a numeral that does not fit its share wraps,
+   as text may. The row begins at 1024px and not at 760px: between them the share left the numeral and the name of a plan
+   both broken over two lines (seen at 800px), so there a band is one column, as on a phone. */
+@media (min-width: 1024px) {
+  .s-pricing-5-band {
+    grid-template-areas: "price text button";
+    grid-template-columns: minmax(0, 8fr) minmax(0, 5fr) minmax(0, max-content);
+    align-items: center;
+    column-gap: var(--space-content);
+  }
+  .s-pricing-5-price { flex-flow: column nowrap; align-items: flex-start; gap: 0.25rem; }
+}

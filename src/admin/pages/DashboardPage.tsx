@@ -302,6 +302,8 @@ export const TOOL_CSS = `
 .a-page .ui-btn-secondary{border:var(--border-w) var(--border-style) var(--input-border);background:var(--surface)}
 .a-page .ui-btn-secondary:hover{background:var(--tint)}
 .a-page .ui-btn[aria-disabled="true"]{border-color:var(--line);color:var(--muted);background:var(--surface);cursor:default}
+/* A button that is switched off is drawn as one, on every page of the panel: quieter, and with the usual sign of a control that is off. Nothing else changes, so it keeps its place and its shape. */
+.a-page .ui-btn:disabled{opacity:.55;cursor:not-allowed}
 .a-lede{margin:0;color:var(--muted);font-size:var(--text-sm)}
 `;
 
