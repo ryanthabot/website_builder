@@ -5,8 +5,9 @@
 //
 // A photo is read by its id alone, so an id is one design's alone: the browser makes it by chance, and the server
 // refuses one that another design already holds. A photo is never replaced under its id either, since the file is read
-// as if it never changed. A private link is asked for whatever changes a photo, and a wrong or unknown one answers 404,
-// as a missing route does. Nothing is written to the log here.
+// as if it never changed; and a size that was stored stays taken for its design's life, a delete only giving its place
+// back. A private link is asked for whatever changes a photo, and a wrong or unknown one answers 404, as a missing
+// route does. Nothing is written to the log here.
 //
 // The bounds of issue #213 are kept here: a thumb is small, the upload of a photo is counted at sixty a minute under a
 // name of its own, a design takes 60 uploads in its life, and the photo store takes 1 GB a day over the whole service.
@@ -101,25 +102,33 @@ async function dayBytes(env: Env, day: string): Promise<number> {
   return bytes;
 }
 
+/** The refusal of an upload the day has no room for: 429 `too-many`, and how many seconds there are to the next day in UTC. */
+function dayFull(): Refusal {
+  const now = new Date();
+  return new Refusal(429, 'too-many', {}, { 'Retry-After': String(Math.max(0, Math.ceil((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - now.getTime()) / 1000))) });
+}
+
 /**
  * Counts an upload whose file is stored: in the day, and in the design's life. Each count is one statement that writes
  * only when there is room, so two uploads that cross cannot both take the last of it. Where there is no room, or when
- * the database fails, what was stored is taken back, the file and its row, so nothing of the upload is left. When the
- * design has no upload left, the day gives back what it took. A refusal is 429 `too-many`, and nothing else.
+ * the database fails, what was stored is taken back, the file and its row, so nothing of the upload is left; and when
+ * the day had already taken its bytes and the design's count was not written, for want of room or by a failure, the day
+ * gives them back. So the two counts end together or not at all, save when the Worker itself stops between them: the day
+ * is then counted and the design is not, by one upload at most, and the stored file stays. A refusal is 429 `too-many`.
  */
 async function counted(env: Env, design: Row, id: string, kind: string, day: string, size: number): Promise<void> {
+  let taken = false;
   try {
     const took = await env.DB
       .prepare('INSERT INTO photo_days (day, bytes) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET bytes = bytes + excluded.bytes WHERE photo_days.bytes + excluded.bytes <= ? RETURNING bytes')
       .bind(day, size, DAILY_PHOTO_BYTES)
       .first();
-    if (!took) throw new Refusal(429, 'too-many');
+    if (!took) throw dayFull();
+    taken = true;
     const place = await env.DB.prepare('UPDATE designs SET photo_uploads = photo_uploads + 1 WHERE id = ? AND photo_uploads < ?').bind(design.id, MAX_UPLOADS).run();
-    if (place.meta.changes === 0) {
-      await env.DB.prepare('UPDATE photo_days SET bytes = bytes - ? WHERE day = ?').bind(size, day).run();
-      throw new Refusal(429, 'too-many');
-    }
+    if (place.meta.changes === 0) throw new Refusal(429, 'too-many');
   } catch (failure) {
+    if (taken) await env.DB.prepare('UPDATE photo_days SET bytes = bytes - ? WHERE day = ?').bind(size, day).run().catch(() => undefined);
     await env.PHOTOS.delete(photoKey(design.id as string, id, kind));
     await env.DB.prepare('DELETE FROM photos WHERE design_id = ? AND id = ? AND kind = ?').bind(design.id, id, kind).run();
     throw failure;
@@ -164,28 +173,32 @@ export async function putPhoto(request: Request, env: Env, _ctx: ExecutionContex
   const stored = await database.one('SELECT 1 AS kept FROM photos WHERE id = ? AND kind = ?', id, kind);
   if (stored) throw new Refusal(409, 'taken');
   // The day of the photo store and the uploads of the design's life are read before the body is: one with no room left
-  // is refused before a byte of it is read. They are written only after the file is stored.
+  // is refused before a byte of it is read, and so is one whose declared length is more than the day has left. They are
+  // written only after the file is stored.
   const day = today();
   if (Number(design.photo_uploads ?? 0) >= MAX_UPLOADS) throw new Refusal(429, 'too-many');
-  if ((await dayBytes(env, day)) >= DAILY_PHOTO_BYTES) throw new Refusal(429, 'too-many');
+  const room = DAILY_PHOTO_BYTES - (await dayBytes(env, day));
+  const declared = Number(request.headers.get('Content-Length'));
+  if (room <= 0 || declared > room) throw dayFull();
   const bytes = await readBytes(request, kind === 'thumb' ? THUMB_LIMIT : PHOTO_LIMIT);
   const type = request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ?? '';
   // The type must be one of the two, and the first bytes must show it: a file is refused, even when it says it is one.
   const shows = Object.hasOwn(FORMATS, type) ? FORMATS[type] : undefined;
   if (!shows || !shows(bytes)) throw new Refusal(415, 'wrong-type');
-  // The cap counts a photo once, with its two sizes: only a photo the design does not hold yet takes a place.
-  const held = await database.one('SELECT 1 AS kept FROM photos WHERE design_id = ? AND id = ?', design.id, id);
+  // The cap counts a photo once, with its two sizes, that is still held: only a photo the design does not hold takes a place.
+  const held = await database.one('SELECT 1 AS kept FROM photos WHERE design_id = ? AND id = ? AND removed_at IS NULL', design.id, id);
   if (!held) {
-    const count = await database.one('SELECT COUNT(DISTINCT id) AS photos FROM photos WHERE design_id = ?', design.id);
+    const count = await database.one('SELECT COUNT(DISTINCT id) AS photos FROM photos WHERE design_id = ? AND removed_at IS NULL', design.id);
     if (Number(count?.photos ?? 0) >= MAX_PHOTOS) throw new Refusal(409, 'too-many');
   }
-  // The row first. The statement itself keeps an id to one design, in either size: it writes nothing when a row of the
-  // id already belongs to another design, as two requests that cross each find none a moment before.
+  // The row first. The statement itself keeps an id to one design, in either size, and a size of an id to one row: it
+  // writes nothing when a row of the id already belongs to another design, or a row of this size was ever stored by
+  // anyone, as two requests that cross each find none a moment before. Either way the upload is taken, never a 500.
   try {
     const written = await env.DB.prepare(
-      'INSERT INTO photos (id, design_id, kind, mime, width, height, bytes, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM photos WHERE id = ? AND design_id <> ?)',
+      'INSERT INTO photos (id, design_id, kind, mime, width, height, bytes, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM photos WHERE id = ? AND design_id <> ?) AND NOT EXISTS (SELECT 1 FROM photos WHERE id = ? AND kind = ?)',
     )
-      .bind(id, design.id, kind, type, width, height, bytes.byteLength, new Date().toISOString(), id, design.id)
+      .bind(id, design.id, kind, type, width, height, bytes.byteLength, new Date().toISOString(), id, design.id, id, kind)
       .run();
     if (written.meta.changes === 0) throw new Refusal(409, 'taken');
   } catch (failure) {
@@ -214,17 +227,21 @@ export async function getPhoto(_request: Request, env: Env, _ctx: ExecutionConte
   const id = params.photoId ?? '';
   const kind = params.kind ?? '';
   if (!isKind(kind) || !isId(id)) throw new Refusal(404, 'not-found');
-  const row = await db(env).one('SELECT design_id, mime FROM photos WHERE id = ? AND kind = ?', id, kind);
+  const row = await db(env).one('SELECT design_id, mime FROM photos WHERE id = ? AND kind = ? AND removed_at IS NULL', id, kind);
   if (!row) throw new Refusal(404, 'not-found');
   const file = await env.PHOTOS.get(photoKey(row.design_id as string, id, kind));
   // A row without its file is not a photo a visitor can see.
   if (!file) throw new Refusal(404, 'not-found');
-  // Kept for a year where it is read once: the id is never given to another photo, and a photo is never replaced under
-  // its id, so the file never changes there.
+  // Kept for a year where it is read once: the id is never given to another photo, a photo is never replaced under its
+  // id, and a size that was stored is never stored again under it, so the file never changes there.
   return secured(new Response(file.body, { status: 200, headers: { 'Content-Type': String(row.mime), 'Cache-Control': 'public, max-age=31536000, immutable' } }));
 }
 
-/** `DELETE /api/designs/:token/photos/:photoId`: removes both sizes of a photo, the files and the rows, behind the rate limit. A photo that is not there is no error. */
+/**
+ * `DELETE /api/designs/:token/photos/:photoId`: removes both sizes of a photo and its files, behind the rate limit. A
+ * photo that is not there is no error. The rows stay, marked as removed: the id and each size stay taken for the design's
+ * life, so nothing is ever stored again under an address the browser read as immutable.
+ */
 export async function deletePhoto(request: Request, env: Env, _ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
   // Counted first, before the private link is looked up: a wrong link is counted too.
   await limited(request, env, 'photo');
@@ -232,8 +249,8 @@ export async function deletePhoto(request: Request, env: Env, _ctx: ExecutionCon
   const id = params.photoId ?? '';
   // Only the private link of the design that holds the photo can name it here, and an id of another shape names nothing.
   if (!isId(id)) return json({ ok: true });
-  // The files first, then the rows, as the cleanup does: a store that cannot remove leaves the rows to be tried again.
+  // The files first, then the rows, as the cleanup does: a store that cannot remove leaves the photo to be tried again.
   await env.PHOTOS.delete([photoKey(design.id as string, id, 'master'), photoKey(design.id as string, id, 'thumb')]);
-  await env.DB.prepare('DELETE FROM photos WHERE design_id = ? AND id = ?').bind(design.id, id).run();
+  await env.DB.prepare('UPDATE photos SET removed_at = ? WHERE design_id = ? AND id = ? AND removed_at IS NULL').bind(new Date().toISOString(), design.id, id).run();
   return json({ ok: true });
 }

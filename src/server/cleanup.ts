@@ -3,8 +3,13 @@
 // Drafts that are never sent, and their photos, are deleted after 7 days (issue #213; vision.md first said 30). A draft
 // is removed with every row that belongs to it and every file of its photos, so that nothing remains in the database or
 // in the photo store. A design that was sent is never removed here: how long one is kept is the owner's to say (N.4).
-// The photo files go first: when the store cannot remove them, the rows stay, and the draft is tried again the next
-// night. Task 4.13 uses the same way of removing a design when the owner or a client asks for it.
+//
+// A draft is claimed before anything of it is removed, by one statement that takes its own row only if it is still a
+// draft older than the cutoff. So a send that lands while the cleanup is removing it, or any other change, keeps the
+// design whole, its files with it: a send that read the row a moment before then writes nothing, and one after finds no
+// design. The photo files go next: when the store cannot remove them, the rows that belong to the draft stay without
+// their design, and what is left is tried again the next night. Task 4.13 uses the same way of removing a design when the
+// owner or a client asks for it.
 
 /** Where every file of a design is stored. */
 export const photoPrefix = (designId: string): string => `designs/${designId}/`;
@@ -17,11 +22,17 @@ export const DAYS_KEPT = 7;
 
 /** What the cleanup reads and removes in the database. */
 export interface CleanupDb {
-  /** The drafts not updated since `cutoff`, as ISO text in UTC. */
+  /** The drafts not updated since `cutoff`, as ISO text in UTC, and what is left of a draft whose row went and whose own rows did not. */
   expiredDrafts(cutoff: string): Promise<{ id: string }[]>;
+  /**
+   * Claims a draft for removal. Its own row goes, by one statement, only if it is still a draft not updated since
+   * `cutoff`. Answers whether the draft is the cleanup's to remove: false when the row is still there, because the design
+   * was sent, or changed in any other way, since it was selected.
+   */
+  claim(designId: string, cutoff: string): Promise<boolean>;
   /** The key of every photo file of a design. */
   photoKeys(designId: string): Promise<string[]>;
-  /** Removes a design and every row that belongs to it. */
+  /** Removes every row that belongs to a design, its own row included when it is still there. */
   deleteDesign(designId: string): Promise<void>;
   /** Removes the one-time links that expired before `now`, and says how many. */
   deleteExpiredLinks(now: string): Promise<number>;
@@ -65,17 +76,22 @@ export async function runCleanup(db: CleanupDb, storage: CleanupStorage, now: nu
   // Refused before anything is read, so that a wrong clock or a wrong limit touches nothing.
   const refusal = refusalOf(now, daysKept);
   if (refusal) throw new Error(`The cleanup did not run: ${refusal}.`);
-  const expired = await db.expiredDrafts(cutoffOf(now, daysKept));
+  const cutoff = cutoffOf(now, daysKept);
+  const expired = await db.expiredDrafts(cutoff);
+  let designs = 0;
   let objects = 0;
   for (const { id } of expired) {
+    // Claimed first, and only then touched. A send that was stored since the draft was selected keeps the design whole.
+    if (!(await db.claim(id, cutoff))) continue;
     // Every file of the design: those its rows name, and any a failed upload left that no row names.
     const keys = [...new Set([...(await db.photoKeys(id)), ...((await storage.listObjects?.(photoPrefix(id))) ?? [])])];
     if (keys.length > 0) await storage.removeObjects(keys);
     await db.deleteDesign(id);
+    designs++;
     objects += keys.length;
   }
   const links = await db.deleteExpiredLinks(new Date(now).toISOString());
-  return { designs: expired.length, objects, links };
+  return { designs, objects, links };
 }
 
 /** The cleanup on the server's own stores: the database (D1) and the photo store (R2). */
@@ -84,8 +100,19 @@ export function storesOf(env: Env): { db: CleanupDb; storage: CleanupStorage } {
   return {
     db: {
       async expiredDrafts(cutoff) {
-        const { results } = await database.prepare("SELECT id FROM designs WHERE status = 'draft' AND updated_at < ?").bind(cutoff).all<{ id: string }>();
+        // A draft whose row the claim took on an earlier night, and whose files the store could not remove then, is named by
+        // the versions it left: every design has one from the moment it is made.
+        const { results } = await database
+          .prepare("SELECT id FROM designs WHERE status = 'draft' AND updated_at < ? UNION SELECT design_id AS id FROM versions WHERE design_id NOT IN (SELECT id FROM designs)")
+          .bind(cutoff)
+          .all<{ id: string }>();
         return results;
+      },
+      async claim(designId, cutoff) {
+        const gone = await database.prepare("DELETE FROM designs WHERE id = ? AND status = 'draft' AND updated_at < ?").bind(designId, cutoff).run();
+        // No row gone: either the design is still there, sent or changed since it was selected, or its row went on an earlier night.
+        if (gone.meta.changes > 0) return true;
+        return (await database.prepare('SELECT 1 FROM designs WHERE id = ?').bind(designId).first()) === null;
       },
       async photoKeys(designId) {
         const { results } = await database.prepare('SELECT id, kind FROM photos WHERE design_id = ?').bind(designId).all<{ id: string; kind: string }>();

@@ -12,6 +12,8 @@ it('deletes drafts never sent and untouched for 7 days, their photos and expired
   const db = {
     // Seven days before: a draft that was never sent goes after a week (issue #213). A design that was sent is never taken.
     expiredDrafts: async (cutoff: string) => (expect(cutoff).toBe('2026-12-17T12:00:00.000Z'), [{ id: 'a' }]),
+    // Claimed with the same cutoff before anything of it is touched.
+    claim: async (_id: string, cutoff: string) => (expect(cutoff).toBe('2026-12-17T12:00:00.000Z'), true),
     photoKeys: async (id: string) => [`designs/${id}/p1/master.webp`, `designs/${id}/p1/thumb.webp`],
     deleteDesign: async (id: string) => { deleted.push(id); },
     deleteExpiredLinks: async () => 2,
@@ -26,6 +28,7 @@ it('removes the photo files before the rows, so a draft whose files could not be
   const order: string[] = [];
   const db = {
     expiredDrafts: async () => [{ id: 'a' }],
+    claim: async () => true,
     photoKeys: async () => ['designs/a/p1/master'],
     deleteDesign: async (id: string) => { order.push(`rows ${id}`); },
     deleteExpiredLinks: async () => 0,
@@ -39,7 +42,7 @@ it('removes the photo files before the rows, so a draft whose files could not be
 
 it('leaves a draft that has no photo files nothing to remove, and counts nothing when there is nothing', async () => {
   const removed: string[] = [];
-  const nothing = { expiredDrafts: async () => [], photoKeys: async () => [], deleteDesign: async () => {}, deleteExpiredLinks: async () => 0 };
+  const nothing = { expiredDrafts: async () => [], claim: async () => true, photoKeys: async () => [], deleteDesign: async () => {}, deleteExpiredLinks: async () => 0 };
   expect(await runCleanup(nothing, { removeObjects: async (keys: string[]) => { removed.push(...keys); } }, NOW)).toEqual({ designs: 0, objects: 0, links: 0 });
   const bare = { ...nothing, expiredDrafts: async () => [{ id: 'bare' }] };
   expect(await runCleanup(bare, { removeObjects: async (keys: string[]) => { removed.push(...keys); } }, NOW)).toEqual({ designs: 1, objects: 0, links: 0 });
@@ -50,6 +53,7 @@ it('refuses to run on a clock that cannot be right, or a limit that is not a pos
   const touched: string[] = [];
   const db = {
     expiredDrafts: async () => { touched.push('drafts'); return []; },
+    claim: async () => { touched.push('claim'); return true; },
     photoKeys: async () => { touched.push('keys'); return []; },
     deleteDesign: async () => { touched.push('design'); },
     deleteExpiredLinks: async () => { touched.push('links'); return 0; },
@@ -110,8 +114,11 @@ describe('the nightly cleanup on the server\'s own stores', () => {
       await waited[0];
       expect(log.mock.calls).toHaveLength(1);
       expect(String(log.mock.calls[0]![0])).toContain('The nightly cleanup failed');
-      // Nothing was deleted from the database: the files could not be removed.
-      expect(store.tables.designs).toHaveLength(5);
+      // The draft was claimed, so its own row went. Its versions, messages and photo rows are all still there, to be tried again the next night.
+      expect(store.tables.designs).toHaveLength(4);
+      expect(store.tables.versions).toHaveLength(4);
+      expect(store.tables.messages).toHaveLength(3);
+      expect(store.tables.photos).toHaveLength(3);
     } finally {
       log.mockRestore();
     }
@@ -140,6 +147,13 @@ function localDatabase() {
   };
   const run = async (sql: string, params: unknown[]): Promise<{ results?: unknown[]; meta?: { changes: number } }> => {
     if (sql.startsWith('SELECT id FROM designs')) return { results: tables.designs.filter((row) => row.status === 'draft' && row.updated_at! < String(params[0])).map((row) => ({ id: row.id })) };
+    // The claim: a draft's own row goes only if it is still a draft older than the cutoff.
+    if (sql.startsWith("DELETE FROM designs WHERE id = ? AND status = 'draft' AND updated_at < ?")) {
+      const before = tables.designs.length;
+      tables.designs = tables.designs.filter((row) => !(row.id === params[0] && row.status === 'draft' && row.updated_at! < String(params[1])));
+      return { meta: { changes: before - tables.designs.length } };
+    }
+    if (sql.startsWith('SELECT 1 FROM designs WHERE id = ?')) return { results: tables.designs.filter((row) => row.id === params[0]).map(() => ({ gone: 1 })) };
     if (sql.startsWith('SELECT id, kind FROM photos')) return { results: tables.photos.filter((row) => row.design_id === params[0]) };
     for (const table of ['versions', 'messages', 'photos'] as const) {
       if (sql.startsWith(`DELETE FROM ${table} WHERE design_id = ?`)) {
@@ -165,6 +179,7 @@ function localDatabase() {
     const statement = (params: unknown[]) => ({
       bind: (...more: unknown[]) => statement(more),
       all: async () => ({ results: (await run(sql, params)).results ?? [] }),
+      first: async () => ((await run(sql, params)).results ?? [])[0] ?? null,
       run: () => run(sql, params),
     });
     return statement([]);

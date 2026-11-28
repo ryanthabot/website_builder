@@ -93,7 +93,7 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
     if (method === 'HEAD') return secured(new Response(null, { status: answer.status, statusText: answer.statusText, headers: answer.headers }));
     return secured(answer);
   } catch (refused) {
-    if (refused instanceof Refusal) return refuse(request, error(refused.status, refused.code, refused.extra));
+    if (refused instanceof Refusal) return refuse(request, error(refused.status, refused.code, refused.extra, refused.headers));
     // The route's pattern, never the path: a private link's path holds its token.
     console.error(`${method} ${found.path}: a handler failed, and the visitor got 500.`, refused);
     return error(500, 'server-error');

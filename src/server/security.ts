@@ -29,21 +29,22 @@ export function json(data: unknown, status = 200, headers: Record<string, string
   return Response.json(data, { status, headers: { ...NEVER, ...headers } });
 }
 
-/** A refusal: what a check answers before any work is done. `handle` turns one that is thrown into its answer. */
+/** A refusal: what a check answers before any work is done. `handle` turns one that is thrown into its answer. `headers` go on that answer, such as `Retry-After`. */
 export class Refusal extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
     readonly extra: Record<string, unknown> = {},
+    readonly headers: Record<string, string> = {},
   ) {
     super(code);
     this.name = 'Refusal';
   }
 }
 
-/** The answer of a refusal, as `{ ok: false, error: <code>, ...extra }`. */
-export function error(status: number, code: string, extra: Record<string, unknown> = {}): Response {
-  return json({ ok: false, error: code, ...extra }, status);
+/** The answer of a refusal, as `{ ok: false, error: <code>, ...extra }`, with its headers. */
+export function error(status: number, code: string, extra: Record<string, unknown> = {}, headers: Record<string, string> = {}): Response {
+  return json({ ok: false, error: code, ...extra }, status, headers);
 }
 
 /**

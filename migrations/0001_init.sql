@@ -74,6 +74,7 @@ CREATE TABLE photos (
   height     INTEGER NOT NULL,
   bytes      INTEGER NOT NULL,
   created_at TEXT NOT NULL,
+  removed_at TEXT,                        -- set when the photo is removed: the row stays, so its id and size stay taken (issue #213)
   PRIMARY KEY (id, kind)
 );
 CREATE INDEX photos_design ON photos(design_id);

@@ -237,7 +237,8 @@ describe('the routes of Task 4.4', () => {
       ['removed', await request.delete(`/api/designs/${token}/photos/one`)],
       ['another kind', await upload(request, token, 'one', { kind: 'large' })],
       ['a size out of range', await upload(request, token, 'one', { width: 8001 })],
-      ['a file that is no photo', await upload(request, token, 'one', { bytes: Buffer.from('<script>alert(1)</script>') })],
+      // An id and size that were stored stay taken for their design's life, so this one is not read at all: a fresh id shows the type is checked.
+      ['a file that is no photo', await upload(request, token, 'not-a-photo', { bytes: Buffer.from('<script>alert(1)</script>') })],
       ['an id another design holds', await upload(request, token, 'held')],
       ['a wrong private link', await upload(request, 'not-a-real-link', 'one')],
       ['a photo that is not there', await read(request, 'one')],
@@ -289,7 +290,13 @@ describe('the routes of Task 4.4', () => {
     expect((await request.delete(`/api/designs/${token}/photos/one`)).status()).toBe(200);
     expect(store.removed).toEqual([`designs/${id}/one/master`, `designs/${id}/one/thumb`]);
     expect([...store.files.keys()]).toEqual([`designs/${id}/two/master`]);
-    expect((store.sqlite.prepare('SELECT id, kind FROM photos').all() as { id: string; kind: string }[]).map((one) => `${one.id}/${one.kind}`)).toEqual(['two/master']);
+    // The rows stay, marked as removed: the id and each size stay taken for the design's life.
+    expect(store.sqlite.prepare('SELECT id, kind, removed_at FROM photos WHERE design_id = ?').all(id)).toMatchObject([
+      { id: 'one', kind: 'master', removed_at: expect.any(String) },
+      { id: 'one', kind: 'thumb', removed_at: expect.any(String) },
+      { id: 'two', kind: 'master', removed_at: null },
+    ]);
+    expect((store.sqlite.prepare('SELECT id, kind FROM photos WHERE removed_at IS NULL').all() as { id: string; kind: string }[]).map((one) => `${one.id}/${one.kind}`)).toEqual(['two/master']);
     // A photo that is not there is no error.
     expect((await request.delete(`/api/designs/${token}/photos/one`)).status()).toBe(200);
   });
@@ -395,7 +402,7 @@ describe('the routes of Task 4.4', () => {
     expect((await read(request, 'a-ghost')).status()).toBe(404);
     // The design's own link can still remove what is left of it.
     expect((await request.delete(`/api/designs/${token}/photos/a-ghost`)).status()).toBe(200);
-    expect(store.sqlite.prepare('SELECT COUNT(*) AS n FROM photos').get()!.n).toBe(0);
+    expect((store.sqlite.prepare('SELECT COUNT(*) AS n FROM photos WHERE removed_at IS NULL').get() as { n: number }).n).toBe(0);
   });
 
   it('could not pass as the plan first wrote it: one id for every run, on two projects and one database', async () => {
@@ -615,6 +622,8 @@ describe('after the security review of #210', () => {
     await env.PHOTOS.put(`designs/${mine.id}/ghost/master`, WEBP, { httpMetadata: { contentType: 'image/webp' } });
     await env.PHOTOS.put(`designs/${other.id}/ghost/master`, WEBP, { httpMetadata: { contentType: 'image/webp' } });
     const stores = await storesOf(env);
+    // The cleanup claims a draft only if it is still a draft older than the cutoff, so this one is made old first.
+    store.sqlite.prepare('UPDATE designs SET updated_at = ? WHERE id = ?').run('2026-11-01T00:00:00.000Z', mine.id);
     const removed = await runCleanup({ ...stores.db, expiredDrafts: async () => [{ id: mine.id }], deleteExpiredLinks: async () => 0 }, stores.storage, Date.now());
     expect(removed).toMatchObject({ designs: 1, objects: 2 });
     expect([...store.files.keys()].sort()).toEqual([`designs/${other.id}/ghost/master`, `designs/${other.id}/theirs/master`].sort());

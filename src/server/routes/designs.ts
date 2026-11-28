@@ -1,3 +1,18 @@
+// The routes that create, read, save and send a design (Task 4.3, J.1).
+//
+// The server runs the page's own checks on everything it stores: `validateDesign`, the shape, and `validateContent`,
+// the same code the builder page runs, so it never trusts a check that only the browser made.
+//
+// The order of checks is the one of Part 4, on every route: the body (the router refuses one that declares more than
+// the limit, and `readJson` counts the rest), the site (the router), the rate limit, the bot check where J.1 says so,
+// then the content. A body that is not JSON, or not one object, is refused before anything else is read out of it, so no
+// body makes a route answer 500. A refusal stores nothing.
+//
+// A save reads the status and its caps in its own write (issue #213), so its refusal may come after the content was
+// checked: it stores nothing either, and a design that is gone by then, as the cleanup takes a draft a moment after it
+// was read, is nobody's. The same holds of a send.
+//
+// Nothing is written to the log here. A private link's path holds its token, and the database holds the hash of it.
 import type { Content } from '../../site/spec/content';
 import { validateDesign, type Design } from '../../site/spec/design';
 import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type FieldType, type ListRule } from '../../site/spec/schema';
@@ -348,7 +363,11 @@ async function store(env: Env, id: string, status: unknown, design: Design, cont
     );
   }
   const written = await env.DB.batch(statements);
-  if (!(Number(written[0]?.meta.changes) > 0)) throw draft ? new Refusal(409, 'not-draft') : new Refusal(429, 'too-many');
+  if (!(Number(written[0]?.meta.changes) > 0)) {
+    // Nothing was written. A design that is gone, as the cleanup takes a draft a moment after it was read, is nobody's.
+    if ((await db(env).one('SELECT 1 FROM designs WHERE id = ?', id)) === null) throw new Refusal(404, 'not-found');
+    throw draft ? new Refusal(409, 'not-draft') : new Refusal(429, 'too-many');
+  }
   const row = await db(env).one('SELECT current_version FROM designs WHERE id = ?', id);
   return Number(row?.current_version);
 }
@@ -386,7 +405,7 @@ export async function getDesign(_request: Request, env: Env, _ctx: ExecutionCont
   const database = db(env);
   const versions = (await database.all('SELECT number, design_json, content_json, author_role, note, created_at FROM versions WHERE design_id = ? ORDER BY number', row.id)).map((one) => versionOf(one as VersionRow));
   const messages = await database.all("SELECT id, author_role, section_id, version_number, body, created_at FROM messages WHERE design_id = ? AND visibility = 'client' ORDER BY created_at, rowid", row.id);
-  const photos = await database.all('SELECT id, kind, width, height, bytes, created_at FROM photos WHERE design_id = ? ORDER BY created_at, id, kind', row.id);
+  const photos = await database.all('SELECT id, kind, width, height, bytes, created_at FROM photos WHERE design_id = ? AND removed_at IS NULL ORDER BY created_at, id, kind', row.id);
   return json({
     ok: true,
     design: {
@@ -448,6 +467,8 @@ export async function submitDesign(request: Request, env: Env, _ctx: ExecutionCo
   const issues = validateContent(JSON.parse(current.content_json as string), JSON.parse(current.design_json as string));
   if (issues.length) throw new Refusal(400, 'wording-incomplete', { issues });
   const at = now();
-  await env.DB.prepare("UPDATE designs SET status = 'new', submitted_at = ?, updated_at = ?, contact_json = ? WHERE id = ?").bind(at, at, JSON.stringify({ ...contact, agreedAt: at }), row.id).run();
+  const sent = await env.DB.prepare("UPDATE designs SET status = 'new', submitted_at = ?, updated_at = ?, contact_json = ? WHERE id = ?").bind(at, at, JSON.stringify({ ...contact, agreedAt: at }), row.id).run();
+  // Nothing was written: the design is gone, as the cleanup takes a draft a moment after this read it. It is nobody's now.
+  if (sent.meta.changes === 0) throw new Refusal(404, 'not-found');
   return json({ ok: true });
 }

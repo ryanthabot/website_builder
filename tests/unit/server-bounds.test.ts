@@ -5,10 +5,10 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { TEST_WEBP } from '../fixtures/input';
 import { seed } from '../fixtures/seed';
 import worker from '../../src/server/index';
-import { DAYS_KEPT } from '../../src/server/cleanup';
+import { DAYS_KEPT, runCleanup, storesOf } from '../../src/server/cleanup';
 import { SECURITY_HEADERS } from '../../src/server/security';
 import { DAILY_PHOTO_BYTES, MAX_DESIGN_BYTES, MAX_PHOTOS, MAX_UPLOADS, MAX_VERSIONS, THUMB_LIMIT, UPLOAD_LIMIT } from '../../src/server/routes/config';
-import { api, closeTheNetwork, loadModule, localEnv, mutated, type Answer, type RequestOfPlaywright } from './server-local';
+import { api, closeTheNetwork, loadModule, localEnv, mutated, ORIGIN, type Answer, type RequestOfPlaywright } from './server-local';
 import { edited, prose, readPlan, section, type Plan } from './plan-read';
 
 /**
@@ -476,16 +476,19 @@ describe('how many uploads one address and one design may make', () => {
     const request = api(worker.fetch!, env);
     const { id, token } = await designIn(request);
     for (let round = 0; round < 2; round++) {
-      for (let at = 0; at < MAX_PHOTOS; at++) expect((await upload(request, token, `p${at}`)).status()).toBe(201);
+      // An id and size that were stored stay taken for the design's life (issue #213, after the review), so the second
+      // round comes under other ids: the places are what the deletes gave back.
+      const prefix = round === 0 ? 'p' : 'q';
+      for (let at = 0; at < MAX_PHOTOS; at++) expect((await upload(request, token, `${prefix}${at}`)).status()).toBe(201);
       // Every place is given back. None of that is an upload.
-      for (let at = 0; at < MAX_PHOTOS; at++) expect((await request.delete(`/api/designs/${token}/photos/p${at}`, { headers: key() })).status()).toBe(200);
+      for (let at = 0; at < MAX_PHOTOS; at++) expect((await request.delete(`/api/designs/${token}/photos/${prefix}${at}`, { headers: key() })).status()).toBe(200);
     }
     expect(designRow(store, id).photo_uploads).toBe(MAX_UPLOADS);
     const sixtyFirst = await upload(request, token, 'once-more');
     expect(sixtyFirst.status()).toBe(429);
     expect(await sixtyFirst.json()).toEqual({ ok: false, error: 'too-many' });
     expect(store.files.size).toBe(0);
-    expect(count(store, 'SELECT COUNT(*) AS n FROM photos')).toBe(0);
+    expect(count(store, 'SELECT COUNT(*) AS n FROM photos WHERE removed_at IS NULL')).toBe(0);
   });
 });
 
@@ -528,13 +531,14 @@ function unsaid(plan: Plan): string[] {
   const wrong: string[] = [];
   const rows: [string, string, string[]][] = [
     ['PUT /api/designs/:token`', 'a save', [`${MAX_VERSIONS} versions`, `${MAX_DESIGN_BYTES / MB} MB`, '429 `too-many`', '409 `not-draft`', 'never meets a cap', 'sent before']],
-    ['POST /api/designs/:token/submit`', 'a send', ['sent again', 'contact details are those of the new send', 'versions stay']],
+    ['POST /api/designs/:token/submit`', 'a send', ['sent again', 'contact details are those of the new send', 'versions stay', 'is gone']],
     [
       'PUT /api/designs/:token/photos/:photoId',
       'an upload',
-      [`${THUMB_LIMIT / KB} KB`, '4 MB', `${MAX_UPLOADS} uploads in its life`, `${DAILY_PHOTO_BYTES / (1024 * MB)} GB a day`, 'never replaced', '429 `too-many`', `${UPLOAD_LIMIT} a minute`],
+      [`${THUMB_LIMIT / KB} KB`, '4 MB', `${MAX_UPLOADS} uploads in its life`, `${DAILY_PHOTO_BYTES / (1024 * MB)} GB a day`, 'never replaced', '429 `too-many`', `${UPLOAD_LIMIT} a minute`, 'Retry-After', 'declared length'],
     ],
     ['GET /api/photos/:photoId/:kind`', 'the read of a photo', ['never replaced', 'Cached for a year']],
+    ['DELETE /api/designs/:token/photos/:photoId`', 'the removal of a photo', ['stay taken for the design\'s life']],
   ];
   for (const [route, name, words] of rows) {
     const row = rowOf(plan, route);
@@ -570,6 +574,227 @@ describe('the plan says the numbers the code keeps', () => {
       // The fault is in the copy, and nowhere else; and this reading speaks of it.
       expect(copy.join('\n'), what).not.toBe(PLAN.join('\n'));
       expect(unsaid(copy).length, what).toBeGreaterThan(0);
+    }
+  });
+});
+
+// ---------- After the security review of #218 ----------
+
+/** A moment any draft is old enough for: the cutoff of a cleanup that takes every draft. */
+const ANY_DRAFT = '2100-01-01T00:00:00.000Z';
+
+/** A database where the two first writes of a photo wait for each other, so both pass every read before either row is written. */
+function crossingUploads(env: Env, store: Store): Env {
+  let arrived = 0;
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const DB = {
+    prepare: (sql: string) => {
+      const statement = (store.DB as { prepare: (sql: string) => Bound }).prepare(sql);
+      if (!sql.startsWith('INSERT INTO photos')) return statement;
+      return {
+        bind: (...params: unknown[]) => {
+          arrived++;
+          if (arrived === 2) release();
+          const bound = statement.bind(...params);
+          return { bind: bound.bind, run: () => gate.then(() => bound.run()), first: () => bound.first(), all: () => bound.all() };
+        },
+      };
+    },
+  };
+  return { ...env, DB } as Env;
+}
+
+/** The design as it stands in the database, or undefined when its row is gone. */
+const standing = (store: Store, id: string): Record<string, unknown> | undefined => store.sqlite.prepare('SELECT * FROM designs WHERE id = ?').get(id) as Record<string, unknown> | undefined;
+
+describe('after the security review of #218', () => {
+  it('keeps a draft that was sent while the cleanup was removing it: the design, its version and its photos', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { id, token } = await designIn(request);
+    expect((await upload(request, token, 'one')).status()).toBe(201);
+    // Old enough to be taken.
+    store.sqlite.prepare('UPDATE designs SET updated_at = ? WHERE id = ?').run('2026-11-01T00:00:00.000Z', id);
+    const stores = await storesOf(env);
+    // The draft is selected. Then, before anything of it is touched, it is sent.
+    const crossed = {
+      ...stores.db,
+      expiredDrafts: async (cutoff: string) => {
+        const found = await stores.db.expiredDrafts(cutoff);
+        expect(found).toEqual([{ id }]);
+        expect((await send(request, token)).status()).toBe(200);
+        return found;
+      },
+    };
+    const result = await runCleanup(crossed, stores.storage, Date.now());
+    expect(result).toMatchObject({ designs: 0, objects: 0 });
+    expect(standing(store, id)?.status).toBe('new');
+    expect(versionsOf(store, id)).toBe(1);
+    expect(store.sqlite.prepare('SELECT id FROM photos').all()).toEqual([{ id: 'one' }]);
+    expect([...store.files.keys()]).toEqual([`designs/${id}/one/master`]);
+    expect(store.removed).toEqual([]);
+  });
+
+  it('claims a draft before anything of it is removed, and takes what is left of one on the next night', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { id, token } = await designIn(request);
+    expect((await upload(request, token, 'one')).status()).toBe(201);
+    store.sqlite.prepare('UPDATE designs SET updated_at = ? WHERE id = ?').run('2026-11-01T00:00:00.000Z', id);
+    const stores = await storesOf(env);
+    // The store cannot remove the files that night. The draft's own row is gone, and nothing else of it.
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await expect(runCleanup(stores.db, { removeObjects: async () => { throw new Error('the store is down'); } }, Date.now())).rejects.toThrow('the store is down');
+    } finally {
+      log.mockRestore();
+    }
+    expect(standing(store, id)).toBeUndefined();
+    expect(versionsOf(store, id)).toBe(1);
+    expect(store.files.size).toBe(1);
+    // The next night finds what is left by the versions it kept, though no design row names it.
+    expect(await stores.db.expiredDrafts('2000-01-01T00:00:00.000Z')).toEqual([{ id }]);
+    expect(await runCleanup(stores.db, stores.storage, Date.now())).toMatchObject({ designs: 1, objects: 1 });
+    expect(versionsOf(store, id)).toBe(0);
+    expect(store.files.size).toBe(0);
+  });
+
+  it('answers 404 to a send that read the draft a moment before the cleanup claimed it, and stores nothing of it', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { id, token } = await designIn(request);
+    const stores = await storesOf(env);
+    // The cleanup's claim lands between the send's read of the design and its write.
+    const racing = interrupted(env, store, "UPDATE designs SET status = 'new'", async () => {
+      expect(await stores.db.claim(id, ANY_DRAFT)).toBe(true);
+    });
+    const res = await send(api(worker.fetch!, racing), token);
+    expect(res.status()).toBe(404);
+    expect(await res.json()).toEqual({ ok: false, error: 'not-found' });
+    // The claim took the design's row alone; the send wrote nothing, not the contact details.
+    expect(standing(store, id)).toBeUndefined();
+    expect(versionsOf(store, id)).toBe(1);
+    expect(count(store, 'SELECT COUNT(*) AS n FROM designs WHERE contact_json IS NOT NULL')).toBe(0);
+  });
+
+  it('refuses the second of two uploads of one id and size that cross with 409 taken, and never answers 500', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = await designIn(request);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const race = api(worker.fetch!, crossingUploads(env, store));
+      const [a, b] = await Promise.all([upload(race, token, 'same', { bytes: sized(50) }), upload(race, token, 'same', { bytes: sized(60) })]);
+      const [stored, refused] = a.status() === 201 ? [a, b] : [b, a];
+      expect([stored.status(), refused.status()]).toEqual([201, 409]);
+      expect(await refused.json()).toEqual({ ok: false, error: 'taken' });
+      // No failure is logged, and one file and one row are left: the first one's.
+      expect(log.mock.calls).toEqual([]);
+      expect(store.files.size).toBe(1);
+      expect(count(store, 'SELECT COUNT(*) AS n FROM photos')).toBe(1);
+      expect(designRow(store, (store.sqlite.prepare('SELECT design_id FROM photos').get() as { design_id: string }).design_id).photo_uploads).toBe(1);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('keeps an id and size taken for the life of the design: a delete gives the place back, and an upload under them afterwards answers 409 and stores nothing', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = await designIn(request);
+    expect((await upload(request, token, 'one')).status()).toBe(201);
+    expect((await request.delete(`/api/designs/${token}/photos/one`, { headers: key() })).status()).toBe(200);
+    const again = await upload(request, token, 'one');
+    expect(again.status()).toBe(409);
+    expect(await again.json()).toEqual({ ok: false, error: 'taken' });
+    expect(store.files.size).toBe(0);
+    expect(count(store, 'SELECT COUNT(*) AS n FROM photos WHERE removed_at IS NULL')).toBe(0);
+    // The address the browser read as immutable serves nothing now, and never other bytes.
+    expect((await request.get('/api/photos/one/master')).status()).toBe(404);
+    // The place is given back: the design holds no photo, and a new photo takes the place.
+    expect(((await (await request.get(`/api/designs/${token}`)).json()) as { photos: unknown[] }).photos).toEqual([]);
+    expect((await upload(request, token, 'two')).status()).toBe(201);
+  });
+
+  it('has the header of the routes of a design back: the order of checks, and that nothing is written to the log', () => {
+    const head = file('src/server/routes/designs.ts').split('\n').slice(0, 20).join('\n');
+    for (const line of [
+      '// The routes that create, read, save and send a design (Task 4.3, J.1).',
+      '// The order of checks is the one of Part 4, on every route:',
+      '// Nothing is written to the log here. A private link\'s path holds its token, and the database holds the hash of it.',
+    ]) {
+      expect(head).toContain(line);
+    }
+  });
+
+  it('says how long to wait on the refusal of a spent day: Retry-After, in the seconds to the next day in UTC', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = await designIn(request);
+    store.sqlite.prepare('INSERT INTO photo_days (day, bytes) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET bytes = excluded.bytes').run(DAY(), DAILY_PHOTO_BYTES);
+    const nextDay = (at: number): number => {
+      const day = new Date(at);
+      return Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate() + 1);
+    };
+    const before = Date.now();
+    const res = await upload(request, token, 'one');
+    const after = Date.now();
+    expect(res.status()).toBe(429);
+    // The server worked between the two readings of the clock, so its answer lies between what each would give.
+    const retry = Number(res.headers()['retry-after']);
+    expect(retry).toBeGreaterThanOrEqual(Math.floor((nextDay(after) - after) / 1000));
+    expect(retry).toBeLessThanOrEqual(Math.ceil((nextDay(before) - before) / 1000));
+  });
+
+  it('refuses an upload whose declared length is more than the day has left before its body is read', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = await designIn(request);
+    store.sqlite.prepare('INSERT INTO photo_days (day, bytes) VALUES (?, ?)').run(DAY(), DAILY_PHOTO_BYTES - 100);
+    // A body that fails if it is read: a 400 would say that it was.
+    const failing = new ReadableStream<Uint8Array>({
+      pull: (controller) => controller.error(new Error('the body was read')),
+    });
+    const res = await worker.fetch!(
+      new Request(`${ORIGIN}/api/designs/${token}/photos/declared?kind=master&width=1&height=1`, {
+        method: 'PUT',
+        body: failing,
+        duplex: 'half',
+        headers: { 'content-type': 'image/webp', 'content-length': '200' },
+      } as RequestInit) as Parameters<NonNullable<typeof worker.fetch>>[0],
+      env,
+      { waitUntil() {} } as never,
+    );
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ ok: false, error: 'too-many' });
+    expect(store.files.size).toBe(0);
+    // The day still takes what fits in what it has left.
+    expect((await upload(request, token, 'fits', { bytes: sized(100) })).status()).toBe(201);
+  });
+
+  it('gives the day back what it took when the count of the design cannot be written after it', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = await designIn(request);
+    // The statement that counts the upload in the life of the design fails when it runs.
+    const DB = {
+      prepare: (sql: string) =>
+        sql.startsWith('UPDATE designs SET photo_uploads')
+          ? { bind: () => ({ run: async () => Promise.reject(new Error('the database is away')) }) }
+          : (store.DB as { prepare: (sql: string) => unknown }).prepare(sql),
+    };
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect((await upload(api(worker.fetch!, { ...env, DB } as Env), token, 'one')).status()).toBe(500);
+      // Nothing of the upload is left, and the day is as it was.
+      expect(store.files.size).toBe(0);
+      expect(count(store, 'SELECT COUNT(*) AS n FROM photos')).toBe(0);
+      expect(dayBytes(store)).toBe(0);
+    } finally {
+      log.mockRestore();
     }
   });
 });
