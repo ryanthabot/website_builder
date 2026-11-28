@@ -129,8 +129,8 @@ test('with fourteen sections, a floating bar stands over the top corner of its s
       const out: { id: string; inside: boolean; at: number | null; position: string; placed: boolean }[] = [];
       for (const section of frame.contentWindow!.document.querySelectorAll<HTMLElement>('[data-section]')) {
         const top = section.getBoundingClientRect().top - box.top;
-        // A section out of the frame has no bar in it: its bar is kept out of view.
-        if (top < 0 || top >= box.height) continue;
+        // A section out of the frame has no bar in it: its bar is kept out of view. Nor has one that begins where no bar fits whole.
+        if (top < 0 || top + 62 > box.height) continue;
         const bar = document.querySelector<HTMLElement>(`.b-preview [data-section-id="${section.id}"]`)!;
         const rect = bar.getBoundingClientRect();
         out.push({
