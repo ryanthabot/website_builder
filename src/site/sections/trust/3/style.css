@@ -1,0 +1,16 @@
+.s-trust-3-inner { display: grid; gap: var(--space-content); text-align: center; }
+
+/* A round tile with its icon, and a short line under it. Two side by side on a phone; one row of up to six on a wide page. */
+.s-trust-3-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: var(--space-content) var(--space-gap); width: 100%; }
+.s-trust-3-badge { display: grid; gap: var(--space-gap); justify-items: center; align-content: start; min-width: 0; }
+.s-trust-3-tile {
+  display: inline-grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--tint);
+  color: var(--action-text);
+}
+.s-trust-3-tile .ui-icon { width: 1.5rem; height: 1.5rem; }
+.s-trust-3-text { max-width: 22ch; color: var(--body); overflow-wrap: anywhere; }

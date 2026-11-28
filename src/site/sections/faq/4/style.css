@@ -1,0 +1,44 @@
+.s-faq-4-inner { display: grid; gap: var(--space-content); }
+
+/* Groups of questions, side by side from 880px. Each group opens with a rule and its number, and its questions expand with the mark on the left. */
+.s-faq-4-groups { display: grid; gap: var(--space-content); align-items: start; }
+.s-faq-4-group {
+  display: grid;
+  gap: var(--space-gap);
+  min-width: 0;
+  padding-block-start: var(--space-gap);
+  border-block-start: var(--border-w) var(--border-style) var(--line-strong);
+}
+.s-faq-4-label {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  color: var(--action-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.s-faq-4-list { display: grid; }
+.s-faq-4-item { border-block-end: var(--border-w) var(--border-style) var(--line); }
+.s-faq-4-question {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-gap);
+  min-height: var(--tap-min);
+  padding-block: var(--pad-item);
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.s-faq-4-question::-webkit-details-marker { display: none; }
+.s-faq-4-question:focus-visible { outline-offset: -3px; }
+.s-faq-4-icon { margin-block-start: 0.2em; color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+.s-faq-4-item[open] > .s-faq-4-question .s-faq-4-icon { rotate: 90deg; }
+.s-faq-4-answer { padding: 0 var(--pad-item) var(--pad-item) calc(1.15em + var(--space-gap)); max-width: 65ch; color: var(--body); overflow-wrap: anywhere; }
+
+@media (min-width: 880px) {
+  .s-faq-4-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-section) var(--space-content); }
+}

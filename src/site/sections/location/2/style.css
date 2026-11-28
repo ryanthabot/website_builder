@@ -1,0 +1,32 @@
+.s-location-2-inner { display: grid; gap: var(--space-content); }
+
+.s-location-2-address { display: flex; align-items: center; gap: 0.6rem; color: var(--ink); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
+.s-location-2-pin { color: var(--action-text); }
+
+/* A row for each set of days. It is a real table, so a screen reader reads each set of days with its hours. */
+.s-location-2-table {
+  width: 100%;
+  max-width: 40rem;
+  border-collapse: collapse;
+  border-block-start: var(--border-w) var(--border-style) var(--line-strong);
+}
+.s-location-2-table th,
+.s-location-2-table td {
+  padding: var(--pad-item) var(--space-gap);
+  border-block-end: var(--border-w) var(--border-style) var(--line);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.s-location-2-table thead th {
+  padding-block: 0.6rem;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: var(--eyebrow-transform);
+  color: var(--muted);
+}
+.s-location-2-table tbody th { width: 40%; font-weight: var(--weight-medium); color: var(--ink); }
+.s-location-2-table td { color: var(--body); font-variant-numeric: tabular-nums; }
+
+.s-location-2-note { max-width: 52ch; color: var(--body); overflow-wrap: anywhere; }
