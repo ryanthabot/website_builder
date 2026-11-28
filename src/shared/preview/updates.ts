@@ -1,11 +1,12 @@
 import { resolveBands } from '../../site/contract/bands';
 import { getLayout } from '../../site/contract/catalog';
 import type { Design, SectionInstance } from '../../site/spec/design';
+import { appendLegalLinks } from '../../site/generator/legal/pages';
 import { renderSection, type RenderInput } from '../../site/generator/render';
 import { rolesAsStyle } from '../../site/generator/styles';
 import { resolveColourSet } from '../../site/tokens/presets';
 import { getTheme } from '../../site/themes';
-import { previewContext, type PreviewInput } from './context';
+import { previewContext, previewDocument, type PreviewInput } from './context';
 
 /** The page as every layout is given it: which sections there are, in what order, and how each is named in the navigation. */
 const outlineOf = (design: Design): string => JSON.stringify(design.sections.map((section) => [section.id, section.type, section.navLabel ?? null]));
@@ -15,13 +16,19 @@ const usesActionBar = (design: Design): boolean => design.sections.some((section
 
 const inside = (section: SectionInstance): boolean => section.type !== 'header' && section.type !== 'footer';
 
+/** A whole rendering of the preview, in a document of its own that nothing shows: what stands outside the sections is taken from it. */
+const renderedApart = (input: PreviewInput): Document => new DOMParser().parseFromString(previewDocument(input), 'text/html');
+
 /**
- * Brings the frame's document from `before` to `after` without loading the frame again, so where it is scrolled to stays.
- * A theme or colour change sets `data-theme` and the CSS variables on `<html>`. A layout or wording change re-renders that
- * one section and swaps its outer HTML. Adding, removing and moving changes the children of `<main>`. Returns false when
- * something outside the sections changed too, and the whole document is to be written again (`PreviewHandle.refresh`).
+ * Brings the frame's document from `before` to `after`, in place. The frame is never loaded again and its document is
+ * never opened again, so where it is scrolled to stays, and its address stays `about:srcdoc`.
+ *
+ * A theme or colour change sets `data-theme` and the CSS variables on `<html>`. A layout or wording change re-renders
+ * that one section and swaps its outer HTML. Adding, removing and moving changes the children of `<main>`. What stands
+ * outside the sections, the drawing of every icon and the bar for phones, is taken from a whole rendering when it may
+ * have changed, and put in the place of the old one. `before` left out draws everything again.
  */
-export function updateDocument(doc: Document, before: PreviewInput | undefined, after: PreviewInput): boolean {
+export function updateDocument(doc: Document, before: PreviewInput | undefined, after: PreviewInput): void {
   const theme = getTheme(after.design.theme);
   if (!theme) throw new Error(`"${after.design.theme}" is not a theme.`);
   // The colours are never in a stylesheet: they are on <html>, in the preview and in a download alike (F.5).
@@ -33,12 +40,21 @@ export function updateDocument(doc: Document, before: PreviewInput | undefined, 
   const outlineChanged = !before || outlineOf(before.design) !== outlineOf(after.design);
   const siteChanged = !before || before.content.site !== after.content.site;
   const sharedChanged = !before || before.examples !== after.examples || before.photoUrl !== after.photoUrl;
-  const render: RenderInput = { design: after.design, content: after.content, examples: after.examples, mode: 'preview', ctx: previewContext(after) };
+  if (siteChanged) {
+    // The name of the business is in the head of every page (F.4).
+    const name = after.content.site.businessName;
+    doc.title = name.trim() || 'Your website';
+    doc.querySelector('meta[property="og:site_name"]')?.setAttribute('content', name);
+  }
+  // The footer lists the four legal pages of the site from Task 1.15 on. `renderBody` appends them to its wording before
+  // it draws it, and never changes the wording it is given, so a footer drawn again here is given them the same way.
+  const ctx = previewContext(after);
+  const render: RenderInput = { design: after.design, content: appendLegalLinks(after.design, after.content, ctx.href), examples: after.examples, mode: 'preview', ctx };
   const bands = resolveBands(after.design.sections.map((section) => getLayout(section.type, section.layout)?.meta.band ?? 'page'));
 
   // The roots of the sections as they are after the change, by id. One is drawn again only when what it shows changed.
   const roots = new Map<string, Element>();
-  const heroChanged = { value: false };
+  let heroChanged = false;
   after.design.sections.forEach((section, at) => {
     const old = doc.getElementById(section.id);
     const was = before?.design.sections.find((one) => one.id === section.id);
@@ -49,7 +65,7 @@ export function updateDocument(doc: Document, before: PreviewInput | undefined, 
       roots.set(section.id, old);
       return;
     }
-    if (section.type === 'hero') heroChanged.value = true;
+    if (section.type === 'hero') heroChanged = true;
     const holder = doc.createElement('template');
     holder.innerHTML = renderSection(render, section, bands[at]);
     const root = holder.content.firstElementChild;
@@ -81,9 +97,28 @@ export function updateDocument(doc: Document, before: PreviewInput | undefined, 
   if (wanted !== current) main.replaceChildren(...inner);
   if (foot && foot.parentElement !== body) body.insertBefore(foot, main.nextSibling);
 
-  // The bar for phones stands outside the sections. When the design starts or stops using it, or when what it shows may
-  // have changed, the whole document is written again.
+  // What stands outside the sections. The bar for phones shows the main button and the phone number, so it is drawn
+  // again when the design starts or stops using it, when the hero changes, and when the wording of the site does. The
+  // drawing of every icon (F.4) is drawn again when a section drawn again uses one it does not hold.
   const barBefore = before ? usesActionBar(before.design) : false;
   const barAfter = usesActionBar(after.design);
-  return barBefore === barAfter && !(barAfter && (heroChanged.value || siteChanged));
+  const barChanged = barBefore !== barAfter || (barAfter && (heroChanged || siteChanged));
+  const drawn = [...doc.querySelectorAll('[data-section] use, [data-action-bar] use')].map((use) => use.getAttribute('href') ?? '');
+  const held = new Set([...doc.querySelectorAll('body > svg symbol')].map((symbol) => `#${symbol.id}`));
+  const spriteChanged = drawn.some((href) => !held.has(href));
+  if (barChanged || spriteChanged) {
+    const whole = renderedApart(after);
+    if (barChanged) {
+      // The bar stands after the footer, as `renderDocument` writes it (F.4).
+      doc.querySelector('[data-action-bar]')?.remove();
+      const bar = whole.querySelector('[data-action-bar]');
+      if (bar) body.appendChild(doc.adoptNode(bar));
+    }
+    if (spriteChanged) {
+      const sprite = whole.querySelector('body > svg');
+      const old = doc.querySelector('body > svg');
+      if (sprite && old) old.replaceWith(doc.adoptNode(sprite));
+      else if (sprite) body.insertBefore(doc.adoptNode(sprite), body.firstChild);
+    }
+  }
 }

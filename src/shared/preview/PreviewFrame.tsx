@@ -47,21 +47,12 @@ export function PreviewFrame({ design, content, examples, mode, width = 'full', 
   // written while the component renders: the renderer is preact-render-to-string, and preact/debug keeps its books
   // on the component being rendered.
   const document = (): Document | undefined => frame.current?.contentDocument ?? undefined;
-  const rewrite = (input: PreviewInput): void => {
-    const doc = document();
-    const win = frame.current?.contentWindow;
-    if (!doc || !win) return;
-    const scrolled = win.scrollY;
-    doc.open();
-    doc.write(previewDocument(input));
-    doc.close();
-    win.scrollTo(0, scrolled);
-    shown.current = input;
-  };
-  const apply = (input: PreviewInput): void => {
+  // A change is made in the document itself, from what was shown last to what is to be shown now. The document is
+  // never opened again, so its address stays `about:srcdoc` and where the frame is scrolled to stays.
+  const apply = (input: PreviewInput, before: PreviewInput | undefined): void => {
     const doc = document();
     if (!doc) return;
-    if (!updateDocument(doc, shown.current, input)) rewrite(input);
+    updateDocument(doc, before, input);
     shown.current = input;
   };
 
@@ -71,14 +62,27 @@ export function PreviewFrame({ design, content, examples, mode, width = 'full', 
     const ready = (): void => {
       loaded.current = true;
       const win = element.contentWindow;
-      // A link or a form goes nowhere. The listener is on the window, in the capture phase, so it outlives a rewrite.
+      // No link in the preview goes where its address says: there is nowhere to go (E.1), and a click that moved the
+      // frame would lose its document. That holds for "#section" too: the document of the frame is about:srcdoc, which
+      // is no base for an address, so the browser reads "#section" against the address of the page, and would load the
+      // builder itself in the frame. A link to a section of the page moves the scroll of the frame instead.
+      // An element of the frame belongs to the window of the frame, so it is that window's Element the target is
+      // asked against: asked against the page's own, no element of the frame is ever an Element, and nothing was stopped.
+      // The listeners are on the window, in the capture phase, and are attached once for the life of the frame.
+      const ElementOfTheFrame = (win as unknown as { Element?: typeof Element } | null)?.Element;
       win?.addEventListener('click', (event) => {
-        if (event.target instanceof Element && event.target.closest('a[href]')) event.preventDefault();
+        const target = event.target;
+        if (!ElementOfTheFrame || !(target instanceof ElementOfTheFrame)) return;
+        const link = target.closest('a[href]');
+        if (!link) return;
+        event.preventDefault();
+        const href = link.getAttribute('href') ?? '';
+        if (href.startsWith('#')) element.contentDocument?.getElementById(href.slice(1))?.scrollIntoView({ block: 'start' });
       }, true);
       win?.addEventListener('submit', (event) => event.preventDefault(), true);
       onReady?.(handle());
       if (pending.current) {
-        apply(pending.current);
+        apply(pending.current, shown.current);
         pending.current = null;
       }
     };
@@ -93,7 +97,7 @@ export function PreviewFrame({ design, content, examples, mode, width = 'full', 
       pending.current = input;
       return;
     }
-    apply(input);
+    apply(input, shown.current);
   }, [design, content, examples, photoUrl]);
 
   const handle = (): PreviewHandle => ({
@@ -109,7 +113,7 @@ export function PreviewFrame({ design, content, examples, mode, width = 'full', 
       document()?.getElementById(id)?.scrollIntoView({ block: 'start' });
     },
     refresh() {
-      rewrite(shown.current);
+      apply(shown.current, undefined);
     },
   });
 
