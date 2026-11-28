@@ -11,8 +11,8 @@
 // Nothing is written to the log here. A private link's path holds its token, and the database holds the hash of it.
 import type { Content } from '../../site/spec/content';
 import { validateDesign, type Design } from '../../site/spec/design';
-import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type ListRule } from '../../site/spec/schema';
-import { validateContent, type ContentIssue } from '../../site/spec/validate';
+import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type FieldType, type ListRule } from '../../site/spec/schema';
+import { expand, validateContent, type ContentIssue } from '../../site/spec/validate';
 import { catalog } from '../catalog';
 import { db, type Row } from '../db';
 import type { Params } from '../router';
@@ -84,10 +84,77 @@ function readList(root: unknown, key: string, fields: FieldRule[], say: Say): vo
 }
 
 /**
+ * What a wording may hold, from the rules of its section (B.2): for each place, the names that place may have. The
+ * places are the wording itself, each name a rule reads a field through (`address`, `pullQuote`), the items of each
+ * list whose rule reads a field inside them (`hours.*`), and the inside of a button, a price and a photo (B.1), which
+ * the rules name as one value.
+ */
+type Shape = { path: string; names: Set<string> };
+
+/** The names inside a value the rules name as one (B.1). */
+const INSIDE: Partial<Record<FieldType, readonly string[]>> = {
+  button: ['label', 'target'],
+  price: ['kind', 'amount', 'low', 'high'],
+  photo: ['photoId', 'alt', 'focus'],
+};
+/** What the `focus` of a photo holds. */
+const FOCUS = ['x', 'y'];
+
+const shapesOf = (fields: FieldRule[], lists: Record<string, ListRule>): Shape[] => {
+  const roots = new Set<string>();
+  const beneath = new Map<string, Set<string>>();
+  const under = (name: string, child: string): void => {
+    beneath.set(name, new Set([...(beneath.get(name) ?? []), child]));
+  };
+  /** The first part of a path, and the next one that is a name and not `*`: what may be under it. */
+  const read = (path: string): void => {
+    const parts = path.split('.');
+    const first = parts[0];
+    if (!first) return;
+    roots.add(first);
+    const child = parts.slice(1).find((part) => part !== '*');
+    if (child && parts.length > 1) under(first, child);
+  };
+  for (const rule of fields) read(rule.path);
+  for (const key of Object.keys(lists)) read(key);
+  // A list on the section itself holds items, and each item may hold what its rules read inside it.
+  const items = new Set(Object.keys(lists).filter((key) => !key.includes('*')));
+  const shapes: Shape[] = [{ path: '', names: roots }];
+  for (const [name, names] of beneath) shapes.push({ path: items.has(name) ? `${name}.*` : name, names });
+  for (const rule of fields) {
+    const inside = INSIDE[rule.type];
+    if (!inside) continue;
+    shapes.push({ path: rule.path, names: new Set(inside) });
+    if (rule.type === 'photo') shapes.push({ path: `${rule.path}.focus`, names: new Set(FOCUS) });
+  }
+  return shapes;
+};
+const SHAPES = new Map<string, Shape[]>();
+const shapesFor = (sectionId: string, fields: FieldRule[], lists: Record<string, ListRule>): Shape[] => {
+  let shapes = SHAPES.get(sectionId);
+  if (!shapes) SHAPES.set(sectionId, (shapes = shapesOf(fields, lists)));
+  return shapes;
+};
+
+/**
+ * Every name a wording holds that its format does not (Appendix B decides what a wording holds): one issue for each, at
+ * the path of the name. A value that is not an object where one should be is said by `readNames` and `readList`.
+ */
+function readUnknownNames(sectionId: string, root: unknown, fields: FieldRule[], lists: Record<string, ListRule>, say: Say): void {
+  for (const { path, names } of shapesFor(sectionId, fields, lists)) {
+    for (const { where, value } of expand(root, path)) {
+      if (!isObject(value)) continue;
+      for (const name of Object.keys(value)) if (!names.has(name)) say(where ? `${where}.${name}` : name);
+    }
+  }
+}
+
+/**
  * What is wrong with the shape of a wording, which `validateContent` reads and does not check: it throws on a wording
  * with no `sections`, and reports nothing where a list should be. One issue of the code `BAD_FORMAT` for each place
- * that is not of the shape the form writes, and nothing else is read. The path of an issue is the list or the name,
- * with the item's number when the list is inside an item; the issue is at `site` for the wording as a whole.
+ * that is not of the shape the form writes, for each name the format does not hold, and nothing else is read. The path
+ * of an issue is the list or the name, with the item's number when the list is inside an item; the issue is at `site`
+ * for the wording as a whole.
  */
 export function shapeIssues(content: unknown, design: Design): ContentIssue[] {
   const out: ContentIssue[] = [];
@@ -103,6 +170,8 @@ export function shapeIssues(content: unknown, design: Design): ContentIssue[] {
     say('site')('');
     return out;
   }
+  // The wording itself holds a site and sections, and nothing else.
+  for (const name of Object.keys(content)) if (name !== 'site' && name !== 'sections') say('site')(name);
   if (!isObject(content.site)) say('site')('');
   const sections = isObject(content.sections) ? content.sections : undefined;
   if (!sections) say('site')('sections');
@@ -110,6 +179,7 @@ export function shapeIssues(content: unknown, design: Design): ContentIssue[] {
     if (!isObject(root)) return;
     for (const rule of fields) readNames(root, rule.path.split('.'), 0, '', say(sectionId));
     for (const key of Object.keys(lists)) readList(root, key, fields, say(sectionId));
+    readUnknownNames(sectionId, root, fields, lists, say(sectionId));
   };
   read('site', content.site, SITE_RULES, SITE_LISTS);
   for (const section of design.sections) {
@@ -155,15 +225,16 @@ function optionalText(value: unknown, limit: number): string | null {
   return text;
 }
 
-/** Whether a request may go on: five a minute for a visitor and a kind, on the binding of the submit limit. */
-async function limited(request: Request, env: Env, kind: 'create' | 'save' | 'submit'): Promise<void> {
+/** Whether a request may go on: five a minute for a visitor and a kind, on the binding of the submit limit. The photo routes share one kind. */
+export async function limited(request: Request, env: Env, kind: 'create' | 'save' | 'submit' | 'photo'): Promise<void> {
   if (!(await checkRate(env, 'SUBMIT_LIMITER', rateKey(request, env, kind)))) throw new Refusal(429, 'too-many');
 }
 
 /** The bot check (J.1): after the rate limit, and before anything else is read out of the body. */
 async function human(request: Request, env: Env, token: unknown): Promise<void> {
   const checked = await verifyTurnstile(env, typeof token === 'string' ? token : '', clientIp(request));
-  if (!checked.ok) throw new Refusal(403, 'bot');
+  // With no secret the route stays closed and says so (Part 4): a missing setting answers 503 `not-configured`.
+  if (!checked.ok) throw checked.reason === 'not-configured' ? new Refusal(503, 'not-configured') : new Refusal(403, 'bot');
 }
 
 /** The row of the design a private link names. A wrong or unknown link answers 404, as a missing route does. */

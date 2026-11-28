@@ -3,9 +3,10 @@ import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { seed } from '../fixtures/seed';
 import worker from '../../src/server/index';
+import type { Design } from '../../src/site/spec/design';
 import { catalog } from '../../src/site/contract/catalog';
 import { BODY_LIMIT, SECURITY_HEADERS, tokenHash } from '../../src/server/security';
-import { api, type Answer, applied, closeTheNetwork, loadModule, loadSpec, localEnv, mutated, runSpec, ROUTES, type Routes } from './server-local';
+import { api, type Answer, applied, closeTheNetwork, loadModule, loadSpec, localEnv, mutated, ORIGIN, runSpec, ROUTES, type Routes } from './server-local';
 import { block, blocks, edited, prose, readPlan, section, testsOf, type Block, type Plan } from './plan-read';
 
 /**
@@ -525,5 +526,131 @@ describe('the routes of Task 4.3', () => {
     expect(NETWORK.attempts).toEqual(['https://challenges.cloudflare.com/turnstile/v0/siteverify']);
     // This test made the one call on purpose; every other test must make none.
     NETWORK.attempts.length = 0;
+  });
+});
+
+// ---------- After the security review of #210 ----------
+
+/** A body that gives some bytes and then fails, as a line that goes down does. */
+const failing = (): ReadableStream<Uint8Array> => {
+  let pulls = 0;
+  return new ReadableStream<Uint8Array>({
+    pull: (controller) => {
+      if (pulls++ === 0) controller.enqueue(new TextEncoder().encode('{"design":'));
+      else setTimeout(() => controller.error(new Error('the line went down')), 5);
+    },
+  });
+};
+
+/** A request whose body arrives as a stream that fails, straight to the Worker. */
+const streamed = (env: Env, path: string, method: string): Promise<Response> =>
+  worker.fetch!(new Request(`${ORIGIN}${path}`, { method, body: failing(), duplex: 'half', headers: { 'content-type': 'application/json' } } as RequestInit) as Parameters<NonNullable<typeof worker.fetch>>[0], env, {
+    waitUntil() {},
+  } as never);
+
+describe('after the security review of #210', () => {
+  it('answers 400 to a stream that fails while its body is read, on each route that reads one, and logs nothing', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: design() })).json()) as { token: string };
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      for (const [method, path] of [['POST', '/api/designs'], ['PUT', `/api/designs/${token}`], ['POST', `/api/designs/${token}/submit`]] as const) {
+        const res = await streamed(env, path, method);
+        expect(res.status, path).toBe(400);
+        expect(await res.json(), path).toEqual({ ok: false, error: 'invalid-json' });
+      }
+      expect(log.mock.calls).toEqual([]);
+      expect(['designs', 'versions'].map((table) => count(store, table))).toEqual([1, 1]);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('answers 503 not-configured when the secret of the bot check is missing, as Part 4 says, and stays closed', async () => {
+    // No secret at all, and the published test secret outside development, which is no secret there.
+    for (const over of [{ TURNSTILE_SECRET_KEY: undefined }, { ENV: 'production' }]) {
+      const named = JSON.stringify(over);
+      const made = await api(worker.fetch!, localEnv(over).env).post('/api/designs', { data: { ...design(), turnstileToken: DUMMY } });
+      expect(made.status(), named).toBe(503);
+      expect(await made.json(), named).toEqual({ ok: false, error: 'not-configured' });
+    }
+    // So does sending a design that was made where the secret is set.
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: design() })).json()) as { token: string };
+    const sent = await api(worker.fetch!, localEnv({ TURNSTILE_SECRET_KEY: undefined }).env).post(`/api/designs/${token}/submit`, { data: { contact, agreed: true, turnstileToken: DUMMY } });
+    expect(sent.status()).toBe(503);
+    expect(await sent.json()).toEqual({ ok: false, error: 'not-configured' });
+    expect((store.sqlite.prepare('SELECT status FROM designs').get() as { status: string }).status).toBe('draft');
+  });
+
+  it('refuses a wording that holds a name the format does not hold, and stores nothing', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: design() })).json()) as { token: string };
+    const body = design();
+    const content = body.content as Record<string, Record<string, unknown>>;
+    const site = content.site!;
+    const sections = content.sections as Record<string, Record<string, unknown>>;
+    const hero = sections.hero!;
+    const faq = sections.faq!;
+    const contactSection = sections.contact!;
+    const footer = sections.footer!;
+    // Padding in every place a wording has: its root, the site, a name's inside, an item of a list, a button, a photo and its focus, and a section.
+    const padded = {
+      ...content,
+      extra: 'x'.repeat(200_000),
+      site: { ...site, padding: 1, address: { ...(site.address as Record<string, unknown>), padding: 1 }, hours: [{ ...((site.hours as Record<string, unknown>[])[0]!), padding: 1 }] },
+      sections: {
+        ...sections,
+        hero: {
+          ...hero,
+          padding: 1,
+          primaryButton: { ...(hero.primaryButton as Record<string, unknown>), padding: 1 },
+          facts: [{ ...((hero.facts as Record<string, unknown>[])[0]!), padding: 1 }],
+          photo: { photoId: 'a-photo', alt: 'A photo', padding: 1, focus: { x: 1, y: 2, padding: 3 } },
+        },
+        faq: { ...faq, items: [{ ...((faq.items as Record<string, unknown>[])[0]!), padding: 1 }] },
+        contact: { ...contactSection, fields: { ...(contactSection.fields as Record<string, unknown>), padding: true } },
+        footer: { ...footer, links: [{ ...((footer.links as Record<string, unknown>[])[0]!), padding: 1 }] },
+      },
+    };
+    const res = await request.put(`/api/designs/${token}`, { data: { design: body.design, content: padded }, headers: { 'x-test-rate-key': 'padded' } });
+    expect(res.status()).toBe(400);
+    const answer = (await res.json()) as { error: string; issues: { sectionId: string; path: string; code: string; message: string }[] };
+    expect(answer.error).toBe('invalid-content');
+    const places = answer.issues.map((one) => `${one.sectionId}:${one.path}`);
+    expect(places).toHaveLength(12);
+    expect(places).toEqual(
+      expect.arrayContaining([
+        'site:extra',
+        'site:padding',
+        'site:address.padding',
+        'site:hours.0.padding',
+        'hero:padding',
+        'hero:primaryButton.padding',
+        'hero:facts.0.padding',
+        'hero:photo.padding',
+        'hero:photo.focus.padding',
+        'faq:items.0.padding',
+        'contact:fields.padding',
+        'footer:links.0.padding',
+      ]),
+    );
+    expect(answer.issues.every((one) => one.code === 'BAD_FORMAT')).toBe(true);
+    // The padding is named, never repeated back.
+    expect(JSON.stringify(answer)).not.toContain('xxxxx');
+    expect(['versions', 'messages'].map((table) => count(store, table))).toEqual([1, 0]);
+  });
+
+  it('holds every wording the fixture builds, for every section type and every size, as the page writes it', async () => {
+    const { buildFixtureContent } = await import('../../src/site/spec/fixtures');
+    const { SECTION_TYPES } = await import('../../src/site/spec/design');
+    const { shapeIssues } = await import('../../src/server/routes/designs');
+    const ofEveryType = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: SECTION_TYPES.map((type) => ({ id: type, type, layout: 1 })) } as Design;
+    for (const size of ['default', 'long', 'min', 'many', 'special'] as const) {
+      expect(shapeIssues(buildFixtureContent(ofEveryType, size), ofEveryType), size).toEqual([]);
+    }
   });
 });

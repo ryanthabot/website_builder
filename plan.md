@@ -8747,7 +8747,7 @@ describe('the nightly cleanup on the server\'s own stores', () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     try {
       // The handler uses the clock, so the stand-in's times are counted from now.
-      const env = { DB: store.d1, PHOTOS: { delete: async (keys: string[]) => { removed.push(...keys); } } } as never;
+      const env = { DB: store.d1, PHOTOS: { delete: async (keys: string[]) => { removed.push(...keys); }, list: async () => ({ objects: [], truncated: false }) } } as never;
       const waited: Promise<unknown>[] = [];
       worker.scheduled!({ noRetry: () => {} } as never, env, { waitUntil: (work: Promise<unknown>) => { waited.push(work); } } as never);
       expect(waited).toHaveLength(1);
@@ -9036,6 +9036,12 @@ test("the server's catalog is the catalog", () => {
 **The rest of the body.** `checkBody` reads `design` and `content`. Three other names are read for what they are before anything is stored: `starterId` and `industry` on `POST`, and `note` on `PUT`. Each is a text, or is left out or is `null`. One of another kind, such as a number, a list or an object, answers 400 `invalid-json`, and nothing is stored. On `submit`, `contact` is an object in the same way: anything else answers 400 `invalid-json` once the bot token has been checked, and nothing is stored.
 
 **The texts have limits, and so do the contact details.** `industry` and `starterId` are at most 120 characters, and a note at most 4,000, as a message is (J.1): one that is longer answers 400 `invalid-json`, as one of another kind does. A note of only spaces is no note. Each field of `contact` (`name`, `email`, `phone`, `businessName`, `town`, `about`) is a text when it is there, and one of another kind answers 400 `invalid-json`. `name` and `email` are needed: a submit without either, or with an `email` that is not one address, answers 400 `invalid-json`. The other four may be left out, and a blank one is left out. Nothing is put in place of a field the visitor left out.
+
+**The names a wording holds.** Appendix B decides what a wording holds. A wording that holds any other name answers 400 `invalid-content`, with one issue of the code `BAD_FORMAT` for each, at the path of the name, and nothing is stored: at its root (`site` and `sections` alone), on the site, inside a name a rule reads through, inside an item of a list, and inside a button, a price or a photo, with its `focus`. The names come from the rules of B.2, and, for what a rule names as one value, from the types of B.1.
+
+**A body that fails while it is read** (a stream that breaks) is a body that cannot be read: 400 `invalid-json` on the three routes, and 400 `bad-request` on the upload of a photo (Task 4.4). Nothing is logged of it, as of no refusal.
+
+**The bot check with no secret.** As Part 4 says of every route, a missing secret answers 503 `not-configured`: the route stays closed and says why. 403 `bot` is for a token that was checked and refused.
 
 - [ ] **Step 1: Write the helpers and the failing test**
 
@@ -9436,6 +9442,11 @@ export function localStore(): LocalStore {
         files.delete(key);
       }
     },
+    // Every file under a prefix, as the store lists them.
+    async list(options: { prefix?: string } = {}) {
+      const keys = [...files.keys()].filter((key) => !options.prefix || key.startsWith(options.prefix));
+      return { objects: keys.map((key) => ({ key, size: files.get(key)!.bytes.byteLength })), truncated: false };
+    },
   };
   return { DB, PHOTOS, sqlite, files, removed };
 }
@@ -9721,9 +9732,10 @@ import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { seed } from '../fixtures/seed';
 import worker from '../../src/server/index';
+import type { Design } from '../../src/site/spec/design';
 import { catalog } from '../../src/site/contract/catalog';
 import { BODY_LIMIT, SECURITY_HEADERS, tokenHash } from '../../src/server/security';
-import { api, type Answer, applied, closeTheNetwork, loadModule, loadSpec, localEnv, mutated, runSpec, ROUTES, type Routes } from './server-local';
+import { api, type Answer, applied, closeTheNetwork, loadModule, loadSpec, localEnv, mutated, ORIGIN, runSpec, ROUTES, type Routes } from './server-local';
 import { block, blocks, edited, prose, readPlan, section, testsOf, type Block, type Plan } from './plan-read';
 
 /**
@@ -10245,6 +10257,132 @@ describe('the routes of Task 4.3', () => {
     NETWORK.attempts.length = 0;
   });
 });
+
+// ---------- After the security review of #210 ----------
+
+/** A body that gives some bytes and then fails, as a line that goes down does. */
+const failing = (): ReadableStream<Uint8Array> => {
+  let pulls = 0;
+  return new ReadableStream<Uint8Array>({
+    pull: (controller) => {
+      if (pulls++ === 0) controller.enqueue(new TextEncoder().encode('{"design":'));
+      else setTimeout(() => controller.error(new Error('the line went down')), 5);
+    },
+  });
+};
+
+/** A request whose body arrives as a stream that fails, straight to the Worker. */
+const streamed = (env: Env, path: string, method: string): Promise<Response> =>
+  worker.fetch!(new Request(`${ORIGIN}${path}`, { method, body: failing(), duplex: 'half', headers: { 'content-type': 'application/json' } } as RequestInit) as Parameters<NonNullable<typeof worker.fetch>>[0], env, {
+    waitUntil() {},
+  } as never);
+
+describe('after the security review of #210', () => {
+  it('answers 400 to a stream that fails while its body is read, on each route that reads one, and logs nothing', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: design() })).json()) as { token: string };
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      for (const [method, path] of [['POST', '/api/designs'], ['PUT', `/api/designs/${token}`], ['POST', `/api/designs/${token}/submit`]] as const) {
+        const res = await streamed(env, path, method);
+        expect(res.status, path).toBe(400);
+        expect(await res.json(), path).toEqual({ ok: false, error: 'invalid-json' });
+      }
+      expect(log.mock.calls).toEqual([]);
+      expect(['designs', 'versions'].map((table) => count(store, table))).toEqual([1, 1]);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('answers 503 not-configured when the secret of the bot check is missing, as Part 4 says, and stays closed', async () => {
+    // No secret at all, and the published test secret outside development, which is no secret there.
+    for (const over of [{ TURNSTILE_SECRET_KEY: undefined }, { ENV: 'production' }]) {
+      const named = JSON.stringify(over);
+      const made = await api(worker.fetch!, localEnv(over).env).post('/api/designs', { data: { ...design(), turnstileToken: DUMMY } });
+      expect(made.status(), named).toBe(503);
+      expect(await made.json(), named).toEqual({ ok: false, error: 'not-configured' });
+    }
+    // So does sending a design that was made where the secret is set.
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: design() })).json()) as { token: string };
+    const sent = await api(worker.fetch!, localEnv({ TURNSTILE_SECRET_KEY: undefined }).env).post(`/api/designs/${token}/submit`, { data: { contact, agreed: true, turnstileToken: DUMMY } });
+    expect(sent.status()).toBe(503);
+    expect(await sent.json()).toEqual({ ok: false, error: 'not-configured' });
+    expect((store.sqlite.prepare('SELECT status FROM designs').get() as { status: string }).status).toBe('draft');
+  });
+
+  it('refuses a wording that holds a name the format does not hold, and stores nothing', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: design() })).json()) as { token: string };
+    const body = design();
+    const content = body.content as Record<string, Record<string, unknown>>;
+    const site = content.site!;
+    const sections = content.sections as Record<string, Record<string, unknown>>;
+    const hero = sections.hero!;
+    const faq = sections.faq!;
+    const contactSection = sections.contact!;
+    const footer = sections.footer!;
+    // Padding in every place a wording has: its root, the site, a name's inside, an item of a list, a button, a photo and its focus, and a section.
+    const padded = {
+      ...content,
+      extra: 'x'.repeat(200_000),
+      site: { ...site, padding: 1, address: { ...(site.address as Record<string, unknown>), padding: 1 }, hours: [{ ...((site.hours as Record<string, unknown>[])[0]!), padding: 1 }] },
+      sections: {
+        ...sections,
+        hero: {
+          ...hero,
+          padding: 1,
+          primaryButton: { ...(hero.primaryButton as Record<string, unknown>), padding: 1 },
+          facts: [{ ...((hero.facts as Record<string, unknown>[])[0]!), padding: 1 }],
+          photo: { photoId: 'a-photo', alt: 'A photo', padding: 1, focus: { x: 1, y: 2, padding: 3 } },
+        },
+        faq: { ...faq, items: [{ ...((faq.items as Record<string, unknown>[])[0]!), padding: 1 }] },
+        contact: { ...contactSection, fields: { ...(contactSection.fields as Record<string, unknown>), padding: true } },
+        footer: { ...footer, links: [{ ...((footer.links as Record<string, unknown>[])[0]!), padding: 1 }] },
+      },
+    };
+    const res = await request.put(`/api/designs/${token}`, { data: { design: body.design, content: padded }, headers: { 'x-test-rate-key': 'padded' } });
+    expect(res.status()).toBe(400);
+    const answer = (await res.json()) as { error: string; issues: { sectionId: string; path: string; code: string; message: string }[] };
+    expect(answer.error).toBe('invalid-content');
+    const places = answer.issues.map((one) => `${one.sectionId}:${one.path}`);
+    expect(places).toHaveLength(12);
+    expect(places).toEqual(
+      expect.arrayContaining([
+        'site:extra',
+        'site:padding',
+        'site:address.padding',
+        'site:hours.0.padding',
+        'hero:padding',
+        'hero:primaryButton.padding',
+        'hero:facts.0.padding',
+        'hero:photo.padding',
+        'hero:photo.focus.padding',
+        'faq:items.0.padding',
+        'contact:fields.padding',
+        'footer:links.0.padding',
+      ]),
+    );
+    expect(answer.issues.every((one) => one.code === 'BAD_FORMAT')).toBe(true);
+    // The padding is named, never repeated back.
+    expect(JSON.stringify(answer)).not.toContain('xxxxx');
+    expect(['versions', 'messages'].map((table) => count(store, table))).toEqual([1, 0]);
+  });
+
+  it('holds every wording the fixture builds, for every section type and every size, as the page writes it', async () => {
+    const { buildFixtureContent } = await import('../../src/site/spec/fixtures');
+    const { SECTION_TYPES } = await import('../../src/site/spec/design');
+    const { shapeIssues } = await import('../../src/server/routes/designs');
+    const ofEveryType = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: SECTION_TYPES.map((type) => ({ id: type, type, layout: 1 })) } as Design;
+    for (const size of ['default', 'long', 'min', 'many', 'special'] as const) {
+      expect(shapeIssues(buildFixtureContent(ofEveryType, size), ofEveryType), size).toEqual([]);
+    }
+  });
+});
 ```
 
 - [ ] **Step 2: Run and see them fail**
@@ -10296,7 +10434,9 @@ The server stores what it is given and checks it. It never resizes:
 - The content type must be `image/webp` or `image/jpeg`, and the first bytes must match: `RIFF` and `WEBP`, or the JPEG marker. A mismatch is refused with 415 `wrong-type`.
 - `width` and `height` come from the browser and must be whole numbers between 1 and 8000. Anything else answers 400 `bad-request`.
 - A design holds at most 30 photos, and each is counted once with its two sizes. The 31st is refused with 409 `too-many`.
+- **Both routes are counted on the rate limit**, the upload and the delete, under a name of their own (`photo`), five a minute for a visitor: the sixth answers 429 `too-many`. No bot check, as J.1 says of a route that can only change a design made behind one. The upload is counted before its body is read.
 - **A photo id is one design's alone.** A photo is read by its id alone, so an id that another design already holds is refused with 409 `taken`, and that design's photo is left as it was. Only the private link of the design that holds a photo can remove it.
+- **The row is written before the file.** So no file is ever left that no row names: when the store cannot take the file, the row is put back as it was, or taken away. A row of this design and size is changed in place, and never a row of another design; a new row that another design's upload of the same id makes impossible, a moment earlier, answers 409 `taken`. The cleanup lists the store under the design's prefix (`designs/<design id>/`) as well as reading its rows, so a file no row names is removed too.
 - Files go to the photo store under `designs/<design id>/<photo id>/<kind>`, the key the cleanup of Task 4.2 removes (`photoKey` in `cleanup.ts`). The type is kept in the row and sent with the file. (The plan first wrote `<kind>.<ext>`, a key the cleanup never removes.)
 - Reading a photo is public by its unguessable id, and cached for a year. A row whose file is not in the store answers 404.
 
@@ -10374,15 +10514,16 @@ test('a photo cannot be added through a wrong private link', async ({ request })
 `tests/unit/server-photos.test.ts`:
 
 ```ts
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { TEST_WEBP } from '../fixtures/input';
 import { seed } from '../fixtures/seed';
 import worker from '../../src/server/index';
-import { storesOf } from '../../src/server/cleanup';
+import { runCleanup, storesOf } from '../../src/server/cleanup';
 import { SECURITY_HEADERS } from '../../src/server/security';
-import { api, type Answer, closeTheNetwork, loadModule, loadSpec, localEnv, mutated, runSpec, ROUTES, type RequestOfPlaywright, type Routes } from './server-local';
+import { api, type Answer, closeTheNetwork, loadModule, loadSpec, localEnv, mutated, ORIGIN, runSpec, ROUTES, type RequestOfPlaywright, type Routes } from './server-local';
 import { blocks, edited, prose, readPlan, section, testsOf, type Plan } from './plan-read';
 
 /**
@@ -10580,18 +10721,18 @@ describe('each refusal of Task 4.4 fails without the check that makes it', () =>
 const WEBP = Buffer.from(TEST_WEBP);
 /** A file that starts as a JPEG does, with its marker and its end. */
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0xff, 0xd9]);
-type Size = { bytes?: Buffer; type?: string; kind?: string; width?: number | string; height?: number | string };
+type Size = { bytes?: Buffer; type?: string; kind?: string; width?: number | string; height?: number | string; key?: string; headers?: Record<string, string> };
 
 /** A design of its own in the store, made as the page makes one. */
 async function designIn(request: RequestOfPlaywright): Promise<{ id: string; token: string }> {
   return (await (await request.post('/api/designs', { data: helpers.sentDesign() })).json()) as { id: string; token: string };
 }
 
-/** One upload of a photo, as the page makes it: the bytes, and what the query and the type say of them. */
+/** One upload of a photo, as the page makes it: the bytes, and what the query and the type say of them. Counted under `key`, or under a key of its own. */
 const upload = (request: RequestOfPlaywright, token: string, id: string, size: Size = {}): Promise<Answer> =>
   request.put(`/api/designs/${token}/photos/${id}?kind=${size.kind ?? 'master'}&width=${size.width ?? 1}&height=${size.height ?? 1}`, {
     data: size.bytes ?? WEBP,
-    headers: { 'content-type': size.type ?? 'image/webp' },
+    headers: { 'content-type': size.type ?? 'image/webp', 'x-test-rate-key': size.key ?? randomBytes(8).toString('hex'), ...size.headers },
   });
 
 const read = (request: RequestOfPlaywright, id: string, kind = 'master', headers: Record<string, string> = {}): Promise<Answer> =>
@@ -10783,6 +10924,170 @@ describe('the routes of Task 4.4', () => {
     const again = await upload(request, second.token, 'hero');
     expect(again.status()).toBe(409);
     expect(await again.json()).toEqual({ ok: false, error: 'taken' });
+  });
+});
+
+// ---------- After the security review of #210 ----------
+
+/** A request whose body arrives as a stream, so that no size is declared, straight to the Worker. */
+const streamed = (env: Env, path: string, body: ReadableStream<Uint8Array>, headers: Record<string, string>): Promise<Response> =>
+  worker.fetch!(new Request(`${ORIGIN}${path}`, { method: 'PUT', body, duplex: 'half', headers } as RequestInit) as Parameters<NonNullable<typeof worker.fetch>>[0], env, {
+    waitUntil() {},
+  } as never);
+
+/** A body that gives some bytes and then fails, as a line that goes down does. */
+const failing = (): ReadableStream<Uint8Array> => {
+  let pulls = 0;
+  return new ReadableStream<Uint8Array>({
+    pull: (controller) => {
+      if (pulls++ === 0) controller.enqueue(WEBP);
+      else setTimeout(() => controller.error(new Error('the line went down')), 5);
+    },
+  });
+};
+
+describe('after the security review of #210', () => {
+  it('refuses the sixth photo change of one key in a minute, on the binding, and before the body is read', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = await designIn(request);
+    const key = 'photo-changes';
+    for (let at = 0; at < 3; at++) expect((await upload(request, token, `p${at}`, { key })).status()).toBe(201);
+    // An upload and a delete are counted together, under a name of their own.
+    for (let at = 0; at < 2; at++) expect((await request.delete(`/api/designs/${token}/photos/p${at}`, { headers: { 'x-test-rate-key': key } })).status()).toBe(200);
+    // The sixth: an upload with no declared size and more bytes than the limit. The limit answers before a byte is read.
+    const endless = new ReadableStream<Uint8Array>({
+      pull: (controller) => void controller.enqueue(new Uint8Array(64 * 1024)),
+    });
+    const sixth = await streamed(env, `/api/designs/${token}/photos/p5?kind=master&width=1&height=1`, endless, { 'content-type': 'image/webp', 'x-test-rate-key': key });
+    expect(sixth.status).toBe(429);
+    expect(await sixth.json()).toEqual({ ok: false, error: 'too-many' });
+    expect((await request.delete(`/api/designs/${token}/photos/p3`, { headers: { 'x-test-rate-key': key } })).status()).toBe(429);
+    // Three uploads, two removes: the sixth change, and the seventh, were refused.
+    expect(store.files.size).toBe(1);
+  });
+
+  it('and on the database when the binding is missing, and never by an address', async () => {
+    const { env, store } = localEnv({ SUBMIT_LIMITER: undefined });
+    const request = api(worker.fetch!, env);
+    const { token } = await designIn(request);
+    // Counted under the address, since no test key is sent.
+    const codes: number[] = [];
+    for (let at = 0; at < 6; at++) codes.push((await upload(request, token, `p${at}`, { headers: { 'cf-connecting-ip': '203.0.113.9', 'x-test-rate-key': '' } })).status());
+    expect(codes).toEqual([201, 201, 201, 201, 201, 429]);
+    // Two rows: the design was made under its own key (no address was sent for it), and the six uploads under the address's.
+    const rows = store.sqlite.prepare('SELECT * FROM rate_counts').all() as Record<string, unknown>[];
+    expect(rows.map((row) => row.hits).sort()).toEqual([1, 6]);
+    for (const row of rows) expect(row.signature).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.stringify(rows)).not.toContain('203.0.113.9');
+  });
+
+  it('leave no file that no row names when the row cannot be written, and no row that names no file when the store cannot take it', async () => {
+    const made = localEnv();
+    const request = api(worker.fetch!, made.env);
+    const { token } = await designIn(request);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      // The row cannot be written: the file is not stored either.
+      type Statement = { bind: (...params: unknown[]) => { run: () => Promise<unknown> } };
+      /** The store's database, where every statement that starts with `sql` fails when it runs. */
+      const failingAt =
+        (sql: string): unknown =>
+        ({
+          prepare: (statement: string) => {
+            const prepared = (made.store.DB as { prepare: (text: string) => Statement }).prepare(statement);
+            return statement.startsWith(sql) ? { bind: () => ({ run: async () => Promise.reject(new Error('the database is away')) }) } : prepared;
+          },
+        });
+      const refused = await api(worker.fetch!, { ...made.env, DB: failingAt('INSERT INTO photos') } as Env).put(`/api/designs/${token}/photos/one?kind=master&width=1&height=1`, {
+        data: WEBP,
+        headers: { 'content-type': 'image/webp' },
+      });
+      expect(refused.status()).toBe(500);
+      expect(made.store.files.size).toBe(0);
+      expect(made.store.sqlite.prepare('SELECT COUNT(*) AS n FROM photos').get()!.n).toBe(0);
+      // The store cannot take the file: the row written first is taken back.
+      const noFile = { ...made.env, PHOTOS: { ...(made.store.PHOTOS as Record<string, unknown>), put: async () => { throw new Error('the store is away'); } } } as unknown as Env;
+      const res = await upload(api(worker.fetch!, noFile), token, 'two');
+      expect(res.status()).toBe(500);
+      expect(await res.json()).toEqual({ ok: false, error: 'server-error' });
+      expect(made.store.files.size).toBe(0);
+      expect(made.store.sqlite.prepare('SELECT COUNT(*) AS n FROM photos').get()!.n).toBe(0);
+      // Each failure is logged with the route's name, and never with the path, which holds the private link.
+      const said = log.mock.calls.flat().map(String).join(' ');
+      expect(log.mock.calls).toHaveLength(2);
+      expect(said).toContain('PUT /api/designs/:token/photos/:photoId');
+      expect(said).not.toContain(token);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('let one design alone hold an id that two designs upload at the same time, and leave one file', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const first = await designIn(request);
+    const second = await designIn(request);
+    // Both uploads write their row only once both have asked who holds the id, as two requests that cross do.
+    let arrived = 0;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    type Statement = { bind: (...params: unknown[]) => { run: () => Promise<unknown> } };
+    const DB = {
+      prepare: (sql: string) => {
+        const statement = (store.DB as { prepare: (sql: string) => Statement }).prepare(sql);
+        if (!sql.startsWith('INSERT INTO photos')) return statement;
+        return {
+          bind: (...params: unknown[]) => {
+            arrived++;
+            if (arrived === 2) release();
+            return { run: () => gate.then(() => statement.bind(...params).run()) };
+          },
+        };
+      },
+    };
+    const racing = api(worker.fetch!, { ...env, DB } as Env);
+    const ofTheFirst = Buffer.concat([WEBP, Buffer.from('first')]);
+    const ofTheSecond = Buffer.concat([WEBP, Buffer.from('second')]);
+    const [a, b] = await Promise.all([upload(racing, first.token, 'shared', { bytes: ofTheFirst }), upload(racing, second.token, 'shared', { bytes: ofTheSecond })]);
+    expect([a.status(), b.status()]).toEqual([201, 409]);
+    expect(await b.json()).toEqual({ ok: false, error: 'taken' });
+    // The row is the first design's, with the first upload's size, and it is the only file.
+    expect(store.sqlite.prepare('SELECT design_id, bytes FROM photos').all()).toEqual([{ design_id: first.id, bytes: ofTheFirst.length }]);
+    expect([...store.files.keys()]).toEqual([`designs/${first.id}/shared/master`]);
+  });
+
+  it('are removed by the cleanup under the design, a file that no row names included, and nothing of another design', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const mine = await designIn(request);
+    const other = await designIn(request);
+    await upload(request, mine.token, 'kept');
+    await upload(request, other.token, 'theirs');
+    await env.PHOTOS.put(`designs/${mine.id}/ghost/master`, WEBP, { httpMetadata: { contentType: 'image/webp' } });
+    await env.PHOTOS.put(`designs/${other.id}/ghost/master`, WEBP, { httpMetadata: { contentType: 'image/webp' } });
+    const stores = await storesOf(env);
+    const removed = await runCleanup({ ...stores.db, expiredDrafts: async () => [{ id: mine.id }], deleteExpiredLinks: async () => 0 }, stores.storage, Date.now());
+    expect(removed).toMatchObject({ designs: 1, objects: 2 });
+    expect([...store.files.keys()].sort()).toEqual([`designs/${other.id}/ghost/master`, `designs/${other.id}/theirs/master`].sort());
+  });
+
+  it('answer 400 to a stream that fails while its body is read, and log nothing', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = await designIn(request);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const res = await streamed(env, `/api/designs/${token}/photos/one?kind=master&width=1&height=1`, failing(), { 'content-type': 'image/webp' });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ ok: false, error: 'bad-request' });
+      expect(log.mock.calls).toEqual([]);
+      expect(store.files.size).toBe(0);
+    } finally {
+      log.mockRestore();
+    }
   });
 });
 ```
@@ -16802,9 +17107,9 @@ Every answer is JSON with `ok`. A failure is `{ ok: false, error: "<code>" }` wi
 | `GET /api/designs/:token` | none | `{ ok, design, versions, current, messages, photos }` | `messages` holds only what the client may see. `design` is `{ id, status, currentVersion, approvedVersion, approvedAt, createdAt, updatedAt, submittedAt, industry }`. The contact details are never in this answer |
 | `PUT /api/designs/:token` | `{ design, content, note? }` | `{ ok, version }` | The server runs the same checks as for `POST`: `validateDesign` answers 400 `invalid-design` with `errors`, and `validateContent` answers 400 `invalid-content` with `issues` for an issue that is not about something missing. A draft may still miss things (`REQUIRED`, `TOO_FEW`). Nothing is stored on a refusal. On a draft it changes version 1 in place. On a sent design it makes the next version, by `client`. After an approval it sets the status to `changes_requested`. A note becomes a message |
 | `POST /api/designs/:token/submit` | `{ contact: { name, email, phone?, businessName?, town?, about?, marketingOptIn? }, agreed: true, turnstileToken }` | `{ ok }` | The wording must be complete (400 `wording-incomplete` with `issues`). Without `agreed: true` it answers 400 `not-agreed`. Sets `new` and the time. Stores the contact details, the time of the agreement (`agreedAt`) and `marketingOptIn` |
-| `PUT /api/designs/:token/photos/:photoId?kind=master\|thumb&width=…&height=…` | the file's bytes | 201 `{ ok, id, kind, width, height, bytes }` | 415 `wrong-type` when the bytes are not a WebP or a JPEG. 413 `too-large` over 4 MB. 409 `too-many` at the 31st photo. 400 `bad-request` for another kind, an id of another shape, a size out of 1 to 8000 or an empty body. 409 `taken` when another design already holds the id. A wrong or unknown private link answers 404 |
+| `PUT /api/designs/:token/photos/:photoId?kind=master\|thumb&width=…&height=…` | the file's bytes | 201 `{ ok, id, kind, width, height, bytes }` | 415 `wrong-type` when the bytes are not a WebP or a JPEG. 413 `too-large` over 4 MB. 409 `too-many` at the 31st photo. 400 `bad-request` for another kind, an id of another shape, a size out of 1 to 8000 or an empty body. 409 `taken` when another design already holds the id. A wrong or unknown private link answers 404. Counted on the rate limit (429) before the body is read, as the delete is |
 | `GET /api/photos/:photoId/:kind` | none | the file | Public by its unguessable id. Cached for a year. |
-| `DELETE /api/designs/:token/photos/:photoId` | none | `{ ok }` | Removes both sizes. Only through the private link of the design that holds the photo |
+| `DELETE /api/designs/:token/photos/:photoId` | none | `{ ok }` | Removes both sizes, behind the rate limit (429 `too-many`, five a minute). Only through the private link of the design that holds the photo |
 | `POST /api/designs/:token/messages` | `{ body, sectionId? }` | 201 `{ ok, id, createdAt }` | By `client`, for the client to see. 1 to 4,000 characters |
 | `POST /api/designs/:token/approve` | `{ version, confirmFacts, confirmPhotos }` | `{ ok, version }` | 409 `not-current` for a version that is not the current one. 400 `not-confirmed` when a confirmation is missing |
 | `DELETE /api/designs/:token` | none | `{ ok }` | (Task 4.13) Removes the design, every version, every message and every photo. Same site (403) and the rate limit (429). No bot check, because a delete makes nothing public |

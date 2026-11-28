@@ -155,6 +155,11 @@ export function localStore(): LocalStore {
         files.delete(key);
       }
     },
+    // Every file under a prefix, as the store lists them.
+    async list(options: { prefix?: string } = {}) {
+      const keys = [...files.keys()].filter((key) => !options.prefix || key.startsWith(options.prefix));
+      return { objects: keys.map((key) => ({ key, size: files.get(key)!.bytes.byteLength })), truncated: false };
+    },
   };
   return { DB, PHOTOS, sqlite, files, removed };
 }

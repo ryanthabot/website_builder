@@ -5,8 +5,11 @@
 // The photo files go first: when the store cannot remove them, the rows stay, and the draft is tried again the next
 // night. Task 4.13 uses the same way of removing a design when the owner or a client asks for it.
 
+/** Where every file of a design is stored. */
+export const photoPrefix = (designId: string): string => `designs/${designId}/`;
+
 /** The key of one photo file in the photo store (R2). */
-export const photoKey = (designId: string, photoId: string, kind: string): string => `designs/${designId}/${photoId}/${kind}`;
+export const photoKey = (designId: string, photoId: string, kind: string): string => `${photoPrefix(designId)}${photoId}/${kind}`;
 
 /** How long a draft that was never sent is kept. */
 const DAYS_KEPT = 30;
@@ -26,6 +29,8 @@ export interface CleanupDb {
 /** What the cleanup removes from the photo store. */
 export interface CleanupStorage {
   removeObjects(keys: string[]): Promise<unknown>;
+  /** Every file stored under a prefix, as the store lists them. A store that cannot list gives nothing. */
+  listObjects?(prefix: string): Promise<string[]>;
 }
 
 export interface CleanupResult {
@@ -62,7 +67,8 @@ export async function runCleanup(db: CleanupDb, storage: CleanupStorage, now: nu
   const expired = await db.expiredDrafts(cutoffOf(now, daysKept));
   let objects = 0;
   for (const { id } of expired) {
-    const keys = await db.photoKeys(id);
+    // Every file of the design: those its rows name, and any a failed upload left that no row names.
+    const keys = [...new Set([...(await db.photoKeys(id)), ...((await storage.listObjects?.(photoPrefix(id))) ?? [])])];
     if (keys.length > 0) await storage.removeObjects(keys);
     await db.deleteDesign(id);
     objects += keys.length;
@@ -101,6 +107,18 @@ export function storesOf(env: Env): { db: CleanupDb; storage: CleanupStorage } {
       // R2 takes a thousand keys at a time. A design holds at most 30 photos in two sizes.
       async removeObjects(keys) {
         for (let at = 0; at < keys.length; at += 1000) await env.PHOTOS.delete(keys.slice(at, at + 1000));
+      },
+      // The store is asked for every file under the design too, a thousand at a time, as a failed upload may leave one.
+      async listObjects(prefix) {
+        const keys: string[] = [];
+        let cursor: string | undefined;
+        for (;;) {
+          const page = await env.PHOTOS.list({ prefix, cursor, limit: 1000 });
+          keys.push(...page.objects.map((one) => one.key));
+          if (!page.truncated || !page.cursor) break;
+          cursor = page.cursor;
+        }
+        return keys;
       },
     },
   };

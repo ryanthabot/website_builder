@@ -1,12 +1,13 @@
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { TEST_WEBP } from '../fixtures/input';
 import { seed } from '../fixtures/seed';
 import worker from '../../src/server/index';
-import { storesOf } from '../../src/server/cleanup';
+import { runCleanup, storesOf } from '../../src/server/cleanup';
 import { SECURITY_HEADERS } from '../../src/server/security';
-import { api, type Answer, closeTheNetwork, loadModule, loadSpec, localEnv, mutated, runSpec, ROUTES, type RequestOfPlaywright, type Routes } from './server-local';
+import { api, type Answer, closeTheNetwork, loadModule, loadSpec, localEnv, mutated, ORIGIN, runSpec, ROUTES, type RequestOfPlaywright, type Routes } from './server-local';
 import { blocks, edited, prose, readPlan, section, testsOf, type Plan } from './plan-read';
 
 /**
@@ -204,18 +205,18 @@ describe('each refusal of Task 4.4 fails without the check that makes it', () =>
 const WEBP = Buffer.from(TEST_WEBP);
 /** A file that starts as a JPEG does, with its marker and its end. */
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0xff, 0xd9]);
-type Size = { bytes?: Buffer; type?: string; kind?: string; width?: number | string; height?: number | string };
+type Size = { bytes?: Buffer; type?: string; kind?: string; width?: number | string; height?: number | string; key?: string; headers?: Record<string, string> };
 
 /** A design of its own in the store, made as the page makes one. */
 async function designIn(request: RequestOfPlaywright): Promise<{ id: string; token: string }> {
   return (await (await request.post('/api/designs', { data: helpers.sentDesign() })).json()) as { id: string; token: string };
 }
 
-/** One upload of a photo, as the page makes it: the bytes, and what the query and the type say of them. */
+/** One upload of a photo, as the page makes it: the bytes, and what the query and the type say of them. Counted under `key`, or under a key of its own. */
 const upload = (request: RequestOfPlaywright, token: string, id: string, size: Size = {}): Promise<Answer> =>
   request.put(`/api/designs/${token}/photos/${id}?kind=${size.kind ?? 'master'}&width=${size.width ?? 1}&height=${size.height ?? 1}`, {
     data: size.bytes ?? WEBP,
-    headers: { 'content-type': size.type ?? 'image/webp' },
+    headers: { 'content-type': size.type ?? 'image/webp', 'x-test-rate-key': size.key ?? randomBytes(8).toString('hex'), ...size.headers },
   });
 
 const read = (request: RequestOfPlaywright, id: string, kind = 'master', headers: Record<string, string> = {}): Promise<Answer> =>
@@ -407,5 +408,169 @@ describe('the routes of Task 4.4', () => {
     const again = await upload(request, second.token, 'hero');
     expect(again.status()).toBe(409);
     expect(await again.json()).toEqual({ ok: false, error: 'taken' });
+  });
+});
+
+// ---------- After the security review of #210 ----------
+
+/** A request whose body arrives as a stream, so that no size is declared, straight to the Worker. */
+const streamed = (env: Env, path: string, body: ReadableStream<Uint8Array>, headers: Record<string, string>): Promise<Response> =>
+  worker.fetch!(new Request(`${ORIGIN}${path}`, { method: 'PUT', body, duplex: 'half', headers } as RequestInit) as Parameters<NonNullable<typeof worker.fetch>>[0], env, {
+    waitUntil() {},
+  } as never);
+
+/** A body that gives some bytes and then fails, as a line that goes down does. */
+const failing = (): ReadableStream<Uint8Array> => {
+  let pulls = 0;
+  return new ReadableStream<Uint8Array>({
+    pull: (controller) => {
+      if (pulls++ === 0) controller.enqueue(WEBP);
+      else setTimeout(() => controller.error(new Error('the line went down')), 5);
+    },
+  });
+};
+
+describe('after the security review of #210', () => {
+  it('refuses the sixth photo change of one key in a minute, on the binding, and before the body is read', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = await designIn(request);
+    const key = 'photo-changes';
+    for (let at = 0; at < 3; at++) expect((await upload(request, token, `p${at}`, { key })).status()).toBe(201);
+    // An upload and a delete are counted together, under a name of their own.
+    for (let at = 0; at < 2; at++) expect((await request.delete(`/api/designs/${token}/photos/p${at}`, { headers: { 'x-test-rate-key': key } })).status()).toBe(200);
+    // The sixth: an upload with no declared size and more bytes than the limit. The limit answers before a byte is read.
+    const endless = new ReadableStream<Uint8Array>({
+      pull: (controller) => void controller.enqueue(new Uint8Array(64 * 1024)),
+    });
+    const sixth = await streamed(env, `/api/designs/${token}/photos/p5?kind=master&width=1&height=1`, endless, { 'content-type': 'image/webp', 'x-test-rate-key': key });
+    expect(sixth.status).toBe(429);
+    expect(await sixth.json()).toEqual({ ok: false, error: 'too-many' });
+    expect((await request.delete(`/api/designs/${token}/photos/p3`, { headers: { 'x-test-rate-key': key } })).status()).toBe(429);
+    // Three uploads, two removes: the sixth change, and the seventh, were refused.
+    expect(store.files.size).toBe(1);
+  });
+
+  it('and on the database when the binding is missing, and never by an address', async () => {
+    const { env, store } = localEnv({ SUBMIT_LIMITER: undefined });
+    const request = api(worker.fetch!, env);
+    const { token } = await designIn(request);
+    // Counted under the address, since no test key is sent.
+    const codes: number[] = [];
+    for (let at = 0; at < 6; at++) codes.push((await upload(request, token, `p${at}`, { headers: { 'cf-connecting-ip': '203.0.113.9', 'x-test-rate-key': '' } })).status());
+    expect(codes).toEqual([201, 201, 201, 201, 201, 429]);
+    // Two rows: the design was made under its own key (no address was sent for it), and the six uploads under the address's.
+    const rows = store.sqlite.prepare('SELECT * FROM rate_counts').all() as Record<string, unknown>[];
+    expect(rows.map((row) => row.hits).sort()).toEqual([1, 6]);
+    for (const row of rows) expect(row.signature).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.stringify(rows)).not.toContain('203.0.113.9');
+  });
+
+  it('leave no file that no row names when the row cannot be written, and no row that names no file when the store cannot take it', async () => {
+    const made = localEnv();
+    const request = api(worker.fetch!, made.env);
+    const { token } = await designIn(request);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      // The row cannot be written: the file is not stored either.
+      type Statement = { bind: (...params: unknown[]) => { run: () => Promise<unknown> } };
+      /** The store's database, where every statement that starts with `sql` fails when it runs. */
+      const failingAt =
+        (sql: string): unknown =>
+        ({
+          prepare: (statement: string) => {
+            const prepared = (made.store.DB as { prepare: (text: string) => Statement }).prepare(statement);
+            return statement.startsWith(sql) ? { bind: () => ({ run: async () => Promise.reject(new Error('the database is away')) }) } : prepared;
+          },
+        });
+      const refused = await api(worker.fetch!, { ...made.env, DB: failingAt('INSERT INTO photos') } as Env).put(`/api/designs/${token}/photos/one?kind=master&width=1&height=1`, {
+        data: WEBP,
+        headers: { 'content-type': 'image/webp' },
+      });
+      expect(refused.status()).toBe(500);
+      expect(made.store.files.size).toBe(0);
+      expect(made.store.sqlite.prepare('SELECT COUNT(*) AS n FROM photos').get()!.n).toBe(0);
+      // The store cannot take the file: the row written first is taken back.
+      const noFile = { ...made.env, PHOTOS: { ...(made.store.PHOTOS as Record<string, unknown>), put: async () => { throw new Error('the store is away'); } } } as unknown as Env;
+      const res = await upload(api(worker.fetch!, noFile), token, 'two');
+      expect(res.status()).toBe(500);
+      expect(await res.json()).toEqual({ ok: false, error: 'server-error' });
+      expect(made.store.files.size).toBe(0);
+      expect(made.store.sqlite.prepare('SELECT COUNT(*) AS n FROM photos').get()!.n).toBe(0);
+      // Each failure is logged with the route's name, and never with the path, which holds the private link.
+      const said = log.mock.calls.flat().map(String).join(' ');
+      expect(log.mock.calls).toHaveLength(2);
+      expect(said).toContain('PUT /api/designs/:token/photos/:photoId');
+      expect(said).not.toContain(token);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('let one design alone hold an id that two designs upload at the same time, and leave one file', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const first = await designIn(request);
+    const second = await designIn(request);
+    // Both uploads write their row only once both have asked who holds the id, as two requests that cross do.
+    let arrived = 0;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    type Statement = { bind: (...params: unknown[]) => { run: () => Promise<unknown> } };
+    const DB = {
+      prepare: (sql: string) => {
+        const statement = (store.DB as { prepare: (sql: string) => Statement }).prepare(sql);
+        if (!sql.startsWith('INSERT INTO photos')) return statement;
+        return {
+          bind: (...params: unknown[]) => {
+            arrived++;
+            if (arrived === 2) release();
+            return { run: () => gate.then(() => statement.bind(...params).run()) };
+          },
+        };
+      },
+    };
+    const racing = api(worker.fetch!, { ...env, DB } as Env);
+    const ofTheFirst = Buffer.concat([WEBP, Buffer.from('first')]);
+    const ofTheSecond = Buffer.concat([WEBP, Buffer.from('second')]);
+    const [a, b] = await Promise.all([upload(racing, first.token, 'shared', { bytes: ofTheFirst }), upload(racing, second.token, 'shared', { bytes: ofTheSecond })]);
+    expect([a.status(), b.status()]).toEqual([201, 409]);
+    expect(await b.json()).toEqual({ ok: false, error: 'taken' });
+    // The row is the first design's, with the first upload's size, and it is the only file.
+    expect(store.sqlite.prepare('SELECT design_id, bytes FROM photos').all()).toEqual([{ design_id: first.id, bytes: ofTheFirst.length }]);
+    expect([...store.files.keys()]).toEqual([`designs/${first.id}/shared/master`]);
+  });
+
+  it('are removed by the cleanup under the design, a file that no row names included, and nothing of another design', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const mine = await designIn(request);
+    const other = await designIn(request);
+    await upload(request, mine.token, 'kept');
+    await upload(request, other.token, 'theirs');
+    await env.PHOTOS.put(`designs/${mine.id}/ghost/master`, WEBP, { httpMetadata: { contentType: 'image/webp' } });
+    await env.PHOTOS.put(`designs/${other.id}/ghost/master`, WEBP, { httpMetadata: { contentType: 'image/webp' } });
+    const stores = await storesOf(env);
+    const removed = await runCleanup({ ...stores.db, expiredDrafts: async () => [{ id: mine.id }], deleteExpiredLinks: async () => 0 }, stores.storage, Date.now());
+    expect(removed).toMatchObject({ designs: 1, objects: 2 });
+    expect([...store.files.keys()].sort()).toEqual([`designs/${other.id}/ghost/master`, `designs/${other.id}/theirs/master`].sort());
+  });
+
+  it('answer 400 to a stream that fails while its body is read, and log nothing', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = await designIn(request);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const res = await streamed(env, `/api/designs/${token}/photos/one?kind=master&width=1&height=1`, failing(), { 'content-type': 'image/webp' });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ ok: false, error: 'bad-request' });
+      expect(log.mock.calls).toEqual([]);
+      expect(store.files.size).toBe(0);
+    } finally {
+      log.mockRestore();
+    }
   });
 });

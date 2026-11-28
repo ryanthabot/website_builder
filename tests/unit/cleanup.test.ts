@@ -81,7 +81,7 @@ describe('the nightly cleanup on the server\'s own stores', () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     try {
       // The handler uses the clock, so the stand-in's times are counted from now.
-      const env = { DB: store.d1, PHOTOS: { delete: async (keys: string[]) => { removed.push(...keys); } } } as never;
+      const env = { DB: store.d1, PHOTOS: { delete: async (keys: string[]) => { removed.push(...keys); }, list: async () => ({ objects: [], truncated: false }) } } as never;
       const waited: Promise<unknown>[] = [];
       worker.scheduled!({ noRetry: () => {} } as never, env, { waitUntil: (work: Promise<unknown>) => { waited.push(work); } } as never);
       expect(waited).toHaveLength(1);

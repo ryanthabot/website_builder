@@ -10,6 +10,7 @@ import { photoKey } from '../cleanup';
 import { db, type Row } from '../db';
 import type { Params } from '../router';
 import { Refusal, json, secured, tokenHash } from '../security';
+import { limited } from './designs';
 import { MAX_PHOTOS } from './config';
 
 /** The most bytes of a photo (J.1: over 4 MB is refused). */
@@ -34,22 +35,27 @@ const FORMATS: Record<string, (bytes: Uint8Array) => boolean> = { 'image/webp': 
 
 /**
  * The bytes of a body, counted as they are read: over `limit` they refuse with 413 `too-large`, and a body that is
- * missing or empty with 400 `bad-request`.
+ * missing or empty with 400 `bad-request`. A body that fails while it is read is a body that cannot be read: 400 too.
  */
 async function readBytes(request: Request, limit: number): Promise<Uint8Array> {
   if (!request.body) throw new Refusal(400, 'bad-request');
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > limit) {
-      await reader.cancel();
-      throw new Refusal(413, 'too-large');
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > limit) {
+        await reader.cancel();
+        throw new Refusal(413, 'too-large');
+      }
+      chunks.push(value);
     }
-    chunks.push(value);
+  } catch (failure) {
+    if (failure instanceof Refusal) throw failure;
+    throw new Refusal(400, 'bad-request');
   }
   const bytes = new Uint8Array(size);
   let at = 0;
@@ -77,11 +83,14 @@ function sizeOf(value: string | null, name: string): number {
 
 /**
  * `PUT /api/designs/:token/photos/:photoId?kind=master|thumb&width=…&height=…`: stores one size of a photo, after
- * checking the id, the size, the type and the first bytes, the cap of photos a design holds, and that no other design
- * holds the id. It answers 201 `{ ok, id, kind, width, height, bytes }`.
+ * the rate limit, and after checking the id, the size, the type and the first bytes, the cap of photos a design holds,
+ * and that no other design holds the id. The row is written before the file, and taken back if the store cannot take
+ * the file, so no file is ever left that no row names. It answers 201 `{ ok, id, kind, width, height, bytes }`.
  */
 export async function putPhoto(request: Request, env: Env, _ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
   const design = await designOf(env, params.token ?? '');
+  // Counted before the body is read: a request refused for its number costs nothing to read.
+  await limited(request, env, 'photo');
   const id = params.photoId ?? '';
   const query = new URL(request.url).searchParams;
   const kind = query.get('kind') ?? '';
@@ -99,18 +108,38 @@ export async function putPhoto(request: Request, env: Env, _ctx: ExecutionContex
   // An id is one design's alone: whoever else sends it, with or without a private link of their own, is refused.
   if (holder && holder.design_id !== design.id) throw new Refusal(409, 'taken');
   // The cap counts a photo once, with its two sizes: only a photo the design does not hold yet takes a place.
-  const kept = await database.one('SELECT 1 AS kept FROM photos WHERE design_id = ? AND id = ?', design.id, id);
-  if (!kept) {
+  const held = await database.one('SELECT 1 AS kept FROM photos WHERE design_id = ? AND id = ?', design.id, id);
+  if (!held) {
     const count = await database.one('SELECT COUNT(DISTINCT id) AS photos FROM photos WHERE design_id = ?', design.id);
     if (Number(count?.photos ?? 0) >= MAX_PHOTOS) throw new Refusal(409, 'too-many');
   }
-  const key = photoKey(design.id as string, id, kind);
-  await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: type } });
-  await env.DB.prepare(
-    'INSERT INTO photos (id, design_id, kind, mime, width, height, bytes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id, kind) DO UPDATE SET mime = excluded.mime, width = excluded.width, height = excluded.height, bytes = excluded.bytes',
-  )
-    .bind(id, design.id, kind, type, width, height, bytes.byteLength, new Date().toISOString())
-    .run();
+  const kept = await database.one('SELECT mime, width, height, bytes FROM photos WHERE design_id = ? AND id = ? AND kind = ?', design.id, id, kind);
+  // The row first. A row of this design and size is changed in place, and never a row of another design. A new row can
+  // still be refused by the index that keeps an id to one design, when another design wrote the same id a moment ago.
+  if (kept) {
+    await env.DB.prepare('UPDATE photos SET mime = ?, width = ?, height = ?, bytes = ? WHERE design_id = ? AND id = ? AND kind = ?').bind(type, width, height, bytes.byteLength, design.id, id, kind).run();
+  } else {
+    try {
+      await env.DB.prepare('INSERT INTO photos (id, design_id, kind, mime, width, height, bytes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(id, design.id, kind, type, width, height, bytes.byteLength, new Date().toISOString())
+        .run();
+    } catch (failure) {
+      const holderNow = await database.one('SELECT design_id FROM photos WHERE id = ?', id);
+      if (holderNow && holderNow.design_id !== design.id) throw new Refusal(409, 'taken');
+      throw failure;
+    }
+  }
+  try {
+    await env.PHOTOS.put(photoKey(design.id as string, id, kind), bytes, { httpMetadata: { contentType: type } });
+  } catch (failure) {
+    // The store could not take the file: the row is put back as it was, or taken away, so no row names a file that is not.
+    if (kept) {
+      await env.DB.prepare('UPDATE photos SET mime = ?, width = ?, height = ?, bytes = ? WHERE design_id = ? AND id = ? AND kind = ?').bind(kept.mime, kept.width, kept.height, kept.bytes, design.id, id, kind).run();
+    } else {
+      await env.DB.prepare('DELETE FROM photos WHERE design_id = ? AND id = ? AND kind = ?').bind(design.id, id, kind).run();
+    }
+    throw failure;
+  }
   return json({ ok: true, id, kind, width, height, bytes: bytes.byteLength }, 201);
 }
 
@@ -131,9 +160,10 @@ export async function getPhoto(_request: Request, env: Env, _ctx: ExecutionConte
   return secured(new Response(file.body, { status: 200, headers: { 'Content-Type': String(row.mime), 'Cache-Control': 'public, max-age=31536000, immutable' } }));
 }
 
-/** `DELETE /api/designs/:token/photos/:photoId`: removes both sizes of a photo, the files and the rows. A photo that is not there is no error. */
-export async function deletePhoto(_request: Request, env: Env, _ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
+/** `DELETE /api/designs/:token/photos/:photoId`: removes both sizes of a photo, the files and the rows, behind the rate limit. A photo that is not there is no error. */
+export async function deletePhoto(request: Request, env: Env, _ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
   const design = await designOf(env, params.token ?? '');
+  await limited(request, env, 'photo');
   const id = params.photoId ?? '';
   // Only the private link of the design that holds the photo can name it here, and an id of another shape names nothing.
   if (!isId(id)) return json({ ok: true });
