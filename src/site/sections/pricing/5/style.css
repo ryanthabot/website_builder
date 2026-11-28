@@ -1,0 +1,65 @@
+.s-pricing-5-inner { display: grid; gap: var(--space-content); }
+
+/* One band per plan. On a phone the price stands over the name and the line, and the button under them; from 760px the
+   price, the words and the button share one row. */
+.s-pricing-5-list { display: grid; gap: var(--space-gap); }
+.s-pricing-5-band {
+  display: grid;
+  grid-template-areas: "price" "text" "button";
+  gap: var(--space-gap);
+  min-width: 0;
+  padding: var(--pad-card);
+  background: var(--card-bg);
+  border: var(--border-w) var(--border-style) var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-card);
+}
+.s-pricing-5-price {
+  grid-area: price;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem var(--space-gap);
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+/* The large numeral of the kit's offer band. It may wrap: a range is two figures. */
+.s-pricing-5-amount { font-size: var(--text-3xl); overflow-wrap: anywhere; }
+.s-pricing-5-period {
+  font-family: var(--font-body);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-normal);
+  color: var(--muted);
+}
+.s-pricing-5-text { grid-area: text; display: grid; gap: var(--space-gap); }
+.s-pricing-5-name { font-size: var(--text-xl); }
+.s-pricing-5-line { color: var(--body); max-width: 60ch; }
+.s-pricing-5-btn { grid-area: button; justify-self: start; }
+/* A second button stands on its own here, with no fill, so it keeps the line of a button under every theme. */
+.s-pricing-5-btn.ui-btn-secondary { border-width: var(--border-w); }
+
+/* The one thing the highlight colour marks in this layout: the band of the plan that is marked, the kit's offer band.
+   Everything on it takes the one colour the verifier holds on the highlight, and its button is in the deep colour, as
+   the kit draws it. */
+.s-pricing-5-marked { background: var(--highlight); color: var(--on-highlight); border-color: transparent; box-shadow: none; }
+.s-pricing-5-marked .s-pricing-5-price,
+.s-pricing-5-marked .s-pricing-5-name,
+.s-pricing-5-marked .s-pricing-5-period,
+.s-pricing-5-marked .s-pricing-5-line { color: var(--on-highlight); }
+.s-pricing-5-marked .ui-btn-primary { background: var(--dark); color: var(--on-dark); }
+.s-pricing-5-marked .ui-btn-primary:hover { background: var(--deeper); }
+
+.s-pricing-5-note { font-size: var(--text-sm); color: var(--muted); text-align: center; }
+
+@media (min-width: 760px) {
+  .s-pricing-5-band {
+    grid-template-areas: "price text button";
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-content);
+  }
+}
