@@ -1,0 +1,74 @@
+.s-reviews-2-inner { display: grid; gap: var(--space-content); }
+.s-reviews-2-carousel { display: grid; gap: var(--space-gap); }
+.s-reviews-2-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-gap); }
+.s-reviews-2-arrows { display: flex; gap: 0.5rem; margin-inline-start: auto; }
+.s-reviews-2-arrow {
+  display: inline-grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border: var(--border-w) var(--border-style) var(--input-border);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  cursor: pointer;
+}
+/* An arrow the shared interaction switches off, because there is nothing that way. */
+.s-reviews-2-arrow:disabled { color: var(--muted); border-color: var(--line-strong); cursor: default; }
+
+/* The row: it scrolls by itself, so every review can be read with no script, and it snaps a card to its start. */
+.s-reviews-2-track {
+  display: flex;
+  gap: var(--space-gap);
+  overflow-x: auto;
+  padding-block-end: var(--space-gap);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.s-reviews-2-item { display: flex; flex: 0 0 84%; min-width: 0; scroll-snap-align: start; }
+/* A card on the tint colour: one the surface band sets it apart from. */
+.s-reviews-2-card { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-gap); padding: var(--pad-card); background: var(--tint); border-radius: var(--card-radius); }
+.s-reviews-2-mark { width: 1.6rem; height: 1.6rem; color: var(--action-text); }
+.s-reviews-2-quote { font-size: var(--text-lg); line-height: var(--leading-normal); color: var(--ink); }
+.s-reviews-2-who { display: grid; gap: 0.15rem; margin-block-start: auto; font-size: var(--text-sm); }
+.s-reviews-2-name { font-weight: var(--weight-bold); color: var(--ink); }
+.s-reviews-2-context, .s-reviews-2-date { color: var(--muted); }
+
+/* The rest of the reviews, behind a box a visitor opens and closes. It works with no script. */
+.s-reviews-2-more { display: grid; }
+.s-reviews-2-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--tap-min);
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  border: var(--border-w) var(--border-style) var(--input-border);
+  border-radius: var(--btn-radius);
+  font-weight: var(--btn-weight);
+  text-transform: var(--btn-transform);
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.s-reviews-2-toggle::-webkit-details-marker { display: none; }
+.s-reviews-2-toggle:focus-visible { outline-offset: 3px; }
+.s-reviews-2-more-icon { color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+.s-reviews-2-more[open] > .s-reviews-2-toggle { margin-block-end: var(--space-content); }
+.s-reviews-2-more[open] > .s-reviews-2-toggle .s-reviews-2-more-icon { rotate: 45deg; }
+.s-reviews-2-rest { display: grid; gap: var(--space-gap); }
+.s-reviews-2-rest-quote { font-size: var(--text-base); line-height: var(--leading-normal); color: var(--ink); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .s-reviews-2-track { scroll-behavior: smooth; }
+}
+
+@media (min-width: 640px) {
+  .s-reviews-2-item { flex-basis: 62%; }
+  .s-reviews-2-rest { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+  .s-reviews-2-item { flex-basis: calc((100% - 2 * var(--space-gap)) / 3); }
+  .s-reviews-2-rest { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-content) var(--space-gap); }
+}
