@@ -371,7 +371,7 @@ export function DesignPage({ id, version }: { id: string; version?: number }) {
         <DesignHead state={state} form={form} saved={saved} saving={saving} copy={copy} notice={notice} onChange={(body) => void change(body)} onCopy={() => void copyLink()} />
         <Tabs tab={tab} notOpened={notOpened} go={setTab} />
         <div role="tabpanel" id="a-panel-summary" aria-labelledby="a-tab-summary" tabIndex={0} hidden={tab !== 'summary'}>
-          <SummaryPanel state={state} id={id} shown={shownVersion.number} toLookAt={notOpened} onChoose={choose} client={client} />
+          <SummaryPanel state={state} id={id} shown={shownVersion.number} toLookAt={notOpened} onChoose={choose} client={client} onDownloaded={() => setState((old) => (old ? { ...old, design: { ...old.design, downloadCount: old.design.downloadCount + 1 } } : old))} />
         </div>
         <div role="tabpanel" id="a-panel-photos" aria-labelledby="a-tab-photos" tabIndex={0} hidden={tab !== 'photos'}>
           <PhotosPanel photos={photos} opened={opened} onOpen={(photo) => setOpened((old) => (old.includes(photo) ? old : [...old, photo]))} />
