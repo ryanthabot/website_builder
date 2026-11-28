@@ -11235,13 +11235,18 @@ describe('after the security review of #210', () => {
       upload(race, first.token, 'shared'),
       upload(race, second.token, 'shared', { kind: 'thumb' }),
     ]);
-    expect([a.status(), b.status()]).toEqual([201, 409]);
-    expect(await b.json()).toEqual({ ok: false, error: 'taken' });
-    expect(store.sqlite.prepare('SELECT design_id, kind FROM photos').all()).toEqual([{ design_id: first.id, kind: 'master' }]);
-    expect([...store.files.keys()]).toEqual([`designs/${first.id}/shared/master`]);
-    // The thumb is the first design's to add, and nobody else's.
-    expect((await upload(request, second.token, 'shared', { kind: 'thumb' })).status()).toBe(409);
-    expect((await upload(request, first.token, 'shared', { kind: 'thumb' })).status()).toBe(201);
+    // Which of the two writes its row first is not promised, as two requests that cross are timed by the machine: that one
+    // is stored, and the other is refused.
+    const aWins = a.status() === 201;
+    const [stored, refused] = aWins ? [a, b] : [b, a];
+    const winner = aWins ? first : second;
+    expect([stored.status(), refused.status()]).toEqual([201, 409]);
+    expect(await refused.json()).toEqual({ ok: false, error: 'taken' });
+    expect(store.sqlite.prepare('SELECT design_id, kind FROM photos').all()).toEqual([{ design_id: winner.id, kind: aWins ? 'master' : 'thumb' }]);
+    expect([...store.files.keys()]).toEqual([`designs/${winner.id}/shared/${aWins ? 'master' : 'thumb'}`]);
+    // The other size of the id is the winner's to add, and nobody else's.
+    expect((await upload(request, (aWins ? second : first).token, 'shared', { kind: aWins ? 'thumb' : 'master' })).status()).toBe(409);
+    expect((await upload(request, winner.token, 'shared', { kind: aWins ? 'thumb' : 'master' })).status()).toBe(201);
   });
 
   it('are removed by the cleanup under the design, a file that no row names included, and nothing of another design', async () => {
