@@ -1,0 +1,11 @@
+.s-hero-5-inner { display: grid; gap: var(--space-content); }
+.s-hero-5-text { display: grid; justify-items: center; gap: var(--space-gap); text-align: center; }
+.s-hero-5-title { max-width: 20ch; }
+.s-hero-5-lede { max-width: 48ch; font-size: var(--text-lg); color: var(--body); text-wrap: balance; }
+.s-hero-5-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-gap); padding-block-start: var(--space-gap); }
+/* The wide photo: four by three on a phone, and wide from 880px. */
+.s-hero-5-photo { display: block; border-radius: var(--radius-lg); aspect-ratio: 4 / 3; object-fit: cover; }
+
+@media (min-width: 880px) {
+  .s-hero-5-photo { aspect-ratio: 16 / 7; }
+}
