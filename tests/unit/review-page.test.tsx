@@ -418,12 +418,23 @@ describe('"Change the design"', () => {
 
 describe('what the page keeps of a private link', () => {
   const ROOT = process.cwd();
-  const sources = (folder: string): Record<string, string> =>
-    Object.fromEntries(readdirSync(join(ROOT, folder)).filter((name) => /\.tsx?$/.test(name)).map((name) => [name, readFileSync(join(ROOT, folder, name), 'utf8')]));
+  /** Every source file under a folder of the project, and of its folders below, by path from the root: TypeScript, and the scripts of a client site. */
+  const sources = (folder: string): Record<string, string> => {
+    const out: Record<string, string> = {};
+    const walk = (at: string): void => {
+      for (const entry of readdirSync(join(ROOT, at), { withFileTypes: true })) {
+        const path = `${at}/${entry.name}`;
+        if (entry.isDirectory()) walk(path);
+        else if (/\.(tsx?|[cm]?js)$/.test(entry.name)) out[path] = readFileSync(join(ROOT, path), 'utf8');
+      }
+    };
+    walk(folder);
+    return out;
+  };
 
   it('nothing under src/review writes a log, a store, a request of its own or a message to another window', () => {
     const files = sources('src/review');
-    expect(Object.keys(files).sort()).toEqual(['ApproveDialog.tsx', 'EditPage.tsx', 'ReviewPage.tsx', 'Thread.tsx', 'VersionsList.tsx']);
+    expect(Object.keys(files).map((path) => path.slice('src/review/'.length)).sort()).toEqual(['ApproveDialog.tsx', 'EditPage.tsx', 'ReviewPage.tsx', 'Thread.tsx', 'VersionsList.tsx']);
     for (const [name, source] of Object.entries(files)) {
       for (const forbidden of ['console.', 'localStorage', 'sessionStorage', 'indexedDB', 'document.cookie', '.postMessage(', 'fetch(', 'dangerouslySetInnerHTML', 'innerHTML']) {
         expect(source, `${name} holds "${forbidden}"`).not.toContain(forbidden);
@@ -433,10 +444,14 @@ describe('what the page keeps of a private link', () => {
     }
   });
 
-  it('no page sends a message to the preview frame', () => {
-    const files = sources('src/shared/preview');
-    for (const [name, source] of Object.entries({ ...sources('src/builder/pages'), ...sources('src/builder/preview'), ...files })) {
-      expect(source, `${name}`).not.toContain('.postMessage(');
+  it('no page of the builder or of the review site sends a message to the preview frame', () => {
+    // The whole of src/, folder by folder: the builder, the review page, what they share, the library and its scripts.
+    const files = sources('src');
+    const folders = [...new Set(Object.keys(files).map((path) => path.split('/').slice(0, 2).join('/')))];
+    for (const folder of ['src/builder', 'src/review', 'src/shared', 'src/site', 'src/server']) expect(folders, `the walk reaches ${folder}`).toContain(folder);
+    expect(Object.keys(files).length).toBeGreaterThan(100);
+    for (const [name, source] of Object.entries(files)) {
+      expect(source, `${name} sends a message to a window`).not.toContain('.postMessage(');
     }
   });
 

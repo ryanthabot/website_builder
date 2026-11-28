@@ -37,6 +37,19 @@ export type Doing = 'save' | 'send' | 'photo';
 /** A private link: the site's own address, then `/d/`, then the token (J.1). */
 export const privateLink = (origin: string, token: string): string => `${origin}/d/${token}`;
 
+/**
+ * Whether the server no longer holds the design that was saved on it, because it answered 404 `not-found` to a design
+ * this visit has a token for: the token is forgotten then, and nothing else changes. Every word the visitor typed stays
+ * where it is, and the next press of the same button saves the design as a new one (`put`), behind the bot check. A
+ * server that removes an unsent draft after some days (Task 4.2) meets a browser whose own copy was kept as long: this
+ * is how the copy outlives the server's without losing anything (issue #226, rule 6). Answers whether it happened.
+ */
+export function forgetRemoved(error: unknown): boolean {
+  if (!(error instanceof ApiError && error.code === 'not-found') || !saved.value) return false;
+  saved.value = undefined;
+  return true;
+}
+
 /** What is said about the lines that still show the example wording, as the plan gives it for twelve. */
 export function sampleLine(count: number): string {
   return count === 1
@@ -189,11 +202,8 @@ export function SendStep() {
       refuse(refusal);
       return;
     }
-    // A design the server no longer holds: the token is forgotten, every word stays, and the next press saves a new one.
-    if (error instanceof ApiError && error.code === 'not-found' && saved.value) {
-      saved.value = undefined;
-      given.clear();
-    }
+    // A design the server no longer holds: its token is forgotten, every word stays, and the next press saves a new one.
+    if (forgetRemoved(error)) given.clear();
     setNotice(error instanceof TurnstileError ? BOT_FAILED : sentenceFor(error, doing));
   };
 

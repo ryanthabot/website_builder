@@ -9,7 +9,7 @@ import { blankDesign, ruleExamples } from '../../src/builder/blank';
 import { ContentStep } from '../../src/builder/pages/ContentStep';
 import { DesignStep } from '../../src/builder/pages/DesignStep';
 import { PrivateLink, SavedPage } from '../../src/builder/pages/SavedPage';
-import { FAULT_ALERT, NO_BOT_CHECK, UNTICKED, SendStep, privateLink, refusalOf, sampleLine, sentenceFor } from '../../src/builder/pages/SendStep';
+import { FAULT_ALERT, NO_BOT_CHECK, UNTICKED, SendStep, privateLink, refusalOf, sampleLine, sentenceFor, forgetRemoved } from '../../src/builder/pages/SendStep';
 import {
   FAULT_MESSAGE, agreed, config, contact, content, design, examples, forgetChangedFaults, marketingOptIn, placeOf, refuse, saved, saveFault, sent, step, contentMessage,
   designMessage,
@@ -256,6 +256,41 @@ describe('a day of the photo store that is spent: 429 with Retry-After', () => {
     expect(sentenceFor(new ApiError(429, 'too-many'), 'photo')).toMatch(/minute/);
     expect(sentenceFor(spent, 'save')).toMatch(/minute/);
     expect(sentenceFor(spent, 'send')).toMatch(/minute/);
+  });
+});
+
+// A design the server removed: an unsent draft is deleted after its days (Task 4.2), and the browser's own copy was kept
+// as long. The next save answers 404. The page forgets its token, keeps every word, and the same button then saves the
+// design as a new one (issue #226, rule 6). That last step is held in a browser, by tests/e2e/phone.spec.ts.
+describe('a design the server no longer holds', () => {
+  const TOKEN = 'a-token_nobody-can-guess';
+  const KEPT = { id: 'design-1', token: TOKEN };
+
+  it('is forgotten with its token, and nothing else changes: every word stays where it was typed', () => {
+    saved.value = KEPT;
+    contact.value = { name: 'Jo', email: 'jo@example.com', phone: '' };
+    const [wording, page, typed] = [content.value, design.value, contact.value];
+    expect(forgetRemoved(new ApiError(404, 'not-found', { message: SERVER }))).toBe(true);
+    expect(saved.value).toBeUndefined();
+    expect(content.value).toBe(wording);
+    expect(design.value).toBe(page);
+    expect(contact.value).toBe(typed);
+    // And what the page says is one sentence of its own, which tells what to do next.
+    const sentence = sentenceFor(new ApiError(404, 'not-found'), 'save');
+    expect(sentence).toBe('This design is no longer on our server, so press the same button to save it again as a new one: nothing you typed is lost.');
+    expect(sentence).not.toContain(TOKEN);
+    expect(sentence).not.toContain(SERVER);
+  });
+
+  it('is told from any other answer, and from a 404 on a design that was never saved', () => {
+    saved.value = KEPT;
+    for (const error of [new ApiError(500, 'unknown'), new ApiError(401, 'not-signed-in'), new ApiError(429, 'too-many'), new ApiError(413, 'too-large'), new TypeError('Failed to fetch')]) {
+      expect(forgetRemoved(error), String((error as Error).message)).toBe(false);
+      expect(saved.value).toEqual(KEPT);
+    }
+    saved.value = undefined;
+    expect(forgetRemoved(new ApiError(404, 'not-found'))).toBe(false);
+    expect(saved.value).toBeUndefined();
   });
 });
 

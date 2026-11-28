@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { library } from '../helpers/vite';
-import { openBuilder } from '../helpers/builder';
+import { fillRequiredFacts, openBuilder } from '../helpers/builder';
 
 // The double's state comes through Vite (K.3). The type is named with `typeof import(...)`, which TypeScript erases.
 const double = library<typeof import('../helpers/api')>('/tests/helpers/api.ts');
@@ -15,6 +15,8 @@ const double = library<typeof import('../helpers/api')>('/tests/helpers/api.ts')
  *   (rule 7);
  * - each time the design step was left, the page reported "ResizeObserver loop completed with undelivered notifications"
  *   (rule 7);
+ * - a design the server no longer holds (404 on a save) is saved again by the same button as a new one, with every
+ *   word kept (rule 6);
  * - and on the review page (Task 3.7): a version can be looked at, a change makes a new version, and the dialog of the
  *   approve step takes the focus and gives it back.
  */
@@ -144,4 +146,35 @@ test('on the review page a version can be looked at, the dialog of the approve s
   expect(lastApiState().designs[0]!.currentVersion).toBe(4);
   await expect(html).toHaveAttribute('data-theme', 'bold');
   await expect(page.getByRole('radio', { name: 'Version 4 (current)' })).toBeChecked();
+});
+
+// The server removes an unsent draft after its days (Task 4.2), and the browser's own copy was kept as long. The next
+// save answers 404: the page forgets the token, keeps every word, and the same button saves the design as a new one.
+test('a design the server no longer holds: the same button saves it again as a new one, and every word is still there', async ({ page }) => {
+  const { lastApiState } = await double;
+  await openBuilder(page);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await fillRequiredFacts(page);
+  await page.getByRole('button', { name: 'Next: review and send' }).click();
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  const link = page.getByLabel('Your private link');
+  await expect(link).toHaveValue(/\/d\/[\w-]+$/);
+  const first = await link.inputValue();
+  expect(lastApiState().designs).toHaveLength(1);
+  // The server loses the design, as the nightly cleanup would after its days.
+  lastApiState().designs.splice(0);
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  await expect(page.getByRole('alert')).toHaveText('This design is no longer on our server, so press the same button to save it again as a new one: nothing you typed is lost.');
+  expect(lastApiState().designs).toHaveLength(0);
+  // The same button saves it again: as a design never saved, behind the bot check, under a new link.
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(link).toHaveValue(/\/d\/[\w-]+$/);
+  await expect(link).not.toHaveValue(first);
+  expect(lastApiState().designs).toHaveLength(1);
+  expect(lastApiState().designs[0]!.turnstileToken).toBe('XXXX.DUMMY.TOKEN.XXXX');
+  // Every word the visitor typed is still there.
+  await page.getByRole('button', { name: 'Back to the wording' }).click();
+  await expect(page.getByLabel('Business name')).toHaveValue('Northside Café');
+  await expect(page.getByRole('group', { name: 'FAQ', exact: true }).getByLabel('Question').first()).toHaveValue('Do you deliver?');
 });

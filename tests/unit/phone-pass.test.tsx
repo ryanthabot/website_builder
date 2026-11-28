@@ -17,6 +17,7 @@ import { ICON_NAMES } from '../../src/site/icons';
 import type { Design } from '../../src/site/spec/design';
 import { SECTION_RULES, type FieldRule } from '../../src/site/spec/schema';
 import { all, labelled, named, parse, roles, text, type Markup } from './builder-markup';
+import { readPlan, section } from './plan-read';
 
 /**
  * The phone and accessibility pass of Task 3.8, for what a unit test can hold (issue #226, rule 7): the controls of
@@ -350,12 +351,11 @@ describe('a thumbnail that is over what the server takes', () => {
 
 describe('the days a draft is kept in the browser', () => {
   it('are the days the server keeps a draft that was never sent, in the plan and in the vision', () => {
-    const root = process.cwd();
-    const plan = readFileSync(join(root, 'plan.md'), 'utf8');
-    const cleanup = plan.split(/\r?\n/).find((line) => line.startsWith('- **Cleanup.**'));
+    // Task 4.2's own sentence, read through the one reader of the plan: the plan is never opened whole by a test.
+    const cleanup = section(readPlan(), /^### Task 4\.2: /).lines.find((line) => line.startsWith('- **Cleanup.**'));
     const days = Number(/deletes drafts not updated for (\d+) days/.exec(cleanup ?? '')?.[1]);
     expect(days).toBeGreaterThan(0);
-    const vision = readFileSync(join(root, 'vision.md'), 'utf8');
+    const vision = readFileSync(join(process.cwd(), 'vision.md'), 'utf8');
     const said = Number(/Drafts that are never sent, and their photos, are deleted after (\d+) days/.exec(vision)?.[1]);
     expect(said).toBe(days);
     expect(DRAFT_DAYS).toBe(days);
