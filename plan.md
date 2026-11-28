@@ -4817,7 +4817,7 @@ function catalogFaults(keys: readonly string[], folders: readonly string[]): str
 
 describe('the engine', () => {
   it('has a light theme and a dark one', () => {
-    expect(THEMES.map((t) => t.base).sort()).toEqual(['dark', 'light']);
+    expect(new Set(THEMES.map((t) => t.base))).toEqual(new Set(['dark', 'light']));
   });
 
   it('turns a design into a complete site on every theme', async () => {
@@ -5720,7 +5720,7 @@ export default {
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/unit/themes.test.ts tests/unit/themes-differ.test.ts tests/unit/presets.test.ts`
-Expected: PASS, 11 tests across the three files.
+Expected: PASS, 15 tests across the three files.
 
 - [ ] **Step 5: Commit**
 
@@ -16138,7 +16138,7 @@ h1, h2, h3 {
   text-transform: var(--heading-transform);
   color: var(--ink);
   font-optical-sizing: auto;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere; /* a word wider than its column breaks, and never widens the column: with break-word the longest word set the least width */
 }
 h1 { font-size: var(--text-3xl); text-wrap: balance; }
 h2 { font-size: var(--text-2xl); text-wrap: balance; }
@@ -16151,6 +16151,8 @@ h3 { font-size: var(--text-xl); }
 
 .ui-container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
 main > section { padding-block: var(--space-section); }
+/* A grid item or a flex item may be narrower than its longest word, so the word wraps instead of pushing the page sideways: the kit's rule 3 (01-design-system.md, section 8). */
+.ui-container * { min-width: 0; }
 
 .ui-band-page { background: var(--bg); }
 .ui-band-surface { background: var(--surface); }
@@ -16914,6 +16916,15 @@ export function LegalLinks({ links, class: extra }: { links: { label: string; ur
    have 238px between them in Sunlit and 252px in Bold, where two bases of 8rem and the gap need 267px and 272px. So
    each choice on that page starts from 6rem, and the two still share one line. */
 .ui-consent[data-consent-always] button { flex-basis: 6rem; }
+/* The rule above gives the two choices their line, and this one gives them their room on it. Under the wider fonts of
+   luxury, creative, warm and nature the room of a button was too much for that line: at 320px the two choices have
+   209px to 227px between them on that page, and a choice is no narrower than its side room and its label. With the
+   side room of a button a choice was 122.4px under luxury and 113.5px under creative, more than half of that, so the
+   two stood on two lines; under warm and nature "Accept" was 114.9px and 114.1px wide, 4.6px and 3.0px wider than
+   "Reject". So on that page the side room of a choice is 1rem, and its text is never smaller than on any other page:
+   a choice is then no wider than its label, its border and 2rem, which is at most 92px under the ten themes, and the
+   two are one size on one line. */
+.ui-consent[data-consent-always] button { padding-inline: 1rem; }
 /* From 60rem the sentence and the two choices sit side by side. The choices' column is at least two bases and the
    gap (8rem each, above). With `auto` alone it is only as wide as the two labels, under 230px, which is less: the
    row wrapped and "Reject" dropped under "Accept". The vision forbids that, and the plan's own test "the same size
@@ -17095,7 +17106,7 @@ A theme gives `--card-bg` one of the three page bands, as Sunlit and Bold do. A 
 | `clean-modern` | Clean & Modern | light | Manrope and Inter | round, flat, calm, sentence | White, a strict grid, hairline borders, no shadows | `ocean` |
 | `luxury` | Luxury & Elegant | light | Cormorant Garamond and Jost | sharp, soft, none, sentence | A fine serif, thin rules, wide margins, nothing moves | `ink` |
 | `playful` | Playful & Fun | light | Baloo 2 and Nunito | pill, soft, lively, sentence | Round type, bouncy reveals, tilted cards | `copper` |
-| `nature` | Nature & Organic | light | Lora and Work Sans | round, soft, calm, sentence | Earth tones, a leaf line as a divider, calm | `forest` |
+| `nature` | Nature & Organic | light | Lora and Work Sans | round, soft, none, sentence | Earth tones, a leaf line as a divider, calm | `forest` |
 | `retro` | Retro & Nostalgic | light | DM Serif Display and Libre Franklin | sharp, hard, none, sentence | Bordered sections and a hard offset shadow | `copper` |
 | `corporate` | Corporate & Professional | light | IBM Plex Sans and IBM Plex Sans | round, flat, none, sentence | Structured columns, many cards, nothing decorative | `slate-clay` |
 | `creative` | Creative & Artistic | dark | Syne and Inter | pill, hard, lively, upper | Mixed weights, a hard offset shadow, strong motion | `plum` |
@@ -20477,6 +20488,15 @@ These rules stand in `src/site/parts/parts.css` and in the block of D.3 that giv
    have 238px between them in Sunlit and 252px in Bold, where two bases of 8rem and the gap need 267px and 272px. So
    each choice on that page starts from 6rem, and the two still share one line. */
 .ui-consent[data-consent-always] button { flex-basis: 6rem; }
+/* The rule above gives the two choices their line, and this one gives them their room on it. Under the wider fonts of
+   luxury, creative, warm and nature the room of a button was too much for that line: at 320px the two choices have
+   209px to 227px between them on that page, and a choice is no narrower than its side room and its label. With the
+   side room of a button a choice was 122.4px under luxury and 113.5px under creative, more than half of that, so the
+   two stood on two lines; under warm and nature "Accept" was 114.9px and 114.1px wide, 4.6px and 3.0px wider than
+   "Reject". So on that page the side room of a choice is 1rem, and its text is never smaller than on any other page:
+   a choice is then no wider than its label, its border and 2rem, which is at most 92px under the ten themes, and the
+   two are one size on one line. */
+.ui-consent[data-consent-always] button { padding-inline: 1rem; }
 /* From 60rem the sentence and the two choices sit side by side. The choices' column is at least two bases and the
    gap (8rem each, above). With `auto` alone it is only as wide as the two labels, under 230px, which is less: the
    row wrapped and "Reject" dropped under "Accept". The vision forbids that, and the plan's own test "the same size

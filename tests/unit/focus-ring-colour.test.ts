@@ -935,7 +935,7 @@ describe('the same check on a scratch copy of the shared parts with the rule of 
     const found = onTheDarkBand(before);
     expect(ringProblems(found)).toEqual(
       [ON_THE_DARK_BAND, IN_THE_FORM_CARD].flatMap((place) =>
-        ['bold', 'sunlit'].flatMap((theme) =>
+        themes().flatMap(({ id: theme }) =>
           WITH_THE_RING_OF_THE_BAND[place.name]!.flatMap((name) => unheld(theme, place, thingNamed(place, name), 'action-light', 'surface'))
         )
       )
@@ -987,14 +987,16 @@ describe('the same check on a scratch copy of the shared parts with the rule of 
     // the button. A control a rule of a field gives a ring keeps it.
     const found = ringsIn(IN_THE_FORM_CARD, scratch);
     expect(ringProblems(found)).toEqual(
-      ['bold', 'sunlit'].flatMap((theme) =>
+      themes().flatMap(({ id: theme }) =>
         WITH_THE_RING_OF_THE_BAND[IN_THE_FORM_CARD.name]!.flatMap((name) =>
           unheld(theme, IN_THE_FORM_CARD, thingNamed(IN_THE_FORM_CARD, name), 'action-light', 'surface')
         )
       )
     );
-    // One pair for the controls that keep their own ring, and one for what takes the ring of the band, under each theme.
-    expect(runs(found).map((run) => `${run.ring} on ${run.ground}`)).toEqual(['action-text on surface', 'action-light on surface', 'action-text on surface', 'action-light on surface']);
+    // One pair for the controls that keep their own ring, and one for what takes the ring of the band, under each theme on the disk.
+    expect(runs(found).map((run) => `${run.ring} on ${run.ground}`)).toEqual(
+      themes().flatMap(() => ['action-text on surface', 'action-light on surface'])
+    );
     expect(problems(runOf(found, 'sunlit', IN_THE_FORM_CARD, 'action-light on surface'), colourSets('light'))).toContain('  the brand colour #ffffff: 1.00');
   });
 
@@ -1011,7 +1013,7 @@ describe('the same check on a scratch copy of the shared parts with the rule of 
     // Only the comparison with a page band holds it. Both rules of a field weigh less than such a rule, so in the card
     // each control a field gives a ring loses it: the accent ring, and the red ring in error.
     expect(allDifferences(scratch)).toEqual(
-      ['bold', 'sunlit'].flatMap((theme) =>
+      themes().flatMap(({ id: theme }) =>
         IN_A_CARD.filter(hasItsOwnRing).map(
           (thing) =>
             `Under "${theme}", the ring of ${thing.name} in a card on the dark band is --ink on --surface, and the ring of ${thing.name} in a card on the surface band is `

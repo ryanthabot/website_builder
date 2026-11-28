@@ -1,0 +1,68 @@
+[data-theme="retro"] {
+  --font-display: "DM Serif Display", Georgia, "Times New Roman", serif;
+  --font-body: "Libre Franklin", "Franklin Gothic Medium", "Segoe UI", sans-serif;
+  --weight-display: 400;
+  --weight-body: 400;
+  --weight-medium: 500;
+  --weight-bold: 700;
+  --tracking-heading: -0.005em;
+  --tracking-wide: 0.12em;
+  --heading-transform: none;
+  --eyebrow-transform: uppercase;
+  --text-xs: 0.8rem;
+  --text-sm: 0.9rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: clamp(1.4rem, 1.15rem + 0.8vw, 1.75rem);
+  --text-2xl: clamp(2.1rem, 1.3rem + 2.8vw, 3.8rem);
+  --text-3xl: clamp(2.8rem, 0.7rem + 8.6vw, 5.6rem);
+  --leading-tight: 1.08;
+  --leading-snug: 1.25;
+  --leading-normal: 1.6;
+  --container: 1200px;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --space-section: clamp(3.25rem, 8vw, 6.5rem);
+  --space-content: clamp(2rem, 4.5vw, 3rem);
+  --space-gap: clamp(0.75rem, 1.5vw, 1.25rem);
+  --pad-card: clamp(1.25rem, 3vw, 2rem);
+  --pad-item: 1rem;
+  --pad-btn-y: 0.85rem;
+  --pad-btn-x: 1.6rem;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-pill: 0px;
+  --btn-radius: var(--radius-sm);
+  --btn-border-w: 2px;
+  --btn-weight: var(--weight-bold);
+  --btn-transform: uppercase;
+  --border-w: 2px;
+  --border-style: solid;
+  --shadow-sm: 2px 2px 0 var(--line-strong);
+  --shadow-md: 6px 6px 0 var(--line-strong);
+  --shadow-lg: 8px 8px 0 var(--line-strong);
+  --shadow-card: 4px 4px 0 var(--line-strong);
+  --shadow-hover: 6px 6px 0 var(--line-strong);
+  --card-hover-lift: 0px;
+  --card-hover-border: var(--line-strong);
+  --card-radius: var(--radius-sm);
+  --card-bg: var(--surface);
+  --card-border: var(--line-strong);
+  --eyebrow-color: var(--action-text);
+  --chip-radius: var(--radius-sm);
+  --chip-border: var(--line-strong);
+  --field-radius: var(--radius-sm);
+  --field-pad: 0.8rem 1rem;
+  --header-bg: var(--surface);
+  --header-ink: var(--ink);
+  --reveal-distance: 0px;
+  --reveal-time: 0s;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* A border above and below every section, and a main button with an edge and a hard shadow. */
+[data-theme="retro"] .ui-band-page,
+[data-theme="retro"] .ui-band-surface,
+[data-theme="retro"] .ui-band-tint { border-block: var(--border-w) var(--border-style) var(--ink); }
+[data-theme="retro"] .ui-band-dark { border-block: var(--border-w) var(--border-style) var(--on-dark); }
+[data-theme="retro"] .ui-btn-primary { border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }

@@ -33,9 +33,10 @@
 }
 /* The one thing the highlight colour marks in this layout: the price of the plan that is marked, as the kit marks the
    figure in a form. The mark follows the words when they wrap, and has room above and below the words, which stand
-   taller than their line. */
+   taller than their line: 0.3em, for a display font that stands 1.59em for a line of 1.1 (Baloo 2, under playful), where
+   0.2em left the words outside the mark and the audit could not read them. */
 .s-pricing-4-marked .s-pricing-4-amount {
-  padding-block: 0.2em;
+  padding-block: 0.3em;
   padding-inline: 0.4rem;
   margin-inline: -0.4rem;
   border-radius: var(--radius-sm);
