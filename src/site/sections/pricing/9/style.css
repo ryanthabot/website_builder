@@ -11,8 +11,9 @@
 .s-pricing-9-word { padding-inline: 0.3rem; margin-inline: -0.3rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .s-pricing-9-marked .s-pricing-9-word { background: var(--highlight); color: var(--on-highlight); }
 
-/* The price as a scale: the figures large, and between them the word "to" on a rule. The row wraps only under a long
-   figure, and the rule takes what is left of the row. */
+/* The price as a scale: the figures in the size of a card title, and between them the word "to" on a rule. In a narrow
+   card a larger figure pushed the second one onto its own line (seen at 1280px under Sunlit, three cards abreast). The
+   row wraps only under a long figure, and the rule takes what is left of the row. */
 .s-pricing-9-price {
   display: flex;
   flex-wrap: wrap;
@@ -24,8 +25,8 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.s-pricing-9-figure { font-size: var(--text-2xl); overflow-wrap: anywhere; }
-.s-pricing-9-from { font-size: var(--text-xl); }
+.s-pricing-9-figure { font-size: var(--text-xl); overflow-wrap: anywhere; }
+.s-pricing-9-from { font-size: var(--text-lg); }
 .s-pricing-9-between {
   display: flex;
   flex: 1 1 3rem;
