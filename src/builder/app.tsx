@@ -4,6 +4,11 @@ import { effect } from '@preact/signals';
 import { getConfig } from '../shared/api';
 import { setTurnstileSiteKey } from '../shared/turnstile';
 import { ReviewPage } from '../review/ReviewPage';
+import { AdminShell } from '../admin/AdminShell';
+import { AcceptPage } from '../admin/pages/AcceptPage';
+import { LoginPage } from '../admin/pages/LoginPage';
+import { ResetPage } from '../admin/pages/ResetPage';
+import { SetupPage } from '../admin/pages/SetupPage';
 import { draftPhotos, MAX_PHOTOS, setMaxPhotos } from './photos/store';
 import { forgetChangedFaults, config, snapshot, step } from './state';
 import { saveLocalDraft } from './state/draft';
@@ -46,14 +51,43 @@ function Shell({ children }: { children: ComponentChildren }) {
   );
 }
 
-/** The admin dashboard, which is not built yet: it says so in one line, and offers the way back. */
-function NotBuilt({ name }: { name: string }) {
+/**
+ * The admin panel (Part 4), picked from the path as the builder's pages are. The token of a one-time link (an
+ * invitation, a reset) is in the query of its page's address: it is given to that page alone, which gives it to the
+ * plan's client, and is written nowhere else on this side. Every other page of the panel sits in the shell that asks
+ * who is signed in first.
+ */
+function AdminPages() {
+  const path = location.pathname;
+  const token = new URLSearchParams(location.search).get('token') ?? '';
+  if (path === '/admin/setup') return <SetupPage />;
+  if (path === '/admin/login') return <LoginPage />;
+  if (path === '/admin/accept') return <AcceptPage token={token} />;
+  if (path === '/admin/reset') return <ResetPage token={token} />;
   return (
-    <Shell>
-      <h1>{name} is not here yet</h1>
-      <p><a href="/">Go to the home page</a></p>
-    </Shell>
+    <AdminShell>
+      <h1>{path === '/admin' ? 'Dashboard' : 'Not here yet'}</h1>
+      <p class="a-lede">This part of the admin panel is not built yet. The designs, the team and the downloads will be here.</p>
+    </AdminShell>
   );
+}
+
+/**
+ * The page is picked from the path: `/` is the builder, `/d/<token>` is the review page of Task 3.7, and `/admin` and
+ * everything under it is the admin panel of Part 4. The token of a private link is the rest of the address after `/d/`:
+ * it is given to the review page alone, which gives it to the plan's client, and is written nowhere else on this side.
+ */
+export function App() {
+  const path = location.pathname;
+  if (path === '/d' || path.startsWith('/d/')) {
+    return (
+      <Shell>
+        <ReviewPage token={path.slice(3)} />
+      </Shell>
+    );
+  }
+  if (path === '/admin' || path.startsWith('/admin/')) return <AdminPages />;
+  return <Builder />;
 }
 
 /** The designer: the start page, then one page per step. */
@@ -100,22 +134,4 @@ function Builder() {
       )}
     </Shell>
   );
-}
-
-/**
- * The page is picked from the path: `/` is the builder, `/d/<token>` is the review page of Task 3.7, and `/admin` is
- * the admin dashboard of Part 4. The token of a private link is the rest of the address after `/d/`: it is given to
- * the review page alone, which gives it to the plan's client, and is written nowhere else on this side.
- */
-export function App() {
-  const path = location.pathname;
-  if (path === '/d' || path.startsWith('/d/')) {
-    return (
-      <Shell>
-        <ReviewPage token={path.slice(3)} />
-      </Shell>
-    );
-  }
-  if (path === '/admin' || path.startsWith('/admin/')) return <NotBuilt name="The admin dashboard" />;
-  return <Builder />;
 }

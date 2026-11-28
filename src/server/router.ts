@@ -3,7 +3,7 @@ import { config } from './routes/config';
 import { createDesign, getDesign, saveDesign, submitDesign } from './routes/designs';
 import { PHOTO_LIMIT, deletePhoto, getPhoto, putPhoto } from './routes/photos';
 import { approveDesign, postMessage } from './routes/review';
-import { AUTH_BODY_LIMIT, acceptInvite, invite, login, loginParams, logout, resetLink, resetPassword, session, setDisabled, setup, team } from './routes/admin-auth';
+import { AUTH_BODY_LIMIT, acceptInvite, invite, link, login, loginParams, logout, needsSetup, resetLink, resetPassword, session, setDisabled, setup, team } from './routes/admin-auth';
 import { getAdminDesign, listDesigns, overview, patchDesign, postAdminMessage, recordDownload, saveAdminContent } from './routes/admin-data';
 import { sessionSecret } from './auth';
 
@@ -55,6 +55,9 @@ route('GET', '/api/admin/team', team);
 route('POST', '/api/admin/team/invites', invite, { maxBytes: AUTH_BODY_LIMIT });
 route('POST', '/api/admin/team/:adminId/reset-links', resetLink);
 route('PATCH', '/api/admin/team/:adminId', setDisabled, { maxBytes: AUTH_BODY_LIMIT });
+// Task 4.8 (J.2). What the pages of the setup, an invitation and a reset ask before they derive a key.
+route('GET', '/api/admin/needs-setup', needsSetup);
+route('POST', '/api/admin/team/link', link, { maxBytes: AUTH_BODY_LIMIT });
 // Task 4.7 (J.2). The routes of the panel itself. The three that read JSON take a body up to the limit, as a client's save does.
 route('GET', '/api/admin/overview', overview);
 route('GET', '/api/admin/designs', listDesigns);

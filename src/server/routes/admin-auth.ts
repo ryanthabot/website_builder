@@ -34,8 +34,8 @@ async function readObject(request: Request): Promise<Record<string, unknown>> {
   return body;
 }
 
-/** The routes that are counted, each apart from the others. */
-type Counted = 'login' | 'setup' | 'accept' | 'reset' | 'invite' | 'reset-link';
+/** The routes that are counted, each apart from the others. `link` says what a one-time link is for (Task 4.8). */
+type Counted = 'login' | 'setup' | 'accept' | 'reset' | 'invite' | 'reset-link' | 'link';
 
 /** Whether a request may go on: five a minute for an address and a route, on the binding of the sign-in. */
 async function limited(request: Request, env: Env, name: Counted): Promise<void> {
@@ -171,6 +171,27 @@ export async function setup(request: Request, env: Env): Promise<Response> {
 }
 
 // ---------- The team ----------
+
+/** `GET /api/admin/needs-setup`: true while no administrator exists (Task 4.8). Nothing else is said: not who, nor how many. */
+export async function needsSetup(_request: Request, env: Env): Promise<Response> {
+  const open = (await db(env).one('SELECT 1 FROM admins LIMIT 1')) === null;
+  return json({ ok: true, setup: open });
+}
+
+/**
+ * `POST /api/admin/team/link`: what a one-time link is for, which the page has to know before it derives a key,
+ * since a key is derived with an address (Task 4.8). The token is in the body, never in an address a log keeps. The
+ * answer names the address of a link that is still open, and spends nothing: the link is redeemed by its own route.
+ * A link that is not one, was used or has expired answers 400 `invalid-link`, the same whatever was sent.
+ */
+export async function link(request: Request, env: Env): Promise<Response> {
+  const body = await readObject(request);
+  await limited(request, env, 'link');
+  const token = tokenOf(body);
+  const open = await db(env).one('SELECT kind, email, expires_at FROM one_time_links WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?', tokenHash(token), now());
+  if (!open || (open.kind !== 'invite' && open.kind !== 'reset')) throw new Refusal(400, 'invalid-link');
+  return json({ ok: true, kind: open.kind, email: open.email, expiresAt: open.expires_at });
+}
 
 /** `GET /api/admin/team`: every administrator, and nothing about any password. */
 export async function team(request: Request, env: Env): Promise<Response> {

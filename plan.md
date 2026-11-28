@@ -12328,7 +12328,7 @@ export const SERVER_COOKIES: readonly ServerCookie[] = [
 - **The hash and its parameters.** The browser derives the key with PBKDF2-SHA256 over the password, 310,000 iterations, mixed with a stain of the email, the salt and the count of iterations, then hashed once more: `authKey` in the helper, and `deriveAuthKey` in Task 4.8. The server stores `SHA-256(authKey)`, 64 hex characters, and nothing else of a password. It stores no count of iterations under 310,000 (`KDF_ITERATIONS`, the page's number) and none over 2,000,000.
 - **The session cookie is** `wc_session=<id>.<expiry>.<signature>; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=43200`, where the signature is the HMAC-SHA256 of the id and the expiry under `SESSION_SECRET`. The server stores nothing for a session, and reads the administrator's row on every route that needs one, so a disabled administrator's session is refused at once. The row also holds `auth_changed_at`, the last moment the administrator's way in changed: the setup, an acceptance, a reset, an enable and a sign-out stamp it. `readSession` gives the moment a session was issued (the expiry less the lifetime, so the cookie keeps its shape), and a session issued before that moment is refused. So a reset and a sign-out end every session issued before them, and an enable ends every session issued before it. A secret under 32 characters is no secret: every admin route then answers 503 `not-configured`, as with none.
 - **A link is redeemed in one transaction.** The statement that writes comes first, and writes only where the link is unused and unexpired; the claim comes second, and writes only where the first did. So two redemptions of one link give one success, one after the other or two that cross. The token is `randomToken()`: 32 bytes, stored as `tokenHash(token)`. The link is `<origin>/admin/accept?token=…` for an invitation and `<origin>/admin/reset?token=…` for a reset, on the origin of the request that asked for it. It is in the answer to the administrator who asked: these routes send no mail.
-- **Each route is counted apart** on `LOGIN_LIMITER`, five a minute for an address: `login`, `setup`, `accept`, `reset`, `invite` and `reset-link`, each before anything else is read out of the body. The reads, the sign-out and `PATCH /api/admin/team/:adminId` are not counted.
+- **Each route is counted apart** on `LOGIN_LIMITER`, five a minute for an address: `login`, `setup`, `accept`, `reset`, `invite` and `reset-link`, each before anything else is read out of the body. The reads, the sign-out and `PATCH /api/admin/team/:adminId` are not counted. The route that says what a one-time link is for (`link`, Task 4.8) is counted apart too.
 - **The nightly cleanup sweeps the one-time links too** (Task 4.2's file): a link that expired goes the first night, as Task 4.2 says, and a link that was used goes seven days after it was used, though it had not expired yet. That is its own number (`LINK_DAYS_KEPT`), apart from the drafts' days, and it runs under the cleanup's clock guard.
 - **The codes J.2 does not name.** 400 `invalid-link`: a link that is not one, was used or has expired. 400 `wrong-email`: an acceptance whose address is not the link's, since a key is derived with an address. A reset takes no address: its answer names the administrator's own, and an invalid link answers `invalid-link` whatever is sent with it. 409 `already-admin`: an invitation for an address that has an account. 403 `wrong-key`: the key of the setup. 401 `unauthorized`: no session. 400 `not-self`: an administrator who disables themselves.
 - `GET /api/admin/needs-setup` is Task 4.8's, with the pages.
@@ -14436,27 +14436,159 @@ git commit -m "Task 4.7: admin API"
 ### Task 4.8: The admin pages for setup, login, invitations and resets
 
 **Files:**
-- Create: `src/admin/auth/client.ts`, `src/admin/pages/SetupPage.tsx`, `src/admin/pages/LoginPage.tsx`, `src/admin/pages/AcceptPage.tsx`, `src/admin/pages/ResetPage.tsx`, `src/admin/AdminShell.tsx`
-- Modify: `src/builder/app.tsx`, `src/server/routes/admin-auth.ts` (adds `GET /api/admin/needs-setup`)
-- Test: `tests/e2e/admin-pages.spec.ts`
+- Create: `src/admin/auth/client.ts`, `src/admin/api.ts` (every call J.3 names, on the `call` of `src/shared/api.ts`), `src/admin/pages/SetupPage.tsx`, `src/admin/pages/LoginPage.tsx`, `src/admin/pages/AcceptPage.tsx`, `src/admin/pages/ResetPage.tsx`, `src/admin/AdminShell.tsx`
+- Modify: `src/builder/app.tsx`, `src/shared/api.ts` (exports `call`, with the block of J.3), `src/server/routes/admin-auth.ts` (adds `GET /api/admin/needs-setup` and `POST /api/admin/team/link`), `src/server/router.ts` (registers them), `tests/helpers/api.ts` (the double answers the new route, and a reset names the address)
+- Test: `tests/e2e/admin-pages.spec.ts`, `tests/unit/admin-pages.test.tsx`
 
 **Needs:** Task 4.7.
 **Produces:** `deriveAuthKey(email, password, salt, iterations): Promise<string>`, `KDF_ITERATIONS = 310_000`, `loggedInAdmin(): Promise<{ id: string; email: string } | null>`; the pages `/admin/setup`, `/admin/login`, `/admin/accept?token=…`, `/admin/reset?token=…`.
 
 `deriveAuthKey` computes in the browser what `authKey` computes in the tests. It shows "Working…" while PBKDF2 runs, which takes a moment.
 
+- **The spec, as the plan first wrote it, could not pass; the block is corrected with the file.** (1) The sign-in carries a bot token (J.2), and the spec installed no stub of the bot check, so the page could not be given one without the network: it now installs `stubTurnstile`. (2) The plan says the first administrator comes from `adminSession`, which only its fourth test called, so the second and the third signed in to an account that was never made on a fresh database: they call it first now. (3) The fourth test invited one address, and the two end-to-end projects share one database, so the second found 409 `already-admin`: the address is drawn by chance, under `example.com`. (4) `getByLabel('Password')` finds two fields on the accept page, "Password" and "Password again", since a label is matched as a part of its text, and stops on two: the spec asks for the whole label (`{ exact: true }`). (5) The helper was imported directly, which a test in Playwright cannot (K.3): it comes through `library()`.
+- **A page learns the address of a one-time link from the route.** A key is derived with an address, and only the server knows which address a link was made for. So `POST /api/admin/team/link` says what a link is for: the token in its body, never in an address a log keeps; `{ ok, kind, email, expiresAt }` for a link that is still open; 400 `invalid-link` for any other, whatever was sent with it. It spends nothing (the link is redeemed by its own route) and is counted on the limiter of the sign-in, apart, as `link`. The accept and reset pages ask it first and derive with the address it answers. The security review of PR #227 made the reset route take no address and answer the administrator's own.
+- **Where a password and a token go.** A password is kept in the fields of its form for the submit alone: they are emptied as the submit leaves, refused or not. It is derived in the browser (`deriveAuthKey`, WebCrypto) and sent as the key alone: it is written to no log, to no store of the browser and to no address. The token of a one-time link is read from the address of the page by the route picker in `src/builder/app.tsx` and given to the plan's client (`src/admin/api.ts`) alone; it leaves the address once the link is spent or refused (`history.replaceState`), and no page sends it to another host.
+- **"Working…"** is a status (role `status`) shown while PBKDF2 runs, off the thread of the page: the page stays usable, and a second submit is ignored meanwhile. When the derivation fails (a page that is no secure context has no WebCrypto) the page says so in one sentence of its own and asks for nothing.
+- **The sign-in page gives one answer** for an unknown address and for a wrong password, "That email and password do not match.": the server answers both 401 `wrong-credentials`, and the page's words come from the code, never from what a server wrote.
+- **A new password** has at least 12 characters, typed twice the same. The page draws a salt of 16 bytes by chance and sends `{ salt, iterations: KDF_ITERATIONS, authKey }`. The setup page sends the setup key as it was typed (the server compares it) and the password never.
+- **The shell of the panel.** `/admin` and every page under it that is not one of the four sit in `AdminShell`, which asks `GET /api/admin/session` before it draws anything and sends nobody to `/admin/login`. Until Task 4.9 the dashboard says it is not built.
+- **The admin's calls** are every name J.3 lists, in `src/admin/api.ts`, on the `call` of `src/shared/api.ts`: J.3's block exports it, as it says the admin calls are written on it.
+
+`src/admin/auth/client.ts`:
+
+```ts
+// The browser's half of the sign-in (Task 4.8): the slow work that the server never does.
+//
+// A password is typed, turned into a key here with PBKDF2, and sent as that key alone. The server stores the hash of
+// the key. `deriveAuthKey` computes what `authKey` in tests/helpers/server.ts computes: PBKDF2-SHA256 over the
+// password with the salt and the count of iterations, XOR-ed with a stain, the SHA-256 of the address, the salt and
+// the count, then hashed once more, as base64. The work runs off the thread of the page, so the page stays usable
+// while it does.
+//
+// Nothing here writes a log, a store of the browser or an address: a key exists for the one request that carries it.
+
+import { ApiError } from '../../shared/api';
+import { session } from '../api';
+
+/** The count of iterations the browser's PBKDF2 runs: the least the server stores (Task 4.6). */
+export const KDF_ITERATIONS = 310_000;
+
+const encoder = new TextEncoder();
+
+/** Bytes as standard base64, as a key a browser derived is sent (the base64 of 32 bytes). */
+const base64 = (bytes: Uint8Array): string => {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+};
+
+/** Whether the browser can do the work at all: WebCrypto is there on a secure page alone. */
+const canDerive = (): SubtleCrypto | undefined => globalThis.crypto?.subtle;
+
+/**
+ * The key the server compares for an administrator: derived from the password, the salt and the address, in the
+ * shape a salt of 16 bytes gives. It is refused (the promise is rejected) when the browser cannot derive it.
+ */
+export async function deriveAuthKey(email: string, password: string, salt: string, iterations: number): Promise<string> {
+  const subtle = canDerive();
+  if (!subtle) throw new Error('This browser cannot turn a password into a key.');
+  const material = await subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const derived = new Uint8Array(await subtle.deriveBits({ name: 'PBKDF2', salt: encoder.encode(salt), iterations, hash: 'SHA-256' }, material, 256));
+  const stain = new Uint8Array(await subtle.digest('SHA-256', encoder.encode(`${email.toLowerCase()}\n${salt}\n${iterations}`)));
+  const mixed = derived.map((byte, at) => byte ^ stain[at % stain.length]!);
+  return base64(new Uint8Array(await subtle.digest('SHA-256', mixed)));
+}
+
+/** The least a new password has, in characters. */
+export const LEAST_PASSWORD = 12;
+
+/**
+ * Why a new password cannot be used, in one sentence of the page, or nothing when it can: at least
+ * `LEAST_PASSWORD` characters, and typed twice the same.
+ */
+export function passwordProblem(password: string, again: string): string {
+  if (password.length < LEAST_PASSWORD) return `Use at least ${LEAST_PASSWORD} characters.`;
+  if (password !== again) return 'The two passwords do not match.';
+  return '';
+}
+
+/** A new password as the routes take it (J.2): a salt of 16 bytes drawn by chance, the page's count of iterations, and the key derived with the address. */
+export async function newPassword(email: string, password: string): Promise<{ salt: string; iterations: number; authKey: string }> {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  const salt = base64(bytes);
+  return { salt, iterations: KDF_ITERATIONS, authKey: await deriveAuthKey(email, password, salt, KDF_ITERATIONS) };
+}
+
+/** The administrator signed in to this browser, or null: for nobody, and for any answer but a clear one. */
+export async function loggedInAdmin(): Promise<{ id: string; email: string } | null> {
+  try {
+    return (await session()).admin;
+  } catch {
+    return null;
+  }
+}
+
+/** What the sign-in says for a wrong password and for an unknown address alike: one sentence, so neither can be told from the other. */
+export const WRONG = 'That email and password do not match.';
+
+/**
+ * One sentence, which a person understands, for a way the server answered other than the one asked for (J.3). The
+ * code decides the words: what a server wrote is never shown, and no token, key or address is in them.
+ */
+export function failure(error: unknown): string {
+  if (error instanceof ApiError) {
+    switch (error.code) {
+      case 'wrong-credentials':
+        return WRONG;
+      case 'too-many':
+        return 'We received too many attempts from this address in a minute, so please wait a minute and try again.';
+      case 'bot':
+        return 'The bot check could not be run. Please try again.';
+      case 'not-configured':
+        return 'Signing in is not set up on the server yet, so nobody can be signed in at the moment.';
+      case 'invalid-link':
+      case 'invalid-token':
+        return 'This link does not work. It may have been used already or have run out, so please ask for a new one.';
+      case 'wrong-email':
+        return 'This link was made for another address, so it cannot be used here.';
+      case 'already-admin':
+        return 'An administrator with this address exists already, so sign in instead or ask for a link to reset the password.';
+      case 'already-set-up':
+        return 'This website is already set up, so the setup is closed.';
+      case 'wrong-key':
+      case 'wrong-setup-key':
+        return 'That setup key is not the right one.';
+      case 'cross-origin':
+        return 'The request did not come from this website, so it was refused.';
+      default:
+        break;
+    }
+  }
+  return 'We could not reach the server just now: check your connection and try again.';
+}
+```
+
 - [ ] **Step 1: Write the failing test**
 
 ```ts
+import { randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { ADMIN, adminSession } from '../helpers/server';
+import { library } from '../helpers/vite';
+import { stubTurnstile } from '../helpers/turnstile';
+
+// The helper needs the library, so it comes through Vite too (K.3). The type is named with `typeof import(...)`, which TypeScript erases.
+const { ADMIN, adminSession } = await library<typeof import('../helpers/server')>('/tests/helpers/server.ts');
 
 test('a visitor who is not logged in is sent to the login page', async ({ page }) => {
   await page.goto('/admin');
   await expect(page).toHaveURL(/\/admin\/login/);
 });
 
-test('login works, shows nothing about which part was wrong, and logs out', async ({ page }) => {
+test('login works, shows nothing about which part was wrong, and logs out', async ({ page, request }) => {
+  // The sign-in carries a bot token (J.2): the double of Cloudflare's script gives one, so the test needs no network.
+  await stubTurnstile(page);
+  // The account has to exist before anyone signs in to it: `adminSession` makes the first administrator once.
+  await adminSession(request);
   await page.goto('/admin/login');
   await page.getByLabel('Email').fill(ADMIN.email);
   await page.getByLabel('Password').fill('not the password');
@@ -14470,7 +14602,8 @@ test('login works, shows nothing about which part was wrong, and logs out', asyn
   await expect(page).toHaveURL(/\/admin\/login/);
 });
 
-test('the setup page is closed once an account exists', async ({ page }) => {
+test('the setup page is closed once an account exists', async ({ page, request }) => {
+  await adminSession(request);
   await page.goto('/admin/setup');
   await expect(page.getByText(/already set up/)).toBeVisible();
   await expect(page.getByLabel('Setup key')).toHaveCount(0);
@@ -14478,9 +14611,12 @@ test('the setup page is closed once an account exists', async ({ page }) => {
 
 test('an invitation link sets a password and signs the new admin in', async ({ page, request }) => {
   await adminSession(request);
-  const invite = await request.post('/api/admin/team/invites', { data: { email: 'new-admin@example.com' } });
+  // The two end-to-end projects share one database: an address drawn by chance has no account the second time round.
+  const email = `new-admin-${randomBytes(6).toString('hex')}@example.com`;
+  const invite = await request.post('/api/admin/team/invites', { data: { email } });
   await page.goto((await invite.json()).url);
-  await page.getByLabel('Password').fill('a long password for a new admin');
+  // Two fields are labelled with the word, so the first is looked for by its whole label.
+  await page.getByLabel('Password', { exact: true }).fill('a long password for a new admin');
   await page.getByLabel('Password again').fill('a long password for a new admin');
   await page.getByRole('button', { name: 'Create my password' }).click();
   await expect(page).toHaveURL(/\/admin$/);
@@ -14488,6 +14624,498 @@ test('an invitation link sets a password and signs the new admin in', async ({ p
 ```
 
 The first admin for these tests comes from `adminSession`, which uses the setup route once.
+
+**Where the factory cannot run Playwright, `tests/unit/admin-pages.test.tsx` proves the pages in Node.** It holds them to what the browser spec looks up, by label and by role, read from the markup; `deriveAuthKey` to the helper's `authKey`; what each page asks of the server and with what, against the test double (J.4); that one sentence answers an unknown address and a wrong password; and where the token of a one-time link and a password go. It comes after this block.
+
+`tests/unit/admin-pages.test.tsx`:
+
+```tsx
+import { createHash, pbkdf2Sync, randomBytes } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Page, Route } from '@playwright/test';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'preact-render-to-string';
+import { ApiError } from '../../src/shared/api';
+import * as adminApi from '../../src/admin/api';
+import { acceptInvitation, AcceptPage, InvalidLink } from '../../src/admin/pages/AcceptPage';
+import { LoginPage, signIn, WRONG } from '../../src/admin/pages/LoginPage';
+import { resetWith, ResetPage } from '../../src/admin/pages/ResetPage';
+import { createFirst, SETUP_CLOSED, SetupClosed, SetupPage } from '../../src/admin/pages/SetupPage';
+import { AdminShell, AuthShell, NewPasswordForm, Notice, Working } from '../../src/admin/AdminShell';
+import { deriveAuthKey, failure, KDF_ITERATIONS, loggedInAdmin, newPassword, passwordProblem } from '../../src/admin/auth/client';
+import { installApiMock } from '../helpers/api';
+import { all, labelled, named, parse, roles, text, type Markup } from './builder-markup';
+import { block, blocks, edited, readPlan, section, testsOf } from './plan-read';
+/**
+ * Issue #229, Task 4.8. The admin pages of the setup, the sign-in, an invitation and a reset, as
+ * tests/e2e/admin-pages.spec.ts finds them, read from the markup in Node, and what that spec cannot show on its
+ * own: that `deriveAuthKey` is the helper's `authKey`; what each page asks of the server and with what, against the
+ * test double (J.4); that one sentence answers an unknown address and a wrong password; where the token of a
+ * one-time link and a password go, and that neither reaches a log, a store of the browser or an address.
+ */
+
+const ROOT = process.cwd();
+const PLAN = readPlan();
+const TASK = /^### Task 4\.8: /;
+const J2 = /^### J\.2 /;
+const J3 = /^### J\.3 /;
+const SPEC = 'tests/e2e/admin-pages.spec.ts';
+const OWN = 'tests/unit/admin-pages.test.tsx';
+const CLIENT = 'src/admin/auth/client.ts';
+const ADMIN_API = 'src/admin/api.ts';
+const SHARED_API = 'src/shared/api.ts';
+/** The files Task 4.8 gives as blocks of the plan: the spec by the heading above it, the others by the line that names them. */
+const HELD = [SPEC, OWN, CLIENT];
+const ROUTES_FILE = 'src/server/routes/admin-auth.ts';
+const ROUTER_FILE = 'src/server/router.ts';
+
+/** The text of a file of the repository, with LF line endings. */
+const file = (path: string): string => readFileSync(join(ROOT, path), 'utf8').replaceAll('\r\n', '\n');
+const lines = (body: string[]): string => `${body.join('\n')}\n`;
+const quoted = (line: string): string => line.trim().slice(0, 100);
+
+/** The imports of a test in Playwright that load the library, or a helper that needs it, directly: it takes them through `library()` (K.3). */
+const directImports = (spec: string[]): string[] => spec.filter((line) => /^import .* from '\.\.?\//.test(line) && !/from '\.\.\/helpers\/(vite|turnstile)'/.test(line));
+
+/** The block of a section that gives `path`: the spec by the heading above it, the others by the line that names them. */
+function blockOf(given: ReturnType<typeof blocks>, path: string) {
+  return given.find((one) => (path === SPEC ? one.before === '- [ ] **Step 1: Write the failing test**' : one.before === `\`${path}\`:`));
+}
+
+/** What is wrong with the files Task 4.8 gives, as a report says it. Nothing wrong gives an empty list. */
+function wrongIn(plan: string[], files: Record<string, string> = {}): string[] {
+  const wrong: string[] = [];
+  const task = section(plan, TASK);
+  const given = blocks(task);
+  const counts: Record<string, number> = {};
+  for (const path of HELD) {
+    const found = blockOf(given, path);
+    if (!found) {
+      wrong.push(`Task 4.8 gives no block that names ${path}, and this reads one.`);
+      continue;
+    }
+    if ((files[path] ?? file(path)) !== lines(found.body)) wrong.push(`${path} is not the block of the plan that gives it, line for line.`);
+    if (path === SPEC) counts[path] = testsOf(found).length;
+  }
+  // The spec takes the helper through `library()` (K.3); the stub of the bot check needs no library, so it is imported.
+  const spec = blockOf(given, SPEC);
+  if (spec) {
+    for (const line of directImports(spec.body)) wrong.push(`${SPEC} imports directly what Playwright cannot read, and takes through \`library()\`: ${quoted(line)}`);
+    if (!spec.body.some((line) => line.includes('library<') && line.includes("'/tests/helpers/server.ts'"))) wrong.push(`${SPEC} does not take /tests/helpers/server.ts through \`library()\`.`);
+  }
+  // Step 3 says how many tests pass, and the block holds that many.
+  const said = section(plan, TASK).lines.find((line) => /^Expected: PASS, \d+ tests?\./.test(line));
+  if (!said) wrong.push('Step 3 of Task 4.8 does not say how many tests it expects.');
+  else {
+    const expected = Number(said.match(/\d+/)![0]);
+    if (expected !== counts[SPEC]) wrong.push(`Step 3 of Task 4.8 expects ${expected} tests, and the block of the plan holds ${counts[SPEC] ?? 0}.`);
+  }
+  const words = task.lines.join('\n');
+  for (const path of [ADMIN_API, SHARED_API]) if (!words.includes(`\`${path}\``)) wrong.push(`Task 4.8 does not list ${path}.`);
+  const rows = section(plan, J2).lines.filter((line) => line.startsWith('| `')).map((line) => line.slice(1, -1).split('|').map((cell) => cell.trim()));
+  for (const route of ['GET /api/admin/needs-setup', 'POST /api/admin/team/link']) if (!rows.some((cells) => cells[0] === `\`${route}\``)) wrong.push(`J.2 has no row for ${route}.`);
+  // The admin calls live on the shared `call` (J.3), which the block of the shared client has to export.
+  const shared = block(plan, J3, /^The types the functions take and answer/);
+  if (!shared.body.some((line) => line.includes('export async function call<T>('))) wrong.push('The block of src/shared/api.ts in J.3 does not export call, which src/admin/api.ts is written on.');
+  return wrong;
+}
+
+/** The import line the plan first wrote at the top of its spec, which Playwright cannot read (K.3). */
+const PLAN_FIRST_WROTE = "import { ADMIN, adminSession } from '../helpers/server';";
+
+describe("the files of Task 4.8 are the plan's text", () => {
+  it('say nothing wrong, read as they are', () => {
+    expect(wrongIn(PLAN)).toEqual([]);
+  });
+
+  it('report a file that differs from its block', () => {
+    for (const path of HELD) {
+      const asFound = `${file(path)}\n// one line more\n`;
+      expect(asFound, path).not.toBe(file(path));
+      expect(wrongIn(PLAN, { [path]: asFound }), path).toEqual([expect.stringContaining(path)]);
+    }
+  });
+
+  it('report the spec as the plan first wrote it, which imported the helper directly, and a Step 3 and a J.2 that lost something', () => {
+    const asFound = edited(PLAN, [{ from: /^const \{ ADMIN, adminSession \} = await library/, to: PLAN_FIRST_WROTE }]);
+    expect(asFound).not.toEqual(PLAN);
+    expect(wrongIn(asFound)).toEqual([
+      `${SPEC} is not the block of the plan that gives it, line for line.`,
+      `${SPEC} imports directly what Playwright cannot read, and takes through \`library()\`: ${quoted(PLAN_FIRST_WROTE)}`,
+      `${SPEC} does not take /tests/helpers/server.ts through \`library()\`.`,
+    ]);
+    const task = section(PLAN, TASK);
+    const at = task.at + task.lines.indexOf('Expected: PASS, 4 tests.');
+    expect(at).toBeGreaterThan(0);
+    const more = PLAN.slice();
+    more[at] = 'Expected: PASS, 5 tests.';
+    expect(more).not.toEqual(PLAN);
+    expect(wrongIn(more)).toEqual([expect.stringContaining('Step 3 of Task 4.8 expects 5 tests')]);
+    const noLink = edited(PLAN, [{ from: /^\| `POST \/api\/admin\/team\/link` \|/, to: '' }]);
+    expect(wrongIn(noLink)).toEqual([expect.stringContaining('J.2 has no row for POST /api/admin/team/link.')]);
+  });
+});
+
+// ---------- The browser's half of the sign-in ----------
+
+/** The helper's `authKey`, as tests/helpers/server.ts computes it in Node. */
+function authKey(email: string, password: string, salt: string, iterations: number): string {
+  const key = pbkdf2Sync(password, salt, iterations, 32, 'sha256');
+  const stain = createHash('sha256').update(`${email.toLowerCase()}\n${salt}\n${iterations}`).digest();
+  const mixed = Buffer.from(key.map((byte, i) => byte ^ stain[i % stain.length]!));
+  return createHash('sha256').update(mixed).digest('base64');
+}
+
+describe('deriveAuthKey computes in the browser what authKey computes in the tests', () => {
+  it('gives the same key for several addresses, passwords, salts and counts, as the base64 of 32 bytes', async () => {
+    expect(KDF_ITERATIONS).toBe(310_000);
+    for (const [email, password, salt, iterations] of [
+      ['owner@example.com', 'correct horse battery staple', randomBytes(16).toString('base64'), KDF_ITERATIONS],
+      ['New.Admin@Example.com', 'a long password for a new admin', 'qL7+z/X9pQ2mR4tW6yB8cA==', KDF_ITERATIONS],
+      ['jo@example.com', '<b>&"quoted"', 'AAAAAAAAAAAAAAAAAAAAAA==', 310_001],
+    ] as const) {
+      const key = await deriveAuthKey(email, password, salt, iterations);
+      expect(key).toBe(authKey(email, password, salt, iterations));
+      expect(key).toMatch(/^[A-Za-z0-9+/]{43}=$/);
+    }
+  });
+
+  it('gives another key for another address, another password, another salt or another count', async () => {
+    const one = await deriveAuthKey('owner@example.com', 'a password', 'salt-of-16-bytes!', KDF_ITERATIONS);
+    expect(await deriveAuthKey('other@example.com', 'a password', 'salt-of-16-bytes!', KDF_ITERATIONS)).not.toBe(one);
+    expect(await deriveAuthKey('owner@example.com', 'another password', 'salt-of-16-bytes!', KDF_ITERATIONS)).not.toBe(one);
+    expect(await deriveAuthKey('owner@example.com', 'a password', 'another-salt-of-16', KDF_ITERATIONS)).not.toBe(one);
+    expect(await deriveAuthKey('owner@example.com', 'a password', 'salt-of-16-bytes!', 310_002)).not.toBe(one);
+  });
+
+  it('says no, and sends nothing, when the browser cannot derive a key', async () => {
+    const real = globalThis.crypto;
+    vi.stubGlobal('crypto', { getRandomValues: (bytes: Uint8Array) => real.getRandomValues(bytes as Uint8Array<ArrayBuffer>) });
+    await expect(deriveAuthKey('owner@example.com', 'a password', 'salt-of-16-bytes!', KDF_ITERATIONS)).rejects.toThrow(/cannot/i);
+    await expect(newPassword('owner@example.com', 'a password')).rejects.toThrow(/cannot/i);
+    vi.stubGlobal('crypto', real);
+    const made = await newPassword('owner@example.com', 'a password');
+    expect(made.iterations).toBe(KDF_ITERATIONS);
+    expect(made.salt).toMatch(/^[A-Za-z0-9+/]{22}==$/);
+    expect(made.authKey).toBe(authKey('owner@example.com', 'a password', made.salt, KDF_ITERATIONS));
+    expect(JSON.stringify(made)).not.toContain('a password');
+  });
+
+  it('a new password needs 12 characters, twice the same', () => {
+    expect(passwordProblem('a long password', 'a long password')).toBe('');
+    for (const bad of [passwordProblem('short', 'short'), passwordProblem('a long password', 'a long passwor'), passwordProblem('', ''), passwordProblem('   a long password   ', 'a long password')]) {
+      expect(bad).toMatch(/\.$/);
+    }
+  });
+});
+
+// ---------- The pages, as the spec finds them ----------
+
+const TOKEN = 'TOKEN_nobody-can-guess_0123456789_-';
+const TYPED = '<b>Jo</b> & "friends"';
+const page = (element: unknown): Markup => parse(render(element as never));
+const headings = (root: Markup): string[] => all(root, (one) => one.name === 'h1').map((one) => text(one));
+const buttons = (root: Markup): string[] => roles(root, 'button').map((one) => named(one));
+const login = (): Markup => page(<LoginPage />);
+const form = (): Markup => page(<NewPasswordForm button="Create my password" onSubmit={async () => 'done'} />);
+
+describe('the pages, as tests/e2e/admin-pages.spec.ts finds them', () => {
+  it('the login page asks for an email and a password, and for nothing else', () => {
+    const root = login();
+    expect(headings(root)).toEqual(['Sign in']);
+    expect(labelled(root, 'Email')).toHaveLength(1);
+    expect(labelled(root, 'Email')[0]!.attrs.type).toBe('email');
+    expect(labelled(root, 'Password')).toHaveLength(1);
+    expect(labelled(root, 'Password')[0]!.attrs.type).toBe('password');
+    expect(buttons(root)).toEqual(['Log in']);
+    expect(roles(root, 'alert')).toHaveLength(0);
+    expect(roles(root, 'status').map((one) => text(one))).toEqual([]);
+    expect(all(root, (one) => one.name === 'a').map((one) => one.attrs.href)).toEqual(['#main', '/']);
+  });
+
+  it('a new password is typed twice, and the word alone names two fields: the spec looks for the first by its whole label', () => {
+    const root = form();
+    expect(labelled(root, 'Password again')).toHaveLength(1);
+    // As Playwright's getByLabel('Password') finds them: two fields, which is a strict-mode violation. So the spec asks for the whole label.
+    expect(labelled(root, 'Password')).toHaveLength(2);
+    expect(labelled(root, 'Password', true)).toHaveLength(1);
+    expect(labelled(root, 'Password', true)[0]!.attrs.type).toBe('password');
+    expect(buttons(root)).toEqual(['Create my password']);
+    expect(roles(root, 'alert')).toHaveLength(0);
+  });
+
+  it('the accept and reset pages name their button, show the address as text, and keep the token out of their markup', () => {
+    const accepted = page(<AcceptPage token={TOKEN} />);
+    expect(text(accepted)).not.toContain(TOKEN);
+    expect(text(accepted)).not.toContain(TOKEN.slice(0, 12));
+    expect(buttons(accepted)).toEqual([]);
+    const reset = page(<ResetPage token={TOKEN} />);
+    expect(text(reset)).not.toContain(TOKEN);
+    expect(buttons(page(<NewPasswordForm button="Save my new password" onSubmit={async () => 'done'} />))).toEqual(['Save my new password']);
+  });
+
+  it('a link that does not work says so, shows no field, and shows what it is told as text and never as markup', () => {
+    const html = render(<InvalidLink notice={TYPED} />);
+    // As preact-render-to-string writes it: "<" as an entity and the rest of the text as it was typed.
+    expect(html).toContain('&lt;b>Jo&lt;/b> &amp; &quot;friends&quot;');
+    expect(html).not.toContain('<b>');
+    const root = parse(html);
+    expect(headings(root)).toEqual(['This link does not work']);
+    expect(labelled(root, 'Password')).toHaveLength(0);
+    expect(text(root)).toMatch(/new link/i);
+  });
+
+  it('the setup page is closed once an account exists: it says so and asks for no key', () => {
+    const closed = page(<SetupClosed />);
+    expect(text(closed)).toMatch(/already set up/);
+    expect(labelled(closed, 'Setup key')).toHaveLength(0);
+    expect(SETUP_CLOSED).toMatch(/already set up/);
+    const opening = page(<SetupPage />);
+    expect(labelled(opening, 'Setup key')).toHaveLength(0);
+  });
+
+  it('the shell of the panel signs nobody in by itself, and offers the way out', () => {
+    const root = page(<AdminShell>Nothing</AdminShell>);
+    expect(headings(root)).toEqual([]);
+    expect(buttons(root)).toEqual([]);
+    expect(all(root, (one) => one.name === 'a').map((one) => one.attrs.href)).toEqual(['#main']);
+    expect(text(page(<AuthShell>Sign in</AuthShell>))).toContain('Website Creator');
+  });
+
+  it('"Working…" is a status, and a refusal is one alert', () => {
+    expect(text(page(<Working on />))).toBe('Working…');
+    expect(roles(page(<Working on />), 'status')).toHaveLength(1);
+    expect(roles(page(<Working on={false} />), 'status')).toHaveLength(0);
+    expect(text(page(<Working on={false} />))).toBe('');
+    const notice = page(<Notice text={WRONG} />);
+    expect(roles(notice, 'alert')).toHaveLength(1);
+    expect(text(notice)).toBe(WRONG);
+    expect(roles(page(<Notice text="" />), 'alert')).toHaveLength(0);
+  });
+});
+
+// ---------- What the pages ask of the server, against the test double ----------
+
+/** A call the page made: its address and what it sent. */
+type Call = { path: string; init: RequestInit };
+/** The double of J.4, answering the calls of one browser context in place of the network, with the cookies an answer sets. */
+async function withDouble(): Promise<Call[]> {
+  let answer: (route: Route) => Promise<void> = async () => undefined;
+  await installApiMock({ route: (_pattern: string, handler: (route: Route) => Promise<void>) => void (answer = handler) } as unknown as Page);
+  const jar = new Map<string, string>();
+  const calls: Call[] = [];
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit = {}) => {
+    calls.push({ path, init });
+    const url = new URL(path, 'http://builder.test');
+    const body = typeof init.body === 'string' ? init.body : null;
+    let sent: { status: number; headers: Record<string, string>; body?: string } | undefined;    const request = {
+      url: () => url.href,
+      method: () => init.method ?? 'GET',
+      postData: () => body,
+      postDataBuffer: () => (body === null ? Buffer.alloc(0) : Buffer.from(body)),
+      allHeaders: async () => ({ cookie: [...jar].map(([name, value]) => `${name}=${value}`).join('; '), 'sec-fetch-site': 'same-origin' }),
+    };
+    await answer({ request: () => request, fulfill: async (what: { status: number; headers: Record<string, string>; body?: string }) => void (sent = what) } as unknown as Route);
+    const line = sent?.headers?.['set-cookie'];
+    if (line) for (const part of [line]) {
+      const [pair, ...attributes] = part.split(';');
+      const at = pair!.indexOf('=');
+      if (attributes.some((one) => /max-age=0/i.test(one))) jar.delete(pair!.slice(0, at).trim());
+      else jar.set(pair!.slice(0, at).trim(), pair!.slice(at + 1).trim());
+    }
+    return new Response(sent?.body ?? '', { status: sent?.status ?? 500, headers: { 'content-type': 'application/json' } });
+  });
+  return calls;
+}
+const tokenOf = async (): Promise<string> => 'XXXX.DUMMY.TOKEN.XXXX';
+const bodies = (calls: Call[]): string[] => calls.map((one) => String(one.init.body ?? ''));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('what the pages ask of the server, against the test double', () => {
+  it('a wrong password and an unknown address get one sentence, and one request holds the key and never the password', async () => {
+    const calls = await withDouble();
+    await adminApi.setup({ setupKey: 'test-setup-key', email: 'owner@example.com', ...await newPassword('owner@example.com', 'correct horse battery staple') });
+    calls.length = 0;
+    expect(await signIn({ email: 'owner@example.com', password: 'not the password', token: tokenOf })).toEqual({ notice: WRONG });
+    expect(await signIn({ email: 'nobody@example.com', password: 'correct horse battery staple', token: tokenOf })).toEqual({ notice: WRONG });
+    expect(WRONG).toBe('That email and password do not match.');
+    expect(calls.map((one) => one.path)).toEqual(['/api/admin/login-params?email=owner%40example.com', '/api/admin/login', '/api/admin/login-params?email=nobody%40example.com', '/api/admin/login']);
+    for (const body of bodies(calls)) {
+      expect(body).not.toContain('not the password');
+      expect(body).not.toContain('correct horse battery staple');
+    }
+    expect(JSON.parse(bodies(calls)[1]!)).toEqual({ email: 'owner@example.com', authKey: expect.stringMatching(/^[A-Za-z0-9+/]{43}=$/), turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX' });
+  });
+
+  it('the right password signs in, and the session is then the one the server knows', async () => {
+    const calls = await withDouble();
+    await adminApi.setup({ setupKey: 'test-setup-key', email: 'owner@example.com', ...await newPassword('owner@example.com', 'correct horse battery staple') });
+    // The setup signs the first administrator in, here as on the server. Out first, to see the sign-in alone.
+    await adminApi.logout();
+    expect(await loggedInAdmin()).toBeNull();
+    expect(await signIn({ email: 'Owner@Example.com', password: 'correct horse battery staple', token: tokenOf })).toBe('signed-in');
+    expect(await loggedInAdmin()).toEqual({ id: expect.any(String), email: 'owner@example.com' });
+    await adminApi.logout();
+    expect(await loggedInAdmin()).toBeNull();
+    const paths = calls.map((one) => one.path);
+    expect(paths.filter((one) => one.startsWith('/api/admin/login'))).toEqual(['/api/admin/login-params?email=Owner%40Example.com', '/api/admin/login']);
+    expect(paths.filter((one) => one === '/api/admin/logout')).toHaveLength(2);
+    // Nothing else is asked of the server by a sign-in and a sign-out: no design, no team.
+    expect(paths.every((one) => /\/api\/admin\/(login|logout|session|setup)/.test(one))).toBe(true);
+  });
+
+  it('the first administrator is set up with the key, the address and the key of a new password, and never the password', async () => {
+    const calls = await withDouble();
+    expect(await adminApi.needsSetup()).toEqual({ ok: true, setup: true });
+    expect(await createFirst({ setupKey: 'test-setup-key', email: 'owner@example.com', password: 'correct horse battery staple' })).toBe('signed-in');
+    expect(await adminApi.needsSetup()).toEqual({ ok: true, setup: false });
+    expect(calls.map((one) => one.path)).toEqual(['/api/admin/needs-setup', '/api/admin/setup', '/api/admin/needs-setup']);
+    const body = JSON.parse(bodies(calls)[1]!) as Record<string, unknown>;
+    expect(body).toEqual({ setupKey: 'test-setup-key', email: 'owner@example.com', salt: expect.any(String), iterations: KDF_ITERATIONS, authKey: expect.stringMatching(/^[A-Za-z0-9+/]{43}=$/) });
+    for (const sent of bodies(calls)) expect(sent).not.toContain('correct horse battery staple');
+  });
+
+  it('an invitation is asked for its address first, then redeemed with that address: the token goes to those two calls alone', async () => {
+    const calls = await withDouble();
+    await adminApi.setup({ setupKey: 'test-setup-key', email: 'owner@example.com', ...await newPassword('owner@example.com', 'correct horse battery staple') });
+    const invited = await adminApi.invite('new-admin@example.com');
+    const token = new URL(invited.url, 'http://builder.test').searchParams.get('token')!;
+    calls.length = 0;
+    const forget = (): void => undefined;
+    expect(await acceptInvitation(token, 'a long password for a new admin', forget)).toBe('signed-in');
+    expect(calls.map((one) => one.path)).toEqual(['/api/admin/team/link', '/api/admin/team/accept']);
+    expect(JSON.parse(bodies(calls)[0]!)).toEqual({ token });
+    expect(JSON.parse(bodies(calls)[1]!)).toEqual({ token, email: 'new-admin@example.com', salt: expect.any(String), iterations: KDF_ITERATIONS, authKey: authKey('new-admin@example.com', 'a long password for a new admin', (JSON.parse(bodies(calls)[1]!) as { salt: string }).salt, KDF_ITERATIONS) });
+    expect(await loggedInAdmin()).toEqual({ id: expect.any(String), email: 'new-admin@example.com' });
+    // The link works once.
+    expect(await acceptInvitation(token, 'another long password', forget)).toEqual({ notice: expect.stringMatching(/\.$/), spent: true });
+  });
+
+  it('a reset link is asked for its address, then redeemed with it: it signs nobody in', async () => {
+    const calls = await withDouble();
+    const first = await adminApi.setup({ setupKey: 'test-setup-key', email: 'owner@example.com', ...await newPassword('owner@example.com', 'correct horse battery staple') });
+    const link = await adminApi.resetLink(first.admin.id);
+    const token = new URL(link.url, 'http://builder.test').searchParams.get('token')!;
+    calls.length = 0;
+    expect(await resetWith(token, 'a long new password', () => undefined)).toBe('reset');
+    expect(calls.map((one) => one.path)).toEqual(['/api/admin/team/link', '/api/admin/team/reset']);
+    expect(JSON.parse(bodies(calls)[1]!)).toMatchObject({ token, iterations: KDF_ITERATIONS });
+    expect(JSON.parse(bodies(calls)[1]!)).not.toHaveProperty('email');
+    expect(await loggedInAdmin()).toBeNull();
+    expect(await signIn({ email: 'owner@example.com', password: 'a long new password', token: tokenOf })).toBe('signed-in');
+  });
+
+  it('a link that is not one is refused before anything is derived, and the token leaves the page', async () => {
+    const calls = await withDouble();
+    const forget = vi.fn();
+    expect(await acceptInvitation('not-a-link', 'a long password for a new admin', forget)).toEqual({ notice: expect.stringMatching(/\.$/), spent: true });
+    expect(await resetWith('not-a-link', 'a long password', forget)).toEqual({ notice: expect.stringMatching(/\.$/), spent: true });
+    expect(calls.map((one) => one.path)).toEqual(['/api/admin/team/link', '/api/admin/team/link']);
+    expect(forget).toHaveBeenCalledTimes(2);
+    // An address with no token is not a link at all: the server is not asked.
+    calls.length = 0;
+    await resetWith('', 'a long password', forget);
+    expect(calls).toEqual([]);
+  });
+
+  it('says one sentence of the page’s own for any other way the server answered', () => {
+    const SERVER = 'The server wrote this.';
+    for (const error of [new ApiError(429, 'too-many', { message: SERVER }), new ApiError(503, 'not-configured', { message: SERVER }), new ApiError(403, 'bot'), new ApiError(400, 'invalid-token', { message: SERVER }), new ApiError(409, 'already-admin', { message: SERVER }), new ApiError(400, 'wrong-setup-key', { message: SERVER }), new TypeError('Failed to fetch')]) {
+      const said = failure(error);
+      expect(said).toMatch(/\.$/);
+      expect(said).not.toContain(SERVER);
+      expect(said).not.toContain(TOKEN);
+      expect(said.toLowerCase()).not.toContain('password do not match');
+    }
+    expect(failure(new ApiError(429, 'too-many'))).toMatch(/minute/);
+    expect(failure(new ApiError(403, 'bot'))).toMatch(/bot check/i);
+    expect(failure(new ApiError(409, 'already-admin'))).toMatch(/exists/i);
+    expect(failure(new ApiError(400, 'wrong-key'))).toMatch(/setup key/i);
+    expect(failure(new ApiError(500, 'server-error'))).toMatch(/\.$/);
+  });
+});
+
+describe('where the token of a one-time link and a password go', () => {
+  /** Every source file under a folder of the project, by path from the root. */
+  const sources = (folder: string): Record<string, string> => {
+    const out: Record<string, string> = {};
+    const walk = (at: string): void => {
+      for (const entry of readdirSync(join(ROOT, at), { withFileTypes: true })) {
+        const path = `${at}/${entry.name}`;
+        if (entry.isDirectory()) walk(path);
+        else if (/\.tsx?$/.test(entry.name)) out[path] = readFileSync(join(ROOT, path), 'utf8');
+      }
+    };
+    walk(folder);
+    return out;
+  };
+
+  it('nothing under src/admin writes a log, a store of the browser, a request of its own or markup', () => {
+    const files = sources('src/admin');
+    expect(Object.keys(files).sort()).toEqual(['src/admin/AdminShell.tsx', 'src/admin/api.ts', 'src/admin/auth/client.ts', 'src/admin/pages/AcceptPage.tsx', 'src/admin/pages/LoginPage.tsx', 'src/admin/pages/ResetPage.tsx', 'src/admin/pages/SetupPage.tsx']);
+    for (const [name, source] of Object.entries(files)) {
+      for (const forbidden of ['console.', 'localStorage', 'sessionStorage', 'indexedDB', 'document.cookie', '.postMessage(', 'fetch(', 'dangerouslySetInnerHTML', 'innerHTML', 'eval(']) {
+        expect(source, `${name} holds "${forbidden}"`).not.toContain(forbidden);
+      }
+    }
+    // The plan’s client alone speaks to the server, on the shared `call`.
+    expect(files[ADMIN_API]).toContain("from '../shared/api'");
+    expect(file(SHARED_API)).toContain('export async function call<T>(');
+    for (const name of Object.keys(files).filter((one) => one !== ADMIN_API)) expect(files[name], `${name} calls fetch`).not.toContain('= fetch');
+  });
+
+  it('the admin calls are the ones J.3 names, each on the shared call, and each goes to this site alone', async () => {
+    const named_ = /export (?:const|function) (\w+)/g;
+    const names = [...file(ADMIN_API).matchAll(named_)].map((one) => one[1]);
+    const said = section(PLAN, J3).lines.find((line) => line.startsWith('The admin calls live in'));
+    const listed = [...said!.matchAll(/`(\w+)`/g)].map((one) => one[1]).filter((one) => one !== 'src/admin/api.ts' && one !== 'call');
+    for (const name of listed) expect(names, `J.3 names ${name}`).toContain(name);
+    expect(names).toContain('link');
+    // Every route from the team on needs a session: the first administrator gives the context one.
+    const calls = await withDouble();
+    await adminApi.setup({ setupKey: 'test-setup-key', email: 'owner@example.com', ...await newPassword('owner@example.com', 'correct horse battery staple') });
+    calls.length = 0;
+    // The double holds no design here and answers 404: what matters is where each call went, and how.
+    const quiet = (call: Promise<unknown>): Promise<unknown> => call.catch(() => undefined);
+    await quiet(adminApi.overview());
+    await quiet(adminApi.listDesigns({ status: 'new', q: "o'brien", page: 2 }));
+    await quiet(adminApi.getAdminDesign('a/b', 3));
+    await quiet(adminApi.patchDesign('d1', { status: 'in_review', paidStatus: 'deposit' }));
+    await quiet(adminApi.saveAdminContent('d1', { design: {} as never, content: {} as never, note: 'A note.' }));
+    await quiet(adminApi.postAdminMessage('d1', { body: 'Hello', visibility: 'internal' }));
+    await quiet(adminApi.recordDownload('d1', 2));
+    await quiet(adminApi.setDisabled('a1', true));
+    expect(calls.map((one) => one.path)).toEqual([
+      '/api/admin/overview',
+      '/api/admin/designs?status=new&q=o%27brien&page=2',
+      '/api/admin/designs/a%2Fb?version=3',
+      '/api/admin/designs/d1',
+      '/api/admin/designs/d1/content',
+      '/api/admin/designs/d1/messages',
+      '/api/admin/designs/d1/downloads',
+      '/api/admin/team/a1',
+    ]);
+    expect(calls.map((one) => one.init.method)).toEqual(['GET', 'GET', 'GET', 'PATCH', 'PUT', 'POST', 'POST', 'PATCH']);
+    for (const one of calls) expect(one.path.startsWith('/')).toBe(true);
+  });
+
+  it('the routes Task 4.8 adds are registered, and sealed behind the session secret like every admin route', () => {
+    const routes = file(ROUTER_FILE);
+    expect(routes).toContain("route('GET', '/api/admin/needs-setup', needsSetup);");
+    expect(routes).toContain("route('POST', '/api/admin/team/link', link, { maxBytes: AUTH_BODY_LIMIT });");
+    // Like every admin route, they answer 503 while no session secret is set, and 403 from another site on any method.
+    expect(routes).toContain("if (found.path.startsWith('/api/admin/')) {");
+    expect(routes).toContain("error(503, 'not-configured')");
+    expect(routes).toContain("error(403, 'cross-origin')");
+    expect(file(ROUTES_FILE)).not.toContain('console.');
+  });
+});
+```
 
 - [ ] **Step 2: Run and see them fail**
 
@@ -20053,6 +20681,7 @@ A wrong or unknown token answers 404 `not-found`, the same as a missing route, s
 | `GET /api/admin/session` | none | `{ ok, authenticated: true, admin }` | 401 when not signed in |
 | `POST /api/admin/setup` | `{ setupKey, email, salt, iterations, authKey }` | 201 `{ ok, admin }` and the cookie | Only while no admin exists (409 `already-set-up`), and only with the right key (403) |
 | `POST /api/admin/team/accept` | `{ token, email, salt, iterations, authKey }` and the cookie | `{ ok, admin }` | Redeems an invitation |
+| `POST /api/admin/team/link` | `{ token }` | `{ ok, kind, email, expiresAt }` | What a one-time link is for: the address a key is derived with (Task 4.8). The token is in the body, never in an address a log keeps. Spends nothing. A link that is not one, was used or has expired answers 400 `invalid-link`, whatever was sent with it |
 | `POST /api/admin/team/reset` | `{ token, salt, iterations, authKey }` | `{ ok, email }` | Redeems a reset link. Signs nobody in. It takes no address: the answer names the administrator's, and an invalid link answers 400 `invalid-link` whatever is sent with it |
 | `GET /api/admin/team` | none | `{ ok, admins: [{ id, email, createdAt, disabledAt }] }` | |
 | `POST /api/admin/team/invites` | `{ email }` | 201 `{ ok, url }` | A link that lasts 24 hours |
@@ -20201,7 +20830,8 @@ function refused(response: Response, data: { error?: string }): ApiError {
   return Object.assign(new ApiError(response.status, data.error ?? 'unknown', data), { retryAfter: secondsToWait(response) });
 }
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** One call to the server. The admin's calls are written on it too (J.3, `src/admin/api.ts`). */
+export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const response = await fetch(path, {
     method,
     headers: body === undefined ? {} : { 'content-type': 'application/json' },
