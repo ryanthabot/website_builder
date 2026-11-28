@@ -25,7 +25,7 @@
 .s-offers-5-item {
   display: grid;
   grid-template-areas: "name price" "line line" "tags tags";
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
   align-items: baseline;
   column-gap: var(--space-gap);
   row-gap: 0.25rem;
