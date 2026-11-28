@@ -342,7 +342,24 @@ export function portOf(folder: string, setting: string | undefined = process.env
   return 10_000 + (createHash('sha256').update(folder).digest().readUInt32BE(0) % 10_000);
 }
 
-const port = portOf(fileURLToPath(new URL('.', import.meta.url)));
+const folder = fileURLToPath(new URL('.', import.meta.url));
+const port = portOf(folder);
+
+/**
+ * The port of the preview server of the production build, which the project `weight` reads. It stands next to the dev
+ * server's port, and follows it when `DEV_SERVER_PORT` names one.
+ */
+const previewPort = port < 65_535 ? port + 1 : port - 1;
+
+/**
+ * What holds for both servers a run starts. `--strictPort`: a taken port stops Vite. It never moves to the next one,
+ * which no run would read. `reuseExistingServer: false`: a taken port stops the run, with the port in its message. A run
+ * never tests a server it did not start.
+ */
+const own = {
+  reuseExistingServer: false,
+  timeout: 120_000,
+};
 
 export default defineConfig({
   testDir: './tests',
@@ -354,20 +371,31 @@ export default defineConfig({
     { name: 'sweep', testMatch: /tests\/sweep\/.*\.spec\.ts/ },
     // From Task 4.1 on, tests/e2e/api holds the end-to-end tests. The script `test:e2e` (package.json) carries
     // --pass-with-no-tests, which Task 4.12 removes once the whole journey is a test.
-    { name: 'e2e', testMatch: /tests\/e2e\/.*\.spec\.ts/, use: { ...devices['Desktop Chrome']! } },
-    { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, use: { ...devices['Pixel 5']! } },
+    // Task 3.9: tests/e2e/public-weight.spec.ts is read by no end-to-end project. It has the project `weight`.
+    { name: 'e2e', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: /tests\/e2e\/public-weight\.spec\.ts/, use: { ...devices['Desktop Chrome']! } },
+    { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: /tests\/e2e\/public-weight\.spec\.ts/, use: { ...devices['Pixel 5']! } },
+    // Task 3.9: the weight of a public page's first screen is measured where a visitor gets the page, the production
+    // build served by `vite preview`. The dev server is not that: it adds its own client and serves every module on
+    // its own, which no visitor downloads (on `/`, about 225 kB more before `load`). This project reads that spec and
+    // nothing else, on the preview server's address.
+    { name: 'weight', testMatch: /tests\/e2e\/public-weight\.spec\.ts/, use: { ...devices['Desktop Chrome']!, baseURL: `http://localhost:${previewPort}` } },
   ],
-  // `--strictPort`: a taken port stops Vite. It never moves to the next one, which no run would read.
-  // `reuseExistingServer: false`: a taken port stops the run, with the port in its message. A run never tests a server
-  // it did not start.
-  webServer: {
-    command: `npm run dev -- --port ${port} --strictPort`,
-    port,
-    reuseExistingServer: false,
-    timeout: 120_000,
-    // Task 3.10: the two example posts of the blog are drafts. The tests need them, and nowhere else is a draft built.
-    env: { BLOG_DRAFTS: '1' },
-  },
+  // Each server a run starts is its own: see `own` above.
+  webServer: [
+    {
+      command: `npm run dev -- --port ${port} --strictPort`,
+      port,
+      ...own,
+      // Task 3.10: the two example posts of the blog are drafts. The tests need them, and nowhere else is a draft built.
+      env: { BLOG_DRAFTS: '1' },
+    },
+    // Task 3.9: the production build (`npm run pages` first, then `vite build`), served as a visitor gets it, for the project `weight`.
+    {
+      command: `npm run build && vite preview --port ${previewPort} --strictPort`,
+      port: previewPort,
+      ...own,
+    },
+  ],
 });
 ```
 
@@ -722,6 +750,9 @@ jobs:
       # search check on the built site reads them, and so does every end-to-end test after this.
       - run: npm run build
       - run: npm run test:pages
+      # The weight of a public page's first screen is read on the production build (Task 3.9): `npm run build` above ran
+      # `npm run pages` first and then the site, and the project `weight` serves that build.
+      - run: npm run test:weight
       # The end-to-end tests talk to the real local dev server, which reads its settings from `.dev.vars`. That file
       # is never committed, so it is written here from the committed example. The example holds test values only:
       # Cloudflare's published test keys, local keys made up for the tests, and no sending key at all.
@@ -7307,6 +7338,9 @@ The last test is turned around in 5.5, when the owner sets `launchReady` to `tru
 ```ts
 import { expect, test } from '@playwright/test';
 
+// It runs in the project `weight` (playwright.config.ts), against a preview of the production build: the first screen is
+// measured where a visitor gets the page. The dev server adds its own client and its unbundled modules, which no visitor
+// downloads. Each path's numbers are printed, for a report.
 for (const path of ['/', '/prices/', '/how-it-works/']) {
   test(`${path}: the first screen is at most 300 KB in 15 requests`, async ({ page }) => {
     let beforeLoad = true;
@@ -7331,6 +7365,7 @@ for (const path of ['/', '/prices/', '/how-it-works/']) {
     beforeLoad = false;
     let bytes = 0;
     while (sizes.length) bytes += (await sizes.shift())!;
+    console.log(`${path}: ${requests} requests, ${bytes} bytes before load.`);
     expect(requests, path).toBeLessThanOrEqual(15);
     expect(bytes, path).toBeLessThanOrEqual(300 * 1024);
     await page.close();
@@ -7339,6 +7374,8 @@ for (const path of ['/', '/prices/', '/how-it-works/']) {
 ```
 
 This test is also the proof that the designer waits. If its code loaded before the `load` event, the weight would be far over. The first screen is what the page asks for before its `load` event: a request is counted when it starts before it, and one that starts after it is not. (CI's first run counted 18 where 15 are allowed: the designer began to load after `load` while the test was still reading sizes.)
+
+**It runs on the production build, not on the dev server.** The first screen is measured where a visitor gets the page. The dev server is not that: it adds its own client and serves every module on its own, which no visitor downloads, and it made `/` 408 kB before `load` against a limit of 300 kB, where the built page is about 180 kB (CI run on `7a7efca`, and the project manager's decision of the review). So the spec is read by a Playwright project of its own, `weight`, and by nothing else: `playwright.config.ts` starts a preview of the production build on the port after the dev server's, the project reads that address, and the two end-to-end projects leave the spec out (`testIgnore`). The limits stay 300 KB and 15 requests, and the three pages are still read. The workflow runs `npm run test:weight` once, after `npm run build` (which runs `npm run pages` first). Each path's numbers are printed, for a report.
 
 From the review of the first run, Task 3.9 also changes three files of earlier tasks, each with its block: `tests/helpers/builder.ts` and the two lines of `tests/e2e/start.spec.ts` and `tests/e2e/send.spec.ts` that look the designer's heading up, which are now looked up inside the designer's region.
 
@@ -7477,7 +7514,8 @@ Appendix O.1 to O.4 and O.6: `vite.pages.config.ts`, the four files in `src/page
 "test:pages": "vitest run tests/pages",
 "check:seo": "npm run build && vitest run tests/pages/seo.test.ts",
 "check:lighthouse": "node scripts/lighthouse.mjs",
-"check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run test:pages && npm run test:sweep"
+"test:weight": "playwright test --project=weight",
+"check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run test:pages && npm run test:weight && npm run test:sweep"
 ```
 
 - `.gitignore` gains everything `npm run pages` writes but the two tracked files (the list is in O.4). `eslint.config.js` ignores `dist-pages/**`. `vitest.config.ts` includes `tests/pages/**/*.test.ts`.
@@ -17981,7 +18019,9 @@ export function homePlugin(): Plugin {
 }
 ```
 
-The page's `<main>` opens in the first half, before its first wrapper, and closes in the second, after its last. Three wrappers are marked as the home page's content (`data-route="home"`): the header and the opening, the rest of the page, and the footer. Each opens and closes inside one half. The designer's section, which the plugin puts between the halves, is inside the `<main>` and outside every wrapper, so a private link and an admin page, which hide the wrappers, show the designer alone. The first build put that section inside a wrapper, and hid the app itself on every private link and admin page (CI run 46146348000; `tests/pages/render.test.ts` reads it now). The home page is also the page of every private link and of every admin page, so its links and its files are paths from the root (`address: 'root'` in O.5), and a bare anchor stays a bare anchor. The measure of a page of words is the plan's own for one (D.3, `.ui-prose`): one column, 68ch wide, in the middle. A page's title is kept to 42rem and its lead to 36em, as the kit keeps a section's head and its lead (the starter's `styles.css`, lines 175 and 181), and a hero's copy to 40rem (line 492).
+The page's `<main>` opens in the first half, before its first wrapper, and closes in the second, after its last. Three wrappers are marked as the home page's content (`data-route="home"`): the header and the opening, the rest of the page, and the footer. Each opens and closes inside one half. The designer's section, which the plugin puts between the halves, is inside the `<main>` and outside every wrapper, so a private link and an admin page, which hide the wrappers, show the designer alone. The first build put that section inside a wrapper, and hid the app itself on every private link and admin page (CI run 46146348000; `tests/pages/render.test.ts` reads it now). The home page is also the page of every private link and of every admin page, so its links and its files are paths from the root (`address: 'root'` in O.5), and a bare anchor stays a bare anchor. The measure of a page of words is the plan's own for one (D.3, `.ui-prose`): one column, 42rem wide (68ch at the size of the body), in the middle. A page's title stands in a box of the same 42rem, in the same place, so it stands exactly over its text; its lead is kept to 36em, as the kit keeps a section's lead (the starter's `styles.css`, line 181), and a hero's copy to 40rem (line 492). A list of pages (the blog's) and a post's "Read next" keep the same width. **A rule of the page that meets a rule of the library's base is written under `body.pg`:** on the home page the designer's code loads the base again, after the page's stylesheet, and `.ui-container` there sets the width of the same element; written with one class alone the page's rule lost to it by order (the text after the designer ran as wide as the page). Under `body.pg` the page wins whatever the order.
+
+With the builder's own look (issue #234) the tool's bar carries the steps and each step's action. On the home page the bar stays, does not stick over the page's own header, and shows no name a second time; the start screen is the card, with its sentence and its button centred; the tool's start screen does not ask for the window's height there; and the start screen's own title is not shown, whatever its level.
 
 One rule in `src/pages/styles.css` decides what is seen:
 

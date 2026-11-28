@@ -18,7 +18,24 @@ export function portOf(folder: string, setting: string | undefined = process.env
   return 10_000 + (createHash('sha256').update(folder).digest().readUInt32BE(0) % 10_000);
 }
 
-const port = portOf(fileURLToPath(new URL('.', import.meta.url)));
+const folder = fileURLToPath(new URL('.', import.meta.url));
+const port = portOf(folder);
+
+/**
+ * The port of the preview server of the production build, which the project `weight` reads. It stands next to the dev
+ * server's port, and follows it when `DEV_SERVER_PORT` names one.
+ */
+const previewPort = port < 65_535 ? port + 1 : port - 1;
+
+/**
+ * What holds for both servers a run starts. `--strictPort`: a taken port stops Vite. It never moves to the next one,
+ * which no run would read. `reuseExistingServer: false`: a taken port stops the run, with the port in its message. A run
+ * never tests a server it did not start.
+ */
+const own = {
+  reuseExistingServer: false,
+  timeout: 120_000,
+};
 
 export default defineConfig({
   testDir: './tests',
@@ -31,19 +48,30 @@ export default defineConfig({
     { name: 'sweep', testMatch: /tests\/sweep\/.*\.spec\.ts/ },
     // From Task 4.1 on, tests/e2e/api holds the end-to-end tests. The script `test:e2e` (package.json) carries
     // --pass-with-no-tests, which Task 4.12 removes once the whole journey is a test.
-    { name: 'e2e', testMatch: /tests\/e2e\/.*\.spec\.ts/, use: { ...devices['Desktop Chrome']! } },
-    { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, use: { ...devices['Pixel 5']! } },
+    // Task 3.9: tests/e2e/public-weight.spec.ts is read by no end-to-end project. It has the project `weight`.
+    { name: 'e2e', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: /tests\/e2e\/public-weight\.spec\.ts/, use: { ...devices['Desktop Chrome']! } },
+    { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: /tests\/e2e\/public-weight\.spec\.ts/, use: { ...devices['Pixel 5']! } },
     { name: 'tools', testMatch: /tests\/tools\/.*\.spec\.ts/, workers: 4 },
+    // Task 3.9: the weight of a public page's first screen is measured where a visitor gets the page, the production
+    // build served by `vite preview`. The dev server is not that: it adds its own client and serves every module on
+    // its own, which no visitor downloads (on `/`, about 225 kB more before `load`). This project reads that spec and
+    // nothing else, on the preview server's address.
+    { name: 'weight', testMatch: /tests\/e2e\/public-weight\.spec\.ts/, use: { ...devices['Desktop Chrome']!, baseURL: `http://localhost:${previewPort}` } },
   ],
-  // `--strictPort`: a taken port stops Vite. It never moves to the next one, which no run would read.
-  // `reuseExistingServer: false`: a taken port stops the run, with the port in its message. A run never tests a server
-  // it did not start.
-  webServer: {
-    command: `npm run dev -- --port ${port} --strictPort`,
-    port,
-    reuseExistingServer: false,
-    timeout: 120_000,
-    // Task 3.10: the two example posts of the blog are drafts. The tests need them, and nowhere else is a draft built.
-    env: { BLOG_DRAFTS: '1' },
-  },
+  // Each server a run starts is its own: see `own` above.
+  webServer: [
+    {
+      command: `npm run dev -- --port ${port} --strictPort`,
+      port,
+      ...own,
+      // Task 3.10: the two example posts of the blog are drafts. The tests need them, and nowhere else is a draft built.
+      env: { BLOG_DRAFTS: '1' },
+    },
+    // Task 3.9: the production build (`npm run pages` first, then `vite build`), served as a visitor gets it, for the project `weight`.
+    {
+      command: `npm run build && vite preview --port ${previewPort} --strictPort`,
+      port: previewPort,
+      ...own,
+    },
+  ],
 });
