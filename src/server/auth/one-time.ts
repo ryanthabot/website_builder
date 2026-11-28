@@ -67,8 +67,8 @@ export async function redeemInvite(store: LinkStore, token: string, at: string, 
   // exists. The claim then writes only where this administrator was made.
   const both = await redeem(store, token, at, ({ hash }) => [
     store
-      .prepare(`INSERT INTO admins (id, email, auth_hash, kdf_salt, kdf_iterations, created_at) SELECT ?, email, ?, ?, ?, ? FROM one_time_links WHERE ${UNUSED} AND kind = 'invite' AND NOT EXISTS (SELECT 1 FROM admins WHERE email = one_time_links.email)`)
-      .bind(id, password.authHash, password.salt, password.iterations, at, hash, at),
+      .prepare(`INSERT INTO admins (id, email, auth_hash, kdf_salt, kdf_iterations, created_at, auth_changed_at) SELECT ?, email, ?, ?, ?, ?, ? FROM one_time_links WHERE ${UNUSED} AND kind = 'invite' AND NOT EXISTS (SELECT 1 FROM admins WHERE email = one_time_links.email)`)
+      .bind(id, password.authHash, password.salt, password.iterations, at, at, hash, at),
     store.prepare(`UPDATE one_time_links SET used_at = ? WHERE ${UNUSED} AND EXISTS (SELECT 1 FROM admins WHERE id = ?)`).bind(at, hash, at, id),
   ]);
   if (both) return { id };
@@ -79,14 +79,21 @@ export async function redeemInvite(store: LinkStore, token: string, at: string, 
 }
 
 /**
- * Redeems a reset link: the administrator it was made for gets the password the browser derived, and the link is
- * claimed. Signs nobody in. `invalid-link` when the link is not one, was used, has expired, or its administrator is gone.
+ * Redeems a reset link: the administrator it was made for gets the password the browser derived, the moment is
+ * stamped as the one their way in last changed (so every session issued before it is nobody's), and the link is
+ * claimed. Signs nobody in, and gives the administrator's address: the one a key is derived with, and the one the
+ * link was sent to. `invalid-link` when the link is not one, was used, has expired, or its administrator is gone.
  */
-export async function redeemReset(store: LinkStore, token: string, at: string, password: NewPassword): Promise<'reset' | 'invalid-link'> {
+export async function redeemReset(store: LinkStore, token: string, at: string, password: NewPassword): Promise<{ email: string } | 'invalid-link'> {
   // The claim writes only where the administrator now holds the new hash, which only the statement before it writes.
   const both = await redeem(store, token, at, ({ hash }) => [
-    store.prepare(`UPDATE admins SET auth_hash = ?, kdf_salt = ?, kdf_iterations = ? WHERE id = (SELECT admin_id FROM one_time_links WHERE ${UNUSED} AND kind = 'reset')`).bind(password.authHash, password.salt, password.iterations, hash, at),
+    store
+      .prepare(`UPDATE admins SET auth_hash = ?, kdf_salt = ?, kdf_iterations = ?, auth_changed_at = ? WHERE id = (SELECT admin_id FROM one_time_links WHERE ${UNUSED} AND kind = 'reset')`)
+      .bind(password.authHash, password.salt, password.iterations, at, hash, at),
     store.prepare(`UPDATE one_time_links SET used_at = ? WHERE ${UNUSED} AND kind = 'reset' AND EXISTS (SELECT 1 FROM admins WHERE id = (SELECT admin_id FROM one_time_links WHERE token_hash = ?) AND auth_hash = ?)`).bind(at, hash, at, hash, password.authHash),
   ]);
-  return both ? 'reset' : 'invalid-link';
+  if (!both) return 'invalid-link';
+  // The address comes with a valid link only: its row names the administrator it was made for.
+  const admin = await store.prepare('SELECT admins.email FROM one_time_links JOIN admins ON admins.id = one_time_links.admin_id WHERE one_time_links.token_hash = ?').bind(tokenHash(token)).first<{ email: string }>();
+  return admin ? { email: admin.email } : 'invalid-link';
 }

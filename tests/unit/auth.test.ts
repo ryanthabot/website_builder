@@ -3,12 +3,14 @@ import { createSession, readSession, SESSION_COOKIE, sessionCookie } from '../..
 import { tokenHash } from '../../src/server/security';
 
 describe('sessions', () => {
-  it('round-trips an admin id and refuses a changed cookie', () => {
-    const cookie = createSession('a1', 'session-secret-session-secret-session-secret');
-    expect(readSession(cookie, 'session-secret-session-secret-session-secret')).toEqual({ adminId: 'a1' });
+  it('round-trips an admin id and the moment the session was issued, and refuses a changed cookie', () => {
+    const secret = 'session-secret-session-secret-session-secret';
+    const now = Date.now();
+    const cookie = createSession('a1', secret, now);
+    expect(readSession(cookie, secret)).toEqual({ adminId: 'a1', issuedAt: now });
     expect(readSession(cookie, 'another-secret-another-secret-another')).toBeNull();
     const [id, expiry, sig] = cookie.split('.');
-    expect(readSession(`${id}.${Number(expiry) + 1}.${sig}`, 'session-secret-session-secret-session-secret')).toBeNull();
+    expect(readSession(`${id}.${Number(expiry) + 1}.${sig}`, secret)).toBeNull();
   });
 
   it('refuses an expired session and an empty secret', () => {

@@ -131,10 +131,12 @@ export function createSession(adminId: string, secret: string, now = Date.now())
 }
 
 /**
- * The administrator a session cookie names, or null. A cookie that was changed, signed under another secret, too old,
- * or read under no secret at all is nobody's.
+ * The administrator a session cookie names, and when it was issued, or null. A cookie that was changed, signed under
+ * another secret, too old, or read under no secret at all is nobody's. The moment it was issued is the expiry less the
+ * lifetime, so the cookie keeps the plan's shape; a route compares it with the moment the administrator's way in last
+ * changed, and a session issued before that is nobody's either (index.ts).
  */
-export function readSession(cookie: string, secret: string): { adminId: string } | null {
+export function readSession(cookie: string, secret: string): { adminId: string; issuedAt: number } | null {
   if (secret.length < MIN_SECRET) return null;
   const first = cookie.indexOf('.');
   const last = cookie.lastIndexOf('.');
@@ -145,7 +147,7 @@ export function readSession(cookie: string, secret: string): { adminId: string }
   const expiry = Number(expiryText);
   if (!timingSafeEqual(sign(adminId, expiry, secret), cookie.slice(last + 1))) return null;
   if (expiry <= Date.now()) return null;
-  return { adminId };
+  return { adminId, issuedAt: expiry - LIFETIME };
 }
 
 /** The header that sets the session cookie: the plan's attributes, and the list's time in seconds. */

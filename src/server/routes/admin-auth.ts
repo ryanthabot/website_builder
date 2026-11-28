@@ -15,7 +15,7 @@
 // Nothing is written to the log here. A key a browser derived, a token of a link, a cookie and the key of the setup
 // are never logged.
 import { db } from '../db';
-import { clearedCookie, createSession, derivedSalt, issueLink, iterationsOk, KDF_ITERATIONS, linkUrl, passwordHash, redeemInvite, redeemReset, sessionCookie, sessionSecret, signedIn, verifyPassword, type NewPassword } from '../auth';
+import { clearedCookie, createSession, derivedSalt, issueLink, iterationsOk, KDF_ITERATIONS, linkUrl, passwordHash, redeemInvite, redeemReset, sessionCookie, sessionSecret, signedIn, stampWayIn, verifyPassword, type NewPassword } from '../auth';
 import { checkRate, rateKey } from '../ratelimit';
 import type { Params } from '../router';
 import { Refusal, clientIp, error, json, readJson, timingSafeEqual, tokenHash } from '../security';
@@ -122,8 +122,13 @@ export async function login(request: Request, env: Env): Promise<Response> {
   return json({ ok: true, admin: { id: admin.id, email: admin.email } }, 200, { 'Set-Cookie': sessionCookie(createSession(admin.id as string, secretOf(env))) });
 }
 
-/** `POST /api/admin/logout`: clears the cookie. It is an error for nobody, signed in or not: a cookie that is gone is gone. */
-export async function logout(_request: Request, _env: Env): Promise<Response> {
+/**
+ * `POST /api/admin/logout`: clears the cookie, and ends every session of the administrator who asked, by stamping the
+ * moment their way in last changed. For nobody signed in it is no error, and a cookie that is gone stays gone.
+ */
+export async function logout(request: Request, env: Env): Promise<Response> {
+  const me = await signedIn(request, env);
+  if (me) await stampWayIn(env, me.id);
   return json({ ok: true }, 200, { 'Set-Cookie': clearedCookie() });
 }
 
@@ -154,9 +159,11 @@ export async function setup(request: Request, env: Env): Promise<Response> {
   const email = emailOf(body.email);
   const password = passwordOf(body);
   const id = crypto.randomUUID();
-  // The statement itself writes only while no administrator exists: two setups that cross make one.
-  const written = await env.DB.prepare('INSERT INTO admins (id, email, auth_hash, kdf_salt, kdf_iterations, created_at) SELECT ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM admins)')
-    .bind(id, email, password.authHash, password.salt, password.iterations, now())
+  // The statement itself writes only while no administrator exists: two setups that cross make one. The moment is
+  // stamped as the one the way in was last changed.
+  const at = now();
+  const written = await env.DB.prepare('INSERT INTO admins (id, email, auth_hash, kdf_salt, kdf_iterations, created_at, auth_changed_at) SELECT ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM admins)')
+    .bind(id, email, password.authHash, password.salt, password.iterations, at, at)
     .run();
   // Nothing was written: a setup that crossed this one made the first administrator a moment ago.
   if (written.meta.changes === 0) throw closed();
@@ -219,31 +226,32 @@ export async function resetLink(request: Request, env: Env, _ctx: ExecutionConte
 
 /**
  * `POST /api/admin/team/reset`: redeems a reset link. The link is the key: no session is needed, and it signs nobody
- * in. The body may name the address the browser derived the key with; when it does, it has to be the administrator's
- * own, for the same reason as an invitation's.
+ * in. The body names no address: the key belongs to the administrator the link was made for, who received it there.
+ * The answer names that address. An invalid link answers the same thing whatever is sent with it.
  */
 export async function resetPassword(request: Request, env: Env): Promise<Response> {
   const body = await readObject(request);
   await limited(request, env, 'reset');
-  const token = tokenOf(body);
   const password = passwordOf(body);
-  const at = now();
-  const link = await db(env).one("SELECT admins.email FROM one_time_links JOIN admins ON admins.id = one_time_links.admin_id WHERE token_hash = ? AND used_at IS NULL AND expires_at > ? AND kind = 'reset'", tokenHash(token), at);
-  if (!link) throw new Refusal(400, 'invalid-link');
-  if (body.email !== undefined && body.email !== null && emailOf(body.email) !== link.email) throw new Refusal(400, 'wrong-email');
-  const outcome = await redeemReset(env.DB, token, at, password);
-  if (outcome !== 'reset') throw new Refusal(400, 'invalid-link');
-  return json({ ok: true });
+  const token = tokenOf(body);
+  const outcome = await redeemReset(env.DB, token, now(), password);
+  if (outcome === 'invalid-link') throw new Refusal(400, 'invalid-link');
+  return json({ ok: true, email: outcome.email });
 }
 
-/** `PATCH /api/admin/team/:adminId`: disables an administrator or enables them again. An administrator cannot disable themselves (400 `not-self`). */
+/**
+ * `PATCH /api/admin/team/:adminId`: disables an administrator or enables them again. An administrator cannot disable
+ * themselves (400 `not-self`). An enable stamps the moment their way in last changed, so every session they were
+ * issued before it is nobody's; while they are disabled, their sessions are refused as they are.
+ */
 export async function setDisabled(request: Request, env: Env, _ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
   const body = await readObject(request);
   const me = await signedIn(request, env);
   if (!me) throw new Refusal(401, 'unauthorized');
   if (typeof body.disabled !== 'boolean') throw new Refusal(400, 'invalid-json');
   if (params.adminId === me.id) throw new Refusal(400, 'not-self');
-  const written = await env.DB.prepare('UPDATE admins SET disabled_at = ? WHERE id = ?').bind(body.disabled ? now() : null, params.adminId).run();
+  // A disable leaves the stamp as it is (`COALESCE`): it is not a moment the way in changed.
+  const written = await env.DB.prepare('UPDATE admins SET disabled_at = ?, auth_changed_at = COALESCE(?, auth_changed_at) WHERE id = ?').bind(body.disabled ? now() : null, body.disabled ? null : now(), params.adminId).run();
   // No row was matched: there is no administrator by that id.
   if (written.meta.changes === 0) throw new Refusal(404, 'not-found');
   return json({ ok: true });

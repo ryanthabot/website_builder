@@ -21,6 +21,8 @@ const now = (): string => new Date().toISOString();
 
 /** The most characters a message holds (J.1: 1 to 4,000). */
 export const MESSAGE_LIMIT = 4000;
+/** The most messages one design holds (J.1: the 201st is refused with 429 `too-many`). The admin's route of J.2 takes the same cap. */
+export const MESSAGE_CAP = 200;
 
 /** The body as both routes read it: one JSON object, or 400 `invalid-json`. */
 async function readObject(request: Request): Promise<Record<string, unknown>> {
@@ -31,7 +33,7 @@ async function readObject(request: Request): Promise<Record<string, unknown>> {
 
 /** The row of the design a private link names. A wrong or unknown link answers 404, as a missing route does. */
 async function byToken(env: Env, token: string): Promise<Row> {
-  const row = await db(env).one('SELECT id, current_version FROM designs WHERE token_hash = ?', tokenHash(token));
+  const row = await db(env).one('SELECT id, status, current_version FROM designs WHERE token_hash = ?', tokenHash(token));
   if (!row) throw new Refusal(404, 'not-found');
   return row;
 }
@@ -64,7 +66,9 @@ async function needsSection(env: Env, designId: unknown, sectionId: string): Pro
 /**
  * `POST /api/designs/:token/messages`: stores a message by the client, for the client to see, tied to the version
  * that is current and, when the body names one, to a section of that version. The message is written in one statement
- * that reads the design's own row, so a design that is gone by then gets no message.
+ * that reads the design's own row, so a design that is gone by then gets no message. The same statement counts the
+ * design's messages and writes nothing at the cap (`MESSAGE_CAP`), so two messages that cross cannot both take the
+ * last place. When nothing is written, a design that is still there answers 429 `too-many` and a gone one 404.
  */
 export async function postMessage(request: Request, env: Env, _ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
   const body = await readObject(request);
@@ -76,17 +80,24 @@ export async function postMessage(request: Request, env: Env, _ctx: ExecutionCon
   const id = crypto.randomUUID();
   const at = now();
   const stored = await env.DB.prepare(
-    "INSERT INTO messages (id, design_id, author_role, visibility, section_id, version_number, body, created_at) SELECT ?, id, 'client', 'client', ?, current_version, ?, ? FROM designs WHERE id = ?",
+    "INSERT INTO messages (id, design_id, author_role, visibility, section_id, version_number, body, created_at) SELECT ?, id, 'client', 'client', ?, current_version, ?, ? FROM designs WHERE id = ? AND (SELECT COUNT(*) FROM messages WHERE design_id = designs.id) < ?",
   )
-    .bind(id, sectionId, text, at, row.id)
+    .bind(id, sectionId, text, at, row.id, MESSAGE_CAP)
     .run();
-  // Nothing was written: the design is gone, as the cleanup takes a draft a moment after this read it. It is nobody's now.
-  if (stored.meta.changes === 0) throw new Refusal(404, 'not-found');
+  if (stored.meta.changes === 0) {
+    // Nothing was written. A design that is gone, as the cleanup takes a draft a moment after this read it, is nobody's.
+    if ((await db(env).one('SELECT 1 FROM designs WHERE id = ?', row.id)) === null) throw new Refusal(404, 'not-found');
+    // The design holds its 200 messages already.
+    throw new Refusal(429, 'too-many');
+  }
   return json({ ok: true, id, createdAt: at }, 201);
 }
 
 /** 409 `not-current`: the version the client names is not the design's current one. */
 const notCurrent = (): Refusal => new Refusal(409, 'not-current');
+
+/** 409 `not-draft`: the design is in another state than the route needs, here a draft that was never sent. */
+const notDraft = (): Refusal => new Refusal(409, 'not-draft');
 
 /** The number of a version as the body names it: a whole number from 1 that a number can hold exactly. Anything else is not a body the route reads. */
 function versionOf(value: unknown): number {
@@ -95,8 +106,8 @@ function versionOf(value: unknown): number {
 }
 
 /**
- * `POST /api/designs/:token/approve`: the client approves the current version. Three things are needed, and anything
- * else is refused: the current version number (409 `not-current`), and both confirmations (400 `not-confirmed`).
+ * `POST /api/designs/:token/approve`: the client approves the current version of a design that was sent. Needed: the
+ * current version number (409 `not-current`), both confirmations (400 `not-confirmed`), and no draft (409 `not-draft`).
  *
  * The status, the version, the time and the message are written in one transaction, by two statements that each ask
  * whether the version is still the current one and is not approved already. So a version that moved on between the
@@ -109,6 +120,8 @@ export async function approveDesign(request: Request, env: Env, _ctx: ExecutionC
   const version = versionOf(body.version);
   if (body.confirmFacts !== true || body.confirmPhotos !== true) throw new Refusal(400, 'not-confirmed');
   const row = await byToken(env, params.token ?? '');
+  // Only a design that was sent can be approved: a draft is not before the owner yet.
+  if (row.status === 'draft') throw notDraft();
   if (Number(row.current_version) !== version) throw notCurrent();
   const id = row.id;
   const at = now();

@@ -8489,7 +8489,7 @@ git commit -m "Task 4.1: server skeleton and first migration"
 - **Rate limits.** `checkRate` calls the binding. If the binding is missing, because the owner's plan does not have it, it counts in the database table `rate_counts`, which the migration creates (Appendix I), and says so once in the log. The database holds no address and no tracking data (`vision.md`), so a row of that table is never named by the key, which holds the address: it is named by a signature of the key under `SESSION_SECRET`. Without that secret nothing can be counted, and the request is refused. `rateKey` is `<name>:<ip>`. While `ENV` is exactly `development`, a request header `x-test-rate-key` replaces the ip, which is how the tests exercise the real limiter without slowing each other down. The header is ignored everywhere else. The upload of a photo is counted under a name of its own, `upload`, on a binding of its own, `UPLOAD_LIMITER`, sixty a minute, and on sixty in the table when the binding is missing (issue #213). The delete of a photo stays under `photo`, five a minute.
 - **The bot check.** `verifyTurnstile` returns `{ ok: true }` or `{ ok: false, reason }`. With no secret it answers `not-configured`, and so it does with Cloudflare's published test secret outside development: that secret makes the published dummy token pass at Cloudflare, so there it is no secret, and the route stays closed. In development only, and only with Cloudflare's published test secret, the published dummy token is accepted without a call. Everywhere else the token is sent to `https://challenges.cloudflare.com/turnstile/v0/siteverify`, and the hostname is compared when `TURNSTILE_EXPECTED_HOST` is set.
 - **Email.** `sendMail` calls Resend's API with the key in the header, returns `true` or `false`, and never throws. The sender is `MAIL_FROM`. Until the owner has a verified domain, Resend only delivers to the owner's own address, so a failed send to a client is logged and nothing more. Email is a courtesy. The stored design is the record.
-- **Cleanup.** Every night at 03:17 UTC the `scheduled` handler calls `runCleanup`. It deletes drafts that were never sent and not updated for 7 days, with their versions, messages, photo rows and files, and expired one-time links (issue #213; the plan first said 30 days). A design that was sent is never removed by it: how long one is kept is the owner's to say (N.4). A draft is claimed before anything of it is touched, by one statement that takes its own row only if it is still a draft older than the cutoff, so a send that lands while it is being removed keeps the design whole, with its version and its photos; a send that read it a moment before then writes nothing and answers 404. What is left of a draft whose files the store could not remove, its row gone and its other rows still there, is found again the next night by the versions it kept. The photo files go first: when the store cannot remove them, the rows stay and the draft is tried again the next night. It refuses to run, before it reads anything, on a clock that cannot be right (a day before the migration's, far in the future, or not a moment) or on a number of days kept that is not a positive number: a wrong clock would delete every draft, or none.
+- **Cleanup.** Every night at 03:17 UTC the `scheduled` handler calls `runCleanup`. It deletes drafts that were never sent and not updated for 7 days, with their versions, messages, photo rows and files, and expired one-time links (issue #213; the plan first said 30 days). A one-time link that was used is removed as well, seven days after it was used (Task 4.6), under the same guard. A design that was sent is never removed by it: how long one is kept is the owner's to say (N.4). A draft is claimed before anything of it is touched, by one statement that takes its own row only if it is still a draft older than the cutoff, so a send that lands while it is being removed keeps the design whole, with its version and its photos; a send that read it a moment before then writes nothing and answers 404. What is left of a draft whose files the store could not remove, its row gone and its other rows still there, is found again the next night by the versions it kept. The photo files go first: when the store cannot remove them, the rows stay and the draft is tried again the next night. It refuses to run, before it reads anything, on a clock that cannot be right (a day before the migration's, far in the future, or not a moment) or on a number of days kept that is not a positive number: a wrong clock would delete every draft, or none.
 
 **Nothing leaves a test.** The tests send nothing, because `fetch` is replaced by a stub. In each test file that can reach `fetch`, the real one is put away for the whole file behind a guard that refuses, and a test puts its stub in its place. A test that forgets the stub fails, and reaches no network.
 
@@ -11505,6 +11505,8 @@ git commit -m "Task 4.4: photos"
 - A change after approval makes a new version, sets the status to `changes_requested`, and adds the message "The design changed after version N was approved."
 - Both routes are counted on the rate limit, each apart from the others (`message`, `approve`: five a minute for a visitor), as the order of Part 4 asks of every route. Neither carries a bot token (J.1).
 - A message that is blank, longer than 4,000 characters or of another kind than a text, and a `sectionId` that is not a text or that the current version of the design does not hold, answer 400 `invalid-json`, and nothing is stored.
+- A design holds at most 200 messages. The insert's own condition counts them, so two that cross cannot both take the last place: the 201st answers 429 `too-many` and nothing is stored, and a design that is gone by then answers 404. `POST /api/admin/designs/:id/messages` (J.2, Task 4.7) takes the same cap.
+- Only a design that was sent can be approved: a draft answers 409 with the code for a wrong state, `not-draft`, and nothing is stored.
 - Approving the version that is approved already answers 200 and writes nothing. An approval is not a change to the design: `updated_at` stays, and `approved_at` records it. The message of a change after an approval is made once, by the first change after it.
 - An admin can never set the status to `approved`. Only the client's own action does that.
 
@@ -11655,9 +11657,10 @@ function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
   const rows = table(section(plan, J1), /^\| Method and path \| Body \|/);
   const rowOf = (route: string): string => rows.find((cells) => cells[0] === `\`${route}\``)?.join(' ') ?? '';
   if (!rowOf('POST /api/designs/:token/messages')) wrong.push('J.1 has no row for POST /api/designs/:token/messages.');
+  if (!rowOf('POST /api/designs/:token/messages').includes('200 messages')) wrong.push("J.1's row for POST /api/designs/:token/messages does not say that a design holds at most 200 messages.");
   const approve = rowOf('POST /api/designs/:token/approve');
   if (!approve) wrong.push('J.1 has no row for POST /api/designs/:token/approve.');
-  for (const code of ['not-current', 'not-confirmed']) if (approve && !approve.includes(code)) wrong.push(`J.1's row for POST /api/designs/:token/approve does not name ${code}.`);
+  for (const code of ['not-current', 'not-confirmed', 'not-draft']) if (approve && !approve.includes(code)) wrong.push(`J.1's row for POST /api/designs/:token/approve does not name ${code}.`);
   return wrong;
 }
 
@@ -11736,20 +11739,58 @@ const design = (): Sent => helpers.sentDesign();
 const contact = { name: 'Jo Smith', email: 'jo@example.com' };
 /** A key of the rate limit for a test, as each kind is counted five a minute for a key. */
 const keyOf = (name: string): Record<string, string> => ({ 'x-test-rate-key': `review-${name}` });
+/** A key of its own for each of many requests, as a test that sends more than five needs. */
+const one = (): string => `${Math.random()}`;
 const yes = (version: number) => ({ version, confirmFacts: true, confirmPhotos: true });
 
-/** A test of what the spec cannot: each message of one address is counted, and an approval apart. */
+/** A test of what the spec cannot: each message of one address is counted, and an approval apart. The design is sent first: only a design that was sent can be approved. */
 const COUNTED: SpecTest = {
   title: 'the sixth message of one address in a minute is refused, and an approval is counted apart',
   fixtures: ['request'],
   run: async ({ request }) => {
     const sent = request as RequestOfPlaywright;
     const { token } = (await (await sent.post('/api/designs', { data: { ...design(), turnstileToken: DUMMY } })).json()) as { token: string };
+    expect((await sent.post(`/api/designs/${token}/submit`, { data: { contact, agreed: true, turnstileToken: DUMMY }, headers: keyOf('one-address-send') })).status()).toBe(200);
     const headers = keyOf('one-address');
     const codes: number[] = [];
     for (let at = 0; at < 6; at++) codes.push((await sent.post(`/api/designs/${token}/messages`, { data: { body: 'A message' }, headers })).status());
     expect(codes).toEqual([201, 201, 201, 201, 201, 429]);
     expect(await (await sent.post(`/api/designs/${token}/approve`, { data: yes(1), headers })).json()).toEqual({ ok: true, version: 1 });
+  },
+};
+
+/** A test of what the spec cannot: a design holds at most 200 messages. */
+const CAPPED: SpecTest = {
+  title: 'a design holds at most 200 messages, and the 201st is refused with nothing stored',
+  fixtures: ['request'],
+  run: async ({ request }) => {
+    const sent = request as RequestOfPlaywright;
+    const { token } = (await (await sent.post('/api/designs', { data: { ...design(), turnstileToken: DUMMY } })).json()) as { token: string };
+    const codes = new Set<number>();
+    for (let at = 0; at < 200; at++) codes.add((await sent.post(`/api/designs/${token}/messages`, { data: { body: `Message ${at}` }, headers: keyOf(`cap-${at}`) })).status());
+    expect([...codes]).toEqual([201]);
+    const over = await sent.post(`/api/designs/${token}/messages`, { data: { body: 'One too many' }, headers: keyOf('cap-over') });
+    expect(over.status(), await over.text()).toBe(429);
+    expect(await over.json()).toEqual({ ok: false, error: 'too-many' });
+    expect((await stateOf(sent, token)).messages).toHaveLength(200);
+  },
+};
+
+/** A test of what the spec cannot: only a design that was sent can be approved. */
+const SENT: SpecTest = {
+  title: 'only a design that was sent can be approved',
+  fixtures: ['request'],
+  run: async ({ request }) => {
+    const sent = request as RequestOfPlaywright;
+    const { token } = (await (await sent.post('/api/designs', { data: { ...design(), turnstileToken: DUMMY } })).json()) as { token: string };
+    const draft = await sent.post(`/api/designs/${token}/approve`, { data: yes(1), headers: keyOf('draft-approve') });
+    expect(draft.status(), await draft.text()).toBe(409);
+    expect(await draft.json()).toEqual({ ok: false, error: 'not-draft' });
+    const state = await stateOf(sent, token);
+    expect(state.design).toMatchObject({ status: 'draft', approvedVersion: null, approvedAt: null });
+    expect(state.messages).toEqual([]);
+    expect((await sent.post(`/api/designs/${token}/submit`, { data: { contact, agreed: true, turnstileToken: DUMMY }, headers: keyOf('draft-send') })).status()).toBe(200);
+    expect((await sent.post(`/api/designs/${token}/approve`, { data: yes(1), headers: keyOf('draft-approved') })).status()).toBe(200);
   },
 };
 
@@ -11802,6 +11843,20 @@ const FAULTS: Fault[] = [
     fails: [COUNTED.title],
   },
   {
+    file: REVIEW_FILE,
+    what: 'the count that caps a design at 200 messages is taken out',
+    edit: (source) => source.replace('.bind(id, sectionId, text, at, row.id, MESSAGE_CAP)', '.bind(id, sectionId, text, at, row.id, Number.MAX_SAFE_INTEGER)'),
+    routes: OWN_ROUTES,
+    fails: [CAPPED.title],
+  },
+  {
+    file: REVIEW_FILE,
+    what: 'the answer to a draft on the approve step is taken out',
+    edit: (source) => source.replaceAll('throw notDraft();', 'void 0;'),
+    routes: OWN_ROUTES,
+    fails: [SENT.title],
+  },
+  {
     file: DESIGNS_FILE,
     what: 'the message of a change after an approval is taken out of the save',
     edit: (source) => source.replace("AND status = 'approved' AND approved_version IS NOT NULL AND ", 'AND 0 = 1 AND '),
@@ -11822,7 +11877,7 @@ describe('each refusal of Task 4.5 fails without the check that makes it', () =>
     it(`and only its own tests fail when ${what}`, async () => {
       expect(fails.length, 'the spec holds a test of this refusal').toBeGreaterThan(0);
       const instead = await mutated(where, edit);
-      expect((await runSpec(worker, [...spec, COUNTED], { instead, routes })).failed).toEqual(fails);
+      expect((await runSpec(worker, [...spec, COUNTED, CAPPED, SENT], { instead, routes })).failed).toEqual(fails);
     });
   }
 
@@ -12082,6 +12137,25 @@ describe('the routes of Task 4.5', () => {
     expect(state.design).toMatchObject({ status: 'approved', currentVersion: 3, approvedVersion: 3 });
   });
 
+  it('hold at most 200 messages for a design: two that cross leave 200, the next is refused with nothing stored, and a design that is gone answers 404', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: { ...design(), turnstileToken: DUMMY } })).json()) as { token: string };
+    const message = () => request.post(`/api/designs/${token}/messages`, { data: { body: 'A message' }, headers: keyOf(`cap-${one()}`) });
+    for (let at = 0; at < 199; at++) expect((await message()).status(), String(at)).toBe(201);
+    // Two that cross: one of them takes the last place, and the other is refused. The insert's own condition counts.
+    const crossed = await Promise.all([message(), message()]);
+    expect(count(store, 'messages')).toBe(200);
+    expect([...crossed.map((res) => res.status())].sort()).toEqual([201, 429]);
+    const over = await message();
+    expect(over.status(), await over.text()).toBe(429);
+    expect(await over.json()).toEqual({ ok: false, error: 'too-many' });
+    expect(count(store, 'messages')).toBe(200);
+    // A design that is gone by then is nobody's, as everywhere.
+    store.sqlite.prepare('DELETE FROM designs').run();
+    expect((await message()).status()).toBe(404);
+  });
+
   it('point a message at a section of the current version only', async () => {
     const { env } = localEnv();
     const request = api(worker.fetch!, env);
@@ -12223,10 +12297,10 @@ export const SERVER_COOKIES: readonly ServerCookie[] = [
 - **A wrong email and a wrong password give the same answer**, 401 `wrong-credentials`, in the same time: `GET /api/admin/login-params` returns a salt for any email, a real one or one derived from the secret.
 - **The sign-in answers one thing.** A wrong password, an unknown address, a disabled administrator and a body of the wrong shape all answer 401 `wrong-credentials`, after the same work: one read, and one comparison of a hash (`verifyPassword`, in constant time). An address is kept in small letters, so one address is one account. The sign-in carries a bot token (J.2), checked after the rate limit and before anything else is read out of the body.
 - **The hash and its parameters.** The browser derives the key with PBKDF2-SHA256 over the password, 310,000 iterations, mixed with a stain of the email, the salt and the count of iterations, then hashed once more: `authKey` in the helper, and `deriveAuthKey` in Task 4.8. The server stores `SHA-256(authKey)`, 64 hex characters, and nothing else of a password. It stores no count of iterations under 310,000 (`KDF_ITERATIONS`, the page's number) and none over 2,000,000.
-- **The session cookie is** `wc_session=<id>.<expiry>.<signature>; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=43200`, where the signature is the HMAC-SHA256 of the id and the expiry under `SESSION_SECRET`. The server stores nothing for a session, and reads the administrator's row on every route that needs one, so a disabled administrator's session is refused at once. A secret under 32 characters is no secret: every admin route then answers 503 `not-configured`, as with none.
+- **The session cookie is** `wc_session=<id>.<expiry>.<signature>; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=43200`, where the signature is the HMAC-SHA256 of the id and the expiry under `SESSION_SECRET`. The server stores nothing for a session, and reads the administrator's row on every route that needs one, so a disabled administrator's session is refused at once. The row also holds `auth_changed_at`, the last moment the administrator's way in changed: the setup, an acceptance, a reset, an enable and a sign-out stamp it. `readSession` gives the moment a session was issued (the expiry less the lifetime, so the cookie keeps its shape), and a session issued before that moment is refused. So a reset and a sign-out end every session issued before them, and an enable ends every session issued before it. A secret under 32 characters is no secret: every admin route then answers 503 `not-configured`, as with none.
 - **A link is redeemed in one transaction.** The statement that writes comes first, and writes only where the link is unused and unexpired; the claim comes second, and writes only where the first did. So two redemptions of one link give one success, one after the other or two that cross. The token is `randomToken()`: 32 bytes, stored as `tokenHash(token)`. The link is `<origin>/admin/accept?token=…` for an invitation and `<origin>/admin/reset?token=…` for a reset, on the origin of the request that asked for it. It is in the answer to the administrator who asked: these routes send no mail.
 - **Each route is counted apart** on `LOGIN_LIMITER`, five a minute for an address: `login`, `setup`, `accept`, `reset`, `invite` and `reset-link`, each before anything else is read out of the body. The reads, the sign-out and `PATCH /api/admin/team/:adminId` are not counted.
-- **The codes J.2 does not name.** 400 `invalid-link`: a link that is not one, was used or has expired. 400 `wrong-email`: an acceptance or a reset whose address is not the link's, since a key is derived with an address. 409 `already-admin`: an invitation for an address that has an account. 403 `wrong-key`: the key of the setup. 401 `unauthorized`: no session. 400 `not-self`: an administrator who disables themselves.
+- **The codes J.2 does not name.** 400 `invalid-link`: a link that is not one, was used or has expired. 400 `wrong-email`: an acceptance whose address is not the link's, since a key is derived with an address. A reset takes no address: its answer names the administrator's own, and an invalid link answers `invalid-link` whatever is sent with it. 409 `already-admin`: an invitation for an address that has an account. 403 `wrong-key`: the key of the setup. 401 `unauthorized`: no session. 400 `not-self`: an administrator who disables themselves.
 - `GET /api/admin/needs-setup` is Task 4.8's, with the pages.
 
 - [ ] **Step 1: Write the failing tests**
@@ -12239,12 +12313,14 @@ import { createSession, readSession, SESSION_COOKIE, sessionCookie } from '../..
 import { tokenHash } from '../../src/server/security';
 
 describe('sessions', () => {
-  it('round-trips an admin id and refuses a changed cookie', () => {
-    const cookie = createSession('a1', 'session-secret-session-secret-session-secret');
-    expect(readSession(cookie, 'session-secret-session-secret-session-secret')).toEqual({ adminId: 'a1' });
+  it('round-trips an admin id and the moment the session was issued, and refuses a changed cookie', () => {
+    const secret = 'session-secret-session-secret-session-secret';
+    const now = Date.now();
+    const cookie = createSession('a1', secret, now);
+    expect(readSession(cookie, secret)).toEqual({ adminId: 'a1', issuedAt: now });
     expect(readSession(cookie, 'another-secret-another-secret-another')).toBeNull();
     const [id, expiry, sig] = cookie.split('.');
-    expect(readSession(`${id}.${Number(expiry) + 1}.${sig}`, 'session-secret-session-secret-session-secret')).toBeNull();
+    expect(readSession(`${id}.${Number(expiry) + 1}.${sig}`, secret)).toBeNull();
   });
 
   it('refuses an expired session and an empty secret', () => {
@@ -12458,6 +12534,7 @@ const ROUTES_FILE = 'src/server/routes/admin-auth.ts';
 const ROUTER_FILE = 'src/server/router.ts';
 const SESSIONS_FILE = 'src/server/auth/sessions.ts';
 const LINKS_FILE = 'src/server/auth/one-time.ts';
+const AUTH_FILE = 'src/server/auth/index.ts';
 /** The routes of Task 4.6, by the name of their handler, as J.2 writes them. */
 const OWN_ROUTES: Routes = {
   loginParams: 'GET /api/admin/login-params?email=',
@@ -12531,6 +12608,7 @@ function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
   for (const route of Object.values(OWN_ROUTES)) if (!rowOf(route)) wrong.push(`J.2 has no row for ${route}.`);
   if (!rowOf('POST /api/admin/login').includes('wrong-credentials')) wrong.push("J.2's row for POST /api/admin/login does not name wrong-credentials.");
   if (!rowOf('POST /api/admin/setup').includes('already-set-up')) wrong.push("J.2's row for POST /api/admin/setup does not name already-set-up.");
+  if (!rowOf('POST /api/admin/team/reset').includes('`{ ok, email }`')) wrong.push("J.2's row for POST /api/admin/team/reset does not say that it answers the administrator's address.");
   if (!prose(section(plan, J2)).some(({ text: line }) => line.includes('503 `not-configured`'))) wrong.push('J.2 does not say that every admin route answers 503 not-configured with no SESSION_SECRET.');
   return wrong;
 }
@@ -12800,20 +12878,33 @@ describe('each refusal of Task 4.6 fails without the check that makes it', () =>
     expect((await call('/api/admin/team/reset', 'POST', { token: 'x' })).status).not.toBe(503);
   });
 
+  it('and it is the moment the way in last changed that refuses a session issued before it', async () => {
+    const { env } = await asAdmin();
+    const old = valueOf(cookieOf(await loginAs(api(worker.fetch!, env), ADMIN.email, ADMIN.password)));
+    // The administrator's way in changed a moment after that session was issued.
+    await env.DB.prepare('UPDATE admins SET auth_changed_at = ? WHERE email = ?').bind(new Date(Date.now() + 1000).toISOString(), ADMIN.email).run();
+    const ask = (signedIn: (request: Request, env: Env) => Promise<unknown>): Promise<unknown> => signedIn(new Request(`${ORIGIN}/api/admin/session`, { headers: { cookie: `wc_session=${old}` } }), env);
+    const { signedIn } = await import('../../src/server/auth/index');
+    expect(await ask(signedIn)).toBeNull();
+    // With the comparison taken out, the session issued before that moment is accepted again.
+    const without = (await mutated(AUTH_FILE, (source) => source.replace("const since = (issuedAt: number, changedAt: unknown): boolean => typeof changedAt === 'string' && issuedAt >= Date.parse(changedAt);", 'const since = (): boolean => true;'))) as unknown as Pick<typeof import('../../src/server/auth/index'), 'signedIn'>;
+    expect(await ask(without.signedIn)).not.toBeNull();
+  });
+
   it('and it is one-time.ts that makes a link single-use and stored as a hash, and sessions.ts that keeps the cookie from the page', async () => {
     const { issueLink, redeemReset } = await import('../../src/server/auth/one-time');
     const { createSession } = await import('../../src/server/auth/sessions');
     const password = { authHash: 'h', salt: 's', iterations: ITERATIONS };
-    const admin = (store: Store): void => void store.sqlite.prepare("INSERT INTO admins (id, email, auth_hash, kdf_salt, kdf_iterations, created_at) VALUES ('a1', 'a@example.com', 'x', 's', 310000, '2026-01-01T00:00:00.000Z')").run();
+    const admin = (store: Store): void => void store.sqlite.prepare("INSERT INTO admins (id, email, auth_hash, kdf_salt, kdf_iterations, created_at, auth_changed_at) VALUES ('a1', 'a@example.com', 'x', 's', 310000, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')").run();
     // With the check that a link is unused taken out of both statements, a used link opens a second time.
     const open = (await mutated(LINKS_FILE, (source) => source.replace("const UNUSED = 'token_hash = ? AND used_at IS NULL AND expires_at > ?';", "const UNUSED = 'token_hash = ? AND expires_at > ?';"))) as unknown as Pick<typeof import('../../src/server/auth/one-time'), 'issueLink' | 'redeemReset'>;
     const used = localEnv().store;
     admin(used);
     const link = await issueLink(used.DB as never, 'reset', 'a@example.com', 'a1');
     const at = new Date().toISOString();
-    expect(await redeemReset(used.DB as never, link.token, at, password)).toBe('reset');
+    expect(await redeemReset(used.DB as never, link.token, at, password)).toEqual({ email: 'a@example.com' });
     expect(await redeemReset(used.DB as never, link.token, at, password)).toBe('invalid-link');
-    expect(await open.redeemReset(used.DB as never, link.token, at, password)).toBe('reset');
+    expect(await open.redeemReset(used.DB as never, link.token, at, password)).toEqual({ email: 'a@example.com' });
     // With the hash taken out, the store holds what opens the door.
     const clear = (await mutated(LINKS_FILE, (source) => source.replace('kind, tokenHash(token), email', 'kind, token, email'))) as unknown as Pick<typeof import('../../src/server/auth/one-time'), 'issueLink'>;
     const other = localEnv().store;
@@ -12909,6 +13000,45 @@ describe('the routes of Task 4.6', () => {
     // The same cookie under another secret is nobody's: it is read as unsigned.
     const elsewhere = { ...env, SESSION_SECRET: 'another-session-secret-of-at-least-32-characters' } as Env;
     expect((await direct(elsewhere, 'GET', '/api/admin/session', { cookie: `wc_session=${cookie}` })).status).toBe(401);
+  });
+
+  it('end every session of an administrator at a reset, at a disable and an enable, and at a sign-out', async () => {
+    const { env, request, store } = await asAdmin();
+    const fresh = async (): Promise<RequestOfPlaywright> => api(worker.fetch!, env);
+    const id = (store.sqlite.prepare('SELECT id FROM admins').get() as { id: string }).id;
+    const alive = async (cookie: string): Promise<number> => (await direct(env, 'GET', '/api/admin/session', { cookie: `wc_session=${cookie}` })).status;
+    // A second administrator, who can disable and enable the first one.
+    const helper = 'helper@example.com';
+    const invited = await tokenOf(await request.post('/api/admin/team/invites', { data: { email: helper }, headers: keyOf('ended-invite') }));
+    const other = await fresh();
+    expect((await other.post('/api/admin/team/accept', { data: { token: invited, email: helper, ...credentials(helper, ADMIN.password) }, headers: keyOf('ended-accept') })).status()).toBe(200);
+    // 1. A reset of the password: a session issued before it is refused on every route that needs one.
+    const beforeReset = valueOf(cookieOf(await loginAs(api(worker.fetch!, env), ADMIN.email, ADMIN.password)));
+    expect(await alive(beforeReset)).toBe(200);
+    const token = await tokenOf(await request.post(`/api/admin/team/${id}/reset-links`, { headers: keyOf('ended-reset-link') }));
+    expect((await (await fresh()).post('/api/admin/team/reset', { data: { token, ...credentials(ADMIN.email, 'a new password') }, headers: keyOf('ended-reset') })).status()).toBe(200);
+    expect([await alive(beforeReset), (await direct(env, 'GET', '/api/admin/team', { cookie: `wc_session=${beforeReset}` })).status]).toEqual([401, 401]);
+    // 2. A disable and an enable: the session issued between the reset and the disable is refused for good, and one issued after the enable works.
+    const beforeEnable = valueOf(cookieOf(await loginAs(api(worker.fetch!, env), ADMIN.email, 'a new password')));
+    expect(await alive(beforeEnable)).toBe(200);
+    expect((await other.patch(`/api/admin/team/${id}`, { data: { disabled: true } })).status()).toBe(200);
+    expect(await alive(beforeEnable)).toBe(401);
+    expect((await other.patch(`/api/admin/team/${id}`, { data: { disabled: false } })).status()).toBe(200);
+    expect(await alive(beforeEnable)).toBe(401);
+    const afterEnable = await loginAs(await fresh(), ADMIN.email, 'a new password');
+    expect(afterEnable.status()).toBe(200);
+    expect(await alive(valueOf(cookieOf(afterEnable)))).toBe(200);
+    // 3. A sign-out ends every session of that administrator, not only the one that asked.
+    const elsewhere = await fresh();
+    const beforeSignOut = valueOf(cookieOf(await loginAs(elsewhere, ADMIN.email, 'a new password')));
+    expect(await alive(beforeSignOut)).toBe(200);
+    const asking = await fresh();
+    expect((await loginAs(asking, ADMIN.email, 'a new password')).status()).toBe(200);
+    expect((await asking.post('/api/admin/logout')).status()).toBe(200);
+    expect(await alive(beforeSignOut)).toBe(401);
+    expect((await elsewhere.get('/api/admin/session')).status()).toBe(401);
+    // The second administrator's sessions are their own: none of that touched them.
+    expect((await other.get('/api/admin/session')).status()).toBe(200);
   });
 
   it('sign out: the cookie is cleared with its own name, path and flags, and the session is gone', async () => {
@@ -13185,7 +13315,7 @@ describe('the routes of Task 4.6', () => {
       ['reset', 15 * 60_000],
     ] as const) {
       const { store } = localEnv();
-      store.sqlite.prepare("INSERT INTO admins (id, email, auth_hash, kdf_salt, kdf_iterations, created_at) VALUES ('a1', 'a@example.com', 'x', 's', 310000, '2026-01-01T00:00:00.000Z')").run();
+      store.sqlite.prepare("INSERT INTO admins (id, email, auth_hash, kdf_salt, kdf_iterations, created_at, auth_changed_at) VALUES ('a1', 'a@example.com', 'x', 's', 310000, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')").run();
       const redeem = kind === 'invite' ? redeemInvite : redeemReset;
       const password = { authHash: 'h', salt: 's', iterations: ITERATIONS };
       // One made before its life began is refused, and is not spent by that.
@@ -13216,7 +13346,7 @@ describe('the routes of Task 4.6', () => {
     expect(count(store, 'admins')).toBe(1);
     // An account put there by hand closes the setup just the same.
     const byHand = localEnv().env;
-    await byHand.DB.prepare("INSERT INTO admins (id, email, auth_hash, kdf_salt, kdf_iterations, created_at) VALUES ('by-hand', 'hand@example.com', 'x', 's', 310000, '2026-01-01T00:00:00.000Z')").run();
+    await byHand.DB.prepare("INSERT INTO admins (id, email, auth_hash, kdf_salt, kdf_iterations, created_at, auth_changed_at) VALUES ('by-hand', 'hand@example.com', 'x', 's', 310000, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')").run();
     expect((await setup(api(worker.fetch!, byHand), 'third@example.com')).status()).toBe(409);
     // Two setups that cross make one administrator: the statement itself writes only while none exists.
     const racing = localEnv().env;
@@ -13251,7 +13381,7 @@ describe('the routes of Task 4.6', () => {
     expect(await (await request.get('/api/admin/team')).json()).toEqual({ ok: true, admins: [{ id: admin.id, email: ADMIN.email, createdAt: admin.created_at, disabledAt: null }] });
   });
 
-  it('let an administrator reset the password of another, and that signs nobody in', async () => {
+  it("let an administrator reset the password of another: it takes no address, answers the administrator's own, and signs nobody in", async () => {
     const { env, request, store } = await asAdmin();
     const email = 'reset@example.com';
     const token = await tokenOf(await request.post('/api/admin/team/invites', { data: { email }, headers: keyOf('reset-invite') }));
@@ -13265,11 +13395,13 @@ describe('the routes of Task 4.6', () => {
     expect(answer.url).toBe(`${ORIGIN}/admin/reset?token=${reset}`);
     expect(Date.parse(answer.expiresAt) - before).toBeGreaterThanOrEqual(15 * 60_000);
     expect(Date.parse(answer.expiresAt) - before).toBeLessThan(15 * 60_000 + 60_000);
-    // A reset needs no session: a context of its own redeems it, and is not signed in by it.
+    // A reset needs no session: a context of its own redeems it, and is not signed in by it. The body names no
+    // address, and one sent with it is not read: the key belongs to the administrator the link was made for. The
+    // answer names that administrator's address, which is the one the key has to be derived with.
     const bare = api(worker.fetch!, env);
-    const redeemed = await bare.post('/api/admin/team/reset', { data: { token: reset, ...credentials(email, 'a new password') }, headers: keyOf('reset-redeem') });
+    const redeemed = await bare.post('/api/admin/team/reset', { data: { token: reset, email: 'someone-else@example.com', ...credentials(email, 'a new password') }, headers: keyOf('reset-redeem') });
     expect(redeemed.status(), await redeemed.text()).toBe(200);
-    expect(await redeemed.json()).toEqual({ ok: true });
+    expect(await redeemed.json()).toEqual({ ok: true, email });
     expect(cookieOf(redeemed)).toBe('');
     expect((await bare.get('/api/admin/session')).status()).toBe(401);
     // The old password no longer opens the account, the new one does, and the link is spent.
@@ -13277,6 +13409,35 @@ describe('the routes of Task 4.6', () => {
     expect((await loginAs(api(worker.fetch!, env), email, 'a new password')).status()).toBe(200);
     expect((await request.post('/api/admin/team/reset', { data: { token: reset, ...credentials(email, 'a third password') }, headers: keyOf('reset-again') })).status()).toBe(400);
     expect((await loginAs(api(worker.fetch!, env), email, 'a new password')).status()).toBe(200);
+  });
+
+  it('say nothing of an address from a reset link that is not valid: one answer, whatever is sent with it', async () => {
+    const { env, request, store } = await asAdmin();
+    const other = 'another@example.com';
+    const token = await tokenOf(await request.post('/api/admin/team/invites', { data: { email: other }, headers: keyOf('unknown-invite') }));
+    expect((await request.post('/api/admin/team/accept', { data: { token, email: other, ...credentials(other, ADMIN.password) }, headers: keyOf('unknown-accept') })).status()).toBe(200);
+    const id = (store.sqlite.prepare('SELECT id FROM admins WHERE email = ?').get(other) as { id: string }).id;
+    const { issueLink } = await import('../../src/server/auth/one-time');
+    const spent = await tokenOf(await request.post(`/api/admin/team/${id}/reset-links`, { headers: keyOf('unknown-link-spent') }));
+    // Spent: redeemed once, with the password the account already has.
+    expect((await api(worker.fetch!, env).post('/api/admin/team/reset', { data: { token: spent, ...credentials(other, ADMIN.password) }, headers: keyOf('unknown-link-spend') })).status()).toBe(200);
+    // One that expired a minute ago: a reset lasts fifteen minutes.
+    const expired = (await issueLink(env.DB, 'reset', other, id, Date.now() - 16 * 60_000)).token;
+    const bare = api(worker.fetch!, env);
+    const shapes = new Set<string>();
+    for (const link of ['not-a-token', spent, expired]) {
+      for (const sent of [{}, { email: ADMIN.email }, { email: other }, { email: 'nobody@example.com' }]) {
+        const res = await bare.post('/api/admin/team/reset', { data: { token: link, ...credentials(other, ADMIN.password), ...sent }, headers: keyOf(`unknown-${one()}`) });
+        expect(res.status(), `${link} ${JSON.stringify(sent)}`).toBe(400);
+        const body = JSON.stringify(await res.json());
+        expect(body, `${link} ${JSON.stringify(sent)}`).not.toContain('@');
+        shapes.add(`${res.status()} ${body} ${JSON.stringify(res.headers())}`);
+      }
+    }
+    // One answer for a link that is not one, was used or has expired, whichever address is sent: 400 invalid-link.
+    expect([...shapes]).toEqual([expect.stringContaining('"error":"invalid-link"')]);
+    // And the password is the one it was: nothing was written.
+    expect((await loginAs(api(worker.fetch!, env), other, ADMIN.password)).status()).toBe(200);
   });
 
   it('disable an administrator, which ends their session at once, and enable them again', async () => {
@@ -13295,8 +13456,10 @@ describe('the routes of Task 4.6', () => {
     expect((await other.get('/api/admin/team')).status()).toBe(401);
     expect((await loginAs(api(worker.fetch!, env), email, ADMIN.password)).status()).toBe(401);
     expect(await (await request.get('/api/admin/team')).json()).toMatchObject({ admins: expect.arrayContaining([expect.objectContaining({ email, disabledAt: expect.stringMatching(/^\d{4}-/) })]) });
-    // Enabled again, with the same password.
+    // Enabled again, with the same password. The session held before the disable does not come back: the enable ends
+    // every session issued before it.
     expect((await request.patch(`/api/admin/team/${id}`, { data: { disabled: false } })).status()).toBe(200);
+    expect((await other.get('/api/admin/session')).status()).toBe(401);
     expect((await loginAs(api(worker.fetch!, env), email, ADMIN.password)).status()).toBe(200);
     // Nobody by that id: 404, and nothing changes.
     expect((await request.patch('/api/admin/team/nobody', { data: { disabled: true } })).status()).toBe(404);
@@ -13399,6 +13562,36 @@ describe('the routes of Task 4.6', () => {
     } finally {
       for (const log of logs) log.mockRestore();
     }
+  });
+
+  it('sweep the one-time links in the nightly cleanup: those that expired and those used more than seven days ago, and nothing on a wrong clock', async () => {
+    const { issueLink } = await import('../../src/server/auth/one-time');
+    const { runCleanup, storesOf } = await import('../../src/server/cleanup');
+    const { env, store } = localEnv();
+    const HOUR = 3600_000;
+    const DAY = 24 * HOUR;
+    const now = Date.now();
+    const links = (table: string) => (store.sqlite.prepare(`SELECT token_hash FROM ${table}`).all() as { token_hash: string }[]).map((one) => one.token_hash).sort();
+    // A link that can still be used, and one used an hour ago whose expiry is still to come: both are kept.
+    const fresh = (await issueLink(store.DB as never, 'invite', 'fresh@example.com', null, now - HOUR)).token;
+    const usedToday = (await issueLink(store.DB as never, 'invite', 'used-today@example.com', null, now - HOUR)).token;
+    store.sqlite.prepare('UPDATE one_time_links SET used_at = ? WHERE token_hash = ?').run(new Date(now - HOUR / 2).toISOString(), tokenHash(usedToday));
+    // One that expired yesterday: it goes.
+    const expired = (await issueLink(store.DB as never, 'invite', 'expired@example.com', null, now - 2 * DAY)).token;
+    // One used eight days ago whose expiry is still to come: it goes too, though no link the routes make lasts that long.
+    const usedLongAgo = tokenHash('used-eight-days-ago');
+    store.sqlite.prepare("INSERT INTO one_time_links (id, kind, token_hash, email, admin_id, expires_at, used_at) VALUES ('used-long-ago', 'invite', ?, 'x@example.com', NULL, ?, ?)").run(usedLongAgo, new Date(now + DAY).toISOString(), new Date(now - 8 * DAY).toISOString());
+    const before = links('one_time_links');
+    expect(before).toHaveLength(4);
+    // A clock that cannot be right: the cleanup refuses before it reads anything, and every row stays.
+    const { db, storage } = storesOf(env);
+    await expect(runCleanup(db, storage, Date.UTC(2020, 0, 1))).rejects.toThrow('did not run');
+    expect(links('one_time_links')).toEqual(before);
+    const swept = await runCleanup(db, storage, now);
+    expect(swept).toEqual({ designs: 0, objects: 0, links: 2 });
+    expect(links('one_time_links')).toEqual([tokenHash(fresh), tokenHash(usedToday)].sort());
+    expect(links('one_time_links')).not.toContain(tokenHash(expired));
+    expect(links('one_time_links')).not.toContain(usedLongAgo);
   });
 
   it('call nobody: the bot check of the sign-in is made in development without a call, and the guard stops a route that would call', async () => {
@@ -19082,7 +19275,8 @@ CREATE TABLE admins (
   kdf_salt        TEXT NOT NULL,
   kdf_iterations  INTEGER NOT NULL,
   created_at      TEXT NOT NULL,
-  disabled_at     TEXT
+  disabled_at     TEXT,
+  auth_changed_at TEXT NOT NULL            -- the last moment the administrator's way in changed (Task 4.6): a session issued before it is nobody's
 );
 
 CREATE TABLE one_time_links (
@@ -19197,8 +19391,8 @@ Every answer is JSON with `ok`. A failure is `{ ok: false, error: "<code>" }` wi
 | `PUT /api/designs/:token/photos/:photoId?kind=master\|thumb&width=…&height=…` | the file's bytes | 201 `{ ok, id, kind, width, height, bytes }` | 415 `wrong-type` when the bytes are not a WebP or a JPEG. 413 `too-large` over 4 MB, and over 300 KB for a thumb. 409 `too-many` at the 31st photo. 400 `bad-request` for another kind, an id of another shape, a size out of 1 to 8000 or an empty body. 409 `taken` when another design already holds the id. A photo is never replaced under its id: an id and kind that is stored is refused as above, by the design that holds it too, and the other size of the same id is still accepted. A wrong or unknown private link answers 404. Counted on the rate limit before the body is read, under a name of its own (`upload`): 60 a minute for a visitor, so the 61st in a minute answers 429 `too-many`; the delete keeps five. A design takes 60 uploads in its life, and the 61st answers 429 `too-many`: a delete gives a place back, never an upload. The photo store takes 1 GB a day over the whole service: an upload past it answers 429 `too-many`, and nothing is stored. The day is counted only after an upload is stored (issue #213). A spent day answers with `Retry-After`, the seconds to the next day in UTC, and an upload whose declared length is more than the day has left is refused before its body is read |
 | `GET /api/photos/:photoId/:kind` | none | the file | Public by its unguessable id. Cached for a year: a stored photo is never replaced under its id, so what is read there never changes. |
 | `DELETE /api/designs/:token/photos/:photoId` | none | `{ ok }` | Removes both sizes, behind the rate limit (429 `too-many`, five a minute). Only through the private link of the design that holds the photo. The rows stay, marked as removed: the id and each size stay taken for the design's life, so an upload under them afterwards answers 409 `taken` (issue #213) |
-| `POST /api/designs/:token/messages` | `{ body, sectionId? }` | 201 `{ ok, id, createdAt }` | By `client`, for the client to see. 1 to 4,000 characters |
-| `POST /api/designs/:token/approve` | `{ version, confirmFacts, confirmPhotos }` | `{ ok, version }` | 409 `not-current` for a version that is not the current one. 400 `not-confirmed` when a confirmation is missing |
+| `POST /api/designs/:token/messages` | `{ body, sectionId? }` | 201 `{ ok, id, createdAt }` | By `client`, for the client to see. 1 to 4,000 characters. A design holds at most 200 messages: the 201st answers 429 `too-many` and nothing is stored, and `POST /api/admin/designs/:id/messages` (J.2) takes the same cap |
+| `POST /api/designs/:token/approve` | `{ version, confirmFacts, confirmPhotos }` | `{ ok, version }` | 409 `not-current` for a version that is not the current one. 400 `not-confirmed` when a confirmation is missing. Only a design that was sent can be approved: a draft answers 409 with the code for a wrong state, `not-draft` |
 | `DELETE /api/designs/:token` | none | `{ ok }` | (Task 4.13) Removes the design, every version, every message and every photo. Same site (403) and the rate limit (429). No bot check, because a delete makes nothing public |
 
 A wrong or unknown token answers 404 `not-found`, the same as a missing route, so it cannot be told from a real one. That holds for `DELETE` too: deleting twice is not an error the visitor can learn from.
@@ -19214,7 +19408,7 @@ A wrong or unknown token answers 404 `not-found`, the same as a missing route, s
 | `GET /api/admin/session` | none | `{ ok, authenticated: true, admin }` | 401 when not signed in |
 | `POST /api/admin/setup` | `{ setupKey, email, salt, iterations, authKey }` | 201 `{ ok, admin }` and the cookie | Only while no admin exists (409 `already-set-up`), and only with the right key (403) |
 | `POST /api/admin/team/accept` | `{ token, email, salt, iterations, authKey }` and the cookie | `{ ok, admin }` | Redeems an invitation |
-| `POST /api/admin/team/reset` | `{ token, salt, iterations, authKey }` | `{ ok }` | Redeems a reset link. Signs nobody in |
+| `POST /api/admin/team/reset` | `{ token, salt, iterations, authKey }` | `{ ok, email }` | Redeems a reset link. Signs nobody in. It takes no address: the answer names the administrator's, and an invalid link answers 400 `invalid-link` whatever is sent with it |
 | `GET /api/admin/team` | none | `{ ok, admins: [{ id, email, createdAt, disabledAt }] }` | |
 | `POST /api/admin/team/invites` | `{ email }` | 201 `{ ok, url }` | A link that lasts 24 hours |
 | `POST /api/admin/team/:adminId/reset-links` | none | 201 `{ ok, url }` | A link that lasts 15 minutes |

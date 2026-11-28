@@ -42,6 +42,7 @@ const ROUTES_FILE = 'src/server/routes/admin-auth.ts';
 const ROUTER_FILE = 'src/server/router.ts';
 const SESSIONS_FILE = 'src/server/auth/sessions.ts';
 const LINKS_FILE = 'src/server/auth/one-time.ts';
+const AUTH_FILE = 'src/server/auth/index.ts';
 /** The routes of Task 4.6, by the name of their handler, as J.2 writes them. */
 const OWN_ROUTES: Routes = {
   loginParams: 'GET /api/admin/login-params?email=',
@@ -115,6 +116,7 @@ function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
   for (const route of Object.values(OWN_ROUTES)) if (!rowOf(route)) wrong.push(`J.2 has no row for ${route}.`);
   if (!rowOf('POST /api/admin/login').includes('wrong-credentials')) wrong.push("J.2's row for POST /api/admin/login does not name wrong-credentials.");
   if (!rowOf('POST /api/admin/setup').includes('already-set-up')) wrong.push("J.2's row for POST /api/admin/setup does not name already-set-up.");
+  if (!rowOf('POST /api/admin/team/reset').includes('`{ ok, email }`')) wrong.push("J.2's row for POST /api/admin/team/reset does not say that it answers the administrator's address.");
   if (!prose(section(plan, J2)).some(({ text: line }) => line.includes('503 `not-configured`'))) wrong.push('J.2 does not say that every admin route answers 503 not-configured with no SESSION_SECRET.');
   return wrong;
 }
@@ -384,20 +386,33 @@ describe('each refusal of Task 4.6 fails without the check that makes it', () =>
     expect((await call('/api/admin/team/reset', 'POST', { token: 'x' })).status).not.toBe(503);
   });
 
+  it('and it is the moment the way in last changed that refuses a session issued before it', async () => {
+    const { env } = await asAdmin();
+    const old = valueOf(cookieOf(await loginAs(api(worker.fetch!, env), ADMIN.email, ADMIN.password)));
+    // The administrator's way in changed a moment after that session was issued.
+    await env.DB.prepare('UPDATE admins SET auth_changed_at = ? WHERE email = ?').bind(new Date(Date.now() + 1000).toISOString(), ADMIN.email).run();
+    const ask = (signedIn: (request: Request, env: Env) => Promise<unknown>): Promise<unknown> => signedIn(new Request(`${ORIGIN}/api/admin/session`, { headers: { cookie: `wc_session=${old}` } }), env);
+    const { signedIn } = await import('../../src/server/auth/index');
+    expect(await ask(signedIn)).toBeNull();
+    // With the comparison taken out, the session issued before that moment is accepted again.
+    const without = (await mutated(AUTH_FILE, (source) => source.replace("const since = (issuedAt: number, changedAt: unknown): boolean => typeof changedAt === 'string' && issuedAt >= Date.parse(changedAt);", 'const since = (): boolean => true;'))) as unknown as Pick<typeof import('../../src/server/auth/index'), 'signedIn'>;
+    expect(await ask(without.signedIn)).not.toBeNull();
+  });
+
   it('and it is one-time.ts that makes a link single-use and stored as a hash, and sessions.ts that keeps the cookie from the page', async () => {
     const { issueLink, redeemReset } = await import('../../src/server/auth/one-time');
     const { createSession } = await import('../../src/server/auth/sessions');
     const password = { authHash: 'h', salt: 's', iterations: ITERATIONS };
-    const admin = (store: Store): void => void store.sqlite.prepare("INSERT INTO admins (id, email, auth_hash, kdf_salt, kdf_iterations, created_at) VALUES ('a1', 'a@example.com', 'x', 's', 310000, '2026-01-01T00:00:00.000Z')").run();
+    const admin = (store: Store): void => void store.sqlite.prepare("INSERT INTO admins (id, email, auth_hash, kdf_salt, kdf_iterations, created_at, auth_changed_at) VALUES ('a1', 'a@example.com', 'x', 's', 310000, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')").run();
     // With the check that a link is unused taken out of both statements, a used link opens a second time.
     const open = (await mutated(LINKS_FILE, (source) => source.replace("const UNUSED = 'token_hash = ? AND used_at IS NULL AND expires_at > ?';", "const UNUSED = 'token_hash = ? AND expires_at > ?';"))) as unknown as Pick<typeof import('../../src/server/auth/one-time'), 'issueLink' | 'redeemReset'>;
     const used = localEnv().store;
     admin(used);
     const link = await issueLink(used.DB as never, 'reset', 'a@example.com', 'a1');
     const at = new Date().toISOString();
-    expect(await redeemReset(used.DB as never, link.token, at, password)).toBe('reset');
+    expect(await redeemReset(used.DB as never, link.token, at, password)).toEqual({ email: 'a@example.com' });
     expect(await redeemReset(used.DB as never, link.token, at, password)).toBe('invalid-link');
-    expect(await open.redeemReset(used.DB as never, link.token, at, password)).toBe('reset');
+    expect(await open.redeemReset(used.DB as never, link.token, at, password)).toEqual({ email: 'a@example.com' });
     // With the hash taken out, the store holds what opens the door.
     const clear = (await mutated(LINKS_FILE, (source) => source.replace('kind, tokenHash(token), email', 'kind, token, email'))) as unknown as Pick<typeof import('../../src/server/auth/one-time'), 'issueLink'>;
     const other = localEnv().store;
@@ -493,6 +508,45 @@ describe('the routes of Task 4.6', () => {
     // The same cookie under another secret is nobody's: it is read as unsigned.
     const elsewhere = { ...env, SESSION_SECRET: 'another-session-secret-of-at-least-32-characters' } as Env;
     expect((await direct(elsewhere, 'GET', '/api/admin/session', { cookie: `wc_session=${cookie}` })).status).toBe(401);
+  });
+
+  it('end every session of an administrator at a reset, at a disable and an enable, and at a sign-out', async () => {
+    const { env, request, store } = await asAdmin();
+    const fresh = async (): Promise<RequestOfPlaywright> => api(worker.fetch!, env);
+    const id = (store.sqlite.prepare('SELECT id FROM admins').get() as { id: string }).id;
+    const alive = async (cookie: string): Promise<number> => (await direct(env, 'GET', '/api/admin/session', { cookie: `wc_session=${cookie}` })).status;
+    // A second administrator, who can disable and enable the first one.
+    const helper = 'helper@example.com';
+    const invited = await tokenOf(await request.post('/api/admin/team/invites', { data: { email: helper }, headers: keyOf('ended-invite') }));
+    const other = await fresh();
+    expect((await other.post('/api/admin/team/accept', { data: { token: invited, email: helper, ...credentials(helper, ADMIN.password) }, headers: keyOf('ended-accept') })).status()).toBe(200);
+    // 1. A reset of the password: a session issued before it is refused on every route that needs one.
+    const beforeReset = valueOf(cookieOf(await loginAs(api(worker.fetch!, env), ADMIN.email, ADMIN.password)));
+    expect(await alive(beforeReset)).toBe(200);
+    const token = await tokenOf(await request.post(`/api/admin/team/${id}/reset-links`, { headers: keyOf('ended-reset-link') }));
+    expect((await (await fresh()).post('/api/admin/team/reset', { data: { token, ...credentials(ADMIN.email, 'a new password') }, headers: keyOf('ended-reset') })).status()).toBe(200);
+    expect([await alive(beforeReset), (await direct(env, 'GET', '/api/admin/team', { cookie: `wc_session=${beforeReset}` })).status]).toEqual([401, 401]);
+    // 2. A disable and an enable: the session issued between the reset and the disable is refused for good, and one issued after the enable works.
+    const beforeEnable = valueOf(cookieOf(await loginAs(api(worker.fetch!, env), ADMIN.email, 'a new password')));
+    expect(await alive(beforeEnable)).toBe(200);
+    expect((await other.patch(`/api/admin/team/${id}`, { data: { disabled: true } })).status()).toBe(200);
+    expect(await alive(beforeEnable)).toBe(401);
+    expect((await other.patch(`/api/admin/team/${id}`, { data: { disabled: false } })).status()).toBe(200);
+    expect(await alive(beforeEnable)).toBe(401);
+    const afterEnable = await loginAs(await fresh(), ADMIN.email, 'a new password');
+    expect(afterEnable.status()).toBe(200);
+    expect(await alive(valueOf(cookieOf(afterEnable)))).toBe(200);
+    // 3. A sign-out ends every session of that administrator, not only the one that asked.
+    const elsewhere = await fresh();
+    const beforeSignOut = valueOf(cookieOf(await loginAs(elsewhere, ADMIN.email, 'a new password')));
+    expect(await alive(beforeSignOut)).toBe(200);
+    const asking = await fresh();
+    expect((await loginAs(asking, ADMIN.email, 'a new password')).status()).toBe(200);
+    expect((await asking.post('/api/admin/logout')).status()).toBe(200);
+    expect(await alive(beforeSignOut)).toBe(401);
+    expect((await elsewhere.get('/api/admin/session')).status()).toBe(401);
+    // The second administrator's sessions are their own: none of that touched them.
+    expect((await other.get('/api/admin/session')).status()).toBe(200);
   });
 
   it('sign out: the cookie is cleared with its own name, path and flags, and the session is gone', async () => {
@@ -769,7 +823,7 @@ describe('the routes of Task 4.6', () => {
       ['reset', 15 * 60_000],
     ] as const) {
       const { store } = localEnv();
-      store.sqlite.prepare("INSERT INTO admins (id, email, auth_hash, kdf_salt, kdf_iterations, created_at) VALUES ('a1', 'a@example.com', 'x', 's', 310000, '2026-01-01T00:00:00.000Z')").run();
+      store.sqlite.prepare("INSERT INTO admins (id, email, auth_hash, kdf_salt, kdf_iterations, created_at, auth_changed_at) VALUES ('a1', 'a@example.com', 'x', 's', 310000, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')").run();
       const redeem = kind === 'invite' ? redeemInvite : redeemReset;
       const password = { authHash: 'h', salt: 's', iterations: ITERATIONS };
       // One made before its life began is refused, and is not spent by that.
@@ -800,7 +854,7 @@ describe('the routes of Task 4.6', () => {
     expect(count(store, 'admins')).toBe(1);
     // An account put there by hand closes the setup just the same.
     const byHand = localEnv().env;
-    await byHand.DB.prepare("INSERT INTO admins (id, email, auth_hash, kdf_salt, kdf_iterations, created_at) VALUES ('by-hand', 'hand@example.com', 'x', 's', 310000, '2026-01-01T00:00:00.000Z')").run();
+    await byHand.DB.prepare("INSERT INTO admins (id, email, auth_hash, kdf_salt, kdf_iterations, created_at, auth_changed_at) VALUES ('by-hand', 'hand@example.com', 'x', 's', 310000, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')").run();
     expect((await setup(api(worker.fetch!, byHand), 'third@example.com')).status()).toBe(409);
     // Two setups that cross make one administrator: the statement itself writes only while none exists.
     const racing = localEnv().env;
@@ -835,7 +889,7 @@ describe('the routes of Task 4.6', () => {
     expect(await (await request.get('/api/admin/team')).json()).toEqual({ ok: true, admins: [{ id: admin.id, email: ADMIN.email, createdAt: admin.created_at, disabledAt: null }] });
   });
 
-  it('let an administrator reset the password of another, and that signs nobody in', async () => {
+  it("let an administrator reset the password of another: it takes no address, answers the administrator's own, and signs nobody in", async () => {
     const { env, request, store } = await asAdmin();
     const email = 'reset@example.com';
     const token = await tokenOf(await request.post('/api/admin/team/invites', { data: { email }, headers: keyOf('reset-invite') }));
@@ -849,11 +903,13 @@ describe('the routes of Task 4.6', () => {
     expect(answer.url).toBe(`${ORIGIN}/admin/reset?token=${reset}`);
     expect(Date.parse(answer.expiresAt) - before).toBeGreaterThanOrEqual(15 * 60_000);
     expect(Date.parse(answer.expiresAt) - before).toBeLessThan(15 * 60_000 + 60_000);
-    // A reset needs no session: a context of its own redeems it, and is not signed in by it.
+    // A reset needs no session: a context of its own redeems it, and is not signed in by it. The body names no
+    // address, and one sent with it is not read: the key belongs to the administrator the link was made for. The
+    // answer names that administrator's address, which is the one the key has to be derived with.
     const bare = api(worker.fetch!, env);
-    const redeemed = await bare.post('/api/admin/team/reset', { data: { token: reset, ...credentials(email, 'a new password') }, headers: keyOf('reset-redeem') });
+    const redeemed = await bare.post('/api/admin/team/reset', { data: { token: reset, email: 'someone-else@example.com', ...credentials(email, 'a new password') }, headers: keyOf('reset-redeem') });
     expect(redeemed.status(), await redeemed.text()).toBe(200);
-    expect(await redeemed.json()).toEqual({ ok: true });
+    expect(await redeemed.json()).toEqual({ ok: true, email });
     expect(cookieOf(redeemed)).toBe('');
     expect((await bare.get('/api/admin/session')).status()).toBe(401);
     // The old password no longer opens the account, the new one does, and the link is spent.
@@ -861,6 +917,35 @@ describe('the routes of Task 4.6', () => {
     expect((await loginAs(api(worker.fetch!, env), email, 'a new password')).status()).toBe(200);
     expect((await request.post('/api/admin/team/reset', { data: { token: reset, ...credentials(email, 'a third password') }, headers: keyOf('reset-again') })).status()).toBe(400);
     expect((await loginAs(api(worker.fetch!, env), email, 'a new password')).status()).toBe(200);
+  });
+
+  it('say nothing of an address from a reset link that is not valid: one answer, whatever is sent with it', async () => {
+    const { env, request, store } = await asAdmin();
+    const other = 'another@example.com';
+    const token = await tokenOf(await request.post('/api/admin/team/invites', { data: { email: other }, headers: keyOf('unknown-invite') }));
+    expect((await request.post('/api/admin/team/accept', { data: { token, email: other, ...credentials(other, ADMIN.password) }, headers: keyOf('unknown-accept') })).status()).toBe(200);
+    const id = (store.sqlite.prepare('SELECT id FROM admins WHERE email = ?').get(other) as { id: string }).id;
+    const { issueLink } = await import('../../src/server/auth/one-time');
+    const spent = await tokenOf(await request.post(`/api/admin/team/${id}/reset-links`, { headers: keyOf('unknown-link-spent') }));
+    // Spent: redeemed once, with the password the account already has.
+    expect((await api(worker.fetch!, env).post('/api/admin/team/reset', { data: { token: spent, ...credentials(other, ADMIN.password) }, headers: keyOf('unknown-link-spend') })).status()).toBe(200);
+    // One that expired a minute ago: a reset lasts fifteen minutes.
+    const expired = (await issueLink(env.DB, 'reset', other, id, Date.now() - 16 * 60_000)).token;
+    const bare = api(worker.fetch!, env);
+    const shapes = new Set<string>();
+    for (const link of ['not-a-token', spent, expired]) {
+      for (const sent of [{}, { email: ADMIN.email }, { email: other }, { email: 'nobody@example.com' }]) {
+        const res = await bare.post('/api/admin/team/reset', { data: { token: link, ...credentials(other, ADMIN.password), ...sent }, headers: keyOf(`unknown-${one()}`) });
+        expect(res.status(), `${link} ${JSON.stringify(sent)}`).toBe(400);
+        const body = JSON.stringify(await res.json());
+        expect(body, `${link} ${JSON.stringify(sent)}`).not.toContain('@');
+        shapes.add(`${res.status()} ${body} ${JSON.stringify(res.headers())}`);
+      }
+    }
+    // One answer for a link that is not one, was used or has expired, whichever address is sent: 400 invalid-link.
+    expect([...shapes]).toEqual([expect.stringContaining('"error":"invalid-link"')]);
+    // And the password is the one it was: nothing was written.
+    expect((await loginAs(api(worker.fetch!, env), other, ADMIN.password)).status()).toBe(200);
   });
 
   it('disable an administrator, which ends their session at once, and enable them again', async () => {
@@ -879,8 +964,10 @@ describe('the routes of Task 4.6', () => {
     expect((await other.get('/api/admin/team')).status()).toBe(401);
     expect((await loginAs(api(worker.fetch!, env), email, ADMIN.password)).status()).toBe(401);
     expect(await (await request.get('/api/admin/team')).json()).toMatchObject({ admins: expect.arrayContaining([expect.objectContaining({ email, disabledAt: expect.stringMatching(/^\d{4}-/) })]) });
-    // Enabled again, with the same password.
+    // Enabled again, with the same password. The session held before the disable does not come back: the enable ends
+    // every session issued before it.
     expect((await request.patch(`/api/admin/team/${id}`, { data: { disabled: false } })).status()).toBe(200);
+    expect((await other.get('/api/admin/session')).status()).toBe(401);
     expect((await loginAs(api(worker.fetch!, env), email, ADMIN.password)).status()).toBe(200);
     // Nobody by that id: 404, and nothing changes.
     expect((await request.patch('/api/admin/team/nobody', { data: { disabled: true } })).status()).toBe(404);
@@ -983,6 +1070,36 @@ describe('the routes of Task 4.6', () => {
     } finally {
       for (const log of logs) log.mockRestore();
     }
+  });
+
+  it('sweep the one-time links in the nightly cleanup: those that expired and those used more than seven days ago, and nothing on a wrong clock', async () => {
+    const { issueLink } = await import('../../src/server/auth/one-time');
+    const { runCleanup, storesOf } = await import('../../src/server/cleanup');
+    const { env, store } = localEnv();
+    const HOUR = 3600_000;
+    const DAY = 24 * HOUR;
+    const now = Date.now();
+    const links = (table: string) => (store.sqlite.prepare(`SELECT token_hash FROM ${table}`).all() as { token_hash: string }[]).map((one) => one.token_hash).sort();
+    // A link that can still be used, and one used an hour ago whose expiry is still to come: both are kept.
+    const fresh = (await issueLink(store.DB as never, 'invite', 'fresh@example.com', null, now - HOUR)).token;
+    const usedToday = (await issueLink(store.DB as never, 'invite', 'used-today@example.com', null, now - HOUR)).token;
+    store.sqlite.prepare('UPDATE one_time_links SET used_at = ? WHERE token_hash = ?').run(new Date(now - HOUR / 2).toISOString(), tokenHash(usedToday));
+    // One that expired yesterday: it goes.
+    const expired = (await issueLink(store.DB as never, 'invite', 'expired@example.com', null, now - 2 * DAY)).token;
+    // One used eight days ago whose expiry is still to come: it goes too, though no link the routes make lasts that long.
+    const usedLongAgo = tokenHash('used-eight-days-ago');
+    store.sqlite.prepare("INSERT INTO one_time_links (id, kind, token_hash, email, admin_id, expires_at, used_at) VALUES ('used-long-ago', 'invite', ?, 'x@example.com', NULL, ?, ?)").run(usedLongAgo, new Date(now + DAY).toISOString(), new Date(now - 8 * DAY).toISOString());
+    const before = links('one_time_links');
+    expect(before).toHaveLength(4);
+    // A clock that cannot be right: the cleanup refuses before it reads anything, and every row stays.
+    const { db, storage } = storesOf(env);
+    await expect(runCleanup(db, storage, Date.UTC(2020, 0, 1))).rejects.toThrow('did not run');
+    expect(links('one_time_links')).toEqual(before);
+    const swept = await runCleanup(db, storage, now);
+    expect(swept).toEqual({ designs: 0, objects: 0, links: 2 });
+    expect(links('one_time_links')).toEqual([tokenHash(fresh), tokenHash(usedToday)].sort());
+    expect(links('one_time_links')).not.toContain(tokenHash(expired));
+    expect(links('one_time_links')).not.toContain(usedLongAgo);
   });
 
   it('call nobody: the bot check of the sign-in is made in development without a call, and the guard stops a route that would call', async () => {

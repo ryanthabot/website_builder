@@ -34,8 +34,8 @@ export interface CleanupDb {
   photoKeys(designId: string): Promise<string[]>;
   /** Removes every row that belongs to a design, its own row included when it is still there. */
   deleteDesign(designId: string): Promise<void>;
-  /** Removes the one-time links that expired before `now`, and says how many. */
-  deleteExpiredLinks(now: string): Promise<number>;
+  /** Removes the one-time links that expired before `now` and those used before `usedBefore` (seven days ago), and says how many. */
+  deleteExpiredLinks(now: string, usedBefore: string): Promise<number>;
 }
 
 /** What the cleanup removes from the photo store. */
@@ -90,7 +90,9 @@ export async function runCleanup(db: CleanupDb, storage: CleanupStorage, now: nu
     designs++;
     objects += keys.length;
   }
-  const links = await db.deleteExpiredLinks(new Date(now).toISOString());
+  // The one-time links are swept here too, under the same guard as the drafts (Task 4.6): one that expired goes the
+  // first night, and one that was used goes seven days after it was used, though it had not expired yet.
+  const links = await db.deleteExpiredLinks(new Date(now).toISOString(), cutoff);
   return { designs, objects, links };
 }
 
@@ -127,8 +129,8 @@ export function storesOf(env: Env): { db: CleanupDb; storage: CleanupStorage } {
           database.prepare('DELETE FROM designs WHERE id = ?').bind(designId),
         ]);
       },
-      async deleteExpiredLinks(now) {
-        return (await database.prepare('DELETE FROM one_time_links WHERE expires_at < ?').bind(now).run()).meta.changes;
+      async deleteExpiredLinks(now, usedBefore) {
+        return (await database.prepare('DELETE FROM one_time_links WHERE expires_at < ? OR (used_at IS NOT NULL AND used_at < ?)').bind(now, usedBefore).run()).meta.changes;
       },
     },
     storage: {

@@ -5,7 +5,8 @@ CREATE TABLE admins (
   kdf_salt        TEXT NOT NULL,
   kdf_iterations  INTEGER NOT NULL,
   created_at      TEXT NOT NULL,
-  disabled_at     TEXT
+  disabled_at     TEXT,
+  auth_changed_at TEXT NOT NULL            -- the last moment the administrator's way in changed (Task 4.6): a session issued before it is nobody's
 );
 
 CREATE TABLE one_time_links (

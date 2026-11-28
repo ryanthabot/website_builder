@@ -85,9 +85,10 @@ function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
   const rows = table(section(plan, J1), /^\| Method and path \| Body \|/);
   const rowOf = (route: string): string => rows.find((cells) => cells[0] === `\`${route}\``)?.join(' ') ?? '';
   if (!rowOf('POST /api/designs/:token/messages')) wrong.push('J.1 has no row for POST /api/designs/:token/messages.');
+  if (!rowOf('POST /api/designs/:token/messages').includes('200 messages')) wrong.push("J.1's row for POST /api/designs/:token/messages does not say that a design holds at most 200 messages.");
   const approve = rowOf('POST /api/designs/:token/approve');
   if (!approve) wrong.push('J.1 has no row for POST /api/designs/:token/approve.');
-  for (const code of ['not-current', 'not-confirmed']) if (approve && !approve.includes(code)) wrong.push(`J.1's row for POST /api/designs/:token/approve does not name ${code}.`);
+  for (const code of ['not-current', 'not-confirmed', 'not-draft']) if (approve && !approve.includes(code)) wrong.push(`J.1's row for POST /api/designs/:token/approve does not name ${code}.`);
   return wrong;
 }
 
@@ -166,20 +167,58 @@ const design = (): Sent => helpers.sentDesign();
 const contact = { name: 'Jo Smith', email: 'jo@example.com' };
 /** A key of the rate limit for a test, as each kind is counted five a minute for a key. */
 const keyOf = (name: string): Record<string, string> => ({ 'x-test-rate-key': `review-${name}` });
+/** A key of its own for each of many requests, as a test that sends more than five needs. */
+const one = (): string => `${Math.random()}`;
 const yes = (version: number) => ({ version, confirmFacts: true, confirmPhotos: true });
 
-/** A test of what the spec cannot: each message of one address is counted, and an approval apart. */
+/** A test of what the spec cannot: each message of one address is counted, and an approval apart. The design is sent first: only a design that was sent can be approved. */
 const COUNTED: SpecTest = {
   title: 'the sixth message of one address in a minute is refused, and an approval is counted apart',
   fixtures: ['request'],
   run: async ({ request }) => {
     const sent = request as RequestOfPlaywright;
     const { token } = (await (await sent.post('/api/designs', { data: { ...design(), turnstileToken: DUMMY } })).json()) as { token: string };
+    expect((await sent.post(`/api/designs/${token}/submit`, { data: { contact, agreed: true, turnstileToken: DUMMY }, headers: keyOf('one-address-send') })).status()).toBe(200);
     const headers = keyOf('one-address');
     const codes: number[] = [];
     for (let at = 0; at < 6; at++) codes.push((await sent.post(`/api/designs/${token}/messages`, { data: { body: 'A message' }, headers })).status());
     expect(codes).toEqual([201, 201, 201, 201, 201, 429]);
     expect(await (await sent.post(`/api/designs/${token}/approve`, { data: yes(1), headers })).json()).toEqual({ ok: true, version: 1 });
+  },
+};
+
+/** A test of what the spec cannot: a design holds at most 200 messages. */
+const CAPPED: SpecTest = {
+  title: 'a design holds at most 200 messages, and the 201st is refused with nothing stored',
+  fixtures: ['request'],
+  run: async ({ request }) => {
+    const sent = request as RequestOfPlaywright;
+    const { token } = (await (await sent.post('/api/designs', { data: { ...design(), turnstileToken: DUMMY } })).json()) as { token: string };
+    const codes = new Set<number>();
+    for (let at = 0; at < 200; at++) codes.add((await sent.post(`/api/designs/${token}/messages`, { data: { body: `Message ${at}` }, headers: keyOf(`cap-${at}`) })).status());
+    expect([...codes]).toEqual([201]);
+    const over = await sent.post(`/api/designs/${token}/messages`, { data: { body: 'One too many' }, headers: keyOf('cap-over') });
+    expect(over.status(), await over.text()).toBe(429);
+    expect(await over.json()).toEqual({ ok: false, error: 'too-many' });
+    expect((await stateOf(sent, token)).messages).toHaveLength(200);
+  },
+};
+
+/** A test of what the spec cannot: only a design that was sent can be approved. */
+const SENT: SpecTest = {
+  title: 'only a design that was sent can be approved',
+  fixtures: ['request'],
+  run: async ({ request }) => {
+    const sent = request as RequestOfPlaywright;
+    const { token } = (await (await sent.post('/api/designs', { data: { ...design(), turnstileToken: DUMMY } })).json()) as { token: string };
+    const draft = await sent.post(`/api/designs/${token}/approve`, { data: yes(1), headers: keyOf('draft-approve') });
+    expect(draft.status(), await draft.text()).toBe(409);
+    expect(await draft.json()).toEqual({ ok: false, error: 'not-draft' });
+    const state = await stateOf(sent, token);
+    expect(state.design).toMatchObject({ status: 'draft', approvedVersion: null, approvedAt: null });
+    expect(state.messages).toEqual([]);
+    expect((await sent.post(`/api/designs/${token}/submit`, { data: { contact, agreed: true, turnstileToken: DUMMY }, headers: keyOf('draft-send') })).status()).toBe(200);
+    expect((await sent.post(`/api/designs/${token}/approve`, { data: yes(1), headers: keyOf('draft-approved') })).status()).toBe(200);
   },
 };
 
@@ -232,6 +271,20 @@ const FAULTS: Fault[] = [
     fails: [COUNTED.title],
   },
   {
+    file: REVIEW_FILE,
+    what: 'the count that caps a design at 200 messages is taken out',
+    edit: (source) => source.replace('.bind(id, sectionId, text, at, row.id, MESSAGE_CAP)', '.bind(id, sectionId, text, at, row.id, Number.MAX_SAFE_INTEGER)'),
+    routes: OWN_ROUTES,
+    fails: [CAPPED.title],
+  },
+  {
+    file: REVIEW_FILE,
+    what: 'the answer to a draft on the approve step is taken out',
+    edit: (source) => source.replaceAll('throw notDraft();', 'void 0;'),
+    routes: OWN_ROUTES,
+    fails: [SENT.title],
+  },
+  {
     file: DESIGNS_FILE,
     what: 'the message of a change after an approval is taken out of the save',
     edit: (source) => source.replace("AND status = 'approved' AND approved_version IS NOT NULL AND ", 'AND 0 = 1 AND '),
@@ -252,7 +305,7 @@ describe('each refusal of Task 4.5 fails without the check that makes it', () =>
     it(`and only its own tests fail when ${what}`, async () => {
       expect(fails.length, 'the spec holds a test of this refusal').toBeGreaterThan(0);
       const instead = await mutated(where, edit);
-      expect((await runSpec(worker, [...spec, COUNTED], { instead, routes })).failed).toEqual(fails);
+      expect((await runSpec(worker, [...spec, COUNTED, CAPPED, SENT], { instead, routes })).failed).toEqual(fails);
     });
   }
 
@@ -510,6 +563,25 @@ describe('the routes of Task 4.5', () => {
     expect(count(store, 'messages', " WHERE body LIKE 'The design changed after version %'")).toBe(1);
     state = await stateOf(request, token);
     expect(state.design).toMatchObject({ status: 'approved', currentVersion: 3, approvedVersion: 3 });
+  });
+
+  it('hold at most 200 messages for a design: two that cross leave 200, the next is refused with nothing stored, and a design that is gone answers 404', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: { ...design(), turnstileToken: DUMMY } })).json()) as { token: string };
+    const message = () => request.post(`/api/designs/${token}/messages`, { data: { body: 'A message' }, headers: keyOf(`cap-${one()}`) });
+    for (let at = 0; at < 199; at++) expect((await message()).status(), String(at)).toBe(201);
+    // Two that cross: one of them takes the last place, and the other is refused. The insert's own condition counts.
+    const crossed = await Promise.all([message(), message()]);
+    expect(count(store, 'messages')).toBe(200);
+    expect([...crossed.map((res) => res.status())].sort()).toEqual([201, 429]);
+    const over = await message();
+    expect(over.status(), await over.text()).toBe(429);
+    expect(await over.json()).toEqual({ ok: false, error: 'too-many' });
+    expect(count(store, 'messages')).toBe(200);
+    // A design that is gone by then is nobody's, as everywhere.
+    store.sqlite.prepare('DELETE FROM designs').run();
+    expect((await message()).status()).toBe(404);
   });
 
   it('point a message at a section of the current version only', async () => {
