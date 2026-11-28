@@ -6319,8 +6319,10 @@ git commit -m "Task 3.2: the preview frame"
 **Files:**
 - Create: `src/builder/pages/DesignStep.tsx`, `src/builder/preview/SectionControls.tsx`, `src/builder/preview/Toolbar.tsx`
 - Create: `src/builder/controls/ThemeMenu.tsx`, `src/builder/controls/ColourPanel.tsx`, `src/builder/controls/DeviceToggle.tsx`, `src/builder/controls/AddSection.tsx`
+- Modify: `src/builder/app.tsx` (the design step shows `DesignStep`: the spec can pass only when the page renders the step, and the page is Task 3.1's file)
 - Modify: `tests/e2e/preview.spec.ts`, `tests/e2e/start.spec.ts`
 - Test: `tests/e2e/design.spec.ts`
+- Test: `tests/unit/design-step.test.tsx`, with its reader `tests/unit/builder-markup.ts`. It is not given here as a block: it holds the step to what the browser spec looks up, by role, by name and by label, read from the markup in Node, and to the parts of a listbox and of a bar that can be worked out without a page. A browser spec is the gate; this can be run for every change. (Issue #195.)
 
 **Needs:** Task 3.2.
 **Produces:** the components above.
@@ -6340,6 +6342,30 @@ import { expect, test, type Page } from '@playwright/test';
 import { openBuilder, previewHtml } from '../helpers/builder';
 
 const htmlOf = (page: Page) => page.frameLocator('iframe[name="preview"]').locator('html');
+const actionText = (page: Page) => htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
+
+// The preview is brought up to date after a change in an effect of its own, which runs after a paint (Task 3.2). A read
+// of the preview made at once after an action can so come before the change. Read at once, it was too early in 17 of 20
+// rounds for a layout and in 20 of 20 for a section added (issue #195). So every read of the preview that follows an
+// action waits until it holds what the action changed.
+
+/**
+ * Lends the page's catalog `cta-1`, so that a section of a repeatable type can be added. No layout of such a type
+ * exists until Task 2.2, which is built at the same time (issue #195, rule 3). The page has a catalog of its own, in the
+ * browser: the one the test process loads is another. So the loan is made in the page, from the page's own modules, and
+ * only when the page's catalog has none. When Task 2.2 is in, this lends nothing.
+ */
+async function lendCta(page: Page) {
+  await page.evaluate(async () => {
+    const catalog = '/src/site/contract/catalog.ts';
+    const parts = '/src/site/parts/index.tsx';
+    const { LAYOUTS } = (await import(catalog)) as { LAYOUTS: Map<string, unknown> };
+    if (LAYOUTS.has('cta-1')) return;
+    const { Section } = (await import(parts)) as { Section: (props: Record<string, unknown>, ...children: unknown[]) => unknown };
+    const meta = { type: 'cta', layout: 1, name: 'Lent for a test', description: 'A layout the catalog is lent, so that a section can be added.', band: 'tint', behaviours: [], slots: [], density: 'many' };
+    LAYOUTS.set('cta-1', { default: (props: { section: unknown }) => Section({ section: props.section, meta }, 'Lent for a test'), meta, css: '' });
+  });
+}
 
 test('the arrows cycle a section’s layouts and say which is showing', async ({ page }) => {
   await openBuilder(page);
@@ -6347,9 +6373,9 @@ test('the arrows cycle a section’s layouts and say which is showing', async ({
   await expect(faq.getByRole('status')).toHaveText(/Layout 1 of \d+/);
   await faq.getByRole('button', { name: 'Next layout' }).click();
   await expect(faq.getByRole('status')).toHaveText(/Layout 2 of \d+/);
-  expect(await previewHtml(page)).toContain('class="s-faq-2 ');
+  await expect.poll(() => previewHtml(page)).toContain('class="s-faq-2 ');
   await faq.getByRole('button', { name: 'Previous layout' }).click();
-  expect(await previewHtml(page)).toContain('class="s-faq-1 ');
+  await expect.poll(() => previewHtml(page)).toContain('class="s-faq-1 ');
 });
 
 test('the theme menu changes the whole site at once, by mouse and by keyboard', async ({ page }) => {
@@ -6367,34 +6393,47 @@ test('the theme menu changes the whole site at once, by mouse and by keyboard', 
 test('a preset and a custom colour both reach the page', async ({ page }) => {
   await openBuilder(page);
   await page.getByRole('button', { name: 'Colours' }).click();
-  const before = await htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
+  const before = await actionText(page);
   await page.getByRole('button', { name: 'Ocean' }).click();
-  const preset = await htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
-  expect(preset).not.toBe(before);
+  await expect.poll(() => actionText(page)).not.toBe(before);
+  const preset = await actionText(page);
   await page.getByLabel('Brand colour').fill('#c02663');
-  const custom = await htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
-  expect(custom).not.toBe(preset);
+  await expect.poll(() => actionText(page)).not.toBe(preset);
   await expect(page.getByText(/Text contrast/)).toContainText('Passes');
 });
 
-test('the preview narrows to a tablet and a phone', async ({ page }) => {
+// The plan's line asked for the frame's computed width, 390px and then 768px (issue #195, CI run 46084855943). On the
+// phone project that cannot hold: the page itself is 393px wide, and the frame takes the page's side padding, 353px,
+// whatever it is set to. A frame of 390px there would make the page scroll sideways. So the test reads the width the
+// frame is SET to, its inline style, which is the same on every project and changes with the choice; and on the desk,
+// where the page is wide enough, the computed width too.
+test('the preview narrows to a tablet and a phone', async ({ page }, testInfo) => {
   await openBuilder(page);
+  const frame = page.locator('iframe[name="preview"]');
+  const setTo = (width: string) => expect(frame).toHaveAttribute('style', new RegExp(`(^|[^-])width:\\s*${width}`));
+  await setTo('100%');
   await page.getByRole('radio', { name: 'Phone' }).check();
-  await expect(page.locator('iframe[name="preview"]')).toHaveCSS('width', '390px');
+  await setTo('390px');
   await page.getByRole('radio', { name: 'Tablet' }).check();
-  await expect(page.locator('iframe[name="preview"]')).toHaveCSS('width', '768px');
+  await setTo('768px');
+  if (testInfo.project.name !== 'e2e') return;
+  await page.getByRole('radio', { name: 'Phone' }).check();
+  await expect(frame).toHaveCSS('width', '390px');
+  await page.getByRole('radio', { name: 'Tablet' }).check();
+  await expect(frame).toHaveCSS('width', '768px');
 });
 
 test('sections can be added, moved and removed, within the rules', async ({ page }) => {
   await openBuilder(page);
+  await lendCta(page);
   await page.getByRole('button', { name: 'Add a section' }).click();
   await page.getByRole('option', { name: 'Call to action' }).click();
-  expect(await previewHtml(page)).toContain('id="cta"');
+  await expect.poll(() => previewHtml(page)).toContain('id="cta"');
   const cta = page.getByRole('group', { name: 'Call to action section' });
   await cta.getByRole('button', { name: 'Move up' }).click();
-  expect(await previewHtml(page)).toMatch(/id="cta"[\s\S]*id="faq"/);
+  await expect.poll(() => previewHtml(page)).toMatch(/id="cta"[\s\S]*id="faq"/);
   await cta.getByRole('button', { name: 'Remove section' }).click();
-  expect(await previewHtml(page)).not.toContain('id="cta"');
+  await expect.poll(() => previewHtml(page)).not.toContain('id="cta"');
   await expect(page.getByRole('group', { name: 'Header section' }).getByRole('button', { name: 'Remove section' })).toHaveCount(0);
 });
 ```
@@ -6402,15 +6441,24 @@ test('sections can be added, moved and removed, within the rules', async ({ page
 Add a second test to `tests/e2e/preview.spec.ts`:
 
 ```ts
+// Two readings of this test, as the plan first gave them, did not hold (issue #195):
+// - The preview is brought up to date after a change in an effect of its own, which runs after a paint. A read made at
+//   once after the click came before the change in 3 of 20 rounds, and a scroll position read then says nothing.
+// - The scroll number itself moves: the new layout of the FAQ is 2.5px taller, and the browser keeps what is in view
+//   where it is by moving the scroll position by 3px (1500 became 1503 in 10 of 10 rounds, while the next section stood
+//   within half a pixel of where it was). So the test holds the view, to the pixel, and not the number.
 test('a layout change replaces that section and keeps the scroll position', async ({ page }) => {
   await openBuilder(page);
   const body = page.frameLocator('iframe[name="preview"]').locator('body');
   await body.evaluate((el) => { el.style.minHeight = '6000px'; });
   await body.evaluate(() => window.scrollTo(0, 1500));
-  const before = await body.evaluate(() => window.scrollY);
+  // Where the next section stands in the frame's viewport, to the pixel: what a visitor sees kept in place.
+  const view = () => body.evaluate(() => Math.round(document.getElementById('contact')!.getBoundingClientRect().top));
+  expect(await body.evaluate(() => window.scrollY)).toBe(1500);
+  const before = await view();
   await page.getByRole('group', { name: 'FAQ section' }).getByRole('button', { name: 'Next layout' }).click();
-  expect(await body.evaluate(() => window.scrollY)).toBe(before);
-  expect(await previewHtml(page)).toContain('class="s-faq-2 ');
+  await expect.poll(() => previewHtml(page)).toContain('class="s-faq-2 ');
+  expect(await view()).toBe(before);
   expect(await previewHtml(page)).toContain('class="s-hero-1 ');
 });
 ```
@@ -6453,8 +6501,10 @@ git commit -m "Task 3.3: the design step"
 
 **Files:**
 - Create: `src/builder/pages/ContentStep.tsx`, `src/builder/content/SectionForm.tsx`, `src/builder/content/FieldEditor.tsx`, `src/builder/content/ListEditor.tsx`, `src/builder/content/PriceEditor.tsx`, `src/builder/content/ButtonEditor.tsx`, `src/builder/content/IconPicker.tsx`
+- Modify: `src/builder/app.tsx` (the wording step shows `ContentStep`: the spec can pass only when the page renders the step, and the page is Task 3.1's file)
 - Modify: `tests/helpers/builder.ts`
 - Test: `tests/e2e/content.spec.ts`
+- Test: `tests/unit/content-step.test.tsx`, with its reader `tests/unit/builder-markup.ts`. It is not given here as a block: it holds the step to what the browser spec looks up, read from the markup in Node, and to what `sectionProgress` says; and to two readings, that a value with a quote and a tag is text in the step and in the preview, and that on the reference layouts only the header and the footer show the business name. (Issue #195.)
 
 **Needs:** Task 3.3.
 **Produces:** `FieldEditor`, which renders one field from its rule. `sectionProgress(content, design)`, which says for each section whether it is finished or what it still needs.
@@ -6502,16 +6552,23 @@ export async function fillRequiredFacts(page: Page) {
 `tests/e2e/content.spec.ts`:
 
 ```ts
-import { expect, test } from '@playwright/test';
-import { fillRequiredFacts, openBuilder, previewHtml } from '../helpers/builder';
+import { expect, test, type Page } from '@playwright/test';
+import { fillRequiredFacts, openBuilder } from '../helpers/builder';
+
+// The first test, as the plan first gave it, read `previewHtml(page)` at once for the business name (issue #195). That
+// cannot hold: `previewHtml` is the inside of <main>, and on the reference layouts only the header and the footer show
+// the business name, which stand outside it. And the preview is brought up to date after a change in an effect of its
+// own, which runs after a paint (Task 3.2), so a read made at once after `fill` can come before the change. So the test
+// reads the whole body of the preview, and waits until it holds what was typed.
+const shown = (page: Page) => page.frameLocator('iframe[name="preview"]').locator('body');
 
 test('wording typed in the form appears in the preview', async ({ page }) => {
   await openBuilder(page);
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await page.getByLabel('Business name').fill('Northside Café');
   await page.getByLabel('Headline', { exact: true }).fill('Coffee the way you like it.');
-  expect(await previewHtml(page)).toContain('Northside Café');
-  expect(await previewHtml(page)).toContain('Coffee the way you like it.');
+  await expect(shown(page)).toContainText('Northside Café');
+  await expect(shown(page)).toContainText('Coffee the way you like it.');
 });
 
 test('a fact starts empty and shows its hint. A marketing line starts with its example.', async ({ page }) => {
