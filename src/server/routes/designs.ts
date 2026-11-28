@@ -1,0 +1,340 @@
+// The routes that create, read, save and send a design (Task 4.3, J.1).
+//
+// The server runs the page's own checks on everything it stores: `validateDesign`, the shape, and `validateContent`,
+// the same code the builder page runs, so it never trusts a check that only the browser made.
+//
+// The order of checks is the one of Part 4, on every route: the body (the router refuses one that declares more than
+// the limit, and `readJson` counts the rest), the site (the router), the rate limit, the bot check where J.1 says so,
+// then the content. A body that is not JSON, or not one object, is refused before anything is read out of it, so no
+// body makes a route answer 500. A refusal stores nothing.
+//
+// Nothing is written to the log here. A private link's path holds its token, and the database holds the hash of it.
+import type { Content } from '../../site/spec/content';
+import { validateDesign, type Design } from '../../site/spec/design';
+import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type ListRule } from '../../site/spec/schema';
+import { validateContent, type ContentIssue } from '../../site/spec/validate';
+import { catalog } from '../catalog';
+import { db, type Row } from '../db';
+import type { Params } from '../router';
+import { checkRate, rateKey } from '../ratelimit';
+import { BODY_LIMIT, Refusal, clientIp, json, randomToken, readJson, tokenHash } from '../security';
+import { verifyTurnstile } from '../turnstile';
+import { LIBRARY_VERSION } from './config';
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+/** Whether a value is there: left out and null both read as nothing. */
+const present = (value: unknown): boolean => value !== undefined && value !== null;
+const now = (): string => new Date().toISOString();
+
+/** The most characters kept for `industry` and `starterId`, and for a note. A note becomes a message (J.1: 1 to 4,000). */
+const TEXT_LIMIT = 120;
+const NOTE_LIMIT = 4000;
+
+// ---------- What the page's own checks say about a body ----------
+
+/** The codes that are about something missing. A draft may still miss things, so they stop a design only when it is sent. */
+const MISSING: ContentIssue['code'][] = ['REQUIRED', 'TOO_FEW'];
+
+/** Reports a place that is not of the shape the form writes, by its path. */
+type Say = (path: string) => void;
+
+/**
+ * Every name a rule reads a field through (`address.line1`, `source.url`) must hold an object, wherever the rule
+ * reaches: through the items of a list by their number. A name that holds nothing is left alone: the rule reads nothing
+ * there. A part followed by `*` names a list, which `readList` reads.
+ */
+function readNames(root: unknown, parts: string[], from: number, where: string, say: Say): void {
+  const part = parts[from];
+  // The field itself.
+  if (part === undefined || from === parts.length - 1) return;
+  if (parts[from + 1] === '*') {
+    if (Array.isArray(root)) root.forEach((item, at) => readNames(item, parts, from + 2, `${where}.${at}`, say));
+    return;
+  }
+  const next = isObject(root) ? root[part] : undefined;
+  const path = where ? `${where}.${part}` : part;
+  if (present(next) && !isObject(next)) say(path);
+  else readNames(next, parts, from + 1, path, say);
+}
+
+/**
+ * Every list a rule names must hold a list, wherever the rule reaches: `items`, and `items.2.tags` inside the third
+ * item. And where a rule reads a field inside the items of a list (`items.*.name`, `hours.*.days`), each item must be
+ * an object. A list whose rule reads the item itself (`areas.*`, `paragraphs.*`, `plans.*.features.*`) holds texts, or
+ * a photo, so its items are left to `validateContent`, as they are on the page.
+ */
+function readList(root: unknown, key: string, fields: FieldRule[], say: Say): void {
+  const parts = key.split('.');
+  const itemsHoldFields = fields.some((rule) => rule.path.startsWith(`${key}.*.`));
+  const visit = (at: unknown, from: number, where: string): void => {
+    if (from === parts.length) {
+      if (!present(at)) return;
+      if (!Array.isArray(at)) say(where);
+      else if (itemsHoldFields) at.forEach((item) => void (isObject(item) || say(where)));
+      return;
+    }
+    const part = parts[from]!;
+    if (part === '*') {
+      if (Array.isArray(at)) at.forEach((item, i) => visit(item, from + 1, `${where}.${i}`));
+      return;
+    }
+    visit(isObject(at) ? at[part] : undefined, from + 1, where ? `${where}.${part}` : part);
+  };
+  visit(root, 0, '');
+}
+
+/**
+ * What is wrong with the shape of a wording, which `validateContent` reads and does not check: it throws on a wording
+ * with no `sections`, and reports nothing where a list should be. One issue of the code `BAD_FORMAT` for each place
+ * that is not of the shape the form writes, and nothing else is read. The path of an issue is the list or the name,
+ * with the item's number when the list is inside an item; the issue is at `site` for the wording as a whole.
+ */
+export function shapeIssues(content: unknown, design: Design): ContentIssue[] {
+  const out: ContentIssue[] = [];
+  const said = new Set<string>();
+  const say =
+    (sectionId: string): Say =>
+    (path) => {
+      if (said.has(`${sectionId}:${path}`)) return;
+      said.add(`${sectionId}:${path}`);
+      out.push({ sectionId, path, code: 'BAD_FORMAT', message: `${path || 'The wording'} is not of the shape the form writes.` });
+    };
+  if (!isObject(content)) {
+    say('site')('');
+    return out;
+  }
+  if (!isObject(content.site)) say('site')('');
+  const sections = isObject(content.sections) ? content.sections : undefined;
+  if (!sections) say('site')('sections');
+  const read = (sectionId: string, root: unknown, fields: FieldRule[], lists: Record<string, ListRule>): void => {
+    if (!isObject(root)) return;
+    for (const rule of fields) readNames(root, rule.path.split('.'), 0, '', say(sectionId));
+    for (const key of Object.keys(lists)) readList(root, key, fields, say(sectionId));
+  };
+  read('site', content.site, SITE_RULES, SITE_LISTS);
+  for (const section of design.sections) {
+    const rules = SECTION_RULES[section.type];
+    read(section.id, sections?.[section.id], rules.fields, rules.lists);
+  }
+  // A section's wording that is there must be an object, in a section the design holds or in one it no longer does.
+  for (const [id, value] of Object.entries(sections ?? {})) if (!isObject(value)) say(id)('');
+  return out;
+}
+
+/**
+ * Checks the design and the wording of a body, as the page checks them, and gives both back when they may be stored.
+ * A design that does not validate answers 400 `invalid-design` with its errors; a wording of the wrong shape, or with
+ * an issue that is not about something missing, answers 400 `invalid-content` with its issues.
+ */
+export function checkBody(body: Record<string, unknown>): { design: Design; content: unknown } {
+  const checked = validateDesign(body.design, catalog);
+  if (!checked.ok) throw new Refusal(400, 'invalid-design', { errors: checked.errors });
+  const content = body.content;
+  const shape = shapeIssues(content, checked.design);
+  if (shape.length) throw new Refusal(400, 'invalid-content', { issues: shape });
+  const issues = validateContent(content as Content, checked.design).filter((issue) => !MISSING.includes(issue.code));
+  if (issues.length) throw new Refusal(400, 'invalid-content', { issues });
+  return { design: checked.design, content };
+}
+
+// ---------- Reading a request ----------
+
+/** The body as the three routes read it: one JSON object, or 400 `invalid-json`. */
+async function readObject(request: Request): Promise<Record<string, unknown>> {
+  const body = await readJson(request, BODY_LIMIT);
+  if (!isObject(body)) throw new Refusal(400, 'invalid-json');
+  return body;
+}
+
+/** A name of the body that is a text, or is left out, or is null: the text, trimmed, or null. Anything else is not a body these routes read. */
+function optionalText(value: unknown, limit: number): string | null {
+  if (!present(value)) return null;
+  if (typeof value !== 'string') throw new Refusal(400, 'invalid-json');
+  const text = value.trim();
+  if (text.length > limit) throw new Refusal(400, 'invalid-json');
+  return text;
+}
+
+/** Whether a request may go on: five a minute for a visitor and a kind, on the binding of the submit limit. */
+async function limited(request: Request, env: Env, kind: 'create' | 'save' | 'submit'): Promise<void> {
+  if (!(await checkRate(env, 'SUBMIT_LIMITER', rateKey(request, env, kind)))) throw new Refusal(429, 'too-many');
+}
+
+/** The bot check (J.1): after the rate limit, and before anything else is read out of the body. */
+async function human(request: Request, env: Env, token: unknown): Promise<void> {
+  const checked = await verifyTurnstile(env, typeof token === 'string' ? token : '', clientIp(request));
+  if (!checked.ok) throw new Refusal(403, 'bot');
+}
+
+/** The row of the design a private link names. A wrong or unknown link answers 404, as a missing route does. */
+async function byToken(env: Env, token: string): Promise<Row> {
+  const row = await db(env).one('SELECT id, status, current_version FROM designs WHERE token_hash = ?', tokenHash(token));
+  if (!row) throw new Refusal(404, 'not-found');
+  return row;
+}
+
+/** The fields of `contact` (J.1) and the most characters kept for each. `name` and `email` are needed; the rest may be left out. */
+const CONTACT_FIELDS: Record<string, number> = { name: 120, email: 254, phone: 40, businessName: 120, town: 120, about: 2000 };
+/** An email address in its shortest form: one `@`, a dot after it, no space, and none of the characters no link may hold. */
+const ADDRESS_RE = /^[^\s@"<>`\\,;]+@[^\s@"<>`\\,;]+\.[^\s@"<>`\\,;]+$/;
+
+/**
+ * What a visitor leaves as contact details, as `submit` stores it (J.1). Each field is a text within its limit: one of
+ * another kind is a body the route does not read, and a blank one is left out. `marketingOptIn` is false unless the body
+ * says `true`: the panel shows the second, so nobody is written news by mistake.
+ */
+function readContact(value: Record<string, unknown>): Record<string, string | boolean> {
+  const out: Record<string, string | boolean> = {};
+  for (const [field, limit] of Object.entries(CONTACT_FIELDS)) {
+    const given = value[field];
+    if (given === undefined) continue;
+    if (typeof given !== 'string') throw new Refusal(400, 'invalid-json');
+    const text = given.trim();
+    if (!text) continue;
+    if (text.length > limit) throw new Refusal(400, 'invalid-json');
+    out[field] = text;
+  }
+  if (typeof out.name !== 'string' || typeof out.email !== 'string' || !ADDRESS_RE.test(out.email)) throw new Refusal(400, 'invalid-json');
+  if (value.marketingOptIn !== undefined && typeof value.marketingOptIn !== 'boolean') throw new Refusal(400, 'invalid-json');
+  return { ...out, marketingOptIn: value.marketingOptIn === true };
+}
+
+// ---------- The rows ----------
+
+type VersionRow = Row & { number: number; design_json: string; content_json: string; author_role: string; note: string | null; created_at: string };
+
+/** One version as `GET /api/designs/:token` names it. */
+const versionOf = (row: VersionRow): Record<string, unknown> => ({
+  number: Number(row.number),
+  design: JSON.parse(row.design_json),
+  content: JSON.parse(row.content_json),
+  authorRole: row.author_role,
+  note: row.note,
+  createdAt: row.created_at,
+});
+
+/** A note becomes a message, by the client and for the client to see, tied to the version it came with. */
+const MESSAGE_OF_A_NOTE =
+  "INSERT INTO messages (id, design_id, author_role, visibility, section_id, version_number, body, created_at) SELECT ?, id, 'client', 'client', NULL, current_version, ?, ? FROM designs WHERE id = ?";
+
+/**
+ * Stores a save. On a draft it changes version 1 in place. On a sent design it makes the next version, by `client`,
+ * and after an approval it sets the status to `changes_requested`. The statements run as one batch, so either the
+ * version, the design's count and the message of a note are all stored, or none is.
+ */
+async function store(env: Env, id: string, status: unknown, design: Design, content: unknown, note: string | null): Promise<number> {
+  const at = now();
+  const designJson = JSON.stringify(design);
+  const contentJson = JSON.stringify(content);
+  const statements: D1PreparedStatement[] = [];
+  if (status === 'draft') {
+    statements.push(env.DB.prepare('UPDATE versions SET design_json = ?, content_json = ?, note = ? WHERE design_id = ? AND number = 1').bind(designJson, contentJson, note, id));
+    statements.push(env.DB.prepare('UPDATE designs SET updated_at = ? WHERE id = ?').bind(at, id));
+  } else {
+    statements.push(
+      env.DB.prepare("UPDATE designs SET current_version = current_version + 1, updated_at = ?, status = CASE WHEN status = 'approved' THEN 'changes_requested' ELSE status END WHERE id = ?").bind(at, id),
+    );
+    statements.push(
+      env.DB.prepare("INSERT INTO versions (design_id, number, design_json, content_json, author_role, note, created_at) SELECT id, current_version, ?, ?, 'client', ?, ? FROM designs WHERE id = ?").bind(designJson, contentJson, note, at, id),
+    );
+  }
+  // The message is tied to the current version, which for a draft is 1 and which the first statement above has just made.
+  if (note) statements.push(env.DB.prepare(MESSAGE_OF_A_NOTE).bind(crypto.randomUUID(), note, at, id));
+  await env.DB.batch(statements);
+  const row = await db(env).one('SELECT current_version FROM designs WHERE id = ?', id);
+  return Number(row?.current_version);
+}
+
+// ---------- The routes ----------
+
+/** `POST /api/designs`: creates a draft and its version 1, behind the bot check, and answers its id and its private link. */
+export async function createDesign(request: Request, env: Env): Promise<Response> {
+  const body = await readObject(request);
+  await limited(request, env, 'create');
+  await human(request, env, body.turnstileToken);
+  const industry = optionalText(body.industry, TEXT_LIMIT);
+  optionalText(body.starterId, TEXT_LIMIT);
+  const { design, content } = checkBody(body);
+  const id = crypto.randomUUID();
+  const token = randomToken();
+  const at = now();
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO designs (id, token_hash, status, library_version, industry, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, tokenHash(token), 'draft', LIBRARY_VERSION, industry, at, at),
+    env.DB.prepare("INSERT INTO versions (design_id, number, design_json, content_json, author_role, note, created_at) VALUES (?, 1, ?, ?, 'client', NULL, ?)").bind(id, JSON.stringify(design), JSON.stringify(content), at),
+  ]);
+  return json({ ok: true, id, token }, 201);
+}
+
+/**
+ * `GET /api/designs/:token`: the design, its versions, the current one, the messages the client may see and its photos.
+ * The private link and the contact details are never in this answer.
+ */
+export async function getDesign(_request: Request, env: Env, _ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
+  const row = await db(env).one(
+    'SELECT id, status, current_version, approved_version, approved_at, created_at, updated_at, submitted_at, industry FROM designs WHERE token_hash = ?',
+    tokenHash(params.token ?? ''),
+  );
+  if (!row) throw new Refusal(404, 'not-found');
+  const database = db(env);
+  const versions = (await database.all('SELECT number, design_json, content_json, author_role, note, created_at FROM versions WHERE design_id = ? ORDER BY number', row.id)).map((one) => versionOf(one as VersionRow));
+  const messages = await database.all("SELECT id, author_role, section_id, version_number, body, created_at FROM messages WHERE design_id = ? AND visibility = 'client' ORDER BY created_at, rowid", row.id);
+  const photos = await database.all('SELECT id, kind, width, height, bytes, created_at FROM photos WHERE design_id = ? ORDER BY created_at, id, kind', row.id);
+  return json({
+    ok: true,
+    design: {
+      id: row.id,
+      status: row.status,
+      currentVersion: Number(row.current_version),
+      approvedVersion: row.approved_version === null || row.approved_version === undefined ? null : Number(row.approved_version),
+      approvedAt: row.approved_at ?? null,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      submittedAt: row.submitted_at ?? null,
+      industry: row.industry ?? null,
+    },
+    versions,
+    current: versions.find((one) => one.number === Number(row.current_version)) ?? versions.at(-1) ?? null,
+    messages: messages.map((one) => ({
+      id: one.id,
+      authorRole: one.author_role,
+      sectionId: one.section_id ?? null,
+      versionNumber: one.version_number === null || one.version_number === undefined ? null : Number(one.version_number),
+      body: one.body,
+      createdAt: one.created_at,
+    })),
+    photos: photos.map((one) => ({ id: one.id, kind: one.kind, width: Number(one.width), height: Number(one.height), bytes: Number(one.bytes), createdAt: one.created_at })),
+  });
+}
+
+/** `PUT /api/designs/:token`: saves a design and its wording after the page's own checks, and makes a note a message. */
+export async function saveDesign(request: Request, env: Env, _ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
+  const body = await readObject(request);
+  await limited(request, env, 'save');
+  const row = await byToken(env, params.token ?? '');
+  const note = optionalText(body.note, NOTE_LIMIT);
+  const { design, content } = checkBody(body);
+  const version = await store(env, row.id as string, row.status, design, content, note);
+  return json({ ok: true, version });
+}
+
+/**
+ * `POST /api/designs/:token/submit`: sends a design. The wording must be complete, and the visitor must have ticked that
+ * they read the terms. Stores the contact details, the time of the tick and whether they asked for news, sets `new` and
+ * the time. No email is sent from here: the stored design is the record.
+ */
+export async function submitDesign(request: Request, env: Env, _ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
+  const body = await readObject(request);
+  await limited(request, env, 'submit');
+  await human(request, env, body.turnstileToken);
+  const row = await byToken(env, params.token ?? '');
+  if (!isObject(body.contact)) throw new Refusal(400, 'invalid-json');
+  if (body.agreed !== true) throw new Refusal(400, 'not-agreed');
+  const contact = readContact(body.contact);
+  const current = await db(env).one('SELECT design_json, content_json FROM versions WHERE design_id = ? AND number = ?', row.id, row.current_version);
+  if (!current) throw new Error('The current version of a design could not be read.');
+  const issues = validateContent(JSON.parse(current.content_json as string), JSON.parse(current.design_json as string));
+  if (issues.length) throw new Refusal(400, 'wording-incomplete', { issues });
+  const at = now();
+  await env.DB.prepare("UPDATE designs SET status = 'new', submitted_at = ?, updated_at = ?, contact_json = ? WHERE id = ?").bind(at, at, JSON.stringify({ ...contact, agreedAt: at }), row.id).run();
+  return json({ ok: true });
+}

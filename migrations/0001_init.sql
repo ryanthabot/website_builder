@@ -65,7 +65,7 @@ CREATE TABLE messages (
 CREATE INDEX messages_design ON messages(design_id, created_at);
 
 CREATE TABLE photos (
-  id         TEXT PRIMARY KEY,
+  id         TEXT NOT NULL,               -- the id the browser made: unguessable, and one design's alone
   design_id  TEXT NOT NULL,
   kind       TEXT NOT NULL,               -- 'master' or 'thumb'
   mime       TEXT NOT NULL,
@@ -76,6 +76,8 @@ CREATE TABLE photos (
   PRIMARY KEY (id, kind)
 );
 CREATE INDEX photos_design ON photos(design_id);
+-- A photo is read by its id alone (J.1), so an id is one design's alone: one master row for an id, whoever sends it.
+CREATE UNIQUE INDEX photos_one_design ON photos(id) WHERE kind = 'master';
 
 -- The fallback of a missing rate-limit binding (Task 4.2). A row is named by a signature of the rate key under
 -- SESSION_SECRET, never by an address, and lives two minutes.

@@ -111,7 +111,7 @@ const hoper = (note: Note): unknown => {
 };
 
 /** Loads code of the plan as a module, as a builder would, with each import answered from `standIns`. */
-function load(source: string, standIns: Record<string, Record<string, unknown>>): Record<string, unknown> {
+async function load(source: string, standIns: Record<string, Record<string, unknown>>): Promise<Record<string, unknown>> {
   const exports: Record<string, unknown> = {};
   const javascript = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const require = (name: string): Record<string, unknown> => {
@@ -119,7 +119,9 @@ function load(source: string, standIns: Record<string, Record<string, unknown>>)
     if (!found) throw new Error(`The plan's test code asks for "${name}", which this test does not stand in for.`);
     return found;
   };
-  new Function('require', 'exports', javascript)(require, exports);
+  // The body of an async function, so that a module may await at its top, as a spec does where it asks for `library()`.
+  const run = new Function('require', 'exports', `return (async () => {\n${javascript}\n})();`) as (require: (name: string) => Record<string, unknown>, exports: Record<string, unknown>) => Promise<void>;
+  await run(require, exports);
   return exports;
 }
 
@@ -128,7 +130,7 @@ type Hope = { of: number; matcher: string; negated: boolean; expected: unknown }
 type ApiRun = { tests: { title: string; body: (fixtures: Record<string, unknown>) => Promise<void> }[]; sends: Send[]; hopes: Hope[]; errors: string[]; run: () => Promise<void> };
 
 /** Loads the plan's helpers and one file of its API tests. The server is replaced by a recorder. */
-function recordApi(helpers: string, spec: string, more: Record<string, unknown> = {}): ApiRun {
+async function recordApi(helpers: string, spec: string, more: Record<string, unknown> = {}): Promise<ApiRun> {
   const run: ApiRun = { tests: [], sends: [], hopes: [], errors: [], run: async () => undefined };
   let running = '';
   const answer =
@@ -157,8 +159,19 @@ function recordApi(helpers: string, spec: string, more: Record<string, unknown> 
   );
   const test = (title: string, body: (fixtures: Record<string, unknown>) => Promise<void>) => run.tests.push({ title, body });
   const standIns = { '@playwright/test': { expect: expectThatHopes, test }, '../../fixtures/seed': { seed }, '../fixtures/seed': { seed } };
-  const server = { ...load(helpers, { ...standIns, 'node:crypto': { createHash, pbkdf2Sync, randomBytes } }), ...more };
-  load(spec, { ...standIns, '../../helpers/server': server });
+  const server = { ...(await load(helpers, { ...standIns, 'node:crypto': { createHash, pbkdf2Sync, randomBytes } })), ...more };
+  // A spec that takes the helper, the fixture and the catalog through `library()` (K.3), as Task 4.3's does, is answered from here.
+  const through: Record<string, Record<string, unknown>> = { '/tests/helpers/server.ts': server, '/tests/fixtures/seed.ts': { seed }, '/src/site/contract/catalog.ts': { catalog } };
+  await load(spec, {
+    ...standIns,
+    '../../helpers/server': server,
+    '../../helpers/vite': {
+      library: async (path: string) => {
+        if (!(path in through)) throw new Error(`The plan's spec asks \`library()\` for "${path}", which this test does not stand in for.`);
+        return through[path];
+      },
+    },
+  });
   run.run = async () => {
     for (const { title, body } of run.tests) {
       running = title;
@@ -528,9 +541,9 @@ async function readThePlan(plan: Plan): Promise<Read> {
   const helpers = namedBlock(plan, headingOfTask('4.3'), FILE.helpers).body.join('\n');
   const designs = namedBlock(plan, headingOfTask('4.3'), FILE.designs).body.join('\n');
   const send = firstTs(plan, '3.6');
-  const api43 = recordApi(helpers, designs);
+  const api43 = await recordApi(helpers, designs);
   // `adminSession` is the helper Task 4.6 adds. Task 4.7's tests import it or they cannot run.
-  const api47 = recordApi(helpers, firstTs(plan, '4.7').body.join('\n'), { adminSession: async () => undefined });
+  const api47 = await recordApi(helpers, firstTs(plan, '4.7').body.join('\n'), { adminSession: async () => undefined });
   const page36 = recordPage(send.body.join('\n'));
   await Promise.all([api43.run(), api47.run(), page36.run()]);
   const stage2 = table(section(plan, /^## Part 2: /), /^\| Task \| What it adds \|/).map((cells) => ({ route: cells[0] ?? '', body: cells[2] ?? '', notes: cells[3] ?? '' }));

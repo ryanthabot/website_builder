@@ -1,5 +1,6 @@
 import { BODY_LIMIT, Refusal, drain, error, json, sameOrigin, secured } from './security';
 import { config } from './routes/config';
+import { createDesign, getDesign, saveDesign, submitDesign } from './routes/designs';
 
 /** What a handler is given: the request, the bindings, the context (absent in a test that calls the Worker in Node), and the `:name` segments of its path. */
 export type Handler = (request: Request, env: Env, ctx: ExecutionContext | undefined, params: Params) => Response | Promise<Response>;
@@ -24,8 +25,11 @@ export function route(method: string, path: string, handler: Handler, options: R
 // ---------- The routes of Appendix J that are written so far ----------
 
 route('GET', '/api/config', config);
-// Task 4.3 gives this route its handler. Until then the path is known, so that its checks run and nothing is stored.
-route('POST', '/api/designs', () => error(501, 'not-implemented'), { maxBytes: BODY_LIMIT });
+// Task 4.3 (J.1). The three that read JSON take a body up to the limit; `readJson` in each counts it as it is read.
+route('POST', '/api/designs', createDesign, { maxBytes: BODY_LIMIT });
+route('GET', '/api/designs/:token', getDesign);
+route('PUT', '/api/designs/:token', saveDesign, { maxBytes: BODY_LIMIT });
+route('POST', '/api/designs/:token/submit', submitDesign, { maxBytes: BODY_LIMIT });
 
 // ---------- Dispatching ----------
 
