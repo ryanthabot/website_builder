@@ -6,10 +6,11 @@ import { validateContent, type ContentIssue } from '../../site/spec/validate';
 import type { Starter } from '../../site/starters/types';
 import type { ApiConfig } from '../../shared/api';
 import { blankDesign, ruleExamples } from '../blank';
+import { rulesOf, stepOfIssue } from '../content/rules';
 import { addSection, applyStarter } from './actions';
 
-/** The start page, then the three steps. The tests look the steps up by their headings: "Design", "Your wording", "Review and send". */
-export type Step = 'start' | 'design' | 'wording' | 'review';
+/** The start page, then the four steps: the design, the wording, the photos (issue #234), and the review. The tests look the steps up by their headings: "Design", "Your wording", "Your photos", "Review and send". */
+export type Step = 'start' | 'design' | 'wording' | 'photos' | 'review';
 export type Device = 'desktop' | 'tablet' | 'phone';
 
 // The state of the builder, one signal per thing the page shows.
@@ -220,14 +221,15 @@ const placesOf = (errors: DesignError[], issues: ContentIssue[]): FaultPlace[] =
   ...issues.map((issue): FaultPlace => ({ kind: 'content', sectionId: issue.sectionId, path: issue.path })),
 ];
 
-/** Shows a refusal on the step of its first error or issue, the design step or the wording step, and remembers what each place held. Everything typed stays where it is. */
+/** Shows a refusal on the step of its first error or issue: the design step, or the wording step or the photos step for an issue, by the rule at its place. Everything typed stays where it is. */
 export function refuse(refusal: Refusal): void {
   const [first] = placesOf(refusal.errors, refusal.issues);
   if (!first) return;
   const seen: Record<string, string> = {};
   for (const place of placesOf(refusal.errors, refusal.issues)) seen[keyOf(place)] = held(place);
   saveFault.value = { ...refusal, first, seen };
-  step.value = first.kind === 'design' ? 'design' : 'wording';
+  const rules = first.kind === 'content' ? rulesOf(first.sectionId, design.value) : undefined;
+  step.value = first.kind === 'design' ? 'design' : rules && stepOfIssue({ path: first.path }, rules) === 'photos' ? 'photos' : 'wording';
 }
 
 /** Forgets a message at a place the visitor has changed since the refusal, and the whole refusal when nothing is left. */

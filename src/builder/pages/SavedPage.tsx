@@ -16,13 +16,13 @@ export function PrivateLink() {
   };
   return (
     <div class="b-link">
-      <div class="ui-field">
+      <div class="b-field">
         <label for="b-private-link">Your private link</label>
         <input id="b-private-link" readonly value={link} onFocus={(event) => event.currentTarget.select()} />
         <span class="b-field-note">Keep this link. Whoever holds it can open and change this design, and nobody can find the design without it.</span>
       </div>
       <div class="b-link-tools">
-        <button type="button" class="ui-btn ui-btn-secondary" onClick={copy}>
+        <button type="button" class="b-btn" onClick={copy}>
           Copy link
         </button>
         <span role="status">{copied}</span>
@@ -42,7 +42,7 @@ export function privateLink(origin_: string, token: string): string {
 
 /**
  * What the review step shows once the design is sent (Task 3.6): that it was sent, the link that opens it again,
- * and the way back to the design. The plan names this file and says no more of it.
+ * and the way back to the design. The bar above it still names the step. The plan names this file and says no more of it.
  */
 export function SavedPage() {
   const mine = contact.value;
@@ -51,11 +51,9 @@ export function SavedPage() {
       <h2>Design sent</h2>
       <p>{mine.email.trim() ? `We have your design and will answer at ${mine.email.trim()}.` : 'We have your design.'}</p>
       <PrivateLink />
-      <nav class="b-step-nav" aria-label="Steps">
-        <button type="button" class="ui-btn ui-btn-secondary" onClick={goBack}>
-          Back to my design
-        </button>
-      </nav>
+      <button type="button" class="b-btn" onClick={goBack}>
+        Back to my design
+      </button>
     </div>
   );
 }

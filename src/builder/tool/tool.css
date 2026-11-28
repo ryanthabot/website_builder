@@ -1,0 +1,1302 @@
+/*
+ * The look of the tool: every rule its controls and pages follow. Tokens only, as everywhere, and only the tool's own:
+ * every `var(--…)` here is defined once in tokens.css, beside this file. No colour is written in this file.
+ *
+ * The tool shares its page with the site's base stylesheet (the review page keeps the kit's look), so the first rules
+ * take back, inside the tool, what that base sets for a site: the type, the headings, the ring of the focus.
+ */
+@import './tokens.css';
+
+/* ---------- the root of the tool ---------- */
+
+.b-tool {
+  font-family: var(--b-font);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--b-ink);
+  background: var(--b-surface);
+  -webkit-font-smoothing: antialiased;
+}
+.b-tool h1,
+.b-tool h2,
+.b-tool h3 {
+  font-family: inherit;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--b-ink);
+  overflow-wrap: normal;
+}
+.b-tool :focus-visible {
+  outline: 2px solid var(--b-focus);
+  outline-offset: 2px;
+}
+.b-icon {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.b-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+/* Read by a reader of the page, and shown to nobody else. */
+.b-vh {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+/* A skip link that appears when it is focused. */
+.b-skip {
+  position: absolute;
+  left: 12px;
+  top: -100px;
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--b-tap);
+  padding: 0 14px;
+  border-radius: var(--b-radius);
+  background: var(--b-ink);
+  color: var(--b-surface);
+  font-weight: 600;
+  text-decoration: none;
+}
+.b-skip:focus {
+  top: 8px;
+}
+
+/* ---------- buttons ---------- */
+
+.b-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--b-tap);
+  padding: 0 14px;
+  border: 1px solid var(--b-edge);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+  color: var(--b-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.b-btn:hover {
+  background: var(--b-wash);
+}
+.b-btn-primary {
+  background: var(--b-accent);
+  border-color: var(--b-accent);
+  color: var(--b-on-accent);
+}
+.b-btn-primary:hover {
+  background: var(--b-accent-hover);
+  border-color: var(--b-accent-hover);
+}
+/* A quiet button: words, an edge only under the pointer. For an action that belongs to a line, as "Clear" does. */
+.b-btn-quiet {
+  padding-inline: 10px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--b-ink-2);
+}
+.b-btn-quiet:hover {
+  background: var(--b-wash);
+  color: var(--b-ink);
+}
+.b-btn:disabled,
+.b-btn[aria-disabled='true'] {
+  background: var(--b-wash);
+  border-color: var(--b-line);
+  color: var(--b-ink-2);
+  cursor: not-allowed;
+}
+
+/* ---------- the page: the bar, then the step ---------- */
+
+.b-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+/* The design step fills the window: the site scrolls inside its frame, and the page never does. */
+.b-page-fixed {
+  height: 100dvh;
+}
+.b-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* ---------- the bar: the wordmark, the steps, the action ---------- */
+
+.b-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: grid;
+  flex: none;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  min-height: var(--b-bar);
+  padding: 6px 20px;
+  background: var(--b-surface);
+  border-bottom: 1px solid var(--b-line);
+}
+.b-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--b-tap);
+  color: var(--b-ink);
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.b-brand-mark {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: var(--b-accent);
+}
+.b-steps {
+  justify-self: center;
+  min-width: 0;
+}
+.b-step-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.b-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--b-tap);
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--b-ink-2);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.b-step-num {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--b-wash);
+  color: var(--b-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+/* The step that is current: marked, and the name of the page. */
+.b-step.is-now {
+  background: var(--b-wash);
+  color: var(--b-ink);
+}
+.b-step.is-now .b-step-num {
+  background: var(--b-accent);
+  color: var(--b-on-accent);
+}
+.b-step-of {
+  display: none;
+}
+.b-step-name {
+  margin: 0;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+/* An earlier step: a way back. */
+.b-step.is-past {
+  padding: 0;
+  color: var(--b-ink);
+}
+.b-step-go {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--b-tap);
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.b-step.is-past:hover .b-step-go {
+  background: var(--b-wash);
+}
+/* A later step: shown, and not a control. */
+.b-step.is-later .b-step-num {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--b-edge);
+}
+.b-bar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.b-back {
+  display: none;
+}
+/* On a phone: the steps are one short line, and one button goes back. */
+@media (max-width: 47.99rem) {
+  .b-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    gap: 0 12px;
+    min-height: 0;
+    padding: 4px 12px 10px;
+  }
+  .b-brand {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .b-steps {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+  .b-step:not(.is-now) {
+    display: none;
+  }
+  .b-step.is-now {
+    padding: 0;
+    background: none;
+  }
+  .b-step.is-now .b-step-num {
+    display: none;
+  }
+  .b-step.is-now .b-step-of {
+    display: inline;
+    color: var(--b-ink-2);
+    font-weight: 500;
+  }
+  .b-bar-actions {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin-top: 4px;
+  }
+  .b-bar-actions:empty {
+    display: none;
+  }
+  .b-back {
+    display: inline-flex;
+  }
+  .b-bar-action {
+    flex: 1 1 auto;
+  }
+}
+
+/* ---------- the toolbar row, and the line of help ---------- */
+
+.b-toolbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
+  background: var(--b-surface);
+  border-bottom: 1px solid var(--b-line);
+}
+.b-toolbar-end {
+  justify-content: flex-end;
+}
+.b-toolbar .b-btn {
+  min-height: 46px;
+}
+.b-menu {
+  position: relative;
+}
+.b-menu > .b-btn {
+  width: 100%;
+}
+.b-theme-label {
+  color: var(--b-ink-2);
+}
+.b-theme-value {
+  color: var(--b-ink);
+}
+.b-caret {
+  color: var(--b-ink-2);
+  transform: rotate(90deg);
+}
+.b-help {
+  flex: none;
+  margin: 0;
+  padding: 12px 20px 16px;
+  color: var(--b-ink-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.b-help a {
+  color: var(--b-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+/* Under 60rem the row may wrap. Each control grows to fill its row, so no row ends short and nothing is orphaned. */
+@media (max-width: 59.99rem) {
+  .b-toolbar {
+    padding-inline: 12px;
+  }
+  .b-toolbar > * {
+    flex: 1 1 auto;
+  }
+  .b-toolbar-end > * {
+    flex: 1 1 auto;
+  }
+  .b-seg {
+    display: flex;
+  }
+  .b-help {
+    padding-inline: 12px;
+  }
+}
+
+/* ---------- the segmented control: the width of the preview ---------- */
+
+.b-seg {
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--b-edge);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+}
+.b-seg-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  background: var(--b-wash);
+  border-right: 1px solid var(--b-line);
+  color: var(--b-ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.b-seg-option {
+  position: relative;
+  display: inline-flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--b-tap);
+  padding: 0 12px;
+  color: var(--b-ink-2);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.b-seg-option + .b-seg-option {
+  border-left: 1px solid var(--b-line);
+}
+/* The radio covers its whole segment: the segment is the target, 44px at least. */
+.b-seg-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.b-seg-option:has(input:checked) {
+  background: var(--b-ink);
+  color: var(--b-surface);
+  font-weight: 600;
+}
+.b-seg-option:hover:not(:has(input:checked)) {
+  background: var(--b-wash);
+  color: var(--b-ink);
+}
+.b-seg-option:has(input:focus-visible) {
+  outline: 2px solid var(--b-focus);
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 2px var(--b-surface);
+}
+
+/* ---------- lists that open: a theme, a section to add, the colours ---------- */
+
+.b-listbox {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 16rem;
+  max-width: min(36rem, calc(100vw - 24px));
+  max-height: min(60vh, 30rem);
+  overflow: auto;
+  padding: 6px;
+  background: var(--b-surface);
+  border: 1px solid var(--b-edge);
+  border-radius: var(--b-radius);
+  box-shadow: var(--b-shadow-pop);
+  color: var(--b-ink);
+}
+.b-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--b-tap);
+  padding: 4px 10px;
+  border-radius: var(--b-radius-sm);
+  color: var(--b-ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+.b-option:hover,
+.b-option:focus-visible {
+  background: var(--b-wash);
+}
+.b-option[aria-selected='true'] {
+  background: var(--b-wash);
+  font-weight: 600;
+}
+.b-theme-option {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.b-theme-name {
+  flex: 1 1 auto;
+}
+.b-theme-aa {
+  font-size: 20px;
+  line-height: 1;
+}
+.b-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.b-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--b-edge);
+}
+.b-panel {
+  display: grid;
+  gap: 12px;
+  width: min(30rem, calc(100vw - 24px));
+  padding: 12px;
+}
+.b-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.b-preset {
+  min-height: var(--b-tap);
+  font-size: 14px;
+}
+.b-preset[aria-pressed='true'] {
+  border-color: var(--b-ink);
+  box-shadow: inset 0 0 0 1px var(--b-ink);
+}
+.b-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--b-edge);
+}
+.b-colour-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+.b-colour-inputs input[type='color'] {
+  width: 56px;
+  height: var(--b-tap);
+  padding: 4px;
+  border: 1px solid var(--b-edge);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+  cursor: pointer;
+}
+.b-contrast {
+  margin: 0;
+  color: var(--b-ink-2);
+  font-size: 13px;
+}
+.b-message {
+  margin: 0;
+  color: var(--b-ink-2);
+  font-size: 14px;
+}
+
+/* ---------- the canvas: the site in a frame, and the bars over its sections ---------- */
+
+.b-canvas {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 280px;
+  padding: 16px;
+  overflow: hidden;
+  background: var(--b-canvas);
+}
+.b-frame-edge {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+  box-shadow: var(--b-ring), var(--b-shadow);
+}
+.b-frame-edge > iframe {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--b-surface);
+}
+/* The preview and, on a phone, the one bar above it: the column that stands in the canvas. */
+.b-preview-stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  min-height: 0;
+}
+.b-preview-stack > .b-frame-edge {
+  flex: 1 1 auto;
+}
+/* The steps inside another page (a design being changed on the review page): the canvas takes the window's height there too. */
+.b-tool-embed .b-main > .b-canvas {
+  flex: none;
+  height: max(320px, calc(100dvh - var(--b-bar) - 150px));
+}
+.b-main > .b-alert {
+  flex: none;
+  margin: 12px 20px 12px;
+}
+/* A bar of a section: its layout, and the way to move it or remove it. */
+.b-sec {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 46px;
+  padding: 0 4px 0 10px;
+  border: 1px solid var(--b-edge);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+  box-shadow: var(--b-shadow-pop);
+  color: var(--b-ink);
+  font-size: 14px;
+}
+/* With a pointer that can hover: a bar floats inside the frame, over the top corner of its section, and shows when
+   the pointer is over the section or the bar, or when the bar has the focus. It is out of the flow: it pushes nothing. */
+.b-sec-float {
+  position: absolute;
+  z-index: 2;
+  top: -9999px;
+  left: 8px;
+  max-width: calc(100% - 16px);
+  opacity: 0;
+  transition: opacity 0.12s ease-out;
+}
+.b-sec-float.is-hover,
+.b-sec-float:focus-within {
+  opacity: 1;
+}
+/* On a phone: one bar, in the flow above the frame, for the section nearest the top of the frame. */
+.b-sec-one {
+  margin-bottom: 10px;
+}
+.b-sec-title {
+  flex: none;
+  padding-inline: 2px 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.b-sec-status {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding-inline: 4px;
+  color: var(--b-ink);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.b-sec-layout {
+  color: var(--b-ink-2);
+  font-weight: 400;
+}
+.b-sec.has-fault {
+  border-color: var(--b-error);
+}
+.b-sec-fault {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-inline: 6px;
+  color: var(--b-error);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.b-sec-gap {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin-inline: 4px;
+  background: var(--b-line);
+}
+.b-sec-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--b-tap);
+  height: var(--b-tap);
+  border: 0;
+  border-radius: var(--b-radius-sm);
+  background: none;
+  color: var(--b-ink);
+  cursor: pointer;
+}
+.b-sec-btn:hover:not(:disabled) {
+  background: var(--b-wash);
+}
+.b-sec-btn.is-remove:hover:not(:disabled) {
+  color: var(--b-error);
+}
+.b-sec-btn:disabled {
+  color: var(--b-line);
+  cursor: default;
+}
+.b-turn-up {
+  transform: rotate(90deg);
+}
+.b-turn-down {
+  transform: rotate(-90deg);
+}
+/* In a narrow frame the bar says the least: which layout, and the controls. */
+.b-preview-narrow .b-sec-title,
+.b-preview-narrow .b-sec-layout,
+.b-preview-narrow .b-sec-gap {
+  display: none;
+}
+
+/* ---------- a step whose form scrolls, with the preview beside it ---------- */
+
+.b-split {
+  display: grid;
+  flex: 1 1 auto;
+  align-items: start;
+  gap: 16px;
+  padding: 12px 12px 24px;
+}
+.b-split-form,
+.b-split-preview {
+  min-width: 0;
+}
+.b-split-preview {
+  order: -1;
+}
+.b-split-preview .b-canvas {
+  height: 36vh;
+  min-height: 14rem;
+  padding: 12px;
+}
+@media (min-width: 60rem) {
+  .b-split {
+    grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+    gap: 24px;
+    padding: 0 20px 24px;
+  }
+  .b-split-preview {
+    order: 0;
+    position: sticky;
+    top: calc(var(--b-bar) + 12px);
+  }
+  .b-split-preview .b-canvas {
+    height: calc(100dvh - var(--b-bar) - 36px);
+    min-height: 20rem;
+    padding: 0;
+  }
+}
+
+/* ---------- forms: the wording, the photos ---------- */
+
+.b-anchors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 20px;
+}
+.b-anchors a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--b-tap);
+  padding: 0 14px;
+  border: 1px solid var(--b-edge);
+  border-radius: 999px;
+  background: var(--b-surface);
+  color: var(--b-ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.b-anchors a:hover {
+  background: var(--b-wash);
+}
+.b-progress {
+  margin: 0 0 8px;
+  color: var(--b-ink);
+  font-weight: 600;
+}
+.b-progress-list {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 20px;
+  padding-inline-start: 20px;
+  color: var(--b-ink-2);
+  font-size: 14px;
+  list-style: disc;
+}
+.b-progress-list a {
+  color: var(--b-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.b-section-form {
+  min-width: 0;
+  margin: 20px 0 0;
+  padding: 20px 0 0;
+  border: 0;
+  border-top: 1px solid var(--b-line);
+  scroll-margin-top: calc(var(--b-bar) + 16px);
+}
+.b-section-form legend {
+  padding: 0;
+  margin-block-end: 16px;
+  color: var(--b-ink);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.b-field {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin-block-end: 16px;
+}
+.b-field > label,
+.b-label {
+  color: var(--b-ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+.b-field > input,
+.b-field > textarea,
+.b-field > select {
+  width: 100%;
+  min-height: var(--b-tap);
+  padding: 10px 12px;
+  border: 1px solid var(--b-edge);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+  color: var(--b-ink);
+  font: inherit;
+  font-size: 15px;
+}
+.b-field > select {
+  padding-inline-end: 32px;
+}
+.b-field > input::placeholder,
+.b-field > textarea::placeholder {
+  color: var(--b-ink-2);
+  opacity: 1;
+}
+/* The one quiet line under a field: a tag, a counter at its limit, and a "Clear" that stays in the line. */
+.b-field-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--b-ink-2);
+  font-size: 13px;
+}
+.b-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--b-line);
+  border-radius: 999px;
+  background: var(--b-wash);
+  color: var(--b-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.b-count {
+  color: var(--b-ink-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.b-clear {
+  margin-inline-start: -4px;
+}
+.b-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--b-tap);
+  color: var(--b-ink);
+  font-size: 15px;
+  cursor: pointer;
+}
+.b-check input,
+.b-price-choice input[type='radio'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--b-accent);
+}
+.b-button select {
+  width: 100%;
+}
+.b-price {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.b-price legend {
+  padding: 0;
+  color: var(--b-ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+.b-price-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-block-end: 4px;
+}
+.b-price-choice .b-field {
+  flex: 0 1 7rem;
+  margin: 0;
+}
+.b-list {
+  margin-block: 16px;
+}
+.b-list-items {
+  display: grid;
+  gap: 12px;
+  margin-block-end: 12px;
+}
+.b-item {
+  padding: 12px 16px 4px;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+}
+.b-item-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-block-start: 4px;
+}
+.b-item-tools .b-btn,
+.b-add {
+  min-height: var(--b-tap);
+  font-size: 14px;
+}
+.b-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+  gap: 6px;
+}
+.b-icon-option {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-height: var(--b-tap);
+  padding: 8px 4px;
+  border: 1px solid var(--b-edge);
+  border-radius: var(--b-radius-sm);
+  color: var(--b-ink-2);
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.b-icon-option .b-icon {
+  width: 22px;
+  height: 22px;
+  color: var(--b-ink);
+}
+.b-icon-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.b-icon-option:has(input:checked) {
+  border-color: var(--b-ink);
+  background: var(--b-wash);
+  color: var(--b-ink);
+}
+.b-icon-option:has(input:focus-visible) {
+  outline: 2px solid var(--b-focus);
+  outline-offset: 2px;
+}
+.b-alert {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--b-error);
+  border-inline-start-width: 4px;
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+  color: var(--b-ink);
+  font-weight: 500;
+}
+.b-fault {
+  color: var(--b-error);
+  font-size: 14px;
+  font-weight: 500;
+}
+/* A field the page's own check refuses: its edge says so, in the tool's colour for what is wrong. */
+.b-tool [aria-invalid='true'] {
+  border-color: var(--b-error);
+  box-shadow: inset 0 0 0 1px var(--b-error);
+}
+.b-tool .b-check:has([aria-invalid='true']),
+.b-tool [role='radiogroup'][aria-invalid='true'] {
+  outline: 2px solid var(--b-error);
+  outline-offset: 2px;
+}
+
+/* ---------- a photo ---------- */
+
+.b-photo {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.b-photo-frame {
+  position: relative;
+  width: 100%;
+  max-width: 24rem;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--b-radius);
+  background: var(--b-wash);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.b-photo-frame.is-dragging {
+  cursor: grabbing;
+}
+.b-photo-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  pointer-events: none;
+}
+.b-photo-position {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  max-width: 24rem;
+  color: var(--b-ink);
+  font-size: 14px;
+}
+.b-photo-position input[type='range'] {
+  width: 100%;
+  min-height: var(--b-tap);
+  margin: 0;
+  accent-color: var(--b-accent);
+}
+.b-photo-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.b-photo-add {
+  position: relative;
+  cursor: pointer;
+}
+.b-photo-add:has(input:focus-visible) {
+  outline: 2px solid var(--b-focus);
+  outline-offset: 2px;
+}
+.b-photo-file {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- the review step ---------- */
+
+.b-send-form {
+  display: grid;
+  gap: 16px;
+}
+.b-send-samples {
+  padding: 14px 16px;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-wash);
+  color: var(--b-ink);
+  font-size: 14px;
+}
+.b-send-samples p {
+  margin: 0;
+}
+.b-send-samples ul {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding-inline-start: 20px;
+  list-style: disc;
+}
+.b-send-samples li {
+  overflow-wrap: anywhere;
+}
+.b-send-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.b-bot-check {
+  display: grid;
+  justify-items: start;
+}
+.b-send-notice {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--b-error);
+  border-inline-start-width: 4px;
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+  color: var(--b-ink);
+}
+.b-link {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+}
+.b-link-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.b-link input {
+  font-size: 14px;
+}
+.b-saved {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  max-width: 36rem;
+  padding: 0 20px 24px;
+}
+.b-saved h2 {
+  font-size: 22px;
+}
+
+/* ---------- the start screen ---------- */
+
+.b-start-wrap {
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  min-height: 0;
+  padding: 24px;
+}
+.b-start {
+  display: grid;
+  gap: 20px;
+  justify-items: start;
+  width: 100%;
+  max-width: 60rem;
+}
+.b-start h1 {
+  margin: 0;
+  font-size: clamp(2rem, 1.2rem + 2.2vw, 3rem);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.b-nowrap {
+  white-space: nowrap;
+}
+.b-start-lede {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--b-ink-2);
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.b-start-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin: 12px 0 0;
+}
+.b-start-step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--b-line);
+  border-radius: 10px;
+  background: var(--b-surface);
+}
+.b-start-icon {
+  display: inline-grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--b-wash);
+  color: var(--b-ink);
+}
+.b-start-icon .b-icon {
+  width: 20px;
+  height: 20px;
+}
+.b-start-step b {
+  color: var(--b-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.b-start-line {
+  color: var(--b-ink-2);
+  font-size: 14px;
+}
+.b-status {
+  margin: 0;
+  color: var(--b-ink-2);
+  font-size: 15px;
+}
+.b-status a {
+  color: var(--b-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.b-industries {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+.b-industry {
+  padding: 16px;
+  border: 1px solid var(--b-line);
+  border-radius: 10px;
+  background: var(--b-surface);
+}
+.b-industry h2 {
+  font-size: 16px;
+}
+.b-industry ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+@media (max-width: 47.99rem) {
+  .b-start-wrap {
+    padding: 20px 16px;
+  }
+  /* The three steps stay in one row: an icon and a name each. */
+  .b-start-step {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 8px;
+    padding: 12px 8px;
+    text-align: center;
+  }
+  .b-start-icon {
+    grid-row: auto;
+  }
+  .b-start-line {
+    display: none;
+  }
+}

@@ -5,6 +5,10 @@ import { TurnstileError, turnstileToken } from '../../shared/turnstile';
 import { sampleMarks } from '../../site/spec/samples';
 import { SECTION_NAMES } from '../../site/contract/section';
 import { DEVICE_WIDTHS, DeviceToggle } from '../controls/DeviceToggle';
+import { useStepAction, type StepAction } from '../shell/ToolBar';
+import { STEPS } from '../shell/steps';
+import { Canvas } from '../shell/Canvas';
+import { Main, StepView } from '../shell/StepView';
 import { THUMB_SIDE, targetSize } from '../photos/process';
 import { addressOf, photo, photosIn } from '../photos/store';
 import {
@@ -113,40 +117,18 @@ export function refusalOf(error: unknown): Refusal | undefined {
 const given = new Set<string>();
 
 /**
- * The styles of the review step. Tokens only, as everywhere: Task 3.8's pass gives the designer its real stylesheet.
+ * The review step (Task 3.6; its look is issue #234's): the preview in its canvas, what still shows the example wording,
+ * the contact details, the two boxes and the way to save. The way to send is the bar's primary action, "Send my design",
+ * and exists once. Everything the page sends goes through the plan's client (`shared/api.ts`), to this site only.
+ * Saving sends the design and the wording once and gets back an id and a private token, then each photo. Sending adds the
+ * contact details, the two answers and a bot token. A design is never sent without the tick that says the terms were
+ * read, and never without a bot token: while no site key is configured, saving and sending are both switched off and
+ * the page says so.
+ *
+ * It is mounted on its own: it draws the main region (`landmark` left out where the page already has one), its toolbar
+ * row and its help line, and gives the bar its action.
  */
-const SEND_CSS = `
-.b-send{display:grid;gap:var(--space-gap);align-items:start}
-.b-send-preview{order:-1}
-.b-send-device{margin-block-end:.5rem}
-.b-send-device fieldset{margin:0}
-.b-device{margin:0;padding:0;border:0}
-.b-device legend{padding:0;font-size:var(--text-xs);font-weight:var(--weight-bold);letter-spacing:var(--tracking-wide);text-transform:var(--eyebrow-transform);color:var(--muted)}
-.b-device-options{display:flex;flex-wrap:wrap;gap:.2rem}
-.b-device-option{display:inline-flex;align-items:center;gap:.4rem;min-height:var(--tap-min);padding-inline:.7rem;border-radius:var(--radius-pill);cursor:pointer;font-size:var(--text-sm);color:var(--ink)}
-.b-device-option:has(input:checked){background:var(--tint)}
-.b-device-option input{width:1.1rem;height:1.1rem;margin:0;accent-color:var(--action)}
-.b-send-form{display:grid;gap:var(--space-gap)}
-.b-send-samples{padding:var(--space-gap);border:var(--border-w) var(--border-style) var(--line);border-radius:var(--radius-md);background:var(--tint);color:var(--ink)}
-.b-send-samples ul{display:grid;gap:.25rem;margin-block-start:.5rem;padding-inline-start:1.2rem;list-style:disc;font-size:var(--text-sm)}
-.b-send-samples li{overflow-wrap:anywhere}
-.b-send-actions{display:flex;flex-wrap:wrap;gap:var(--space-gap)}
-.b-bot-check{display:grid;justify-items:start}
-.b-send-notice{margin:0;padding:.75rem 1rem;border-inline-start:4px solid var(--action-text);background:var(--tint);color:var(--ink)}
-.b-link{display:grid;gap:var(--space-gap);padding:var(--space-gap);border:var(--border-w) var(--border-style) var(--line);border-radius:var(--radius-md);background:var(--surface)}
-.b-link-tools{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-gap)}
-.b-link input{width:100%;font-size:var(--text-sm)}
-.b-check{display:flex;align-items:center;gap:.6rem;min-height:var(--tap-min);font-size:var(--text-base);color:var(--ink);cursor:pointer}
-.b-check input{flex:none;width:1.15rem;height:1.15rem;margin:0;accent-color:var(--action)}
-.b-message{margin:0;font-size:var(--text-sm);color:var(--body)}
-.b-field-note{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;font-size:var(--text-xs);color:var(--muted)}
-.b-saved{display:grid;gap:var(--space-gap);max-width:36rem;justify-items:start}
-.b-saved h2{margin:0}
-.b-step-nav{display:flex;flex-wrap:wrap;gap:var(--space-gap);margin-block-start:var(--space-gap)}
-@media (min-width:64rem){.b-send{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.b-send-preview{order:0;position:sticky;top:var(--space-gap)}.b-send-preview .b-frame{min-height:24rem;height:calc(100vh - 12rem)}}
-`;
-
-export function SendStep() {
+export function SendStep({ landmark = true }: { landmark?: boolean }) {
   const key = config.value?.turnstileSiteKey ?? '';
   const words = content.value;
   const marks = examples.value ? sampleMarks(words, examples.value, design.value) : [];
@@ -157,13 +139,24 @@ export function SendStep() {
   const bot = useRef<HTMLDivElement>(null);
   const lock = useRef(false);
   const working = busy !== '';
+  const width = DEVICE_WIDTHS[device.value];
+
+  /** Sends the design: the bar's primary action, switched off while the page works, with no bot key, and until the box is ticked. The line under the boxes says why. */
+  const sendAction: StepAction | undefined = sent.value
+    ? undefined
+    : {
+        label: busy === 'send' ? 'Sending…' : 'Send my design',
+        disabled: working || key === '' || !agreed.value,
+        describedBy: key !== '' && !agreed.value ? 'b-send-why' : undefined,
+        run: () => void send(),
+      };
+  useStepAction(sendAction);
 
   if (sent.value) {
     return (
-      <>
-        <style>{SEND_CSS}</style>
+      <Main landmark={landmark}>
         <SavedPage />
-      </>
+      </Main>
     );
   }
 
@@ -268,16 +261,10 @@ export function SendStep() {
   };
 
   return (
-    <>
-      <style>{SEND_CSS}</style>
-      <div class="b-send">
-        <div class="b-send-preview">
-          <div class="b-send-device">
-            <DeviceToggle />
-          </div>
-          <PreviewFrame design={design.value} content={words} examples={examples.value} mode="view" width={DEVICE_WIDTHS[device.value]} photoUrl={addressOf} />
-        </div>
-        <div class="b-send-form">
+    <Main landmark={landmark}>
+      <StepView help={STEPS[3]!.help} toolbar={<DeviceToggle />} toolbarEnd />
+      <div class="b-split">
+        <div class="b-split-form b-send-form">
           {marks.length > 0 ? (
             <div class="b-send-samples">
               <p>{sampleLine(marks.length)}</p>
@@ -290,19 +277,19 @@ export function SendStep() {
               </ul>
             </div>
           ) : null}
-          <div class="ui-field">
+          <div class="b-field">
             <label for="b-send-name">Your name</label>
             <input id="b-send-name" type="text" autocomplete="name" value={mine.name} onInput={(event) => write('name', event.currentTarget.value)} />
           </div>
-          <div class="ui-field">
+          <div class="b-field">
             <label for="b-send-email">Your email</label>
             <input id="b-send-email" type="email" inputmode="email" autocomplete="email" value={mine.email} onInput={(event) => write('email', event.currentTarget.value)} />
           </div>
-          <div class="ui-field">
+          <div class="b-field">
             <label for="b-send-phone">Your phone (optional)</label>
             <input id="b-send-phone" type="tel" autocomplete="tel" value={mine.phone} onInput={(event) => write('phone', event.currentTarget.value)} />
           </div>
-          {/* Not a `ui-field`: its rule for an input is for a field that is typed in, and would stretch a checkbox. */}
+          {/* Not a `b-field`: its rule for an input is for a field that is typed in, and would stretch a checkbox. */}
           <label class="b-check">
             <input type="checkbox" checked={marketingOptIn.value} onChange={(event) => (marketingOptIn.value = event.currentTarget.checked)} />
             You may email me news and offers
@@ -325,11 +312,8 @@ export function SendStep() {
           <div class="b-bot-check" ref={bot} />
           {key === '' ? <p class="b-message">{NO_BOT_CHECK}</p> : agreed.value ? null : <p class="b-message" id="b-send-why">{UNTICKED}</p>}
           <div class="b-send-actions">
-            <button type="button" class="ui-btn ui-btn-secondary" disabled={working || key === ''} onClick={save}>
+            <button type="button" class="b-btn" disabled={working || key === ''} onClick={save}>
               {busy === 'save' ? 'Saving…' : 'Save and get a link'}
-            </button>
-            <button type="button" class="ui-btn ui-btn-primary" disabled={working || key === '' || !agreed.value} aria-describedby={key !== '' && !agreed.value ? 'b-send-why' : undefined} onClick={send}>
-              {busy === 'send' ? 'Sending…' : 'Send my design'}
             </button>
           </div>
           {done ? (
@@ -343,13 +327,13 @@ export function SendStep() {
               {notice}
             </p>
           ) : null}
-          <nav class="b-step-nav" aria-label="Steps">
-            <button type="button" class="ui-btn ui-btn-secondary" onClick={() => (step.value = 'wording')}>
-              Back to the wording
-            </button>
-          </nav>
+        </div>
+        <div class="b-split-preview">
+          <Canvas width={width}>
+            <PreviewFrame design={design.value} content={words} examples={examples.value} mode="view" width={width} photoUrl={addressOf} />
+          </Canvas>
         </div>
       </div>
-    </>
+    </Main>
   );
 }

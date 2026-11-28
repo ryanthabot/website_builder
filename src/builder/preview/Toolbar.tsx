@@ -5,11 +5,13 @@ import { DeviceToggle } from '../controls/DeviceToggle';
 import { ThemeMenu } from '../controls/ThemeMenu';
 
 /**
- * What changes the whole design at once: the theme, the colours, how wide the preview is drawn, and the sections.
- * When a save the server refused named the theme or the colours (Task 3.6), the one line that says so stands above
- * them, and each message stands under them, where its button points at it: the button is marked, and the message is
- * its description. An error that names no one control (the list of sections as a whole, the format) has its message
- * here too, and that line is what the page brings into view.
+ * The toolbar row of the design step, under the bar: the theme, the colours, the width of the preview and the sections,
+ * each a control with an edge (issue #234). At 1280px they stand in one row; on a phone the row wraps, evenly.
+ *
+ * When a save the server refused named the theme or the colours (Task 3.6), the one line that says so stands above the
+ * row, and each message stands under it, where its button points at it: the button is marked, and the message is its
+ * description. An error that names no one control (the list of sections as a whole, the format) has its message here
+ * too, and that line is what the page brings into view.
  */
 export function Toolbar() {
   const fault = saveFault.value;

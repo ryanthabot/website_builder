@@ -1,22 +1,36 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { iconSymbols } from '../../site/icons';
-import { Icon } from '../../site/parts';
 import { getLayout, layoutsOf } from '../../site/contract/catalog';
 import { SECTION_NAMES } from '../../site/contract/section';
 import type { SectionInstance } from '../../site/spec/design';
 import { PreviewFrame, type PreviewFrameProps, type PreviewHandle } from '../../shared/preview/PreviewFrame';
 import { design, designMessage, placeOf, saveFault, selectedSectionId } from '../state';
 import { moveSection, removeSection, setLayout } from '../state/actions';
+import { Icon, Sprite } from '../shell/Icon';
+
+/**
+ * The bars of the sections over the preview, and the preview itself in its canvas (issue #234).
+ *
+ * With a pointer that can hover, in a window that is not a phone's, each section has a bar: it floats inside the frame
+ * over the top corner of its section, shows when the pointer is over the section or the bar or when the bar has the
+ * focus, and pushes nothing. On a phone there is ONE bar, in the flow above the frame and never over it, for the
+ * section nearest the top of the frame: it changes as the frame scrolls, and bars never stack and never cut across
+ * text.
+ *
+ * A bar says which layout is showing and changes it, and moves or removes its section; the header and the footer can
+ * only change their layout.
+ */
 
 /** The icons the bars draw, from the library's own set. The page holds each once, as a symbol. */
 const CONTROL_ICONS = ['arrow-left', 'arrow-right', 'chevron-left', 'x'];
 
-/** A bar is one touch target high, and the bars are set a little apart. */
-export const BAR_STEP = 48;
-/** Below this width a frame is drawn as on a phone, and its bars are always in view. */
+/** A bar is one touch target high, and its edge. */
+export const BAR_HEIGHT = 46;
+/** How far a floating bar stands inside the frame, from the top of the frame or of its section. */
+export const BAR_INSET = 8;
+/** Below this width a frame is drawn as on a phone, and a bar over it says the least. */
 const NARROW = 600;
-/** A pointer that cannot hover, as on a tablet held across: nothing can show a bar, so the bars are always in view. */
-const NO_HOVER = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(hover: none)').matches;
+/** A phone, for the bars: a pointer that cannot hover, or a window narrower than the bar's short line. */
+const ONE_BAR = '(hover: none), (max-width: 47.99rem)';
 
 /** Where a section stands in the frame, as `PreviewHandle.sectionRects()` gives it: from the top of what the frame shows. */
 export interface SectionRect {
@@ -25,105 +39,64 @@ export interface SectionRect {
   height: number;
 }
 
-/** Where one bar stands, and, for a section out of view, at which edge of the frame it waits behind the others. */
-export interface BarPlace {
-  top: number;
-  edge?: 'above' | 'below';
+/**
+ * Where a floating bar stands, in pixels from the top of the frame: over the top corner of its section, and never
+ * outside the frame. Nothing for a section that is wholly out of the frame: its bar is kept out of view.
+ */
+export function barTop(rect: SectionRect, frameHeight: number): number | undefined {
+  if (rect.top >= frameHeight || rect.top + rect.height <= 0) return undefined;
+  return Math.min(Math.max(rect.top + BAR_INSET, BAR_INSET), Math.max(frameHeight - BAR_HEIGHT - BAR_INSET, BAR_INSET));
 }
 
 /**
- * Where a section is against the frame: out of view above, in view, or out of view below. On a narrow preview a bar
- * stands under its section, so a section is out of view above when all of it left the frame; on a wide preview a bar
- * stands over the top of its section, so it is as soon as its top left the frame, and its bar waits at the top edge.
+ * The section nearest the top of the frame, for the one bar of a phone: the one whose top is nearest to it, whether it
+ * stands above it or below it. The first of two that are as near, in the order of the page.
  */
-export function edgeOf(rect: SectionRect, frameHeight: number, narrow: boolean): 'above' | 'below' | undefined {
-  if (rect.top >= frameHeight) return 'below';
-  return narrow ? (rect.top + rect.height <= 0 ? 'above' : undefined) : (rect.top < 0 ? 'above' : undefined);
-}
-
-/**
- * Where each bar stands, in pixels from the top of the frame's box, one for each section in the order of the page.
- * On a wide preview a bar is over its section; on a narrow one, under it.
- *
- * While the bars fit one apart in the frame, each has a place of its own: no bar leaves the frame and no bar covers
- * another. A page of fourteen or more sections has more bars than a phone's frame is high. Laid out one after another
- * from the top, the first went above the frame, and a section in view lost its bar (issue #226). So when they do not
- * fit, the bars of the sections in view come first: each stays inside the frame and never covers the one of a section
- * in view before it. The bars of the sections out of view above all wait at the top edge and those of the sections out
- * of view below at the bottom edge, each behind the last of them (`edge`, and the class `b-sec-edge` draws them behind).
- */
-export function barPlaces(rects: SectionRect[], frameHeight: number, narrow: boolean): BarPlace[] {
-  const last = Math.max(frameHeight - BAR_STEP, 0);
-  const clamp = (top: number): number => Math.min(Math.max(top, 0), last);
-  const edges = rects.map((rect) => edgeOf(rect, frameHeight, narrow));
-  if (rects.length * BAR_STEP <= frameHeight) {
-    // They fit: each bar where its section asks, a section out of view at its edge, and never over the one before.
-    const placed: number[] = [];
-    rects.forEach((rect, at) => {
-      const asked = edges[at] === 'above' ? 0 : edges[at] === 'below' ? last : clamp(narrow ? rect.top + rect.height : rect.top);
-      placed.push(Math.max(asked, at === 0 ? 0 : placed[at - 1]! + BAR_STEP));
-    });
-    // From the bottom, when the last bar was pushed out of the frame.
-    if ((placed.at(-1) ?? 0) > last) {
-      for (let at = placed.length - 1; at >= 0; at--) placed[at] = Math.min(placed[at]!, at === placed.length - 1 ? last : placed[at + 1]! - BAR_STEP);
-    }
-    return placed.map((top) => ({ top }));
+export function nearestSection(rects: SectionRect[]): string | undefined {
+  let best: SectionRect | undefined;
+  for (const rect of rects) {
+    if (rect.height <= 0) continue;
+    if (!best || Math.abs(rect.top) < Math.abs(best.top)) best = rect;
   }
-  // They do not fit: the sections in view come first.
-  const placed: number[] = [];
-  // From the top: a bar in view never stands over the one in view before it.
-  let lowest = 0;
-  rects.forEach((rect, at) => {
-    if (edges[at]) {
-      placed.push(edges[at] === 'above' ? 0 : last);
-      return;
-    }
-    const top = Math.max(clamp(narrow ? rect.top + rect.height : rect.top), lowest);
-    placed.push(top);
-    lowest = top + BAR_STEP;
-  });
-  // From the bottom, when the last bar in view was pushed out of the frame: the bars in view are packed against the
-  // bottom edge, and where more are in view than the frame can hold apart, the first of them stay inside it.
-  let highest = last;
-  for (let at = placed.length - 1; at >= 0; at--) {
-    if (edges[at]) continue;
-    placed[at] = Math.max(Math.min(placed[at]!, highest), 0);
-    highest = placed[at]! - BAR_STEP;
-  }
-  return placed.map((top, at) => ({ top, ...(edges[at] ? { edge: edges[at] } : {}) }));
+  return best?.id;
 }
 
-/** Where each bar stands, in pixels from the top of the frame's box (`barPlaces`, without the edges). */
-export function barTops(rects: SectionRect[], frameHeight: number, narrow: boolean): number[] {
-  return barPlaces(rects, frameHeight, narrow).map((one) => one.top);
+/** Whether the page shows one bar, as on a phone: a pointer that cannot hover, or a window that is not wider than the bar's short line. */
+function useOneBar(): boolean {
+  const ask = (): boolean => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(ONE_BAR).matches;
+  const [one, setOne] = useState(ask);
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const list = window.matchMedia(ONE_BAR);
+    const changed = (): void => setOne(list.matches);
+    changed();
+    list.addEventListener('change', changed);
+    return () => list.removeEventListener('change', changed);
+  }, []);
+  return one;
 }
 
-/**
- * One bar over each section of the preview, from where the frame says its sections stand. The bars say which layout
- * is showing and change it, and move or remove their section; the header and the footer can only change their layout.
- * On a wide preview a bar shows when the pointer is over its section or the bar, and when the bar has the focus. On a
- * phone, or when the frame is narrower than 600px, the bars are always in view, under their section.
- */
+/** The bars of the sections, and the preview in its frame. The frame is drawn as wide as the device says, and every change reaches it at once. */
 export function SectionControls(props: PreviewFrameProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const handle = useRef<PreviewHandle | undefined>(undefined);
   const listening = useRef(false);
   const watchers = useRef<{ changes?: MutationObserver; size?: ResizeObserver }>({});
   const [rects, setRects] = useState<SectionRect[]>([]);
-  const [frame, setFrame] = useState({ left: 0, width: 0, height: 0 });
+  const [frameHeight, setFrameHeight] = useState(0);
   const [narrow, setNarrow] = useState(false);
   const [hovered, setHovered] = useState<string | undefined>(undefined);
+  const one = useOneBar();
 
-  /** Where the frame stands in its wrapper, where each section stands in the frame, and how wide the frame is. */
+  /** How high the frame is, where each section stands in it, and how wide it is. The bars stand in the frame's own box, from its top. */
   const measure = (): void => {
     const wrapper = wrap.current;
     const element = wrapper?.querySelector('iframe');
     if (!wrapper || !element) return;
-    const outer = wrapper.getBoundingClientRect();
     const inner = element.getBoundingClientRect();
-    setFrame({ left: inner.left - outer.left, width: inner.width, height: inner.height });
+    setFrameHeight(inner.height);
     setRects(handle.current?.sectionRects() ?? []);
-    setNarrow(inner.width < NARROW || NO_HOVER);
+    setNarrow(inner.width < NARROW);
   };
 
   // The frame is brought up to date in an effect of its own after a change, so the bars are placed in the frame after that.
@@ -220,11 +193,10 @@ export function SectionControls(props: PreviewFrameProps) {
   };
 
   const sections = props.design.sections;
-  const places = barPlaces(rects, frame.height, narrow);
-  // Until a section has been found in the frame, its bar is kept out of view.
-  const barOf = (id: string): BarPlace | undefined => {
-    const at = rects.findIndex((rect) => rect.id === id);
-    return at === -1 ? undefined : places[at];
+  // Until a section has been found in the frame, a floating bar is kept out of view.
+  const placeOfSection = (id: string): number | undefined => {
+    const rect = rects.find((one) => one.id === id);
+    return rect ? barTop(rect, frameHeight) : undefined;
   };
   /** The message at the bar of the section at `at`, when a save the server refused named that section (Task 3.6): what the page's own check says of the place, or one sentence. */
   const faultAt = (at: number): string | undefined => {
@@ -232,36 +204,50 @@ export function SectionControls(props: PreviewFrameProps) {
     const error = saveFault.value?.errors.find((one) => placeOf(one.path) === place);
     return error ? designMessage(error.path) : undefined;
   };
+  /** The bar of the section at `at` of the page. */
+  const barOf = (at: number, floating: boolean) => {
+    const section = sections[at]!;
+    return (
+      <SectionBar
+        key={section.id}
+        section={section}
+        at={at}
+        count={sections.length}
+        floating={floating}
+        top={floating ? placeOfSection(section.id) : undefined}
+        hovered={hovered === section.id}
+        fault={faultAt(at)}
+        onHover={setHovered}
+      />
+    );
+  };
+  // The one bar of a phone: the section nearest the top of the frame.
+  const nearest = nearestSection(rects);
+  const nearestAt = nearest ? sections.findIndex((section) => section.id === nearest) : -1;
 
   return (
-    <div class={`b-preview${narrow ? ' b-preview-narrow' : ''}`} ref={wrap}>
-      <svg class="b-sprite" aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: iconSymbols(CONTROL_ICONS) }} />
-      {sections.map((section, at) => (
-        <SectionBar
-          key={section.id}
-          section={section}
-          at={at}
-          count={sections.length}
-          place={barOf(section.id)}
-          frame={frame}
-          hovered={hovered === section.id}
-          fault={faultAt(at)}
-          onHover={setHovered}
-        />
-      ))}
-      <PreviewFrame {...props} onReady={ready} />
+    <div class={`b-preview b-canvas${narrow ? ' b-preview-narrow' : ''}`} ref={wrap}>
+      <Sprite names={CONTROL_ICONS} />
+      <div class="b-preview-stack" style={{ width: props.width === 'full' ? '100%' : `${props.width}px` }}>
+        {one ? (nearestAt >= 0 ? barOf(nearestAt, false) : null) : null}
+        <div class="b-frame-edge">
+          <PreviewFrame {...props} onReady={ready} />
+          {one ? null : sections.map((_section, at) => barOf(at, true))}
+        </div>
+      </div>
     </div>
   );
 }
 
-function SectionBar({ section, at, count, place, frame, hovered, fault, onHover }: {
+function SectionBar({ section, at, count, floating, top, hovered, fault, onHover }: {
   section: SectionInstance;
   /** Where the section stands in the page. */
   at: number;
   count: number;
-  /** Where the bar stands, and at which edge it waits when its section is out of view: nothing until the section is found. */
-  place: BarPlace | undefined;
-  frame: { left: number; width: number };
+  /** A bar that floats over the frame, or the one bar of a phone, which stands above the frame. */
+  floating: boolean;
+  /** Where a floating bar stands, from the top of the frame: nothing until the section is found in the frame. */
+  top: number | undefined;
   hovered: boolean;
   /** The message of a refused save at this section, when its error named the section (Task 3.6). */
   fault: string | undefined;
@@ -282,7 +268,7 @@ function SectionBar({ section, at, count, place, frame, hovered, fault, onHover 
 
   return (
     <div
-      class={`b-sec${hovered ? ' is-hover' : ''}${fault ? ' has-fault' : ''}${place?.edge ? ' b-sec-edge' : ''}`}
+      class={`b-sec${floating ? ' b-sec-float' : ' b-sec-one'}${hovered ? ' is-hover' : ''}${fault ? ' has-fault' : ''}`}
       role="group"
       aria-label={`${name} section`}
       data-section-id={section.id}
@@ -291,13 +277,17 @@ function SectionBar({ section, at, count, place, frame, hovered, fault, onHover 
       aria-describedby={fault ? faultId : undefined}
       tabIndex={fault ? -1 : undefined}
       // With its unit: Preact writes a style as it is given, and a number is no length but zero.
-      style={{ top: `${place?.top ?? -9999}px`, left: `${frame.left}px`, width: `${frame.width}px` }}
-      onPointerEnter={() => onHover(section.id)}
-      onPointerLeave={() => onHover(undefined)}
+      style={floating ? { top: `${top ?? -9999}px` } : undefined}
+      onPointerEnter={floating ? () => onHover(section.id) : undefined}
+      onPointerLeave={floating ? () => onHover(undefined) : undefined}
     >
+      {/* The group is named after the section already, so the name is shown and not said twice. */}
+      <span class="b-sec-title" aria-hidden="true">
+        {name}
+      </span>
       <p class="b-sec-status" role="status">
         Layout {section.layout} of {total}
-        {layoutName ? <span class="b-sec-name">: {layoutName}</span> : null}
+        {layoutName ? <span class="b-sec-layout">: {layoutName}</span> : null}
       </p>
       {fault ? (
         <span class="b-sec-fault" id={faultId}>
@@ -312,6 +302,7 @@ function SectionBar({ section, at, count, place, frame, hovered, fault, onHover 
       </button>
       {fixed ? null : (
         <>
+          <span class="b-sec-gap" aria-hidden="true" />
           <button type="button" class="b-sec-btn" aria-label="Move up" disabled={at === 1} onClick={() => (design.value = moveSection(design.value, section.id, 'up'))}>
             <Icon name="chevron-left" class="b-turn-up" />
           </button>
@@ -324,7 +315,7 @@ function SectionBar({ section, at, count, place, frame, hovered, fault, onHover 
           >
             <Icon name="chevron-left" class="b-turn-down" />
           </button>
-          <button type="button" class="b-sec-btn" aria-label="Remove section" onClick={() => (design.value = removeSection(design.value, section.id))}>
+          <button type="button" class="b-sec-btn is-remove" aria-label="Remove section" onClick={() => (design.value = removeSection(design.value, section.id))}>
             <Icon name="x" />
           </button>
         </>

@@ -1,0 +1,47 @@
+/*
+ * The tokens of the tool: the builder's own controls and nothing else. Defined once, here. A layout or a theme never
+ * reads them, and the tool never reads a role of the site or a font of a theme: the site it edits stands in its own
+ * frame, and must never be mistaken for the tool (issue #234).
+ *
+ * Every colour the tool draws is one of these. Each text pair passes 4.5:1 and each edge of a control 3:1 on the
+ * surface it stands on; tests/unit/tool-tokens.test.ts works them out.
+ */
+.b-tool {
+  /* What the tool stands on. */
+  --b-surface: #ffffff;
+  --b-wash: #f4f5f7;
+  --b-canvas: #e9ebef;
+  /* What it writes with. */
+  --b-ink: #17181c;
+  --b-ink-2: #4b5060;
+  /* A line between two things (no control's edge), and the edge of every control. */
+  --b-line: #d8dbe2;
+  --b-edge: #868c9a;
+  /* The one accent: the primary action, the chosen segment, a checkbox. */
+  --b-accent: #4338ca;
+  --b-accent-hover: #3730a3;
+  --b-on-accent: #ffffff;
+  /* What is refused or missing. */
+  --b-error: #b42318;
+  /* The ring of the keyboard focus. */
+  --b-focus: #17181c;
+  /* Shadows, and the thin edge of the frame (a ring drawn outside the frame, so the frame's width is its own). */
+  --b-ring: 0 0 0 1px var(--b-edge);
+  --b-shadow: 0 12px 32px -12px rgb(23 24 28 / 0.28), 0 2px 6px rgb(23 24 28 / 0.12);
+  --b-shadow-pop: 0 12px 32px -8px rgb(23 24 28 / 0.32), 0 1px 3px rgb(23 24 28 / 0.14);
+  /* The tool's type: the system's own, so a control never loads a font of the site. */
+  --b-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Sizes. */
+  --b-bar: 56px;
+  --b-tap: 44px;
+  --b-radius: 8px;
+  --b-radius-sm: 6px;
+  color-scheme: light;
+}
+
+/* On a phone the bar has two rows: the wordmark and the step, then the way back and the action. */
+@media (max-width: 47.99rem) {
+  .b-tool {
+    --b-bar: 112px;
+  }
+}
