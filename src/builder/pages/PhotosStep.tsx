@@ -27,7 +27,7 @@ export function PhotosStep({ landmark = true }: { landmark?: boolean }) {
     <FormsStep
       part="photos"
       help={STEPS[2]!.help}
-      status={progressLine('photos', missing, 'Your photos are ready.')}
+      status={progressLine('photos', 'need', missing, 'Your photos are ready.')}
       note={wordsLeft > 0 ? <p class="b-message">Your wording still needs {wordsLeft} more {wordsLeft === 1 ? 'answer' : 'answers'}, and the way on stays closed until they are given.</p> : undefined}
       landmark={landmark}
     />

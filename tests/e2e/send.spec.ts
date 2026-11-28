@@ -11,6 +11,8 @@ async function reachSend(page: Page) {
   await openBuilder(page);
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await fillRequiredFacts(page);
+  // The photos stand between the wording and the review (issue #234).
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
   await page.getByRole('button', { name: 'Next: review and send' }).click();
 }
 

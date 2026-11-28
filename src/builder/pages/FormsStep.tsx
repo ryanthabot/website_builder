@@ -3,7 +3,6 @@ import type { ComponentChildren } from 'preact';
 import { ICON_NAMES } from '../../site/icons';
 import { SECTION_NAMES } from '../../site/contract/section';
 import type { Content, SiteContent } from '../../site/spec/content';
-import { SITE_LISTS, SITE_RULES } from '../../site/spec/schema';
 import { PreviewFrame } from '../../shared/preview/PreviewFrame';
 import { DEVICE_WIDTHS, DeviceToggle } from '../controls/DeviceToggle';
 import { fieldId, writeAt, type FieldFault } from '../content/FieldEditor';
@@ -32,8 +31,8 @@ export function patchContent(current: Content, path: string, value: unknown): Co
 export const missingOf = (rows: { needed: string[] }[]): number => rows.reduce((count, row) => count + row.needed.length, 0);
 
 /** What a step says of what it still needs: "Your wording needs 2 more answers.", or that it is complete. */
-export function progressLine(what: 'wording' | 'photos', missing: number, done: string): string {
-  return missing === 0 ? done : `Your ${what} needs ${missing} more ${missing === 1 ? 'answer' : 'answers'}.`;
+export function progressLine(what: string, verb: 'needs' | 'need', missing: number, done: string): string {
+  return missing === 0 ? done : `Your ${what} ${verb} ${missing} more ${missing === 1 ? 'answer' : 'answers'}.`;
 }
 
 export function FormsStep({ part, help, status, note, landmark = true }: {

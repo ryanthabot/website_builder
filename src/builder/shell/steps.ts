@@ -17,7 +17,7 @@ export const STEPS: readonly StepDef[] = [
   {
     id: 'wording',
     name: 'Your wording',
-    help: 'Type your own wording. A line marked Example is ours to start from: change it, or keep it and we will go over it with you.',
+    help: 'Type your own wording: a line marked Example is ours, so change it or keep it and we will go over it with you.',
   },
   {
     id: 'photos',

@@ -76,8 +76,8 @@ function useOneBar(): boolean {
   return one;
 }
 
-/** The bars of the sections, and the preview in its frame. The frame is drawn as wide as the device says, and every change reaches it at once. */
-export function SectionControls(props: PreviewFrameProps) {
+/** The bars of the sections, and the preview in its frame. The frame is drawn as wide as the device says, and every change reaches it at once. `oneBar` stands in for what the page asks of the pointer and the window, where a test in Node can ask nothing. */
+export function SectionControls({ oneBar, ...props }: PreviewFrameProps & { oneBar?: boolean }) {
   const wrap = useRef<HTMLDivElement>(null);
   const handle = useRef<PreviewHandle | undefined>(undefined);
   const listening = useRef(false);
@@ -86,7 +86,7 @@ export function SectionControls(props: PreviewFrameProps) {
   const [frameHeight, setFrameHeight] = useState(0);
   const [narrow, setNarrow] = useState(false);
   const [hovered, setHovered] = useState<string | undefined>(undefined);
-  const one = useOneBar();
+  const one = oneBar ?? useOneBar();
 
   /** How high the frame is, where each section stands in it, and how wide it is. The bars stand in the frame's own box, from its top. */
   const measure = (): void => {

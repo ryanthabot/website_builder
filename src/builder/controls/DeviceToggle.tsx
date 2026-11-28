@@ -8,7 +8,7 @@ const NAMES: Record<Device, string> = { desktop: 'Desktop', tablet: 'Tablet', ph
 /**
  * How wide the preview is drawn: as on a desk, a tablet or a phone. One of the three at a time, in one segmented
  * control whose label stands inside the group (issue #234). Each radio covers its whole segment, so the segment is the
- * target; the group is named for a reader of the page, and each radio by the label that holds it.
+ * target; the group is named for a reader of the page, and each radio by what it sets, "Phone width".
  */
 export function DeviceToggle() {
   return (
@@ -18,7 +18,8 @@ export function DeviceToggle() {
       </span>
       {(Object.keys(NAMES) as Device[]).map((one) => (
         <label key={one} class="b-seg-option">
-          <input type="radio" name="b-device" value={one} checked={device.value === one} onChange={() => (device.value = one)} />
+          {/* Named with what it sets, so that it is never found for a field of the wording called "Phone". */}
+          <input type="radio" name="b-device" value={one} aria-label={`${NAMES[one]} width`} checked={device.value === one} onChange={() => (device.value = one)} />
           {NAMES[one]}
         </label>
       ))}

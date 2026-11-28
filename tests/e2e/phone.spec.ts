@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { library } from '../helpers/vite';
-import { fillRequiredFacts, openBuilder } from '../helpers/builder';
+import { bringSection, fillRequiredFacts, openBuilder } from '../helpers/builder';
 
 // The double's state comes through Vite (K.3). The type is named with `typeof import(...)`, which TypeScript erases.
 const double = library<typeof import('../helpers/api')>('/tests/helpers/api.ts');
@@ -12,7 +12,7 @@ const double = library<typeof import('../helpers/api')>('/tests/helpers/api.ts')
  * - the header of a preview narrower than 600px showed its menu open, because the frame runs no script and nothing is
  *   hidden unless JavaScript is running (rule 6, decision 1);
  * - a page of fourteen or more sections had more bars than a phone's frame is high, and a section in view lost its bar
- *   (rule 7);
+ *   (rule 7; since issue #234 one bar stands on a phone, for the section nearest the top of the frame);
  * - each time the design step was left, the page reported "ResizeObserver loop completed with undelivered notifications"
  *   (rule 7);
  * - a design the server no longer holds (404 on a save) is saved again by the same button as a new one, with every
@@ -64,38 +64,79 @@ test('in a preview narrower than 600px the header\'s menu is shut until its butt
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(toggle).toBeFocused();
   // A header drawn again comes shut as well: after a layout change no menu of the frame stands open.
+  // On a phone one bar stands, for the section nearest the top of the frame (issue #234): the preview is back at the header first.
+  await bringSection(page, 'header');
   await page.getByRole('group', { name: 'Header section' }).getByRole('button', { name: 'Next layout' }).click();
   await expect(frame.locator('[data-nav]')).not.toHaveClass(/ui-nav-open/);
   await expect(frame.locator('[data-nav] details[open]')).toHaveCount(0);
 });
 
-test('with fourteen sections, every section in view keeps its bar inside the preview, wherever the preview is scrolled to', async ({ page }) => {
+// The bars of the sections (issue #234). With a pointer that can hover, each section has a bar that floats over the top corner of its section, inside the frame: it is out of the flow, so it moves nothing and needs no room. On a phone there is ONE bar, above the frame and never over its content, for the section nearest the top of the frame: so a page of fourteen sections (issue #226, rule 7) or of twenty has no bar over another and none over text.
+test('with fourteen sections, a floating bar stands over the top corner of its section inside the frame, and on a phone one bar stands for the section nearest the top, over no content', async ({ page }, testInfo) => {
   await openBuilder(page);
   for (const name of ['Trust', 'Offers', 'About', 'How it works', 'Features', 'Gallery', 'Pricing', 'Reviews', 'Call to action']) {
     await page.getByRole('button', { name: 'Add a section' }).click();
     await page.getByRole('option', { name, exact: true }).first().click();
   }
-  await expect(page.locator('.b-preview [data-section-id]')).toHaveCount(14);
-  let looked = 0;
-  const lost: string[] = [];
-  for (let to = 0; to <= 9000; to += 150) {
-    const reading = await page.evaluate((top) => {
-      const element = document.querySelector<HTMLIFrameElement>('iframe[name="preview"]')!;
-      const inner = element.contentWindow!;
-      inner.scrollTo(0, top);
-      const box = element.getBoundingClientRect();
-      return [...inner.document.querySelectorAll<HTMLElement>('[data-section]')]
-        .filter((section) => { const rect = section.getBoundingClientRect(); return rect.height > 0 && rect.top < inner.innerHeight && rect.bottom > 0; })
-        .map((section) => {
-          const bar = document.querySelector<HTMLElement>(`.b-preview [data-section-id="${section.id}"]`)!.getBoundingClientRect();
-          return { id: section.id, kept: bar.top >= box.top - 1 && bar.bottom <= box.bottom + 1, covered: getComputedStyle(document.querySelector(`.b-preview [data-section-id="${section.id}"]`)!).opacity === '0' };
-        });
-    }, to);
-    looked += reading.length;
-    lost.push(...reading.filter((one) => !one.kept).map((one) => `${one.id} at ${to}px`));
+  const bars = page.locator('.b-preview [data-section-id]');
+  if (testInfo.project.name === 'e2e-phone') {
+    let looked = 0;
+    for (let to = 0; to <= 9000; to += 300) {
+      const nearest = await page.evaluate((top) => {
+        const inner = document.querySelector<HTMLIFrameElement>('iframe[name="preview"]')!.contentWindow!;
+        inner.scrollTo(0, top);
+        let best = '';
+        let distance = Infinity;
+        for (const section of inner.document.querySelectorAll<HTMLElement>('[data-section]')) {
+          const far = Math.abs(section.getBoundingClientRect().top);
+          if (far < distance) {
+            distance = far;
+            best = section.id;
+          }
+        }
+        return best;
+      }, to);
+      // The one bar is the bar of the section nearest the top of the frame, wherever the preview is scrolled to.
+      await expect(bars).toHaveAttribute('data-section-id', nearest);
+      await expect(bars).toHaveCount(1);
+      // It stands above the frame, never over the site.
+      const over = await page.evaluate(() => {
+        const frame = document.querySelector('iframe[name="preview"]')!.getBoundingClientRect();
+        const bar = document.querySelector('.b-preview [data-section-id]')!.getBoundingClientRect();
+        return bar.bottom > frame.top || bar.top < frame.top - 80;
+      });
+      expect(over, `scrolled to ${to}px`).toBe(false);
+      looked++;
+    }
+    expect(looked).toBeGreaterThan(20);
+    return;
   }
-  expect(looked).toBeGreaterThan(100);
-  expect(lost).toEqual([]);
+  await expect(bars).toHaveCount(14);
+  // Once every bar is placed in the frame.
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.b-preview .b-sec-float')].every((bar) => bar.style.top !== '-9999px'))).toBe(true);
+  const placed = await page.evaluate(() => {
+    const frame = document.querySelector<HTMLIFrameElement>('iframe[name="preview"]')!;
+    const box = frame.getBoundingClientRect();
+    const out: { id: string; inside: boolean; at: number | null; position: string }[] = [];
+    for (const section of frame.contentWindow!.document.querySelectorAll<HTMLElement>('[data-section]')) {
+      const top = section.getBoundingClientRect().top - box.top;
+      const bar = document.querySelector<HTMLElement>(`.b-preview [data-section-id="${section.id}"]`)!;
+      const rect = bar.getBoundingClientRect();
+      out.push({
+        id: section.id,
+        inside: rect.left >= box.left - 1 && rect.right <= box.right + 1 && rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1,
+        at: top >= 0 && top + 62 <= box.height ? Math.round(rect.top - box.top - top) : null,
+        position: getComputedStyle(bar).position,
+      });
+    }
+    return out;
+  });
+  for (const one of placed) {
+    expect(one.position, one.id).toBe('absolute');
+    expect(one.inside, `${one.id} inside the frame`).toBe(true);
+    if (one.at !== null) expect(Math.abs(one.at! - 8), `${one.id} over its top corner`).toBeLessThanOrEqual(1);
+  }
+  expect(placed.filter((one) => one.at !== null).length).toBeGreaterThan(2);
 });
 
 test('leaving the design step reports no "ResizeObserver loop" error', async ({ page }) => {
@@ -140,7 +181,10 @@ test('on the review page a version can be looked at, the dialog of the approve s
   await expect(html).toHaveAttribute('data-theme', 'bold');
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await expect(page.getByRole('heading', { name: 'Your wording' })).toBeVisible();
-  await page.getByRole('button', { name: 'Next: review and send' }).click();
+  // The steps of the builder pass through the photos (issue #234), and the last one offers the save.
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
+  await expect(page.getByRole('heading', { name: 'Your photos' })).toBeVisible();
+  await page.getByRole('button', { name: 'Next: save your changes' }).click();
   await page.getByRole('button', { name: 'Save as a new version' }).click();
   await expect(page.getByRole('heading', { name: 'A design for your website' })).toBeVisible();
   expect(lastApiState().designs[0]!.currentVersion).toBe(4);
@@ -155,6 +199,7 @@ test('a design the server no longer holds: the same button saves it again as a n
   await openBuilder(page);
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await fillRequiredFacts(page);
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
   await page.getByRole('button', { name: 'Next: review and send' }).click();
   await page.getByRole('button', { name: 'Save and get a link' }).click();
   const link = page.getByLabel('Your private link');

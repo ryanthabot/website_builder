@@ -22,7 +22,7 @@ export function ContentStep({ landmark = true }: { landmark?: boolean }) {
     <FormsStep
       part="words"
       help={STEPS[1]!.help}
-      status={progressLine('wording', missing, 'Your wording is complete.')}
+      status={progressLine('wording', 'needs', missing, 'Your wording is complete.')}
       landmark={landmark}
     />
   );

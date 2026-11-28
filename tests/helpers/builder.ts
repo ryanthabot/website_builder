@@ -20,6 +20,15 @@ export const preview = (page: Page) => page.frameLocator('iframe[name="preview"]
 export const previewHtml = (page: Page) =>
   page.evaluate(() => document.querySelector<HTMLIFrameElement>('iframe[name="preview"]')!.contentDocument!.querySelector('main')!.innerHTML);
 
+/**
+ * Scrolls the preview so that a section stands at the top of the frame, as a visitor does on a phone, where one bar
+ * stands for the section nearest the top of the frame (issue #234). Before a section's bar is used, on any project.
+ */
+export const bringSection = (page: Page, id: string) =>
+  page.frameLocator('iframe[name="preview"]').locator(`#${id}`).evaluate((el) => {
+    el.ownerDocument.defaultView!.scrollTo(0, el.getBoundingClientRect().top + el.ownerDocument.defaultView!.scrollY);
+  });
+
 /** Fills the facts a blank design needs before it can be sent: the business name and three questions. */
 export async function fillRequiredFacts(page: Page) {
   await page.getByLabel('Business name').fill('Northside Café');

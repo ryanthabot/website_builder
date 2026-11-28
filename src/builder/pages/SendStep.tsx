@@ -12,7 +12,7 @@ import { Main, StepView } from '../shell/StepView';
 import { THUMB_SIDE, targetSize } from '../photos/process';
 import { addressOf, photo, photosIn } from '../photos/store';
 import {
-  type Refusal, agreed, config, contact, content, design, device, examples, industry, marketingOptIn, refuse, saved, saveFault, sent, starterId, step,
+  type Refusal, agreed, config, contact, content, design, device, examples, industry, marketingOptIn, refuse, saved, saveFault, sent, starterId,
 } from '../state';
 import { PrivateLink, SavedPage } from './SavedPage';
 
@@ -37,6 +37,18 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** What the page was doing when the server answered. */
 export type Doing = 'save' | 'send' | 'photo';
+
+/**
+ * What the bar's action to send is: "Send my design", or "Sending…" while it works. It is switched off while the page
+ * works, with no bot-check key, and until the box for the terms is ticked; then the line under the boxes says why.
+ */
+export function sendSwitch(busy: 'save' | 'send' | '', key: string, agreed_: boolean): { label: string; disabled: boolean; describedBy?: string } {
+  return {
+    label: busy === 'send' ? 'Sending…' : 'Send my design',
+    disabled: busy !== '' || key === '' || !agreed_,
+    describedBy: key !== '' && !agreed_ ? 'b-send-why' : undefined,
+  };
+}
 
 /** A private link: the site's own address, then `/d/`, then the token (J.1). */
 export const privateLink = (origin: string, token: string): string => `${origin}/d/${token}`;
@@ -141,15 +153,8 @@ export function SendStep({ landmark = true }: { landmark?: boolean }) {
   const working = busy !== '';
   const width = DEVICE_WIDTHS[device.value];
 
-  /** Sends the design: the bar's primary action, switched off while the page works, with no bot key, and until the box is ticked. The line under the boxes says why. */
-  const sendAction: StepAction | undefined = sent.value
-    ? undefined
-    : {
-        label: busy === 'send' ? 'Sending…' : 'Send my design',
-        disabled: working || key === '' || !agreed.value,
-        describedBy: key !== '' && !agreed.value ? 'b-send-why' : undefined,
-        run: () => void send(),
-      };
+    // Sends the design: the bar's primary action. It exists once, in the bar.
+  const sendAction: StepAction | undefined = sent.value ? undefined : { ...sendSwitch(busy, key, agreed.value), run: () => void send() };
   useStepAction(sendAction);
 
   if (sent.value) {

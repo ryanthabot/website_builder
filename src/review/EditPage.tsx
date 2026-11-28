@@ -118,6 +118,7 @@ export function EditPage({ token, current, draft, onDone }: {
 
   return (
     <div class="b-tool b-tool-embed">
+      <style>{EDIT_CSS}</style>
       <ToolBar steps={[...STEPS.slice(0, 3), SAVE]} current={at} onGo={(id) => go(id as Step)} action={action} />
       <Main landmark={false}>
         <p class="r-editing" role="status">
