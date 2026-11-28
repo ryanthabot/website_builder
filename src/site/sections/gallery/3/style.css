@@ -1,0 +1,66 @@
+.s-gallery-3-inner { display: grid; gap: var(--space-content); }
+.s-gallery-3-carousel { display: grid; gap: var(--space-gap); }
+.s-gallery-3-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-gap); }
+.s-gallery-3-arrows { display: flex; gap: 0.5rem; margin-inline-start: auto; }
+.s-gallery-3-arrow {
+  display: inline-grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border: var(--border-w) var(--border-style) var(--input-border);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  cursor: pointer;
+}
+/* An arrow the shared interaction switches off, because there is nothing that way. */
+.s-gallery-3-arrow:disabled { color: var(--muted); border-color: var(--line-strong); cursor: default; }
+
+/* The row: it scrolls by itself, so every photo can be reached with no script, and it snaps a photo to its start. */
+.s-gallery-3-track {
+  display: flex;
+  gap: var(--space-gap);
+  overflow-x: auto;
+  padding-block-end: var(--space-gap);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.s-gallery-3-item { flex: 0 0 78%; min-width: 0; scroll-snap-align: start; }
+.s-gallery-3-item .ui-photo { display: block; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-lg); }
+
+/* The rest of the photos, behind a box a visitor opens and closes. It works with no script. */
+.s-gallery-3-more { display: grid; }
+.s-gallery-3-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--tap-min);
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  border: var(--border-w) var(--border-style) var(--input-border);
+  border-radius: var(--btn-radius);
+  font-weight: var(--btn-weight);
+  text-transform: var(--btn-transform);
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.s-gallery-3-toggle::-webkit-details-marker { display: none; }
+.s-gallery-3-toggle:focus-visible { outline-offset: 3px; }
+.s-gallery-3-more-icon { color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+.s-gallery-3-more[open] > .s-gallery-3-toggle { margin-block-end: var(--space-content); }
+.s-gallery-3-more[open] > .s-gallery-3-toggle .s-gallery-3-more-icon { rotate: 45deg; }
+.s-gallery-3-rest { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: var(--space-gap); }
+.s-gallery-3-rest .ui-photo { display: block; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-md); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .s-gallery-3-track { scroll-behavior: smooth; }
+}
+
+@media (min-width: 640px) {
+  .s-gallery-3-item { flex-basis: 46%; }
+}
+
+@media (min-width: 1024px) {
+  .s-gallery-3-item { flex-basis: calc((100% - 2 * var(--space-gap)) / 3); }
+}
