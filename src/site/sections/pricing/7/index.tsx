@@ -37,27 +37,28 @@ export default function Pricing7({ section, content, ctx }: LayoutProps) {
     <Section section={section} meta={meta}>
       <Container class="s-pricing-7-inner">
         <SectionHeading id={section.id} section={section} ctx={ctx} heading={pricing.heading} intro={pricing.intro} />
-        <ul class="s-pricing-7-list">
+        {/* A ledger: each plan is a term with its price as its definition, and its button after it. */}
+        <dl class="s-pricing-7-list">
           {plans.map((plan, index) => {
             const marked = index === mark;
             const period = shown(plan.period);
             return (
-              <li class={`s-pricing-7-row${marked ? ' s-pricing-7-marked' : ''}`} key={index}>
-                <h3 class="s-pricing-7-name">{plan.name}</h3>
-                {/* The one thing the highlight colour marks in this layout: the price of the plan that is marked. */}
-                <p class="s-pricing-7-price">
+              <div class={`s-pricing-7-row${marked ? ' s-pricing-7-marked' : ''}`} key={index}>
+                <dt class="s-pricing-7-name">{plan.name}</dt>
+                <dd class="s-pricing-7-price">
+                  {/* The one thing the highlight colour marks in this layout: the price of the plan that is marked. */}
                   <span class="s-pricing-7-amount">{priceText(plan.price)}</span>
                   {period ? <span class="s-pricing-7-period">{period}</span> : null}
-                </p>
+                </dd>
                 {plan.cta ? (
                   <Button variant={marked ? 'primary' : 'secondary'} href={address(ctx, plan.cta.target)} class="s-pricing-7-btn">
                     {plan.cta.label}
                   </Button>
                 ) : null}
-              </li>
+              </div>
             );
           })}
-        </ul>
+        </dl>
         {note ? (
           <p class="s-pricing-7-note" {...isSample(ctx, section.id, 'note', note)}>
             {note}
