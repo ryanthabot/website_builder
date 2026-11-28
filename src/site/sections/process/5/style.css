@@ -1,0 +1,38 @@
+/* The colours of a page band come first: the rhythm of E.2 gives this section the page band when the section above it
+   is dark. The colours of the dark band are written after them, under that band alone. */
+.s-process-5 { display: grid; gap: var(--space-content); }
+.s-process-5-rows { display: grid; }
+
+/* A row per step, a rule between two. On a phone the numeral stands over its title and its line; from 760px the three
+   sit side by side: the numeral, the title, the line. */
+.s-process-5-step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-gap) var(--space-content);
+  align-items: start;
+  padding-block: var(--space-content);
+}
+.s-process-5-step:not(:last-child) { border-block-end: var(--border-w) var(--border-style) var(--line-strong); }
+.s-process-5-number {
+  grid-row: span 2;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-display);
+  line-height: 1;
+  letter-spacing: var(--tracking-heading);
+  color: var(--action-text);
+  font-variant-numeric: tabular-nums;
+}
+.s-process-5-title { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-process-5-text { color: var(--body); overflow-wrap: anywhere; }
+.s-process-5-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+
+@media (min-width: 760px) {
+  .s-process-5-step { grid-template-columns: 4rem minmax(0, 1fr) minmax(0, 1.6fr); }
+  .s-process-5-number { grid-row: auto; }
+}
+
+/* The colours of the dark band, under that band alone. The heading takes its own there from the base. */
+.ui-band-dark .s-process-5-step:not(:last-child) { border-block-end-color: var(--on-dark-15); }
+.ui-band-dark .s-process-5-number { color: var(--action-light); }
+.ui-band-dark .s-process-5-text { color: var(--on-dark-soft); }
