@@ -11764,6 +11764,15 @@ export function LegalLinks({ links, class: extra }: { links: { label: string; ur
    have 238px between them in Sunlit and 252px in Bold, where two bases of 8rem and the gap need 267px and 272px. So
    each choice on that page starts from 6rem, and the two still share one line. */
 .ui-consent[data-consent-always] button { flex-basis: 6rem; }
+/* The rule above gives the two choices their line, and this one gives them their room on it. Under the wider fonts of
+   luxury, creative, warm and nature the room of a button was too much for that line: at 320px the two choices have
+   209px to 227px between them on that page, and a choice is no narrower than its side room and its label. With the
+   side room of a button a choice was 122.4px under luxury and 113.5px under creative, more than half of that, so the
+   two stood on two lines; under warm and nature "Accept" was 114.9px and 114.1px wide, 4.6px and 3.0px wider than
+   "Reject". So on that page the side room of a choice is 1rem, and its text is never smaller than on any other page:
+   a choice is then no wider than its label, its border and 2rem, which is at most 92px under the ten themes, and the
+   two are one size on one line. */
+.ui-consent[data-consent-always] button { padding-inline: 1rem; }
 /* From 60rem the sentence and the two choices sit side by side. The choices' column is at least two bases and the
    gap (8rem each, above). With `auto` alone it is only as wide as the two labels, under 230px, which is less: the
    row wrapped and "Reject" dropped under "Accept". The vision forbids that, and the plan's own test "the same size
@@ -15306,6 +15315,15 @@ These rules stand in `src/site/parts/parts.css` and in the block of D.3 that giv
    have 238px between them in Sunlit and 252px in Bold, where two bases of 8rem and the gap need 267px and 272px. So
    each choice on that page starts from 6rem, and the two still share one line. */
 .ui-consent[data-consent-always] button { flex-basis: 6rem; }
+/* The rule above gives the two choices their line, and this one gives them their room on it. Under the wider fonts of
+   luxury, creative, warm and nature the room of a button was too much for that line: at 320px the two choices have
+   209px to 227px between them on that page, and a choice is no narrower than its side room and its label. With the
+   side room of a button a choice was 122.4px under luxury and 113.5px under creative, more than half of that, so the
+   two stood on two lines; under warm and nature "Accept" was 114.9px and 114.1px wide, 4.6px and 3.0px wider than
+   "Reject". So on that page the side room of a choice is 1rem, and its text is never smaller than on any other page:
+   a choice is then no wider than its label, its border and 2rem, which is at most 92px under the ten themes, and the
+   two are one size on one line. */
+.ui-consent[data-consent-always] button { padding-inline: 1rem; }
 /* From 60rem the sentence and the two choices sit side by side. The choices' column is at least two bases and the
    gap (8rem each, above). With `auto` alone it is only as wide as the two labels, under 230px, which is less: the
    row wrapped and "Reject" dropped under "Accept". The vision forbids that, and the plan's own test "the same size
