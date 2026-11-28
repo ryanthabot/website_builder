@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { chromium, type Browser, type Page } from '@playwright/test';
 import postcss, { type Declaration } from 'postcss';
 import { LAYOUTS, layoutCss } from '../../src/site/contract/catalog';
 import type { LayoutMeta, RenderContext } from '../../src/site/contract/section';
@@ -10,6 +11,10 @@ import type { Design, SectionInstance, SectionType } from '../../src/site/spec/d
 import { buildFixtureContent } from '../../src/site/spec/fixtures';
 import { SECTION_RULES, type FieldRule } from '../../src/site/spec/schema';
 import { expand } from '../../src/site/spec/validate';
+import { THEMES } from '../../src/site/themes';
+import type { Theme } from '../../src/site/themes/types';
+import { resolveColourSet } from '../../src/site/tokens/presets';
+import { alphaSteps } from '../../src/site/tokens/roles';
 import { readPlan, section, table, type Plan } from './plan-read';
 
 /**
@@ -31,6 +36,10 @@ import { readPlan, section, table, type Plan } from './plan-read';
  * - **That a layout names the behaviours it uses**, and marks nothing without naming it.
  * - **That no rule with columns reaches the root of a section**, and that the highlight colour fills nothing.
  * - **That the colours of the dark bands are written over a dark fill only**, under `.ui-band-dark`.
+ * - **That a line drawn on the start edge of an element that follows another gives that element room after it**, in the
+ *   stylesheet and as Chromium draws it: from 760px the line between two figures of trust-5 and of trust-6 stands at
+ *   least 8px from the number of the figure after it, under every theme on the disk (the review of pull request #238 saw
+ *   the line of trust-5 touch the number).
  * - **That no positioned, filled pseudo-element stands over a text.** The chevron of faq-7 is in the flow and is drawn
  *   with two borders.
  * - **That every footer draws the legal links**, each at the address the context gives, and the four pages of the site
@@ -789,6 +798,104 @@ describe('the eighteen layouts of wave 2, batch I', () => {
     const flush = cssOf('trust-5').replace(' padding-inline-start: var(--space-gap); }', ' }');
     expect(flush).not.toBe(cssOf('trust-5'));
     expect(dividerFaults('trust-5', flush)).toEqual(['trust-5: ".s-trust-5-item + .s-trust-5-item" draws a line on the start edge and gives the element no room after it']);
+  });
+
+  /*
+   * The same, as Chromium draws it. The page is the layout with the stylesheets stacked as F.5 stacks them, read from
+   * the disk as `layout-draws-on-its-band.test.ts` reads them.
+   */
+  const BASE = readFileSync(join(ROOT, 'src/site/themes/styles/base.css'), 'utf8');
+  const PARTS = readFileSync(join(ROOT, 'src/site/parts/parts.css'), 'utf8');
+  /** A transition would be caught on its way from one state to another. */
+  const STILL = '*, *::before, *::after { transition: none !important; }';
+  const ALPHA = ':root {\n' + Object.entries(alphaSteps()).map(([name, value]) => `  ${name}: ${value};`).join('\n') + '\n}\n';
+
+  /** A page of one layout under a theme, with the default wording. `css` stands in for the stylesheet of the layout, as a scratch copy with a fault in it. */
+  function drawnOf(key: Key, theme: Theme, css = cssOf(key)): string {
+    const design = designOf(key);
+    const roles = Object.entries(resolveColourSet({ preset: 'teal-sun' }, theme.base).roles).map(([role, hex]) => `--${role}:${hex}`).join(';');
+    return [
+      '<!doctype html>',
+      `<html data-theme="${theme.id}" style="${roles}">`,
+      '<head><meta charset="utf-8"><style>',
+      STILL,
+      theme.css,
+      ALPHA,
+      BASE,
+      PARTS,
+      css,
+      '</style></head>',
+      `<body><main>${renderSection({ design, content: buildFixtureContent(design), mode: 'export', ctx }, design.sections[0]!)}</main></body></html>`,
+    ].join('\n');
+  }
+
+  /**
+   * The least room, in pixels, between a line drawn on the start edge of each box of a page and the start of the first
+   * text in it. Null when no box draws such a line. Runs in the page.
+   */
+  function roomAfterALine(selectors: { box: string; text: string }): number | null {
+    let least: number | null = null;
+    for (const element of document.querySelectorAll<HTMLElement>(selectors.box)) {
+      const line = parseFloat(getComputedStyle(element).borderInlineStartWidth);
+      if (!(line > 0)) continue;
+      const first = element.querySelector<HTMLElement>(selectors.text);
+      if (!first) continue;
+      const room = first.getBoundingClientRect().left - element.getBoundingClientRect().left - line;
+      if (least === null || room < least) least = room;
+    }
+    return least;
+  }
+
+  describe('a line between two figures, as Chromium draws it', () => {
+    let browser: Browser;
+    let page: Page;
+    beforeAll(async () => {
+      browser = await chromium.launch();
+      page = await browser.newPage();
+    });
+    afterAll(async () => {
+      await browser.close();
+    });
+
+    /** The boxes of each layout that draw a line on their start edge, and the first text in each. */
+    const BOXES: Record<'trust-5' | 'trust-6', [box: string, text: string]> = {
+      'trust-5': ['.s-trust-5-item', '.s-trust-5-value'],
+      'trust-6': ['.s-trust-6-figure', '.s-trust-6-value'],
+    };
+
+    /** What is wrong with the room after the lines of a layout under a theme at a width. `css` stands in for its stylesheet. */
+    async function roomFaults(key: 'trust-5' | 'trust-6', theme: Theme, width: number, css = cssOf(key)): Promise<string[]> {
+      await page.setViewportSize({ width, height: 800 });
+      await page.setContent(drawnOf(key, theme, css));
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      const [box, text] = BOXES[key]!;
+      const room = await page.evaluate(roomAfterALine, { box, text });
+      // Under 760px neither layout draws a line: their figures stand side by side with no line between them.
+      if (width < 760) return room === null ? [] : [`${key} on ${theme.id} at ${width}px: a line is drawn where the layout draws none`];
+      if (room === null) return [`${key} on ${theme.id} at ${width}px: no line is drawn from 760px`];
+      return room >= 8 ? [] : [`${key} on ${theme.id} at ${width}px: ${room.toFixed(1)}px between the line and the number`];
+    }
+
+    it('stands at least 8px from the number of the figure after it, from 760px, under every theme on the disk', async () => {
+      const wrong: string[] = [];
+      for (const theme of THEMES) {
+        for (const key of ['trust-5', 'trust-6'] as const) {
+          for (const width of [760, 1024, 1280, 1920]) wrong.push(...(await roomFaults(key, theme, width)));
+        }
+      }
+      expect(wrong).toEqual([]);
+      // So that this does not pass on a page that holds no line: under 760px there is none.
+      expect(await roomFaults('trust-5', THEMES[0]!, 759)).toEqual([]);
+      expect(await roomFaults('trust-6', THEMES[0]!, 759)).toEqual([]);
+      // Known-bad: trust-5 as it stood at the first push, its line flush against the number of the next figure; and with a hair of room.
+      const flush = cssOf('trust-5').replace(' padding-inline-start: var(--space-gap); }', ' }');
+      expect(flush).not.toBe(cssOf('trust-5'));
+      expect(await roomFaults('trust-5', THEMES[0]!, 760, flush)).toEqual(['trust-5 on sunlit at 760px: 0.0px between the line and the number']);
+      expect(await roomFaults('trust-5', THEMES[0]!, 1280, flush)).toEqual(['trust-5 on sunlit at 1280px: 0.0px between the line and the number']);
+      const hair = cssOf('trust-5').replace('padding-inline-start: var(--space-gap); }', 'padding-inline-start: 6px; }');
+      expect(hair).not.toBe(cssOf('trust-5'));
+      expect(await roomFaults('trust-5', THEMES[0]!, 1280, hair)).toEqual(['trust-5 on sunlit at 1280px: 6.0px between the line and the number']);
+    });
   });
 
   it('no rule with columns reaches the root of a section', () => {
