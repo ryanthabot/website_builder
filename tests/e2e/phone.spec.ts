@@ -129,7 +129,8 @@ test('with fourteen sections, a floating bar stands over the top corner of its s
       const box = frame.getBoundingClientRect();
       const out: { id: string; inside: boolean; at: number | null; position: string; placed: boolean }[] = [];
       for (const section of frame.contentWindow!.document.querySelectorAll<HTMLElement>('[data-section]')) {
-        const top = section.getBoundingClientRect().top - box.top;
+        // Where the section stands in the frame's own viewport, as the page's own measure reads it.
+      const top = section.getBoundingClientRect().top;
         // A section out of the frame has no bar in it: its bar is kept out of view. Nor has one that begins where no bar fits whole.
         if (top < 0 || top + 62 > box.height) continue;
         const bar = document.querySelector<HTMLElement>(`.b-preview [data-section-id="${section.id}"]`)!;
@@ -137,6 +138,10 @@ test('with fourteen sections, a floating bar stands over the top corner of its s
         out.push({
           id: section.id,
           placed: bar.style.top !== '-9999px',
+          top: Math.round(top),
+          styleTop: bar.style.top,
+          height: Math.round(box.height),
+          rect: [Math.round(rect.left - box.left), Math.round(rect.top - box.top), Math.round(rect.right - box.left), Math.round(rect.bottom - box.top)],
           inside: rect.left >= box.left - 1 && rect.right <= box.right + 1 && rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1,
           at: top + 62 <= box.height ? Math.round(rect.top - box.top - top) : null,
           position: getComputedStyle(bar).position,
@@ -145,7 +150,7 @@ test('with fourteen sections, a floating bar stands over the top corner of its s
       return out;
     });
   await expect
-    .poll(async () => (await read()).filter((one) => !one.placed || !one.inside || one.position !== 'absolute').map((one) => one.id))
+    .poll(async () => (await read()).filter((one) => !one.placed || !one.inside || one.position !== 'absolute').map((one) => `${one.id} ${JSON.stringify(one)}`))
     .toEqual([]);
   for (const one of await read()) {
     if (one.at !== null) expect(Math.abs(one.at - 8), `${one.id} over its top corner`).toBeLessThanOrEqual(1);
