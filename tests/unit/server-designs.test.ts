@@ -31,6 +31,7 @@ afterAll(() => vi.unstubAllGlobals());
 const ROOT = process.cwd();
 const PLAN = readPlan();
 const TASK = /^### Task 4\.3: /;
+const B3 = /^### B\.3 /;
 const HELPERS = 'tests/helpers/server.ts';
 const SPEC = 'tests/e2e/api/designs.spec.ts';
 const CATALOG_TEST = 'tests/unit/server-catalog.test.ts';
@@ -94,6 +95,10 @@ function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
       wrong.push(`plan.md line ${said.line}: Step 3 of Task 4.3 expects ${ofTheSpec} tests and ${ofTheCatalog} test, and the blocks of the plan hold ${specTests} and ${catalogTests}.`);
     }
   }
+  // B.3 says what becomes of a section of the wording whose id the design does not hold: dropped, and not refused.
+  if (!/design does not hold is dropped/.test(prose(section(plan, B3)).map(({ text }) => text).join('\n'))) {
+    wrong.push('B.3 does not say that a section of the wording whose id the design does not hold is dropped, and not refused.');
+  }
   return wrong;
 }
 
@@ -149,6 +154,13 @@ describe('the files of Task 4.3 are the plan\'s text', () => {
     const never = file(WORKFLOW).replace(step, '');
     expect(never).not.toBe(file(WORKFLOW));
     expect(wrongIn(PLAN, { [WORKFLOW]: never })).toEqual([expect.stringContaining(`${WORKFLOW} does not apply the local migration before`)]);
+  });
+
+  it('report a B.3 that is silent on a section the design does not hold', () => {
+    const asFound = edited(PLAN, [{ from: /^A section kept in `content\.sections` whose id the design does not hold/, to: '' }]);
+    // The fault is in the copy of the plan, and nowhere else.
+    expect(asFound).not.toEqual(PLAN);
+    expect(wrongIn(asFound)).toEqual(['B.3 does not say that a section of the wording whose id the design does not hold is dropped, and not refused.']);
   });
 });
 
@@ -652,5 +664,34 @@ describe('after the security review of #210', () => {
     for (const size of ['default', 'long', 'min', 'many', 'special'] as const) {
       expect(shapeIssues(buildFixtureContent(ofEveryType, size), ofEveryType), size).toEqual([]);
     }
+  });
+
+  it('drops a section the design does not hold, and stores nothing of it', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: design() })).json()) as { token: string };
+    const body = design();
+    const content = body.content as Record<string, Record<string, unknown>>;
+    // Two sections the design does not hold: one padded, one not even an object. Neither is read, so neither is stored.
+    const padded = { ...content, sections: { ...content.sections, 'a-section-the-design-does-not-hold': { pad: 'x'.repeat(200_000) }, 'another-one': 'not even an object' } };
+    const saved = await request.put(`/api/designs/${token}`, { data: { design: body.design, content: padded }, headers: { 'x-test-rate-key': 'orphan' } });
+    expect(saved.status()).toBe(200);
+    const stored = (store.sqlite.prepare('SELECT content_json FROM versions').get() as { content_json: string }).content_json;
+    expect(stored).not.toContain('a-section-the-design-does-not-hold');
+    expect(stored).not.toContain('xxxxx');
+    const state = (await (await request.get(`/api/designs/${token}`)).json()) as { current: { content: { sections: Record<string, unknown> } } };
+    expect(Object.keys(state.current.content.sections).sort()).toEqual(['contact', 'faq', 'footer', 'header', 'hero']);
+  });
+
+  it('still refuses a section the design holds whose wording is not an object', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: design() })).json()) as { token: string };
+    const body = design();
+    const content = body.content as Record<string, Record<string, unknown>>;
+    const res = await request.put(`/api/designs/${token}`, { data: { ...body, content: { ...content, sections: { ...content.sections, hero: 'not an object' } } }, headers: { 'x-test-rate-key': 'held' } });
+    expect(res.status()).toBe(400);
+    expect(await res.json()).toMatchObject({ ok: false, error: 'invalid-content', issues: [{ code: 'BAD_FORMAT', sectionId: 'hero', path: '' }] });
+    expect(count(store, 'versions')).toBe(1);
   });
 });

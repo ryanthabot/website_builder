@@ -88,9 +88,9 @@ function sizeOf(value: string | null, name: string): number {
  * the file, so no file is ever left that no row names. It answers 201 `{ ok, id, kind, width, height, bytes }`.
  */
 export async function putPhoto(request: Request, env: Env, _ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
-  const design = await designOf(env, params.token ?? '');
-  // Counted before the body is read: a request refused for its number costs nothing to read.
+  // Counted first, before the private link is looked up and before the body is read: a wrong link is counted too.
   await limited(request, env, 'photo');
+  const design = await designOf(env, params.token ?? '');
   const id = params.photoId ?? '';
   const query = new URL(request.url).searchParams;
   const kind = query.get('kind') ?? '';
@@ -120,10 +120,16 @@ export async function putPhoto(request: Request, env: Env, _ctx: ExecutionContex
     await env.DB.prepare('UPDATE photos SET mime = ?, width = ?, height = ?, bytes = ? WHERE design_id = ? AND id = ? AND kind = ?').bind(type, width, height, bytes.byteLength, design.id, id, kind).run();
   } else {
     try {
-      await env.DB.prepare('INSERT INTO photos (id, design_id, kind, mime, width, height, bytes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(id, design.id, kind, type, width, height, bytes.byteLength, new Date().toISOString())
+      // The statement itself keeps an id to one design, in either size: it writes nothing when a row of the id already
+      // belongs to another design, as two requests that cross each find none a moment before.
+      const written = await env.DB.prepare(
+        'INSERT INTO photos (id, design_id, kind, mime, width, height, bytes, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM photos WHERE id = ? AND design_id <> ?)',
+      )
+        .bind(id, design.id, kind, type, width, height, bytes.byteLength, new Date().toISOString(), id, design.id)
         .run();
+      if (written.meta.changes === 0) throw new Refusal(409, 'taken');
     } catch (failure) {
+      if (failure instanceof Refusal) throw failure;
       const holderNow = await database.one('SELECT design_id FROM photos WHERE id = ?', id);
       if (holderNow && holderNow.design_id !== design.id) throw new Refusal(409, 'taken');
       throw failure;
@@ -162,8 +168,9 @@ export async function getPhoto(_request: Request, env: Env, _ctx: ExecutionConte
 
 /** `DELETE /api/designs/:token/photos/:photoId`: removes both sizes of a photo, the files and the rows, behind the rate limit. A photo that is not there is no error. */
 export async function deletePhoto(request: Request, env: Env, _ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
-  const design = await designOf(env, params.token ?? '');
+  // Counted first, before the private link is looked up: a wrong link is counted too.
   await limited(request, env, 'photo');
+  const design = await designOf(env, params.token ?? '');
   const id = params.photoId ?? '';
   // Only the private link of the design that holds the photo can name it here, and an id of another shape names nothing.
   if (!isId(id)) return json({ ok: true });

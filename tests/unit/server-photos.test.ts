@@ -431,6 +431,47 @@ const failing = (): ReadableStream<Uint8Array> => {
 };
 
 describe('after the security review of #210', () => {
+  /** A database where the two first inserts of a photo wait for each other, so both uploads pass every check before either row is written. */
+  const racing = (env: Env, store: ReturnType<typeof localEnv>['store']): RequestOfPlaywright => {
+    let arrived = 0;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    type Statement = { bind: (...params: unknown[]) => { run: () => Promise<unknown> } };
+    const DB = {
+      prepare: (sql: string) => {
+        const statement = (store.DB as { prepare: (sql: string) => Statement }).prepare(sql);
+        if (!sql.startsWith('INSERT INTO photos')) return statement;
+        return {
+          bind: (...params: unknown[]) => {
+            arrived++;
+            if (arrived === 2) release();
+            return { run: () => gate.then(() => statement.bind(...params).run()) };
+          },
+        };
+      },
+    };
+    return api(worker.fetch!, { ...env, DB } as Env);
+  };
+
+  it('counts a wrong private link too: six requests with wrong links, and a seventh, the last two answer 429', async () => {
+    const { env } = localEnv();
+    const request = api(worker.fetch!, env);
+    const key = { 'x-test-rate-key': 'wrong-links' };
+    const codes: number[] = [];
+    for (let at = 0; at < 3; at++) {
+      // An upload and a delete through a link that is nobody's, three times each.
+      codes.push((await request.put(`/api/designs/not-a-real-link/photos/p${at}?kind=master&width=1&height=1`, { data: WEBP, headers: { 'content-type': 'image/webp', ...key } })).status());
+      codes.push((await request.delete(`/api/designs/not-a-real-link/photos/p${at}`, { headers: key })).status());
+    }
+    // Five are taken, each answered 404 as a missing route is; the sixth is over the limit.
+    expect(codes).toEqual([404, 404, 404, 404, 404, 429]);
+    const seventh = await request.put('/api/designs/not-a-real-link/photos/p9?kind=master&width=1&height=1', { data: WEBP, headers: { 'content-type': 'image/webp', ...key } });
+    expect(seventh.status()).toBe(429);
+    expect(await seventh.json()).toEqual({ ok: false, error: 'too-many' });
+  });
+
   it('refuses the sixth photo change of one key in a minute, on the binding, and before the body is read', async () => {
     const { env, store } = localEnv();
     const request = api(worker.fetch!, env);
@@ -513,34 +554,35 @@ describe('after the security review of #210', () => {
     const first = await designIn(request);
     const second = await designIn(request);
     // Both uploads write their row only once both have asked who holds the id, as two requests that cross do.
-    let arrived = 0;
-    let release = () => {};
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    type Statement = { bind: (...params: unknown[]) => { run: () => Promise<unknown> } };
-    const DB = {
-      prepare: (sql: string) => {
-        const statement = (store.DB as { prepare: (sql: string) => Statement }).prepare(sql);
-        if (!sql.startsWith('INSERT INTO photos')) return statement;
-        return {
-          bind: (...params: unknown[]) => {
-            arrived++;
-            if (arrived === 2) release();
-            return { run: () => gate.then(() => statement.bind(...params).run()) };
-          },
-        };
-      },
-    };
-    const racing = api(worker.fetch!, { ...env, DB } as Env);
+    const race = racing(env, store);
     const ofTheFirst = Buffer.concat([WEBP, Buffer.from('first')]);
     const ofTheSecond = Buffer.concat([WEBP, Buffer.from('second')]);
-    const [a, b] = await Promise.all([upload(racing, first.token, 'shared', { bytes: ofTheFirst }), upload(racing, second.token, 'shared', { bytes: ofTheSecond })]);
+    const [a, b] = await Promise.all([upload(race, first.token, 'shared', { bytes: ofTheFirst }), upload(race, second.token, 'shared', { bytes: ofTheSecond })]);
     expect([a.status(), b.status()]).toEqual([201, 409]);
     expect(await b.json()).toEqual({ ok: false, error: 'taken' });
     // The row is the first design's, with the first upload's size, and it is the only file.
     expect(store.sqlite.prepare('SELECT design_id, bytes FROM photos').all()).toEqual([{ design_id: first.id, bytes: ofTheFirst.length }]);
     expect([...store.files.keys()]).toEqual([`designs/${first.id}/shared/master`]);
+  });
+
+  it('and one design alone hold an id uploaded as a master by one design and as a thumb by another at the same time', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const first = await designIn(request);
+    const second = await designIn(request);
+    // The index of the table keeps a master to one design only; the statement that writes a row keeps both sizes to it.
+    const race = racing(env, store);
+    const [a, b] = await Promise.all([
+      upload(race, first.token, 'shared'),
+      upload(race, second.token, 'shared', { kind: 'thumb' }),
+    ]);
+    expect([a.status(), b.status()]).toEqual([201, 409]);
+    expect(await b.json()).toEqual({ ok: false, error: 'taken' });
+    expect(store.sqlite.prepare('SELECT design_id, kind FROM photos').all()).toEqual([{ design_id: first.id, kind: 'master' }]);
+    expect([...store.files.keys()]).toEqual([`designs/${first.id}/shared/master`]);
+    // The thumb is the first design's to add, and nobody else's.
+    expect((await upload(request, second.token, 'shared', { kind: 'thumb' })).status()).toBe(409);
+    expect((await upload(request, first.token, 'shared', { kind: 'thumb' })).status()).toBe(201);
   });
 
   it('are removed by the cleanup under the design, a file that no row names included, and nothing of another design', async () => {

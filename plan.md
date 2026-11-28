@@ -9832,6 +9832,7 @@ afterAll(() => vi.unstubAllGlobals());
 const ROOT = process.cwd();
 const PLAN = readPlan();
 const TASK = /^### Task 4\.3: /;
+const B3 = /^### B\.3 /;
 const HELPERS = 'tests/helpers/server.ts';
 const SPEC = 'tests/e2e/api/designs.spec.ts';
 const CATALOG_TEST = 'tests/unit/server-catalog.test.ts';
@@ -9895,6 +9896,10 @@ function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
       wrong.push(`plan.md line ${said.line}: Step 3 of Task 4.3 expects ${ofTheSpec} tests and ${ofTheCatalog} test, and the blocks of the plan hold ${specTests} and ${catalogTests}.`);
     }
   }
+  // B.3 says what becomes of a section of the wording whose id the design does not hold: dropped, and not refused.
+  if (!/design does not hold is dropped/.test(prose(section(plan, B3)).map(({ text }) => text).join('\n'))) {
+    wrong.push('B.3 does not say that a section of the wording whose id the design does not hold is dropped, and not refused.');
+  }
   return wrong;
 }
 
@@ -9950,6 +9955,13 @@ describe('the files of Task 4.3 are the plan\'s text', () => {
     const never = file(WORKFLOW).replace(step, '');
     expect(never).not.toBe(file(WORKFLOW));
     expect(wrongIn(PLAN, { [WORKFLOW]: never })).toEqual([expect.stringContaining(`${WORKFLOW} does not apply the local migration before`)]);
+  });
+
+  it('report a B.3 that is silent on a section the design does not hold', () => {
+    const asFound = edited(PLAN, [{ from: /^A section kept in `content\.sections` whose id the design does not hold/, to: '' }]);
+    // The fault is in the copy of the plan, and nowhere else.
+    expect(asFound).not.toEqual(PLAN);
+    expect(wrongIn(asFound)).toEqual(['B.3 does not say that a section of the wording whose id the design does not hold is dropped, and not refused.']);
   });
 });
 
@@ -10454,6 +10466,35 @@ describe('after the security review of #210', () => {
       expect(shapeIssues(buildFixtureContent(ofEveryType, size), ofEveryType), size).toEqual([]);
     }
   });
+
+  it('drops a section the design does not hold, and stores nothing of it', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: design() })).json()) as { token: string };
+    const body = design();
+    const content = body.content as Record<string, Record<string, unknown>>;
+    // Two sections the design does not hold: one padded, one not even an object. Neither is read, so neither is stored.
+    const padded = { ...content, sections: { ...content.sections, 'a-section-the-design-does-not-hold': { pad: 'x'.repeat(200_000) }, 'another-one': 'not even an object' } };
+    const saved = await request.put(`/api/designs/${token}`, { data: { design: body.design, content: padded }, headers: { 'x-test-rate-key': 'orphan' } });
+    expect(saved.status()).toBe(200);
+    const stored = (store.sqlite.prepare('SELECT content_json FROM versions').get() as { content_json: string }).content_json;
+    expect(stored).not.toContain('a-section-the-design-does-not-hold');
+    expect(stored).not.toContain('xxxxx');
+    const state = (await (await request.get(`/api/designs/${token}`)).json()) as { current: { content: { sections: Record<string, unknown> } } };
+    expect(Object.keys(state.current.content.sections).sort()).toEqual(['contact', 'faq', 'footer', 'header', 'hero']);
+  });
+
+  it('still refuses a section the design holds whose wording is not an object', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: design() })).json()) as { token: string };
+    const body = design();
+    const content = body.content as Record<string, Record<string, unknown>>;
+    const res = await request.put(`/api/designs/${token}`, { data: { ...body, content: { ...content, sections: { ...content.sections, hero: 'not an object' } } }, headers: { 'x-test-rate-key': 'held' } });
+    expect(res.status()).toBe(400);
+    expect(await res.json()).toMatchObject({ ok: false, error: 'invalid-content', issues: [{ code: 'BAD_FORMAT', sectionId: 'hero', path: '' }] });
+    expect(count(store, 'versions')).toBe(1);
+  });
 });
 ```
 
@@ -10506,9 +10547,9 @@ The server stores what it is given and checks it. It never resizes:
 - The content type must be `image/webp` or `image/jpeg`, and the first bytes must match: `RIFF` and `WEBP`, or the JPEG marker. A mismatch is refused with 415 `wrong-type`.
 - `width` and `height` come from the browser and must be whole numbers between 1 and 8000. Anything else answers 400 `bad-request`.
 - A design holds at most 30 photos, and each is counted once with its two sizes. The 31st is refused with 409 `too-many`.
-- **Both routes are counted on the rate limit**, the upload and the delete, under a name of their own (`photo`), five a minute for a visitor: the sixth answers 429 `too-many`. No bot check, as J.1 says of a route that can only change a design made behind one. The upload is counted before its body is read.
-- **A photo id is one design's alone.** A photo is read by its id alone, so an id that another design already holds is refused with 409 `taken`, and that design's photo is left as it was. Only the private link of the design that holds a photo can remove it.
-- **The row is written before the file.** So no file is ever left that no row names: when the store cannot take the file, the row is put back as it was, or taken away. A row of this design and size is changed in place, and never a row of another design; a new row that another design's upload of the same id makes impossible, a moment earlier, answers 409 `taken`. The cleanup lists the store under the design's prefix (`designs/<design id>/`) as well as reading its rows, so a file no row names is removed too.
+- **Both routes are counted on the rate limit**, the upload and the delete, under a name of their own (`photo`), five a minute for a visitor: the sixth answers 429 `too-many`. No bot check, as J.1 says of a route that can only change a design made behind one. Each is counted first, before the private link is looked up, so that a wrong link is counted too; and the upload before its body is read.
+- **A photo id is one design's alone, in either size.** A photo is read by its id alone, so an id that another design already holds, as a master or as a thumb, is refused with 409 `taken`, and that design's photo is left as it was. Only the private link of the design that holds a photo can remove it.
+- **The row is written before the file.** So no file is ever left that no row names: when the store cannot take the file, the row is put back as it was, or taken away. A row of this design and size is changed in place, and never a row of another design; a new row that another design's upload of the same id, in either size, makes impossible a moment earlier is not written, and answers 409 `taken`. The cleanup lists the store under the design's prefix (`designs/<design id>/`) as well as reading its rows, so a file no row names is removed too.
 - Files go to the photo store under `designs/<design id>/<photo id>/<kind>`, the key the cleanup of Task 4.2 removes (`photoKey` in `cleanup.ts`). The type is kept in the row and sent with the file. (The plan first wrote `<kind>.<ext>`, a key the cleanup never removes.)
 - Reading a photo is public by its unguessable id, and cached for a year. A row whose file is not in the store answers 404.
 
@@ -11019,6 +11060,47 @@ const failing = (): ReadableStream<Uint8Array> => {
 };
 
 describe('after the security review of #210', () => {
+  /** A database where the two first inserts of a photo wait for each other, so both uploads pass every check before either row is written. */
+  const racing = (env: Env, store: ReturnType<typeof localEnv>['store']): RequestOfPlaywright => {
+    let arrived = 0;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    type Statement = { bind: (...params: unknown[]) => { run: () => Promise<unknown> } };
+    const DB = {
+      prepare: (sql: string) => {
+        const statement = (store.DB as { prepare: (sql: string) => Statement }).prepare(sql);
+        if (!sql.startsWith('INSERT INTO photos')) return statement;
+        return {
+          bind: (...params: unknown[]) => {
+            arrived++;
+            if (arrived === 2) release();
+            return { run: () => gate.then(() => statement.bind(...params).run()) };
+          },
+        };
+      },
+    };
+    return api(worker.fetch!, { ...env, DB } as Env);
+  };
+
+  it('counts a wrong private link too: six requests with wrong links, and a seventh, the last two answer 429', async () => {
+    const { env } = localEnv();
+    const request = api(worker.fetch!, env);
+    const key = { 'x-test-rate-key': 'wrong-links' };
+    const codes: number[] = [];
+    for (let at = 0; at < 3; at++) {
+      // An upload and a delete through a link that is nobody's, three times each.
+      codes.push((await request.put(`/api/designs/not-a-real-link/photos/p${at}?kind=master&width=1&height=1`, { data: WEBP, headers: { 'content-type': 'image/webp', ...key } })).status());
+      codes.push((await request.delete(`/api/designs/not-a-real-link/photos/p${at}`, { headers: key })).status());
+    }
+    // Five are taken, each answered 404 as a missing route is; the sixth is over the limit.
+    expect(codes).toEqual([404, 404, 404, 404, 404, 429]);
+    const seventh = await request.put('/api/designs/not-a-real-link/photos/p9?kind=master&width=1&height=1', { data: WEBP, headers: { 'content-type': 'image/webp', ...key } });
+    expect(seventh.status()).toBe(429);
+    expect(await seventh.json()).toEqual({ ok: false, error: 'too-many' });
+  });
+
   it('refuses the sixth photo change of one key in a minute, on the binding, and before the body is read', async () => {
     const { env, store } = localEnv();
     const request = api(worker.fetch!, env);
@@ -11101,34 +11183,35 @@ describe('after the security review of #210', () => {
     const first = await designIn(request);
     const second = await designIn(request);
     // Both uploads write their row only once both have asked who holds the id, as two requests that cross do.
-    let arrived = 0;
-    let release = () => {};
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    type Statement = { bind: (...params: unknown[]) => { run: () => Promise<unknown> } };
-    const DB = {
-      prepare: (sql: string) => {
-        const statement = (store.DB as { prepare: (sql: string) => Statement }).prepare(sql);
-        if (!sql.startsWith('INSERT INTO photos')) return statement;
-        return {
-          bind: (...params: unknown[]) => {
-            arrived++;
-            if (arrived === 2) release();
-            return { run: () => gate.then(() => statement.bind(...params).run()) };
-          },
-        };
-      },
-    };
-    const racing = api(worker.fetch!, { ...env, DB } as Env);
+    const race = racing(env, store);
     const ofTheFirst = Buffer.concat([WEBP, Buffer.from('first')]);
     const ofTheSecond = Buffer.concat([WEBP, Buffer.from('second')]);
-    const [a, b] = await Promise.all([upload(racing, first.token, 'shared', { bytes: ofTheFirst }), upload(racing, second.token, 'shared', { bytes: ofTheSecond })]);
+    const [a, b] = await Promise.all([upload(race, first.token, 'shared', { bytes: ofTheFirst }), upload(race, second.token, 'shared', { bytes: ofTheSecond })]);
     expect([a.status(), b.status()]).toEqual([201, 409]);
     expect(await b.json()).toEqual({ ok: false, error: 'taken' });
     // The row is the first design's, with the first upload's size, and it is the only file.
     expect(store.sqlite.prepare('SELECT design_id, bytes FROM photos').all()).toEqual([{ design_id: first.id, bytes: ofTheFirst.length }]);
     expect([...store.files.keys()]).toEqual([`designs/${first.id}/shared/master`]);
+  });
+
+  it('and one design alone hold an id uploaded as a master by one design and as a thumb by another at the same time', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const first = await designIn(request);
+    const second = await designIn(request);
+    // The index of the table keeps a master to one design only; the statement that writes a row keeps both sizes to it.
+    const race = racing(env, store);
+    const [a, b] = await Promise.all([
+      upload(race, first.token, 'shared'),
+      upload(race, second.token, 'shared', { kind: 'thumb' }),
+    ]);
+    expect([a.status(), b.status()]).toEqual([201, 409]);
+    expect(await b.json()).toEqual({ ok: false, error: 'taken' });
+    expect(store.sqlite.prepare('SELECT design_id, kind FROM photos').all()).toEqual([{ design_id: first.id, kind: 'master' }]);
+    expect([...store.files.keys()]).toEqual([`designs/${first.id}/shared/master`]);
+    // The thumb is the first design's to add, and nobody else's.
+    expect((await upload(request, second.token, 'shared', { kind: 'thumb' })).status()).toBe(409);
+    expect((await upload(request, first.token, 'shared', { kind: 'thumb' })).status()).toBe(201);
   });
 
   it('are removed by the cleanup under the design, a file that no row names included, and nothing of another design', async () => {
@@ -13165,6 +13248,8 @@ export function validateContent(content: Content, design: Design): ContentIssue[
 /** A design can be sent only when nothing is wrong with its wording. */
 export const isBlocking = (issues: ContentIssue[]): boolean => issues.length > 0;
 ```
+
+A section kept in `content.sections` whose id the design does not hold is dropped when a wording is stored, and not refused: the server keeps only the sections the design holds, and nothing of such a section is checked or stored (Task 4.3). `validateContent` itself reads only the sections of the design.
 
 ### B.4 Marking examples
 

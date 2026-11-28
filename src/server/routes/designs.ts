@@ -184,11 +184,22 @@ export function shapeIssues(content: unknown, design: Design): ContentIssue[] {
   read('site', content.site, SITE_RULES, SITE_LISTS);
   for (const section of design.sections) {
     const rules = SECTION_RULES[section.type];
-    read(section.id, sections?.[section.id], rules.fields, rules.lists);
+    const wording = sections?.[section.id];
+    // A section's wording that is there must be an object. A section the design does not hold is not read: it is dropped before this.
+    if (wording !== undefined && !isObject(wording)) say(section.id)('');
+    read(section.id, wording, rules.fields, rules.lists);
   }
-  // A section's wording that is there must be an object, in a section the design holds or in one it no longer does.
-  for (const [id, value] of Object.entries(sections ?? {})) if (!isObject(value)) say(id)('');
   return out;
+}
+
+/**
+ * The wording with only the sections the design holds. A section kept in the wording whose id the design does not hold
+ * is dropped, and not refused (B.3): it is never drawn, so nothing of it is checked or stored.
+ */
+export function keptSections(content: unknown, design: Design): unknown {
+  if (!isObject(content) || !isObject(content.sections)) return content;
+  const held = new Set(design.sections.map((section) => section.id));
+  return { ...content, sections: Object.fromEntries(Object.entries(content.sections).filter(([id]) => held.has(id))) };
 }
 
 /**
@@ -199,7 +210,8 @@ export function shapeIssues(content: unknown, design: Design): ContentIssue[] {
 export function checkBody(body: Record<string, unknown>): { design: Design; content: unknown } {
   const checked = validateDesign(body.design, catalog);
   if (!checked.ok) throw new Refusal(400, 'invalid-design', { errors: checked.errors });
-  const content = body.content;
+  // Only the sections the design holds are checked and stored (B.3).
+  const content = keptSections(body.content, checked.design);
   const shape = shapeIssues(content, checked.design);
   if (shape.length) throw new Refusal(400, 'invalid-content', { issues: shape });
   const issues = validateContent(content as Content, checked.design).filter((issue) => !MISSING.includes(issue.code));
