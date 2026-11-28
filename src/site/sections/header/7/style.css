@@ -73,8 +73,8 @@
     background: var(--surface);
     border-block-end: var(--border-w) var(--border-style) var(--line);
     box-shadow: var(--shadow-lg);
-    max-height: calc(100vh - 100% - 3.75rem - env(safe-area-inset-bottom, 0px));
-    max-height: calc(100dvh - 100% - 3.75rem - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100vh - 100% - 4.25rem - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - 100% - 4.25rem - env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
   }
   .s-header-7-menu-links { flex-direction: column; align-items: flex-start; }
@@ -97,7 +97,7 @@
     overflow-y: visible;
   }
   .s-header-7-tabs { display: block; background: var(--surface); border-block-start: var(--border-w) var(--border-style) var(--line); }
-  /* With the script the tab bar is fixed at the foot of the window, and the page is given as much room at its end, so that its last lines can always be read above the bar. */
+  /* With the script the tab bar is fixed at the foot of the window, and the page is given as much room at its end, enough for a tab whose name runs to two lines, so that its last lines can always be read above the bar. */
   .js .s-header-7-tabs { position: fixed; inset-inline: 0; bottom: 0; z-index: 54; padding-block-end: env(safe-area-inset-bottom, 0px); box-shadow: var(--shadow-lg); }
-  .js .s-header-7 ~ main:not(:has(~ footer)), .js .s-header-7 ~ footer { margin-block-end: calc(3.75rem + env(safe-area-inset-bottom, 0px)); }
+  .js .s-header-7 ~ main:not(:has(~ footer)), .js .s-header-7 ~ footer { margin-block-end: calc(4.25rem + env(safe-area-inset-bottom, 0px)); }
 }
