@@ -1,0 +1,25 @@
+From artifacts/240/shots/out/measurements.json, by artifacts/240/quoted.mjs (the final run of the script, review round 1):
+
+dashboard-1280: leastTab nullpx, content nullpx, stripScrolls 0px, pageScrolls 119px, preview nullpx, shared 0, under44 0
+design-summary-1280: leastTab 44px, content 300px, stripScrolls 0px, pageScrolls 0px, preview 646px, shared 0, under44 0
+design-photos-1280: leastTab 44px, content 300px, stripScrolls 0px, pageScrolls 0px, preview 646px, shared 0, under44 0
+design-conversation-1280: leastTab 44px, content 300px, stripScrolls 0px, pageScrolls 0px, preview 646px, shared 0, under44 0
+design-photo-open-1280: leastTab 44px, content 300px, stripScrolls 0px, pageScrolls 0px, preview 646px, shared 0, under44 0
+edit-1280: leastTab nullpx, content nullpx, stripScrolls 0px, pageScrolls 0px, preview 438px, shared 0, under44 0
+demo-1280: leastTab nullpx, content nullpx, stripScrolls 0px, pageScrolls 0px, preview 743px, shared 0, under44 0
+dashboard-1280x650: leastTab nullpx, content nullpx, stripScrolls 0px, pageScrolls 269px, preview nullpx, shared 0, under44 0
+design-summary-1280x650: leastTab 44px, content 236px, stripScrolls 0px, pageScrolls 86px, preview 582px, shared 0, under44 0
+design-photos-1280x650: leastTab 44px, content 236px, stripScrolls 0px, pageScrolls 86px, preview 582px, shared 0, under44 0
+design-conversation-1280x650: leastTab 44px, content 236px, stripScrolls 0px, pageScrolls 86px, preview 582px, shared 0, under44 0
+design-photo-open-1280x650: leastTab 44px, content 236px, stripScrolls 0px, pageScrolls 86px, preview 582px, shared 0, under44 0
+edit-1280x650: leastTab nullpx, content nullpx, stripScrolls 0px, pageScrolls 22px, preview 310px, shared 0, under44 0
+demo-1280x650: leastTab nullpx, content nullpx, stripScrolls 0px, pageScrolls 0px, preview 593px, shared 0, under44 0
+dashboard-1152x640: leastTab nullpx, content nullpx, stripScrolls 0px, pageScrolls 263px, preview nullpx, shared 0, under44 0
+design-summary-1152x640: leastTab 44px, content 236px, stripScrolls 0px, pageScrolls 96px, preview 531px, shared 0, under44 0
+design-photos-1152x640: leastTab 44px, content 236px, stripScrolls 0px, pageScrolls 96px, preview 531px, shared 0, under44 0
+design-conversation-1152x640: leastTab 44px, content 236px, stripScrolls 0px, pageScrolls 96px, preview 531px, shared 0, under44 0
+design-photo-open-1152x640: leastTab 44px, content 236px, stripScrolls 0px, pageScrolls 96px, preview 531px, shared 0, under44 0
+edit-1152x640: leastTab nullpx, content nullpx, stripScrolls 0px, pageScrolls 32px, preview 314px, shared 0, under44 0
+demo-1152x640: leastTab nullpx, content nullpx, stripScrolls 0px, pageScrolls 0px, preview 583px, shared 0, under44 0
+dashboard-search-1280: leastTab nullpx, content nullpx, stripScrolls 0px, pageScrolls 0px, preview nullpx, shared 0, under44 0
+design-after-send-1280: leastTab 44px, content 224px, stripScrolls 0px, pageScrolls 42px, preview 646px, shared 0, under44 0
