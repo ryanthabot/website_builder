@@ -1,0 +1,10 @@
+
+== project e2e (Desktop Chrome): viewport 1280x720 ==
+  before any choice: {"style":"width: 100%;","computed":"1100px","page":"1280px wide, scrolls sideways by 0px"}
+  after Phone:       {"style":"width: 390px;","computed":"390px","page":"1280px wide, scrolls sideways by 0px"}
+  after Tablet:      {"style":"width: 768px;","computed":"768px","page":"1280px wide, scrolls sideways by 0px"}
+
+== project e2e-phone (Pixel 5): viewport 393x727 ==
+  before any choice: {"style":"width: 100%;","computed":"353px","page":"393px wide, scrolls sideways by 0px"}
+  after Phone:       {"style":"width: 390px;","computed":"353px","page":"393px wide, scrolls sideways by 0px"}
+  after Tablet:      {"style":"width: 768px;","computed":"353px","page":"393px wide, scrolls sideways by 0px"}
