@@ -184,6 +184,8 @@ export function SectionControls({ oneBar, ...props }: PreviewFrameProps & { oneB
       listening.current = true;
       win.addEventListener('scroll', () => measure(), true);
       win.addEventListener('resize', () => measure());
+      // A photo that arrives, or a font, moves what stands under it.
+      win.addEventListener('load', () => measure(), true);
       const over = (event: Event): void => setHovered((event.target as Element | null)?.closest('[data-section]')?.id);
       const out = (event: PointerEvent): void => {
         if (!event.relatedTarget) setHovered(undefined);
@@ -210,6 +212,8 @@ export function SectionControls({ oneBar, ...props }: PreviewFrameProps & { oneB
     watchers.current = { changes, size };
     measure();
     setLoaded(true);
+    // The fonts of the site change the height of what is written in them, and nothing else says so.
+    win.document.fonts?.ready.then(() => measure(), () => undefined);
   };
 
   const sections = props.design.sections;
