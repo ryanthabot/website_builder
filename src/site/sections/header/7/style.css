@@ -1,0 +1,103 @@
+.s-header-7 { position: sticky; top: 0; z-index: 50; background: var(--header-bg); color: var(--header-ink); }
+.s-header-7-announcement { padding-block: 0.5rem; background: var(--action); color: var(--on-action); font-size: var(--text-sm); font-weight: var(--weight-medium); text-align: center; }
+.s-header-7-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap); min-height: 4.5rem; padding-block: 0.5rem; }
+.s-header-7-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  margin: 0;
+  margin-inline-end: auto;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+  color: var(--header-ink);
+}
+.s-header-7-logo { width: 2.25rem; height: 2.25rem; border-radius: var(--radius-pill); }
+
+/* The menu of a phone is a native expand/collapse element. It is drawn there alone: from 880px the links stand in the bar. */
+.s-header-7-menu { display: none; }
+
+/* The tab bar: a phone alone. Each tab is an icon over its name, and the section in view is marked by the shared nav interaction. */
+.s-header-7-tabs { display: none; }
+.s-header-7-tab-list { display: flex; }
+.s-header-7-tab { flex: 1 1 0; min-width: 0; }
+.s-header-7-tab-list a {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  min-height: var(--tap-min);
+  padding-block: 0.35rem;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+  text-align: center;
+  color: var(--muted);
+}
+.s-header-7-tab-list a[aria-current="true"] { color: var(--action-text); font-weight: var(--weight-bold); }
+.s-header-7-tab-icon { width: 1.35em; height: 1.35em; }
+
+@media (min-width: 880px) {
+  .s-header-7-menu { display: none; }
+}
+
+@media (max-width: 879px) {
+  .s-header-7-inline, .s-header-7-bar > .ui-btn { display: none; }
+  .s-header-7-menu { display: block; }
+  .s-header-7-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--tap-min);
+    padding-inline: var(--pad-btn-x);
+    border: var(--btn-border-w) solid var(--input-border);
+    border-radius: var(--btn-radius);
+    font-weight: var(--btn-weight);
+    text-transform: var(--btn-transform);
+    color: var(--header-ink);
+    cursor: pointer;
+    list-style: none;
+  }
+  .s-header-7-toggle::-webkit-details-marker { display: none; }
+  .s-header-7-menu-icon { color: var(--action-text); }
+  /* With the script, the open panel hangs under the bar, over the page. It ends above the tab bar, is never taller than the window, and scrolls by itself, so its last link can be reached in any window. */
+  .s-header-7-panel {
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    display: grid;
+    justify-items: start;
+    gap: var(--pad-item);
+    padding: var(--pad-item) var(--gutter) var(--space-content);
+    background: var(--surface);
+    border-block-end: var(--border-w) var(--border-style) var(--line);
+    box-shadow: var(--shadow-lg);
+    max-height: calc(100vh - 100% - 3.75rem - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - 100% - 3.75rem - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+  }
+  .s-header-7-menu-links { flex-direction: column; align-items: flex-start; }
+  /* With no script the header stands in the flow, and its open panel and its tab bar with it: so none of the three covers the page, however short the window. The nav and the menu make no box of their own, so the control of the menu stays beside the name, and the open panel takes a line of its own under the two. */
+  html:not(.js) .s-header-7 { position: static; }
+  html:not(.js) .s-header-7-nav, html:not(.js) .s-header-7-menu { display: contents; }
+  /* The panel is held in a box of the browser's own inside the menu: shut, that box is gone, and open it takes a line of its own, so the card spans the bar. */
+  html:not(.js) .s-header-7-menu:not([open])::details-content { display: none; }
+  html:not(.js) .s-header-7-menu::details-content { flex-basis: 100%; min-width: 0; }
+  html:not(.js) .s-header-7-panel {
+    position: static;
+    flex-basis: 100%;
+    margin-block-end: var(--pad-item);
+    padding: var(--pad-item);
+    background: var(--surface);
+    border: var(--border-w) var(--border-style) var(--line);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    max-height: none;
+    overflow-y: visible;
+  }
+  .s-header-7-tabs { display: block; background: var(--surface); border-block-start: var(--border-w) var(--border-style) var(--line); }
+  /* With the script the tab bar is fixed at the foot of the window, and the page is given as much room at its end, so that its last lines can always be read above the bar. */
+  .js .s-header-7-tabs { position: fixed; inset-inline: 0; bottom: 0; z-index: 54; padding-block-end: env(safe-area-inset-bottom, 0px); box-shadow: var(--shadow-lg); }
+  .js .s-header-7 ~ main:not(:has(~ footer)), .js .s-header-7 ~ footer { margin-block-end: calc(3.75rem + env(safe-area-inset-bottom, 0px)); }
+}
