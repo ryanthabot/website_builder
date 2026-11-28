@@ -140,7 +140,7 @@ const given = new Set<string>();
  * It is mounted on its own: it draws the main region (`landmark` left out where the page already has one), its toolbar
  * row and its help line, and gives the bar its action.
  */
-export function SendStep({ landmark = true }: { landmark?: boolean }) {
+export function SendStep({ landmark }: { landmark?: boolean }) {
   const key = config.value?.turnstileSiteKey ?? '';
   const words = content.value;
   const marks = examples.value ? sampleMarks(words, examples.value, design.value) : [];

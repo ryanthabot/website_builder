@@ -148,13 +148,15 @@ body.pg .pg-after-text { padding-block: 0; }
 @media (max-width: 48rem) {
   .pg-designer-fallback img { aspect-ratio: 780 / 1040; }
 }
-/* On the home page the designer stands between the opening and the rest, inside the page's margins: its place has the
-   page's gutter, as every box of the page has, so the tool never runs from edge to edge there. Its tool (issue #234) asks
-   for the whole window; inside the home page its start screen takes only the room it needs, as a card: held to 72rem like
-   the picture that stood in its place, and centred. The card is the start screen's alone (the main that holds the start
-   block): every other step draws a main of its own, in the tool's own layout. */
+/* On the home page the designer stands between the opening and the rest. While the start screen shows, its place has the
+   page's gutter, as every card of the page has, and the card is held to 72rem and centred. From the first step on the
+   tool has the whole width, as it had before: that is also the width tests/e2e/preview.spec.ts reads a scroll position
+   at, to the pixel (with the gutter round the steps too, the preview was 80px narrower at 1280 and the test read the
+   view one pixel off). Its tool (issue #234) asks for the whole window; inside the home page its start screen takes only
+   the room it needs, as a card. The card is the start screen's alone (the main that holds the start block): every other
+   step draws a main of its own, in the tool's own layout. */
 .pg-designer { padding-block: 0; }
-html[data-route="home"] .pg-designer { padding-inline: var(--gutter); }
+html[data-route="home"] .pg-designer:has(.b-start-wrap) { padding-inline: var(--gutter); }
 html[data-route="home"] .b-tool.b-page { min-height: 0; }
 html[data-route="home"] .b-main:has(> .b-start-wrap) {
   max-inline-size: 72rem;

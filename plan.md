@@ -6420,52 +6420,46 @@ git commit -m "Task 3.2: the preview frame"
 - `AddSection` lists the section types not on the page, or the repeatable ones, and adds one before the footer, with its wording: what `ruleExamples` makes for that section, as "Start from scratch" does, kept in `content` and in `examples`, so the preview draws the section at once and a line that still shows its example is marked as one. (Issue #212. A layout is always given the wording of its section: added to the design alone, the section stopped the preview on the library's own `cta-1`. The loan in the spec below lends a layout that reads no wording, so the spec passed while the library had no layout of the type.)
 - (Issue #234, the builder's own look.) The tool has its own tokens, defined once in `src/builder/tool/tokens.css` and used by `tool.css` beside it, and no control takes a colour or a font of the site. The bar of the tool (`src/builder/shell/ToolBar.tsx`) holds the wordmark, the four steps and the step's primary action; `src/builder/shell/Canvas.tsx` is the framed preview; each step draws its toolbar row and its line of help (`StepView.tsx`) and gives the bar its action (`useStepAction`). Tests: `tests/e2e/look.spec.ts`, `tests/unit/steps.test.tsx` and `tests/unit/tool-tokens.test.ts`.
 
-(Task 3.9, review round 3.) `tests/e2e/look.spec.ts` is read on two pages, and no reading is dropped. Where the tool is the page, a private link, it is read as it was written to be: its wordmark is shown and has its own row, its canvas fills the window and the page does not scroll, and its start screen's title is shown. (Its bar is found by its class there too: the designer stands inside the page's `<main>` on every page of this site, so the tool's bar is no banner anywhere.) On the home page, where the tool is one part of the owner's page (O.6), it is read for what that makes different: its bar is found by its class inside the designer's region, stands inside the page's `<main>` and is no banner; the step's heading is an `h2` under the page's own `h1`, so it is looked up as an `h1` or an `h2`; its wordmark is not shown, and is read as hidden; and its start screen's own title is not shown, and is read as hidden, with the three steps in their row. (On CI, at `cc0e552`, ten of its readings failed, all on the home page, each on one of these lookups.) The spec, as it stands:
+(Task 3.9, review rounds 3 and 4.) `tests/e2e/look.spec.ts` was written for the builder as the whole page, as `/` was before Task 3.9. From Task 3.9 on, `/` is the owner's home page and the builder is one part of it (O.6), and no page is left where the tool is the whole page: on a private link its steps stand inside the review page, in a plain container. So the spec is read on the home page, and each of its readings is kept as what the plan makes of it there. The bar is found by its class inside the designer's region and read as no banner, since it stands inside the page's `<main>` (the page's own header is the one banner). The step's heading is an `h2` under the page's own `h1`, so it is looked up as an `h1` or an `h2`. "Next" is in the bar and not in the tool's own container. The canvas stands under the bar, does not end at the foot of the window, and the page scrolls on under the tool. The bar does not stick over the page's header and shows no name a second time. The wordmark is not shown, and is read as hidden. The start screen's own title is not shown, and is read as hidden, with the three steps in their row. (On CI, at `cc0e552`, ten of its readings failed, all on the home page, each on one of these lookups. A reading of two of them on a private link, tried in the third round, was wrong: that page is the review page.) From the fourth round it also scans the home page with the tool open, on the start screen and on the design step: one `main`, the designer's region inside it, and no accessibility violation (the project manager's decision on a `main` inside a `main`, O.6). The spec, as it stands:
 
 `tests/e2e/look.spec.ts`:
 
 ```ts
 import { expect, test, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { bringSection, designer, fillRequiredFacts, openBuilder } from '../helpers/builder';
 import { library } from '../helpers/vite';
 import { stubTurnstile } from '../helpers/turnstile';
 
 // The double needs the library, so it comes through Vite too (K.3). The type is named with `typeof import(...)`, which
 // TypeScript erases.
-const { installApiMock, seedDesign } = await library<typeof import('../helpers/api')>('/tests/helpers/api.ts');
+const { installApiMock } = await library<typeof import('../helpers/api')>('/tests/helpers/api.ts');
 
 /**
  * The builder's own look (issue #234), for what a browser can read: the bar with the four steps, the controls of the
  * toolbar, the canvas, the one bar of a phone, the anchors of the wording step, and the start screen. The pictures are
  * in artifacts/234/ (artifacts/234/shots.mjs); this holds what they show.
  *
- * From Task 3.9 on (PR #248) the home page is the owner's page around the designer (plan.md O.6), so the tool is read on
- * two pages, and no reading is dropped:
- * - on a private link, where the home page's content is hidden and the tool is the page, as it was written to be: its
- *   wordmark is shown, its canvas fills the window and the page does not scroll. (Its bar is found by its class there
- *   too, as on the home page: the designer stands inside the page's <main> on every page of this site, so its bar is no
- *   banner anywhere.)
- * - on the home page, where the tool is one part of the page: its bar stands inside the page's <main> and is no banner,
- *   the step's heading is an h2 under the page's own h1, its wordmark is not shown, and its start screen is a card whose
- *   own title is not shown.
+ * From Task 3.9 on (PR #248) `/` is the owner's home page and the builder is one part of it (plan.md O.6). There is no
+ * page left where the tool is the whole page: on a private link its steps stand inside the review page. So every reading
+ * is made on the home page, and each is kept as what the plan makes of it there. What the spec read first of the tool as
+ * the page, and what is read now:
+ * - its bar was the page's banner: it stands inside the page's <main> now, is found by its class inside the designer's
+ *   region, and is read as no banner (the page's own header is the one);
+ * - its canvas filled the window, and the page did not scroll: the page is the owner's and goes on under the tool, so
+ *   the canvas is read as standing under the bar, and the page as scrolling;
+ * - its wordmark was shown, and had its own row on a narrow screen: on the home page it is not shown (the page's header
+ *   carries the name), and is read as hidden;
+ * - the start screen's title was shown, at most 48px (32px on a phone), balanced, with "one-page" unbroken: on the home
+ *   page it is not shown (the page's own h1 stands right above the card), and is read as hidden, with the three steps
+ *   in their row.
  */
 
-/** The name of the current step is the heading of the step: an h1 where the tool is the page, an h2 on the home page. */
+/** The name of the current step is the heading of the step: an h2 on the home page, under the page's own h1 (an h1 wherever the tool is the page). */
 const stepHeading = (page: Page) => page.locator('[aria-current="step"] :is(h1, h2)');
 const steps = (page: Page) => page.getByRole('navigation', { name: 'Steps' });
 const bars = (page: Page) => page.locator('.b-preview [data-section-id]');
 const sideways = (page: Page): Promise<number> => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-
-/**
- * Opens the tool where it is the page: a private link whose design the double holds (J.1). "Change the design" opens the
- * builder's steps on the design step.
- */
-async function openToolPage(page: Page): Promise<void> {
-  await installApiMock(page);
-  await page.goto(`/d/${seedDesign({ version: 1 })}`);
-  await page.getByRole('button', { name: 'Change the design' }).click();
-  await expect(designer(page).getByRole('heading', { name: 'Design' })).toBeVisible();
-}
 
 test('the bar shows the four steps, marks the current one, and an earlier step goes back', async ({ page }) => {
   await openBuilder(page);
@@ -6485,39 +6479,15 @@ test('the bar shows the four steps, marks the current one, and an earlier step g
   await expect(stepHeading(page)).toHaveText('Design');
 });
 
-test('"Next" lies outside the preview, the canvas fills the window, and the frame is as wide as the canvas at 1280px', async ({ page }, testInfo) => {
-  // Where the tool is the page. On the home page the tool is one part of the page, read by the next test. The bar is
-  // found by its class there too: the designer stands inside the page's <main> on every page of this site (O.6), so its
-  // bar is no banner anywhere, and the tool's own main is not the page's only one.
-  await openToolPage(page);
-  const barOfTool = designer(page).locator('.b-bar');
-  await expect(barOfTool.getByRole('button', { name: 'Next: your wording' })).toBeVisible();
-  await expect(designer(page).locator('.b-main').getByRole('button', { name: 'Next: your wording' })).toHaveCount(0);
-  const bar = (await barOfTool.boundingBox())!;
-  const canvas = (await page.locator('.b-canvas').boundingBox())!;
-  expect(canvas.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
-  expect(canvas.y + canvas.height).toBeCloseTo(page.viewportSize()!.height, 0);
-  // The page itself does not scroll: the site scrolls inside its frame.
-  expect(await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight)).toBe(0);
-  if (testInfo.project.name !== 'e2e') return;
-  const frame = page.locator('iframe[name="preview"]');
-  expect((await frame.boundingBox())!.width).toBeGreaterThanOrEqual(1100);
-  expect(await frame.evaluate((el) => getComputedStyle(el.parentElement!).boxShadow)).not.toBe('none');
-  await page.getByRole('radio', { name: 'Phone' }).check();
-  await expect(frame).toHaveCSS('width', '390px');
-  await page.getByRole('radio', { name: 'Tablet' }).check();
-  await expect(frame).toHaveCSS('width', '768px');
-});
-
-test('on the home page the tool is one part of the page: its bar is found by its class inside the designer\'s region, stands over the canvas, is no banner and shows no name', async ({ page }) => {
+test('"Next" lies outside the preview, the canvas stands under the bar, and the frame is as wide as the canvas at 1280px', async ({ page }, testInfo) => {
   await openBuilder(page);
   // The bar is the tool's, found by its class inside the designer's region. On the home page it stands inside the page's
-  // <main>, so it is no banner: the page's own header is.
+  // <main>, so it is no banner: the page's own header is the one banner, and it holds no "Next".
   const bar = designer(page).locator('.b-bar');
   await expect(bar).toHaveCount(1);
   await expect(page.getByRole('banner').getByRole('button', { name: 'Next: your wording' })).toHaveCount(0);
   await expect(bar.getByRole('button', { name: 'Next: your wording' })).toBeVisible();
-  // "Next" lies outside the preview: it is in the bar, and not in the tool's main, where the preview is.
+  // "Next" lies outside the preview: it is in the bar, and not in the tool's own container, where the preview is.
   await expect(designer(page).locator('.b-main').getByRole('button', { name: 'Next: your wording' })).toHaveCount(0);
   // The bar does not stick over the page's own header, which carries the name: the bar shows no name a second time.
   expect(await bar.evaluate((el) => getComputedStyle(el).position)).toBe('static');
@@ -6526,10 +6496,17 @@ test('on the home page the tool is one part of the page: its bar is found by its
   const barBox = (await bar.boundingBox())!;
   const canvas = (await page.locator('.b-canvas').boundingBox())!;
   expect(canvas.y).toBeGreaterThanOrEqual(barBox.y + barBox.height - 1);
-  // The page is the owner's, and goes on under the tool: it scrolls, where the tool's own page does not. Its one h1 is the page's own, outside the designer.
+  // The page is the owner's, and goes on under the tool: the canvas does not end at the foot of the window, and the page scrolls.
+  expect(canvas.y + canvas.height).not.toBeCloseTo(page.viewportSize()!.height, 0);
   expect(await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight)).toBeGreaterThan(0);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-  expect(await page.getByRole('heading', { level: 1 }).evaluate((el) => el.closest('[aria-label="The designer"]') === null)).toBe(true);
+  if (testInfo.project.name !== 'e2e') return;
+  const frame = page.locator('iframe[name="preview"]');
+  expect((await frame.boundingBox())!.width).toBeGreaterThanOrEqual(1100);
+  expect(await frame.evaluate((el) => getComputedStyle(el.parentElement!).boxShadow)).not.toBe('none');
+  await page.getByRole('radio', { name: 'Phone' }).check();
+  await expect(frame).toHaveCSS('width', '390px');
+  await page.getByRole('radio', { name: 'Tablet' }).check();
+  await expect(frame).toHaveCSS('width', '768px');
 });
 
 test('every control of the toolbar is a button or a radio with a name, 44px at least, with an edge or a fill', async ({ page }, testInfo) => {
@@ -6608,29 +6585,17 @@ test('the wording step has a short list of anchors that jump to their forms', as
   expect(await sideways(page)).toBe(0);
 });
 
-test('the start screen has a heading of at most 48px, 32px on a phone, whose "one-page" never breaks at its hyphen, and three steps in one row', async ({ page }, testInfo) => {
+test('the start screen shows its button and three steps in one row, and on the home page its own title is not shown', async ({ page }) => {
   await stubTurnstile(page);
   await installApiMock(page);
   await page.goto('/');
   await expect(designer(page).getByRole('link', { name: 'Start from scratch' })).toBeVisible();
-  // The start screen's own title is the first heading of its block: an h1 where the start screen is the page, an h2 on the
-  // home page. It is read where it is shown.
-  const title = designer(page).locator('.b-start > :is(h1, h2):first-of-type');
-  if (await title.isVisible()) {
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Design your one-page website');
-    const size = await title.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-    expect(size).toBeLessThanOrEqual(testInfo.project.name === 'e2e-phone' ? 32 : 48);
-    expect(await title.evaluate((el) => getComputedStyle(el).textWrap)).toBe('balance');
-    // "one-page" is on one line: the hyphen is never at the end of one.
-    expect(await title.locator('.b-nowrap').evaluate((el) => el.getClientRects().length)).toBe(1);
-  } else {
-    // On the home page the title is not shown (plan.md O.6: the page's own h1 stands right above the card). It is read as
-    // hidden, and the page's one h1 is read as the owner's: it stands outside the designer.
-    await expect(title).toBeHidden();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-    expect(await page.getByRole('heading', { level: 1 }).evaluate((el) => el.closest('[aria-label="The designer"]') === null)).toBe(true);
-  }
-  await expect(designer(page).getByRole('link', { name: 'Start from scratch' })).toBeVisible();
+  // The start screen's own title is the first heading of its block. On the home page it is not shown (plan.md O.6: the
+  // page's own h1 stands right above the card). It is read as hidden, and the page's one h1 is read as the owner's: it
+  // stands outside the designer.
+  await expect(designer(page).locator('.b-start > :is(h1, h2):first-of-type')).toBeHidden();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+  expect(await page.getByRole('heading', { level: 1 }).evaluate((el) => el.closest('[aria-label="The designer"]') === null)).toBe(true);
   // The three steps, in one row.
   const tiles = designer(page).locator('.b-start-step');
   await expect(tiles).toHaveCount(3);
@@ -6638,6 +6603,31 @@ test('the start screen has a heading of at most 48px, 32px on a phone, whose "on
   const tops = await tiles.evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().top)));
   expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
   expect(await sideways(page)).toBe(0);
+});
+
+test('on the home page, with the tool open, the page has one main with the designer\'s region inside it, and no accessibility violation: on the start screen, and on the design step', async ({ page }) => {
+  await stubTurnstile(page);
+  await installApiMock(page);
+  await page.goto('/');
+  const read = async (where: string): Promise<void> => {
+    // A main may not stand inside another. The owner's page has one; the tool, inside the designer's region, adds none
+    // there (src/builder/shell/StepView.tsx), and the region stands inside the page's one main.
+    expect(await page.evaluate(() => document.querySelectorAll('main').length), where).toBe(1);
+    await expect(page.getByRole('main'), where).toHaveCount(1);
+    await expect(designer(page), where).toHaveCount(1);
+    expect(await designer(page).evaluate((el) => el.closest('main') !== null), where).toBe(true);
+    // The project's tags, as every scan of these tests reads them.
+    const wcag = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(wcag.violations.map((one) => `${where}: ${one.id}: ${one.nodes.length} nodes`)).toEqual([]);
+    // The rule that holds a main inside another carries none of those tags: it is read on its own.
+    const landmarks = await new AxeBuilder({ page }).withRules(['landmark-main-is-top-level']).analyze();
+    expect(landmarks.violations.map((one) => `${where}: ${one.id}: ${one.nodes.length} nodes`)).toEqual([]);
+  };
+  await expect(designer(page).getByRole('link', { name: 'Start from scratch' })).toBeVisible();
+  await read('the start screen');
+  await designer(page).getByRole('link', { name: 'Start from scratch' }).click();
+  await expect(designer(page).getByRole('heading', { name: 'Design' })).toBeVisible();
+  await read('the design step');
 });
 test('every icon of the tool has its drawing on the design step and on the wording step', async ({ page }, testInfo) => {
   await openBuilder(page);
@@ -6685,52 +6675,29 @@ const faults = (page: Page): Promise<string[]> =>
     return out;
   });
 
-/** Reads that nothing is lost on each of the four steps, on the way through them. */
-async function throughTheSteps(page: Page): Promise<void> {
-  expect(await faults(page), 'design').toEqual([]);
-  await page.getByRole('button', { name: 'Next: your wording' }).click();
-  expect(await faults(page), 'wording').toEqual([]);
-  await fillRequiredFacts(page);
-  await page.getByRole('button', { name: 'Next: your photos' }).click();
-  expect(await faults(page), 'photos').toEqual([]);
-  await page.getByRole('button', { name: 'Next: review and send' }).click();
-  expect(await faults(page), 'review').toEqual([]);
-}
-
-test('at 320px nothing is lost (WCAG 1.4.10): the wordmark and the step line each have their own row, and the width of the preview is whole, on every step', async ({ browser }) => {
-  // Two pages are walked through the four steps, each in its own browser: this takes longer than one.
-  test.setTimeout(120_000);
-  // Where the tool is the page, the wordmark is shown and has its own row.
-  const own = await browser.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+test('at 320px nothing is lost (WCAG 1.4.10): the step line and the action each have their own row, and the width of the preview is whole, on every step', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
   try {
-    const page = await own.newPage();
-    await openToolPage(page);
-    await throughTheSteps(page);
-    // On the narrowest step line the bar has three rows: the wordmark, the step, the way back and the action.
-    const rows = await page.evaluate(() => {
-      const top = (selector: string): number => Math.round(document.querySelector(selector)!.getBoundingClientRect().top);
-      return [top('.b-brand'), top('.b-steps'), top('.b-bar-actions')];
-    });
-    expect(rows[0]).toBeLessThan(rows[1]!);
-    expect(rows[1]).toBeLessThan(rows[2]!);
-  } finally {
-    await own.close();
-  }
-  // On the home page the wordmark is not shown, and it is read as hidden. There the bar has two rows: the step, then the
-  // way back and the action.
-  const home = await browser.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
-  try {
-    const page = await home.newPage();
     await openBuilder(page);
+    // On the home page the wordmark is not shown (the page's own header carries the name), and it is read as hidden.
     await expect(designer(page).locator('.b-brand')).toBeHidden();
-    await throughTheSteps(page);
+    expect(await faults(page), 'design').toEqual([]);
+    await page.getByRole('button', { name: 'Next: your wording' }).click();
+    expect(await faults(page), 'wording').toEqual([]);
+    await fillRequiredFacts(page);
+    await page.getByRole('button', { name: 'Next: your photos' }).click();
+    expect(await faults(page), 'photos').toEqual([]);
+    await page.getByRole('button', { name: 'Next: review and send' }).click();
+    expect(await faults(page), 'review').toEqual([]);
+    // On the narrowest step line the bar has two rows here, the wordmark being hidden: the step, then the way back and the action.
     const rows = await page.evaluate(() => {
       const top = (selector: string): number => Math.round(document.querySelector(selector)!.getBoundingClientRect().top);
       return [top('.b-steps'), top('.b-bar-actions')];
     });
     expect(rows[0]).toBeLessThan(rows[1]!);
   } finally {
-    await home.close();
+    await context.close();
   }
 });
 ```
@@ -18386,7 +18353,7 @@ export function homePlugin(): Plugin {
 
 The page's `<main>` opens in the first half, before its first wrapper, and closes in the second, after its last. Three wrappers are marked as the home page's content (`data-route="home"`): the header and the opening, the rest of the page, and the footer. Each opens and closes inside one half. The designer's section, which the plugin puts between the halves, is inside the `<main>` and outside every wrapper, so a private link and an admin page, which hide the wrappers, show the designer alone. The first build put that section inside a wrapper, and hid the app itself on every private link and admin page (CI run 46146348000; `tests/pages/render.test.ts` reads it now). The home page is also the page of every private link and of every admin page, so its links and its files are paths from the root (`address: 'root'` in O.5), and a bare anchor stays a bare anchor. The measure of a page of words is the plan's own for one (D.3, `.ui-prose`): one column, 42rem wide (68ch at the size of the body), in the middle. A page's title stands in a box of the same 42rem, in the same place, so it stands exactly over its text; its lead is kept to 36em, as the kit keeps a section's lead (the starter's `styles.css`, line 181), and a hero's copy to 40rem (line 492). A list of pages (the blog's) and a post's "Read next" keep the same width. The box of a text is wider than its text by the gutter on each side (`calc(42rem + 2 * var(--gutter))`), because `.ui-container` pads it by the gutter: with the box at 42rem the text stood one gutter (40px at 1280) to the right of the title (the review of PR #248, third round). "Read next" has the same box. **A rule of the page that meets a rule of the library's base is written under `body.pg`:** on the home page the designer's code loads the base again, after the page's stylesheet, and `.ui-container` there sets the width of the same element; written with one class alone the page's rule lost to it by order (the text after the designer ran as wide as the page). Under `body.pg` the page wins whatever the order.
 
-With the builder's own look (issue #234) the tool's bar carries the steps and each step's action. On the home page the bar stays, does not stick over the page's own header, and shows no name a second time; the start screen is the card, with its sentence and its button centred; the tool's start screen does not ask for the window's height there; and the start screen's own title is not shown, whatever its level. The designer's place has the page's gutter, so the tool never runs from edge to edge, and the card is held to 72rem and centred, as the picture that stands in its place is (the review of PR #248, third round). On the start screen the bar has nothing to carry there (no step, no action, and no name), so it is not drawn until a step is chosen.
+With the builder's own look (issue #234) the tool's bar carries the steps and each step's action. On the home page the bar stays, does not stick over the page's own header, and shows no name a second time; the start screen is the card, with its sentence and its button centred; the tool's start screen does not ask for the window's height there; and the start screen's own title is not shown, whatever its level. While the start screen shows, the designer's place has the page's gutter and the card is held to 72rem and centred, as the picture that stands in its place is (the review of PR #248, third round). From the first step on the tool has the whole width, as it had before. (In that round the gutter went round the steps too: the preview was then 80px narrower at 1280, and `tests/e2e/preview.spec.ts`, which reads a scroll position to the pixel, read the view one pixel off.) On the start screen the bar has nothing to carry there (no step, no action, and no name), so it is not drawn until a step is chosen.
 
 One rule in `src/pages/styles.css` decides what is seen:
 
@@ -18420,6 +18387,7 @@ Two changes in `src/builder/main.tsx`:
 
 - When the designer appears on the home page, it removes `#designer-fallback`. From then on the picture is gone and the designer is in its place.
 - The level of the step headings depends on the route: `h2` when `document.documentElement.dataset.route === 'home'`, and `h1` otherwise. The tests look the headings up by name, inside the designer's region, so they pass either way and never take a heading of the home page for one of the designer's. On the home page the start screen's own title is not shown (`src/pages/styles.css`): the hero's `h1` stands right above it.
+- **The root of the tool is a `main` only where the tool is the page** (a private link, an admin page). On the home page the tool stands inside the owner's page, which has a `main` of its own, and a `main` may not stand inside another: there the root is a plain container, and the designer's region (`aria-label="The designer"`) is a region landmark inside the page's one `main`. Nothing else of the page's landmarks changes. The rule lives with the tool and is decided by the route, as the headings are (`src/builder/shell/StepView.tsx`, `Main`, which the start screen and every step use: the steps pass `landmark` on without a default of their own, and the review page alone says `false`). On the home page the tool draws no skip link of its own either: the page's own skip link goes to the page's `main`, which holds the designer's region (`src/builder/app.tsx`). `tests/e2e/look.spec.ts` reads it with an axe scan of the home page with the tool open, on the start screen and on the design step: one `main`, and no violation. (Found in the review of PR #248, third round, and decided by the project manager.)
 
 The picture the visitor sees until the designer arrives is one of two, chosen by the page itself (a `<picture>` whose source is taken under 48rem): `content/designer.webp` for a desk, 1280 by 800 and at most 80 KB, and on a phone `content/designer-phone.webp`, the designer at the width of a phone, 780 by 1040 and at most 48 KB. The desk's picture shrunk to the width of a phone was soft, and its writing could not be read there (the review of PR #248, third round). The phone's is lighter, so the first screen of a phone weighs less than before; and the picture's box has the phone's shape before the picture arrives (`src/pages/styles.css`), so nothing moves when it does.
 

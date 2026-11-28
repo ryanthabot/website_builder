@@ -6,6 +6,7 @@ import { restore, startBlank, startFromStarter } from '../state';
 import { loadLatestDraft, type LocalDraft } from '../state/draft';
 import { Icon, Sprite } from '../shell/Icon';
 import { STEPS } from '../shell/steps';
+import { Main } from '../shell/StepView';
 
 /** The icon of each of the three steps on the start screen, and one line on what the step is. */
 const START_NAMES: string[] = ['Design', 'Wording', 'Photos'];
@@ -58,7 +59,8 @@ export function StartPage() {
     startingDesigns().then(setGroups, () => undefined);
   }, []);
   return (
-    <main id="main" class="b-main">
+    // The root is the step's own (`Main`): the page's `main` where the tool is the page, and a plain container on the home page.
+    <Main>
       <div class="b-start-wrap">
         <div class="b-start">
           <Sprite names={START_ICONS} />
@@ -101,6 +103,6 @@ export function StartPage() {
           </ul>
         </div>
       </div>
-    </main>
+    </Main>
   );
 }

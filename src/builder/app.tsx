@@ -14,6 +14,7 @@ import { SendStep } from './pages/SendStep';
 import { StartPage } from './pages/StartPage';
 import { ToolBar, pageBar } from './shell/ToolBar';
 import { STEPS } from './shell/steps';
+import { onHomePage } from './shell/StepView';
 
 /**
  * The shell of the pages that are not the builder's steps: the review page of Task 3.7, and the page that says a part
@@ -82,7 +83,9 @@ function Builder() {
   const at = step.value;
   return (
     <div class={`b-tool b-page${at === 'design' ? ' b-page-fixed' : ''}`}>
-      <a class="b-skip" href="#main">Skip to content</a>
+      {/* Where the tool is the page, this goes to its main. On the owner's home page the tool is one part of the page and
+          its root is no main: the page's own skip link goes to the page's main, which holds the designer's region. */}
+      {onHomePage() ? null : <a class="b-skip" href="#main">Skip to content</a>}
       <ToolBar steps={STEPS} current={at} onGo={(id) => (step.value = id as Step)} />
       {at === 'start' ? (
         <StartPage />
