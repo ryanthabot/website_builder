@@ -14,8 +14,17 @@ async function reachSend(page: Page) {
   await page.getByRole('button', { name: 'Next: review and send' }).click();
 }
 
-// The first test, as the plan gives it, opens the private link and looks for the review page of Task 3.7. It is left
-// out of this file until that task, which adds it (Task 3.7, Step 3).
+// Needs the review page of Task 3.7, which added this test to the file.
+test('saving gives a private link, and the link brings the work back', async ({ page }) => {
+  const { lastApiState } = await double;
+  await reachSend(page);
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  const link = page.getByLabel('Your private link');
+  await expect(link).toHaveValue(/\/d\/[\w-]+$/);
+  expect(lastApiState().designs).toHaveLength(1);
+  await page.goto(await link.inputValue());
+  await expect(page.getByRole('heading', { name: 'A design for your website' })).toBeVisible();
+});
 
 test('sending needs the tick for the terms, then adds the contact details and carries the bot token', async ({ page }) => {
   const { lastApiState } = await double;

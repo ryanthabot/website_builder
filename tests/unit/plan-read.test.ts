@@ -197,10 +197,12 @@ describe('one reader of plan.md, beside the known files that still open plan.md 
     // Pull request #77 brought this file. It opens plan.md itself.
     'issue-71-reproduction.test.ts',
   ];
-  // The folder this file is in, so that a scratch copy of tests/unit is checked as that copy.
+  // The folder this file is in, so that a scratch copy of tests/unit is checked as that copy. A test written in TSX is
+  // read as well as one written in TS: until pull request #230 the guard looked at `.ts` alone, and said nothing of a
+  // `.tsx` that opened the plan itself.
   const folder = fileURLToPath(new URL('.', import.meta.url));
   const sources = readdirSync(folder, { recursive: true })
-    .filter((name): name is string => typeof name === 'string' && /\.ts$/.test(name))
+    .filter((name): name is string => typeof name === 'string' && /\.tsx?$/.test(name))
     .map((name) => ({ name: name.replaceAll('\\', '/'), source: readFileSync(join(folder, name), 'utf8') }))
     .filter((one) => one.name !== 'plan-read.ts');
   /** Whether a test opens plan.md itself on a line, as the reader does. */

@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { effect } from '@preact/signals';
 import { getConfig } from '../shared/api';
 import { setTurnstileSiteKey } from '../shared/turnstile';
+import { ReviewPage } from '../review/ReviewPage';
 import { draftPhotos, MAX_PHOTOS, setMaxPhotos } from './photos/store';
 import { forgetChangedFaults, config, snapshot, step } from './state';
 import { saveLocalDraft } from './state/draft';
@@ -45,7 +46,7 @@ function Shell({ children }: { children: ComponentChildren }) {
   );
 }
 
-/** One of the two pages that are not built yet: each says so in one line, and offers the way back. */
+/** The admin dashboard, which is not built yet: it says so in one line, and offers the way back. */
 function NotBuilt({ name }: { name: string }) {
   return (
     <Shell>
@@ -101,10 +102,20 @@ function Builder() {
   );
 }
 
-/** The page is picked from the path: `/` is the builder, `/d/<token>` is the review page of Task 3.7, and `/admin` is the admin dashboard of Part 4. */
+/**
+ * The page is picked from the path: `/` is the builder, `/d/<token>` is the review page of Task 3.7, and `/admin` is
+ * the admin dashboard of Part 4. The token of a private link is the rest of the address after `/d/`: it is given to
+ * the review page alone, which gives it to the plan's client, and is written nowhere else on this side.
+ */
 export function App() {
   const path = location.pathname;
-  if (path === '/d' || path.startsWith('/d/')) return <NotBuilt name="The review page" />;
+  if (path === '/d' || path.startsWith('/d/')) {
+    return (
+      <Shell>
+        <ReviewPage token={path.slice(3)} />
+      </Shell>
+    );
+  }
   if (path === '/admin' || path.startsWith('/admin/')) return <NotBuilt name="The admin dashboard" />;
   return <Builder />;
 }

@@ -45,6 +45,7 @@ const DESIGN_CSS = `
 .b-preview-narrow .b-sec,.b-sec.is-hover,.b-sec:focus-within{opacity:1}
 .b-sec-status{flex:1 1 auto;min-width:0;margin:0;padding-inline:.5rem;font-size:var(--text-sm);font-weight:var(--weight-medium);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .b-sec.has-fault{border-color:var(--action-text);box-shadow:inset 0 0 0 1px var(--action-text),var(--shadow-md)}
+.b-sec.b-sec-edge{z-index:1}
 .b-sec-fault{flex:0 1 auto;min-width:0;padding-inline:.25rem;font-size:var(--text-xs);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .b-sec-fault:not(:last-child){border-inline-end:var(--border-w) var(--border-style) var(--line)}
 .b-alert{margin:0 0 var(--space-gap);padding:.75rem 1rem;border-inline-start:4px solid var(--action-text);background:var(--tint);color:var(--ink);font-weight:var(--weight-medium)}

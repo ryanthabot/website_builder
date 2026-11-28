@@ -50,6 +50,28 @@ export interface ListEditorProps {
   value: unknown;
 }
 
+/** The list with the item at `at` swapped with the one `step` places away (-1 up, 1 down), as the page moves one place at a time. The list itself when either place is not one. The list given is never changed. */
+export function moveItem(items: unknown[], at: number, step: number): unknown[] {
+  const to = at + step;
+  if (!Number.isInteger(at) || at < 0 || at >= items.length || to < 0 || to >= items.length) return items;
+  const copy = [...items];
+  [copy[at], copy[to]] = [copy[to]!, copy[at]!];
+  return copy;
+}
+
+/** The list without the item at `at`. The list itself when `at` is not a place in it. */
+export function removeItem(items: unknown[], at: number): unknown[] {
+  if (!Number.isInteger(at) || at < 0 || at >= items.length) return items;
+  return items.filter((_, other) => other !== at);
+}
+
+/**
+ * Whether an item may be removed from a list of `count` items whose least is `least`: above the least, yes. At the
+ * least, no: a list that is at its least keeps what it has. Below it, yes again: a list that starts under its least,
+ * as one of facts does, may lose what was added, since what is still needed is said by the progress of the step.
+ */
+export const removeAllowed = (count: number, least: number): boolean => count > least || count < least;
+
 /**
  * A list: add, remove and move items, and never more than `max`. Never fewer than `min`, either: a list that is at its
  * least keeps what it has. A list that starts under its least, as one of facts does, may lose what was added, since
@@ -62,12 +84,8 @@ export function ListEditor({ rulePath, rule, fields, lists, path, value }: ListE
   const name = rule.itemLabel ?? 'Item';
   const lower = name.toLowerCase();
   const set = (next: unknown[]): void => scope.onPatch(path, next);
-  const mayRemove = (): boolean => items.length > rule.min || items.length < rule.min;
-  const move = (at: number, step: number): void => {
-    const copy = [...items];
-    [copy[at], copy[at + step]] = [copy[at + step]!, copy[at]!];
-    set(copy);
-  };
+  const mayRemove = (): boolean => removeAllowed(items.length, rule.min);
+  const move = (at: number, step: number): void => set(moveItem(items, at, step));
   const item = (one: unknown, at: number) => (
     <li key={at} class="b-item">
       {itemRule ? <FieldEditor rule={itemRule} path={`${path}.${at}`} value={one} /> : null}
@@ -98,7 +116,7 @@ export function ListEditor({ rulePath, rule, fields, lists, path, value }: ListE
           class="ui-btn ui-btn-ghost"
           aria-label="Remove this one"
           disabled={!mayRemove()}
-          onClick={() => set(items.filter((_, other) => other !== at))}
+          onClick={() => set(removeItem(items, at))}
         >
           Remove
         </button>
