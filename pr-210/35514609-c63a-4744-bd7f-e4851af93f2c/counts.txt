@@ -1,0 +1,8 @@
+unit/plan-stage-2-to-5.test.ts: 38 tests (38 passed, 0 skipped)
+unit/plan-task-4-2.test.ts: 4 tests (4 passed, 0 skipped)
+unit/plan-task-4-3-server-checks.test.ts: 29 tests (29 passed, 0 skipped)
+unit/server-catalog.test.ts: 1 tests (1 passed, 0 skipped)
+unit/server-designs.test.ts: 48 tests (48 passed, 0 skipped)
+unit/server-photos.test.ts: 24 tests (24 passed, 0 skipped)
+unit/server-skeleton.test.ts: 52 tests (44 passed, 8 skipped)
+total: 188 passed, 8 skipped, 196 tests

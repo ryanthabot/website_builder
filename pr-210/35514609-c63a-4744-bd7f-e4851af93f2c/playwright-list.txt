@@ -1,0 +1,52 @@
+2026-11-28T00:18:19.202Z  node playwright node_modules\@playwright\test\cli.js test tests/e2e/api/designs.spec.ts tests/e2e/api/photos.spec.ts --list
+
+Listing tests:
+  [e2e] › e2e\api\designs.spec.ts:13:1 › a design is created and can be read only with its private link
+  [e2e] › e2e\api\designs.spec.ts:22:1 › a design that breaks the rules is refused with the reasons
+  [e2e] › e2e\api\designs.spec.ts:30:1 › the bot check is applied, and a missing token is refused
+  [e2e] › e2e\api\designs.spec.ts:34:1 › the real rate limit refuses the sixth request in a minute
+  [e2e] › e2e\api\designs.spec.ts:43:1 › sending needs complete wording and stores the contact details
+  [e2e] › e2e\api\designs.spec.ts:52:1 › sending is refused until the visitor has agreed to the terms
+  [e2e] › e2e\api\designs.spec.ts:63:1 › saving a draft keeps version 1. Saving a sent design makes a new version
+  [e2e] › e2e\api\designs.spec.ts:76:1 › a sent design does not show its contact details on the private link
+  [e2e] › e2e\api\designs.spec.ts:83:1 › what is saved is checked: a link to a script address is refused, and the design reads as it did before
+  [e2e] › e2e\api\designs.spec.ts:94:1 › what is saved is checked: a design with no header is refused
+  [e2e] › e2e\api\designs.spec.ts:103:1 › what is saved is checked: a text over its limit is refused
+  [e2e] › e2e\api\designs.spec.ts:112:1 › what is sent is checked: a script address where a web address is asked for is refused
+  [e2e] › e2e\api\designs.spec.ts:120:1 › what is saved is checked: wording of the wrong shape is refused, and the design reads as it did before
+  [e2e] › e2e\api\designs.spec.ts:130:1 › what is saved is checked: wording whose lists hold texts is stored, as it is on the page
+  [e2e] › e2e\api\designs.spec.ts:141:1 › a body that is not JSON, or not an object, is refused, and the design reads as it did before
+  [e2e] › e2e\api\designs.spec.ts:152:1 › what is sent is checked: a body that is not JSON, or not an object, is refused, and the design is still a draft
+  [e2e] › e2e\api\designs.spec.ts:164:1 › an industry or a starting design of another kind is refused, and gives back no link
+  [e2e] › e2e\api\designs.spec.ts:174:1 › what is saved is checked: a note of another kind is refused, and the design reads as it did before
+  [e2e] › e2e\api\photos.spec.ts:20:1 › a photo is stored with its private link and can be read back
+  [e2e] › e2e\api\photos.spec.ts:32:1 › a file that is not a WebP or a JPEG is refused, even when it says it is
+  [e2e] › e2e\api\photos.spec.ts:40:1 › a photo over 4 MB, or with a silly size, is refused
+  [e2e] › e2e\api\photos.spec.ts:46:1 › a design holds at most 30 photos, and a removed photo can be added again
+  [e2e] › e2e\api\photos.spec.ts:57:1 › a photo cannot be added through a wrong private link
+  [e2e-phone] › e2e\api\designs.spec.ts:13:1 › a design is created and can be read only with its private link
+  [e2e-phone] › e2e\api\designs.spec.ts:22:1 › a design that breaks the rules is refused with the reasons
+  [e2e-phone] › e2e\api\designs.spec.ts:30:1 › the bot check is applied, and a missing token is refused
+  [e2e-phone] › e2e\api\designs.spec.ts:34:1 › the real rate limit refuses the sixth request in a minute
+  [e2e-phone] › e2e\api\designs.spec.ts:43:1 › sending needs complete wording and stores the contact details
+  [e2e-phone] › e2e\api\designs.spec.ts:52:1 › sending is refused until the visitor has agreed to the terms
+  [e2e-phone] › e2e\api\designs.spec.ts:63:1 › saving a draft keeps version 1. Saving a sent design makes a new version
+  [e2e-phone] › e2e\api\designs.spec.ts:76:1 › a sent design does not show its contact details on the private link
+  [e2e-phone] › e2e\api\designs.spec.ts:83:1 › what is saved is checked: a link to a script address is refused, and the design reads as it did before
+  [e2e-phone] › e2e\api\designs.spec.ts:94:1 › what is saved is checked: a design with no header is refused
+  [e2e-phone] › e2e\api\designs.spec.ts:103:1 › what is saved is checked: a text over its limit is refused
+  [e2e-phone] › e2e\api\designs.spec.ts:112:1 › what is sent is checked: a script address where a web address is asked for is refused
+  [e2e-phone] › e2e\api\designs.spec.ts:120:1 › what is saved is checked: wording of the wrong shape is refused, and the design reads as it did before
+  [e2e-phone] › e2e\api\designs.spec.ts:130:1 › what is saved is checked: wording whose lists hold texts is stored, as it is on the page
+  [e2e-phone] › e2e\api\designs.spec.ts:141:1 › a body that is not JSON, or not an object, is refused, and the design reads as it did before
+  [e2e-phone] › e2e\api\designs.spec.ts:152:1 › what is sent is checked: a body that is not JSON, or not an object, is refused, and the design is still a draft
+  [e2e-phone] › e2e\api\designs.spec.ts:164:1 › an industry or a starting design of another kind is refused, and gives back no link
+  [e2e-phone] › e2e\api\designs.spec.ts:174:1 › what is saved is checked: a note of another kind is refused, and the design reads as it did before
+  [e2e-phone] › e2e\api\photos.spec.ts:20:1 › a photo is stored with its private link and can be read back
+  [e2e-phone] › e2e\api\photos.spec.ts:32:1 › a file that is not a WebP or a JPEG is refused, even when it says it is
+  [e2e-phone] › e2e\api\photos.spec.ts:40:1 › a photo over 4 MB, or with a silly size, is refused
+  [e2e-phone] › e2e\api\photos.spec.ts:46:1 › a design holds at most 30 photos, and a removed photo can be added again
+  [e2e-phone] › e2e\api\photos.spec.ts:57:1 › a photo cannot be added through a wrong private link
+Total: 46 tests in 2 files
+
+exit 0

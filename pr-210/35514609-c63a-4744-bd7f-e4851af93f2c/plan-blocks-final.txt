@@ -1,0 +1,11 @@
+2026-11-28T00:19:31.965Z  plan blocks of Stage 4, part 2
+
+tests/helpers/server.ts: 40 lines (40 before), block of ts at plan.md line 9045, already the same
+tests/e2e/api/designs.spec.ts: 183 lines (183 before), block of ts at plan.md line 9092, already the same
+tests/unit/server-catalog.test.ts: 10 lines (10 before), block of ts at plan.md line 9016, already the same
+tests/unit/server-local.ts: 432 lines (432 before), block of ts at plan.md line 9282, already the same
+tests/unit/server-designs.test.ts: 529 lines (529 before), block of ts at plan.md line 9719, already the same
+tests/e2e/api/photos.spec.ts: 60 lines (60 before), block of ts at plan.md line 10308, already the same
+tests/unit/server-photos.test.ts: 411 lines (411 before), block of ts at plan.md line 10377, already the same
+migrations/0001_init.sql: 89 lines (89 before), block of sql at plan.md line 16695, already the same
+.github/workflows/ci.yml: 87 lines (87 before), block of yaml at plan.md line 655, already the same

@@ -1,0 +1,448 @@
+2026-11-28T00:16:02.145Z  node vitest node_modules\vitest\vitest.mjs run tests/unit/server-photos.test.ts
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/35514609
+
+ ❯ tests/unit/server-photos.test.ts (24 tests | 22 failed) 131ms
+   ❯ the files of Task 4.4 are the plan's text (4)
+     × say nothing wrong, read as they are 11ms
+     × report a file that differs from its block 4ms
+     × report the plan as it first wrote it: a fixed id, a key with an extension, and a row that names neither answer 2ms
+     × report a Step 3 that expects another number 11ms
+   ❯ the end-to-end spec of Task 4.4, run against the Worker in Node (7)
+     × a photo is stored with its private link and can be read back 27ms
+     × a file that is not a WebP or a JPEG is refused, even when it says it is 4ms
+     × a photo over 4 MB, or with a silly size, is refused 6ms
+     × a design holds at most 30 photos, and a removed photo can be added again 3ms
+     × and passes twice on one store, as the two projects of CI share one database 24ms
+   ❯ each refusal of Task 4.4 fails without the check that makes it (4)
+     × and only its own tests fail when the check of the first bytes is taken out 1ms
+     × and only its own tests fail when the reading of the size is taken out 0ms
+     × and only its own tests fail when the cap of thirty photos is taken out 0ms
+     × and only its own tests fail when the private link is no longer looked up 0ms
+   ❯ the routes of Task 4.4 (9)
+     × answer with the five security headers on every answer, a HEAD answer and each refusal included 7ms
+     × store a file under the key the cleanup removes, and remove exactly those on a delete 2ms
+     × refuse an id another design holds, and leave that design's photo as it was 4ms
+     × count a photo once, with its two sizes, towards the thirty 3ms
+     × read the first bytes, and refuse a file that only says it is a photo 2ms
+     × refuse a body that is missing, and one over 4 MB that does not say so 5ms
+     × refuse a kind, an id or a size that is not one of theirs, and answer 404 where nothing is named 2ms
+     × answer 404 for a row whose file is not in the store, and never a broken photo 2ms
+     × could not pass as the plan first wrote it: one id for every run, on two projects and one database 3ms
+
+ Test Files  1 failed (1)
+      Tests  22 failed | 2 passed (24)
+   Start at  19:16:02
+   Duration  993ms (import 47%, transform 36%, tests 17%, worker 1%)
+
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 22 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the files of Task 4.4 are the plan's text > say nothing wrong, read as they are
+AssertionError: expected [ …(6) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "Task 4.4 gives 0 blocks whose line above names tests/e2e/api/photos.spec.ts, and this reads one.",
++   "Task 4.4 gives 0 blocks whose line above names tests/unit/server-photos.test.ts, and this reads one.",
++   "Task 4.4 does not say that a photo is stored under `designs/<design id>/<photo id>/<kind>`, the key the cleanup removes (`photoKey`).",
++   "The row of the photo's upload in J.1 does not name 400/409 `bad-request`.",
++   "The row of the photo's upload in J.1 does not name 400/409 `taken`.",
++   "plan.md line 10364: Step 3 of Task 4.4 expects 5 tests, and the spec block of Task 4.4 holds 0.",
++ ]
+
+ ❯ tests/unit/server-photos.test.ts:98:27
+     96| describe('the files of Task 4.4 are the plan\'s text', () => {
+     97|   it('say nothing wrong, read as they are', () => {
+     98|     expect(wrongIn(PLAN)).toEqual([]);
+       |                           ^
+     99|   });
+    100|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/19]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the files of Task 4.4 are the plan's text > report a file that differs from its block
+AssertionError: tests/e2e/api/photos.spec.ts: expected [ …(6) ] to deeply equal [ StringContaining{…} ]
+
+- Expected
++ Received
+
+  [
+    "Task 4.4 gives 0 blocks whose line above names tests/e2e/api/photos.spec.ts, and this reads one.",
++   "Task 4.4 gives 0 blocks whose line above names tests/unit/server-photos.test.ts, and this reads one.",
++   "Task 4.4 does not say that a photo is stored under `designs/<design id>/<photo id>/<kind>`, the key the cleanup removes (`photoKey`).",
++   "The row of the photo's upload in J.1 does not name 400/409 `bad-request`.",
++   "The row of the photo's upload in J.1 does not name 400/409 `taken`.",
++   "plan.md line 10364: Step 3 of Task 4.4 expects 5 tests, and the spec block of Task 4.4 holds 0.",
+  ]
+
+ ❯ tests/unit/server-photos.test.ts:105:56
+    103|       const asFound = `${file(path)}\n// one line more\n`;
+    104|       expect(asFound, path).not.toBe(file(path));
+    105|       expect(wrongIn(PLAN, { [path]: asFound }), path).toEqual([expect…
+       |                                                        ^
+    106|     }
+    107|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/19]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the files of Task 4.4 are the plan's text > report the plan as it first wrote it: a fixed id, a key with an extension, and a row that names neither answer
+Error: "/^const photoId = \(name: string\): string => /" is on 0 lines of the plan, not on one.
+ ❯ edited tests/unit/plan-read.ts:165:35
+    163|   for (const { from, to, until } of edits) {
+    164|     const found = out.flatMap((line, at) => ((typeof from === 'string'…
+    165|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.l…
+       |                                   ^
+    166|     const start = found[0]!;
+    167|     let end = start;
+ ❯ tests/unit/server-photos.test.ts:110:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/19]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the files of Task 4.4 are the plan's text > report a Step 3 that expects another number
+AssertionError: expected [ …(6) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
+-   "plan.md line 10364: Step 3 of Task 4.4 expects 4 tests, and the spec block of Task 4.4 holds 5.",
++   "Task 4.4 gives 0 blocks whose line above names tests/e2e/api/photos.spec.ts, and this reads one.",
++   "Task 4.4 gives 0 blocks whose line above names tests/unit/server-photos.test.ts, and this reads one.",
++   "Task 4.4 does not say that a photo is stored under `designs/<design id>/<photo id>/<kind>`, the key the cleanup removes (`photoKey`).",
++   "The row of the photo's upload in J.1 does not name 400/409 `bad-request`.",
++   "The row of the photo's upload in J.1 does not name 400/409 `taken`.",
++   "plan.md line 10364: Step 3 of Task 4.4 expects 4 tests, and the spec block of Task 4.4 holds 0.",
+  ]
+
+ ❯ tests/unit/server-photos.test.ts:134:30
+    132|     asFound[said.line - 1] = said.text.replace('5 tests', '4 tests');
+    133|     expect(asFound).not.toEqual(PLAN);
+    134|     expect(wrongIn(asFound)).toEqual([`plan.md line ${said.line}: Step…
+       |                              ^
+    135|   });
+    136| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/19]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the end-to-end spec of Task 4.4, run against the Worker in Node > a photo is stored with its private link and can be read back
+AssertionError: {"ok":false,"error":"not-found"}: expected 404 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 404
+
+ ❯ Object.eval [as run] tests/unit/server-local.ts:279:15
+    277|   const javascript = ts.transpileModule(source, { compilerOptions: { m…
+    278|   // The body of an async function, so that a module may await at its …
+    279|   const run = new Function('require', 'exports', `return (async () => …
+       |               ^
+    280|   const exports: Record<string, unknown> = {};
+    281|   const require = (name: string): unknown => {
+ ❯ tests/unit/server-photos.test.ts:154:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/19]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the end-to-end spec of Task 4.4, run against the Worker in Node > a file that is not a WebP or a JPEG is refused, even when it says it is
+AssertionError: expected 404 to be 415 // Object.is equality
+
+- Expected
++ Received
+
+- 415
++ 404
+
+ ❯ Object.eval [as run] tests/unit/server-local.ts:279:15
+    277|   const javascript = ts.transpileModule(source, { compilerOptions: { m…
+    278|   // The body of an async function, so that a module may await at its …
+    279|   const run = new Function('require', 'exports', `return (async () => …
+       |               ^
+    280|   const exports: Record<string, unknown> = {};
+    281|   const require = (name: string): unknown => {
+ ❯ tests/unit/server-photos.test.ts:154:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/19]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the end-to-end spec of Task 4.4, run against the Worker in Node > a photo over 4 MB, or with a silly size, is refused
+AssertionError: expected 404 to be 413 // Object.is equality
+
+- Expected
++ Received
+
+- 413
++ 404
+
+ ❯ Object.eval [as run] tests/unit/server-local.ts:279:15
+    277|   const javascript = ts.transpileModule(source, { compilerOptions: { m…
+    278|   // The body of an async function, so that a module may await at its …
+    279|   const run = new Function('require', 'exports', `return (async () => …
+       |               ^
+    280|   const exports: Record<string, unknown> = {};
+    281|   const require = (name: string): unknown => {
+ ❯ tests/unit/server-photos.test.ts:154:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/19]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the end-to-end spec of Task 4.4, run against the Worker in Node > a design holds at most 30 photos, and a removed photo can be added again
+AssertionError: expected 404 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 404
+
+ ❯ Object.eval [as run] tests/unit/server-local.ts:279:15
+    277|   const javascript = ts.transpileModule(source, { compilerOptions: { m…
+    278|   // The body of an async function, so that a module may await at its …
+    279|   const run = new Function('require', 'exports', `return (async () => …
+       |               ^
+    280|   const exports: Record<string, unknown> = {};
+    281|   const require = (name: string): unknown => {
+ ❯ tests/unit/server-photos.test.ts:154:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/19]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the end-to-end spec of Task 4.4, run against the Worker in Node > and passes twice on one store, as the two projects of CI share one database
+AssertionError: expected [ …(8) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "a photo is stored with its private link and can be read back",
++   "a file that is not a WebP or a JPEG is refused, even when it says it is",
++   "a photo over 4 MB, or with a silly size, is refused",
++   "a design holds at most 30 photos, and a removed photo can be added again",
++   "a photo is stored with its private link and can be read back",
++   "a file that is not a WebP or a JPEG is refused, even when it says it is",
++   "a photo over 4 MB, or with a silly size, is refused",
++   "a design holds at most 30 photos, and a removed photo can be added again",
++ ]
+
+ ❯ tests/unit/server-photos.test.ts:160:24
+    158|   it('and passes twice on one store, as the two projects of CI share o…
+    159|     const run = await runSpec(worker, [...spec, ...spec], { oneEnv: lo…
+    160|     expect(run.failed).toEqual([]);
+       |                        ^
+    161|   });
+    162| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/19]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > each refusal of Task 4.4 fails without the check that makes it > and only its own tests fail when the check of the first bytes is taken out
+ FAIL  tests/unit/server-photos.test.ts > each refusal of Task 4.4 fails without the check that makes it > and only its own tests fail when the reading of the size is taken out
+ FAIL  tests/unit/server-photos.test.ts > each refusal of Task 4.4 fails without the check that makes it > and only its own tests fail when the cap of thirty photos is taken out
+ FAIL  tests/unit/server-photos.test.ts > each refusal of Task 4.4 fails without the check that makes it > and only its own tests fail when the private link is no longer looked up
+Error: ENOENT: no such file or directory, open 'C:\Users\ourde\.codeden\wt\website-builder\35514609\src\server\routes\photos.ts'
+ ❯ mutated tests/unit/server-local.ts:386:18
+    384| export async function mutated(path: string, edit: (source: string) => …
+    385|   const file = normalize(join(process.cwd(), path));
+    386|   const source = readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
+       |                  ^
+    387|   const changed = edit(source);
+    388|   if (changed === source) throw new Error(`The edit changed nothing in…
+ ❯ tests/unit/server-photos.test.ts:196:29
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/19]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the routes of Task 4.4 > answer with the five security headers on every answer, a HEAD answer and each refusal included
+AssertionError: expected { stored: 404, read: 404, …(9) } to deeply equal { stored: 201, read: 200, …(9) }
+
+- Expected
++ Received
+
+  {
+-   "a file that is no photo": 415,
++   "a file that is no photo": 404,
+    "a photo that is not there": 404,
+-   "a size out of range": 400,
++   "a size out of range": 404,
+    "a wrong private link": 404,
+-   "an id another design holds": 409,
+-   "another kind": 400,
+-   "another method": 405,
+-   "read": 200,
+-   "read, as HEAD": 200,
+-   "removed": 200,
+-   "stored": 201,
++   "an id another design holds": 404,
++   "another kind": 404,
++   "another method": 404,
++   "read": 404,
++   "read, as HEAD": 404,
++   "removed": 404,
++   "stored": 404,
+  }
+
+ ❯ tests/unit/server-photos.test.ts:250:22
+    248|       statuses[kind] = res.status();
+    249|     }
+    250|     expect(statuses).toEqual({
+       |                      ^
+    251|       stored: 201,
+    252|       read: 200,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/19]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the routes of Task 4.4 > store a file under the key the cleanup removes, and remove exactly those on a delete
+AssertionError: expected 404 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 404
+
+ ❯ tests/unit/server-photos.test.ts:282:110
+    280|     const request = api(worker.fetch!, env);
+    281|     const { id, token } = await designIn(request);
+    282|     for (const kind of ['master', 'thumb']) expect((await upload(reque…
+       |                                                                                                              ^
+    283|     expect((await upload(request, token, 'two')).status()).toBe(201);
+    284|     const keys = [`designs/${id}/one/master`, `designs/${id}/one/thumb…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/19]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the routes of Task 4.4 > refuse an id another design holds, and leave that design's photo as it was
+AssertionError: expected 404 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 404
+
+ ❯ tests/unit/server-photos.test.ts:302:92
+    300|     const second = await designIn(request);
+    301|     const ofTheFirst = Buffer.concat([WEBP, Buffer.from('first')]);
+    302|     expect((await upload(request, first.token, 'shared', { bytes: ofTh…
+       |                                                                                            ^
+    303|     const refused = await upload(request, second.token, 'shared');
+    304|     expect(refused.status()).toBe(409);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/19]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the routes of Task 4.4 > count a photo once, with its two sizes, towards the thirty
+AssertionError: p0: expected 404 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 404
+
+ ❯ tests/unit/server-photos.test.ts:318:105
+    316|     const request = api(worker.fetch!, env);
+    317|     const { token } = await designIn(request);
+    318|     for (let at = 0; at < 30; at++) expect((await upload(request, toke…
+       |                                                                                                         ^
+    319|     expect((await upload(request, token, 'p0', { kind: 'thumb' })).sta…
+    320|     const thirtyFirst = await upload(request, token, 'p30');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/19]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the routes of Task 4.4 > read the first bytes, and refuse a file that only says it is a photo
+AssertionError: expected 404 to be 415 // Object.is equality
+
+- Expected
++ Received
+
+- 415
++ 404
+
+ ❯ tests/unit/server-photos.test.ts:331:90
+    329|     const request = api(worker.fetch!, env);
+    330|     const { token } = await designIn(request);
+    331|     expect((await upload(request, token, 'says-jpeg', { type: 'image/j…
+       |                                                                                          ^
+    332|     expect((await upload(request, token, 'says-webp', { bytes: JPEG })…
+    333|     expect((await upload(request, token, 'cut', { bytes: WEBP.subarray…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/19]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the routes of Task 4.4 > refuse a body that is missing, and one over 4 MB that does not say so
+AssertionError: expected 404 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 404
+
+ ❯ tests/unit/server-photos.test.ts:347:78
+    345|     // Exactly 4 MB is kept: the photo, then nothing.
+    346|     const full = Buffer.concat([WEBP, Buffer.alloc(4 * 1024 * 1024 - W…
+    347|     expect((await upload(request, token, 'full', { bytes: full })).sta…
+       |                                                                              ^
+    348|     expect(store.files.get(`designs/${id}/full/master`)!.bytes.byteLen…
+    349|     // One byte more, with no declared size: counted as it is read, an…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/19]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the routes of Task 4.4 > refuse a kind, an id or a size that is not one of theirs, and answer 404 where nothing is named
+AssertionError: {"kind":"Master"}: expected 404 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 404
+
+ ❯ tests/unit/server-photos.test.ts:374:50
+    372|     for (const size of [{ kind: 'Master' }, { kind: '' }, { width: 'ab…
+    373|       const res = await upload(request, token, 'one', size);
+    374|       expect(res.status(), JSON.stringify(size)).toBe(400);
+       |                                                  ^
+    375|       expect(await res.json(), JSON.stringify(size)).toMatchObject({ o…
+    376|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/19]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the routes of Task 4.4 > answer 404 for a row whose file is not in the store, and never a broken photo
+AssertionError: expected 404 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 404
+
+ ❯ tests/unit/server-photos.test.ts:396:85
+    394|     expect((await read(request, 'a-ghost')).status()).toBe(404);
+    395|     // The design's own link can still remove what is left of it.
+    396|     expect((await request.delete(`/api/designs/${token}/photos/a-ghost…
+       |                                                                                     ^
+    397|     expect(store.sqlite.prepare('SELECT COUNT(*) AS n FROM photos').ge…
+    398|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/19]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the routes of Task 4.4 > could not pass as the plan first wrote it: one id for every run, on two projects and one database
+AssertionError: expected 404 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 404
+
+ ❯ tests/unit/server-photos.test.ts:406:67
+    404|     const second = await designIn(request);
+    405|     // The plan's first test asks 201 for the id "hero" on every run. …
+    406|     expect((await upload(request, first.token, 'hero')).status()).toBe…
+       |                                                                   ^
+    407|     const again = await upload(request, second.token, 'hero');
+    408|     expect(again.status()).toBe(409);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/19]⎯
+
+
+exit 1

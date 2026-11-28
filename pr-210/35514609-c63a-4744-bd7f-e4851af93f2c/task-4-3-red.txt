@@ -1,0 +1,388 @@
+2026-11-27T23:59:03.981Z  node vitest node_modules\vitest\vitest.mjs run tests/unit/server-catalog.test.ts tests/unit/server-designs.test.ts
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/35514609
+
+ ❯ tests/unit/server-catalog.test.ts (0 test)
+ ❯ tests/unit/server-designs.test.ts (45 tests | 44 failed) 86ms
+   ❯ the files of Task 4.3 are the plan's text (4)
+     × say nothing wrong, read as they are 15ms
+     × report a file that differs from its block 4ms
+     × report the spec as the plan first wrote it, which imported the helper and the fixture directly 2ms
+     × report a Step 3 that expects another number, and a CI that migrates after the tests or not at all 13ms
+   ❯ the end-to-end spec of Task 4.3, run against the Worker in Node (19)
+     × a design is created and can be read only with its private link 3ms
+     × a design that breaks the rules is refused with the reasons 1ms
+     × the bot check is applied, and a missing token is refused 1ms
+     × the real rate limit refuses the sixth request in a minute 1ms
+     × sending needs complete wording and stores the contact details 1ms
+     × sending is refused until the visitor has agreed to the terms 1ms
+     × saving a draft keeps version 1. Saving a sent design makes a new version 1ms
+     × a sent design does not show its contact details on the private link 1ms
+     × what is saved is checked: a link to a script address is refused, and the design reads as it did before 5ms
+     × what is saved is checked: a design with no header is refused 2ms
+     × what is saved is checked: a text over its limit is refused 1ms
+     × what is sent is checked: a script address where a web address is asked for is refused 1ms
+     × what is saved is checked: wording of the wrong shape is refused, and the design reads as it did before 1ms
+     × what is saved is checked: wording whose lists hold texts is stored, as it is on the page 1ms
+     × a body that is not JSON, or not an object, is refused, and the design reads as it did before 1ms
+     × what is sent is checked: a body that is not JSON, or not an object, is refused, and the design is still a draft 1ms
+     × an industry or a starting design of another kind is refused, and gives back no link 1ms
+     × what is saved is checked: a note of another kind is refused, and the design reads as it did before 1ms
+   ❯ each refusal of Task 4.3 fails without the check that makes it (12)
+     × and only its own tests fail when validateDesign is taken out 1ms
+     × and only its own tests fail when the wording check is taken out of checkBody 0ms
+     × and only its own tests fail when shapeIssues is taken out 0ms
+     × and only its own tests fail when the answer to a body that is not an object is taken out 0ms
+     × and only its own tests fail when the answer to a contact that is not an object is taken out 0ms
+     × and only its own tests fail when the reading of industry and starterId is taken out 0ms
+     × and only its own tests fail when the reading of the note is taken out 0ms
+     × and only its own tests fail when the bot check is taken out 0ms
+     × and only its own tests fail when the rate limit is taken out 0ms
+     × and only its own tests fail when the tick that says the terms were read is not asked for 0ms
+     × and only its own tests fail when the wording is no longer asked to be complete before a design is sent 0ms
+     × and a check that moved is reported, never passed over 3ms
+   ❯ the routes of Task 4.3 (10)
+     × answer every request with the five security headers, a HEAD answer and each refusal included 2ms
+     × answer 400 to a hostile body, and never 500 2ms
+     × store no private link and no address, and the contact details only where the owner reads them 1ms
+     × keep what the visitor asked for as news, and the time of the tick, as the stored record 1ms
+     × count in the database when the binding of the rate limit is missing, and never by an address 1ms
+     × log a failure with the name of the route and never the path, which holds a private link 2ms
+     × answer an unknown private link as a missing route, so the two cannot be told apart 1ms
+     × store nothing on a refusal 1ms
+     × make a note a message by the client, tied to its version, and a blank note no message 1ms
+     × call nobody in development with the test secret, and the guard stops a route that would call 1ms
+
+ Test Files  2 failed (2)
+      Tests  44 failed | 1 passed (45)
+   Start at  18:59:04
+   Duration  979ms (import 54%, transform 30%, tests 15%, worker 2%)
+
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/server-catalog.test.ts [ tests/unit/server-catalog.test.ts ]
+Error: Cannot find module '../../src/server/catalog' imported from C:/Users/ourde/.codeden/wt/website-builder/35514609/tests/unit/server-catalog.test.ts
+ ❯ tests/unit/server-catalog.test.ts:3:1
+      1| import { expect, test } from 'vitest';
+      2| import { catalog } from '../../src/site/contract/catalog';
+      3| import { catalog as onTheServer } from '../../src/server/catalog';
+       | ^
+      4| import { SECTION_TYPES } from '../../src/site/spec/design';
+      5|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/18]⎯
+
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 44 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the files of Task 4.3 are the plan's text > say nothing wrong, read as they are
+AssertionError: expected [ …(8) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "tests/e2e/api/designs.spec.ts is not the block of the plan that gives it, line for line.",
++   "Task 4.3 gives 0 blocks whose line above names tests/unit/server-local.ts, and this reads one.",
++   "Task 4.3 gives 0 blocks whose line above names tests/unit/server-designs.test.ts, and this reads one.",
++   "tests/e2e/api/designs.spec.ts imports directly what Playwright cannot read, and takes through `library()`: import { DUMMY, createDesign, postJson, sentDesign, submitDesign, testKey } from '../../helpers/serv",
++   "tests/e2e/api/designs.spec.ts imports directly what Playwright cannot read, and takes through `library()`: import { seed } from '../../fixtures/seed';",
++   "tests/e2e/api/designs.spec.ts does not take /tests/helpers/server.ts through `library()`.",
++   "tests/e2e/api/designs.spec.ts does not take /tests/fixtures/seed.ts through `library()`.",
++   ".github/workflows/ci.yml does not apply the local migration before `npm run test:e2e`, so the routes of Task 4.3 find no tables in CI.",
++ ]
+
+ ❯ tests/unit/server-designs.test.ts:104:27
+    102| describe('the files of Task 4.3 are the plan\'s text', () => {
+    103|   it('say nothing wrong, read as they are', () => {
+    104|     expect(wrongIn(PLAN)).toEqual([]);
+       |                           ^
+    105|   });
+    106|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/18]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the files of Task 4.3 are the plan's text > report a file that differs from its block
+AssertionError: tests/helpers/server.ts: expected [ …(9) ] to deeply equal [ StringContaining{…} ]
+
+- Expected
++ Received
+
+  [
+    "tests/helpers/server.ts is not the block of the plan that gives it, line for line.",
++   "tests/e2e/api/designs.spec.ts is not the block of the plan that gives it, line for line.",
++   "Task 4.3 gives 0 blocks whose line above names tests/unit/server-local.ts, and this reads one.",
++   "Task 4.3 gives 0 blocks whose line above names tests/unit/server-designs.test.ts, and this reads one.",
++   "tests/e2e/api/designs.spec.ts imports directly what Playwright cannot read, and takes through `library()`: import { DUMMY, createDesign, postJson, sentDesign, submitDesign, testKey } from '../../helpers/serv",
++   "tests/e2e/api/designs.spec.ts imports directly what Playwright cannot read, and takes through `library()`: import { seed } from '../../fixtures/seed';",
++   "tests/e2e/api/designs.spec.ts does not take /tests/helpers/server.ts through `library()`.",
++   "tests/e2e/api/designs.spec.ts does not take /tests/fixtures/seed.ts through `library()`.",
++   ".github/workflows/ci.yml does not apply the local migration before `npm run test:e2e`, so the routes of Task 4.3 find no tables in CI.",
+  ]
+
+ ❯ tests/unit/server-designs.test.ts:111:56
+    109|       const asFound = `${file(path)}\n// one line more\n`;
+    110|       expect(asFound, path).not.toBe(file(path));
+    111|       expect(wrongIn(PLAN, { [path]: asFound }), path).toEqual([expect…
+       |                                                        ^
+    112|     }
+    113|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/18]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the files of Task 4.3 are the plan's text > report the spec as the plan first wrote it, which imported the helper and the fixture directly
+Error: "const { DUMMY, createDesign, postJson, sentDesign, submitDesign, testKey } = await library<" is on 0 lines of the plan, not on one.
+ ❯ edited tests/unit/plan-read.ts:165:35
+    163|   for (const { from, to, until } of edits) {
+    164|     const found = out.flatMap((line, at) => ((typeof from === 'string'…
+    165|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.l…
+       |                                   ^
+    166|     const start = found[0]!;
+    167|     let end = start;
+ ❯ tests/unit/server-designs.test.ts:116:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/18]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the files of Task 4.3 are the plan's text > report a Step 3 that expects another number, and a CI that migrates after the tests or not at all
+AssertionError: expected [ …(9) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
++   "tests/e2e/api/designs.spec.ts is not the block of the plan that gives it, line for line.",
++   "Task 4.3 gives 0 blocks whose line above names tests/unit/server-local.ts, and this reads one.",
++   "Task 4.3 gives 0 blocks whose line above names tests/unit/server-designs.test.ts, and this reads one.",
++   "tests/e2e/api/designs.spec.ts imports directly what Playwright cannot read, and takes through `library()`: import { DUMMY, createDesign, postJson, sentDesign, submitDesign, testKey } from '../../helpers/serv",
++   "tests/e2e/api/designs.spec.ts imports directly what Playwright cannot read, and takes through `library()`: import { seed } from '../../fixtures/seed';",
++   "tests/e2e/api/designs.spec.ts does not take /tests/helpers/server.ts through `library()`.",
++   "tests/e2e/api/designs.spec.ts does not take /tests/fixtures/seed.ts through `library()`.",
++   ".github/workflows/ci.yml does not apply the local migration before `npm run test:e2e`, so the routes of Task 4.3 find no tables in CI.",
+    "plan.md line 9265: Step 3 of Task 4.3 expects 17 tests and 1 test, and the blocks of the plan hold 18 and 1.",
+  ]
+
+ ❯ tests/unit/server-designs.test.ts:139:30
+    137|     asFound[said.line - 1] = said.text.replace('18 tests', '17 tests');
+    138|     expect(asFound).not.toEqual(PLAN);
+    139|     expect(wrongIn(asFound)).toEqual([`plan.md line ${said.line}: Step…
+       |                              ^
+    140|     const step = '      - run: npm run db:migrate:local\n';
+    141|     const tests = '      - run: npm run test:e2e\n';
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/18]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the end-to-end spec of Task 4.3, run against the Worker in Node > a design is created and can be read only with its private link
+ FAIL  tests/unit/server-designs.test.ts > the end-to-end spec of Task 4.3, run against the Worker in Node > a design that breaks the rules is refused with the reasons
+ FAIL  tests/unit/server-designs.test.ts > the end-to-end spec of Task 4.3, run against the Worker in Node > the bot check is applied, and a missing token is refused
+ FAIL  tests/unit/server-designs.test.ts > the end-to-end spec of Task 4.3, run against the Worker in Node > the real rate limit refuses the sixth request in a minute
+ FAIL  tests/unit/server-designs.test.ts > the end-to-end spec of Task 4.3, run against the Worker in Node > sending needs complete wording and stores the contact details
+ FAIL  tests/unit/server-designs.test.ts > the end-to-end spec of Task 4.3, run against the Worker in Node > sending is refused until the visitor has agreed to the terms
+ FAIL  tests/unit/server-designs.test.ts > the end-to-end spec of Task 4.3, run against the Worker in Node > saving a draft keeps version 1. Saving a sent design makes a new version
+ FAIL  tests/unit/server-designs.test.ts > the end-to-end spec of Task 4.3, run against the Worker in Node > a sent design does not show its contact details on the private link
+ FAIL  tests/unit/server-designs.test.ts > the end-to-end spec of Task 4.3, run against the Worker in Node > what is saved is checked: a link to a script address is refused, and the design reads as it did before
+ FAIL  tests/unit/server-designs.test.ts > the end-to-end spec of Task 4.3, run against the Worker in Node > what is saved is checked: a design with no header is refused
+ FAIL  tests/unit/server-designs.test.ts > the end-to-end spec of Task 4.3, run against the Worker in Node > what is saved is checked: a text over its limit is refused
+ FAIL  tests/unit/server-designs.test.ts > the end-to-end spec of Task 4.3, run against the Worker in Node > what is sent is checked: a script address where a web address is asked for is refused
+ FAIL  tests/unit/server-designs.test.ts > the end-to-end spec of Task 4.3, run against the Worker in Node > what is saved is checked: wording of the wrong shape is refused, and the design reads as it did before
+ FAIL  tests/unit/server-designs.test.ts > the end-to-end spec of Task 4.3, run against the Worker in Node > what is saved is checked: wording whose lists hold texts is stored, as it is on the page
+ FAIL  tests/unit/server-designs.test.ts > the end-to-end spec of Task 4.3, run against the Worker in Node > a body that is not JSON, or not an object, is refused, and the design reads as it did before
+ FAIL  tests/unit/server-designs.test.ts > the end-to-end spec of Task 4.3, run against the Worker in Node > what is sent is checked: a body that is not JSON, or not an object, is refused, and the design is still a draft
+ FAIL  tests/unit/server-designs.test.ts > the end-to-end spec of Task 4.3, run against the Worker in Node > an industry or a starting design of another kind is refused, and gives back no link
+ FAIL  tests/unit/server-designs.test.ts > the end-to-end spec of Task 4.3, run against the Worker in Node > what is saved is checked: a note of another kind is refused, and the design reads as it did before
+Error: table "photos" has more than one primary key
+ ❯ localStore tests/unit/server-local.ts:97:10
+     95| export function localStore(): LocalStore {
+     96|   const sqlite = new DatabaseSync(':memory:');
+     97|   sqlite.exec(readFileSync(join(process.cwd(), 'migrations', '0001_ini…
+       |          ^
+     98|   const DB = {
+     99|     prepare: (sql: string) => new LocalStatement(sqlite, sql),
+ ❯ localEnv tests/unit/server-local.ts:173:17
+ ❯ tests/unit/server-designs.test.ts:166:51
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/18]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > each refusal of Task 4.3 fails without the check that makes it > and only its own tests fail when validateDesign is taken out
+ FAIL  tests/unit/server-designs.test.ts > each refusal of Task 4.3 fails without the check that makes it > and only its own tests fail when the wording check is taken out of checkBody
+ FAIL  tests/unit/server-designs.test.ts > each refusal of Task 4.3 fails without the check that makes it > and only its own tests fail when shapeIssues is taken out
+ FAIL  tests/unit/server-designs.test.ts > each refusal of Task 4.3 fails without the check that makes it > and only its own tests fail when the answer to a body that is not an object is taken out
+ FAIL  tests/unit/server-designs.test.ts > each refusal of Task 4.3 fails without the check that makes it > and only its own tests fail when the answer to a contact that is not an object is taken out
+ FAIL  tests/unit/server-designs.test.ts > each refusal of Task 4.3 fails without the check that makes it > and only its own tests fail when the reading of industry and starterId is taken out
+ FAIL  tests/unit/server-designs.test.ts > each refusal of Task 4.3 fails without the check that makes it > and only its own tests fail when the reading of the note is taken out
+ FAIL  tests/unit/server-designs.test.ts > each refusal of Task 4.3 fails without the check that makes it > and only its own tests fail when the bot check is taken out
+ FAIL  tests/unit/server-designs.test.ts > each refusal of Task 4.3 fails without the check that makes it > and only its own tests fail when the rate limit is taken out
+ FAIL  tests/unit/server-designs.test.ts > each refusal of Task 4.3 fails without the check that makes it > and only its own tests fail when the tick that says the terms were read is not asked for
+ FAIL  tests/unit/server-designs.test.ts > each refusal of Task 4.3 fails without the check that makes it > and only its own tests fail when the wording is no longer asked to be complete before a design is sent
+Error: ENOENT: no such file or directory, open 'C:\Users\ourde\.codeden\wt\website-builder\35514609\src\server\routes\designs.ts'
+ ❯ mutated tests/unit/server-local.ts:364:18
+    362| export async function mutated(path: string, edit: (source: string) => …
+    363|   const file = normalize(join(process.cwd(), path));
+    364|   const source = readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
+       |                  ^
+    365|   const changed = edit(source);
+    366|   if (changed === source) throw new Error(`The edit changed nothing in…
+ ❯ tests/unit/server-designs.test.ts:240:29
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/18]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > each refusal of Task 4.3 fails without the check that makes it > and a check that moved is reported, never passed over
+AssertionError: expected [Function] to throw error including 'The edit changed nothing' but got 'ENOENT: no such file or directory, op…'
+
+Expected: "The edit changed nothing"
+Received: "ENOENT: no such file or directory, open 'C:\Users\ourde\.codeden\wt\website-builder\35514609\src\server\routes\designs.ts'"
+
+ ❯ tests/unit/server-designs.test.ts:246:97
+    244|
+    245|   it('and a check that moved is reported, never passed over', async ()…
+    246|     await expect(mutated(ROUTES_FILE, (source) => source.replace('a li…
+       |                                                                                                 ^
+    247|   });
+    248| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/18]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the routes of Task 4.3 > answer every request with the five security headers, a HEAD answer and each refusal included
+Error: table "photos" has more than one primary key
+ ❯ localStore tests/unit/server-local.ts:97:10
+     95| export function localStore(): LocalStore {
+     96|   const sqlite = new DatabaseSync(':memory:');
+     97|   sqlite.exec(readFileSync(join(process.cwd(), 'migrations', '0001_ini…
+       |          ^
+     98|   const DB = {
+     99|     prepare: (sql: string) => new LocalStatement(sqlite, sql),
+ ❯ localEnv tests/unit/server-local.ts:173:17
+ ❯ tests/unit/server-designs.test.ts:259:40
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/18]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the routes of Task 4.3 > answer 400 to a hostile body, and never 500
+Error: table "photos" has more than one primary key
+ ❯ localStore tests/unit/server-local.ts:97:10
+     95| export function localStore(): LocalStore {
+     96|   const sqlite = new DatabaseSync(':memory:');
+     97|   sqlite.exec(readFileSync(join(process.cwd(), 'migrations', '0001_ini…
+       |          ^
+     98|   const DB = {
+     99|     prepare: (sql: string) => new LocalStatement(sqlite, sql),
+ ❯ localEnv tests/unit/server-local.ts:173:17
+ ❯ tests/unit/server-designs.test.ts:346:44
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/18]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the routes of Task 4.3 > store no private link and no address, and the contact details only where the owner reads them
+Error: table "photos" has more than one primary key
+ ❯ localStore tests/unit/server-local.ts:97:10
+     95| export function localStore(): LocalStore {
+     96|   const sqlite = new DatabaseSync(':memory:');
+     97|   sqlite.exec(readFileSync(join(process.cwd(), 'migrations', '0001_ini…
+       |          ^
+     98|   const DB = {
+     99|     prepare: (sql: string) => new LocalStatement(sqlite, sql),
+ ❯ localEnv tests/unit/server-local.ts:173:17
+ ❯ tests/unit/server-designs.test.ts:385:28
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/18]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the routes of Task 4.3 > keep what the visitor asked for as news, and the time of the tick, as the stored record
+Error: table "photos" has more than one primary key
+ ❯ localStore tests/unit/server-local.ts:97:10
+     95| export function localStore(): LocalStore {
+     96|   const sqlite = new DatabaseSync(':memory:');
+     97|   sqlite.exec(readFileSync(join(process.cwd(), 'migrations', '0001_ini…
+       |          ^
+     98|   const DB = {
+     99|     prepare: (sql: string) => new LocalStatement(sqlite, sql),
+ ❯ localEnv tests/unit/server-local.ts:173:17
+ ❯ tests/unit/server-designs.test.ts:404:28
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/18]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the routes of Task 4.3 > count in the database when the binding of the rate limit is missing, and never by an address
+Error: table "photos" has more than one primary key
+ ❯ localStore tests/unit/server-local.ts:97:10
+     95| export function localStore(): LocalStore {
+     96|   const sqlite = new DatabaseSync(':memory:');
+     97|   sqlite.exec(readFileSync(join(process.cwd(), 'migrations', '0001_ini…
+       |          ^
+     98|   const DB = {
+     99|     prepare: (sql: string) => new LocalStatement(sqlite, sql),
+ ❯ localEnv tests/unit/server-local.ts:173:17
+ ❯ tests/unit/server-designs.test.ts:414:28
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/18]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the routes of Task 4.3 > log a failure with the name of the route and never the path, which holds a private link
+Error: table "photos" has more than one primary key
+ ❯ localStore tests/unit/server-local.ts:97:10
+     95| export function localStore(): LocalStore {
+     96|   const sqlite = new DatabaseSync(':memory:');
+     97|   sqlite.exec(readFileSync(join(process.cwd(), 'migrations', '0001_ini…
+       |          ^
+     98|   const DB = {
+     99|     prepare: (sql: string) => new LocalStatement(sqlite, sql),
+ ❯ localEnv tests/unit/server-local.ts:173:17
+ ❯ tests/unit/server-designs.test.ts:427:23
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/18]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the routes of Task 4.3 > answer an unknown private link as a missing route, so the two cannot be told apart
+Error: table "photos" has more than one primary key
+ ❯ localStore tests/unit/server-local.ts:97:10
+     95| export function localStore(): LocalStore {
+     96|   const sqlite = new DatabaseSync(':memory:');
+     97|   sqlite.exec(readFileSync(join(process.cwd(), 'migrations', '0001_ini…
+       |          ^
+     98|   const DB = {
+     99|     prepare: (sql: string) => new LocalStatement(sqlite, sql),
+ ❯ localEnv tests/unit/server-local.ts:173:17
+ ❯ tests/unit/server-designs.test.ts:441:40
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/18]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the routes of Task 4.3 > store nothing on a refusal
+Error: table "photos" has more than one primary key
+ ❯ localStore tests/unit/server-local.ts:97:10
+     95| export function localStore(): LocalStore {
+     96|   const sqlite = new DatabaseSync(':memory:');
+     97|   sqlite.exec(readFileSync(join(process.cwd(), 'migrations', '0001_ini…
+       |          ^
+     98|   const DB = {
+     99|     prepare: (sql: string) => new LocalStatement(sqlite, sql),
+ ❯ localEnv tests/unit/server-local.ts:173:17
+ ❯ tests/unit/server-designs.test.ts:448:28
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/18]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the routes of Task 4.3 > make a note a message by the client, tied to its version, and a blank note no message
+Error: table "photos" has more than one primary key
+ ❯ localStore tests/unit/server-local.ts:97:10
+     95| export function localStore(): LocalStore {
+     96|   const sqlite = new DatabaseSync(':memory:');
+     97|   sqlite.exec(readFileSync(join(process.cwd(), 'migrations', '0001_ini…
+       |          ^
+     98|   const DB = {
+     99|     prepare: (sql: string) => new LocalStatement(sqlite, sql),
+ ❯ localEnv tests/unit/server-local.ts:173:17
+ ❯ tests/unit/server-designs.test.ts:459:28
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/18]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the routes of Task 4.3 > call nobody in development with the test secret, and the guard stops a route that would call
+Error: table "photos" has more than one primary key
+ ❯ localStore tests/unit/server-local.ts:97:10
+     95| export function localStore(): LocalStore {
+     96|   const sqlite = new DatabaseSync(':memory:');
+     97|   sqlite.exec(readFileSync(join(process.cwd(), 'migrations', '0001_ini…
+       |          ^
+     98|   const DB = {
+     99|     prepare: (sql: string) => new LocalStatement(sqlite, sql),
+ ❯ localEnv tests/unit/server-local.ts:173:17
+ ❯ tests/unit/server-designs.test.ts:472:40
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/18]⎯
+
+
+exit 1
