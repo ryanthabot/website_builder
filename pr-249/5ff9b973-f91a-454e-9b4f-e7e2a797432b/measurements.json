@@ -3,108 +3,384 @@
     "picture": "dashboard-1280",
     "sideways": 0,
     "height": 919,
-    "small": []
+    "small": [],
+    "shared": [],
+    "leastTab": null,
+    "content": null,
+    "stripScrolls": 0,
+    "pageScrolls": 119,
+    "preview": null
   },
   {
     "picture": "design-summary-1280",
     "sideways": 0,
     "height": 800,
-    "small": []
+    "small": [],
+    "shared": [],
+    "leastTab": 44,
+    "content": 300,
+    "stripScrolls": 0,
+    "pageScrolls": 0,
+    "preview": 646
   },
   {
     "picture": "design-photos-1280",
     "sideways": 0,
     "height": 800,
-    "small": []
+    "small": [],
+    "shared": [],
+    "leastTab": 44,
+    "content": 300,
+    "stripScrolls": 0,
+    "pageScrolls": 0,
+    "preview": 646
   },
   {
     "picture": "design-conversation-1280",
     "sideways": 0,
     "height": 800,
-    "small": []
+    "small": [],
+    "shared": [],
+    "leastTab": 44,
+    "content": 300,
+    "stripScrolls": 0,
+    "pageScrolls": 0,
+    "preview": 646
   },
   {
     "picture": "design-photo-open-1280",
     "sideways": 0,
     "height": 800,
-    "small": []
+    "small": [],
+    "shared": [],
+    "leastTab": 44,
+    "content": 300,
+    "stripScrolls": 0,
+    "pageScrolls": 0,
+    "preview": 646
   },
   {
     "picture": "edit-1280",
     "sideways": 0,
     "height": 800,
-    "small": []
+    "small": [],
+    "shared": [],
+    "leastTab": null,
+    "content": null,
+    "stripScrolls": 0,
+    "pageScrolls": 0,
+    "preview": 438
   },
   {
     "picture": "demo-1280",
     "sideways": 0,
     "height": 800,
-    "small": []
+    "small": [],
+    "shared": [],
+    "leastTab": null,
+    "content": null,
+    "stripScrolls": 0,
+    "pageScrolls": 0,
+    "preview": 743
   },
   {
     "picture": "dashboard-390",
     "sideways": 0,
     "height": 2682,
-    "small": []
+    "small": [],
+    "shared": [],
+    "leastTab": null,
+    "content": null,
+    "stripScrolls": 0,
+    "pageScrolls": 1838,
+    "preview": null
   },
   {
     "picture": "design-summary-390",
     "sideways": 0,
-    "height": 3023,
-    "small": []
+    "height": 2992,
+    "small": [],
+    "shared": [],
+    "leastTab": 44,
+    "content": 1591,
+    "stripScrolls": 0,
+    "pageScrolls": 2148,
+    "preview": 589
   },
   {
     "picture": "design-photos-390",
     "sideways": 0,
-    "height": 1990,
-    "small": []
+    "height": 1983,
+    "small": [],
+    "shared": [],
+    "leastTab": 44,
+    "content": 582,
+    "stripScrolls": 0,
+    "pageScrolls": 1139,
+    "preview": 589
   },
   {
     "picture": "design-conversation-390",
     "sideways": 0,
-    "height": 1883,
-    "small": []
+    "height": 1876,
+    "small": [],
+    "shared": [],
+    "leastTab": 44,
+    "content": 474,
+    "stripScrolls": 0,
+    "pageScrolls": 1032,
+    "preview": 589
   },
   {
     "picture": "design-photo-open-390",
     "sideways": 0,
-    "height": 1990,
-    "small": []
+    "height": 1983,
+    "small": [],
+    "shared": [],
+    "leastTab": 44,
+    "content": 582,
+    "stripScrolls": 0,
+    "pageScrolls": 1139,
+    "preview": 589
   },
   {
     "picture": "edit-390",
     "sideways": 0,
     "height": 1156,
-    "small": []
+    "small": [],
+    "shared": [],
+    "leastTab": null,
+    "content": null,
+    "stripScrolls": 0,
+    "pageScrolls": 312,
+    "preview": 494
   },
   {
     "picture": "demo-390",
     "sideways": 0,
     "height": 844,
-    "small": []
+    "small": [],
+    "shared": [],
+    "leastTab": null,
+    "content": null,
+    "stripScrolls": 0,
+    "pageScrolls": 0,
+    "preview": 739
+  },
+  {
+    "picture": "dashboard-1280x650",
+    "sideways": 0,
+    "height": 919,
+    "small": [],
+    "shared": [],
+    "leastTab": null,
+    "content": null,
+    "stripScrolls": 0,
+    "pageScrolls": 269,
+    "preview": null
+  },
+  {
+    "picture": "design-summary-1280x650",
+    "sideways": 0,
+    "height": 736,
+    "small": [],
+    "shared": [],
+    "leastTab": 44,
+    "content": 236,
+    "stripScrolls": 0,
+    "pageScrolls": 86,
+    "preview": 582
+  },
+  {
+    "picture": "design-photos-1280x650",
+    "sideways": 0,
+    "height": 736,
+    "small": [],
+    "shared": [],
+    "leastTab": 44,
+    "content": 236,
+    "stripScrolls": 0,
+    "pageScrolls": 86,
+    "preview": 582
+  },
+  {
+    "picture": "design-conversation-1280x650",
+    "sideways": 0,
+    "height": 736,
+    "small": [],
+    "shared": [],
+    "leastTab": 44,
+    "content": 236,
+    "stripScrolls": 0,
+    "pageScrolls": 86,
+    "preview": 582
+  },
+  {
+    "picture": "design-photo-open-1280x650",
+    "sideways": 0,
+    "height": 736,
+    "small": [],
+    "shared": [],
+    "leastTab": 44,
+    "content": 236,
+    "stripScrolls": 0,
+    "pageScrolls": 86,
+    "preview": 582
+  },
+  {
+    "picture": "edit-1280x650",
+    "sideways": 0,
+    "height": 672,
+    "small": [],
+    "shared": [],
+    "leastTab": null,
+    "content": null,
+    "stripScrolls": 0,
+    "pageScrolls": 22,
+    "preview": 310
+  },
+  {
+    "picture": "demo-1280x650",
+    "sideways": 0,
+    "height": 650,
+    "small": [],
+    "shared": [],
+    "leastTab": null,
+    "content": null,
+    "stripScrolls": 0,
+    "pageScrolls": 0,
+    "preview": 593
+  },
+  {
+    "picture": "dashboard-1152x640",
+    "sideways": 0,
+    "height": 903,
+    "small": [],
+    "shared": [],
+    "leastTab": null,
+    "content": null,
+    "stripScrolls": 0,
+    "pageScrolls": 263,
+    "preview": null
+  },
+  {
+    "picture": "design-summary-1152x640",
+    "sideways": 0,
+    "height": 736,
+    "small": [],
+    "shared": [],
+    "leastTab": 44,
+    "content": 236,
+    "stripScrolls": 0,
+    "pageScrolls": 96,
+    "preview": 531
+  },
+  {
+    "picture": "design-photos-1152x640",
+    "sideways": 0,
+    "height": 736,
+    "small": [],
+    "shared": [],
+    "leastTab": 44,
+    "content": 236,
+    "stripScrolls": 0,
+    "pageScrolls": 96,
+    "preview": 531
+  },
+  {
+    "picture": "design-conversation-1152x640",
+    "sideways": 0,
+    "height": 736,
+    "small": [],
+    "shared": [],
+    "leastTab": 44,
+    "content": 236,
+    "stripScrolls": 0,
+    "pageScrolls": 96,
+    "preview": 531
+  },
+  {
+    "picture": "design-photo-open-1152x640",
+    "sideways": 0,
+    "height": 736,
+    "small": [],
+    "shared": [],
+    "leastTab": 44,
+    "content": 236,
+    "stripScrolls": 0,
+    "pageScrolls": 96,
+    "preview": 531
+  },
+  {
+    "picture": "edit-1152x640",
+    "sideways": 0,
+    "height": 672,
+    "small": [],
+    "shared": [],
+    "leastTab": null,
+    "content": null,
+    "stripScrolls": 0,
+    "pageScrolls": 32,
+    "preview": 314
+  },
+  {
+    "picture": "demo-1152x640",
+    "sideways": 0,
+    "height": 640,
+    "small": [],
+    "shared": [],
+    "leastTab": null,
+    "content": null,
+    "stripScrolls": 0,
+    "pageScrolls": 0,
+    "preview": 583
   },
   {
     "picture": "dashboard-search-1280",
     "sideways": 0,
     "height": 800,
-    "small": []
+    "small": [],
+    "shared": [],
+    "leastTab": null,
+    "content": null,
+    "stripScrolls": 0,
+    "pageScrolls": 0,
+    "preview": null
   },
   {
     "picture": "design-after-send-1280",
     "sideways": 0,
-    "height": 800,
-    "small": []
+    "height": 842,
+    "small": [],
+    "shared": [],
+    "leastTab": 44,
+    "content": 224,
+    "stripScrolls": 0,
+    "pageScrolls": 42,
+    "preview": 646
   },
   {
     "picture": "dashboard-search-390",
     "sideways": 0,
     "height": 844,
-    "small": []
+    "small": [],
+    "shared": [],
+    "leastTab": null,
+    "content": null,
+    "stripScrolls": 0,
+    "pageScrolls": 0,
+    "preview": null
   },
   {
     "picture": "design-after-send-390",
     "sideways": 0,
-    "height": 1736,
-    "small": []
+    "height": 1729,
+    "small": [],
+    "shared": [],
+    "leastTab": 44,
+    "content": 198,
+    "stripScrolls": 0,
+    "pageScrolls": 885,
+    "preview": 589
   }
 ]
