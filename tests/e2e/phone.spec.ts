@@ -1,0 +1,180 @@
+import { expect, test, type Page } from '@playwright/test';
+import { library } from '../helpers/vite';
+import { fillRequiredFacts, openBuilder } from '../helpers/builder';
+
+// The double's state comes through Vite (K.3). The type is named with `typeof import(...)`, which TypeScript erases.
+const double = library<typeof import('../helpers/api')>('/tests/helpers/api.ts');
+
+/**
+ * The phone and accessibility pass of Task 3.8, for what only a browser can show (issue #226). tests/e2e/journey.spec.ts
+ * is the plan's own spec of the pass; this one holds the faults the pass fixed, so that none comes back:
+ *
+ * - the header of a preview narrower than 600px showed its menu open, because the frame runs no script and nothing is
+ *   hidden unless JavaScript is running (rule 6, decision 1);
+ * - a page of fourteen or more sections had more bars than a phone's frame is high, and a section in view lost its bar
+ *   (rule 7);
+ * - each time the design step was left, the page reported "ResizeObserver loop completed with undelivered notifications"
+ *   (rule 7);
+ * - a design the server no longer holds (404 on a save) is saved again by the same button as a new one, with every
+ *   word kept (rule 6);
+ * - and on the review page (Task 3.7): a version can be looked at, a change makes a new version, and the dialog of the
+ *   approve step takes the focus and gives it back.
+ */
+
+/** Reads in the page the errors the browser itself reports, as error events of the window: a "ResizeObserver loop" is one, and it is no console line. */
+async function hearErrors(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const errors: string[] = [];
+    (window as unknown as { __errors: string[] }).__errors = errors;
+    window.addEventListener('error', (event) => errors.push(event.message));
+  });
+}
+const errorsOf = (page: Page): Promise<string[]> => page.evaluate(() => (window as unknown as { __errors: string[] }).__errors);
+
+test('in a preview narrower than 600px the header\'s menu is shut until its button opens it, as on a site with the script, and the frame runs no script', async ({ page }) => {
+  await openBuilder(page);
+  await page.getByRole('radio', { name: 'Phone' }).check();
+  const frame = page.frameLocator('iframe[name="preview"]');
+  const toggle = frame.locator('[data-nav-toggle]');
+  const panel = frame.locator('[data-nav-panel]');
+  const nav = frame.locator('[data-nav]');
+  // The frame keeps no script element: what the client site's script does at its start is done by the page.
+  await expect(frame.locator('script')).toHaveCount(0);
+  await expect(frame.locator('html')).toHaveClass(/(^|\s)js(\s|$)/);
+  await expect(toggle).toBeVisible();
+  await expect(panel).toBeHidden();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(nav).toHaveAttribute('data-scrolled', 'false');
+  // The button opens the menu: the panel, the header's class and the button's state say so, as nav.js does it.
+  await toggle.click();
+  await expect(panel).toBeVisible();
+  await expect(nav).toHaveClass(/ui-nav-open/);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  // A click anywhere outside the header shuts the menu, as `nav.js` does: here on the button of the hero, which goes to
+  // its section inside the frame. (The panel of an open menu stands over the top of the hero, and the bar of the header
+  // over the first link of the menu.)
+  await frame.getByRole('link', { name: 'Get a quote' }).first().click();
+  await expect(panel).toBeHidden();
+  await expect(frame.locator('html')).toHaveAttribute('data-theme', 'sunlit');
+  await toggle.click();
+  await expect(panel).toBeVisible();
+  // Escape shuts the menu and gives the focus back to its button.
+  await toggle.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toBeFocused();
+  // A header drawn again comes shut as well: after a layout change no menu of the frame stands open.
+  await page.getByRole('group', { name: 'Header section' }).getByRole('button', { name: 'Next layout' }).click();
+  await expect(frame.locator('[data-nav]')).not.toHaveClass(/ui-nav-open/);
+  await expect(frame.locator('[data-nav] details[open]')).toHaveCount(0);
+});
+
+test('with fourteen sections, every section in view keeps its bar inside the preview, wherever the preview is scrolled to', async ({ page }) => {
+  await openBuilder(page);
+  for (const name of ['Trust', 'Offers', 'About', 'How it works', 'Features', 'Gallery', 'Pricing', 'Reviews', 'Call to action']) {
+    await page.getByRole('button', { name: 'Add a section' }).click();
+    await page.getByRole('option', { name, exact: true }).first().click();
+  }
+  await expect(page.locator('.b-preview [data-section-id]')).toHaveCount(14);
+  let looked = 0;
+  const lost: string[] = [];
+  for (let to = 0; to <= 9000; to += 150) {
+    const reading = await page.evaluate((top) => {
+      const element = document.querySelector<HTMLIFrameElement>('iframe[name="preview"]')!;
+      const inner = element.contentWindow!;
+      inner.scrollTo(0, top);
+      const box = element.getBoundingClientRect();
+      return [...inner.document.querySelectorAll<HTMLElement>('[data-section]')]
+        .filter((section) => { const rect = section.getBoundingClientRect(); return rect.height > 0 && rect.top < inner.innerHeight && rect.bottom > 0; })
+        .map((section) => {
+          const bar = document.querySelector<HTMLElement>(`.b-preview [data-section-id="${section.id}"]`)!.getBoundingClientRect();
+          return { id: section.id, kept: bar.top >= box.top - 1 && bar.bottom <= box.bottom + 1, covered: getComputedStyle(document.querySelector(`.b-preview [data-section-id="${section.id}"]`)!).opacity === '0' };
+        });
+    }, to);
+    looked += reading.length;
+    lost.push(...reading.filter((one) => !one.kept).map((one) => `${one.id} at ${to}px`));
+  }
+  expect(looked).toBeGreaterThan(100);
+  expect(lost).toEqual([]);
+});
+
+test('leaving the design step reports no "ResizeObserver loop" error', async ({ page }) => {
+  await hearErrors(page);
+  await openBuilder(page);
+  // The preview of the design step is taken out of the page, with the observers that watched it.
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await expect(page.getByRole('heading', { name: 'Your wording' })).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await errorsOf(page)).toEqual([]);
+});
+
+test('on the review page a version can be looked at, the dialog of the approve step gives the focus back, and a change makes a new version', async ({ page }) => {
+  const { installApiMock, seedDesign, lastApiState } = await double;
+  await installApiMock(page);
+  const token = seedDesign({ version: 3 });
+  // Version 1 was made on another theme, so the demo can be told from the current version.
+  const first = lastApiState().designs[0]!.saves[0]!;
+  first.design = { ...(first.design as object), theme: 'bold' };
+  await page.goto(`/d/${token}`);
+  const html = page.frameLocator('iframe[name="preview"]').locator('html');
+  await expect(html).toHaveAttribute('data-theme', 'sunlit');
+  await page.getByRole('radio', { name: 'Version 1', exact: true }).check();
+  await expect(html).toHaveAttribute('data-theme', 'bold');
+  await expect(page.getByRole('radio', { name: 'Version 3 (current)' })).not.toBeChecked();
+  await page.getByRole('radio', { name: 'Version 3 (current)' }).check();
+  await expect(html).toHaveAttribute('data-theme', 'sunlit');
+  // The dialog takes the focus when it opens, and gives it back when it closes.
+  const approve = page.getByRole('button', { name: 'I approve version 3' });
+  await approve.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('The prices, hours and details are correct.')).toBeFocused();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect(approve).toBeFocused();
+  // "Change the design" opens the builder's steps on the current version, and saving makes the next one.
+  await page.getByRole('button', { name: 'Change the design' }).click();
+  await expect(page.getByRole('heading', { name: 'Design', exact: true })).toBeVisible();
+  await expect(html).toHaveAttribute('data-theme', 'sunlit');
+  await page.getByRole('button', { name: 'Theme: Sunlit' }).click();
+  await page.getByRole('option', { name: 'Bold' }).click();
+  await expect(html).toHaveAttribute('data-theme', 'bold');
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await expect(page.getByRole('heading', { name: 'Your wording' })).toBeVisible();
+  await page.getByRole('button', { name: 'Next: review and send' }).click();
+  await page.getByRole('button', { name: 'Save as a new version' }).click();
+  await expect(page.getByRole('heading', { name: 'A design for your website' })).toBeVisible();
+  expect(lastApiState().designs[0]!.currentVersion).toBe(4);
+  await expect(html).toHaveAttribute('data-theme', 'bold');
+  await expect(page.getByRole('radio', { name: 'Version 4 (current)' })).toBeChecked();
+});
+
+// The server removes an unsent draft after its days (Task 4.2), and the browser's own copy was kept as long. The next
+// save answers 404: the page forgets the token, keeps every word, and the same button saves the design as a new one.
+test('a design the server no longer holds: the same button saves it again as a new one, and every word is still there', async ({ page }) => {
+  const { lastApiState } = await double;
+  await openBuilder(page);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await fillRequiredFacts(page);
+  await page.getByRole('button', { name: 'Next: review and send' }).click();
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  const link = page.getByLabel('Your private link');
+  await expect(link).toHaveValue(/\/d\/[\w-]+$/);
+  const first = await link.inputValue();
+  expect(lastApiState().designs).toHaveLength(1);
+  // The server loses the design, as the nightly cleanup would after its days.
+  lastApiState().designs.splice(0);
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  await expect(page.getByRole('alert')).toHaveText('This design is no longer on our server, so press the same button to save it again as a new one: nothing you typed is lost.');
+  expect(lastApiState().designs).toHaveLength(0);
+  // The same button saves it again: as a design never saved, behind the bot check, under a new link.
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(link).toHaveValue(/\/d\/[\w-]+$/);
+  await expect(link).not.toHaveValue(first);
+  expect(lastApiState().designs).toHaveLength(1);
+  expect(lastApiState().designs[0]!.turnstileToken).toBe('XXXX.DUMMY.TOKEN.XXXX');
+  // Every word the visitor typed is still there.
+  await page.getByRole('button', { name: 'Back to the wording' }).click();
+  await expect(page.getByLabel('Business name')).toHaveValue('Northside Café');
+  await expect(page.getByRole('group', { name: 'FAQ', exact: true }).getByLabel('Question').first()).toHaveValue('Do you deliver?');
+});

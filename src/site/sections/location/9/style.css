@@ -1,0 +1,28 @@
+.s-location-9-inner { display: grid; gap: var(--space-content); }
+/* A place as a wide row between two rules: its name, then what the client gave, each in a cell of its own. */
+.s-location-9-row { display: grid; gap: var(--space-content); padding-block: var(--space-content); border-block: var(--border-w) var(--border-style) var(--line-strong); }
+.s-location-9-name {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.s-location-9-cell { display: grid; gap: var(--space-gap); align-content: start; justify-items: start; min-width: 0; }
+.s-location-9-lines { display: grid; gap: 0.2rem; color: var(--ink); overflow-wrap: anywhere; }
+.s-location-9-hours { display: grid; gap: 0.35rem; }
+.s-location-9-hours li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; width: 100%; max-width: 22rem; }
+.s-location-9-days { color: var(--ink); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
+.s-location-9-time { color: var(--body); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.s-location-9-note { max-width: 52ch; color: var(--body); overflow-wrap: anywhere; }
+
+/* From 900px the cells stand side by side, a rule between them. */
+@media (min-width: 900px) {
+  /* The cells stand side by side with no gap between the columns: the padding of each cell, after its rule, is the space between them. */
+  .s-location-9-row { grid-template-columns: minmax(10rem, 14rem) minmax(0, 2fr) minmax(0, 1.4fr) auto; column-gap: 0; }
+  .s-location-9-cell { padding-inline: var(--space-content); border-inline-start: var(--border-w) var(--border-style) var(--line); }
+  /* In its cell each set of days stands over its hours, as it does in a card: side by side the two would wrap in the narrow cell. */
+  .s-location-9-hours li { display: grid; gap: 0.1rem; }
+}

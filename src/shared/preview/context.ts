@@ -40,7 +40,9 @@ export function previewStyles(): string {
  * The first document of the frame: the page a download would write, by `renderDocument` in preview mode (F.4), with the
  * preview styles of F.5 in its head as one `<style>`. The frame's document inherits the builder's security policy, which
  * allows its own styles inline and no other source, so they are not a link to a file. No script is written: a preview has
- * no interactions to run, and nothing is hidden unless JavaScript is running.
+ * no interactions to run, and what the client site's script does at its start is done by the page (`asWithScript`,
+ * updates.ts). So the one script element the renderer writes, empty, is taken out, and nothing in the frame waits to
+ * be revealed (Task 3.8).
  */
 export function previewDocument(input: PreviewInput): string {
   const theme = getTheme(input.design.theme);
@@ -62,5 +64,7 @@ export function previewDocument(input: PreviewInput): string {
     body,
   };
   const at = renderDocument(render, page).indexOf('</head>');
-  return renderDocument(render, page).slice(0, at) + `<style>${previewStyles()}</style>` + renderDocument(render, page).slice(at);
+  const document = renderDocument(render, page);
+  const head = document.slice(0, at) + `<style>${previewStyles()}\n.js [data-reveal]{opacity:1;translate:none}</style>`;
+  return (head + document.slice(at)).replace(/\n {2}<script><\/script>/, '');
 }

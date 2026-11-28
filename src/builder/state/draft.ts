@@ -39,8 +39,14 @@ interface DraftsDB extends DBSchema {
 }
 
 const NAME = 'website-creator';
-/** A draft nobody opened for 30 days is deleted, as a draft that was never sent is on the server. */
-const MONTH = 30 * 24 * 60 * 60 * 1000;
+/**
+ * How many days a draft nobody opened is kept, before it is deleted here: the same number of days the server keeps a
+ * draft that was never sent (Task 4.2's `runCleanup`, and vision.md), so the browser's copy does not outlive the
+ * server's, nor go before it. A design the server removed answers 404 to the next save, and the page then starts a
+ * fresh one with every word still in place (Task 3.6). Held to the plan and the vision by tests/unit/phone-pass.test.tsx.
+ */
+export const DRAFT_DAYS = 30;
+const MONTH = DRAFT_DAYS * 24 * 60 * 60 * 1000;
 
 let opening: Promise<IDBPDatabase<DraftsDB>> | undefined;
 /** The draft this visit writes to. */

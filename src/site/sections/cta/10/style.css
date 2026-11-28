@@ -1,0 +1,19 @@
+.s-cta-10-inner { display: grid; }
+/* The band: filled with the tint colour, with corners twice the theme's large radius, so the page shows around it. */
+.s-cta-10-band {
+  display: grid;
+  gap: var(--space-content);
+  padding: var(--space-section) var(--space-content);
+  border-radius: calc(var(--radius-lg) * 2);
+  background: var(--tint);
+}
+.s-cta-10-text { display: grid; gap: var(--space-gap); min-width: 0; text-align: center; }
+.s-cta-10-heading { max-width: 26ch; margin-inline: auto; overflow-wrap: anywhere; }
+.s-cta-10-line { max-width: 46ch; margin-inline: auto; font-size: var(--text-lg); color: var(--body); overflow-wrap: anywhere; }
+.s-cta-10-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-gap); }
+@media (min-width: 880px) {
+  .s-cta-10-band { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-section); }
+  .s-cta-10-text { text-align: start; }
+  .s-cta-10-heading, .s-cta-10-line { margin-inline: 0; }
+  .s-cta-10-actions { justify-content: flex-end; }
+}

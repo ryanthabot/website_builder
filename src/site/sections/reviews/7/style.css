@@ -1,0 +1,25 @@
+/* The colours of a page band come first: the rhythm of E.2 gives this section the page band when the section above it is dark. */
+.s-reviews-7-inner { display: grid; gap: var(--space-content); }
+.s-reviews-7-grid { display: grid; gap: var(--space-content) var(--space-section); }
+.s-reviews-7-grid > li { display: flex; min-width: 0; }
+/* No rule and no card between the reviews: the large quotation mark over each one sets them apart. */
+.s-reviews-7-item { display: grid; flex: 1 1 auto; gap: var(--space-gap); align-content: start; }
+.s-reviews-7-mark { width: 2.5rem; height: 2.5rem; color: var(--action-text); }
+.s-reviews-7-quote { font-size: var(--text-lg); line-height: var(--leading-normal); color: var(--ink); overflow-wrap: anywhere; }
+.s-reviews-7-who { display: grid; gap: 0.15rem; margin-block-start: auto; font-size: var(--text-sm); }
+.s-reviews-7-name { font-weight: var(--weight-bold); color: var(--ink); }
+.s-reviews-7-context, .s-reviews-7-date { color: var(--muted); overflow-wrap: anywhere; }
+
+/* The colours of the dark band, under that band alone. */
+.ui-band-dark .s-reviews-7-mark { color: var(--action-light); }
+.ui-band-dark .s-reviews-7-quote { color: var(--on-dark); }
+.ui-band-dark .s-reviews-7-name { color: var(--on-dark); }
+.ui-band-dark .s-reviews-7-context, .ui-band-dark .s-reviews-7-date { color: var(--on-dark-soft); }
+
+@media (min-width: 760px) {
+  .s-reviews-7-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1100px) {
+  .s-reviews-7-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
