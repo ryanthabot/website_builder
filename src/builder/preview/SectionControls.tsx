@@ -89,11 +89,13 @@ export function SectionControls(props: PreviewFrameProps) {
     };
   }, [props.design, props.content, props.examples, props.width]);
 
-  // The frame itself is made wider or narrower, by the device or by the window, and its sections move with it.
+  // The frame itself is made wider or narrower, by the device or by the window, and its sections move with it. The
+  // measure is made in the next frame: one made inside the observer's own notification moves what it observes, and
+  // the browser reports "ResizeObserver loop completed with undelivered notifications" as an error.
   useEffect(() => {
     const element = wrap.current?.querySelector('iframe');
     if (!element || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => measure());
+    const observer = new ResizeObserver(() => requestAnimationFrame(measure));
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
@@ -142,7 +144,7 @@ export function SectionControls(props: PreviewFrameProps) {
     watchers.current.size?.disconnect();
     const changes = new MutationObserver(() => measure());
     changes.observe(win.document, { childList: true, subtree: true });
-    const size = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => measure());
+    const size = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => requestAnimationFrame(measure));
     size?.observe(win.document.documentElement);
     watchers.current = { changes, size };
     measure();

@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { FONTS } from '../../site/fonts';
 import { THEMES, getTheme } from '../../site/themes';
 import type { Theme } from '../../site/themes/types';
@@ -87,7 +87,10 @@ export function Listbox({ label, name, options, value, onChoose }: {
     close();
   };
 
-  useEffect(() => {
+  // As the listbox opens, in the same step as the render that puts it in the page, and before any later key can
+  // arrive: `useEffect` runs after a paint, and under a load a key pressed at once after the one that opened the
+  // listbox reached the button first (PR #208, one local run under 8 workers).
+  useLayoutEffect(() => {
     const element = list.current;
     if (!open || !element) return;
     // The pointer starts on the chosen option, or on the first when none is.
