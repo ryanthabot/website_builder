@@ -9,7 +9,7 @@
 // - Nothing of a photo's or of a client's text reaches a path. The folder is a slug made of the business name's letters,
 //   digits and hyphens; a photo is cut only under an id the server listed for the design, of the server's own shape; any
 //   other id the wording holds gets the placeholder; and the zip refuses a path that could leave its folder.
-// - The owner's answer to "Statistics" is one strict shape (letters, digits, `-` and `_`, at most 64) before it is
+// - The owner's answer to "Statistics" is one strict shape (letters, digits, `-`, `_` and `.`, at most 64) before it is
 //   written into any file, and the generator writes it as text.
 // - The site's address is not known at a download, so none is invented: the generator marks it as not set.
 //
@@ -81,10 +81,15 @@ export class DownloadRefused extends UnsafePath {
 /** An id of a photo as the server holds it: the shape the server writes into a key and a path. */
 export const PHOTO_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
-/** The one shape a Site ID may have: letters, digits, a hyphen or an underscore, at most 64 of them. */
-export const SITE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+/**
+ * The one shape a Site ID may have: letters, digits, a hyphen, an underscore or a dot, at most 64 of them, and nothing
+ * else. The dot is for Plausible, whose ID is the site's domain (the review of PR #252). The generator writes the ID as
+ * escaped text in an attribute of its own, so a dot adds nothing to escape. An id of a photo (`PHOTO_ID`) keeps the
+ * server's own shape, which has no dot: it is written into a key and a path.
+ */
+export const SITE_ID = /^[A-Za-z0-9_.-]{1,64}$/;
 /** Said to the owner, of a Site ID of another shape. What they typed is never repeated. */
-export const SITE_ID_RULE = 'Use letters, digits, a hyphen or an underscore, and at most 64 characters.';
+export const SITE_ID_RULE = 'Use letters, digits, a hyphen, an underscore or a dot, and at most 64 characters.';
 
 /** Why a Site ID cannot be written into a site, or nothing when it can. */
 export function siteIdProblem(value: unknown): string {

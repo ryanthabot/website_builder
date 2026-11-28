@@ -74,9 +74,10 @@ describe('the name of the folder and of the file', () => {
 });
 
 describe('a Site ID', () => {
-  it('is letters, digits, a hyphen or an underscore, and at most 64 of them', () => {
-    for (const good of ['abc123', 'A'.repeat(64), 'a-b_C-9', 'x']) expect(siteIdProblem(good), good).toBe('');
-    for (const bad of ['', '  ', 'A'.repeat(65), 'abc.def', 'a b', 'abc"<script>', "it's", 'abc/def', 'id\\x', 'ünïcode', 'abc\n']) {
+  it('is letters, digits, a hyphen, an underscore or a dot, and at most 64 of them', () => {
+    // A dot, because the ID Plausible gives is the site's domain (the review of PR #252).
+    for (const good of ['abc123', 'A'.repeat(64), 'a-b_C-9', 'x', 'northside-cafe.example.com', 'abc.def']) expect(siteIdProblem(good), good).toBe('');
+    for (const bad of ['', '  ', 'A'.repeat(65), 'northside-cafe.example.com'.padEnd(65, 'x'), 'a b', 'abc;def', 'abc(def)', 'abc"<script>', "it's", 'abc/def', 'id\\x', 'ünïcode', 'abc\n']) {
       expect(siteIdProblem(bad), JSON.stringify(bad)).not.toBe('');
     }
   });

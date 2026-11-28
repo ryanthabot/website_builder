@@ -105,6 +105,21 @@ test('a Site ID of another shape is refused, and nothing is downloaded', async (
   expect((await (await request.get(`/api/admin/designs/${id}`)).json()).design.downloadCount).toBe(0);
 });
 
+test('a Site ID that is a domain, as Plausible gives, goes into the site', async ({ page, context }) => {
+  const request = context.request;
+  const { id } = await createDesign(request);
+  await adminSession(request);
+  await page.goto(`/admin/designs/${id}`);
+  await page.getByLabel('Statistics').selectOption('plausible');
+  // The review of PR #252: the rule refused the dot, so the one tool whose ID is a domain could not be used.
+  await page.getByLabel('Site ID').fill('northside-cafe.example.com');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download version 1' }).click()]);
+  const home = new TextDecoder().decode((await unzipped(download))[`${SITE}/public/index.html`]);
+  expect(home).toContain('data-consent-tool="plausible"');
+  expect(home).toContain('data-domain="northside-cafe.example.com"');
+});
+
 test('a photo is written as WebP, and nothing its master carried with it is in the download', async ({ page, context }) => {
   const request = context.request;
   const { id, token } = await createDesign(request);
