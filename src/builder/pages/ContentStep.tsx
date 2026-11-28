@@ -7,6 +7,7 @@ import { PreviewFrame } from '../../shared/preview/PreviewFrame';
 import { DEVICE_WIDTHS } from '../controls/DeviceToggle';
 import { writeAt } from '../content/FieldEditor';
 import { SectionForm, sectionProgress } from '../content/SectionForm';
+import { addressOf } from '../photos/store';
 import { content, design, device, examples, step } from '../state';
 
 const rules = (type: SectionType) => SECTION_RULES[type];
@@ -55,6 +56,16 @@ const WORDING_CSS = `
 .b-icon-option:has(input:checked){border-color:var(--action-text);background:var(--tint)}
 .b-icon-option:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
 .b-step-nav{display:flex;flex-wrap:wrap;gap:var(--space-gap);margin-block-start:var(--space-gap)}
+.b-photo{display:grid;gap:.5rem;justify-items:start}
+.b-photo-frame{position:relative;width:100%;max-width:24rem;aspect-ratio:4/3;overflow:hidden;border-radius:var(--radius-md);background:var(--field);touch-action:none;user-select:none;cursor:grab}
+.b-photo-frame.is-dragging{cursor:grabbing}
+.b-photo-frame img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.b-photo-position{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.25rem .8rem;width:100%;max-width:24rem;font-size:var(--text-sm);color:var(--ink)}
+.b-photo-position input{width:100%;min-height:var(--tap-min);margin:0;accent-color:var(--action)}
+.b-photo-tools{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-gap)}
+.b-photo-add{position:relative}
+.b-photo-add:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
+.b-photo-file{position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (min-width:64rem){.b-wording{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.b-wording-preview{order:0;position:sticky;top:var(--space-gap)}.b-wording-preview .b-frame{min-height:24rem;height:calc(100vh - 12rem)}}
 `;
 
@@ -112,7 +123,8 @@ export function ContentStep() {
           </nav>
         </div>
         <div class="b-wording-preview">
-          <PreviewFrame design={page} content={current} examples={examples.value} mode="view" width={width} />
+          {/* A photo the visitor added and has not saved is still in the browser: the frame reads it from there (Task 3.5). */}
+          <PreviewFrame design={page} content={current} examples={examples.value} mode="view" width={width} photoUrl={addressOf} />
         </div>
       </div>
     </>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Starter } from '../../site/starters/types';
+import { restorePhotos } from '../photos/store';
 import { restore, startBlank, startFromStarter } from '../state';
 import { loadLatestDraft, type LocalDraft } from '../state/draft';
 
@@ -26,6 +27,13 @@ const begin = (start: () => void) => (event: MouseEvent) => {
   start();
 };
 
+/** Brings a kept draft back: its photos first, from the browser's own store, then the visit as it was (Task 3.5). */
+const again = (draft: LocalDraft) => (): void => {
+  void restorePhotos(draft.photos).then(() =>
+    restore({ step: draft.step, design: draft.design, content: draft.content, examples: draft.examples, starterId: draft.starterId, selectedSectionId: draft.selectedSectionId, device: draft.device }),
+  );
+};
+
 /**
  * The start page: the industries and their starting designs, when there are any, and always "Start from scratch".
  * When the browser holds a draft, the newest is offered back as a status line with a link.
@@ -46,7 +54,7 @@ export function StartPage() {
       {draft ? (
         <p class="b-status" role="status">
           We brought back your last design.{' '}
-          <a href="#design" onClick={begin(() => restore({ step: draft.step, design: draft.design, content: draft.content, examples: draft.examples, starterId: draft.starterId, selectedSectionId: draft.selectedSectionId, device: draft.device }))}>Keep working on it</a>
+          <a href="#design" onClick={begin(again(draft))}>Keep working on it</a>
         </p>
       ) : null}
       <ul class="b-industries">

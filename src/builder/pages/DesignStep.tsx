@@ -2,6 +2,7 @@ import { FONTS } from '../../site/fonts';
 import { THEMES, fontFaces } from '../../site/themes';
 import type { Theme } from '../../site/themes/types';
 import { DEVICE_WIDTHS } from '../controls/DeviceToggle';
+import { addressOf } from '../photos/store';
 import { SectionControls } from '../preview/SectionControls';
 import { Toolbar } from '../preview/Toolbar';
 import { content, design, device, examples, step } from '../state';
@@ -68,7 +69,8 @@ export function DesignStep() {
       <style>{DESIGN_CSS}</style>
       <style>{FONT_FACES}</style>
       <Toolbar />
-      <SectionControls design={design.value} content={content.value} examples={examples.value} mode="edit" width={DEVICE_WIDTHS[device.value]} />
+      {/* A photo the visitor added and has not saved is still in the browser: the frame reads it from there (Task 3.5). */}
+      <SectionControls design={design.value} content={content.value} examples={examples.value} mode="edit" width={DEVICE_WIDTHS[device.value]} photoUrl={addressOf} />
       <nav class="b-step-nav" aria-label="Steps">
         <button type="button" class="ui-btn ui-btn-primary" onClick={() => (step.value = 'wording')}>
           Next: your wording

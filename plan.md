@@ -6624,12 +6624,15 @@ git commit -m "Task 3.4: the wording step"
 
 **Files:**
 - Create: `src/builder/content/PhotoPicker.tsx`, `src/builder/photos/process.ts`, `src/builder/photos/store.ts`
+- Modify: `src/builder/pages/ContentStep.tsx` and `src/builder/pages/DesignStep.tsx` (each gives the frame `photoUrl`, the address a photo of this visit is read from: the spec finds `src="blob:` in the preview only when the step gives the frame that address)
+- Modify: `src/builder/app.tsx` (the photos the visitor added are kept in the local draft, where Task 3.1 left `photos: {}`) and `src/builder/pages/StartPage.tsx` (they come back with "Keep working on it")
 - Test: `tests/unit/photo-maths.test.ts`, `tests/e2e/photos.spec.ts`
+- Test: `tests/unit/photos.test.tsx`. It is not given here as a block: it runs each step of the work behind a double encoder (shrinking, the quality steps, JPEG when WebP cannot be written, the five messages, the 30 photos), holds the store to what it keeps and what the draft holds, and holds the picker to what the browser spec looks up, by label, and to a description with a quote and a tag being text in the picker and in the preview.
 
 **Needs:** Task 3.4.
 **Produces:** `preparePhoto(file: Blob): Promise<PreparedPhoto>`, `targetSize(width, height, max: number)`, `PhotoError`. `PreparedPhoto` is `{ blob: Blob; thumb: Blob; width: number; height: number; bytes: number }`.
 
-All the work happens in the visitor's browser. The photo is read with `createImageBitmap(file, { imageOrientation: 'from-image' })`, shrunk so that its longest side is at most 1600px, and saved as WebP at quality 0.82. If the result is over 400 KB the quality drops in steps to 0.6. If the browser cannot write WebP, it writes JPEG. A thumbnail with its longest side at 320px is made the same way.
+All the work happens in the visitor's browser. The photo is read with `createImageBitmap(file, { imageOrientation: 'from-image' })`, shrunk so that its longest side is at most 1600px, and saved as WebP at quality 0.82. If the result is over 400 KB the quality drops in steps to 0.6. If the browser cannot write WebP, it writes JPEG. A thumbnail with its longest side at 320px is made the same way. The reading and the writing stand behind an `Encoder` (`process.ts`), given as an argument to `preparePhoto`, so that every step can be run without a browser. A file is a photo by what the browser says of it (`image/…`) or by its first bytes; one that is a photo and that the browser cannot read is answered with the message of the second row.
 
 Limits and messages:
 
@@ -6642,6 +6645,11 @@ Limits and messages:
 | More than 30 photos in one design | "That is the most photos one website can hold. Remove one to add another." |
 
 The picker shows the photo, lets the visitor drag it to choose what stays in frame, and asks for its description. The description is required.
+
+- The picker takes `{ label, value, onChange }`, as Task 3.4 already loads it, and is named after its field: "Add a photo", and "Add a logo" for the logo. "Add a photo" is a `<label>` round a file input that accepts any image, so that a photo the browser cannot read can be chosen and answered with its message.
+- The description is written into the wording as `alt`. The wording's own check makes it needed (`REQUIRED`): a photo with no description is one more answer the step needs, and the way on stays closed until it is typed.
+- The drag gives the point that stays in frame as `focus` (`PhotoRef`). Two sliders, "Horizontal position" and "Vertical position", are the way to move it without dragging (WCAG 2.5.7).
+- `store.ts` keeps each photo under an id from `crypto.randomUUID()`, which is the id the wording and the server know it by, and the page reads it from an object URL. The local draft keeps each master with its description and its point in frame, and on the next visit `photoOf(master)` gives it its thumbnail and its size without writing the master again. The most photos is 30, or what `GET /api/config` says (`setMaxPhotos`).
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -6687,14 +6695,17 @@ async function png(page: Page): Promise<Buffer> {
   return Buffer.from(bytes);
 }
 
+// The two reads of the preview wait until they hold what the visitor added. The frame is brought up to date in an
+// effect of its own, which runs after a paint (Task 3.2), so a read made at once after the change can come before it:
+// the plan gave them as one read each (PR #208, correction 2, of Task 3.3's spec).
 test('a visitor adds a photo and its description, and sees it in the preview', async ({ page }) => {
   await openBuilder(page);
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await page.getByLabel('Add a photo').setInputFiles({ name: 'kitchen.png', mimeType: 'image/png', buffer: await png(page) });
   await page.getByLabel('Photo description').fill('A bright kitchen');
   await expect(page.getByLabel('Photo description')).toHaveValue('A bright kitchen');
-  expect(await previewHtml(page)).toContain('alt="A bright kitchen"');
-  expect(await previewHtml(page)).toMatch(/<img[^>]+src="blob:/);
+  await expect.poll(() => previewHtml(page)).toContain('alt="A bright kitchen"');
+  await expect.poll(() => previewHtml(page)).toMatch(/<img[^>]+src="blob:/);
 });
 
 test('a file that is not a photo is refused with a plain message', async ({ page }) => {

@@ -1,6 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { effect } from '@preact/signals';
+import { draftPhotos } from './photos/store';
 import { snapshot, step } from './state';
 import { saveLocalDraft } from './state/draft';
 import { ContentStep } from './pages/ContentStep';
@@ -53,11 +54,12 @@ function NotBuilt({ name }: { name: string }) {
 
 /** The designer: the start page, then one page per step. */
 function Builder() {
-  // Every change is kept in the browser at once, under one key: `/` offers the newest draft back.
-  // Task 3.5 keeps the photos here too.
+  // Every change is kept in the browser at once, under one key: `/` offers the newest draft back. The photos the
+  // visitor added and has not saved are kept with it (Task 3.5), and stay in the browser until they save or send.
   useEffect(() => effect(() => {
     if (step.value === 'start') return;
-    void saveLocalDraft({ ...snapshot(), photos: {} }).catch(() => undefined);
+    const visit = snapshot();
+    void saveLocalDraft({ ...visit, photos: draftPhotos(visit.content) }).catch(() => undefined);
   }), []);
   const at = step.value;
   return (
