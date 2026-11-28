@@ -25,7 +25,17 @@
   color: var(--ink);
   overflow-wrap: anywhere;
 }
-.s-location-8-phone { justify-self: start; color: var(--action-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+/* The link is a target of its own: no shorter than a touch target, its words centred in that height. */
+.s-location-8-phone {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--tap-min);
+  color: var(--action-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
 .s-location-8-more { padding-block-start: var(--space-gap); }
 .s-location-8-hours { display: grid; }
 .s-location-8-hours li { display: grid; gap: 0.1rem; padding-block: 0.6rem; }

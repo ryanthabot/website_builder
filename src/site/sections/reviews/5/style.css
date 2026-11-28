@@ -17,7 +17,16 @@
 /* The star is as large as the rating beside it: its room is in em, so it grows with the theme's type scale. */
 .s-reviews-5-star { width: 1em; height: 1em; color: var(--action-text); }
 .s-reviews-5-platform { font-size: var(--text-lg); font-weight: var(--weight-medium); color: var(--ink); overflow-wrap: anywhere; }
-a.s-reviews-5-platform { color: var(--action-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+/* The link is a target of its own: no shorter than a touch target, its words centred in that height. */
+a.s-reviews-5-platform {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--action-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
 
 /* The list: short reviews in a narrow column in the middle, with no rule and no card between them. Who wrote each one is the footer of its quotation. */
 .s-reviews-5-list { display: grid; gap: var(--space-content); max-width: 60ch; margin-inline: auto; text-align: center; }
