@@ -1,0 +1,69 @@
+/* The colours of a page band come first: the rhythm of E.2 gives this footer the page band when the section above it
+   is dark. The colours of the dark band are written after them, under that band alone. */
+.s-footer-5-grid { display: grid; gap: var(--space-content); padding-block: var(--space-section) var(--space-content); }
+
+/* The contact block: the name, its tagline, then the ways to reach the business in large type, one under the other. */
+.s-footer-5-block { display: grid; gap: var(--space-gap); align-content: start; min-width: 0; }
+.s-footer-5-name {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.s-footer-5-tagline { color: var(--muted); overflow-wrap: anywhere; }
+.s-footer-5-details {
+  display: grid;
+  gap: var(--space-gap);
+  margin-block-start: var(--space-gap);
+  padding-block-start: var(--space-content);
+  border-block-start: var(--border-w) var(--border-style) var(--line);
+  font-style: normal;
+}
+.s-footer-5-line {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+a.s-footer-5-line:hover { color: var(--action-text); }
+.s-footer-5-hours { display: grid; }
+.s-footer-5-time { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--body); overflow-wrap: anywhere; }
+
+/* A link in the footer is body text. The shared part gives a link in the header a colour of its own. */
+.s-footer-5-links { display: grid; gap: var(--space-content); align-content: start; }
+.s-footer-5 .ui-nav { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
+.s-footer-5 .ui-nav a { color: var(--body); overflow-wrap: anywhere; }
+.s-footer-5 .ui-nav a:hover { color: var(--action-text); }
+
+.s-footer-5-copy {
+  margin-top: var(--space-gap);
+  padding-block: var(--space-gap) var(--space-section);
+  border-top: var(--border-w) var(--border-style) var(--line);
+  font-size: var(--text-sm);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 880px) {
+  .s-footer-5-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: var(--space-section); }
+}
+
+/* The colours of the dark band, under that band alone. The band and the layout are the same element, so a rule that
+   names both writes them as one. */
+.ui-band-dark .s-footer-5-name { color: var(--on-dark); }
+.ui-band-dark .s-footer-5-tagline { color: var(--on-dark-soft); }
+.ui-band-dark .s-footer-5-details { border-block-start-color: var(--on-dark-15); }
+.ui-band-dark .s-footer-5-line { color: var(--on-dark); }
+.ui-band-dark a.s-footer-5-line:hover { color: var(--action-light); }
+.ui-band-dark .s-footer-5-time { color: var(--on-dark-soft); }
+.s-footer-5.ui-band-dark .ui-nav a { color: var(--on-dark-soft); }
+.s-footer-5.ui-band-dark .ui-nav a:hover { color: var(--action-light); }
+.ui-band-dark .s-footer-5-copy { border-top-color: var(--on-dark-15); color: var(--on-dark-soft); }
