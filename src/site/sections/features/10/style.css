@@ -1,0 +1,31 @@
+.s-features-10 { display: grid; gap: var(--space-content); }
+
+/* A row per item, a rule over each and one under the last. One column on a phone and a tablet, two from 880px. */
+.s-features-10-list { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; border-block-end: var(--border-w) var(--border-style) var(--line); }
+.s-features-10-list > li { border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-features-10-item { display: grid; }
+
+/* What opens an item: its icon, its title and the mark. The whole row is the control, and it is at least a touch target high. */
+.s-features-10-summary,
+.s-features-10-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-gap);
+  min-height: var(--tap-min);
+  padding-block: var(--pad-item);
+  cursor: pointer;
+  list-style: none;
+}
+.s-features-10-row { cursor: auto; }
+.s-features-10-summary::-webkit-details-marker { display: none; }
+.s-features-10-summary:focus-visible { outline-offset: -3px; }
+.s-features-10-icon { width: 1.5rem; height: 1.5rem; color: var(--action-text); }
+.s-features-10-title { flex: 1 1 auto; font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-features-10-mark { flex: none; color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+.s-features-10-item[open] > .s-features-10-summary .s-features-10-mark { rotate: 90deg; }
+.s-features-10-text { padding: 0 var(--pad-item) var(--pad-item) calc(1.5rem + var(--space-gap)); color: var(--body); overflow-wrap: anywhere; }
+.s-features-10-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+
+@media (min-width: 880px) {
+  .s-features-10-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-section); }
+}
