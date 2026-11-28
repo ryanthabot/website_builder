@@ -37,6 +37,8 @@ export interface SectionRect {
   id: string;
   top: number;
   height: number;
+  /** Whether the section sticks to the top of the frame, as a site's header does. */
+  sticky?: boolean;
 }
 
 /**
@@ -53,12 +55,23 @@ export function barTop(rect: SectionRect, frameHeight: number): number | undefin
  * stands above it or below it. The first of two that are as near, in the order of the page.
  */
 export function nearestSection(rects: SectionRect[]): string | undefined {
+  // A section that sticks to the top of the frame, as a site's header does, and stands over the one below it is passed
+  // over: the bar is for what the frame shows under it.
+  // In the flow of a page no two sections overlap. A section that sticks to the top of the frame, as a site's header
+  // does, stands over the one it scrolled past: it is passed over then, and the bar is for what the frame shows under it.
+  const stuck = (one: SectionRect): boolean => one.sticky === true && rects.some((other) => other !== one && other.top < one.top + one.height - 1 && other.top + other.height > one.top + 1);
   let best: SectionRect | undefined;
   for (const rect of rects) {
-    if (rect.height <= 0) continue;
+    if (rect.height <= 0 || stuck(rect)) continue;
     if (!best || Math.abs(rect.top) < Math.abs(best.top)) best = rect;
   }
   return best?.id;
+}
+
+/** Brings a section to the very top of the frame, at once: on a phone the one bar is the bar of the section that stands there. */
+function bringToTop(win: Window | null | undefined, id: string): void {
+  const element = win?.document.getElementById(id);
+  if (win && element) win.scrollTo({ top: element.getBoundingClientRect().top + win.scrollY, behavior: 'instant' });
 }
 
 /** Whether the page shows one bar, as on a phone: a pointer that cannot hover, or a window that is not wider than the bar's short line. */
@@ -85,6 +98,8 @@ export function SectionControls({ oneBar, ...props }: PreviewFrameProps & { oneB
   const [rects, setRects] = useState<SectionRect[]>([]);
   const [frameHeight, setFrameHeight] = useState(0);
   const [narrow, setNarrow] = useState(false);
+  // Whether the frame has its document: until it has, nothing in it can be brought to its top.
+  const [loaded, setLoaded] = useState(false);
   const [hovered, setHovered] = useState<string | undefined>(undefined);
   const one = oneBar ?? useOneBar();
 
@@ -95,7 +110,10 @@ export function SectionControls({ oneBar, ...props }: PreviewFrameProps & { oneB
     if (!wrapper || !element) return;
     const inner = element.getBoundingClientRect();
     setFrameHeight(inner.height);
-    setRects(handle.current?.sectionRects() ?? []);
+    const inFrame = handle.current?.sectionRects() ?? [];
+    // Whether a section sticks to the top of the frame is read where it is drawn.
+    const doc = element.contentDocument;
+    setRects(inFrame.map((one) => ({ ...one, sticky: doc?.getElementById(one.id) ? getComputedStyle(doc.getElementById(one.id)!).position === 'sticky' : undefined })));
     setNarrow(inner.width < NARROW);
   };
 
@@ -139,7 +157,7 @@ export function SectionControls({ oneBar, ...props }: PreviewFrameProps & { oneB
     let later = 0;
     const soon = requestAnimationFrame(() => {
       later = requestAnimationFrame(() => {
-        handle.current?.scrollTo(id);
+        bringToTop(wrap.current?.querySelector('iframe')?.contentWindow, id);
         measure();
       });
     });
@@ -147,7 +165,7 @@ export function SectionControls({ oneBar, ...props }: PreviewFrameProps & { oneB
       cancelAnimationFrame(soon);
       cancelAnimationFrame(later);
     };
-  }, [selectedSectionId.value]);
+  }, [selectedSectionId.value, loaded]);
 
   // The observers are let go as the frame leaves the page, before the browser draws again (as above).
   useLayoutEffect(() => () => {
@@ -190,6 +208,7 @@ export function SectionControls({ oneBar, ...props }: PreviewFrameProps & { oneB
     size?.observe(win.document.documentElement);
     watchers.current = { changes, size };
     measure();
+    setLoaded(true);
   };
 
   const sections = props.design.sections;

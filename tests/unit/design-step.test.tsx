@@ -187,9 +187,9 @@ describe('the sections that can be added', () => {
 });
 
 describe('where the bars stand', () => {
-  const rect = (id: string, top: number, height: number) => ({ id, top, height });
+  const rect = (id: string, top: number, height: number, sticky = false) => ({ id, top, height, sticky });
   const height = 600;
-  const page = [rect('header', 0, 80), rect('hero', 80, 500), rect('faq', 580, 200), rect('contact', 780, 400), rect('footer', 1180, 300)];
+  const page = [rect('header', 0, 80, true), rect('hero', 80, 500), rect('faq', 580, 200), rect('contact', 780, 400), rect('footer', 1180, 300)];
   const scrolled = (by: number) => page.map((one) => ({ ...one, top: one.top - by }));
 
   it('with a pointer that can hover, a bar floats over the top corner of its section, and never leaves the frame', () => {
@@ -214,6 +214,9 @@ describe('where the bars stand', () => {
     // Near the end of the page the last section is the nearer one, though the one before it still covers the top.
     expect(nearestSection(scrolled(1090))).toBe('footer');
     expect(nearestSection([])).toBeUndefined();
+    // A header that sticks to the top of the frame and stands over the hero is passed over: the bar is for what is under it.
+    expect(nearestSection([rect('header', 0, 80, true), rect('hero', -40, 500), rect('faq', 460, 200)])).toBe('hero');
+    expect(nearestSection([rect('header', 0, 80), rect('hero', 80, 500)])).toBe('header');
   });
 });
 

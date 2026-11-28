@@ -376,8 +376,17 @@
   .b-toolbar {
     padding-inline: 12px;
   }
+  .b-toolbar {
+    position: relative;
+  }
   .b-toolbar > * {
     flex: 1 1 auto;
+  }
+  .b-toolbar .b-menu {
+    position: static;
+  }
+  .b-listbox {
+    width: min(30rem, 100%);
   }
   .b-toolbar-end > * {
     flex: 1 1 auto;

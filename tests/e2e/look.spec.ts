@@ -19,12 +19,13 @@ const sideways = (page: Page): Promise<number> => page.evaluate(() => document.d
 
 test('the bar shows the four steps, marks the current one, and an earlier step goes back', async ({ page }) => {
   await openBuilder(page);
-  await expect(steps(page).getByRole('listitem')).toContainText(['Design', 'Your wording', 'Your photos', 'Review and send']);
+  // The four steps are in the markup on every project; on a phone only the current one is shown.
+  await expect(steps(page).locator('li')).toContainText(['Design', 'Your wording', 'Your photos', 'Review and send']);
   // The current step is marked, and its name is the heading of the page.
   await expect(page.locator('[aria-current="step"]')).toContainText('Design');
   await expect(page.locator('[aria-current="step"] h1')).toHaveText('Design');
   // A later step is shown and is not a control.
-  await expect(steps(page).getByRole('listitem').nth(1).getByRole('button')).toHaveCount(0);
+  await expect(steps(page).locator('li').nth(1).getByRole('button')).toHaveCount(0);
   await expect(steps(page).getByRole('button', { name: 'Back to the design' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await expect(page.locator('[aria-current="step"] h1')).toHaveText('Your wording');
@@ -63,7 +64,8 @@ test('every control of the toolbar is a button or a radio with a name, 44px at l
     expect(box.height, `control ${at}`).toBeGreaterThanOrEqual(43);
     const drawn = await one.evaluate((el) => {
       const style = getComputedStyle(el);
-      return { edge: parseFloat(style.borderTopWidth), fill: style.backgroundColor, button: el.tagName === 'BUTTON', text: el.textContent?.trim() ?? '' };
+      const edge = ['Top', 'Right', 'Bottom', 'Left'].reduce((most, side) => Math.max(most, parseFloat((style as unknown as Record<string, string>)[`border${side}Width`] ?? '0')), 0);
+      return { edge, fill: style.backgroundColor, button: el.tagName === 'BUTTON', text: el.textContent?.trim() ?? '' };
     });
     expect(drawn.edge > 0 || drawn.fill !== 'rgba(0, 0, 0, 0)', `control ${at} has an edge or a fill`).toBe(true);
     if (drawn.button) expect(drawn.text, `control ${at} has a name`).not.toBe('');

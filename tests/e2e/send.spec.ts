@@ -59,6 +59,7 @@ test('sending is switched off when no bot-check key is configured', async ({ pag
   await openBuilder(page, { turnstileSiteKey: '' });
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await fillRequiredFacts(page);
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
   await page.getByRole('button', { name: 'Next: review and send' }).click();
   await expect(page.getByRole('button', { name: 'Send my design' })).toBeDisabled();
   await expect(page.getByText(/switched off/)).toBeVisible();
@@ -129,6 +130,7 @@ test('a save refused for its wording shows each issue at its field, brings the f
   // Once the two are changed, the same button saves, and the page is not stuck on the refusal.
   await phone.fill('');
   await email.fill('jo@example.com');
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
   await page.getByRole('button', { name: 'Next: review and send' }).click();
   await page.getByRole('button', { name: 'Save and get a link' }).click();
   await expect(page.getByLabel('Your private link')).toHaveValue(/\/d\/[\w-]+$/);

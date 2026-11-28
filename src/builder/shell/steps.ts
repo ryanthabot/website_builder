@@ -22,7 +22,7 @@ export const STEPS: readonly StepDef[] = [
   {
     id: 'photos',
     name: 'Your photos',
-    help: 'Add your photos, then drag each one to choose what stays in frame. A slot left empty stays a placeholder for us to fill.',
+    help: 'Add your photos, then drag each one to choose what stays in frame: a slot left empty stays a placeholder for us to fill.',
   },
   { id: 'review', name: 'Review and send', help: 'Look through your site, leave your details, and send your design to us.' },
 ];

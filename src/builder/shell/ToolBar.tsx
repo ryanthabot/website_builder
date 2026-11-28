@@ -98,12 +98,15 @@ export function ToolBar({ steps, current, onGo, action }: {
                     {h(headingLevel(), { class: 'b-step-name' }, one.name)}
                   </>
                 ) : at < now ? (
-                  <button type="button" class="b-step-go" aria-label={`Back to the ${backName(one.name)}`} onClick={() => onGo?.(one.id)}>
+                  // What it does is its name, which holds the step it shows (WCAG 2.5.3); the number stands outside the button.
+                  <>
                     <span class="b-step-num" aria-hidden="true">
                       {at + 1}
                     </span>
-                    {one.name}
-                  </button>
+                    <button type="button" class="b-step-go" aria-label={`Back to the ${backName(one.name)}`} onClick={() => onGo?.(one.id)}>
+                      {one.name}
+                    </button>
+                  </>
                 ) : (
                   <>
                     <span class="b-step-num" aria-hidden="true">

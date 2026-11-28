@@ -14,7 +14,7 @@ const bar = (current: string | undefined, action?: StepAction): Markup => parse(
 const steps = (root: Markup): Markup[] => all(root, (one) => one.name === 'li');
 const buttons = (node: Markup): string[] => roles(node, 'button').map((one) => named(one));
 /** The name of each step as its item shows it, without its number and without what a phone reads before the name. */
-const names = (root: Markup): string[] => steps(root).map((one) => text(one).replace(/^\d+/, '').replace(/^Step \d of \d:/, ''));
+const names = (root: Markup): string[] => steps(root).map((one) => text(one).replace(/\d+$/, '').replace(/^\d+/, '').replace(/^Step \d of \d:/, ''));
 
 describe('the bar of the tool', () => {
   it('shows the four steps in order, and the current one is the heading of the page, marked', () => {
