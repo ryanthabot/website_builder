@@ -1,0 +1,30 @@
+$ gh run view 46151688918 --repo ryanthabot/website_builder --job 140999537568 --log-failed
+exit 0 in 5.4s
+
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	﻿2026-11-28T13:52:08.6306779Z ##[group]Run node scripts/sweep-groups.mjs run "cta"
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:08.6307125Z [36;1mnode scripts/sweep-groups.mjs run "cta"[0m
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:08.6337029Z shell: /usr/bin/bash -e {0}
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:08.6337261Z ##[endgroup]
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:11.2202310Z [WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:11.2203439Z [WebServer]   - import "./scripts/home-plugin" without a file extension (vite.config.ts:4:28). Add the file extension
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:11.2204474Z [WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:14.0642068Z [WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:14.0643834Z [WebServer]   - import "./scripts/home-plugin" without a file extension (vite.config.ts:4:28). Add the file extension
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:14.0644918Z [WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:14.0945103Z [WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:14.0946055Z [WebServer]   - import "./scripts/home-plugin" without a file extension (vite.config.ts:4:28). Add the file extension
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:14.0946671Z [WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:14.1184946Z [WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:14.1186739Z [WebServer]   - import "./scripts/home-plugin" without a file extension (vite.config.ts:4:28). Add the file extension
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:14.1187990Z [WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:14.3434257Z [WebServer] [plugin builtin:vite-reporter] 
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:14.3435105Z [WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:14.3436766Z [WebServer] - Using dynamic import() to code-split the application
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:14.3438120Z [WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:14.3439403Z [WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:14.4024684Z [WebServer] /bin/sh: 1: vite: not found
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:14.4177406Z Error: Process from config.webServer was not able to start. Exit code: 127
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:14.4580514Z 
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:14.4818581Z Layout sweep, group cta: 0 passed, 0 failed, 0 skipped, in 5.8s.
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:14.4839069Z ##[notice]Layout sweep, group cta: 0 passed, 0 failed, 0 skipped, in 5.8s.
+sweep (cta)	Run node scripts/sweep-groups.mjs run "cta"	2026-11-28T13:52:14.4867681Z ##[error]Process completed with exit code 1.

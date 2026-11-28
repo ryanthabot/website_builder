@@ -1,0 +1,35 @@
+$ npm run test:weight
+exit 0 in 8.5s
+
+
+> website-creator@0.0.0 test:weight
+> playwright test --config playwright.weight.config.ts
+
+
+Running 3 tests using 3 workers
+
+/how-it-works/: 4 requests, 144167 bytes before load.
+/prices/: 4 requests, 143692 bytes before load.
+  ok 1 [weight] › tests\e2e\public-weight.spec.ts:12:3 › /prices/: the first screen is at most 300 KB in 15 requests (806ms)
+  ok 3 [weight] › tests\e2e\public-weight.spec.ts:12:3 › /how-it-works/: the first screen is at most 300 KB in 15 requests (789ms)
+/: 6 requests, 183570 bytes before load.
+  ok 2 [weight] › tests\e2e\public-weight.spec.ts:12:3 › /: the first screen is at most 300 KB in 15 requests (954ms)
+
+  3 passed (7.7s)
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - import "./scripts/home-plugin" without a file extension (vite.config.ts:4:28). Add the file extension
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - import "./scripts/home-plugin" without a file extension (vite.config.ts:4:28). Add the file extension
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - import "./scripts/home-plugin" without a file extension (vite.config.ts:4:28). Add the file extension
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - import "./scripts/home-plugin" without a file extension (vite.config.ts:4:28). Add the file extension
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.

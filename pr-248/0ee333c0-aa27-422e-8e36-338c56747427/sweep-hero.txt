@@ -1,0 +1,1000 @@
+$ node scripts/sweep-groups.mjs run hero
+exit 0 in 77.4s
+
+
+Running 620 tests using 8 workers
+
+  ok   2 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on sunlit, long wording: no sideways scroll at 13 widths (808ms)
+  ok   1 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on sunlit, default wording: no sideways scroll at 13 widths (860ms)
+  ok   7 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on sunlit, min wording: no sideways scroll at 13 widths (838ms)
+  ok   4 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on warm, long wording: no sideways scroll at 13 widths (997ms)
+  ok   6 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on sunlit, many wording: no sideways scroll at 13 widths (853ms)
+  ok   5 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on warm, default wording: no sideways scroll at 13 widths (979ms)
+  ok   9 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on warm, min wording: no sideways scroll at 13 widths (679ms)
+  ok   3 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-1 on sunlit at 390px: no accessibility violations (1.6s)
+  ok  10 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on warm, many wording: no sideways scroll at 13 widths (741ms)
+  ok  13 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on clean-modern, default wording: no sideways scroll at 13 widths (702ms)
+  ok  14 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on clean-modern, long wording: no sideways scroll at 13 widths (733ms)
+  ok  15 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on clean-modern, min wording: no sideways scroll at 13 widths (555ms)
+  ok   8 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-1 on sunlit at 1280px: no accessibility violations (1.8s)
+  ok  16 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on clean-modern, many wording: no sideways scroll at 13 widths (539ms)
+hero-1 on warm at 390px, measured: .ui-eyebrow: 4.71:1, #ad4566 on #ffe8ed (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on warm at 390px, measured: #hero-heading: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on warm at 390px, measured: .s-hero-1-lede: 7.67:1, #783248 on #ffe8ed (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on warm at 390px, measured: .ui-btn-secondary: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on warm at 390px, measured: li:nth-child(1) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on warm at 390px, measured: li:nth-child(1) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on warm at 390px, measured: li:nth-child(2) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on warm at 390px, measured: li:nth-child(2) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on warm at 390px, measured: li:nth-child(3) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on warm at 390px, measured: li:nth-child(3) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+  ok  11 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-1 on warm at 390px: no accessibility violations (1.2s)
+  ok  19 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on luxury, default wording: no sideways scroll at 13 widths (497ms)
+hero-1 on warm at 1280px, measured: .ui-eyebrow: 4.71:1, #ad4566 on #ffe8ed (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on warm at 1280px, measured: #hero-heading: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on warm at 1280px, measured: .s-hero-1-lede: 7.67:1, #783248 on #ffe8ed (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on warm at 1280px, measured: .ui-btn-secondary: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on warm at 1280px, measured: li:nth-child(1) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on warm at 1280px, measured: li:nth-child(1) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on warm at 1280px, measured: li:nth-child(2) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on warm at 1280px, measured: li:nth-child(2) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on warm at 1280px, measured: li:nth-child(3) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on warm at 1280px, measured: li:nth-child(3) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+  ok  12 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-1 on warm at 1280px: no accessibility violations (1.5s)
+  ok  21 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on luxury, min wording: no sideways scroll at 13 widths (500ms)
+  ok  20 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on luxury, long wording: no sideways scroll at 13 widths (568ms)
+  ok  17 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-1 on clean-modern at 390px: no accessibility violations (1.1s)
+  ok  22 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on luxury, many wording: no sideways scroll at 13 widths (563ms)
+  ok  18 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-1 on clean-modern at 1280px: no accessibility violations (1.1s)
+  ok  25 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on bold, default wording: no sideways scroll at 13 widths (583ms)
+  ok  27 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on bold, min wording: no sideways scroll at 13 widths (552ms)
+  ok  26 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on bold, long wording: no sideways scroll at 13 widths (632ms)
+  ok  23 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-1 on luxury at 390px: no accessibility violations (1.2s)
+  ok  29 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on bold, many wording: no sideways scroll at 13 widths (586ms)
+  ok  24 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-1 on luxury at 1280px: no accessibility violations (1.3s)
+  ok  32 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on playful, long wording: no sideways scroll at 13 widths (503ms)
+  ok  31 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on playful, default wording: no sideways scroll at 13 widths (666ms)
+  ok  33 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on playful, min wording: no sideways scroll at 13 widths (503ms)
+  ok  35 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on playful, many wording: no sideways scroll at 13 widths (540ms)
+hero-1 on bold at 390px, measured: .ui-eyebrow: 6.21:1, #e87d5e on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on bold at 390px, measured: #hero-heading: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on bold at 390px, measured: .s-hero-1-lede: 12.02:1, #ded5d3 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on bold at 390px, measured: .ui-btn-secondary: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on bold at 390px, measured: li:nth-child(1) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on bold at 390px, measured: li:nth-child(1) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on bold at 390px, measured: li:nth-child(2) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on bold at 390px, measured: li:nth-child(2) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on bold at 390px, measured: li:nth-child(3) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on bold at 390px, measured: li:nth-child(3) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+  ok  28 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-1 on bold at 390px: no accessibility violations (1.3s)
+hero-1 on bold at 1280px, measured: .ui-eyebrow: 6.21:1, #e87d5e on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on bold at 1280px, measured: #hero-heading: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on bold at 1280px, measured: .s-hero-1-lede: 12.02:1, #ded5d3 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on bold at 1280px, measured: .ui-btn-secondary: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on bold at 1280px, measured: li:nth-child(1) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on bold at 1280px, measured: li:nth-child(1) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on bold at 1280px, measured: li:nth-child(2) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on bold at 1280px, measured: li:nth-child(2) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on bold at 1280px, measured: li:nth-child(3) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on bold at 1280px, measured: li:nth-child(3) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+  ok  30 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-1 on bold at 1280px: no accessibility violations (1.3s)
+  ok  37 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on nature, default wording: no sideways scroll at 13 widths (539ms)
+  ok  38 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on nature, long wording: no sideways scroll at 13 widths (557ms)
+  ok  39 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on nature, min wording: no sideways scroll at 13 widths (568ms)
+  ok  40 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on nature, many wording: no sideways scroll at 13 widths (642ms)
+hero-1 on playful at 390px, measured: .ui-eyebrow: 4.77:1, #ab4f08 on #ffece3 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on playful at 390px, measured: #hero-heading: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on playful at 390px, measured: .s-hero-1-lede: 7.72:1, #773912 on #ffece3 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on playful at 390px, measured: .ui-btn-secondary: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on playful at 390px, measured: li:nth-child(1) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on playful at 390px, measured: li:nth-child(1) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on playful at 390px, measured: li:nth-child(2) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on playful at 390px, measured: li:nth-child(2) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on playful at 390px, measured: li:nth-child(3) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on playful at 390px, measured: li:nth-child(3) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+  ok  34 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-1 on playful at 390px: no accessibility violations (1.3s)
+  ok  43 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on retro, default wording: no sideways scroll at 13 widths (534ms)
+  ok  44 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on retro, long wording: no sideways scroll at 13 widths (555ms)
+hero-1 on playful at 1280px, measured: .ui-eyebrow: 4.77:1, #ab4f08 on #ffece3 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on playful at 1280px, measured: #hero-heading: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on playful at 1280px, measured: .s-hero-1-lede: 7.72:1, #773912 on #ffece3 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on playful at 1280px, measured: .ui-btn-secondary: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on playful at 1280px, measured: li:nth-child(1) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on playful at 1280px, measured: li:nth-child(1) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on playful at 1280px, measured: li:nth-child(2) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on playful at 1280px, measured: li:nth-child(2) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on playful at 1280px, measured: li:nth-child(3) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on playful at 1280px, measured: li:nth-child(3) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+  ok  36 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-1 on playful at 1280px: no accessibility violations (1.3s)
+  ok  45 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on retro, min wording: no sideways scroll at 13 widths (516ms)
+  ok  46 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on retro, many wording: no sideways scroll at 13 widths (546ms)
+  ok  41 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-1 on nature at 390px: no accessibility violations (1.2s)
+  ok  42 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-1 on nature at 1280px: no accessibility violations (1.2s)
+  ok  49 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on corporate, default wording: no sideways scroll at 13 widths (563ms)
+  ok  51 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on corporate, min wording: no sideways scroll at 13 widths (532ms)
+  ok  50 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on corporate, long wording: no sideways scroll at 13 widths (573ms)
+  ok  52 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on corporate, many wording: no sideways scroll at 13 widths (563ms)
+  ok  47 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-1 on retro at 390px: no accessibility violations (1.2s)
+  ok  48 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-1 on retro at 1280px: no accessibility violations (1.0s)
+  ok  55 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on creative, default wording: no sideways scroll at 13 widths (591ms)
+  ok  57 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on creative, min wording: no sideways scroll at 13 widths (564ms)
+  ok  56 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on creative, long wording: no sideways scroll at 13 widths (600ms)
+  ok  58 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-1 on creative, many wording: no sideways scroll at 13 widths (585ms)
+  ok  53 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-1 on corporate at 390px: no accessibility violations (1.2s)
+  ok  54 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-1 on corporate at 1280px: no accessibility violations (1.3s)
+  ok  62 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on sunlit, long wording: no sideways scroll at 13 widths (513ms)
+  ok  61 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on sunlit, default wording: no sideways scroll at 13 widths (578ms)
+  ok  63 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on sunlit, min wording: no sideways scroll at 13 widths (526ms)
+  ok  64 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on sunlit, many wording: no sideways scroll at 13 widths (537ms)
+hero-1 on creative at 390px, measured: .ui-eyebrow: 5.97:1, #9d86e7 on #191428 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on creative at 390px, measured: #hero-heading: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on creative at 390px, measured: .s-hero-1-lede: 12.42:1, #d7d6de on #191428 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on creative at 390px, measured: .ui-btn-secondary: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on creative at 390px, measured: li:nth-child(1) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on creative at 390px, measured: li:nth-child(1) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on creative at 390px, measured: li:nth-child(2) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on creative at 390px, measured: li:nth-child(2) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on creative at 390px, measured: li:nth-child(3) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on creative at 390px, measured: li:nth-child(3) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+  ok  59 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-1 on creative at 390px: no accessibility violations (1.5s)
+hero-1 on creative at 1280px, measured: .ui-eyebrow: 5.97:1, #9d86e7 on #191428 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on creative at 1280px, measured: #hero-heading: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on creative at 1280px, measured: .s-hero-1-lede: 12.42:1, #d7d6de on #191428 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on creative at 1280px, measured: .ui-btn-secondary: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on creative at 1280px, measured: li:nth-child(1) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on creative at 1280px, measured: li:nth-child(1) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on creative at 1280px, measured: li:nth-child(2) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on creative at 1280px, measured: li:nth-child(2) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+hero-1 on creative at 1280px, measured: li:nth-child(3) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-1.ui-band-page), the least 3:1
+hero-1 on creative at 1280px, measured: li:nth-child(3) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-1.ui-band-page), the least 4.5:1
+  ok  60 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-1 on creative at 1280px: no accessibility violations (1.3s)
+  ok  67 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on warm, default wording: no sideways scroll at 13 widths (491ms)
+  ok  68 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on warm, long wording: no sideways scroll at 13 widths (495ms)
+  ok  69 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on warm, min wording: no sideways scroll at 13 widths (533ms)
+  ok  70 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on warm, many wording: no sideways scroll at 13 widths (524ms)
+  ok  65 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-2 on sunlit at 390px: no accessibility violations (1.3s)
+  ok  66 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-2 on sunlit at 1280px: no accessibility violations (1.1s)
+  ok  73 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on clean-modern, default wording: no sideways scroll at 13 widths (494ms)
+  ok  74 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on clean-modern, long wording: no sideways scroll at 13 widths (501ms)
+  ok  75 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on clean-modern, min wording: no sideways scroll at 13 widths (519ms)
+  ok  76 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on clean-modern, many wording: no sideways scroll at 13 widths (532ms)
+  ok  71 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-2 on warm at 390px: no accessibility violations (1.0s)
+  ok  72 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-2 on warm at 1280px: no accessibility violations (1.0s)
+  ok  79 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on luxury, default wording: no sideways scroll at 13 widths (594ms)
+  ok  80 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on luxury, long wording: no sideways scroll at 13 widths (611ms)
+  ok  81 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on luxury, min wording: no sideways scroll at 13 widths (604ms)
+  ok  82 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on luxury, many wording: no sideways scroll at 13 widths (604ms)
+  ok  77 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-2 on clean-modern at 390px: no accessibility violations (1.1s)
+  ok  78 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-2 on clean-modern at 1280px: no accessibility violations (1.1s)
+  ok  85 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on bold, default wording: no sideways scroll at 13 widths (487ms)
+  ok  86 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on bold, long wording: no sideways scroll at 13 widths (487ms)
+  ok  87 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on bold, min wording: no sideways scroll at 13 widths (492ms)
+  ok  88 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on bold, many wording: no sideways scroll at 13 widths (493ms)
+  ok  83 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-2 on luxury at 390px: no accessibility violations (1.1s)
+  ok  84 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-2 on luxury at 1280px: no accessibility violations (1.1s)
+  ok  91 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on playful, default wording: no sideways scroll at 13 widths (486ms)
+  ok  92 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on playful, long wording: no sideways scroll at 13 widths (520ms)
+  ok  93 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on playful, min wording: no sideways scroll at 13 widths (540ms)
+  ok  94 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on playful, many wording: no sideways scroll at 13 widths (570ms)
+  ok  89 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-2 on bold at 390px: no accessibility violations (1.1s)
+  ok  90 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-2 on bold at 1280px: no accessibility violations (1.2s)
+  ok  97 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on nature, default wording: no sideways scroll at 13 widths (585ms)
+  ok  98 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on nature, long wording: no sideways scroll at 13 widths (550ms)
+  ok  99 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on nature, min wording: no sideways scroll at 13 widths (595ms)
+  ok 100 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on nature, many wording: no sideways scroll at 13 widths (542ms)
+  ok  95 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-2 on playful at 390px: no accessibility violations (1.2s)
+  ok  96 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-2 on playful at 1280px: no accessibility violations (1.2s)
+  ok 103 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on retro, default wording: no sideways scroll at 13 widths (471ms)
+  ok 104 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on retro, long wording: no sideways scroll at 13 widths (586ms)
+  ok 105 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on retro, min wording: no sideways scroll at 13 widths (542ms)
+  ok 106 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on retro, many wording: no sideways scroll at 13 widths (545ms)
+  ok 101 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-2 on nature at 390px: no accessibility violations (1.1s)
+  ok 102 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-2 on nature at 1280px: no accessibility violations (1.1s)
+  ok 109 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on corporate, default wording: no sideways scroll at 13 widths (593ms)
+  ok 110 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on corporate, long wording: no sideways scroll at 13 widths (493ms)
+  ok 111 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on corporate, min wording: no sideways scroll at 13 widths (510ms)
+  ok 112 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on corporate, many wording: no sideways scroll at 13 widths (540ms)
+  ok 107 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-2 on retro at 390px: no accessibility violations (1.0s)
+  ok 108 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-2 on retro at 1280px: no accessibility violations (1.1s)
+  ok 114 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on creative, default wording: no sideways scroll at 13 widths (463ms)
+  ok 116 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on creative, long wording: no sideways scroll at 13 widths (470ms)
+  ok 117 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on creative, min wording: no sideways scroll at 13 widths (499ms)
+  ok 113 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-2 on corporate at 390px: no accessibility violations (1.1s)
+  ok 118 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-2 on creative, many wording: no sideways scroll at 13 widths (578ms)
+  ok 121 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on sunlit, default wording: no sideways scroll at 13 widths (548ms)
+  ok 115 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-2 on corporate at 1280px: no accessibility violations (1.1s)
+  ok 122 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on sunlit, long wording: no sideways scroll at 13 widths (549ms)
+  ok 123 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on sunlit, min wording: no sideways scroll at 13 widths (495ms)
+  ok 124 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on sunlit, many wording: no sideways scroll at 13 widths (570ms)
+  ok 119 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-2 on creative at 390px: no accessibility violations (1.1s)
+  ok 120 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-2 on creative at 1280px: no accessibility violations (1.1s)
+  ok 127 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on warm, default wording: no sideways scroll at 13 widths (611ms)
+  ok 128 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on warm, long wording: no sideways scroll at 13 widths (627ms)
+  ok 129 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on warm, min wording: no sideways scroll at 13 widths (500ms)
+  ok 125 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-3 on sunlit at 390px: no accessibility violations (1.1s)
+  ok 126 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-3 on sunlit at 1280px: no accessibility violations (1.0s)
+  ok 132 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on warm, many wording: no sideways scroll at 13 widths (540ms)
+  ok 134 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on clean-modern, min wording: no sideways scroll at 13 widths (532ms)
+  ok 133 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on clean-modern, default wording: no sideways scroll at 13 widths (538ms)
+  ok 135 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on clean-modern, long wording: no sideways scroll at 13 widths (512ms)
+hero-3 on warm at 390px, measured: .ui-eyebrow: 4.71:1, #ad4566 on #ffe8ed (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on warm at 390px, measured: #hero-heading: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on warm at 390px, measured: .s-hero-3-lede: 7.67:1, #783248 on #ffe8ed (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on warm at 390px, measured: li:nth-child(1) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on warm at 390px, measured: li:nth-child(1) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on warm at 390px, measured: li:nth-child(2) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on warm at 390px, measured: li:nth-child(2) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on warm at 390px, measured: li:nth-child(3) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on warm at 390px, measured: li:nth-child(3) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on warm at 390px, measured: .ui-btn-secondary: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on warm at 1280px, measured: .ui-eyebrow: 4.71:1, #ad4566 on #ffe8ed (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on warm at 1280px, measured: #hero-heading: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on warm at 1280px, measured: .s-hero-3-lede: 7.67:1, #783248 on #ffe8ed (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on warm at 1280px, measured: li:nth-child(1) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on warm at 1280px, measured: li:nth-child(1) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on warm at 1280px, measured: li:nth-child(2) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on warm at 1280px, measured: li:nth-child(2) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on warm at 1280px, measured: li:nth-child(3) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on warm at 1280px, measured: li:nth-child(3) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on warm at 1280px, measured: .ui-btn-secondary: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+  ok 136 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on clean-modern, many wording: no sideways scroll at 13 widths (594ms)
+  ok 130 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-3 on warm at 390px: no accessibility violations (1.3s)
+  ok 131 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-3 on warm at 1280px: no accessibility violations (1.3s)
+  ok 140 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on luxury, long wording: no sideways scroll at 13 widths (507ms)
+  ok 141 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on luxury, min wording: no sideways scroll at 13 widths (485ms)
+  ok 139 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on luxury, default wording: no sideways scroll at 13 widths (567ms)
+  ok 142 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on luxury, many wording: no sideways scroll at 13 widths (457ms)
+  ok 137 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-3 on clean-modern at 390px: no accessibility violations (1.1s)
+  ok 138 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-3 on clean-modern at 1280px: no accessibility violations (1.1s)
+  ok 147 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on bold, min wording: no sideways scroll at 13 widths (473ms)
+  ok 145 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on bold, default wording: no sideways scroll at 13 widths (582ms)
+  ok 146 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on bold, long wording: no sideways scroll at 13 widths (561ms)
+  ok 148 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on bold, many wording: no sideways scroll at 13 widths (511ms)
+  ok 143 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-3 on luxury at 1280px: no accessibility violations (1.1s)
+  ok 144 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-3 on luxury at 390px: no accessibility violations (1.1s)
+  ok 151 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on playful, default wording: no sideways scroll at 13 widths (522ms)
+  ok 153 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on playful, min wording: no sideways scroll at 13 widths (493ms)
+  ok 152 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on playful, long wording: no sideways scroll at 13 widths (537ms)
+  ok 154 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on playful, many wording: no sideways scroll at 13 widths (565ms)
+hero-3 on bold at 1280px, measured: .ui-eyebrow: 6.21:1, #e87d5e on #2a150f (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on bold at 1280px, measured: #hero-heading: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on bold at 1280px, measured: .s-hero-3-lede: 12.02:1, #ded5d3 on #2a150f (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on bold at 1280px, measured: li:nth-child(1) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on bold at 390px, measured: .ui-eyebrow: 6.21:1, #e87d5e on #2a150f (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on bold at 1280px, measured: li:nth-child(1) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on bold at 390px, measured: #hero-heading: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on bold at 1280px, measured: li:nth-child(2) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on bold at 390px, measured: .s-hero-3-lede: 12.02:1, #ded5d3 on #2a150f (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on bold at 1280px, measured: li:nth-child(2) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on bold at 390px, measured: li:nth-child(1) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on bold at 1280px, measured: li:nth-child(3) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on bold at 390px, measured: li:nth-child(1) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on bold at 1280px, measured: li:nth-child(3) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on bold at 390px, measured: li:nth-child(2) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on bold at 1280px, measured: .ui-btn-secondary: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on bold at 390px, measured: li:nth-child(2) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on bold at 390px, measured: li:nth-child(3) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on bold at 390px, measured: li:nth-child(3) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on bold at 390px, measured: .ui-btn-secondary: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+  ok 149 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-3 on bold at 390px: no accessibility violations (1.2s)
+  ok 150 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-3 on bold at 1280px: no accessibility violations (1.2s)
+  ok 157 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on nature, default wording: no sideways scroll at 13 widths (511ms)
+  ok 158 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on nature, long wording: no sideways scroll at 13 widths (493ms)
+  ok 159 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on nature, min wording: no sideways scroll at 13 widths (491ms)
+  ok 160 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on nature, many wording: no sideways scroll at 13 widths (528ms)
+hero-3 on playful at 1280px, measured: .ui-eyebrow: 4.77:1, #ab4f08 on #ffece3 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on playful at 1280px, measured: #hero-heading: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on playful at 1280px, measured: .s-hero-3-lede: 7.72:1, #773912 on #ffece3 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on playful at 1280px, measured: li:nth-child(1) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on playful at 1280px, measured: li:nth-child(1) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on playful at 1280px, measured: li:nth-child(2) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on playful at 1280px, measured: li:nth-child(2) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on playful at 1280px, measured: li:nth-child(3) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on playful at 1280px, measured: li:nth-child(3) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on playful at 1280px, measured: .ui-btn-secondary: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+  ok 156 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-3 on playful at 1280px: no accessibility violations (1.2s)
+  ok 163 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on retro, long wording: no sideways scroll at 13 widths (503ms)
+  ok 164 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on retro, default wording: no sideways scroll at 13 widths (524ms)
+hero-3 on playful at 390px, measured: .ui-eyebrow: 4.77:1, #ab4f08 on #ffece3 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on playful at 390px, measured: #hero-heading: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on playful at 390px, measured: .s-hero-3-lede: 7.72:1, #773912 on #ffece3 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on playful at 390px, measured: li:nth-child(1) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on playful at 390px, measured: li:nth-child(1) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on playful at 390px, measured: li:nth-child(2) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on playful at 390px, measured: li:nth-child(2) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on playful at 390px, measured: li:nth-child(3) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on playful at 390px, measured: li:nth-child(3) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on playful at 390px, measured: .ui-btn-secondary: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+  ok 155 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-3 on playful at 390px: no accessibility violations (1.3s)
+  ok 165 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on retro, min wording: no sideways scroll at 13 widths (644ms)
+  ok 161 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-3 on nature at 390px: no accessibility violations (1.0s)
+  ok 166 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on retro, many wording: no sideways scroll at 13 widths (531ms)
+  ok 162 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-3 on nature at 1280px: no accessibility violations (1.0s)
+  ok 170 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on corporate, long wording: no sideways scroll at 13 widths (520ms)
+  ok 169 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on corporate, default wording: no sideways scroll at 13 widths (573ms)
+  ok 171 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on corporate, min wording: no sideways scroll at 13 widths (473ms)
+  ok 168 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-3 on retro at 1280px: no accessibility violations (1.1s)
+  ok 172 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on corporate, many wording: no sideways scroll at 13 widths (646ms)
+  ok 167 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-3 on retro at 390px: no accessibility violations (1.2s)
+  ok 176 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on creative, default wording: no sideways scroll at 13 widths (519ms)
+  ok 175 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on creative, long wording: no sideways scroll at 13 widths (579ms)
+  ok 177 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on creative, min wording: no sideways scroll at 13 widths (548ms)
+  ok 173 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-3 on corporate at 390px: no accessibility violations (1.1s)
+  ok 174 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-3 on corporate at 1280px: no accessibility violations (1.1s)
+  ok 178 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-3 on creative, many wording: no sideways scroll at 13 widths (571ms)
+  ok 180 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on sunlit, default wording: no sideways scroll at 13 widths (527ms)
+  ok 183 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on sunlit, min wording: no sideways scroll at 13 widths (564ms)
+  ok 182 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on sunlit, long wording: no sideways scroll at 13 widths (604ms)
+  ok 184 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on sunlit, many wording: no sideways scroll at 13 widths (561ms)
+hero-3 on creative at 390px, measured: .ui-eyebrow: 5.97:1, #9d86e7 on #191428 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on creative at 390px, measured: #hero-heading: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on creative at 390px, measured: .s-hero-3-lede: 12.42:1, #d7d6de on #191428 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on creative at 390px, measured: li:nth-child(1) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on creative at 390px, measured: li:nth-child(1) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on creative at 390px, measured: li:nth-child(2) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on creative at 390px, measured: li:nth-child(2) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on creative at 390px, measured: li:nth-child(3) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on creative at 390px, measured: li:nth-child(3) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on creative at 390px, measured: .ui-btn-secondary: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+  ok 179 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-3 on creative at 390px: no accessibility violations (1.2s)
+hero-3 on creative at 1280px, measured: .ui-eyebrow: 5.97:1, #9d86e7 on #191428 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on creative at 1280px, measured: #hero-heading: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on creative at 1280px, measured: .s-hero-3-lede: 12.42:1, #d7d6de on #191428 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on creative at 1280px, measured: li:nth-child(1) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on creative at 1280px, measured: li:nth-child(1) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on creative at 1280px, measured: li:nth-child(2) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on creative at 1280px, measured: li:nth-child(2) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on creative at 1280px, measured: li:nth-child(3) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-3.ui-band-page), the least 3:1
+hero-3 on creative at 1280px, measured: li:nth-child(3) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+hero-3 on creative at 1280px, measured: .ui-btn-secondary: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-3.ui-band-page), the least 4.5:1
+  ok 181 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-3 on creative at 1280px: no accessibility violations (1.2s)
+  ok 187 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on warm, default wording: no sideways scroll at 13 widths (618ms)
+  ok 189 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on warm, min wording: no sideways scroll at 13 widths (559ms)
+  ok 188 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on warm, long wording: no sideways scroll at 13 widths (607ms)
+  ok 190 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on warm, many wording: no sideways scroll at 13 widths (583ms)
+  ok 185 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-4 on sunlit at 390px: no accessibility violations (1.3s)
+  ok 186 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-4 on sunlit at 1280px: no accessibility violations (1.2s)
+  ok 192 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on clean-modern, default wording: no sideways scroll at 13 widths (561ms)
+  ok 195 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on clean-modern, min wording: no sideways scroll at 13 widths (534ms)
+  ok 194 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on clean-modern, long wording: no sideways scroll at 13 widths (714ms)
+  ok 196 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on clean-modern, many wording: no sideways scroll at 13 widths (569ms)
+  ok 191 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-4 on warm at 390px: no accessibility violations (1.1s)
+  ok 199 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on luxury, default wording: no sideways scroll at 13 widths (484ms)
+  ok 193 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-4 on warm at 1280px: no accessibility violations (1.1s)
+  ok 200 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on luxury, long wording: no sideways scroll at 13 widths (482ms)
+  ok 201 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on luxury, min wording: no sideways scroll at 13 widths (525ms)
+  ok 202 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on luxury, many wording: no sideways scroll at 13 widths (515ms)
+  ok 197 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-4 on clean-modern at 390px: no accessibility violations (1.2s)
+  ok 198 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-4 on clean-modern at 1280px: no accessibility violations (1.1s)
+  ok 205 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on bold, default wording: no sideways scroll at 13 widths (517ms)
+  ok 206 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on bold, long wording: no sideways scroll at 13 widths (496ms)
+  ok 207 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on bold, min wording: no sideways scroll at 13 widths (568ms)
+  ok 208 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on bold, many wording: no sideways scroll at 13 widths (523ms)
+  ok 203 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-4 on luxury at 390px: no accessibility violations (1.1s)
+  ok 204 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-4 on luxury at 1280px: no accessibility violations (1.1s)
+  ok 212 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on playful, long wording: no sideways scroll at 13 widths (528ms)
+  ok 211 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on playful, default wording: no sideways scroll at 13 widths (627ms)
+  ok 213 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on playful, min wording: no sideways scroll at 13 widths (584ms)
+  ok 214 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on playful, many wording: no sideways scroll at 13 widths (501ms)
+  ok 209 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-4 on bold at 390px: no accessibility violations (1.1s)
+  ok 210 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-4 on bold at 1280px: no accessibility violations (1.1s)
+  ok 217 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on nature, default wording: no sideways scroll at 13 widths (636ms)
+  ok 218 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on nature, long wording: no sideways scroll at 13 widths (621ms)
+  ok 219 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on nature, min wording: no sideways scroll at 13 widths (588ms)
+  ok 220 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on nature, many wording: no sideways scroll at 13 widths (548ms)
+  ok 216 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-4 on playful at 1280px: no accessibility violations (1.2s)
+  ok 215 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-4 on playful at 390px: no accessibility violations (1.3s)
+  ok 223 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on retro, default wording: no sideways scroll at 13 widths (572ms)
+  ok 224 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on retro, long wording: no sideways scroll at 13 widths (586ms)
+  ok 225 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on retro, min wording: no sideways scroll at 13 widths (574ms)
+  ok 226 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on retro, many wording: no sideways scroll at 13 widths (610ms)
+  ok 222 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-4 on nature at 1280px: no accessibility violations (1.2s)
+  ok 221 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-4 on nature at 390px: no accessibility violations (1.3s)
+  ok 229 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on corporate, default wording: no sideways scroll at 13 widths (572ms)
+  ok 230 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on corporate, long wording: no sideways scroll at 13 widths (537ms)
+  ok 232 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on corporate, many wording: no sideways scroll at 13 widths (566ms)
+  ok 231 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on corporate, min wording: no sideways scroll at 13 widths (631ms)
+  ok 228 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-4 on retro at 1280px: no accessibility violations (1.1s)
+  ok 227 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-4 on retro at 390px: no accessibility violations (1.2s)
+  ok 235 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on creative, long wording: no sideways scroll at 13 widths (517ms)
+  ok 236 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on creative, default wording: no sideways scroll at 13 widths (652ms)
+  ok 233 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-4 on corporate at 390px: no accessibility violations (1.2s)
+  ok 238 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on creative, min wording: no sideways scroll at 13 widths (572ms)
+  ok 237 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-4 on creative, many wording: no sideways scroll at 13 widths (605ms)
+  ok 234 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-4 on corporate at 1280px: no accessibility violations (1.2s)
+  ok 241 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on sunlit, default wording: no sideways scroll at 13 widths (565ms)
+  ok 242 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on sunlit, long wording: no sideways scroll at 13 widths (599ms)
+  ok 243 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on sunlit, min wording: no sideways scroll at 13 widths (542ms)
+  ok 239 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-4 on creative at 390px: no accessibility violations (1.2s)
+  ok 244 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on sunlit, many wording: no sideways scroll at 13 widths (648ms)
+  ok 240 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-4 on creative at 1280px: no accessibility violations (1.2s)
+  ok 247 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on warm, default wording: no sideways scroll at 13 widths (563ms)
+  ok 248 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on warm, long wording: no sideways scroll at 13 widths (693ms)
+  ok 249 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on warm, min wording: no sideways scroll at 13 widths (624ms)
+  ok 246 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-5 on sunlit at 1280px: no accessibility violations (1.2s)
+  ok 245 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-5 on sunlit at 390px: no accessibility violations (1.4s)
+  ok 250 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on warm, many wording: no sideways scroll at 13 widths (746ms)
+  ok 253 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on clean-modern, default wording: no sideways scroll at 13 widths (626ms)
+  ok 255 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on clean-modern, min wording: no sideways scroll at 13 widths (566ms)
+  ok 254 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on clean-modern, long wording: no sideways scroll at 13 widths (574ms)
+  ok 256 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on clean-modern, many wording: no sideways scroll at 13 widths (557ms)
+hero-5 on warm at 1280px, measured: .ui-eyebrow: 4.71:1, #ad4566 on #ffe8ed (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+hero-5 on warm at 1280px, measured: #hero-heading: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-5.ui-band-page), the least 3:1
+hero-5 on warm at 1280px, measured: .s-hero-5-lede: 7.67:1, #783248 on #ffe8ed (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+hero-5 on warm at 1280px, measured: .ui-btn-secondary: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+  ok 252 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-5 on warm at 1280px: no accessibility violations (1.3s)
+hero-5 on warm at 390px, measured: .ui-eyebrow: 4.71:1, #ad4566 on #ffe8ed (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+hero-5 on warm at 390px, measured: #hero-heading: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-5.ui-band-page), the least 3:1
+hero-5 on warm at 390px, measured: .s-hero-5-lede: 7.67:1, #783248 on #ffe8ed (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+hero-5 on warm at 390px, measured: .ui-btn-secondary: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+  ok 251 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-5 on warm at 390px: no accessibility violations (1.4s)
+  ok 259 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on luxury, default wording: no sideways scroll at 13 widths (556ms)
+  ok 261 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on luxury, min wording: no sideways scroll at 13 widths (528ms)
+  ok 260 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on luxury, long wording: no sideways scroll at 13 widths (563ms)
+  ok 262 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on luxury, many wording: no sideways scroll at 13 widths (540ms)
+  ok 258 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-5 on clean-modern at 1280px: no accessibility violations (1.1s)
+  ok 265 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on bold, default wording: no sideways scroll at 13 widths (571ms)
+  ok 257 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-5 on clean-modern at 390px: no accessibility violations (1.4s)
+  ok 266 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on bold, long wording: no sideways scroll at 13 widths (514ms)
+  ok 267 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on bold, min wording: no sideways scroll at 13 widths (513ms)
+  ok 268 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on bold, many wording: no sideways scroll at 13 widths (507ms)
+  ok 264 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-5 on luxury at 1280px: no accessibility violations (1.2s)
+  ok 263 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-5 on luxury at 390px: no accessibility violations (1.3s)
+  ok 271 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on playful, default wording: no sideways scroll at 13 widths (537ms)
+  ok 272 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on playful, long wording: no sideways scroll at 13 widths (490ms)
+  ok 273 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on playful, min wording: no sideways scroll at 13 widths (495ms)
+  ok 274 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on playful, many wording: no sideways scroll at 13 widths (524ms)
+hero-5 on bold at 390px, measured: .ui-eyebrow: 6.21:1, #e87d5e on #2a150f (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+hero-5 on bold at 390px, measured: #hero-heading: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-5.ui-band-page), the least 3:1
+hero-5 on bold at 390px, measured: .s-hero-5-lede: 12.02:1, #ded5d3 on #2a150f (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+hero-5 on bold at 390px, measured: .ui-btn-secondary: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+  ok 269 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-5 on bold at 390px: no accessibility violations (1.2s)
+hero-5 on bold at 1280px, measured: .ui-eyebrow: 6.21:1, #e87d5e on #2a150f (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+hero-5 on bold at 1280px, measured: #hero-heading: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-5.ui-band-page), the least 3:1
+hero-5 on bold at 1280px, measured: .s-hero-5-lede: 12.02:1, #ded5d3 on #2a150f (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+hero-5 on bold at 1280px, measured: .ui-btn-secondary: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+  ok 270 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-5 on bold at 1280px: no accessibility violations (1.1s)
+  ok 277 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on nature, default wording: no sideways scroll at 13 widths (559ms)
+  ok 278 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on nature, long wording: no sideways scroll at 13 widths (540ms)
+  ok 280 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on nature, many wording: no sideways scroll at 13 widths (643ms)
+  ok 279 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on nature, min wording: no sideways scroll at 13 widths (667ms)
+hero-5 on playful at 1280px, measured: .ui-eyebrow: 4.77:1, #ab4f08 on #ffece3 (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+hero-5 on playful at 1280px, measured: #hero-heading: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-5.ui-band-page), the least 3:1
+hero-5 on playful at 1280px, measured: .s-hero-5-lede: 7.72:1, #773912 on #ffece3 (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+hero-5 on playful at 1280px, measured: .ui-btn-secondary: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+hero-5 on playful at 390px, measured: .ui-eyebrow: 4.77:1, #ab4f08 on #ffece3 (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+hero-5 on playful at 390px, measured: #hero-heading: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-5.ui-band-page), the least 3:1
+hero-5 on playful at 390px, measured: .s-hero-5-lede: 7.72:1, #773912 on #ffece3 (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+hero-5 on playful at 390px, measured: .ui-btn-secondary: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+  ok 276 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-5 on playful at 1280px: no accessibility violations (1.1s)
+  ok 275 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-5 on playful at 390px: no accessibility violations (1.1s)
+  ok 284 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on retro, long wording: no sideways scroll at 13 widths (488ms)
+  ok 283 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on retro, default wording: no sideways scroll at 13 widths (644ms)
+  ok 285 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on retro, min wording: no sideways scroll at 13 widths (504ms)
+  ok 286 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on retro, many wording: no sideways scroll at 13 widths (502ms)
+  ok 282 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-5 on nature at 1280px: no accessibility violations (1.1s)
+  ok 281 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-5 on nature at 390px: no accessibility violations (1.2s)
+  ok 289 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on corporate, default wording: no sideways scroll at 13 widths (528ms)
+  ok 291 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on corporate, min wording: no sideways scroll at 13 widths (528ms)
+  ok 290 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on corporate, long wording: no sideways scroll at 13 widths (567ms)
+  ok 292 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on corporate, many wording: no sideways scroll at 13 widths (556ms)
+  ok 287 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-5 on retro at 390px: no accessibility violations (1.1s)
+  ok 288 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-5 on retro at 1280px: no accessibility violations (1.2s)
+  ok 295 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on creative, default wording: no sideways scroll at 13 widths (590ms)
+  ok 296 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on creative, min wording: no sideways scroll at 13 widths (528ms)
+  ok 297 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on creative, long wording: no sideways scroll at 13 widths (549ms)
+  ok 298 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-5 on creative, many wording: no sideways scroll at 13 widths (528ms)
+  ok 293 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-5 on corporate at 390px: no accessibility violations (1.0s)
+  ok 294 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-5 on corporate at 1280px: no accessibility violations (1.1s)
+  ok 301 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on sunlit, default wording: no sideways scroll at 13 widths (535ms)
+  ok 302 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on sunlit, long wording: no sideways scroll at 13 widths (544ms)
+  ok 303 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on sunlit, min wording: no sideways scroll at 13 widths (547ms)
+  ok 304 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on sunlit, many wording: no sideways scroll at 13 widths (552ms)
+hero-5 on creative at 390px, measured: .ui-eyebrow: 5.97:1, #9d86e7 on #191428 (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+hero-5 on creative at 390px, measured: #hero-heading: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-5.ui-band-page), the least 3:1
+hero-5 on creative at 390px, measured: .s-hero-5-lede: 12.42:1, #d7d6de on #191428 (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+hero-5 on creative at 390px, measured: .ui-btn-secondary: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+  ok 299 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-5 on creative at 390px: no accessibility violations (1.3s)
+hero-5 on creative at 1280px, measured: .ui-eyebrow: 5.97:1, #9d86e7 on #191428 (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+hero-5 on creative at 1280px, measured: #hero-heading: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-5.ui-band-page), the least 3:1
+hero-5 on creative at 1280px, measured: .s-hero-5-lede: 12.42:1, #d7d6de on #191428 (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+hero-5 on creative at 1280px, measured: .ui-btn-secondary: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-5.ui-band-page), the least 4.5:1
+  ok 300 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-5 on creative at 1280px: no accessibility violations (1.2s)
+  ok 307 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on warm, default wording: no sideways scroll at 13 widths (542ms)
+  ok 308 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on warm, long wording: no sideways scroll at 13 widths (519ms)
+  ok 309 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on warm, min wording: no sideways scroll at 13 widths (507ms)
+  ok 310 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on warm, many wording: no sideways scroll at 13 widths (534ms)
+  ok 305 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-6 on sunlit at 390px: no accessibility violations (1.2s)
+  ok 306 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-6 on sunlit at 1280px: no accessibility violations (1.2s)
+  ok 313 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on clean-modern, default wording: no sideways scroll at 13 widths (595ms)
+  ok 314 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on clean-modern, min wording: no sideways scroll at 13 widths (557ms)
+  ok 315 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on clean-modern, long wording: no sideways scroll at 13 widths (596ms)
+  ok 316 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on clean-modern, many wording: no sideways scroll at 13 widths (590ms)
+  ok 311 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-6 on warm at 390px: no accessibility violations (1.1s)
+  ok 312 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-6 on warm at 1280px: no accessibility violations (1.1s)
+  ok 320 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on luxury, long wording: no sideways scroll at 13 widths (488ms)
+  ok 321 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on luxury, min wording: no sideways scroll at 13 widths (455ms)
+  ok 319 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on luxury, default wording: no sideways scroll at 13 widths (505ms)
+  ok 322 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on luxury, many wording: no sideways scroll at 13 widths (472ms)
+  ok 317 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-6 on clean-modern at 390px: no accessibility violations (1.2s)
+  ok 318 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-6 on clean-modern at 1280px: no accessibility violations (1.0s)
+  ok 326 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on bold, min wording: no sideways scroll at 13 widths (472ms)
+  ok 325 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on bold, default wording: no sideways scroll at 13 widths (479ms)
+  ok 327 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on bold, long wording: no sideways scroll at 13 widths (518ms)
+  ok 328 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on bold, many wording: no sideways scroll at 13 widths (500ms)
+  ok 323 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-6 on luxury at 390px: no accessibility violations (1.1s)
+  ok 324 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-6 on luxury at 1280px: no accessibility violations (1.0s)
+  ok 331 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on playful, long wording: no sideways scroll at 13 widths (482ms)
+  ok 332 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on playful, default wording: no sideways scroll at 13 widths (494ms)
+  ok 333 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on playful, min wording: no sideways scroll at 13 widths (464ms)
+  ok 334 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on playful, many wording: no sideways scroll at 13 widths (470ms)
+  ok 330 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-6 on bold at 1280px: no accessibility violations (1.1s)
+  ok 329 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-6 on bold at 390px: no accessibility violations (1.1s)
+  ok 337 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on nature, default wording: no sideways scroll at 13 widths (455ms)
+  ok 338 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on nature, long wording: no sideways scroll at 13 widths (501ms)
+  ok 339 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on nature, min wording: no sideways scroll at 13 widths (499ms)
+  ok 340 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on nature, many wording: no sideways scroll at 13 widths (556ms)
+  ok 335 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-6 on playful at 390px: no accessibility violations (1.0s)
+  ok 336 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-6 on playful at 1280px: no accessibility violations (1.1s)
+  ok 343 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on retro, default wording: no sideways scroll at 13 widths (519ms)
+  ok 345 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on retro, min wording: no sideways scroll at 13 widths (510ms)
+  ok 344 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on retro, long wording: no sideways scroll at 13 widths (570ms)
+  ok 346 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on retro, many wording: no sideways scroll at 13 widths (480ms)
+  ok 341 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-6 on nature at 390px: no accessibility violations (1.1s)
+  ok 342 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-6 on nature at 1280px: no accessibility violations (1.1s)
+  ok 349 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on corporate, default wording: no sideways scroll at 13 widths (488ms)
+  ok 350 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on corporate, long wording: no sideways scroll at 13 widths (456ms)
+  ok 351 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on corporate, min wording: no sideways scroll at 13 widths (438ms)
+  ok 352 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on corporate, many wording: no sideways scroll at 13 widths (440ms)
+  ok 348 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-6 on retro at 1280px: no accessibility violations (1.1s)
+  ok 347 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-6 on retro at 390px: no accessibility violations (1.2s)
+  ok 355 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on creative, default wording: no sideways scroll at 13 widths (604ms)
+  ok 357 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on creative, min wording: no sideways scroll at 13 widths (538ms)
+  ok 358 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on creative, many wording: no sideways scroll at 13 widths (538ms)
+  ok 356 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-6 on creative, long wording: no sideways scroll at 13 widths (601ms)
+  ok 353 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-6 on corporate at 390px: no accessibility violations (1.1s)
+  ok 354 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-6 on corporate at 1280px: no accessibility violations (1.1s)
+  ok 361 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on sunlit, default wording: no sideways scroll at 13 widths (533ms)
+  ok 362 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on sunlit, long wording: no sideways scroll at 13 widths (535ms)
+  ok 363 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on sunlit, min wording: no sideways scroll at 13 widths (503ms)
+  ok 364 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on sunlit, many wording: no sideways scroll at 13 widths (530ms)
+  ok 359 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-6 on creative at 390px: no accessibility violations (1.1s)
+  ok 360 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-6 on creative at 1280px: no accessibility violations (1.0s)
+  ok 369 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on warm, min wording: no sideways scroll at 13 widths (478ms)
+  ok 367 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on warm, default wording: no sideways scroll at 13 widths (510ms)
+  ok 368 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on warm, long wording: no sideways scroll at 13 widths (503ms)
+  ok 370 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on warm, many wording: no sideways scroll at 13 widths (509ms)
+  ok 365 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-7 on sunlit at 390px: no accessibility violations (1.1s)
+  ok 366 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-7 on sunlit at 1280px: no accessibility violations (1.1s)
+  ok 374 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on clean-modern, min wording: no sideways scroll at 13 widths (478ms)
+  ok 373 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on clean-modern, default wording: no sideways scroll at 13 widths (500ms)
+  ok 375 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on clean-modern, long wording: no sideways scroll at 13 widths (528ms)
+  ok 376 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on clean-modern, many wording: no sideways scroll at 13 widths (608ms)
+  ok 371 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-7 on warm at 390px: no accessibility violations (1.1s)
+  ok 372 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-7 on warm at 1280px: no accessibility violations (1.1s)
+  ok 380 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on luxury, long wording: no sideways scroll at 13 widths (486ms)
+  ok 379 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on luxury, default wording: no sideways scroll at 13 widths (521ms)
+  ok 381 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on luxury, min wording: no sideways scroll at 13 widths (498ms)
+  ok 382 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on luxury, many wording: no sideways scroll at 13 widths (476ms)
+  ok 377 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-7 on clean-modern at 390px: no accessibility violations (1.1s)
+  ok 378 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-7 on clean-modern at 1280px: no accessibility violations (1.1s)
+  ok 385 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on bold, default wording: no sideways scroll at 13 widths (515ms)
+  ok 387 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on bold, long wording: no sideways scroll at 13 widths (481ms)
+  ok 386 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on bold, min wording: no sideways scroll at 13 widths (496ms)
+  ok 388 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on bold, many wording: no sideways scroll at 13 widths (567ms)
+  ok 383 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-7 on luxury at 390px: no accessibility violations (1.0s)
+  ok 384 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-7 on luxury at 1280px: no accessibility violations (1.0s)
+  ok 391 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on playful, default wording: no sideways scroll at 13 widths (509ms)
+  ok 392 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on playful, long wording: no sideways scroll at 13 widths (494ms)
+  ok 393 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on playful, min wording: no sideways scroll at 13 widths (504ms)
+  ok 394 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on playful, many wording: no sideways scroll at 13 widths (500ms)
+  ok 389 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-7 on bold at 390px: no accessibility violations (1.1s)
+  ok 390 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-7 on bold at 1280px: no accessibility violations (1.1s)
+  ok 399 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on nature, min wording: no sideways scroll at 13 widths (460ms)
+  ok 397 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on nature, default wording: no sideways scroll at 13 widths (542ms)
+  ok 398 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on nature, long wording: no sideways scroll at 13 widths (559ms)
+  ok 400 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on nature, many wording: no sideways scroll at 13 widths (663ms)
+  ok 395 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-7 on playful at 390px: no accessibility violations (1.1s)
+  ok 396 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-7 on playful at 1280px: no accessibility violations (1.1s)
+  ok 403 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on retro, default wording: no sideways scroll at 13 widths (519ms)
+  ok 405 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on retro, min wording: no sideways scroll at 13 widths (492ms)
+  ok 404 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on retro, long wording: no sideways scroll at 13 widths (597ms)
+  ok 406 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on retro, many wording: no sideways scroll at 13 widths (540ms)
+  ok 402 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-7 on nature at 1280px: no accessibility violations (1.2s)
+  ok 401 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-7 on nature at 390px: no accessibility violations (1.2s)
+  ok 409 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on corporate, default wording: no sideways scroll at 13 widths (527ms)
+  ok 410 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on corporate, long wording: no sideways scroll at 13 widths (514ms)
+  ok 411 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on corporate, min wording: no sideways scroll at 13 widths (548ms)
+  ok 412 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on corporate, many wording: no sideways scroll at 13 widths (545ms)
+  ok 407 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-7 on retro at 390px: no accessibility violations (1.2s)
+  ok 408 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-7 on retro at 1280px: no accessibility violations (1.1s)
+  ok 415 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on creative, default wording: no sideways scroll at 13 widths (536ms)
+  ok 416 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on creative, long wording: no sideways scroll at 13 widths (538ms)
+  ok 417 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on creative, min wording: no sideways scroll at 13 widths (506ms)
+  ok 414 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-7 on corporate at 1280px: no accessibility violations (1.0s)
+  ok 418 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-7 on creative, many wording: no sideways scroll at 13 widths (497ms)
+  ok 413 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-7 on corporate at 390px: no accessibility violations (1.1s)
+  ok 422 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on sunlit, long wording: no sideways scroll at 13 widths (514ms)
+  ok 421 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on sunlit, default wording: no sideways scroll at 13 widths (544ms)
+  ok 423 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on sunlit, min wording: no sideways scroll at 13 widths (467ms)
+  ok 419 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-7 on creative at 390px: no accessibility violations (1.0s)
+  ok 424 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on sunlit, many wording: no sideways scroll at 13 widths (610ms)
+  ok 420 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-7 on creative at 1280px: no accessibility violations (1.1s)
+  ok 428 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on warm, long wording: no sideways scroll at 13 widths (579ms)
+  ok 427 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on warm, default wording: no sideways scroll at 13 widths (690ms)
+  ok 429 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on warm, min wording: no sideways scroll at 13 widths (677ms)
+  ok 425 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-8 on sunlit at 1280px: no accessibility violations (1.1s)
+  ok 430 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on warm, many wording: no sideways scroll at 13 widths (660ms)
+  ok 426 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-8 on sunlit at 390px: no accessibility violations (1.3s)
+  ok 433 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on clean-modern, default wording: no sideways scroll at 13 widths (544ms)
+  ok 434 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on clean-modern, long wording: no sideways scroll at 13 widths (543ms)
+  ok 435 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on clean-modern, min wording: no sideways scroll at 13 widths (477ms)
+  ok 436 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on clean-modern, many wording: no sideways scroll at 13 widths (540ms)
+hero-8 on warm at 390px, measured: .ui-eyebrow: 4.71:1, #ad4566 on #ffe8ed (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on warm at 390px, measured: #hero-heading: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on warm at 390px, measured: .s-hero-8-lede: 7.67:1, #783248 on #ffe8ed (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on warm at 390px, measured: .ui-btn-secondary: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on warm at 390px, measured: li:nth-child(1) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on warm at 390px, measured: li:nth-child(1) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on warm at 390px, measured: li:nth-child(2) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on warm at 390px, measured: li:nth-child(2) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on warm at 390px, measured: li:nth-child(3) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on warm at 390px, measured: li:nth-child(3) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+  ok 431 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-8 on warm at 390px: no accessibility violations (1.2s)
+hero-8 on warm at 1280px, measured: .ui-eyebrow: 4.71:1, #ad4566 on #ffe8ed (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on warm at 1280px, measured: #hero-heading: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on warm at 1280px, measured: .s-hero-8-lede: 7.67:1, #783248 on #ffe8ed (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on warm at 1280px, measured: .ui-btn-secondary: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on warm at 1280px, measured: li:nth-child(1) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on warm at 1280px, measured: li:nth-child(1) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on warm at 1280px, measured: li:nth-child(2) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on warm at 1280px, measured: li:nth-child(2) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on warm at 1280px, measured: li:nth-child(3) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on warm at 1280px, measured: li:nth-child(3) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+  ok 432 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-8 on warm at 1280px: no accessibility violations (1.3s)
+  ok 439 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on luxury, default wording: no sideways scroll at 13 widths (586ms)
+  ok 440 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on luxury, long wording: no sideways scroll at 13 widths (513ms)
+  ok 441 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on luxury, min wording: no sideways scroll at 13 widths (511ms)
+  ok 437 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-8 on clean-modern at 390px: no accessibility violations (1.1s)
+  ok 442 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on luxury, many wording: no sideways scroll at 13 widths (560ms)
+  ok 445 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on bold, default wording: no sideways scroll at 13 widths (546ms)
+  ok 446 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on bold, long wording: no sideways scroll at 13 widths (533ms)
+  ok 447 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on bold, min wording: no sideways scroll at 13 widths (527ms)
+  ok 438 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-8 on clean-modern at 1280px: no accessibility violations (1.3s)
+  ok 448 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on bold, many wording: no sideways scroll at 13 widths (554ms)
+  ok 443 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-8 on luxury at 390px: no accessibility violations (1.1s)
+  ok 444 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-8 on luxury at 1280px: no accessibility violations (1.1s)
+  ok 451 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on playful, default wording: no sideways scroll at 13 widths (524ms)
+  ok 452 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on playful, long wording: no sideways scroll at 13 widths (498ms)
+  ok 453 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on playful, min wording: no sideways scroll at 13 widths (562ms)
+  ok 454 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on playful, many wording: no sideways scroll at 13 widths (500ms)
+hero-8 on bold at 390px, measured: .ui-eyebrow: 6.21:1, #e87d5e on #2a150f (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on bold at 390px, measured: #hero-heading: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on bold at 390px, measured: .s-hero-8-lede: 12.02:1, #ded5d3 on #2a150f (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on bold at 390px, measured: .ui-btn-secondary: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on bold at 390px, measured: li:nth-child(1) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on bold at 390px, measured: li:nth-child(1) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on bold at 390px, measured: li:nth-child(2) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on bold at 390px, measured: li:nth-child(2) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on bold at 390px, measured: li:nth-child(3) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on bold at 390px, measured: li:nth-child(3) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+  ok 449 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-8 on bold at 390px: no accessibility violations (1.2s)
+hero-8 on bold at 1280px, measured: .ui-eyebrow: 6.21:1, #e87d5e on #2a150f (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on bold at 1280px, measured: #hero-heading: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on bold at 1280px, measured: .s-hero-8-lede: 12.02:1, #ded5d3 on #2a150f (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on bold at 1280px, measured: .ui-btn-secondary: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on bold at 1280px, measured: li:nth-child(1) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on bold at 1280px, measured: li:nth-child(1) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on bold at 1280px, measured: li:nth-child(2) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on bold at 1280px, measured: li:nth-child(2) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on bold at 1280px, measured: li:nth-child(3) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on bold at 1280px, measured: li:nth-child(3) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+  ok 450 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-8 on bold at 1280px: no accessibility violations (1.2s)
+  ok 457 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on nature, default wording: no sideways scroll at 13 widths (517ms)
+  ok 458 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on nature, long wording: no sideways scroll at 13 widths (519ms)
+  ok 459 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on nature, min wording: no sideways scroll at 13 widths (512ms)
+  ok 460 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on nature, many wording: no sideways scroll at 13 widths (531ms)
+hero-8 on playful at 390px, measured: .ui-eyebrow: 4.77:1, #ab4f08 on #ffece3 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on playful at 390px, measured: #hero-heading: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on playful at 390px, measured: .s-hero-8-lede: 7.72:1, #773912 on #ffece3 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on playful at 390px, measured: .ui-btn-secondary: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on playful at 390px, measured: li:nth-child(1) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on playful at 390px, measured: li:nth-child(1) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on playful at 390px, measured: li:nth-child(2) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on playful at 390px, measured: li:nth-child(2) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on playful at 390px, measured: li:nth-child(3) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on playful at 390px, measured: li:nth-child(3) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+  ok 455 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-8 on playful at 390px: no accessibility violations (1.2s)
+hero-8 on playful at 1280px, measured: .ui-eyebrow: 4.77:1, #ab4f08 on #ffece3 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on playful at 1280px, measured: #hero-heading: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on playful at 1280px, measured: .s-hero-8-lede: 7.72:1, #773912 on #ffece3 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on playful at 1280px, measured: .ui-btn-secondary: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on playful at 1280px, measured: li:nth-child(1) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on playful at 1280px, measured: li:nth-child(1) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on playful at 1280px, measured: li:nth-child(2) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on playful at 1280px, measured: li:nth-child(2) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on playful at 1280px, measured: li:nth-child(3) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on playful at 1280px, measured: li:nth-child(3) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+  ok 456 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-8 on playful at 1280px: no accessibility violations (1.2s)
+  ok 463 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on retro, default wording: no sideways scroll at 13 widths (546ms)
+  ok 464 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on retro, long wording: no sideways scroll at 13 widths (499ms)
+  ok 465 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on retro, min wording: no sideways scroll at 13 widths (552ms)
+  ok 466 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on retro, many wording: no sideways scroll at 13 widths (636ms)
+  ok 461 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-8 on nature at 390px: no accessibility violations (1.1s)
+  ok 462 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-8 on nature at 1280px: no accessibility violations (1.1s)
+  ok 470 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on corporate, long wording: no sideways scroll at 13 widths (502ms)
+  ok 469 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on corporate, default wording: no sideways scroll at 13 widths (531ms)
+  ok 471 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on corporate, min wording: no sideways scroll at 13 widths (500ms)
+  ok 472 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on corporate, many wording: no sideways scroll at 13 widths (506ms)
+  ok 467 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-8 on retro at 390px: no accessibility violations (1.1s)
+  ok 468 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-8 on retro at 1280px: no accessibility violations (1.1s)
+  ok 475 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on creative, default wording: no sideways scroll at 13 widths (499ms)
+  ok 476 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on creative, long wording: no sideways scroll at 13 widths (501ms)
+  ok 477 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on creative, min wording: no sideways scroll at 13 widths (469ms)
+  ok 473 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-8 on corporate at 390px: no accessibility violations (1.0s)
+  ok 478 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-8 on creative, many wording: no sideways scroll at 13 widths (511ms)
+  ok 474 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-8 on corporate at 1280px: no accessibility violations (1.0s)
+  ok 482 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on sunlit, long wording: no sideways scroll at 13 widths (514ms)
+  ok 481 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on sunlit, default wording: no sideways scroll at 13 widths (532ms)
+  ok 483 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on sunlit, min wording: no sideways scroll at 13 widths (548ms)
+  ok 484 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on sunlit, many wording: no sideways scroll at 13 widths (504ms)
+hero-8 on creative at 1280px, measured: .ui-eyebrow: 5.97:1, #9d86e7 on #191428 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on creative at 1280px, measured: #hero-heading: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on creative at 1280px, measured: .s-hero-8-lede: 12.42:1, #d7d6de on #191428 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on creative at 1280px, measured: .ui-btn-secondary: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on creative at 1280px, measured: li:nth-child(1) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on creative at 1280px, measured: li:nth-child(1) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on creative at 1280px, measured: li:nth-child(2) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on creative at 1280px, measured: li:nth-child(2) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on creative at 1280px, measured: li:nth-child(3) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on creative at 1280px, measured: li:nth-child(3) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+  ok 487 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on warm, default wording: no sideways scroll at 13 widths (532ms)
+  ok 488 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on warm, long wording: no sideways scroll at 13 widths (545ms)
+  ok 479 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-8 on creative at 1280px: no accessibility violations (1.2s)
+hero-8 on creative at 390px, measured: .ui-eyebrow: 5.97:1, #9d86e7 on #191428 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on creative at 390px, measured: #hero-heading: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on creative at 390px, measured: .s-hero-8-lede: 12.42:1, #d7d6de on #191428 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on creative at 390px, measured: .ui-btn-secondary: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on creative at 390px, measured: li:nth-child(1) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on creative at 390px, measured: li:nth-child(1) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on creative at 390px, measured: li:nth-child(2) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on creative at 390px, measured: li:nth-child(2) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+hero-8 on creative at 390px, measured: li:nth-child(3) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-8.ui-band-page), the least 3:1
+hero-8 on creative at 390px, measured: li:nth-child(3) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-8.ui-band-page), the least 4.5:1
+  ok 480 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-8 on creative at 390px: no accessibility violations (1.2s)
+  ok 489 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on warm, min wording: no sideways scroll at 13 widths (553ms)
+  ok 486 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-9 on sunlit at 390px: no accessibility violations (1.1s)
+  ok 485 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-9 on sunlit at 1280px: no accessibility violations (1.1s)
+  ok 490 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on warm, many wording: no sideways scroll at 13 widths (627ms)
+  ok 492 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on clean-modern, default wording: no sideways scroll at 13 widths (547ms)
+  ok 494 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on clean-modern, long wording: no sideways scroll at 13 widths (533ms)
+  ok 495 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on clean-modern, min wording: no sideways scroll at 13 widths (554ms)
+  ok 496 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on clean-modern, many wording: no sideways scroll at 13 widths (483ms)
+  ok 499 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on luxury, default wording: no sideways scroll at 13 widths (477ms)
+hero-9 on warm at 390px, measured: .ui-eyebrow: 4.71:1, #ad4566 on #ffe8ed (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on warm at 390px, measured: #hero-heading: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-9.ui-band-page), the least 3:1
+hero-9 on warm at 390px, measured: .s-hero-9-lede: 7.67:1, #783248 on #ffe8ed (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on warm at 390px, measured: a:nth-child(1): 4.71:1, #ad4566 on #ffe8ed (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on warm at 390px, measured: a:nth-child(2): 4.71:1, #ad4566 on #ffe8ed (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on warm at 390px, measured: .s-hero-9-name: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+  ok 491 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-9 on warm at 390px: no accessibility violations (1.1s)
+  ok 500 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on luxury, long wording: no sideways scroll at 13 widths (509ms)
+hero-9 on warm at 1280px, measured: .ui-eyebrow: 4.71:1, #ad4566 on #ffe8ed (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on warm at 1280px, measured: #hero-heading: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-9.ui-band-page), the least 3:1
+hero-9 on warm at 1280px, measured: .s-hero-9-lede: 7.67:1, #783248 on #ffe8ed (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on warm at 1280px, measured: a:nth-child(1): 4.71:1, #ad4566 on #ffe8ed (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on warm at 1280px, measured: a:nth-child(2): 4.71:1, #ad4566 on #ffe8ed (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on warm at 1280px, measured: .s-hero-9-name: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+  ok 493 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-9 on warm at 1280px: no accessibility violations (1.2s)
+  ok 501 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on luxury, min wording: no sideways scroll at 13 widths (486ms)
+  ok 502 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on luxury, many wording: no sideways scroll at 13 widths (510ms)
+  ok 498 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-9 on clean-modern at 1280px: no accessibility violations (1.1s)
+  ok 497 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-9 on clean-modern at 390px: no accessibility violations (1.2s)
+  ok 505 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on bold, default wording: no sideways scroll at 13 widths (477ms)
+  ok 506 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on bold, long wording: no sideways scroll at 13 widths (495ms)
+  ok 507 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on bold, min wording: no sideways scroll at 13 widths (540ms)
+  ok 508 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on bold, many wording: no sideways scroll at 13 widths (537ms)
+  ok 504 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-9 on luxury at 1280px: no accessibility violations (1.1s)
+  ok 503 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-9 on luxury at 390px: no accessibility violations (1.1s)
+  ok 511 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on playful, default wording: no sideways scroll at 13 widths (547ms)
+  ok 512 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on playful, long wording: no sideways scroll at 13 widths (557ms)
+  ok 513 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on playful, min wording: no sideways scroll at 13 widths (615ms)
+  ok 514 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on playful, many wording: no sideways scroll at 13 widths (515ms)
+hero-9 on bold at 390px, measured: .ui-eyebrow: 6.21:1, #e87d5e on #2a150f (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on bold at 390px, measured: #hero-heading: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-9.ui-band-page), the least 3:1
+hero-9 on bold at 390px, measured: .s-hero-9-lede: 12.02:1, #ded5d3 on #2a150f (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on bold at 390px, measured: a:nth-child(1): 6.21:1, #e87d5e on #2a150f (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on bold at 390px, measured: a:nth-child(2): 6.21:1, #e87d5e on #2a150f (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on bold at 390px, measured: .s-hero-9-name: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+  ok 509 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-9 on bold at 390px: no accessibility violations (1.1s)
+hero-9 on bold at 1280px, measured: .ui-eyebrow: 6.21:1, #e87d5e on #2a150f (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on bold at 1280px, measured: #hero-heading: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-9.ui-band-page), the least 3:1
+hero-9 on bold at 1280px, measured: .s-hero-9-lede: 12.02:1, #ded5d3 on #2a150f (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on bold at 1280px, measured: a:nth-child(1): 6.21:1, #e87d5e on #2a150f (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on bold at 1280px, measured: a:nth-child(2): 6.21:1, #e87d5e on #2a150f (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on bold at 1280px, measured: .s-hero-9-name: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+  ok 510 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-9 on bold at 1280px: no accessibility violations (1.2s)
+  ok 517 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on nature, default wording: no sideways scroll at 13 widths (512ms)
+  ok 518 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on nature, long wording: no sideways scroll at 13 widths (524ms)
+  ok 520 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on nature, many wording: no sideways scroll at 13 widths (497ms)
+  ok 519 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on nature, min wording: no sideways scroll at 13 widths (501ms)
+hero-9 on playful at 1280px, measured: .ui-eyebrow: 4.77:1, #ab4f08 on #ffece3 (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on playful at 1280px, measured: #hero-heading: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-9.ui-band-page), the least 3:1
+hero-9 on playful at 1280px, measured: .s-hero-9-lede: 7.72:1, #773912 on #ffece3 (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on playful at 1280px, measured: a:nth-child(1): 4.77:1, #ab4f08 on #ffece3 (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on playful at 1280px, measured: a:nth-child(2): 4.77:1, #ab4f08 on #ffece3 (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on playful at 1280px, measured: .s-hero-9-name: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+  ok 516 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-9 on playful at 1280px: no accessibility violations (1.1s)
+hero-9 on playful at 390px, measured: .ui-eyebrow: 4.77:1, #ab4f08 on #ffece3 (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on playful at 390px, measured: #hero-heading: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-9.ui-band-page), the least 3:1
+hero-9 on playful at 390px, measured: .s-hero-9-lede: 7.72:1, #773912 on #ffece3 (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on playful at 390px, measured: a:nth-child(1): 4.77:1, #ab4f08 on #ffece3 (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on playful at 390px, measured: a:nth-child(2): 4.77:1, #ab4f08 on #ffece3 (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on playful at 390px, measured: .s-hero-9-name: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+  ok 515 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-9 on playful at 390px: no accessibility violations (1.1s)
+  ok 523 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on retro, default wording: no sideways scroll at 13 widths (499ms)
+  ok 524 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on retro, long wording: no sideways scroll at 13 widths (485ms)
+  ok 526 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on retro, min wording: no sideways scroll at 13 widths (484ms)
+  ok 525 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on retro, many wording: no sideways scroll at 13 widths (502ms)
+  ok 521 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-9 on nature at 390px: no accessibility violations (1.1s)
+  ok 522 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-9 on nature at 1280px: no accessibility violations (1.1s)
+  ok 529 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on corporate, default wording: no sideways scroll at 13 widths (489ms)
+  ok 530 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on corporate, long wording: no sideways scroll at 13 widths (494ms)
+  ok 531 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on corporate, min wording: no sideways scroll at 13 widths (430ms)
+  ok 532 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on corporate, many wording: no sideways scroll at 13 widths (469ms)
+  ok 528 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-9 on retro at 1280px: no accessibility violations (1.1s)
+  ok 535 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on creative, default wording: no sideways scroll at 13 widths (564ms)
+  ok 527 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-9 on retro at 390px: no accessibility violations (1.2s)
+  ok 536 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on creative, long wording: no sideways scroll at 13 widths (523ms)
+  ok 537 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on creative, min wording: no sideways scroll at 13 widths (469ms)
+  ok 538 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-9 on creative, many wording: no sideways scroll at 13 widths (547ms)
+  ok 533 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-9 on corporate at 390px: no accessibility violations (1.0s)
+  ok 534 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-9 on corporate at 1280px: no accessibility violations (1.1s)
+  ok 541 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on sunlit, default wording: no sideways scroll at 13 widths (502ms)
+  ok 542 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on sunlit, long wording: no sideways scroll at 13 widths (486ms)
+  ok 543 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on sunlit, min wording: no sideways scroll at 13 widths (458ms)
+  ok 544 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on sunlit, many wording: no sideways scroll at 13 widths (517ms)
+hero-9 on creative at 390px, measured: .ui-eyebrow: 5.97:1, #9d86e7 on #191428 (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on creative at 390px, measured: #hero-heading: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-9.ui-band-page), the least 3:1
+hero-9 on creative at 390px, measured: .s-hero-9-lede: 12.42:1, #d7d6de on #191428 (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on creative at 390px, measured: a:nth-child(1): 5.97:1, #9d86e7 on #191428 (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on creative at 390px, measured: a:nth-child(2): 5.97:1, #9d86e7 on #191428 (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on creative at 390px, measured: .s-hero-9-name: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+  ok 539 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-9 on creative at 390px: no accessibility violations (1.1s)
+hero-9 on creative at 1280px, measured: .ui-eyebrow: 5.97:1, #9d86e7 on #191428 (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on creative at 1280px, measured: #hero-heading: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-9.ui-band-page), the least 3:1
+hero-9 on creative at 1280px, measured: .s-hero-9-lede: 12.42:1, #d7d6de on #191428 (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on creative at 1280px, measured: a:nth-child(1): 5.97:1, #9d86e7 on #191428 (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on creative at 1280px, measured: a:nth-child(2): 5.97:1, #9d86e7 on #191428 (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+hero-9 on creative at 1280px, measured: .s-hero-9-name: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-9.ui-band-page), the least 4.5:1
+  ok 547 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on warm, default wording: no sideways scroll at 13 widths (527ms)
+  ok 540 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-9 on creative at 1280px: no accessibility violations (1.1s)
+  ok 548 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on warm, long wording: no sideways scroll at 13 widths (512ms)
+  ok 549 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on warm, min wording: no sideways scroll at 13 widths (509ms)
+  ok 545 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-10 on sunlit at 390px: no accessibility violations (1.2s)
+  ok 550 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on warm, many wording: no sideways scroll at 13 widths (612ms)
+  ok 546 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-10 on sunlit at 1280px: no accessibility violations (1.1s)
+  ok 555 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on clean-modern, min wording: no sideways scroll at 13 widths (464ms)
+  ok 552 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on clean-modern, default wording: no sideways scroll at 13 widths (500ms)
+  ok 553 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on clean-modern, long wording: no sideways scroll at 13 widths (508ms)
+  ok 557 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on clean-modern, many wording: no sideways scroll at 13 widths (483ms)
+  ok 561 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on luxury, min wording: no sideways scroll at 13 widths (420ms)
+  ok 560 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on luxury, long wording: no sideways scroll at 13 widths (478ms)
+  ok 559 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on luxury, default wording: no sideways scroll at 13 widths (493ms)
+hero-10 on warm at 390px, measured: .ui-eyebrow: 4.71:1, #ad4566 on #ffe8ed (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on warm at 390px, measured: .s-hero-10-lede: 7.67:1, #783248 on #ffe8ed (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on warm at 390px, measured: li:nth-child(1) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-10.ui-band-page), the least 3:1
+hero-10 on warm at 390px, measured: li:nth-child(1) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on warm at 390px, measured: li:nth-child(2) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-10.ui-band-page), the least 3:1
+hero-10 on warm at 390px, measured: li:nth-child(2) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+  ok 551 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-10 on warm at 390px: no accessibility violations (1.1s)
+hero-10 on warm at 1280px, measured: .ui-eyebrow: 4.71:1, #ad4566 on #ffe8ed (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on warm at 1280px, measured: .s-hero-10-lede: 7.67:1, #783248 on #ffe8ed (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on warm at 1280px, measured: li:nth-child(1) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-10.ui-band-page), the least 3:1
+hero-10 on warm at 1280px, measured: li:nth-child(1) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on warm at 1280px, measured: li:nth-child(2) > .ui-figure-value: 13.46:1, #4d0021 on #ffe8ed (a gradient on section.s-hero-10.ui-band-page), the least 3:1
+hero-10 on warm at 1280px, measured: li:nth-child(2) > .ui-figure-label: 4.89:1, #875a65 on #ffe8ed (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+  ok 554 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-10 on warm at 1280px: no accessibility violations (1.2s)
+  ok 562 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on luxury, many wording: no sideways scroll at 13 widths (485ms)
+  ok 558 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-10 on clean-modern at 1280px: no accessibility violations (1.0s)
+  ok 556 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-10 on clean-modern at 390px: no accessibility violations (1.1s)
+  ok 565 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on bold, default wording: no sideways scroll at 13 widths (466ms)
+  ok 566 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on bold, long wording: no sideways scroll at 13 widths (473ms)
+  ok 567 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on bold, min wording: no sideways scroll at 13 widths (468ms)
+  ok 568 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on bold, many wording: no sideways scroll at 13 widths (465ms)
+  ok 571 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on playful, default wording: no sideways scroll at 13 widths (469ms)
+  ok 564 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-10 on luxury at 1280px: no accessibility violations (1.0s)
+  ok 563 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-10 on luxury at 390px: no accessibility violations (1.1s)
+  ok 572 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on playful, long wording: no sideways scroll at 13 widths (475ms)
+  ok 573 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on playful, min wording: no sideways scroll at 13 widths (436ms)
+  ok 574 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on playful, many wording: no sideways scroll at 13 widths (512ms)
+hero-10 on bold at 390px, measured: .ui-eyebrow: 6.21:1, #e87d5e on #2a150f (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on bold at 390px, measured: .s-hero-10-lede: 12.02:1, #ded5d3 on #2a150f (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on bold at 390px, measured: li:nth-child(1) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-10.ui-band-page), the least 3:1
+hero-10 on bold at 390px, measured: li:nth-child(1) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on bold at 390px, measured: li:nth-child(2) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-10.ui-band-page), the least 3:1
+hero-10 on bold at 390px, measured: li:nth-child(2) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+  ok 569 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-10 on bold at 390px: no accessibility violations (1.1s)
+hero-10 on bold at 1280px, measured: .ui-eyebrow: 6.21:1, #e87d5e on #2a150f (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on bold at 1280px, measured: .s-hero-10-lede: 12.02:1, #ded5d3 on #2a150f (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on bold at 1280px, measured: li:nth-child(1) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-10.ui-band-page), the least 3:1
+hero-10 on bold at 1280px, measured: li:nth-child(1) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on bold at 1280px, measured: li:nth-child(2) > .ui-figure-value: 15.86:1, #fcf3f0 on #2a150f (a gradient on section.s-hero-10.ui-band-page), the least 3:1
+hero-10 on bold at 1280px, measured: li:nth-child(2) > .ui-figure-label: 8.05:1, #b7afad on #2a150f (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+  ok 577 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on nature, default wording: no sideways scroll at 13 widths (487ms)
+  ok 570 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-10 on bold at 1280px: no accessibility violations (1.1s)
+  ok 578 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on nature, long wording: no sideways scroll at 13 widths (503ms)
+  ok 579 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on nature, min wording: no sideways scroll at 13 widths (461ms)
+  ok 580 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on nature, many wording: no sideways scroll at 13 widths (517ms)
+hero-10 on playful at 390px, measured: .ui-eyebrow: 4.77:1, #ab4f08 on #ffece3 (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on playful at 390px, measured: .s-hero-10-lede: 7.72:1, #773912 on #ffece3 (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on playful at 390px, measured: li:nth-child(1) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-10.ui-band-page), the least 3:1
+hero-10 on playful at 390px, measured: li:nth-child(1) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on playful at 390px, measured: li:nth-child(2) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-10.ui-band-page), the least 3:1
+hero-10 on playful at 390px, measured: li:nth-child(2) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+  ok 575 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-10 on playful at 390px: no accessibility violations (1.1s)
+hero-10 on playful at 1280px, measured: .ui-eyebrow: 4.77:1, #ab4f08 on #ffece3 (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on playful at 1280px, measured: .s-hero-10-lede: 7.72:1, #773912 on #ffece3 (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on playful at 1280px, measured: li:nth-child(1) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-10.ui-band-page), the least 3:1
+hero-10 on playful at 1280px, measured: li:nth-child(1) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on playful at 1280px, measured: li:nth-child(2) > .ui-figure-value: 13.40:1, #421900 on #ffece3 (a gradient on section.s-hero-10.ui-band-page), the least 3:1
+hero-10 on playful at 1280px, measured: li:nth-child(2) > .ui-figure-label: 4.90:1, #865f4a on #ffece3 (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+  ok 576 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-10 on playful at 1280px: no accessibility violations (1.1s)
+  ok 583 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on retro, default wording: no sideways scroll at 13 widths (505ms)
+  ok 584 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on retro, long wording: no sideways scroll at 13 widths (508ms)
+  ok 585 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on retro, min wording: no sideways scroll at 13 widths (516ms)
+  ok 586 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on retro, many wording: no sideways scroll at 13 widths (489ms)
+  ok 581 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-10 on nature at 390px: no accessibility violations (1.1s)
+  ok 589 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on corporate, default wording: no sideways scroll at 13 widths (473ms)
+  ok 590 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on corporate, long wording: no sideways scroll at 13 widths (464ms)
+  ok 591 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on corporate, min wording: no sideways scroll at 13 widths (443ms)
+  ok 582 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-10 on nature at 1280px: no accessibility violations (1.1s)
+  ok 592 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on corporate, many wording: no sideways scroll at 13 widths (486ms)
+  ok 587 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-10 on retro at 390px: no accessibility violations (982ms)
+  ok 588 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-10 on retro at 1280px: no accessibility violations (996ms)
+  ok 595 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on creative, default wording: no sideways scroll at 13 widths (515ms)
+  ok 596 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on creative, long wording: no sideways scroll at 13 widths (532ms)
+  ok 597 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on creative, min wording: no sideways scroll at 13 widths (522ms)
+  ok 602 [sweep] › tests\sweep\layouts.spec.ts:375:3 › hero-2: its page keeps every rule of the styles it is given (292ms)
+  ok 601 [sweep] › tests\sweep\layouts.spec.ts:375:3 › hero-1: its page keeps every rule of the styles it is given (327ms)
+  ok 598 [sweep] › tests\sweep\layouts.spec.ts:294:7 › hero-10 on creative, many wording: no sideways scroll at 13 widths (538ms)
+  ok 593 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-10 on corporate at 390px: no accessibility violations (1.0s)
+  ok 603 [sweep] › tests\sweep\layouts.spec.ts:375:3 › hero-3: its page keeps every rule of the styles it is given (327ms)
+  ok 594 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-10 on corporate at 1280px: no accessibility violations (1.1s)
+  ok 604 [sweep] › tests\sweep\layouts.spec.ts:375:3 › hero-4: its page keeps every rule of the styles it is given (305ms)
+  ok 606 [sweep] › tests\sweep\layouts.spec.ts:375:3 › hero-6: its page keeps every rule of the styles it is given (293ms)
+  ok 605 [sweep] › tests\sweep\layouts.spec.ts:375:3 › hero-5: its page keeps every rule of the styles it is given (309ms)
+  ok 608 [sweep] › tests\sweep\layouts.spec.ts:375:3 › hero-8: its page keeps every rule of the styles it is given (351ms)
+  ok 607 [sweep] › tests\sweep\layouts.spec.ts:375:3 › hero-7: its page keeps every rule of the styles it is given (362ms)
+  ok 609 [sweep] › tests\sweep\layouts.spec.ts:375:3 › hero-9: its page keeps every rule of the styles it is given (360ms)
+  ok 611 [sweep] › tests\sweep\layouts.spec.ts:560:3 › hero-1: a page with no script at 390px hides only what it says it hides (248ms)
+  ok 612 [sweep] › tests\sweep\layouts.spec.ts:560:3 › hero-2: a page with no script at 390px hides only what it says it hides (242ms)
+  ok 610 [sweep] › tests\sweep\layouts.spec.ts:375:3 › hero-10: its page keeps every rule of the styles it is given (283ms)
+hero-10 on creative at 390px, measured: .ui-eyebrow: 5.97:1, #9d86e7 on #191428 (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on creative at 390px, measured: .s-hero-10-lede: 12.42:1, #d7d6de on #191428 (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on creative at 390px, measured: li:nth-child(1) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-10.ui-band-page), the least 3:1
+hero-10 on creative at 390px, measured: li:nth-child(1) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on creative at 390px, measured: li:nth-child(2) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-10.ui-band-page), the least 3:1
+hero-10 on creative at 390px, measured: li:nth-child(2) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on creative at 1280px, measured: .ui-eyebrow: 5.97:1, #9d86e7 on #191428 (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on creative at 1280px, measured: .s-hero-10-lede: 12.42:1, #d7d6de on #191428 (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on creative at 1280px, measured: li:nth-child(1) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-10.ui-band-page), the least 3:1
+hero-10 on creative at 1280px, measured: li:nth-child(1) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+hero-10 on creative at 1280px, measured: li:nth-child(2) > .ui-figure-value: 16.39:1, #f5f4fb on #191428 (a gradient on section.s-hero-10.ui-band-page), the least 3:1
+hero-10 on creative at 1280px, measured: li:nth-child(2) > .ui-figure-label: 8.33:1, #b1b0b7 on #191428 (a gradient on section.s-hero-10.ui-band-page), the least 4.5:1
+  ok 614 [sweep] › tests\sweep\layouts.spec.ts:560:3 › hero-4: a page with no script at 390px hides only what it says it hides (238ms)
+  ok 599 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-10 on creative at 390px: no accessibility violations (1.2s)
+  ok 600 [sweep] › tests\sweep\layouts.spec.ts:306:7 › hero-10 on creative at 1280px: no accessibility violations (1.1s)
+  ok 613 [sweep] › tests\sweep\layouts.spec.ts:560:3 › hero-3: a page with no script at 390px hides only what it says it hides (292ms)
+  ok 615 [sweep] › tests\sweep\layouts.spec.ts:560:3 › hero-5: a page with no script at 390px hides only what it says it hides (273ms)
+  ok 616 [sweep] › tests\sweep\layouts.spec.ts:560:3 › hero-6: a page with no script at 390px hides only what it says it hides (267ms)
+  ok 617 [sweep] › tests\sweep\layouts.spec.ts:560:3 › hero-7: a page with no script at 390px hides only what it says it hides (246ms)
+  ok 618 [sweep] › tests\sweep\layouts.spec.ts:560:3 › hero-8: a page with no script at 390px hides only what it says it hides (272ms)
+  ok 620 [sweep] › tests\sweep\layouts.spec.ts:560:3 › hero-10: a page with no script at 390px hides only what it says it hides (251ms)
+  ok 619 [sweep] › tests\sweep\layouts.spec.ts:560:3 › hero-9: a page with no script at 390px hides only what it says it hides (246ms)
+
+  620 passed (1.3m)
+Layout sweep, group hero: 620 passed, 0 failed, 0 skipped, in 77.3s.
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - import "./scripts/home-plugin" without a file extension (vite.config.ts:4:28). Add the file extension
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
