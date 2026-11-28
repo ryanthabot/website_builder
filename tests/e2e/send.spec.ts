@@ -11,6 +11,8 @@ async function reachSend(page: Page) {
   await openBuilder(page);
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await fillRequiredFacts(page);
+  // The photos stand between the wording and the review (issue #234).
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
   await page.getByRole('button', { name: 'Next: review and send' }).click();
 }
 
@@ -57,6 +59,7 @@ test('sending is switched off when no bot-check key is configured', async ({ pag
   await openBuilder(page, { turnstileSiteKey: '' });
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await fillRequiredFacts(page);
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
   await page.getByRole('button', { name: 'Next: review and send' }).click();
   await expect(page.getByRole('button', { name: 'Send my design' })).toBeDisabled();
   await expect(page.getByText(/switched off/)).toBeVisible();
@@ -78,6 +81,8 @@ test('a save refused for its design shows each error at its control, brings the 
   await expect(page.getByRole('alert')).toHaveText('We could not save your design. Nothing you typed is lost.');
   const theme = page.getByRole('button', { name: 'Theme: Sunlit' });
   await expect(theme).toHaveAccessibleDescription(/Change this and try again\./);
+  // On a phone one bar stands, for the section nearest the top of the frame (issue #234): the preview is brought to the FAQ first, as a visitor scrolls it there.
+  await page.frameLocator('iframe[name="preview"]').locator('#faq').evaluate((el) => el.ownerDocument.defaultView!.scrollTo(0, el.getBoundingClientRect().top + el.ownerDocument.defaultView!.scrollY));
   await expect(page.getByRole('group', { name: 'FAQ section' })).toHaveAccessibleDescription(/Change this and try again\./);
   await expect(theme).toBeFocused();
   await expect(theme).toBeInViewport();
@@ -127,6 +132,7 @@ test('a save refused for its wording shows each issue at its field, brings the f
   // Once the two are changed, the same button saves, and the page is not stuck on the refusal.
   await phone.fill('');
   await email.fill('jo@example.com');
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
   await page.getByRole('button', { name: 'Next: review and send' }).click();
   await page.getByRole('button', { name: 'Save and get a link' }).click();
   await expect(page.getByLabel('Your private link')).toHaveValue(/\/d\/[\w-]+$/);

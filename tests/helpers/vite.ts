@@ -7,7 +7,8 @@ import { createServer, type ViteDevServer } from 'vite';
 let started: Promise<ViteDevServer> | undefined;
 
 /**
- * One Vite server for this process, started as `tests/helpers/page.ts` starts its own, and with two options of its own.
+ * One Vite server for this process, started as `tests/helpers/page.ts` starts its own: the two are the same server,
+ * options included (issue #239).
  * It loads modules through `ssrLoadModule` only, so it is told to look for no dependencies to bundle: with nothing
  * telling it where to start, it would crawl `index.html`, and so the whole builder. And it keeps its cache in a folder
  * made for this process under the system's temp folder: `node_modules/.vite` is the test server's, and a server in each

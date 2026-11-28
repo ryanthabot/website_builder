@@ -48,7 +48,7 @@ export function ColourPanel({ open: startsOpen = false }: { open?: boolean }) {
     <div class="b-menu">
       <button
         type="button"
-        class="ui-btn ui-btn-secondary"
+        class="b-btn"
         aria-expanded={open}
         aria-controls={open ? 'b-colours' : undefined}
         data-fault={refused ? 'colours' : undefined}
@@ -64,7 +64,7 @@ export function ColourPanel({ open: startsOpen = false }: { open?: boolean }) {
               <button
                 key={preset.id}
                 type="button"
-                class="ui-btn ui-btn-secondary b-preset"
+                class="b-btn b-preset"
                 aria-pressed={preset.id === presetId}
                 onClick={() => choose({ preset: preset.id })}
               >
@@ -74,11 +74,11 @@ export function ColourPanel({ open: startsOpen = false }: { open?: boolean }) {
             ))}
           </div>
           <div class="b-colour-inputs">
-            <div class="ui-field">
+            <div class="b-field">
               <label for="b-brand">Brand colour</label>
               <input id="b-brand" type="color" value={brand} onInput={(event) => brandChosen(event.currentTarget.value.toLowerCase())} />
             </div>
-            <div class="ui-field">
+            <div class="b-field">
               <label for="b-highlight">Highlight colour</label>
               <input
                 id="b-highlight"
@@ -89,7 +89,7 @@ export function ColourPanel({ open: startsOpen = false }: { open?: boolean }) {
               />
             </div>
             {custom?.highlight ? (
-              <button id="b-highlight-remove" type="button" class="ui-btn ui-btn-ghost" onClick={() => choose({ brand })}>
+              <button id="b-highlight-remove" type="button" class="b-btn b-btn-quiet" onClick={() => choose({ brand })}>
                 Remove the highlight colour
               </button>
             ) : null}

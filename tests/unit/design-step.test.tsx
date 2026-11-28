@@ -3,10 +3,12 @@ import { render } from 'preact-render-to-string';
 import { addableTypes } from '../../src/builder/controls/AddSection';
 import { ColourPanel } from '../../src/builder/controls/ColourPanel';
 import { listboxKey } from '../../src/builder/controls/ThemeMenu';
-import { BAR_STEP, barPlaces, barTops } from '../../src/builder/preview/SectionControls';
+import { Toolbar } from '../../src/builder/preview/Toolbar';
+import { BAR_HEIGHT, BAR_INSET, barTop, nearestSection, SectionControls } from '../../src/builder/preview/SectionControls';
 import { DesignStep } from '../../src/builder/pages/DesignStep';
+import { Icon } from '../../src/builder/shell/Icon';
 import { blankDesign } from '../../src/builder/blank';
-import { design, device } from '../../src/builder/state';
+import { content, design, device } from '../../src/builder/state';
 import { addSection, setColours, setLayout } from '../../src/builder/state/actions';
 import { LAYOUTS, layoutsOf } from '../../src/site/contract/catalog';
 import { SECTION_NAMES, type LayoutMeta } from '../../src/site/contract/section';
@@ -36,6 +38,11 @@ const page = (): Markup => parse(render(<DesignStep />));
 /** The groups that are a section's bar: the device toggle is a group of its own. */
 const group = (root: Markup, name: string): Markup => roles(root, 'group').find((one) => named(one) === name)!;
 const buttons = (node: Markup): string[] => roles(node, 'button').map((one) => named(one));
+/** The drawings the page's icons point at and hold nowhere: each `use` whose `href` is no symbol of the page. */
+const missingSymbols = (root: Markup): string[] =>
+  all(root, (one) => one.name === 'use')
+    .map((one) => one.attrs.href ?? '')
+    .filter((href) => all(root, (symbol) => symbol.name === 'symbol' && symbol.attrs.id === href.slice(1)).length === 0);
 
 beforeEach(() => {
   design.value = blankDesign();
@@ -79,10 +86,46 @@ describe('the design step', () => {
     const root = page();
     const theme = roles(root, 'button').find((one) => named(one) === 'Theme: Sunlit')!;
     expect(theme.attrs['aria-haspopup']).toBe('listbox');
-    for (const name of ['Colours', 'Add a section', 'Next: your wording']) expect(buttons(root)).toContain(name);
+    // The way to the next step is the bar's action (issue #234), not the step's: tests/unit/steps.test.tsx holds it.
+    for (const name of ['Colours', 'Add a section']) expect(buttons(root)).toContain(name);
     const radios = roles(root, 'radio');
-    expect(radios.map((one) => named(one, root))).toEqual(['Desktop', 'Tablet', 'Phone']);
+    // Each radio is named with what it sets, so that "Phone" alone is never found for it, and it never for the field.
+    expect(radios.map((one) => named(one, root))).toEqual(['Desktop width', 'Tablet width', 'Phone width']);
     expect(radios.map((one) => 'checked' in one.attrs)).toEqual([true, false, false]);
+  });
+
+  it('every control of the toolbar is a button or a radio with a name', () => {
+    const toolbar = all(page(), (one) => one.attrs.class === 'b-toolbar')[0]!;
+    const controls = all(toolbar, (one) => one.name === 'button' || (one.name === 'input' && one.attrs.type === 'radio'));
+    expect(controls.map((one) => named(one, toolbar).trim())).toEqual(['Theme: Sunlit', 'Colours', 'Desktop width', 'Tablet width', 'Phone width', 'Add a section']);
+  });
+
+  it('with a pointer that can hover, draws a floating bar for each section; on a phone nothing floats and at most one bar stands', () => {
+    const bars = (root: Markup): string[] => all(root, (one) => one.attrs['data-section-id'] !== undefined).map((one) => one.attrs['data-section-id']!);
+    const frame = { design: design.value, content: content.value, mode: 'edit' as const };
+    const hover = parse(render(<SectionControls oneBar={false} {...frame} />));
+    expect(bars(hover)).toEqual(['header', 'hero', 'faq', 'contact', 'footer']);
+    expect(all(hover, (one) => (one.attrs.class ?? '').includes('b-sec-float'))).toHaveLength(5);
+    const phone = parse(render(<SectionControls oneBar {...frame} />));
+    expect(all(phone, (one) => (one.attrs.class ?? '').includes('b-sec-float'))).toHaveLength(0);
+    // The one bar is the section's that is nearest the top of the frame, which is known once the frame is measured: there is never more than one.
+    expect(bars(phone).length).toBeLessThanOrEqual(1);
+  });
+
+  it('every icon of the step has its drawing: each of its `use` points at a symbol the page holds', () => {
+    expect(missingSymbols(page())).toEqual([]);
+    // Known-bad: an icon drawn with no sprite beside it is reported.
+    expect(missingSymbols(parse(render(<Icon name="star" />)))).toEqual(['#i-star']);
+  });
+
+  it('the caret of the lists that open (the theme, a section to add) is drawn by the toolbar row itself', () => {
+    const root = page();
+    // Two lists open from the row, and both show a caret that points at the drawing the row holds.
+    expect(all(root, (one) => one.name === 'use' && one.attrs.href === '#i-chevron-right')).toHaveLength(2);
+    expect(all(root, (one) => one.name === 'symbol' && one.attrs.id === 'i-chevron-right')).toHaveLength(1);
+    // The row alone, mounted without the preview: its carets still have their drawing.
+    const row = parse(render(<Toolbar />));
+    expect(missingSymbols(row)).toEqual([]);
   });
 
   it('sets the width of the frame from the device', () => {
@@ -168,88 +211,37 @@ describe('the sections that can be added', () => {
 
 describe('where the bars stand', () => {
   const rect = (id: string, top: number, height: number) => ({ id, top, height });
-  const scrolled = [rect('header', -200, 80), rect('hero', -120, 500), rect('faq', 380, 200), rect('contact', 580, 400), rect('footer', 980, 300)];
   const height = 600;
-  const last = height - BAR_STEP;
+  const page = [rect('header', 0, 80), rect('hero', 80, 500), rect('faq', 580, 200), rect('contact', 780, 400), rect('footer', 1180, 300)];
+  const scrolled = (by: number) => page.map((one) => ({ ...one, top: one.top - by }));
 
-  it('a bar never leaves the frame, and no two bars cover each other', () => {
-    for (const narrow of [true, false]) {
-      const tops = barTops(scrolled, height, narrow);
-      for (const [at, top] of tops.entries()) {
-        expect(top).toBeGreaterThanOrEqual(0);
-        expect(top).toBeLessThanOrEqual(last);
-        if (at > 0) expect(top).toBeGreaterThanOrEqual(tops[at - 1]! + BAR_STEP);
-      }
-    }
+  it('with a pointer that can hover, a bar floats over the top corner of its section, and never leaves the frame', () => {
+    expect(barTop(rect('a', 0, 100), height)).toBe(BAR_INSET);
+    expect(barTop(rect('b', 100, 100), height)).toBe(100 + BAR_INSET);
+    // A section whose top left the frame: its bar waits at the top corner of the frame.
+    expect(barTop(rect('c', -200, 500), height)).toBe(BAR_INSET);
+    // A section that begins at the bottom edge: its bar stays inside the frame.
+    expect(barTop(rect('d', 590, 200), height)).toBe(height - BAR_HEIGHT - BAR_INSET);
   });
 
-  it('on a wide preview a bar is over its section, and a section out of view has its bar at the edge of the frame', () => {
-    expect(barTops(scrolled, height, false)).toEqual([0, BAR_STEP, 380, 504, 552]);
-    expect(barTops([rect('a', 0, 100), rect('b', 100, 100)], height, false)).toEqual([0, 100]);
+  it('a section that is wholly out of the frame has no bar, and a frame too short for a bar keeps it at its top', () => {
+    expect(barTop(rect('above', -300, 100), height)).toBeUndefined();
+    expect(barTop(rect('below', 600, 100), height)).toBeUndefined();
+    expect(barTop(rect('a', 0, 100), 20)).toBe(BAR_INSET);
   });
 
-  it('on a narrow preview a bar is under its section', () => {
-    expect(barTops([rect('a', 0, 100), rect('b', 100, 100)], height, true)).toEqual([100, 200]);
-  });
-
-  // ---------- a page with more sections than the frame has room for (issue #226, rule 7) ----------
-  describe('a page with more sections than the frame has room for', () => {
-    const each = 150;
-    const tall = 450;
-    const pageOf = (count: number, scrolled: number) => Array.from({ length: count }, (_, at) => rect(`s${at}`, at * each - scrolled, each));
-    /** Whether any part of a section can be seen in the frame. On a wide preview a section whose top left the frame has its bar at the top edge, as one out of view has. */
-    const seen = (one: { top: number; height: number }, narrow: boolean): boolean => (narrow ? one.top < tall && one.top + one.height > 0 : one.top >= 0 && one.top < tall);
-    const inside = (tops: number[], one: { top: number; height: number }, narrow: boolean, at: number, what: string): void => {
-      if (!seen(one, narrow)) return;
-      expect(tops[at], `${what}: section ${at}, its top at ${one.top}px in the frame`).toBeGreaterThanOrEqual(0);
-      expect(tops[at], `${what}: section ${at}, its top at ${one.top}px in the frame`).toBeLessThanOrEqual(tall - BAR_STEP);
-    };
-
-    it('keeps a place of its own for every bar while the bars fit one apart in the frame', () => {
-      // Nine bars take 432px of 450px: they fit, and none covers another.
-      const rects = pageOf(9, 700);
-      for (const narrow of [true, false]) {
-        expect(barPlaces(rects, tall, narrow).map((one) => one.edge)).toEqual(Array.from({ length: 9 }, () => undefined));
-        const tops = barTops(rects, tall, narrow);
-        tops.forEach((top, at) => {
-          expect(top).toBeGreaterThanOrEqual(0);
-          expect(top).toBeLessThanOrEqual(tall - BAR_STEP);
-          if (at > 0) expect(top).toBeGreaterThanOrEqual(tops[at - 1]! + BAR_STEP);
-        });
-      }
-    });
-
-    it('says at which edge a bar waits only once the bars do not fit, and never for a section in view', () => {
-      const narrow = true;
-      const rects = pageOf(14, 1500);
-      const places = barPlaces(rects, tall, narrow);
-      rects.forEach((one, at) => {
-        const edge = one.top >= tall ? 'below' : one.top + one.height <= 0 ? 'above' : undefined;
-        expect(places[at]!.edge).toBe(edge);
-        inside(places.map((place) => place.top), one, narrow, at, 'fourteen sections');
-      });
-      // The bars out of view share an edge, behind the last of them.
-      expect(places.filter((one) => one.edge === 'above').every((one) => one.top === 0)).toBe(true);
-      expect(places.filter((one) => one.edge === 'below').every((one) => one.top === tall - BAR_STEP)).toBe(true);
-    });
-
-    for (const count of [14, 20]) {
-      for (const narrow of [true, false]) {
-        it(`${count} sections on a ${narrow ? 'narrow' : 'wide'} frame: a section in view keeps its bar inside the frame`, () => {
-          let looked = 0;
-          for (let scrolled = 0; scrolled <= count * each; scrolled += 25) {
-            const rects = pageOf(count, scrolled);
-            const tops = barTops(rects, tall, narrow);
-            rects.forEach((one, at) => {
-              if (!seen(one, narrow)) return;
-              looked++;
-              inside(tops, one, narrow, at, `${count} sections, scrolled ${scrolled}px`);
-            });
-          }
-          expect(looked).toBeGreaterThan(100);
-        });
-      }
-    }
+  it('on a phone, the one bar is for the section whose top is nearest the top of the frame, above it or below it', () => {
+    expect(nearestSection(page)).toBe('header');
+    expect(nearestSection(scrolled(41))).toBe('hero');
+    expect(nearestSection(scrolled(600))).toBe('faq');
+    // Near the end of the page the last section is the nearer one, though the one before it still covers the top.
+    expect(nearestSection(scrolled(1090))).toBe('footer');
+    expect(nearestSection([])).toBeUndefined();
+    // A site's header sticks to the top of the frame, and is always as near as can be: once the frame is scrolled past half of it, it is passed over.
+    expect(nearestSection([rect('header', 0, 80), rect('hero', 79, 500), rect('faq', 579, 200)])).toBe('header');
+    expect(nearestSection([rect('header', 0, 80), rect('hero', 39, 500), rect('faq', 539, 200)])).toBe('hero');
+    // A section brought to the very top of the frame is as near as the header that sticks there: the section wins.
+    expect(nearestSection([rect('header', 0, 80), rect('hero', -620, 620), rect('faq', 0, 200)])).toBe('faq');
   });
 });
 

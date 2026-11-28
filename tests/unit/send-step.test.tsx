@@ -9,7 +9,8 @@ import { blankDesign, ruleExamples } from '../../src/builder/blank';
 import { ContentStep } from '../../src/builder/pages/ContentStep';
 import { DesignStep } from '../../src/builder/pages/DesignStep';
 import { PrivateLink, SavedPage } from '../../src/builder/pages/SavedPage';
-import { FAULT_ALERT, NO_BOT_CHECK, UNTICKED, SendStep, privateLink, refusalOf, sampleLine, sentenceFor, forgetRemoved } from '../../src/builder/pages/SendStep';
+import { FAULT_ALERT, NO_BOT_CHECK, UNTICKED, SendStep, privateLink, refusalOf, sampleLine, sendSwitch, sentenceFor, forgetRemoved } from '../../src/builder/pages/SendStep';
+import { readyToReview } from '../../src/builder/pages/PhotosStep';
 import {
   FAULT_MESSAGE, agreed, config, contact, content, design, examples, forgetChangedFaults, marketingOptIn, placeOf, refuse, saved, saveFault, sent, step, contentMessage,
   designMessage,
@@ -57,11 +58,13 @@ beforeEach(() => {
 });
 
 describe('the save step, as tests/e2e/send.spec.ts finds it', () => {
-  it('has the two buttons, the three fields and the two boxes, and will not send until the box is ticked', () => {
+  it('has the way to save, the three fields and the two boxes, and the bar will not send until the box is ticked', () => {
     const html = render(<SendStep />);
     const root = parse(html);
     expect('disabled' in button(root, 'Save and get a link')!.attrs).toBe(false);
-    expect('disabled' in button(root, 'Send my design')!.attrs).toBe(true);
+    // "Send my design" is the bar's action (issue #234): it exists once, and the step publishes how it stands.
+    expect(button(root, 'Send my design')).toBeUndefined();
+    expect(sendSwitch('', KEY.turnstileSiteKey, false)).toEqual({ label: 'Send my design', disabled: true, describedBy: 'b-send-why' });
     expect(labelled(root, 'Your name', true)[0]!.attrs.value).toBe('');
     expect(labelled(root, 'Your email', true)[0]!.attrs.type).toBe('email');
     expect(labelled(root, 'Your phone')).toHaveLength(1);
@@ -79,14 +82,15 @@ describe('the save step, as tests/e2e/send.spec.ts finds it', () => {
 
   it('lets it send once the box is ticked', () => {
     agreed.value = true;
-    expect('disabled' in button(page(), 'Send my design')!.attrs).toBe(false);
+    expect(sendSwitch('', KEY.turnstileSiteKey, true)).toEqual({ label: 'Send my design', disabled: false, describedBy: undefined });
+    expect(sendSwitch('send', KEY.turnstileSiteKey, true)).toEqual({ label: 'Sending…', disabled: true, describedBy: undefined });
   });
 
   it('switches sending and saving off while no bot-check key is configured, and says so once', () => {
     config.value = { ...KEY, turnstileSiteKey: '' };
     agreed.value = true;
     const root = page();
-    expect('disabled' in button(root, 'Send my design')!.attrs).toBe(true);
+    expect(sendSwitch('', '', true).disabled).toBe(true);
     expect('disabled' in button(root, 'Save and get a link')!.attrs).toBe(true);
     expect(said(root, 'switched off')).toBe(1);
     expect(text(root)).toContain(NO_BOT_CHECK);
@@ -96,7 +100,7 @@ describe('the save step, as tests/e2e/send.spec.ts finds it', () => {
   it('and the same until the server has answered, so that nothing is sent on a guess', () => {
     config.value = undefined;
     const root = page();
-    expect('disabled' in button(root, 'Send my design')!.attrs).toBe(true);
+    expect(sendSwitch('', '', true).disabled).toBe(true);
     expect('disabled' in button(root, 'Save and get a link')!.attrs).toBe(true);
     expect(said(root, 'switched off')).toBe(1);
   });
@@ -448,9 +452,8 @@ describe('the wording step will not go on with a wording its own check refuses',
       wording = patched(wording, `faq.items.${at}.answer`, answer);
     });
     content.value = wording;
-    const root = parse(render(<ContentStep />));
     expect(validateContent(wording, design.value).map((issue) => issue.code)).toEqual(['EXAMPLE_FACT', 'BAD_FORMAT']);
-    expect('disabled' in roles(root, 'button').find((one) => named(one) === 'Next: review and send')!.attrs).toBe(true);
+    expect(readyToReview(content.value, design.value)).toBe(false);
   });
 });
 

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'preact-render-to-string';
 import { writeAt } from '../../src/builder/content/FieldEditor';
 import { ContentStep, patchContent } from '../../src/builder/pages/ContentStep';
+import { PhotosStep, readyToReview } from '../../src/builder/pages/PhotosStep';
 import { blankDesign, ruleExamples } from '../../src/builder/blank';
 import { content, design, examples } from '../../src/builder/state';
 import { rootedPath, sectionProgress } from '../../src/builder/content/SectionForm';
@@ -55,7 +56,8 @@ describe('the wording step', () => {
     expect(phone!.name).toBe('input');
     expect(phone!.attrs.placeholder).toBe('Your phone number');
     expect(phone!.attrs.value ?? '').toBe('');
-    expect(text(root)).toContain('Your own answer');
+    // A fact says nothing beside its hint (issue #234): there is no tag for it.
+    expect(text(root)).not.toContain('Your own answer');
   });
 
   it('has a control for a marketing line that starts with its example, its limit and a way to clear it', () => {
@@ -65,7 +67,11 @@ describe('the wording step', () => {
     expect(headlines[0]!.attrs.value).toBe('Done right, the first time.');
     expect(headlines[0]!.attrs.maxlength).toBe('90');
     expect(text(root)).toContain('Example. Edit it, or keep it and we will go over it with you.');
-    expect(buttons(root)).toContain('Clear Headline');
+    // One quiet line under the field: the tag "Example" and "Clear" in the same line, never alone; the field is described by the sentence.
+    const note = all(root, (one) => one.attrs.class === 'b-field-note').find((one) => buttons(one).includes('Clear Headline'))!;
+    expect(text(all(note, (one) => one.attrs.class === 'b-tag')[0]!)).toBe('Example');
+    expect(buttons(note)).toEqual(['Clear Headline']);
+    expect(headlines[0]!.attrs['aria-describedby']).toBe('f-hero-headline-example');
   });
 
   it('has the business name, the only fact a blank design cannot do without', () => {
@@ -118,11 +124,12 @@ describe('the wording step', () => {
   it('says what is missing, and will not go on until it is filled', () => {
     const root = page();
     expect(status(root)).toMatch(/^Your wording needs 2 more answers\.$/);
-    expect('disabled' in button(root, 'Next: review and send').attrs).toBe(true);
+    // The way on is the bar's action on the photos step, and it is closed while anything is missing.
+    expect(readyToReview(content.value, design.value)).toBe(false);
     content.value = complete();
     const filled = page();
     expect(status(filled)).toBe('Your wording is complete.');
-    expect('disabled' in button(filled, 'Next: review and send').attrs).toBe(false);
+    expect(readyToReview(content.value, design.value)).toBe(true);
     expect(validateContent(content.value, design.value)).toEqual([]);
   });
 
@@ -134,6 +141,36 @@ describe('the wording step', () => {
     expect(blank.find((row) => row.id === 'site')!.needed).toEqual(['Business name is needed.']);
     expect(blank.find((row) => row.id === 'faq')!.needed).toEqual(['Add at least 3 questions.']);
     expect(sectionProgress(complete(), design.value).every((row) => row.finished)).toBe(true);
+  });
+
+  it('has a short list of anchors at the top, one for each form, that jump to it', () => {
+    const root = page();
+    const forms = all(root, (one) => one.name === 'fieldset').map((one) => one.attrs.id);
+    const list = all(root, (one) => one.name === 'nav' && one.attrs['aria-label'] === 'Forms')[0]!;
+    const anchors = all(list, (one) => one.name === 'a');
+    expect(anchors.map((one) => one.attrs.href)).toEqual(forms.map((id) => `#${id}`));
+    expect(anchors.map((one) => text(one))).toEqual(['Your business', 'Header', 'Hero', 'FAQ', 'Contact and booking', 'Footer']);
+    expect(all(root, (one) => one.name === 'nav' && one.attrs['aria-label'] === 'Forms')).toHaveLength(1);
+    // The list of what is missing jumps to the same forms.
+    expect(all(root, (one) => one.name === 'a' && (one.attrs.href ?? '').startsWith('#form-')).length).toBeGreaterThan(anchors.length);
+  });
+
+  it('draws a counter only once a value is at its limit', () => {
+    const counts = (root: Markup): string[] => all(root, (one) => one.attrs.class === 'b-count').map(text);
+    expect(counts(page())).toEqual([]);
+    content.value = patched(content.value, 'hero.headline', 'x'.repeat(90));
+    expect(counts(page())).toEqual(['90/90']);
+  });
+
+  it('holds no photo field: those are the photos step, which holds nothing else', () => {
+    // The picker itself is loaded by the page (tests/unit/photos.test.tsx holds it): drawn in Node, a photo field says that it is one.
+    const words = page();
+    expect(text(words)).not.toContain('photos cannot be added yet');
+    const photos = parse(render(<PhotosStep />));
+    expect(text(photos).split('photos cannot be added yet').length - 1).toBe(2);
+    expect(labelled(photos, 'Business name')).toHaveLength(0);
+    expect(roles(photos, 'textbox').length).toBe(0);
+    expect(all(photos, (one) => one.name === 'fieldset').map((one) => named(one))).toEqual(['Your business', 'Hero']);
   });
 });
 
