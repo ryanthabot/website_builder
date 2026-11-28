@@ -6402,12 +6402,25 @@ test('a preset and a custom colour both reach the page', async ({ page }) => {
   await expect(page.getByText(/Text contrast/)).toContainText('Passes');
 });
 
-test('the preview narrows to a tablet and a phone', async ({ page }) => {
+// The plan's line asked for the frame's computed width, 390px and then 768px (issue #195, CI run 46084855943). On the
+// phone project that cannot hold: the page itself is 393px wide, and the frame takes the page's side padding, 353px,
+// whatever it is set to. A frame of 390px there would make the page scroll sideways. So the test reads the width the
+// frame is SET to, its inline style, which is the same on every project and changes with the choice; and on the desk,
+// where the page is wide enough, the computed width too.
+test('the preview narrows to a tablet and a phone', async ({ page }, testInfo) => {
   await openBuilder(page);
+  const frame = page.locator('iframe[name="preview"]');
+  const setTo = (width: string) => expect(frame).toHaveAttribute('style', new RegExp(`(^|[^-])width:\\s*${width}`));
+  await setTo('100%');
   await page.getByRole('radio', { name: 'Phone' }).check();
-  await expect(page.locator('iframe[name="preview"]')).toHaveCSS('width', '390px');
+  await setTo('390px');
   await page.getByRole('radio', { name: 'Tablet' }).check();
-  await expect(page.locator('iframe[name="preview"]')).toHaveCSS('width', '768px');
+  await setTo('768px');
+  if (testInfo.project.name !== 'e2e') return;
+  await page.getByRole('radio', { name: 'Phone' }).check();
+  await expect(frame).toHaveCSS('width', '390px');
+  await page.getByRole('radio', { name: 'Tablet' }).check();
+  await expect(frame).toHaveCSS('width', '768px');
 });
 
 test('sections can be added, moved and removed, within the rules', async ({ page }) => {
