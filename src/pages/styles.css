@@ -1,0 +1,166 @@
+/* The owner's pages (plan.md O.5). Tokens only, as every stylesheet of the library is: the layout lint reads this file
+   (tests/unit/lint.test.ts). Every colour is a pair the library holds: --ink, --body, --muted and --action-text on the
+   three light bands, --on-action on --action, and the roles of the dark bands on the footer. */
+
+/* On the app's own pages (a private link, an admin page) the home page's content is hidden. With no script at all, it is not. */
+html[data-route="app"] [data-route="home"] { display: none; }
+
+/* ---------- The header ---------- */
+.pg-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding-block: 0.85rem;
+  border-block-end: var(--border-w) var(--border-style) var(--line);
+  background: var(--header-bg);
+  backdrop-filter: blur(12px);
+}
+.pg-header-inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap); }
+.pg-wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-lg);
+  color: var(--ink);
+}
+.pg-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap); margin-inline-start: auto; }
+.pg-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding-inline: 0.25rem;
+  margin-inline-start: -0.25rem;
+  border-radius: var(--radius-sm);
+  font-weight: var(--weight-medium);
+  color: var(--ink);
+}
+.pg-nav a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.pg-start { margin-inline-start: var(--space-gap); }
+@media (max-width: 48rem) {
+  /* A phone: the name and the button on the first line, the links on the second. Nothing waits for a script to appear. */
+  .pg-header-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .pg-nav { grid-column: 1 / -1; grid-row: 2; margin-inline-start: -0.25rem; }
+  .pg-start { grid-column: 2; grid-row: 1; margin-inline-start: 0; padding-inline: var(--pad-item); }
+}
+
+/* ---------- An opening: the home page's, a page's title, the not-found page ---------- */
+/* The page fills the window, so that the footer of a short page (the not-found page) sits at its foot and not above blank room. */
+body.pg { min-height: 100vh; display: flex; flex-direction: column; }
+body.pg > main, body.pg > [data-route="home"] { flex: 1 1 auto; }
+.pg-opening { padding-block: var(--space-content); }
+/* The title block stands in a column of its own, at the left of the container, where the text column below it begins. */
+.pg-opening-inner { display: grid; gap: var(--space-gap); max-inline-size: 46rem; }
+.pg-opening-page { background: var(--tint); border-block-end: var(--border-w) var(--border-style) var(--line); }
+.pg-opening h1 { font-size: var(--text-2xl); }
+.pg-lede { max-inline-size: 40rem; font-size: var(--text-lg); line-height: var(--leading-normal); color: var(--body); }
+.pg-opening-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); padding-block-start: var(--space-gap); }
+
+/* ---------- A text a person reads ---------- */
+.pg-prose { display: grid; gap: var(--space-gap); padding-block: var(--space-content) var(--space-section); }
+.pg-prose > :first-child { margin-block-start: 0; }
+.pg-prose h2 { margin-block-start: var(--space-content); font-size: var(--text-xl); }
+.pg-prose h3 { margin-block-start: var(--space-gap); font-size: var(--text-lg); }
+.pg-prose ul, .pg-prose ol { display: grid; gap: 0.5rem; padding-inline-start: 1.5rem; }
+.pg-prose ul { list-style: disc; }
+.pg-prose ol { list-style: decimal; }
+.pg-prose li::marker { color: var(--action-text); }
+/* Links are the colour of their text everywhere (D.1), so a link inside a text is told apart by its underline. */
+.pg-prose a {
+  color: var(--action-text);
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.2em;
+}
+.pg-prose a:hover { text-decoration-thickness: 0.14em; }
+.pg-prose strong { font-weight: var(--weight-bold); color: var(--ink); }
+.pg-prose blockquote { padding-inline-start: var(--pad-item); border-inline-start: 0.2em solid var(--line-strong); color: var(--body); }
+.pg-prose code { padding: 0.1em 0.35em; border-radius: var(--radius-sm); background: var(--tint); font-family: var(--font-body); font-size: var(--text-sm); }
+.pg-prose pre { overflow-x: auto; padding: var(--pad-item); border-radius: var(--radius-md); background: var(--tint); }
+.pg-prose img { border-radius: var(--radius-md); }
+/* A blank, [SAMPLE: …], is shown as a highlighted mark, so nobody mistakes it for finished text. */
+.pg-blank {
+  padding: 0.05em 0.25em;
+  border-radius: var(--radius-sm);
+  background: var(--highlight);
+  color: var(--on-highlight);
+  font-weight: var(--weight-medium);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* A table sits in a box that scrolls inside the column, so a wide table never widens the page. The box takes the keyboard's focus. */
+.pg-table { overflow-x: auto; border: var(--border-w) var(--border-style) var(--line); border-radius: var(--card-radius); }
+.pg-table table { width: 100%; border-collapse: collapse; font-size: inherit; }
+.pg-table th, .pg-table td { padding: var(--space-gap) var(--pad-item); border-block-end: var(--border-w) var(--border-style) var(--line); text-align: start; vertical-align: top; }
+.pg-table th { font-weight: var(--weight-bold); color: var(--ink); }
+.pg-table tbody tr:last-child td { border-block-end: 0; }
+.pg-table:focus-visible { outline: 3px solid var(--action-text); outline-offset: 2px; }
+
+/* ---------- The home page, after the designer ---------- */
+.pg-after { display: grid; gap: var(--space-content); padding-block: var(--space-content) var(--space-section); }
+.pg-after-text { padding-block: 0; }
+.pg-faq-section { padding-block: var(--space-content) 0; }
+.pg-faq-section h2 { font-size: var(--text-xl); }
+.pg-faq { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-gap); }
+.pg-faq-item {
+  display: grid;
+  align-content: start;
+  gap: var(--space-gap);
+  padding: var(--pad-card);
+  border: var(--border-w) var(--border-style) var(--card-border);
+  border-radius: var(--card-radius);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-card);
+}
+.pg-faq-item h3 { font-size: var(--text-lg); line-height: var(--leading-snug); }
+.pg-faq-item p { color: var(--body); }
+
+/* ---------- The designer's place ---------- */
+/* Until its code arrives, the visitor sees a picture of the designer, with a note for a browser that runs no script. */
+.pg-designer-fallback {
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+.pg-noscript { padding: var(--pad-card); text-align: center; font-weight: var(--weight-medium); color: var(--ink); }
+/* On the home page the designer stands between the opening and the rest, as a card: the room around it is its neighbours'. */
+.pg-designer { padding-block: 0; }
+/* On a private link or an admin page the designer is the whole page, as it was before the home page was put around it. */
+html[data-route="app"] .pg-designer { padding-block: 0; }
+/* On the home page the page's own header carries the name, so the designer's bar is not shown a second time, and the
+   designer's headings sit one level under the page's own h1 (StepShell and StartPage place them by the route). */
+html[data-route="home"] .b-bar { display: none; }
+html[data-route="home"] .b-main {
+  min-height: 0;
+  padding: var(--pad-card);
+  border: var(--border-w) var(--border-style) var(--line);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+/* Its start page is a column, in the middle of the card. */
+html[data-route="home"] .b-start { margin-inline: auto; }
+html[data-route="home"] .b-start h2 { margin: 0; font-size: var(--text-xl); }
+html[data-route="home"] .b-industry h3 { font-size: var(--text-lg); }
+
+/* ---------- The footer ---------- */
+.pg-footer { padding-block: var(--space-content); background: var(--deeper); color: var(--on-dark-soft); }
+.pg-footer-inner { display: grid; gap: var(--space-gap); }
+.pg-footer-name { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-lg); color: var(--on-dark); }
+.pg-footer-contact { font-size: var(--text-sm); }
+.pg-footer-contact a { text-decoration: underline; text-decoration-thickness: 0.08em; text-underline-offset: 0.2em; }
+.pg-footer-nav, .pg-footer-legal { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+.pg-footer a { display: inline-flex; align-items: center; min-height: var(--tap-min); margin-inline-start: -0.5rem; padding-inline: 0.5rem; border-radius: var(--radius-sm); font-weight: var(--weight-medium); color: var(--on-dark); }
+.pg-footer a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+/* The ring of the keyboard's focus is --ink, which cannot be seen on the dark footer: there it takes the ring of a dark band. */
+.pg-footer :focus-visible { outline-color: var(--action-light); }
+@media (min-width: 48.01rem) {
+  .pg-footer-inner { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .pg-footer-contact { grid-column: 1; }
+  .pg-footer-nav { grid-column: 2; grid-row: 1; justify-content: end; }
+  .pg-footer-legal { grid-column: 1 / -1; }
+}

@@ -61,6 +61,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test
+      # The owner's public pages (Task 3.9): `npm run build` writes them first (`npm run pages`) and then the site. The
+      # search check on the built site reads them, and so does every end-to-end test after this.
+      - run: npm run build
+      - run: npm run test:pages
       # The end-to-end tests talk to the real local dev server, which reads its settings from `.dev.vars`. That file
       # is never committed, so it is written here from the committed example. The example holds test values only:
       # Cloudflare's published test keys, local keys made up for the tests, and no sending key at all.
@@ -90,6 +94,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # The owner's public pages are written before the sweep's dev server starts (Task 3.9).
+      - run: npm run pages
       - run: node scripts/sweep-groups.mjs run "${{ matrix.group }}"
       - uses: actions/upload-artifact@v7
         if: failure()

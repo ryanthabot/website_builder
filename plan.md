@@ -294,11 +294,13 @@ Expected: a lockfile with no errors. If a package will not install, use the near
 import { cloudflare } from '@cloudflare/vite-plugin';
 import preact from '@preact/preset-vite';
 import { defineConfig } from 'vite';
+import { homePlugin } from './scripts/home-plugin';
 
 export default defineConfig({
   // `inspectorPort: 0` gives the Worker's inspector any free port. Four sweeps may start a dev server on one machine at
   // once. Each would else look for 9229 first, two find it free together, and one fails on `EADDRINUSE 127.0.0.1:9229`.
-  plugins: [preact(), cloudflare({ inspectorPort: 0 })],
+  // `homePlugin()` puts the owner's home page around the designer (Task 3.9). It reads what `npm run pages` wrote.
+  plugins: [preact(), cloudflare({ inspectorPort: 0 }), homePlugin()],
 });
 ```
 
@@ -486,11 +488,10 @@ TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Website Creator</title>
-    <meta name="robots" content="noindex" />
   </head>
   <body>
     <div id="app"></div>
-    <script type="module" src="/src/builder/main.tsx"></script>
+    <script type="module" src="/src/builder/boot.tsx"></script>
   </body>
 </html>
 ```
@@ -715,6 +716,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test
+      # The owner's public pages (Task 3.9): `npm run build` writes them first (`npm run pages`) and then the site. The
+      # search check on the built site reads them, and so does every end-to-end test after this.
+      - run: npm run build
+      - run: npm run test:pages
       # The end-to-end tests talk to the real local dev server, which reads its settings from `.dev.vars`. That file
       # is never committed, so it is written here from the committed example. The example holds test values only:
       # Cloudflare's published test keys, local keys made up for the tests, and no sending key at all.
@@ -744,6 +749,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # The owner's public pages are written before the sweep's dev server starts (Task 3.9).
+      - run: npm run pages
       - run: node scripts/sweep-groups.mjs run "${{ matrix.group }}"
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -7127,10 +7134,10 @@ The checks a person does by hand are in Stage 5 (5.4). An agent may do them firs
 - Create: `scripts/home-plugin.ts`, `scripts/make-pictures.mjs`, `src/builder/boot.tsx`, `public/favicon.svg`
 - Create: `content/site.ts`, `content/home.md`, `content/faq.json`, `content/pages/prices.md`, `content/pages/how-it-works.md`
 - Create by hand, once: `content/og.jpg` and `content/designer.webp`, with `scripts/make-pictures.mjs`
-- Modify: `index.html`, `vite.config.ts`, `package.json`, `.gitignore`, `eslint.config.js`, `tsconfig.json` (it takes `content` in, so `site.ts` is type-checked), `vitest.config.ts`, `playwright.config.ts`, `src/builder/main.tsx`
-- Delete: the hand-written `public/_headers` and `public/404.html`. Both are written by `npm run pages` from now on.
+- Modify: `index.html`, `vite.config.ts`, `package.json`, `.gitignore`, `eslint.config.js`, `tsconfig.json` (it takes `content` in, so `site.ts` is type-checked), `vitest.config.ts`, `playwright.config.ts`, `src/builder/main.tsx`, `src/builder/pages/StartPage.tsx` (the level of its headings follows the route, as `StepShell`'s already does), `src/server/security.ts` (its `SECURITY_HEADERS` carries the policy the build writes, the hash of the inline line included), `.github/workflows/ci.yml` (the block of Task 1.1: `build` and `test:pages` are run once, and the pages are written before the sweep), `tests/unit/lint.test.ts` (it reads `src/pages/styles.css`)
+- Written again by `npm run pages`, and kept in the tree tracked: `public/_headers` and `public/404.html`. The tree holds what the build wrote (`tests/pages/written.test.ts` reads it), so a fresh checkout's `npm run test` needs no build before it (issue #242).
 - Create for the tests: `tests/fixtures/bad/seo/`
-- Test: `tests/pages/seo.test.ts`, `tests/e2e/public.spec.ts`, `tests/e2e/public-weight.spec.ts`
+- Test: `tests/pages/seo.test.ts`, `tests/pages/written.test.ts`, `tests/pages/render.test.ts`, `tests/unit/start-page-heading.test.tsx`, `tests/e2e/public.spec.ts`, `tests/e2e/public-weight.spec.ts`
 
 **Needs:** Task 3.6 and Task 4.1. **Protected:** `content/site.ts`.
 **Produces:** `SITE`, `markdown()`, `readFolder()`, `readMarkdownFile()`, `need()`, `headOf()`, `headerOf()`, `footerOf()`, `renderPage(input)`, `homePage()`, `checkSeo(folder, site)`, `addressOf(file)`, `homePlugin()`, the scripts `pages`, `test:pages`, `check:seo` and `check:lighthouse`.
@@ -7156,6 +7163,7 @@ Appendix O has the code and the file formats.
 
 ```ts
 import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { installApiMock } from '../helpers/api';
 import { stubTurnstile } from '../helpers/turnstile';
 
@@ -7167,7 +7175,10 @@ test('the home page can be read with JavaScript switched off', async ({ browser,
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Start designing' }).first()).toHaveAttribute('href', '#designer');
-  await expect(page.getByText('The designer needs JavaScript.')).toBeVisible();
+  // Playwright's getByText reads no text inside <noscript>, so the note is looked for by its element.
+  const note = page.locator('noscript .pg-noscript');
+  await expect(note).toBeVisible();
+  await expect(note).toHaveText(/The designer needs JavaScript\./);
   for (const name of ['Prices', 'How it works']) {
     await expect(page.getByRole('contentinfo').getByRole('link', { name }), name).toBeVisible();
   }
@@ -7187,7 +7198,7 @@ test('a private link page hides the home content, and the step headings are its 
   await stubTurnstile(page);
   await installApiMock(page);
   await page.goto('/d/nope');
-  await expect(page).toHaveAttribute('html', 'data-route', 'app');
+  await expect(page.locator('html')).toHaveAttribute('data-route', 'app');
   await expect(page.locator('[data-route="home"]').first()).toBeHidden();
   await expect(page.getByRole('heading', { name: 'This link does not work', level: 1 })).toBeVisible();
 });
@@ -7212,7 +7223,10 @@ test('a wrong address answers 404 with a page a person can read', async ({ page 
 test('nothing is offered to a search engine before launch', async ({ page }) => {
   for (const path of ALL) {
     await page.goto(path);
-    await expect(page.locator('meta[name="robots"]'), path).toHaveAttribute('content', 'noindex');
+    // The dev server writes a robots meta of its own on the home page, so every one on the page is read.
+    const contents = await page.locator('meta[name="robots"]').evaluateAll((metas) => metas.map((meta) => meta.getAttribute('content')));
+    expect(contents.length, path).toBeGreaterThan(0);
+    expect(contents.every((content) => content === 'noindex'), path).toBe(true);
   }
   const robots = await (await page.request.get('/robots.txt')).text();
   expect(robots).toContain('Disallow: /');
@@ -7227,7 +7241,7 @@ test('the public pages have no accessibility violations', async ({ page }) => {
 });
 ```
 
-The import is `import AxeBuilder from '@axe-core/playwright';`. The home page is scanned with the designer still to come. Task 3.11 adds the legal pages to `ALL`, and Task 3.10 adds `/blog/` and a post.
+The home page is scanned with the designer still to come. The fixtures of the search check hold a known-bad for every rule of O.7: each bad page is one good page with one fault. Three lines of these two specs are not what they first were, each because it could not pass as written: Playwright's `getByText` reads no text inside `<noscript>`, so the note is looked for by its element; the dev server of Vite writes a robots meta of its own on the home page, so every one on the page is read; and the weight of an answer is read in its own time, because a read that was still waiting when the test ended failed it. Task 3.11 adds the legal pages to `ALL`, and Task 3.10 adds `/blog/` and a post.
 
 The last test is turned around in 5.5, when the owner sets `launchReady` to `true`. Task 3.11 adds the five legal pages to `PAGES`, and a check that the footer links to each of them.
 
@@ -7238,16 +7252,20 @@ import { expect, test } from '@playwright/test';
 
 for (const path of ['/', '/prices/', '/how-it-works/']) {
   test(`${path}: the first screen is at most 300 KB in 15 requests`, async ({ page }) => {
-    let bytes = 0;
     let requests = 0;
-    page.on('response', async (response) => {
+    // The size of each answer, read in its own time. A read that cannot finish, because the page is closed, is nothing.
+    const sizes: Promise<number>[] = [];
+    page.on('response', (response) => {
       requests += 1;
-      bytes += (await response.body()).byteLength;
+      sizes.push(response.body().then((body) => body.byteLength, () => 0));
     });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(path, { waitUntil: 'load' });
+    let bytes = 0;
+    while (sizes.length) bytes += (await sizes.shift())!;
     expect(requests, path).toBeLessThanOrEqual(15);
     expect(bytes, path).toBeLessThanOrEqual(300 * 1024);
+    await page.close();
   });
 }
 ```
@@ -7262,7 +7280,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { checkSeo } from '../../src/pages/seo';
-import { SITE } from '../../../content/site';
+import { SITE } from '../../content/site';
 
 const BAD = 'tests/fixtures/bad/seo';
 const AS_BUILT = { launchReady: false };
@@ -7284,36 +7302,75 @@ function withPage(file: string): string {
   return dir;
 }
 
-const rules = (dir: string) => checkSeo(dir, AS_BUILT).map((issue) => issue.rule);
+/** The good pages with their prices page replaced by one bad example. */
+function withPricesPage(file: string): string {
+  const dir = copyOfGood();
+  cpSync(join(BAD, file), join(dir, 'prices', 'index.html'));
+  return dir;
+}
+
+const rules = (dir: string, site: { launchReady: boolean } = AS_BUILT): string[] => checkSeo(dir, site).map((issue) => issue.rule);
 
 describe('the search check', () => {
   it('passes a good set of pages', () => {
     expect(checkSeo(join(BAD, 'good'), AS_BUILT)).toEqual([]);
   });
 
+  // Each file is the good home page with one fault, so one rule speaks and no other does.
   it.each([
     ['two-h1.html', 'one-h1'],
     ['skipped-heading.html', 'heading-order'],
     ['long-title.html', 'title-length'],
+    ['no-title.html', 'title'],
     ['no-description.html', 'description'],
     ['no-canonical.html', 'canonical'],
     ['no-share-image.html', 'share-tags'],
     ['bad-json.html', 'structured-data'],
     ['dead-link.html', 'internal-link'],
+    ['link-no-anchor.html', 'internal-link'],
     ['image-without-size.html', 'image'],
+    ['image-no-alt.html', 'image'],
+    ['image-no-file.html', 'image'],
     ['no-words.html', 'words'],
-  ])('reports %s', (file, rule) => {
-    expect(rules(withPage(file))).toContain(rule);
+    ['no-language.html', 'language'],
+    ['no-noindex.html', 'noindex'],
+  ])('reports %s, and nothing else', (file, rule) => {
+    expect(rules(withPage(file))).toEqual([rule]);
   });
 
-  it('reports a title another page uses, a page the sitemap leaves out, and a sitemap address with no page', () => {
+  it('reports a title and a description another page uses, and a link whose anchor is not on the page it leads to', () => {
+    // The good prices page links to the designer's place on the home page, as the header of every page does: that link is followed to the home page.
+    expect(rules(join(BAD, 'good'))).toEqual([]);
+    for (const [file, rule] of [['duplicate-title.html', 'title-used'], ['used-description.html', 'description'], ['no-anchor-on-home.html', 'internal-link']] as const) {
+      expect(rules(withPricesPage(file)), file).toContain(rule);
+    }
+  });
+
+  it('reports a page the sitemap leaves out, and a sitemap address with no page', () => {
     const dir = copyOfGood();
-    cpSync(join(BAD, 'duplicate-title.html'), join(dir, 'prices', 'index.html'));
-    expect(rules(dir)).toContain('title-used');
     cpSync(join(BAD, 'sitemap-missing-page.xml'), join(dir, 'sitemap.xml'));
-    expect(rules(dir)).toContain('sitemap');
+    expect(rules(dir)).toEqual(['sitemap']);
     cpSync(join(BAD, 'sitemap-extra-page.xml'), join(dir, 'sitemap.xml'));
-    expect(rules(dir)).toContain('sitemap');
+    expect(rules(dir)).toEqual(['sitemap']);
+  });
+
+  it('before launch, reports a page that does not ask not to be listed, and a robots.txt that lets a search engine in', () => {
+    // The good pages ask not to be listed and their robots.txt allows nothing: nothing is reported.
+    expect(rules(join(BAD, 'good'), { launchReady: false })).toEqual([]);
+    const dir = copyOfGood();
+    cpSync(join(BAD, 'robots-allows.txt'), join(dir, 'robots.txt'));
+    expect(rules(dir)).toEqual(['robots']);
+  });
+
+  it('after launch, reports every page that still asks not to be listed, and a robots.txt that allows nothing', () => {
+    const found = checkSeo(join(BAD, 'good'), { launchReady: true });
+    expect(found.map((issue) => `${issue.path} ${issue.rule}`).sort()).toEqual(['index.html noindex', 'prices/index.html noindex', 'privacy/index.html noindex', 'robots.txt robots']);
+    // The robots.txt the build writes after launch keeps only the private pages out. After launch it is right, and
+    // before launch it lets a search engine in.
+    const dir = copyOfGood();
+    cpSync(join(BAD, 'robots-after-launch.txt'), join(dir, 'robots.txt'));
+    expect(rules(dir, { launchReady: true })).toEqual(['noindex', 'noindex', 'noindex']);
+    expect(rules(dir, { launchReady: false })).toEqual(['robots']);
   });
 
   const built = 'dist/client';
@@ -7353,7 +7410,7 @@ Appendix O.1 to O.4 and O.6: `vite.pages.config.ts`, the four files in `src/page
 "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run test:pages && npm run test:sweep"
 ```
 
-- `.gitignore` gains everything `npm run pages` writes (the list is in O.4). `eslint.config.js` ignores `dist-pages/**`. `vitest.config.ts` includes `tests/pages/**/*.test.ts`.
+- `.gitignore` gains everything `npm run pages` writes but the two tracked files (the list is in O.4). `eslint.config.js` ignores `dist-pages/**`. `vitest.config.ts` includes `tests/pages/**/*.test.ts`.
 - `index.html` loses its `noindex` line. The plugin writes it while `launchReady` is false.
 - `src/builder/main.tsx`: the heading level by route, and the designer picture is removed when the designer appears.
 - `content/site.ts` and the drafts are written with `SAMPLE` where only the owner knows the answer.
@@ -7671,7 +7728,7 @@ The `assets` block of `wrangler.jsonc` becomes:
 
 `not_found_handling` is not set. With it, the asset layer answers an address that matches nothing itself, before the Worker is asked, and that answer comes without the security headers in the local dev runtime (which applies `_headers` only behind an experimental switch). Without it, the runtime calls the Worker for every such address, and the Worker answers the not-found page itself (`notFoundPage`), with the headers as every other answer.
 
-`public/404.html` is short here: the heading "Page not found", one line, and the link "Go to the home page". Task 3.9 writes it again with the owner's own pages and the owner's look.
+`public/404.html` is short here: the heading "Page not found", one line, and the link "Go to the home page". Task 3.9 writes it again with the owner's own pages and the owner's look: from then on the pages build writes it (`npm run pages`, O.4), the file stays tracked, and it keeps its heading and its link. From then on too, `SECURITY_HEADERS` in `src/server/security.ts` carries the same policy as the written `_headers`, the hash of the home page's one inline line included, and this task's `tests/unit/server-skeleton.test.ts` is the guard that the two cannot disagree.
 
 `appPage` asks the `ASSETS` binding for `/`, which is the page of `/index.html`. Asked for `/index.html` itself the binding answers a redirect to `/`, as Cloudflare's `html_handling` says, so the app page would never arrive.
 
@@ -17276,6 +17333,26 @@ src/builder/boot.tsx   what index.html loads: it brings in the designer when it 
 
 ```ts
 /** The owner's own details and choices. Change a value here and run `npm run pages`. A blank is written [SAMPLE: …]. */
+
+/** What the pages read of the owner's details. `SITE` below is one. */
+export interface Site {
+  /** The name on the builder. */
+  name: string;
+  businessName: string;
+  contactEmail: string;
+  address: string;
+  region: string;
+  /** The builder's public address, with https:// and no trailing slash. */
+  url: string;
+  /** False until the owner signs off Stage 5. */
+  launchReady: boolean;
+  /** The theme and the colour set of the owner's own pages, from the library. */
+  theme: string;
+  colours: { preset: string };
+  /** Statistics tools switched on for the builder. Each one waits for a visitor's yes. */
+  tools: { id: string; account: string }[];
+}
+
 export const SITE = {
   /** The name on the builder. */
   name: 'Website Creator',
@@ -17312,6 +17389,8 @@ Every file starts with its details between two lines of three dashes. Each line 
 **A blog post**: see O.8.
 
 **A blank** is written `[SAMPLE: what is missing]`. The build shows it as a highlighted mark, so nobody mistakes it for finished text.
+
+**HTML written in a Markdown file is shown as text**, as a block or inside a line, and never becomes markup on the page: these files are the owner's, but a page is built from them without a person reading every line. `tests/pages/render.test.ts` reads it. `content/site.ts` also exports `Site`, the type of `SITE`, which `render.ts` and `feed.ts` import.
 
 `src/pages/read.ts`:
 
@@ -17370,14 +17449,16 @@ export function need(file: MarkdownFile, key: string): string {
 `vite build --config vite.pages.config.ts` bundles `src/pages/build.ts` to `dist-pages/build.js`. Then Node runs it.
 
 ```ts
-// vite.pages.config.ts
 import preact from '@preact/preset-vite';
 import { defineConfig } from 'vite';
 
 // A server-side build of the pages. It is separate from the main build, which is the Worker and the designer.
+// `ssr.noExternal` stands on its own, and not inside `build`: `build.ssr` is the entry (a string), and a second `ssr`
+// in the same object would replace it (plan.md O.4, issue #231).
 export default defineConfig({
   plugins: [preact()],
-  build: { ssr: 'src/pages/build.ts', outDir: 'dist-pages', emptyOutDir: true, minify: false, target: 'node22', ssr: { noExternal: ['preact', 'preact-render-to-string'] } },
+  ssr: { noExternal: ['preact', 'preact-render-to-string'] },
+  build: { ssr: 'src/pages/build.ts', outDir: 'dist-pages', emptyOutDir: true, minify: false, target: 'node22' },
 });
 ```
 
@@ -17385,19 +17466,19 @@ export default defineConfig({
 
 | File | What it is |
 |---|---|
-| `dist-pages/home.json` | The home page's title, its head, and the two halves that go around the designer. `scripts/home-plugin.ts` reads it |
+| `dist-pages/home.json` | The home page's title, its head, its theme and its colour roles (which the plugin writes on `<html>`, before any script runs), and the two halves that go around the designer. `scripts/home-plugin.ts` reads it |
 | `dist-pages/site.json` | `{ "launchReady": … }`, for the search check |
 | `public/<name>/index.html` | One page for each Markdown file in `content/pages/` and `content/legal/` |
 | `public/blog/index.html`, `public/blog/<slug>/index.html` | The blog (Task 3.10) |
 | `public/blog/images/*` | The blog's pictures, copied (Task 3.10) |
-| `public/404.html` | The "Page not found" page. It always carries `noindex` |
+| `public/404.html` | The "Page not found" page. It always carries `noindex`, its links are written from the root (the Worker answers it at any address), and the file stays tracked |
 | `public/pages.css` | The styles of the owner's pages |
-| `public/og.jpg` | Copied from `content/og.jpg` |
+| `public/og.jpg`, `public/designer.webp` | Copied from `content/` |
 | `public/robots.txt`, `public/sitemap.xml`, `public/feed.xml` | For search engines |
-| `public/_headers` | The security policy, from `src/pages/templates/_headers` |
+| `public/_headers` | The security policy, from `src/pages/templates/_headers`. The file stays tracked, and `SECURITY_HEADERS` in `src/server/security.ts` carries the same policy |
 | `public/consent.js` | Only when a tool is on. Made with `buildClientScript(['consent'])` |
 
-All of those under `public/` are in `.gitignore`, along with `dist-pages/`. They are made anew on every `npm run dev` and every `npm run build`.
+All of those under `public/` are in `.gitignore`, along with `dist-pages/`, but for two: `public/404.html` and `public/_headers` stay in the tree, tracked, so that a fresh checkout holds them and `npm run test` needs no build before it. Every one is made anew on every `npm run dev` and every `npm run build`, and the tree holds what was written: `tests/pages/written.test.ts` holds the two tracked files equal to what the build writes, and is red when a change of the content, of a tool or of the inline line was not followed by `npm run pages`. The workflow of Task 1.1 runs `npm run build` (which runs `pages`) and `npm run test:pages` once each in its `check` job, and `npm run pages` before the sweep.
 
 In order, the build:
 
@@ -17436,21 +17517,36 @@ Sitemap: {{url}}/sitemap.xml
 `src/pages/render.ts` uses template strings, so the pages need no components. It uses the library's tokens, fonts and colour maths, so the lint for raw colours applies to `src/pages/styles.css` as well.
 
 ```ts
-import { marked } from 'marked';
+import { marked, type Tokens } from 'marked';
 import { consentBanner, type ActiveTool } from '../site/consent/banner';
 import { FONTS } from '../site/fonts';
 import { relativeTo } from '../site/generator/head';
 import { rolesAsStyle } from '../site/generator/styles';
-import { THEMES, fontFaces } from '../site/themes';
+import { THEMES } from '../site/themes';
 import { resolveColourSet } from '../site/tokens/presets';
 import type { Site } from '../../content/site';
 import type { NavLink } from './read';
 
-marked.use({ gfm: true, breaks: false });
+marked.use({
+  gfm: true,
+  breaks: false,
+  // HTML written in a Markdown file is shown as text, as a block or inside a line, and never becomes markup on the
+  // page: these files are the owner's, but a page is built from them without a person reading every line.
+  renderer: { html: (token: Tokens.Generic): string => esc(token.raw) },
+});
 
-/** Markdown to HTML. Headings in the source start at the second level: each page has one h1, and it is the page's title. */
-export const markdown = (text: string): string => marked.parse(text, { async: false }) as string;
 export const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/**
+ * Markdown to HTML. Headings in the source start at the second level: each page has one h1, and it is the page's title.
+ * A blank, "[SAMPLE: …]", becomes a highlighted mark, so nobody mistakes it for finished text.
+ */
+export const markdown = (text: string): string =>
+  marked.parse(text, { async: false }).replace(/\[SAMPLE:[^\]]*\]/g, (blank) => `<mark class="pg-blank">${blank}</mark>`);
+
+/** The Markdown of a page's text. A table sits in a box that scrolls inside the column, so a wide table never widens the page. */
+export const prose = (text: string): string =>
+  markdown(text).replace(/(<table>[\s\S]*?<\/table>)/g, '<div class="pg-table" role="region" aria-label="Table" tabindex="0">$1</div>');
 
 export interface PageInput {
   site: Site;
@@ -17469,6 +17565,14 @@ export interface PageInput {
   legal?: NavLink[];
   /** The tools switched on for the site. */
   tools?: ActiveTool[];
+  /**
+   * How the page writes its links and its files. `relative` (the default) to its own folder. `root` as paths from the
+   * root: the home page is also the page of every private link and of every admin page, answered at another address,
+   * so a relative file of its own would be asked for under that address. `absolute` for the not-found page, which the
+   * Worker answers at any address and which has no canonical address of its own: `path` only says where its file lives.
+   * A link to a place on the same page (`#designer`) stays a bare anchor under `root`.
+   */
+  address?: 'relative' | 'root' | 'absolute';
 }
 
 function lookOf(site: Site) {
@@ -17477,13 +17581,20 @@ function lookOf(site: Site) {
   return { theme, roles: resolveColourSet(site.colours, theme.base).roles };
 }
 
+/** An address as a page writes it: relative to the page, from the root, or from the root with its anchors too. */
+function addressOfPage(input: Pick<PageInput, 'path' | 'address'>, target: string): string {
+  if (input.address === 'absolute') return target.startsWith('#') ? `/${target}` : `/${target.replace(/^\//, '')}`;
+  if (input.address === 'root') return target.startsWith('#') ? target : `/${target.replace(/^\//, '')}`;
+  return relativeTo(input.path, target);
+}
+
 const links = (items: NavLink[], at: (target: string) => string): string => items.map((item) => `<a href="${at(item.target)}">${esc(item.label)}</a>`).join('');
 
 /** Everything that goes into <head> after the title, in the kit's order. */
 export function headOf(input: PageInput): string {
   const { site, path } = input;
   const { theme, roles } = lookOf(site);
-  const at = (target: string): string => relativeTo(path, target);
+  const at = (target: string): string => addressOfPage(input, target);
   const picture = input.ogImage ?? { path: 'og.jpg', alt: site.name };
   const fonts = [...new Set([theme.fonts.display, theme.fonts.body])].map((id) => at(`fonts/${id}/${FONTS[id]!.file}`));
   const json = input.structuredData ? JSON.stringify(input.structuredData).replace(/</g, '\\u003c') : '';
@@ -17492,12 +17603,13 @@ export function headOf(input: PageInput): string {
     site.launchReady ? '' : '<meta name="robots" content="noindex" />',
     `<meta name="theme-color" content="${roles.bg}" />`,
     `<link rel="icon" href="${at('favicon.svg')}" type="image/svg+xml" />`,
-    `<link rel="canonical" href="${site.url}/${path}" />`,
+    // A page answered at any address has no address of its own to be the one true copy.
+    input.address === 'absolute' ? '' : `<link rel="canonical" href="${site.url}/${path}" />`,
     '<meta property="og:type" content="website" />',
     `<meta property="og:site_name" content="${esc(site.name)}" />`,
     `<meta property="og:title" content="${esc(input.title)}" />`,
     `<meta property="og:description" content="${esc(input.description)}" />`,
-    `<meta property="og:url" content="${site.url}/${path}" />`,
+    `<meta property="og:url" content="${site.url}/${input.address === 'absolute' ? '' : path}" />`,
     `<meta property="og:image" content="${site.url}/${picture.path}" />`,
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
@@ -17509,24 +17621,31 @@ export function headOf(input: PageInput): string {
   ].filter(Boolean).join('\n');
 }
 
-export function headerOf(site: Site, path: string, nav: NavLink[]): string {
-  const at = (target: string): string => relativeTo(path, target);
+export function headerOf(site: Site, path: string, nav: NavLink[], address: 'relative' | 'root' | 'absolute' = 'relative'): string {
+  const at = (target: string): string => addressOfPage({ path, address }, target);
   return [
     '<header class="pg-header">',
-    `  <a class="pg-wordmark" href="${at('')}">${esc(site.name)}</a>`,
-    `  <nav class="pg-nav" aria-label="Main">${links(nav, at)}</nav>`,
-    `  <a class="ui-btn ui-btn-primary pg-start" href="${at('#designer')}">Start designing</a>`,
+    `  <div class="ui-container pg-header-inner">`,
+    `    <a class="pg-wordmark" href="${at('')}">${esc(site.name)}</a>`,
+    `    <nav class="pg-nav" aria-label="Main">${links(nav, at)}</nav>`,
+    `    <a class="ui-btn ui-btn-primary pg-start" href="${at('#designer')}">Start designing</a>`,
+    '  </div>',
     '</header>',
   ].join('\n');
 }
 
-export function footerOf(site: Site, path: string, nav: NavLink[], legal: NavLink[]): string {
-  const at = (target: string): string => relativeTo(path, target);
+export function footerOf(site: Site, path: string, nav: NavLink[], legal: NavLink[], address: 'relative' | 'root' | 'absolute' = 'relative'): string {
+  const at = (target: string): string => addressOfPage({ path, address }, target);
   return [
     '<footer class="pg-footer">',
-    `  <p class="pg-footer-name">${esc(site.name)}</p>`,
-    `  <nav class="pg-footer-nav" aria-label="Site">${links(nav, at)}</nav>`,
-    `  <nav class="pg-footer-legal" aria-label="Legal">${links(legal, at)}</nav>`,
+    '  <div class="ui-container pg-footer-inner">',
+    `    <p class="pg-footer-name">${esc(site.name)}</p>`,
+    // Where enquiries go, and where the business is: what the home page's structured data says of the organization is shown here.
+    `    <p class="pg-footer-contact">${esc(site.address)} · <a href="mailto:${esc(site.contactEmail)}">${esc(site.contactEmail)}</a></p>`,
+    // A list with nothing in it is no list: the legal pages come with Task 3.11.
+    nav.length ? `    <nav class="pg-footer-nav" aria-label="Site">${links(nav, at)}</nav>` : '',
+    legal.length ? `    <nav class="pg-footer-legal" aria-label="Legal">${links(legal, at)}</nav>` : '',
+    '  </div>',
     '</footer>',
   ].join('\n');
 }
@@ -17535,7 +17654,7 @@ export function footerOf(site: Site, path: string, nav: NavLink[], legal: NavLin
 export function renderPage(input: PageInput): string {
   const { site, path, tools = [], nav = [], legal = [] } = input;
   const { theme, roles } = lookOf(site);
-  const at = (target: string): string => relativeTo(path, target);
+  const at = (target: string): string => addressOfPage(input, target);
   const title = path === '' ? input.title : `${input.title} | ${site.name}`;
   const isPolicy = path === 'cookies/';
   // The banner waits on every page but the Cookie policy page. There it is part of the text, and open.
@@ -17551,7 +17670,7 @@ export function renderPage(input: PageInput): string {
     `<title>${esc(title)}</title>`,
     headOf(input),
     '</head>',
-    `<body class="pg">${waiting}<a class="ui-skip-link" href="#main">Skip to content</a>${headerOf(site, path, nav)}<main id="main">${input.body}${open}</main>${footerOf(site, path, nav, legal)}${script}</body>`,
+    `<body class="pg">${waiting}<a class="ui-skip-link" href="#main">Skip to content</a>${headerOf(site, path, nav, input.address)}<main id="main">${input.body}${open}</main>${footerOf(site, path, nav, legal, input.address)}${script}</body>`,
     '</html>',
   ].join('\n');
 }
@@ -17592,12 +17711,47 @@ The questions are a list. Each question is an `h3` inside the section's `h2`, so
 import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
 
+/**
+ * The one line of script the home page runs before anything is drawn. It says which page this is, so the stylesheet
+ * can hide the home page's content on a private link or an admin page. `src/pages/build.ts` hashes this very text for
+ * the Content-Security-Policy of `public/_headers`, which lets this line run and no other.
+ */
+export const ROUTE_SCRIPT = "document.documentElement.dataset.route=location.pathname==='/'?'home':'app'";
+
 interface Home {
   title: string;
   noindex: boolean;
+  theme: string;
+  roles: string;
   head: string;
   before: string;
   after: string;
+}
+
+/** `html` with `from` changed to `to`. It stops when `from` is not there once, so a page is never served half-made. */
+function swap(html: string, from: string, to: string, what: string): string {
+  if (html.split(from).length !== 2) throw new Error(`index.html no longer holds ${from} exactly once, so ${what} cannot be put on the home page.`);
+  // A replacement is passed as a function, so that nothing in the home page's own text is read as a special pattern.
+  return html.replace(from, () => to);
+}
+
+/** The home page's body: the page around the designer. Each half comes from `npm run pages`, and each is whole in itself. */
+function bodyOf(home: Home): string {
+  return [
+    // One wrapper, opened in the first half and closed in the second, with the designer's balanced section in between:
+    // so the page's <main>, opened in the first half, holds the opening, the designer's place and the rest of the page.
+    home.before,
+    // The designer's place. Until its code arrives, the visitor sees a picture of it.
+    '<section class="pg-designer" id="designer" aria-label="The designer">',
+    '  <div class="pg-designer-fallback" id="designer-fallback" data-route="home">',
+    // The picture is asked for from the root: this page is also the page of every private link.
+    '    <img src="/designer.webp" alt="A website being designed: a page with arrows beside each section to change its look" width="1280" height="800" decoding="async" />',
+    '    <noscript><p class="pg-noscript">The designer needs JavaScript. Everything else on this page can be read without it.</p></noscript>',
+    '  </div>',
+    '  <div id="app"></div>',
+    '</section>',
+    home.after,
+  ].join('\n');
 }
 
 /** Puts the owner's home page around the designer. Its content comes from `npm run pages`. */
@@ -17613,33 +17767,35 @@ export function homePlugin(): Plugin {
         } catch {
           throw new Error('The home page content is missing. Run `npm run pages` first.');
         }
-        return html
-          .replace(
-            '<title>Website Creator</title>',
-            `<title>${home.title}</title>\n${home.noindex ? '<meta name="robots" content="noindex" />\n' : ''}<script>document.documentElement.dataset.route=location.pathname==='/'?'home':'app'</script>\n${home.head}`,
-          )
-          .replace(
-            '<div id="app"></div>',
-            [
-              `<div data-route="home">${home.before}</div>`,
-              // The designer's place. Until its code arrives, the visitor sees a picture of it.
-              '<section class="pg-designer" id="designer" aria-label="The designer">',
-              '  <div class="pg-designer-fallback" id="designer-fallback" data-route="home">',
-              '    <img src="designer.webp" alt="A website being designed: a page with arrows beside each section to change its look" width="1280" height="800" decoding="async" />',
-              '    <noscript><p class="pg-noscript">The designer needs JavaScript. Everything else on this page can be read without it.</p></noscript>',
-              '  </div>',
-              '  <div id="app"></div>',
-              '</section>',
-              `<div data-route="home">${home.after}</div>`,
-            ].join('\n'),
-          );
+        return swap(
+          swap(
+            swap(
+              swap(
+                html,
+                '<title>Website Creator</title>',
+                `<title>${home.title}</title>\n${home.noindex ? '<meta name="robots" content="noindex" />\n' : ''}<script>${ROUTE_SCRIPT}</script>\n${home.head}`,
+                'the title, the head and the line that says which page this is',
+              ),
+              '<html lang="en">',
+              // The theme's tokens are declared under its [data-theme], and the home page has no head of the library's own.
+              `<html lang="en" data-theme="${home.theme}" style="${home.roles}">`,
+              'the theme and the colours',
+            ),
+            '<body>',
+            '<body class="pg">',
+            'the class of a public page',
+          ),
+          '<div id="app"></div>',
+          bodyOf(home),
+          'the home page around the designer',
+        );
       },
     },
   };
 }
 ```
 
-One rule in `src/pages/styles.css` decides what is seen:
+Each half of the home page carries its own wrapper, which opens in the first half and closes in the second, with the designer's balanced section in between: so the page's `<main>`, opened in the first half, holds the opening, the designer's place and the rest. The halves wrap nothing that the plugin closes for them. The home page is also the page of every private link and of every admin page, so its links and its files are paths from the root (`address: 'root'` in O.5), and a bare anchor stays a bare anchor. One rule in `src/pages/styles.css` decides what is seen:
 
 ```css
 /* On the app's own pages (a private link, an admin page) the home page's content is hidden. With no script at all, it is not. */
@@ -17672,7 +17828,7 @@ Two changes in `src/builder/main.tsx`:
 - When the designer appears on the home page, it removes `#designer-fallback`. From then on the picture is gone and the designer is in its place.
 - The level of the step headings depends on the route: `h2` when `document.documentElement.dataset.route === 'home'`, and `h1` otherwise. The tests look the headings up by name, so they pass either way.
 
-The hash in `public/_headers` is the hash of the one line the plugin writes, `document.documentElement.dataset.route=location.pathname==='/'?'home':'app'`. The pages build writes both, so they cannot disagree.
+The hash in `public/_headers` is the hash of `ROUTE_SCRIPT`, the one line the plugin writes. `src/pages/build.ts` imports that constant and hashes it, so the file and the page cannot disagree; `SECURITY_HEADERS` in `src/server/security.ts` carries the same policy, and Task 4.1's `tests/unit/server-skeleton.test.ts` holds the two equal. When the line changes: run `npm run pages`, and put the new hash in `security.ts`.
 
 `scripts/make-pictures.mjs` is run by hand, once: it opens the running designer with Playwright, saves `content/designer.webp` (at most 80 KB) and draws `content/og.jpg` (1200 by 630) from the name and the colours, the way `ogImage` does for a client site.
 
@@ -17696,11 +17852,14 @@ export const addressOf = (file: string): string => file.replace(/index\.html$/, 
 const decode = (text: string): string =>
   text.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const attr = (element: string, name: string): string | undefined => new RegExp(`\\s${name}="([^"]*)"`).exec(element)?.[1];
+const elsewhere = /^[a-z][a-z0-9+.-]*:/i;
 
-function filesUnder(folder: string): string[] {
+/** Every file under a folder, as its path from the root of the folder, with "/" between names: "prices/index.html". */
+function filesUnder(folder: string, prefix = ''): string[] {
   return readdirSync(folder).flatMap((name) => {
     const full = join(folder, name);
-    return statSync(full).isDirectory() ? filesUnder(full) : [full.slice(folder.length + 1).replace(/\\/g, '/')];
+    const path = `${prefix}${name}`;
+    return statSync(full).isDirectory() ? filesUnder(full, `${path}/`) : [path];
   });
 }
 
@@ -17708,6 +17867,7 @@ export function checkSeo(folder: string, site: { launchReady: boolean }): SeoIss
   const issues: SeoIssue[] = [];
   const add = (path: string, rule: string, detail: string) => issues.push({ path, rule, detail });
   const files = filesUnder(folder);
+  const onDisk = new Set(files);
   const pages = files.filter((file) => file.endsWith('.html') && file !== '404.html');
   const addresses = new Set(pages.map(addressOf));
   const text = (file: string): string => readFileSync(join(folder, file), 'utf8');
@@ -17716,6 +17876,16 @@ export function checkSeo(folder: string, site: { launchReady: boolean }): SeoIss
   const listed = new Set([...text('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!));
   const origin = listed.size ? new URL([...listed][0]!).origin : 'http://unknown.test';
   const expected = (address: string): string => `${origin}/${address}`;
+
+  /**
+   * Where a link or a picture leads on this site, as the path of its file from the root of the folder: "" for the home
+   * page and "prices/" for a folder. Null for another site, and a throw for an address that cannot be read.
+   */
+  const sitePath = (target: string, from: string): string | null => {
+    const url = new URL(target, expected(from));
+    if (url.origin !== origin) return null;
+    return decodeURIComponent(url.pathname === '/' ? '' : url.pathname.slice(1));
+  };
 
   const titled = new Map<string, string>();
   const described = new Map<string, string>();
@@ -17766,22 +17936,40 @@ export function checkSeo(folder: string, site: { launchReady: boolean }): SeoIss
 
     if (!/<html\s[^>]*lang="[a-z]{2}(-[A-Za-z]{2})?"/.test(html)) add(file, 'language', 'The page does not say which language it is written in.');
 
-    const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!));
     for (const [, href] of html.matchAll(/<a\b[^>]*\shref="([^"]*)"/g)) {
       const target = decode(href!);
       if (target === '#') { add(file, 'internal-link', 'A link goes nowhere: href="#".'); continue; }
-      if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('//')) continue;
-      const url = new URL(target, expected(path));
-      if (url.origin !== origin) continue;
-      const to = url.pathname === '/' ? '' : url.pathname.slice(1);
-      if (!addresses.has(to)) { add(file, 'internal-link', `The link "${target}" leads to no page.`); continue; }
-      if (url.hash && to !== '' && !text(`${to}index.html`).includes(`id="${url.hash.slice(1)}"`)) add(file, 'internal-link', `The link "${target}" has no target on the page it leads to.`);
-      if (url.hash && to === '' && !ids.has(url.hash.slice(1))) add(file, 'internal-link', `The link "${target}" has no target on this page.`);
+      if (elsewhere.test(target) || target.startsWith('//')) continue;
+      // A link with an anchor is followed to the page it leads to, which may be another page of this site: the header
+      // of every page links to the designer's place on the home page.
+      let leads: string | null;
+      try {
+        leads = sitePath(target, path);
+      } catch {
+        add(file, 'internal-link', `The link "${target}" is not an address.`);
+        continue;
+      }
+      if (leads === null) continue;
+      if (!addresses.has(leads)) { add(file, 'internal-link', `The link "${target}" leads to no page.`); continue; }
+      const hash = new URL(target, expected(path)).hash;
+      if (hash && !text(`${leads}index.html`).includes(`id="${hash.slice(1)}"`)) add(file, 'internal-link', `The link "${target}" has no target on the page it leads to.`);
     }
 
     for (const [image] of html.matchAll(/<img\b[^>]*>/g)) {
       if (attr(image!, 'alt') === undefined) add(file, 'image', 'A picture has no description.');
       if (!attr(image!, 'width') || !attr(image!, 'height')) add(file, 'image', 'A picture has no width and height, so the page moves while it loads.');
+      // Every file the picture names, in its src and in each step of its srcset, is on the site.
+      const sources = [attr(image!, 'src') ?? '', ...(attr(image!, 'srcset') ?? '').split(',').map((step) => step.trim().split(/\s+/)[0]!)];
+      for (const source of sources) {
+        if (!source || elsewhere.test(source) || source.startsWith('//') || source.startsWith('#')) continue;
+        let leads: string | null;
+        try {
+          leads = sitePath(source, path);
+        } catch {
+          leads = '';
+        }
+        if (leads !== null && !onDisk.has(leads)) add(file, 'image', `The picture "${source}" leads to no file.`);
+      }
     }
 
     const main = /<main\b[^>]*>([\s\S]*?)<\/main>/.exec(html)?.[1] ?? '';
@@ -17794,10 +17982,17 @@ export function checkSeo(folder: string, site: { launchReady: boolean }): SeoIss
     if (!addresses.has(address.slice(origin.length + 1))) add('sitemap.xml', 'sitemap', `The sitemap lists ${address}, and there is no such page.`);
   }
 
-  if (site.launchReady) {
-    for (const file of pages) if (text(file).includes('name="robots" content="noindex"')) add(file, 'noindex', 'The site is ready to be listed, but this page asks not to be.');
-    if (text('robots.txt').includes('Disallow: /')) add('robots.txt', 'robots', 'The site is ready to be listed, but robots.txt allows nothing.');
+  // Before launch nothing is offered to a search engine, and after it nothing still asks not to be listed.
+  for (const file of pages) {
+    const asks = text(file).includes('name="robots" content="noindex"');
+    if (site.launchReady && asks) add(file, 'noindex', 'The site is ready to be listed, but this page asks not to be.');
+    if (!site.launchReady && !asks) add(file, 'noindex', 'The site is not ready to be listed, and this page does not ask not to be.');
   }
+  // "Allows nothing" is one line that is exactly "Disallow: /": after launch the same file also carries a line such as
+  // "Disallow: /d/", which lets the rest of the site be read.
+  const allowsNothing = text('robots.txt').split(/\r?\n/).some((line) => line.trim() === 'Disallow: /');
+  if (site.launchReady && allowsNothing) add('robots.txt', 'robots', 'The site is ready to be listed, but robots.txt allows nothing.');
+  if (!site.launchReady && !allowsNothing) add('robots.txt', 'robots', 'The site is not ready to be listed, and robots.txt does not say "Disallow: /".');
   return issues;
 }
 ```
@@ -17813,11 +18008,11 @@ The rules, in one list, so the vision and the code say the same thing:
 | `share-tags` | A missing tag for link previews |
 | `structured-data` | Structured data that does not parse |
 | `language` | A page that does not say its language |
-| `internal-link` | A link that leads nowhere, or to an anchor that is not there |
-| `image` | A picture without a description, or without its width and height |
+| `internal-link` | A link that leads nowhere, or to an anchor that is not there on the page it leads to |
+| `image` | A picture without a description, without its width and height, or one that leads to no file |
 | `words` | Fewer than 300 words in the main text, except on the blog's list |
 | `sitemap` | A public page the sitemap leaves out, or a sitemap address with no page |
-| `noindex`, `robots` | After launch: a page still asking not to be listed, or a `robots.txt` that allows nothing |
+| `noindex`, `robots` | Before launch: a page that does not ask not to be listed, or a `robots.txt` that does not say `Disallow: /`. After launch: a page still asking not to be listed, or a `robots.txt` that allows nothing |
 
 A client site has its own versions of these in the structure check (Appendix K.1). They are looser there, because a client's wording cannot be forced into a length: a title may not be over 60 characters, and a description that does not fit is left out and listed.
 

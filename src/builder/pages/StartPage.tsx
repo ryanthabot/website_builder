@@ -1,3 +1,4 @@
+import { h } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { Starter } from '../../site/starters/types';
 import { restorePhotos } from '../photos/store';
@@ -37,6 +38,9 @@ const again = (draft: LocalDraft) => (): void => {
  * When the browser holds a draft, the newest is offered back as a status line with a link.
  */
 export function StartPage() {
+  // The level of the headings depends on the route (Task 3.9), as it does for a step (StepShell): on the home page the
+  // page's own h1 stands above the designer, so its title is an h2 and a group's is an h3.
+  const level = document.documentElement.dataset.route === 'home' ? 'h2' : 'h1';
   // `undefined` while the browser is still being asked for a draft.
   const [draft, setDraft] = useState<LocalDraft | null | undefined>(undefined);
   const [groups, setGroups] = useState<Group[]>([]);
@@ -46,7 +50,7 @@ export function StartPage() {
   }, []);
   return (
     <div class="b-start">
-      <h1>Design your one-page website</h1>
+      {h(level, {}, 'Design your one-page website')}
       <p>Pick a starting design, or begin with a blank page. You can change everything later.</p>
       <a class="ui-btn ui-btn-primary" href="#design" onClick={begin(startBlank)}>Start from scratch</a>
       {draft ? (
@@ -58,7 +62,7 @@ export function StartPage() {
       <ul class="b-industries">
         {groups.map((group) => (
           <li class="b-industry" key={group.id}>
-            <h2>{group.name}</h2>
+            {h(level === 'h2' ? 'h3' : 'h2', {}, group.name)}
             <ul>
               {group.starters.map((starter) => (
                 <li key={starter.id}>

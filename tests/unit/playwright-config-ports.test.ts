@@ -454,7 +454,8 @@ describe('the same readings, with each fault of issue #143 put back', () => {
   });
 
   it('report a dev server whose inspector port is fixed again', () => {
-    const asFound = edited(PLAN, [{ from: '  plugins: [preact(), cloudflare({ inspectorPort: 0 })],', to: '  plugins: [preact(), cloudflare()],' }]);
+    // Task 3.9 adds `homePlugin()` to the same line; the fault is planted into the line as the plan now has it.
+    const asFound = edited(PLAN, [{ from: '  plugins: [preact(), cloudflare({ inspectorPort: 0 }), homePlugin()],', to: '  plugins: [preact(), cloudflare(), homePlugin()],' }]);
     expect(wrongInPlan(asFound)).toEqual([
       expect.stringMatching(/^The block of vite\.config\.ts in Task 1\.1 is not the file, line for line\. They first differ on line \d+ of the file: /),
       `${BLOCK(VITE)} calls \`cloudflare()\` with no \`inspectorPort\`. Each dev server then takes 9229 first, and of two started at once on one machine, one dies on it.`,
