@@ -1,0 +1,374 @@
+$ gh run view 46164938194 --repo ryanthabot/website_builder --log-failed
+exit 0 in 6.1s
+
+check	Run npm run test:e2e	﻿2026-11-28T16:29:22.4152361Z ##[group]Run npm run test:e2e
+check	Run npm run test:e2e	2026-11-28T16:29:22.4153031Z [36;1mnpm run test:e2e[0m
+check	Run npm run test:e2e	2026-11-28T16:29:22.4174743Z shell: /usr/bin/bash -e {0}
+check	Run npm run test:e2e	2026-11-28T16:29:22.4175252Z ##[endgroup]
+check	Run npm run test:e2e	2026-11-28T16:29:22.5093991Z 
+check	Run npm run test:e2e	2026-11-28T16:29:22.5094710Z > website-creator@0.0.0 test:e2e
+check	Run npm run test:e2e	2026-11-28T16:29:22.5095377Z > playwright test --project=e2e --project=e2e-phone --pass-with-no-tests
+check	Run npm run test:e2e	2026-11-28T16:29:22.5095856Z 
+check	Run npm run test:e2e	2026-11-28T16:29:24.8071166Z [WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+check	Run npm run test:e2e	2026-11-28T16:29:24.8072969Z [WebServer]   - import "./scripts/home-plugin" without a file extension (vite.config.ts:4:28). Add the file extension
+check	Run npm run test:e2e	2026-11-28T16:29:24.8073933Z [WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+check	Run npm run test:e2e	2026-11-28T16:29:28.9554854Z 
+check	Run npm run test:e2e	2026-11-28T16:29:28.9555858Z Running 158 tests using 2 workers
+check	Run npm run test:e2e	2026-11-28T16:29:28.9556395Z 
+check	Run npm run test:e2e	2026-11-28T16:29:31.0204885Z   ✓    2 [e2e] › tests/e2e/api/designs.spec.ts:22:1 › a design that breaks the rules is refused with the reasons (94ms)
+check	Run npm run test:e2e	2026-11-28T16:29:31.0918210Z   ✓    3 [e2e] › tests/e2e/api/designs.spec.ts:30:1 › the bot check is applied, and a missing token is refused (53ms)
+check	Run npm run test:e2e	2026-11-28T16:29:31.1057646Z   ✓    1 [e2e] › tests/e2e/api/designs.spec.ts:13:1 › a design is created and can be read only with its private link (182ms)
+check	Run npm run test:e2e	2026-11-28T16:29:31.2171724Z   ✓    5 [e2e] › tests/e2e/api/designs.spec.ts:43:1 › sending needs complete wording and stores the contact details (94ms)
+check	Run npm run test:e2e	2026-11-28T16:29:31.2335630Z   ✓    4 [e2e] › tests/e2e/api/designs.spec.ts:34:1 › the real rate limit refuses the sixth request in a minute (131ms)
+check	Run npm run test:e2e	2026-11-28T16:29:31.3238296Z   ✓    6 [e2e] › tests/e2e/api/designs.spec.ts:52:1 › sending is refused until the visitor has agreed to the terms (96ms)
+check	Run npm run test:e2e	2026-11-28T16:29:31.3809439Z   ✓    7 [e2e] › tests/e2e/api/designs.spec.ts:63:1 › saving a draft keeps version 1. Saving a sent design makes a new version (136ms)
+check	Run npm run test:e2e	2026-11-28T16:29:31.4104788Z   ✓    8 [e2e] › tests/e2e/api/designs.spec.ts:76:1 › a sent design does not show its contact details on the private link (70ms)
+check	Run npm run test:e2e	2026-11-28T16:29:31.4967816Z   ✓   10 [e2e] › tests/e2e/api/designs.spec.ts:94:1 › what is saved is checked: a design with no header is refused (63ms)
+check	Run npm run test:e2e	2026-11-28T16:29:31.4978332Z   ✓    9 [e2e] › tests/e2e/api/designs.spec.ts:83:1 › what is saved is checked: a link to a script address is refused, and the design reads as it did before (106ms)
+check	Run npm run test:e2e	2026-11-28T16:29:31.5372260Z   ✓   12 [e2e] › tests/e2e/api/designs.spec.ts:112:1 › what is sent is checked: a script address where a web address is asked for is refused (29ms)
+check	Run npm run test:e2e	2026-11-28T16:29:31.5518831Z   ✓   11 [e2e] › tests/e2e/api/designs.spec.ts:103:1 › what is saved is checked: a text over its limit is refused (43ms)
+check	Run npm run test:e2e	2026-11-28T16:29:31.6206988Z   ✓   14 [e2e] › tests/e2e/api/designs.spec.ts:130:1 › what is saved is checked: wording whose lists hold texts is stored, as it is on the page (57ms)
+check	Run npm run test:e2e	2026-11-28T16:29:31.6404645Z   ✓   13 [e2e] › tests/e2e/api/designs.spec.ts:120:1 › what is saved is checked: wording of the wrong shape is refused, and the design reads as it did before (92ms)
+check	Run npm run test:e2e	2026-11-28T16:29:31.8024357Z   ✓   15 [e2e] › tests/e2e/api/designs.spec.ts:141:1 › a body that is not JSON, or not an object, is refused, and the design reads as it did before (171ms)
+check	Run npm run test:e2e	2026-11-28T16:29:31.8449997Z   ✓   16 [e2e] › tests/e2e/api/designs.spec.ts:152:1 › what is sent is checked: a body that is not JSON, or not an object, is refused, and the design is still a draft (193ms)
+check	Run npm run test:e2e	2026-11-28T16:29:31.9380253Z   ✓   17 [e2e] › tests/e2e/api/designs.spec.ts:164:1 › an industry or a starting design of another kind is refused, and gives back no link (123ms)
+check	Run npm run test:e2e	2026-11-28T16:29:31.9753421Z   ✓   18 [e2e] › tests/e2e/api/designs.spec.ts:174:1 › what is saved is checked: a note of another kind is refused, and the design reads as it did before (117ms)
+check	Run npm run test:e2e	2026-11-28T16:29:32.0693016Z   ✓   19 [e2e] › tests/e2e/api/photos.spec.ts:20:1 › a photo is stored with its private link and can be read back (107ms)
+check	Run npm run test:e2e	2026-11-28T16:29:32.1067633Z   ✓   20 [e2e] › tests/e2e/api/photos.spec.ts:32:1 › a file that is not a WebP or a JPEG is refused, even when it says it is (104ms)
+check	Run npm run test:e2e	2026-11-28T16:29:32.1914635Z   ✓   21 [e2e] › tests/e2e/api/photos.spec.ts:40:1 › a photo over 4 MB, or with a silly size, is refused (114ms)
+check	Run npm run test:e2e	2026-11-28T16:29:32.2684603Z   ✓   23 [e2e] › tests/e2e/api/photos.spec.ts:57:1 › a photo cannot be added through a wrong private link (66ms)
+check	Run npm run test:e2e	2026-11-28T16:29:32.3278093Z   ✓   24 [e2e] › tests/e2e/api/server.spec.ts:5:1 › the server answers the public settings (34ms)
+check	Run npm run test:e2e	2026-11-28T16:29:32.3955977Z   ✓   25 [e2e] › tests/e2e/api/server.spec.ts:13:1 › an unknown API path answers 404 as JSON, and a wrong method 405 (58ms)
+check	Run npm run test:e2e	2026-11-28T16:29:32.4607370Z   ✓   26 [e2e] › tests/e2e/api/server.spec.ts:18:1 › a state-changing request from another site is refused (58ms)
+check	Run npm run test:e2e	2026-11-28T16:29:32.5250609Z   ✓   27 [e2e] › tests/e2e/api/server.spec.ts:30:1 › a body over the limit is refused (55ms)
+check	Run npm run test:e2e	2026-11-28T16:29:32.8111187Z   ✓   28 [e2e] › tests/e2e/api/server.spec.ts:35:1 › the app page is served for private links and admin pages, and is never indexed or cached (271ms)
+check	Run npm run test:e2e	2026-11-28T16:29:32.9925985Z   ✓   29 [e2e] › tests/e2e/api/server.spec.ts:45:1 › an address that matches nothing answers 404 with the not-found page (164ms)
+check	Run npm run test:e2e	2026-11-28T16:29:33.2693216Z   ✓   22 [e2e] › tests/e2e/api/photos.spec.ts:46:1 › a design holds at most 30 photos, and a removed photo can be added again (1.2s)
+check	Run npm run test:e2e	2026-11-28T16:29:33.3224820Z   ✓   30 [e2e] › tests/e2e/api/server.spec.ts:62:1 › every answer the server gives carries the five security headers of `_headers` (315ms)
+check	Run npm run test:e2e	2026-11-28T16:29:34.3038099Z   ✓   32 [e2e] › tests/e2e/blog.spec.ts:3:1 › the blog lists the posts, and a post can be read (889ms)
+check	Run npm run test:e2e	2026-11-28T16:29:37.5726115Z   ✓   33 [e2e] › tests/e2e/content.spec.ts:11:1 › wording typed in the form appears in the preview (3.2s)
+check	Run npm run test:e2e	2026-11-28T16:29:38.6043317Z   ✓   31 [e2e] › tests/e2e/api/server.spec.ts:84:1 › a browser that opens a private link or an admin page is given the app page, never the not-found page (5.3s)
+check	Run npm run test:e2e	2026-11-28T16:29:39.8798457Z   ✓   34 [e2e] › tests/e2e/content.spec.ts:20:1 › a fact starts empty and shows its hint. A marketing line starts with its example. (2.3s)
+check	Run npm run test:e2e	2026-11-28T16:29:41.8119079Z   ✓   35 [e2e] › tests/e2e/content.spec.ts:30:1 › the step lists what is missing, and will not go on until it is filled (3.1s)
+check	Run npm run test:e2e	2026-11-28T16:29:41.9994552Z   ✓   36 [e2e] › tests/e2e/content.spec.ts:43:1 › a list grows within its limits (2.1s)
+check	Run npm run test:e2e	2026-11-28T16:29:43.8418673Z   ✓   37 [e2e] › tests/e2e/design.spec.ts:30:1 › the arrows cycle a section’s layouts and say which is showing (2.0s)
+check	Run npm run test:e2e	2026-11-28T16:29:44.4700260Z   ✓   38 [e2e] › tests/e2e/design.spec.ts:43:1 › the theme menu changes the whole site at once, by mouse and by keyboard (2.4s)
+check	Run npm run test:e2e	2026-11-28T16:29:46.0520494Z   ✓   39 [e2e] › tests/e2e/design.spec.ts:55:1 › a preset and a custom colour both reach the page (2.2s)
+check	Run npm run test:e2e	2026-11-28T16:29:46.9105927Z   ✓   40 [e2e] › tests/e2e/design.spec.ts:72:1 › the preview narrows to a tablet and a phone (2.4s)
+check	Run npm run test:e2e	2026-11-28T16:29:48.5610209Z   ✓   41 [e2e] › tests/e2e/design.spec.ts:88:1 › sections can be added, moved and removed, within the rules (2.5s)
+check	Run npm run test:e2e	2026-11-28T16:29:52.8450258Z   ✓   42 [e2e] › tests/e2e/journey.spec.ts:11:1 › a person can design, add wording and send on a phone (5.8s)
+check	Run npm run test:e2e	2026-11-28T16:29:54.9705095Z   ✓   44 [e2e] › tests/e2e/look.spec.ts:43:1 › the bar shows the four steps, marks the current one, and an earlier step goes back (2.1s)
+check	Run npm run test:e2e	2026-11-28T16:29:56.9630599Z   ✓   43 [e2e] › tests/e2e/journey.spec.ts:31:1 › the builder and the review page have no accessibility violations (8.3s)
+check	Run npm run test:e2e	2026-11-28T16:29:58.1690311Z   ✓   46 [e2e] › tests/e2e/look.spec.ts:85:1 › on the home page the tool is one part of the page: its bar is found by its class inside the designer's region, stands over the canvas, is no banner and shows no name (1.2s)
+check	Run npm run test:e2e	2026-11-28T16:29:59.4162249Z   ✓   47 [e2e] › tests/e2e/look.spec.ts:108:1 › every control of the toolbar is a button or a radio with a name, 44px at least, with an edge or a fill (1.2s)
+check	Run npm run test:e2e	2026-11-28T16:30:00.8529839Z   ✓   48 [e2e] › tests/e2e/look.spec.ts:131:1 › at 390px the toolbar wraps evenly, one section bar stands over no content and follows the nearest section, and the steps are one short line (1.4s)
+check	Run npm run test:e2e	2026-11-28T16:30:02.0865354Z   ✘   45 [e2e] › tests/e2e/look.spec.ts:61:1 › "Next" lies outside the preview, the canvas fills the window, and the frame is as wide as the canvas at 1280px (7.0s)
+check	Run npm run test:e2e	2026-11-28T16:30:03.1836466Z   ✓   49 [e2e] › tests/e2e/look.spec.ts:173:1 › the wording step has a short list of anchors that jump to their forms (2.3s)
+check	Run npm run test:e2e	2026-11-28T16:30:05.2464897Z   ✓   51 [e2e] › tests/e2e/look.spec.ts:215:1 › every icon of the tool has its drawing on the design step and on the wording step (2.0s)
+check	Run npm run test:e2e	2026-11-28T16:30:05.5096356Z   ✓   50 [e2e] › tests/e2e/look.spec.ts:184:1 › the start screen has a heading of at most 48px, 32px on a phone, whose "one-page" never breaks at its hyphen, and three steps in one row (2.3s)
+check	Run npm run test:e2e	2026-11-28T16:30:08.3793584Z   ✓   53 [e2e] › tests/e2e/phone.spec.ts:34:1 › in a preview narrower than 600px the header's menu is shut until its button opens it, as on a site with the script, and the frame runs no script (2.8s)
+check	Run npm run test:e2e	2026-11-28T16:30:10.7359511Z   ✓   54 [e2e] › tests/e2e/phone.spec.ts:77:1 › with fourteen sections, a floating bar stands over the top corner of its section inside the frame, and on a phone one bar stands for the section nearest the top, over no content (2.3s)
+check	Run npm run test:e2e	2026-11-28T16:30:12.4812208Z   ✓   55 [e2e] › tests/e2e/phone.spec.ts:164:1 › leaving the design step reports no "ResizeObserver loop" error (1.7s)
+check	Run npm run test:e2e	2026-11-28T16:30:16.1037511Z   ✓   56 [e2e] › tests/e2e/phone.spec.ts:174:1 › on the review page a version can be looked at, the dialog of the approve step gives the focus back, and a change makes a new version (3.6s)
+check	Run npm run test:e2e	2026-11-28T16:30:19.0660535Z   ✓   57 [e2e] › tests/e2e/phone.spec.ts:219:1 › a design the server no longer holds: the same button saves it again as a new one, and every word is still there (3.0s)
+check	Run npm run test:e2e	2026-11-28T16:30:20.6057125Z   ✓   58 [e2e] › tests/e2e/photos.spec.ts:21:1 › a visitor adds a photo and its description, and sees it in the preview (1.5s)
+check	Run npm run test:e2e	2026-11-28T16:30:21.9575237Z   ✓   59 [e2e] › tests/e2e/photos.spec.ts:33:1 › a file that is not a photo is refused with a plain message (1.3s)
+check	Run npm run test:e2e	2026-11-28T16:30:23.9584811Z   ✓   60 [e2e] › tests/e2e/preview.spec.ts:17:1 › the preview writes the page a download would write (1.1s)
+check	Run npm run test:e2e	2026-11-28T16:30:25.8384197Z   ✓   61 [e2e] › tests/e2e/preview.spec.ts:31:1 › a link in the preview does not leave the preview (1.9s)
+check	Run npm run test:e2e	2026-11-28T16:30:28.2304625Z   ✘   62 [e2e] › tests/e2e/preview.spec.ts:78:1 › a layout change replaces that section and keeps the scroll position (2.2s)
+check	Run npm run test:e2e	2026-11-28T16:30:29.2096339Z   ✓   63 [e2e] › tests/e2e/public.spec.ts:9:1 › the home page can be read with JavaScript switched off (306ms)
+check	Run npm run test:e2e	2026-11-28T16:30:30.5935195Z   ✓   64 [e2e] › tests/e2e/public.spec.ts:24:1 › the designer appears once the page has loaded, and works (1.4s)
+check	Run npm run test:e2e	2026-11-28T16:30:31.6726226Z   ✓   65 [e2e] › tests/e2e/public.spec.ts:33:1 › a private link page hides the home content, and the step headings are its own h1 (1.1s)
+check	Run npm run test:e2e	2026-11-28T16:30:31.8956540Z   ✓   66 [e2e] › tests/e2e/public.spec.ts:42:1 › every public page but the home page is whole without the designer, and carries no designer code (213ms)
+check	Run npm run test:e2e	2026-11-28T16:30:32.0500629Z   ✓   67 [e2e] › tests/e2e/public.spec.ts:52:1 › a wrong address answers 404 with a page a person can read (145ms)
+check	Run npm run test:e2e	2026-11-28T16:30:32.5893923Z   ✓   68 [e2e] › tests/e2e/public.spec.ts:59:1 › nothing is offered to a search engine before launch (530ms)
+check	Run npm run test:e2e	2026-11-28T16:30:34.6008288Z   ✓   69 [e2e] › tests/e2e/public.spec.ts:71:1 › the public pages have no accessibility violations (2.0s)
+check	Run npm run test:e2e	2026-11-28T16:30:36.3247706Z   ✓   70 [e2e] › tests/e2e/review.spec.ts:10:1 › the client sees the demo, writes in the conversation and approves one version (1.7s)
+check	Run npm run test:e2e	2026-11-28T16:30:37.3967435Z   ✓   71 [e2e] › tests/e2e/review.spec.ts:30:1 › a link that does not work says so, and shows nothing (1.1s)
+check	Run npm run test:e2e	2026-11-28T16:30:42.3950531Z   ✓   72 [e2e] › tests/e2e/send.spec.ts:20:1 › saving gives a private link, and the link brings the work back (5.0s)
+check	Run npm run test:e2e	2026-11-28T16:30:45.4984292Z   ✓   73 [e2e] › tests/e2e/send.spec.ts:31:1 › sending needs the tick for the terms, then adds the contact details and carries the bot token (3.1s)
+check	Run npm run test:e2e	2026-11-28T16:30:48.0947729Z   ✓   74 [e2e] › tests/e2e/send.spec.ts:47:1 › the two legal links lead to their pages in a new tab, and news is not ticked in advance (2.6s)
+check	Run npm run test:e2e	2026-11-28T16:30:50.7149439Z   ✓   75 [e2e] › tests/e2e/send.spec.ts:57:1 › sending is switched off when no bot-check key is configured (2.6s)
+check	Run npm run test:e2e	2026-11-28T16:30:54.2777693Z   ✓   76 [e2e] › tests/e2e/send.spec.ts:69:1 › a save refused for its design shows each error at its control, brings the first into view and keeps what was typed (3.5s)
+check	Run npm run test:e2e	2026-11-28T16:30:57.6960131Z   ✓   77 [e2e] › tests/e2e/send.spec.ts:98:1 › a save refused for its wording shows each issue at its field, brings the first into view and keeps what was typed (3.4s)
+check	Run npm run test:e2e	2026-11-28T16:30:58.8228470Z   ✓   78 [e2e] › tests/e2e/start.spec.ts:9:1 › a visitor starts from scratch and reaches the design step (1.1s)
+check	Run npm run test:e2e	2026-11-28T16:31:01.0692270Z   ✓   79 [e2e] › tests/e2e/start.spec.ts:19:1 › a visitor who comes back is offered their work (2.2s)
+check	Run npm run test:e2e	2026-11-28T16:31:02.8320510Z   ✓   80 [e2e-phone] › tests/e2e/api/designs.spec.ts:13:1 › a design is created and can be read only with its private link (84ms)
+check	Run npm run test:e2e	2026-11-28T16:31:02.8623475Z   ✓   81 [e2e-phone] › tests/e2e/api/designs.spec.ts:22:1 › a design that breaks the rules is refused with the reasons (18ms)
+check	Run npm run test:e2e	2026-11-28T16:31:02.9444133Z   ✓   82 [e2e-phone] › tests/e2e/api/designs.spec.ts:30:1 › the bot check is applied, and a missing token is refused (41ms)
+check	Run npm run test:e2e	2026-11-28T16:31:03.0116020Z   ✓   83 [e2e-phone] › tests/e2e/api/designs.spec.ts:34:1 › the real rate limit refuses the sixth request in a minute (75ms)
+check	Run npm run test:e2e	2026-11-28T16:31:03.0736035Z   ✓   84 [e2e-phone] › tests/e2e/api/designs.spec.ts:43:1 › sending needs complete wording and stores the contact details (53ms)
+check	Run npm run test:e2e	2026-11-28T16:31:03.1483244Z   ✓   85 [e2e-phone] › tests/e2e/api/designs.spec.ts:52:1 › sending is refused until the visitor has agreed to the terms (67ms)
+check	Run npm run test:e2e	2026-11-28T16:31:03.2363337Z   ✓   86 [e2e-phone] › tests/e2e/api/designs.spec.ts:63:1 › saving a draft keeps version 1. Saving a sent design makes a new version (81ms)
+check	Run npm run test:e2e	2026-11-28T16:31:03.2906157Z   ✓   87 [e2e-phone] › tests/e2e/api/designs.spec.ts:76:1 › a sent design does not show its contact details on the private link (47ms)
+check	Run npm run test:e2e	2026-11-28T16:31:03.3804396Z   ✓   88 [e2e-phone] › tests/e2e/api/designs.spec.ts:83:1 › what is saved is checked: a link to a script address is refused, and the design reads as it did before (82ms)
+check	Run npm run test:e2e	2026-11-28T16:31:03.4210127Z   ✓   89 [e2e-phone] › tests/e2e/api/designs.spec.ts:94:1 › what is saved is checked: a design with no header is refused (33ms)
+check	Run npm run test:e2e	2026-11-28T16:31:03.4612106Z   ✓   90 [e2e-phone] › tests/e2e/api/designs.spec.ts:103:1 › what is saved is checked: a text over its limit is refused (34ms)
+check	Run npm run test:e2e	2026-11-28T16:31:03.4823621Z   ✓   91 [e2e-phone] › tests/e2e/api/designs.spec.ts:112:1 › what is sent is checked: a script address where a web address is asked for is refused (14ms)
+check	Run npm run test:e2e	2026-11-28T16:31:03.5498525Z   ✓   92 [e2e-phone] › tests/e2e/api/designs.spec.ts:120:1 › what is saved is checked: wording of the wrong shape is refused, and the design reads as it did before (60ms)
+check	Run npm run test:e2e	2026-11-28T16:31:03.5935393Z   ✓   93 [e2e-phone] › tests/e2e/api/designs.spec.ts:130:1 › what is saved is checked: wording whose lists hold texts is stored, as it is on the page (36ms)
+check	Run npm run test:e2e	2026-11-28T16:31:03.6702431Z   ✓   94 [e2e-phone] › tests/e2e/api/designs.spec.ts:141:1 › a body that is not JSON, or not an object, is refused, and the design reads as it did before (69ms)
+check	Run npm run test:e2e	2026-11-28T16:31:03.7681519Z   ✓   95 [e2e-phone] › tests/e2e/api/designs.spec.ts:152:1 › what is sent is checked: a body that is not JSON, or not an object, is refused, and the design is still a draft (91ms)
+check	Run npm run test:e2e	2026-11-28T16:31:03.8458687Z   ✓   96 [e2e-phone] › tests/e2e/api/designs.spec.ts:164:1 › an industry or a starting design of another kind is refused, and gives back no link (71ms)
+check	Run npm run test:e2e	2026-11-28T16:31:03.9332050Z   ✓   97 [e2e-phone] › tests/e2e/api/designs.spec.ts:174:1 › what is saved is checked: a note of another kind is refused, and the design reads as it did before (81ms)
+check	Run npm run test:e2e	2026-11-28T16:31:04.0114908Z   ✓   98 [e2e-phone] › tests/e2e/api/photos.spec.ts:20:1 › a photo is stored with its private link and can be read back (63ms)
+check	Run npm run test:e2e	2026-11-28T16:31:04.0696445Z   ✓   99 [e2e-phone] › tests/e2e/api/photos.spec.ts:32:1 › a file that is not a WebP or a JPEG is refused, even when it says it is (51ms)
+check	Run npm run test:e2e	2026-11-28T16:31:04.1404352Z   ✓  100 [e2e-phone] › tests/e2e/api/photos.spec.ts:40:1 › a photo over 4 MB, or with a silly size, is refused (64ms)
+check	Run npm run test:e2e	2026-11-28T16:31:05.0699527Z   ✓  101 [e2e-phone] › tests/e2e/api/photos.spec.ts:46:1 › a design holds at most 30 photos, and a removed photo can be added again (923ms)
+check	Run npm run test:e2e	2026-11-28T16:31:05.1078029Z   ✓  102 [e2e-phone] › tests/e2e/api/photos.spec.ts:57:1 › a photo cannot be added through a wrong private link (31ms)
+check	Run npm run test:e2e	2026-11-28T16:31:05.1314924Z   ✓  103 [e2e-phone] › tests/e2e/api/server.spec.ts:5:1 › the server answers the public settings (13ms)
+check	Run npm run test:e2e	2026-11-28T16:31:05.1651249Z   ✓  104 [e2e-phone] › tests/e2e/api/server.spec.ts:13:1 › an unknown API path answers 404 as JSON, and a wrong method 405 (26ms)
+check	Run npm run test:e2e	2026-11-28T16:31:05.1924894Z   ✓  105 [e2e-phone] › tests/e2e/api/server.spec.ts:18:1 › a state-changing request from another site is refused (21ms)
+check	Run npm run test:e2e	2026-11-28T16:31:05.2181277Z   ✓  106 [e2e-phone] › tests/e2e/api/server.spec.ts:30:1 › a body over the limit is refused (19ms)
+check	Run npm run test:e2e	2026-11-28T16:31:05.2771265Z   ✓  107 [e2e-phone] › tests/e2e/api/server.spec.ts:35:1 › the app page is served for private links and admin pages, and is never indexed or cached (52ms)
+check	Run npm run test:e2e	2026-11-28T16:31:05.3076877Z   ✓  108 [e2e-phone] › tests/e2e/api/server.spec.ts:45:1 › an address that matches nothing answers 404 with the not-found page (23ms)
+check	Run npm run test:e2e	2026-11-28T16:31:05.4331439Z   ✓  109 [e2e-phone] › tests/e2e/api/server.spec.ts:62:1 › every answer the server gives carries the five security headers of `_headers` (109ms)
+check	Run npm run test:e2e	2026-11-28T16:31:07.6468789Z   ✓  110 [e2e-phone] › tests/e2e/api/server.spec.ts:84:1 › a browser that opens a private link or an admin page is given the app page, never the not-found page (2.1s)
+check	Run npm run test:e2e	2026-11-28T16:31:07.8733242Z   ✓  111 [e2e-phone] › tests/e2e/blog.spec.ts:3:1 › the blog lists the posts, and a post can be read (215ms)
+check	Run npm run test:e2e	2026-11-28T16:31:09.3214705Z   ✓  112 [e2e-phone] › tests/e2e/content.spec.ts:11:1 › wording typed in the form appears in the preview (1.4s)
+check	Run npm run test:e2e	2026-11-28T16:31:10.5859276Z   ✓  113 [e2e-phone] › tests/e2e/content.spec.ts:20:1 › a fact starts empty and shows its hint. A marketing line starts with its example. (1.3s)
+check	Run npm run test:e2e	2026-11-28T16:31:13.2934639Z   ✓  114 [e2e-phone] › tests/e2e/content.spec.ts:30:1 › the step lists what is missing, and will not go on until it is filled (2.7s)
+check	Run npm run test:e2e	2026-11-28T16:31:14.6280922Z   ✓  115 [e2e-phone] › tests/e2e/content.spec.ts:43:1 › a list grows within its limits (1.3s)
+check	Run npm run test:e2e	2026-11-28T16:31:16.0329866Z   ✓  116 [e2e-phone] › tests/e2e/design.spec.ts:30:1 › the arrows cycle a section’s layouts and say which is showing (1.4s)
+check	Run npm run test:e2e	2026-11-28T16:31:17.4855582Z   ✓  117 [e2e-phone] › tests/e2e/design.spec.ts:43:1 › the theme menu changes the whole site at once, by mouse and by keyboard (1.4s)
+check	Run npm run test:e2e	2026-11-28T16:31:18.8118226Z   ✓  118 [e2e-phone] › tests/e2e/design.spec.ts:55:1 › a preset and a custom colour both reach the page (1.3s)
+check	Run npm run test:e2e	2026-11-28T16:31:20.0575969Z   ✓  119 [e2e-phone] › tests/e2e/design.spec.ts:72:1 › the preview narrows to a tablet and a phone (1.2s)
+check	Run npm run test:e2e	2026-11-28T16:31:22.0891634Z   ✓  120 [e2e-phone] › tests/e2e/design.spec.ts:88:1 › sections can be added, moved and removed, within the rules (2.0s)
+check	Run npm run test:e2e	2026-11-28T16:31:27.5033699Z   ✓  121 [e2e-phone] › tests/e2e/journey.spec.ts:11:1 › a person can design, add wording and send on a phone (5.3s)
+check	Run npm run test:e2e	2026-11-28T16:31:33.6116631Z   ✓  122 [e2e-phone] › tests/e2e/journey.spec.ts:31:1 › the builder and the review page have no accessibility violations (6.1s)
+check	Run npm run test:e2e	2026-11-28T16:31:35.0061020Z   ✓  123 [e2e-phone] › tests/e2e/look.spec.ts:43:1 › the bar shows the four steps, marks the current one, and an earlier step goes back (1.4s)
+check	Run npm run test:e2e	2026-11-28T16:31:41.3196308Z   ✘  124 [e2e-phone] › tests/e2e/look.spec.ts:61:1 › "Next" lies outside the preview, the canvas fills the window, and the frame is as wide as the canvas at 1280px (6.2s)
+check	Run npm run test:e2e	2026-11-28T16:31:43.6087397Z   ✓  125 [e2e-phone] › tests/e2e/look.spec.ts:85:1 › on the home page the tool is one part of the page: its bar is found by its class inside the designer's region, stands over the canvas, is no banner and shows no name (1.4s)
+check	Run npm run test:e2e	2026-11-28T16:31:44.8317662Z   ✓  126 [e2e-phone] › tests/e2e/look.spec.ts:108:1 › every control of the toolbar is a button or a radio with a name, 44px at least, with an edge or a fill (1.2s)
+check	Run npm run test:e2e	2026-11-28T16:31:46.2838743Z   ✓  127 [e2e-phone] › tests/e2e/look.spec.ts:131:1 › at 390px the toolbar wraps evenly, one section bar stands over no content and follows the nearest section, and the steps are one short line (1.4s)
+check	Run npm run test:e2e	2026-11-28T16:31:48.4942925Z   ✓  128 [e2e-phone] › tests/e2e/look.spec.ts:173:1 › the wording step has a short list of anchors that jump to their forms (2.2s)
+check	Run npm run test:e2e	2026-11-28T16:31:49.6423806Z   ✓  129 [e2e-phone] › tests/e2e/look.spec.ts:184:1 › the start screen has a heading of at most 48px, 32px on a phone, whose "one-page" never breaks at its hyphen, and three steps in one row (1.1s)
+check	Run npm run test:e2e	2026-11-28T16:31:50.8868855Z   ✓  130 [e2e-phone] › tests/e2e/look.spec.ts:215:1 › every icon of the tool has its drawing on the design step and on the wording step (1.2s)
+check	Run npm run test:e2e	2026-11-28T16:32:05.6208084Z   ✘   52 [e2e] › tests/e2e/look.spec.ts:273:1 › at 320px nothing is lost (WCAG 1.4.10): the wordmark and the step line each have their own row, and the width of the preview is whole, on every step (2.0m)
+check	Run npm run test:e2e	2026-11-28T16:32:08.5072959Z   ✓  132 [e2e-phone] › tests/e2e/phone.spec.ts:34:1 › in a preview narrower than 600px the header's menu is shut until its button opens it, as on a site with the script, and the frame runs no script (2.0s)
+check	Run npm run test:e2e	2026-11-28T16:32:11.6148073Z   ✓  133 [e2e-phone] › tests/e2e/phone.spec.ts:77:1 › with fourteen sections, a floating bar stands over the top corner of its section inside the frame, and on a phone one bar stands for the section nearest the top, over no content (3.1s)
+check	Run npm run test:e2e	2026-11-28T16:32:13.3488731Z   ✓  134 [e2e-phone] › tests/e2e/phone.spec.ts:164:1 › leaving the design step reports no "ResizeObserver loop" error (1.7s)
+check	Run npm run test:e2e	2026-11-28T16:32:16.8745049Z   ✓  135 [e2e-phone] › tests/e2e/phone.spec.ts:174:1 › on the review page a version can be looked at, the dialog of the approve step gives the focus back, and a change makes a new version (3.5s)
+check	Run npm run test:e2e	2026-11-28T16:32:19.9827263Z   ✓  136 [e2e-phone] › tests/e2e/phone.spec.ts:219:1 › a design the server no longer holds: the same button saves it again as a new one, and every word is still there (3.1s)
+check	Run npm run test:e2e	2026-11-28T16:32:21.5316037Z   ✓  137 [e2e-phone] › tests/e2e/photos.spec.ts:21:1 › a visitor adds a photo and its description, and sees it in the preview (1.5s)
+check	Run npm run test:e2e	2026-11-28T16:32:22.9086821Z   ✓  138 [e2e-phone] › tests/e2e/photos.spec.ts:33:1 › a file that is not a photo is refused with a plain message (1.4s)
+check	Run npm run test:e2e	2026-11-28T16:32:24.9121653Z   ✓  139 [e2e-phone] › tests/e2e/preview.spec.ts:17:1 › the preview writes the page a download would write (1.1s)
+check	Run npm run test:e2e	2026-11-28T16:32:26.7269390Z   ✓  140 [e2e-phone] › tests/e2e/preview.spec.ts:31:1 › a link in the preview does not leave the preview (1.8s)
+check	Run npm run test:e2e	2026-11-28T16:32:28.8076345Z   ✓  141 [e2e-phone] › tests/e2e/preview.spec.ts:78:1 › a layout change replaces that section and keeps the scroll position (2.1s)
+check	Run npm run test:e2e	2026-11-28T16:32:29.0383759Z   ✓  142 [e2e-phone] › tests/e2e/public.spec.ts:9:1 › the home page can be read with JavaScript switched off (166ms)
+check	Run npm run test:e2e	2026-11-28T16:32:30.2459364Z   ✓  143 [e2e-phone] › tests/e2e/public.spec.ts:24:1 › the designer appears once the page has loaded, and works (1.2s)
+check	Run npm run test:e2e	2026-11-28T16:32:31.3192801Z   ✓  144 [e2e-phone] › tests/e2e/public.spec.ts:33:1 › a private link page hides the home content, and the step headings are its own h1 (1.1s)
+check	Run npm run test:e2e	2026-11-28T16:32:31.5164610Z   ✓  145 [e2e-phone] › tests/e2e/public.spec.ts:42:1 › every public page but the home page is whole without the designer, and carries no designer code (188ms)
+check	Run npm run test:e2e	2026-11-28T16:32:31.6655977Z   ✓  146 [e2e-phone] › tests/e2e/public.spec.ts:52:1 › a wrong address answers 404 with a page a person can read (141ms)
+check	Run npm run test:e2e	2026-11-28T16:32:32.1929626Z   ✓  147 [e2e-phone] › tests/e2e/public.spec.ts:59:1 › nothing is offered to a search engine before launch (518ms)
+check	Run npm run test:e2e	2026-11-28T16:32:34.1182385Z   ✓  148 [e2e-phone] › tests/e2e/public.spec.ts:71:1 › the public pages have no accessibility violations (1.9s)
+check	Run npm run test:e2e	2026-11-28T16:32:35.9485037Z   ✓  149 [e2e-phone] › tests/e2e/review.spec.ts:10:1 › the client sees the demo, writes in the conversation and approves one version (1.8s)
+check	Run npm run test:e2e	2026-11-28T16:32:37.0346010Z   ✓  150 [e2e-phone] › tests/e2e/review.spec.ts:30:1 › a link that does not work says so, and shows nothing (1.1s)
+check	Run npm run test:e2e	2026-11-28T16:32:40.7075860Z   ✓  151 [e2e-phone] › tests/e2e/send.spec.ts:20:1 › saving gives a private link, and the link brings the work back (3.7s)
+check	Run npm run test:e2e	2026-11-28T16:32:43.8239361Z   ✓  152 [e2e-phone] › tests/e2e/send.spec.ts:31:1 › sending needs the tick for the terms, then adds the contact details and carries the bot token (3.1s)
+check	Run npm run test:e2e	2026-11-28T16:32:46.4535284Z   ✓  153 [e2e-phone] › tests/e2e/send.spec.ts:47:1 › the two legal links lead to their pages in a new tab, and news is not ticked in advance (2.6s)
+check	Run npm run test:e2e	2026-11-28T16:32:48.9927463Z   ✓  154 [e2e-phone] › tests/e2e/send.spec.ts:57:1 › sending is switched off when no bot-check key is configured (2.5s)
+check	Run npm run test:e2e	2026-11-28T16:32:52.5710059Z   ✓  155 [e2e-phone] › tests/e2e/send.spec.ts:69:1 › a save refused for its design shows each error at its control, brings the first into view and keeps what was typed (3.6s)
+check	Run npm run test:e2e	2026-11-28T16:32:55.8034657Z   ✓  156 [e2e-phone] › tests/e2e/send.spec.ts:98:1 › a save refused for its wording shows each issue at its field, brings the first into view and keeps what was typed (3.2s)
+check	Run npm run test:e2e	2026-11-28T16:32:56.9252183Z   ✓  157 [e2e-phone] › tests/e2e/start.spec.ts:9:1 › a visitor starts from scratch and reaches the design step (1.1s)
+check	Run npm run test:e2e	2026-11-28T16:32:59.1590681Z   ✓  158 [e2e-phone] › tests/e2e/start.spec.ts:19:1 › a visitor who comes back is offered their work (2.2s)
+check	Run npm run test:e2e	2026-11-28T16:33:51.2452801Z   ✘  131 [e2e-phone] › tests/e2e/look.spec.ts:273:1 › at 320px nothing is lost (WCAG 1.4.10): the wordmark and the step line each have their own row, and the width of the preview is whole, on every step (2.0m)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3292367Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3299416Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3311120Z   1) [e2e] › tests/e2e/look.spec.ts:61:1 › "Next" lies outside the preview, the canvas fills the window, and the frame is as wide as the canvas at 1280px 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3311771Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3312017Z     Error: expect(locator).toHaveCount(expected) failed
+check	Run npm run test:e2e	2026-11-28T16:33:51.3312256Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3313097Z     Locator:  getByRole('region', { name: 'The designer' }).locator('.b-main').getByRole('button', { name: 'Next: your wording' })
+check	Run npm run test:e2e	2026-11-28T16:33:51.3313861Z     Expected: 0
+check	Run npm run test:e2e	2026-11-28T16:33:51.3314158Z     Received: 1
+check	Run npm run test:e2e	2026-11-28T16:33:51.3314460Z     Timeout:  5000ms
+check	Run npm run test:e2e	2026-11-28T16:33:51.3314679Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3314817Z     Call log:
+check	Run npm run test:e2e	2026-11-28T16:33:51.3315803Z       - Expect "toHaveCount" getByRole('region', { name: 'The designer' }).locator('.b-main').getByRole('button', { name: 'Next: your wording' }) with timeout 5000ms
+check	Run npm run test:e2e	2026-11-28T16:33:51.3317121Z       - waiting for getByRole('region', { name: 'The designer' }).locator('.b-main').getByRole('button', { name: 'Next: your wording' })
+check	Run npm run test:e2e	2026-11-28T16:33:51.3318104Z         14 × locator resolved to 1 element
+check	Run npm run test:e2e	2026-11-28T16:33:51.3318558Z            - unexpected value "1"
+check	Run npm run test:e2e	2026-11-28T16:33:51.3318774Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3319120Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3319395Z       66 |   const barOfTool = designer(page).locator('.b-bar');
+check	Run npm run test:e2e	2026-11-28T16:33:51.3320114Z       67 |   await expect(barOfTool.getByRole('button', { name: 'Next: your wording' })).toBeVisible();
+check	Run npm run test:e2e	2026-11-28T16:33:51.3321073Z     > 68 |   await expect(designer(page).locator('.b-main').getByRole('button', { name: 'Next: your wording' })).toHaveCount(0);
+check	Run npm run test:e2e	2026-11-28T16:33:51.3321938Z          |                                                                                                       ^
+check	Run npm run test:e2e	2026-11-28T16:33:51.3323088Z       69 |   const bar = (await barOfTool.boundingBox())!;
+check	Run npm run test:e2e	2026-11-28T16:33:51.3323681Z       70 |   const canvas = (await page.locator('.b-canvas').boundingBox())!;
+check	Run npm run test:e2e	2026-11-28T16:33:51.3324304Z       71 |   expect(canvas.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+check	Run npm run test:e2e	2026-11-28T16:33:51.3325058Z         at /home/runner/work/website_builder/website_builder/tests/e2e/look.spec.ts:68:103
+check	Run npm run test:e2e	2026-11-28T16:33:51.3325493Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3326108Z     Error Context: test-results/e2e-look--Next-lies-outsid-3d027-ide-as-the-canvas-at-1280px-e2e/error-context.md
+check	Run npm run test:e2e	2026-11-28T16:33:51.3327059Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3327731Z     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+check	Run npm run test:e2e	2026-11-28T16:33:51.3328755Z     test-results/e2e-look--Next-lies-outsid-3d027-ide-as-the-canvas-at-1280px-e2e/trace.zip
+check	Run npm run test:e2e	2026-11-28T16:33:51.3329432Z     Usage:
+check	Run npm run test:e2e	2026-11-28T16:33:51.3329604Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3330261Z         npx playwright show-trace test-results/e2e-look--Next-lies-outsid-3d027-ide-as-the-canvas-at-1280px-e2e/trace.zip
+check	Run npm run test:e2e	2026-11-28T16:33:51.3330925Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3331281Z     ────────────────────────────────────────────────────────────────────────────────────────────────
+check	Run npm run test:e2e	2026-11-28T16:33:51.3331545Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3332334Z   2) [e2e] › tests/e2e/look.spec.ts:273:1 › at 320px nothing is lost (WCAG 1.4.10): the wordmark and the step line each have their own row, and the width of the preview is whole, on every step 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3333471Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3333757Z     Test timeout of 120000ms exceeded.
+check	Run npm run test:e2e	2026-11-28T16:33:51.3333962Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3334118Z     Error: browserContext.close: Test ended.
+check	Run npm run test:e2e	2026-11-28T16:33:51.3334410Z     Browser logs:
+check	Run npm run test:e2e	2026-11-28T16:33:51.3334546Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3343991Z     <launching> /home/runner/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=/tmp/playwright_chromiumdev_profile-87C9Gg --remote-debugging-pipe --no-startup-window
+check	Run npm run test:e2e	2026-11-28T16:33:51.3355089Z     <launched> pid=7078
+check	Run npm run test:e2e	2026-11-28T16:33:51.3356078Z     [pid=7078][err] [1128/162933.310746:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+check	Run npm run test:e2e	2026-11-28T16:33:51.3357588Z     [pid=7078][err] [1128/162933.312359:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+check	Run npm run test:e2e	2026-11-28T16:33:51.3358763Z     [pid=7078][err] [1128/162933.312375:WARNING:dbus/object_proxy.cc:439] Failed to connect to NameOwnerChanged signal for object: /org/freedesktop/portal/desktop
+check	Run npm run test:e2e	2026-11-28T16:33:51.3359952Z     [pid=7078][err] [1128/162933.312388:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+check	Run npm run test:e2e	2026-11-28T16:33:51.3361194Z     [pid=7078][err] [1128/162933.312396:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+check	Run npm run test:e2e	2026-11-28T16:33:51.3362849Z     [pid=7078][err] [1128/162933.329567:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3364127Z     [pid=7078][err] [1128/162933.335367:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+check	Run npm run test:e2e	2026-11-28T16:33:51.3365345Z     [pid=7078][err] [1128/162933.336993:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3366393Z     [pid=7078][err] [1128/162933.348938:WARNING:media/gpu/vaapi/vaapi_wrapper.cc:1651] drmGetDevices2() has not found any devices
+check	Run npm run test:e2e	2026-11-28T16:33:51.3367442Z     [pid=7078][err] [1128/162933.351491:WARNING:sandbox/policy/linux/sandbox_linux.cc:406] InitializeSandbox() called with multiple threads in process gpu-process.
+check	Run npm run test:e2e	2026-11-28T16:33:51.3368433Z     [pid=7078][err] [1128/162933.586420:INFO:CONSOLE:934] "[vite] connecting...", source: http://localhost:14215/@vite/client (934)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3369256Z     [pid=7078][err] [1128/162933.618372:INFO:CONSOLE:1043] "[vite] connected.", source: http://localhost:14215/@vite/client (1043)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3370213Z     [pid=7078][err] [1128/162936.604364:INFO:CONSOLE:934] "[vite] connecting...", source: http://localhost:14215/@vite/client (934)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3371011Z     [pid=7078][err] [1128/162936.624835:INFO:CONSOLE:1043] "[vite] connected.", source: http://localhost:14215/@vite/client (1043)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3371791Z     [pid=7078][err] [1128/162937.639300:INFO:CONSOLE:934] "[vite] connecting...", source: http://localhost:14215/@vite/client (934)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3414313Z     [pid=7078][err] [1128/162937.650597:INFO:CONSOLE:1043] "[vite] connected.", source: http://localhost:14215/@vite/client (1043)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3415157Z     [pid=7078][err] [1128/162938.838365:INFO:CONSOLE:934] "[vite] connecting...", source: http://localhost:14215/@vite/client (934)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3415954Z     [pid=7078][err] [1128/162938.868737:INFO:CONSOLE:1043] "[vite] connected.", source: http://localhost:14215/@vite/client (1043)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3416737Z     [pid=7078][err] [1128/162941.990392:INFO:CONSOLE:934] "[vite] connecting...", source: http://localhost:14215/@vite/client (934)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3417503Z     [pid=7078][err] [1128/162942.000399:INFO:CONSOLE:1043] "[vite] connected.", source: http://localhost:14215/@vite/client (1043)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3418277Z     [pid=7078][err] [1128/162944.013599:INFO:CONSOLE:934] "[vite] connecting...", source: http://localhost:14215/@vite/client (934)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3419022Z     [pid=7078][err] [1128/162944.018704:INFO:CONSOLE:1043] "[vite] connected.", source: http://localhost:14215/@vite/client (1043)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3419801Z     [pid=7078][err] [1128/162946.156983:INFO:CONSOLE:934] "[vite] connecting...", source: http://localhost:14215/@vite/client (934)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3420570Z     [pid=7078][err] [1128/162946.178315:INFO:CONSOLE:1043] "[vite] connected.", source: http://localhost:14215/@vite/client (1043)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3421321Z     [pid=7078][err] [1128/162948.803010:INFO:CONSOLE:934] "[vite] connecting...", source: http://localhost:14215/@vite/client (934)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3422136Z     [pid=7078][err] [1128/162948.812365:INFO:CONSOLE:1043] "[vite] connected.", source: http://localhost:14215/@vite/client (1043)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3423026Z     [pid=7078][err] [1128/162957.089365:INFO:CONSOLE:934] "[vite] connecting...", source: http://localhost:14215/@vite/client (934)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3423803Z     [pid=7078][err] [1128/162957.111371:INFO:CONSOLE:1043] "[vite] connected.", source: http://localhost:14215/@vite/client (1043)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3424575Z     [pid=7078][err] [1128/162958.272068:INFO:CONSOLE:934] "[vite] connecting...", source: http://localhost:14215/@vite/client (934)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3425461Z     [pid=7078][err] [1128/162958.288567:INFO:CONSOLE:1043] "[vite] connected.", source: http://localhost:14215/@vite/client (1043)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3426306Z     [pid=7078][err] [1128/162959.524502:INFO:CONSOLE:934] "[vite] connecting...", source: http://localhost:14215/@vite/client (934)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3427068Z     [pid=7078][err] [1128/162959.531419:INFO:CONSOLE:1043] "[vite] connected.", source: http://localhost:14215/@vite/client (1043)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3427840Z     [pid=7078][err] [1128/163000.954568:INFO:CONSOLE:934] "[vite] connecting...", source: http://localhost:14215/@vite/client (934)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3428617Z     [pid=7078][err] [1128/163000.968535:INFO:CONSOLE:1043] "[vite] connected.", source: http://localhost:14215/@vite/client (1043)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3429441Z     [pid=7078][err] [1128/163003.372929:INFO:CONSOLE:934] "[vite] connecting...", source: http://localhost:14215/@vite/client (934)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3430227Z     [pid=7078][err] [1128/163003.396008:INFO:CONSOLE:1043] "[vite] connected.", source: http://localhost:14215/@vite/client (1043)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3430987Z     [pid=7078][err] [1128/163005.369633:INFO:CONSOLE:934] "[vite] connecting...", source: http://localhost:14215/@vite/client (934)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3431762Z     [pid=7078][err] [1128/163005.376149:INFO:CONSOLE:1043] "[vite] connected.", source: http://localhost:14215/@vite/client (1043)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3432284Z     [pid=7078] <gracefully close start>
+check	Run npm run test:e2e	2026-11-28T16:33:51.3432863Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3433045Z       288 |     expect(rows[1]).toBeLessThan(rows[2]!);
+check	Run npm run test:e2e	2026-11-28T16:33:51.3433374Z       289 |   } finally {
+check	Run npm run test:e2e	2026-11-28T16:33:51.3433643Z     > 290 |     await own.close();
+check	Run npm run test:e2e	2026-11-28T16:33:51.3433902Z           |     ^
+check	Run npm run test:e2e	2026-11-28T16:33:51.3434120Z       291 |   }
+check	Run npm run test:e2e	2026-11-28T16:33:51.3434726Z       292 |   // On the home page the wordmark is not shown, and it is read as hidden. There the bar has two rows: the step, then the
+check	Run npm run test:e2e	2026-11-28T16:33:51.3435264Z       293 |   // way back and the action.
+check	Run npm run test:e2e	2026-11-28T16:33:51.3435729Z         at /home/runner/work/website_builder/website_builder/tests/e2e/look.spec.ts:290:5
+check	Run npm run test:e2e	2026-11-28T16:33:51.3436045Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3436527Z     Error Context: test-results/e2e-look-at-320px-nothing--caa7e-view-is-whole-on-every-step-e2e/error-context.md
+check	Run npm run test:e2e	2026-11-28T16:33:51.3436989Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3437500Z     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+check	Run npm run test:e2e	2026-11-28T16:33:51.3438155Z     test-results/e2e-look-at-320px-nothing--caa7e-view-is-whole-on-every-step-e2e/trace.zip
+check	Run npm run test:e2e	2026-11-28T16:33:51.3438615Z     Usage:
+check	Run npm run test:e2e	2026-11-28T16:33:51.3438739Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3439173Z         npx playwright show-trace test-results/e2e-look-at-320px-nothing--caa7e-view-is-whole-on-every-step-e2e/trace.zip
+check	Run npm run test:e2e	2026-11-28T16:33:51.3439639Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3439978Z     ────────────────────────────────────────────────────────────────────────────────────────────────
+check	Run npm run test:e2e	2026-11-28T16:33:51.3440255Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3440699Z   3) [e2e] › tests/e2e/preview.spec.ts:78:1 › a layout change replaces that section and keeps the scroll position 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3441072Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3441281Z     Error: expect(received).toBe(expected) // Object.is equality
+check	Run npm run test:e2e	2026-11-28T16:33:51.3441530Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3441621Z     Expected: 289
+check	Run npm run test:e2e	2026-11-28T16:33:51.3441842Z     Received: 290
+check	Run npm run test:e2e	2026-11-28T16:33:51.3441962Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3442326Z       89 |   await page.getByRole('group', { name: 'FAQ section' }).getByRole('button', { name: 'Next layout' }).click();
+check	Run npm run test:e2e	2026-11-28T16:33:51.3443101Z       90 |   await expect.poll(() => previewHtml(page)).toContain('class="s-faq-2 ');
+check	Run npm run test:e2e	2026-11-28T16:33:51.3443549Z     > 91 |   expect(await view()).toBe(before);
+check	Run npm run test:e2e	2026-11-28T16:33:51.3443857Z          |                        ^
+check	Run npm run test:e2e	2026-11-28T16:33:51.3444249Z       92 |   expect(await previewHtml(page)).toContain('class="s-hero-1 ');
+check	Run npm run test:e2e	2026-11-28T16:33:51.3444601Z       93 | });
+check	Run npm run test:e2e	2026-11-28T16:33:51.3444888Z       94 |
+check	Run npm run test:e2e	2026-11-28T16:33:51.3445286Z         at /home/runner/work/website_builder/website_builder/tests/e2e/preview.spec.ts:91:24
+check	Run npm run test:e2e	2026-11-28T16:33:51.3445617Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3446045Z     Error Context: test-results/e2e-preview-a-layout-chang-723af-d-keeps-the-scroll-position-e2e/error-context.md
+check	Run npm run test:e2e	2026-11-28T16:33:51.3446491Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3446872Z     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+check	Run npm run test:e2e	2026-11-28T16:33:51.3447537Z     test-results/e2e-preview-a-layout-chang-723af-d-keeps-the-scroll-position-e2e/trace.zip
+check	Run npm run test:e2e	2026-11-28T16:33:51.3448000Z     Usage:
+check	Run npm run test:e2e	2026-11-28T16:33:51.3448117Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3448544Z         npx playwright show-trace test-results/e2e-preview-a-layout-chang-723af-d-keeps-the-scroll-position-e2e/trace.zip
+check	Run npm run test:e2e	2026-11-28T16:33:51.3449018Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3449352Z     ────────────────────────────────────────────────────────────────────────────────────────────────
+check	Run npm run test:e2e	2026-11-28T16:33:51.3449643Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3450246Z   4) [e2e-phone] › tests/e2e/look.spec.ts:61:1 › "Next" lies outside the preview, the canvas fills the window, and the frame is as wide as the canvas at 1280px 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3450743Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3450920Z     Error: expect(locator).toHaveCount(expected) failed
+check	Run npm run test:e2e	2026-11-28T16:33:51.3451139Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3451540Z     Locator:  getByRole('region', { name: 'The designer' }).locator('.b-main').getByRole('button', { name: 'Next: your wording' })
+check	Run npm run test:e2e	2026-11-28T16:33:51.3452042Z     Expected: 0
+check	Run npm run test:e2e	2026-11-28T16:33:51.3452262Z     Received: 1
+check	Run npm run test:e2e	2026-11-28T16:33:51.3452607Z     Timeout:  5000ms
+check	Run npm run test:e2e	2026-11-28T16:33:51.3452778Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3452869Z     Call log:
+check	Run npm run test:e2e	2026-11-28T16:33:51.3453500Z       - Expect "toHaveCount" getByRole('region', { name: 'The designer' }).locator('.b-main').getByRole('button', { name: 'Next: your wording' }) with timeout 5000ms
+check	Run npm run test:e2e	2026-11-28T16:33:51.3454477Z       - waiting for getByRole('region', { name: 'The designer' }).locator('.b-main').getByRole('button', { name: 'Next: your wording' })
+check	Run npm run test:e2e	2026-11-28T16:33:51.3455084Z         14 × locator resolved to 1 element
+check	Run npm run test:e2e	2026-11-28T16:33:51.3455392Z            - unexpected value "1"
+check	Run npm run test:e2e	2026-11-28T16:33:51.3455567Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3455574Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3455754Z       66 |   const barOfTool = designer(page).locator('.b-bar');
+check	Run npm run test:e2e	2026-11-28T16:33:51.3456301Z       67 |   await expect(barOfTool.getByRole('button', { name: 'Next: your wording' })).toBeVisible();
+check	Run npm run test:e2e	2026-11-28T16:33:51.3457015Z     > 68 |   await expect(designer(page).locator('.b-main').getByRole('button', { name: 'Next: your wording' })).toHaveCount(0);
+check	Run npm run test:e2e	2026-11-28T16:33:51.3457624Z          |                                                                                                       ^
+check	Run npm run test:e2e	2026-11-28T16:33:51.3458034Z       69 |   const bar = (await barOfTool.boundingBox())!;
+check	Run npm run test:e2e	2026-11-28T16:33:51.3458463Z       70 |   const canvas = (await page.locator('.b-canvas').boundingBox())!;
+check	Run npm run test:e2e	2026-11-28T16:33:51.3458965Z       71 |   expect(canvas.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+check	Run npm run test:e2e	2026-11-28T16:33:51.3459648Z         at /home/runner/work/website_builder/website_builder/tests/e2e/look.spec.ts:68:103
+check	Run npm run test:e2e	2026-11-28T16:33:51.3459974Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3460406Z     Error Context: test-results/e2e-look--Next-lies-outsid-3d027-ide-as-the-canvas-at-1280px-e2e-phone/error-context.md
+check	Run npm run test:e2e	2026-11-28T16:33:51.3460883Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3461285Z     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+check	Run npm run test:e2e	2026-11-28T16:33:51.3461949Z     test-results/e2e-look--Next-lies-outsid-3d027-ide-as-the-canvas-at-1280px-e2e-phone/trace.zip
+check	Run npm run test:e2e	2026-11-28T16:33:51.3462415Z     Usage:
+check	Run npm run test:e2e	2026-11-28T16:33:51.3462647Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3463122Z         npx playwright show-trace test-results/e2e-look--Next-lies-outsid-3d027-ide-as-the-canvas-at-1280px-e2e-phone/trace.zip
+check	Run npm run test:e2e	2026-11-28T16:33:51.3463611Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3463959Z     ────────────────────────────────────────────────────────────────────────────────────────────────
+check	Run npm run test:e2e	2026-11-28T16:33:51.3464241Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3464983Z   5) [e2e-phone] › tests/e2e/look.spec.ts:273:1 › at 320px nothing is lost (WCAG 1.4.10): the wordmark and the step line each have their own row, and the width of the preview is whole, on every step 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3465581Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3465708Z     Test timeout of 120000ms exceeded.
+check	Run npm run test:e2e	2026-11-28T16:33:51.3465893Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3466376Z     Error: browserContext.close: Protocol error (Target.disposeBrowserContext): Failed to find context with id 216199B113CFA8A461855C544AB8126F
+check	Run npm run test:e2e	2026-11-28T16:33:51.3466870Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3467037Z       288 |     expect(rows[1]).toBeLessThan(rows[2]!);
+check	Run npm run test:e2e	2026-11-28T16:33:51.3467346Z       289 |   } finally {
+check	Run npm run test:e2e	2026-11-28T16:33:51.3467619Z     > 290 |     await own.close();
+check	Run npm run test:e2e	2026-11-28T16:33:51.3467872Z           |     ^
+check	Run npm run test:e2e	2026-11-28T16:33:51.3468079Z       291 |   }
+check	Run npm run test:e2e	2026-11-28T16:33:51.3468685Z       292 |   // On the home page the wordmark is not shown, and it is read as hidden. There the bar has two rows: the step, then the
+check	Run npm run test:e2e	2026-11-28T16:33:51.3469236Z       293 |   // way back and the action.
+check	Run npm run test:e2e	2026-11-28T16:33:51.3469690Z         at /home/runner/work/website_builder/website_builder/tests/e2e/look.spec.ts:290:5
+check	Run npm run test:e2e	2026-11-28T16:33:51.3469999Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3470443Z     Error Context: test-results/e2e-look-at-320px-nothing--caa7e-view-is-whole-on-every-step-e2e-phone/error-context.md
+check	Run npm run test:e2e	2026-11-28T16:33:51.3470912Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3471285Z     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+check	Run npm run test:e2e	2026-11-28T16:33:51.3471967Z     test-results/e2e-look-at-320px-nothing--caa7e-view-is-whole-on-every-step-e2e-phone/trace.zip
+check	Run npm run test:e2e	2026-11-28T16:33:51.3472441Z     Usage:
+check	Run npm run test:e2e	2026-11-28T16:33:51.3472734Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3473192Z         npx playwright show-trace test-results/e2e-look-at-320px-nothing--caa7e-view-is-whole-on-every-step-e2e-phone/trace.zip
+check	Run npm run test:e2e	2026-11-28T16:33:51.3473722Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3474065Z     ────────────────────────────────────────────────────────────────────────────────────────────────
+check	Run npm run test:e2e	2026-11-28T16:33:51.3474387Z 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3474483Z   5 failed
+check	Run npm run test:e2e	2026-11-28T16:33:51.3475185Z     [e2e] › tests/e2e/look.spec.ts:61:1 › "Next" lies outside the preview, the canvas fills the window, and the frame is as wide as the canvas at 1280px 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3476345Z     [e2e] › tests/e2e/look.spec.ts:273:1 › at 320px nothing is lost (WCAG 1.4.10): the wordmark and the step line each have their own row, and the width of the preview is whole, on every step 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3477331Z     [e2e] › tests/e2e/preview.spec.ts:78:1 › a layout change replaces that section and keeps the scroll position 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3478250Z     [e2e-phone] › tests/e2e/look.spec.ts:61:1 › "Next" lies outside the preview, the canvas fills the window, and the frame is as wide as the canvas at 1280px 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3479429Z     [e2e-phone] › tests/e2e/look.spec.ts:273:1 › at 320px nothing is lost (WCAG 1.4.10): the wordmark and the step line each have their own row, and the width of the preview is whole, on every step 
+check	Run npm run test:e2e	2026-11-28T16:33:51.3480260Z   153 passed (4.5m)
+check	Run npm run test:e2e	2026-11-28T16:33:51.3614710Z ##[error]Process completed with exit code 1.

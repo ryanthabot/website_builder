@@ -1,0 +1,30 @@
+$ npx playwright test tests/e2e/look.spec.ts --project=e2e --project=e2e-phone -g one main
+exit 0 in 20.7s
+
+
+Running 13 tests using 8 workers
+
+  ok  4 [e2e] › tests\e2e\look.spec.ts:161:1 › the start screen shows its button and three steps in one row, and on the home page its own title is not shown (4.7s)
+  ok  7 [e2e-phone] › tests\e2e\look.spec.ts:55:1 › "Next" lies outside the preview, the canvas stands under the bar, and the frame is as wide as the canvas at 1280px (4.7s)
+  ok  8 [e2e-phone] › tests\e2e\look.spec.ts:85:1 › every control of the toolbar is a button or a radio with a name, 44px at least, with an edge or a fill (4.7s)
+  ok  6 [e2e] › tests\e2e\look.spec.ts:37:1 › the bar shows the four steps, marks the current one, and an earlier step goes back (4.9s)
+  ok  5 [e2e-phone] › tests\e2e\look.spec.ts:37:1 › the bar shows the four steps, marks the current one, and an earlier step goes back (5.1s)
+  ok  3 [e2e-phone] › tests\e2e\look.spec.ts:108:1 › at 390px the toolbar wraps evenly, one section bar stands over no content and follows the nearest section, and the steps are one short line (5.3s)
+  ok  2 [e2e] › tests\e2e\look.spec.ts:108:1 › at 390px the toolbar wraps evenly, one section bar stands over no content and follows the nearest section, and the steps are one short line (5.4s)
+  ok  9 [e2e-phone] › tests\e2e\look.spec.ts:161:1 › the start screen shows its button and three steps in one row, and on the home page its own title is not shown (1.5s)
+  ok 11 [e2e-phone] › tests\e2e\look.spec.ts:251:1 › at 320px nothing is lost (WCAG 1.4.10): the step line and the action each have their own row, and the width of the preview is whole, on every step (2.1s)
+  ok  1 [e2e] › tests\e2e\look.spec.ts:181:1 › on the home page, with the tool open, the page has one main with the designer's region inside it, and no accessibility violation: on the start screen, and on the design step (7.5s)
+  ok 10 [e2e-phone] › tests\e2e\look.spec.ts:181:1 › on the home page, with the tool open, the page has one main with the designer's region inside it, and no accessibility violation: on the start screen, and on the design step (3.3s)
+  ok 12 [e2e-phone] › tests\e2e\look.spec.ts:150:1 › the wording step has a short list of anchors that jump to their forms (1.3s)
+  ok 13 [e2e-phone] › tests\e2e\look.spec.ts:205:1 › every icon of the tool has its drawing on the design step and on the wording step (1.3s)
+
+  13 passed (19.2s)
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - import "./scripts/home-plugin" without a file extension (vite.config.ts:4:28). Add the file extension
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+[WebServer] 11:41:10 AM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
+[WebServer] 11:41:12 AM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
