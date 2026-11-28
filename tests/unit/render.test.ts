@@ -23,7 +23,8 @@ describe('renderSection', () => {
 
   it('throws for a layout that does not exist, instead of skipping it', () => {
     const content = buildFixtureContent(design, 'default');
-    expect(() => renderSection({ design, content, mode: 'export', ctx }, { id: 'faq', type: 'faq', layout: 9 })).toThrow(/faq-9/);
+    // No layout has this number: Appendix L gives each type ten, and faq-9 is one of them since Task 2.2.
+    expect(() => renderSection({ design, content, mode: 'export', ctx }, { id: 'faq', type: 'faq', layout: 11 })).toThrow(/faq-11/);
   });
 
   it('marks a marketing line that still shows its example', () => {

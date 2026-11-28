@@ -31,7 +31,8 @@ describe('the design actions', () => {
   });
 
   it('refuse a layout that does not exist, and leave the design as it was', () => {
-    expect(() => setLayout(design, 'faq', 9)).toThrow(InvalidDesign);
+    // No layout has this number: Appendix L gives each type ten, and faq-9 is one of them since Task 2.2.
+    expect(() => setLayout(design, 'faq', 11)).toThrow(InvalidDesign);
     expect(design.sections.find((s) => s.id === 'faq')!.layout).toBe(1);
   });
 
