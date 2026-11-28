@@ -1,0 +1,39 @@
+.s-contact-9-grid { display: grid; gap: var(--space-content); }
+
+/* The narrow form in a card. On the surface band the card sets the colour of its own text. */
+.s-contact-9-card {
+  width: 100%;
+  max-width: 24rem;
+  min-width: 0;
+  margin-inline: auto;
+  padding: var(--pad-card);
+  background: var(--card-bg);
+  border: var(--border-w) var(--border-style) var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-card);
+}
+.s-contact-9 .ui-form-card { display: grid; gap: var(--pad-item); color: var(--body); }
+.s-contact-9 textarea { resize: vertical; }
+.s-contact-9 .ui-form-note { min-height: 1.5em; font-size: var(--text-sm); color: var(--body); }
+
+/* The ways to make contact: ruled rows under the heading. A link is a target of the least size. */
+.s-contact-9-details { display: grid; border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-contact-9-details li { padding-block: 0.25rem; border-block-end: var(--border-w) var(--border-style) var(--line); color: var(--ink); font-weight: var(--weight-medium); }
+.s-contact-9-link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: inherit; overflow-wrap: anywhere; }
+.s-contact-9-link:hover { color: var(--action-text); }
+.s-contact-9-hours { display: inline-flex; align-items: center; min-height: var(--tap-min); overflow-wrap: anywhere; }
+
+@media (min-width: 880px) {
+  /* Two columns: the heading over the ways to make contact on the side that has room, and the narrow card on the other.
+      The card is no taller than its form: it is not stretched to the height of the column beside it. */
+  .s-contact-9-grid {
+    grid-template-areas: "head card" "details card";
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-content: start;
+    column-gap: var(--space-content);
+  }
+  .s-contact-9-grid > .ui-section-heading { grid-area: head; }
+  .s-contact-9-card { grid-area: card; justify-self: end; align-self: start; margin-inline: 0; }
+  .s-contact-9-details { grid-area: details; }
+}
