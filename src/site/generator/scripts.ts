@@ -5,12 +5,12 @@ import reveal from '../behaviours/reveal.js?raw';
 import carousel from '../behaviours/carousel.js?raw';
 import form from '../behaviours/form.js?raw';
 import actionBar from '../behaviours/action-bar.js?raw';
+import consent from '../behaviours/consent.js?raw';
 
 /** The one inline line of every page: it says JavaScript is running, so hidden things may be hidden. */
 export const INLINE_CLASS_SCRIPT = "document.documentElement.classList.add('js')";
 
-// `consent.js` is written by Task 1.16, so there is no file to import until then, and nothing asks for it.
-const SOURCES: Record<Behaviour, string> = { nav, reveal, carousel, form, 'action-bar': actionBar, consent: '' };
+const SOURCES: Record<Behaviour, string> = { nav, reveal, carousel, form, 'action-bar': actionBar, consent };
 
 /** The whole script of a client site: only the interactions the design uses, each once, inside one function. */
 export function buildClientScript(behaviours: Behaviour[]): string {

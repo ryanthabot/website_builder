@@ -153,17 +153,24 @@ export function legalPages(input: GenerateInput, home: { body: string; tools: Ac
   });
 }
 
-/** The table of every cookie, for the Cookie policy. It is never typed by hand. */
+/**
+ * The table of every cookie, for the Cookie policy. It is never typed by hand.
+ * A table is wider than a phone's column, so it sits in a box that scrolls inside the column (`ui-prose-scroll`, D.3).
+ * The box takes the keyboard's focus and is named by the heading of its section (`cookies.html`), so that a visitor
+ * who cannot use a touch screen can scroll it too: a box that scrolls and takes no focus is a fault an audit reports.
+ */
 function cookieTable(tools: ActiveTool[]): string {
   const rows = [
     ['<code>consent</code>', 'Remembers that you said yes.', 'Needed, to remember your choice', 'One year'],
     ...tools.map((tool) => [`none (${esc(tool.name)})`, esc(tool.stores), 'Statistics', 'Nothing is stored on your device']),
   ];
   return [
+    '<div class="ui-prose-scroll" role="region" aria-labelledby="cookies-table" tabindex="0">',
     '<table class="ui-prose-table">',
     '  <caption>Cookies this website sets</caption>',
     '  <thead><tr><th scope="col">Cookie</th><th scope="col">What it is for</th><th scope="col">Kind</th><th scope="col">How long it lasts</th></tr></thead>',
     `  <tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody>`,
     '</table>',
+    '</div>',
   ].join('\n');
 }

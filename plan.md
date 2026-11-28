@@ -5774,6 +5774,9 @@ git commit -m "Task 2.2: layout <type>-<n>"
 A starting design is a finished design plus the example wording for its marketing lines and interface text. A visitor changes it instead of starting cold.
 
 ```ts
+import type { Content } from '../spec/content';
+import type { Design } from '../spec/design';
+
 export interface Starter {
   id: string;             // "<industry>/<n>", for example "food/1"
   industry: string;
@@ -6042,10 +6045,23 @@ export const testStarter: Starter = {
 `tests/unit/actions.test.ts`:
 
 ```ts
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { InvalidDesign, addSection, applyStarter, moveSection, removeSection, setColours, setLayout, setTheme } from '../../src/builder/state/actions';
 import { blankDesign } from '../../src/builder/blank';
 import { testStarter } from '../fixtures/starter';
+import { LAYOUTS } from '../../src/site/contract/catalog';
+import type { LayoutMeta } from '../../src/site/contract/section';
+
+// No layout of a repeatable type exists until Task 2.2 (Stage 2 runs at the same time), and the actions read the
+// catalog, so it is lent `cta-1` for this file alone, as Task 1.8's test lends one that writes links.
+const lent = 'cta-1';
+const before = LAYOUTS.get(lent);
+const meta: LayoutMeta = { type: 'cta', layout: 1, name: 'Lent for a test', description: 'A layout the catalog is lent, so that a section can be added.', band: 'tint', behaviours: [], slots: [], density: 'many' };
+beforeAll(() => LAYOUTS.set(lent, { default: () => null, meta, css: '' }));
+afterAll(() => {
+  if (before) LAYOUTS.set(lent, before);
+  else LAYOUTS.delete(lent);
+});
 
 const design = blankDesign();
 const ids = (d: typeof design) => d.sections.map((s) => s.id);
@@ -6124,8 +6140,13 @@ export async function stubTurnstile(page: Page) {
 
 ```ts
 import { expect, type Page } from '@playwright/test';
-import { installApiMock, type ApiConfig } from './api';
+import type { ApiConfig } from './api';
+import { library } from './vite';
 import { stubTurnstile } from './turnstile';
+
+// The double needs the library, so it comes through Vite too (K.3). The type is named with `typeof import(...)`, which
+// TypeScript erases.
+const { installApiMock } = await library<typeof import('./api')>('/tests/helpers/api.ts');
 
 /** Opens the builder on a blank design, with the server and the bot check replaced by doubles. */
 export async function openBuilder(page: Page, config: Partial<ApiConfig> = {}, path = '/') {
@@ -6138,15 +6159,19 @@ export async function openBuilder(page: Page, config: Partial<ApiConfig> = {}, p
 
 export const preview = (page: Page) => page.frameLocator('iframe[name="preview"]');
 export const previewHtml = (page: Page) =>
-  page.evaluate(() => document.querySelector('iframe[name="preview"]')!.contentDocument!.querySelector('main')!.innerHTML);
+  page.evaluate(() => document.querySelector<HTMLIFrameElement>('iframe[name="preview"]')!.contentDocument!.querySelector('main')!.innerHTML);
 ```
 
 `tests/e2e/start.spec.ts`:
 
 ```ts
 import { expect, test } from '@playwright/test';
-import { installApiMock } from '../helpers/api';
+import { library } from '../helpers/vite';
 import { stubTurnstile } from '../helpers/turnstile';
+
+// The double needs the library, so it comes through Vite too (K.3). The type is named with `typeof import(...)`, which
+// TypeScript erases.
+const { installApiMock } = await library<typeof import('../helpers/api')>('/tests/helpers/api.ts');
 
 test('a visitor starts from scratch and reaches the design step', async ({ page }) => {
   await stubTurnstile(page);
@@ -6191,6 +6216,7 @@ git commit -m "Task 3.1: app shell, routes, state and local draft"
 
 **Files:**
 - Create: `src/shared/preview/PreviewFrame.tsx`, `src/shared/preview/context.ts`, `src/shared/preview/updates.ts`
+- Modify: `src/builder/app.tsx` (the design step shows the frame: the spec can pass only when the page renders `PreviewFrame`, and the page is Task 3.1's file)
 - Test: `tests/e2e/preview.spec.ts`
 
 **Needs:** Task 3.1.
@@ -6201,16 +6227,21 @@ The frame is an `iframe` with `srcdoc`, which makes it same-origin with the page
 - [ ] **Step 1: Write the failing test**
 
 ```ts
-import { expect, test } from '@playwright/test';
-import { renderBody } from '../../src/site/generator/render';
-import { blankDesign, ruleExamples } from '../../src/builder/blank';
-import { openBuilder, previewHtml } from '../helpers/builder';
+import { expect, test, type Page } from '@playwright/test';
+import { library } from '../helpers/vite';
 
-/** Two writings of the same markup differ only in these, which a browser rewrites when it reads markup. */
+// The library and the helpers that need it come through Vite, because Playwright cannot import them (K.3). The types
+// are named with `typeof import(...)`, which TypeScript erases.
+const { renderBody } = await library<typeof import('../../src/site/generator/render')>('/src/site/generator/render.tsx');
+const { blankDesign, ruleExamples } = await library<typeof import('../../src/builder/blank')>('/src/builder/blank.ts');
+const { openBuilder, previewHtml } = await library<typeof import('../helpers/builder')>('/tests/helpers/builder.ts');
+
+/** Two writings of the same markup differ only in these, which a browser rewrites when it reads markup: an attribute written with no value comes back as `name=""`, a tag closed with a slash comes back without it, and the four attributes below are filled in. */
 const normalise = (html: string): string =>
   html
+    .replaceAll('/>', '>')
     .replace(/ (src|srcset|sizes|style)="[^"]*"/g, '')
-    .replace(/ (required|hidden|open|inert|disabled)(?=[ >])/g, ' $1=""');
+    .replace(/ ([a-z][a-z0-9-]*)(?=[ >])/g, ' $1=""');
 
 test('the preview writes the page a download would write', async ({ page }) => {
   await openBuilder(page);
@@ -6220,8 +6251,49 @@ test('the preview writes the page a download would write', async ({ page }) => {
     design, content, mode: 'export', examples: content,
     ctx: { mode: 'export', href: (target) => target, photoSrc: () => 'x', placeholderSrc: (shape, width) => `images/placeholder-${shape}-${width}.webp` },
   });
-  const inside = exported.replace(/^<main id="main">/, '').replace(/<\/main>$/, '');
+  // What `renderBody` wrote inside <main>: the header stands before it and the footer after it.
+  const open = '<main id="main">';
+  const inside = exported.slice(exported.indexOf(open) + open.length, exported.lastIndexOf('</main>'));
   expect(normalise(await previewHtml(page))).toBe(normalise(inside));
+});
+
+test('a link in the preview does not leave the preview', async ({ page, context }) => {
+  await openBuilder(page);
+  const frame = page.frameLocator('iframe[name="preview"]');
+  // The blank design has no phone number and no link to a social network. Two are typed for it, as the wording step types them (Task 3.4).
+  await page.evaluate(async () => {
+    const path = '/src/builder/state/index.ts';
+    const { content } = (await import(path)) as typeof import('../../src/builder/state/index');
+    content.value = { ...content.value, site: { ...content.value.site, phone: '+1 555 0100', social: [{ label: 'Example', url: 'https://example.com/' }] } };
+  });
+  await expect(frame.getByRole('link', { name: 'Example', exact: true })).toBeAttached();
+  // A mark on the document of the frame: a document that was left and loaded again would not have it.
+  await frame.locator('html').evaluate((html) => { html.dataset.preview = 'first'; });
+  const opened: Page[] = [];
+  context.on('page', (other) => opened.push(other));
+  // What a click or a form must never cause: the frame asking for another document, or asking for one of the addresses below.
+  const left: string[] = [];
+  page.on('request', (request) => {
+    if (request.frame() === page.mainFrame()) return;
+    if (request.isNavigationRequest() || /\/privacy\/|example\.com|\/api\/inquiry|tel:|mailto:/.test(request.url())) left.push(request.url());
+  });
+  const still = async (what: string): Promise<void> => {
+    await expect(frame.locator('html'), what).toHaveAttribute('data-preview', 'first');
+    expect(await frame.locator('html').evaluate((html) => html.ownerDocument.location.href), what).toMatch(/^about:srcdoc/);
+    await expect(frame.locator('main > section'), what).toHaveCount(3);
+  };
+  await frame.getByRole('link', { name: 'Privacy', exact: true }).click();
+  await still('after the Privacy link of the footer');
+  await frame.getByRole('link', { name: '+1 555 0100' }).first().click();
+  await still('after the phone number');
+  await frame.getByRole('link', { name: 'Example', exact: true }).click();
+  await still('after the link to a social network');
+  await frame.getByRole('link', { name: 'Get a quote' }).first().click();
+  await still('after the main button');
+  await frame.locator('form').evaluate((form) => (form as HTMLFormElement).requestSubmit());
+  await still('after the contact form was sent');
+  expect(opened, 'pages opened').toHaveLength(0);
+  expect(left, 'requests the frame made for another address').toEqual([]);
 });
 ```
 
@@ -6238,7 +6310,7 @@ Expected: PASS on the desktop project and on the phone project.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add src/shared/preview tests/e2e/preview.spec.ts
+git add src/shared/preview src/builder/app.tsx tests/e2e/preview.spec.ts
 git commit -m "Task 3.2: the preview frame"
 ```
 
@@ -11563,6 +11635,69 @@ export function LegalLinks({ links, class: extra }: { links: { label: string; ur
 .ui-prose-table caption { text-align: start; font-weight: 600; color: var(--ink); padding-block-end: var(--space-gap); }
 .ui-prose-table th,
 .ui-prose-table td { text-align: start; vertical-align: top; padding: var(--space-gap) var(--pad-item); border-block-end: var(--border-w) var(--border-style) var(--line); }
+/* A table is wider than a phone's column. It sits in a box that scrolls inside the column, so that the page does not
+   scroll sideways; the box takes the keyboard's focus (N.2). */
+.ui-prose-scroll { overflow-x: auto; }
+/* The cookie banner. It sits over the bottom of the window until the visitor chooses. */
+.ui-consent {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 60;
+  display: grid;
+  gap: var(--space-content);
+  padding: var(--pad-item) var(--gutter);
+  background: var(--surface);
+  color: var(--body);
+  border-block-start: var(--border-w) var(--border-style) var(--line-strong);
+  box-shadow: var(--shadow-lg);
+}
+.ui-consent[hidden] { display: none; }
+.ui-consent-text { margin: 0; max-inline-size: 68ch; }
+/* The link to the Cookie policy is told apart from the sentence by an underline, never by its colour alone: the base
+   takes the underline off every link, and the link's colour is held to 4.5:1 against the banner's fill, not against
+   the sentence around it. Without the underline the plan's axe scan of the banner reports `link-in-text-block`. */
+.ui-consent-text a { color: var(--action-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+.ui-consent-state { margin: 0; font-weight: 600; color: var(--ink); }
+.ui-consent-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+/* The two choices have the same size. Only the fill differs. Each starts from 8rem, so that the two share one line
+   from the narrowest width the sweep names, 320px, where the banner over the window is 280px wide inside its padding
+   in Sunlit and 288px in Bold. On the Cookie policy page the banner is narrower, and its choices start from less:
+   the rule with data-consent-always below says by how much. */
+.ui-consent button {
+  flex: 1 1 8rem;
+  min-block-size: 44px;
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  font: inherit;
+  font-weight: var(--btn-weight);
+  border-radius: var(--btn-radius);
+  border: var(--btn-border-w) var(--border-style) transparent;
+  cursor: pointer;
+}
+.ui-consent-accept { background: var(--action); color: var(--on-action); }
+.ui-consent-accept:hover { background: var(--action-hover); }
+.ui-consent-reject { background: transparent; color: var(--ink); border-color: var(--input-border); }
+.ui-consent-reject:hover { background: var(--ink-08); }
+/* On the Cookie policy page the banner is part of the text, not over the window. */
+.ui-consent[data-consent-always] {
+  position: static;
+  margin-block: var(--space-content);
+  border: var(--border-w) var(--border-style) var(--line);
+  box-shadow: var(--shadow-sm);
+}
+/* There the banner sits in a column of text, and is narrower than the one over the window: at 320px its two choices
+   have 238px between them in Sunlit and 252px in Bold, where two bases of 8rem and the gap need 267px and 272px. So
+   each choice on that page starts from 6rem, and the two still share one line. */
+.ui-consent[data-consent-always] button { flex-basis: 6rem; }
+/* From 60rem the sentence and the two choices sit side by side. The choices' column is at least two bases and the
+   gap (8rem each, above). With `auto` alone it is only as wide as the two labels, under 230px, which is less: the
+   row wrapped and "Reject" dropped under "Accept". The vision forbids that, and the plan's own test "the same size
+   and sit on the same line" catches it at 1280px. The two columns are given to every banner and taken back from the
+   one on the Cookie policy page, because the colour checks cannot read a selector with `:not()` (#176). */
+@media (min-width: 60rem) {
+  .ui-consent { grid-template-columns: 1fr minmax(calc(16rem + var(--space-gap)), auto); align-items: center; }
+  .ui-consent[data-consent-always] { grid-template-columns: none; align-items: normal; }
+}
 /* The bar for phones (F.2), drawn as the kit draws its own action bar (the starter's styles.css, 1210 to 1237) and in
    tokens (#137). The kit fixes its bar over the bottom of the window and gives its footer room, so that no line of the
    footer lies under it. Here those are one rule: the bar is the last thing in the body, and it sticks to the bottom of
@@ -14050,7 +14185,108 @@ Every route from `GET /api/admin/team` to the end needs a session and a same-sit
 
 `src/shared/api.ts`. Every function throws an `ApiError` with the status and the code, and never shows a server message to a person.
 
+The types the functions take and answer are written from J.1 and Appendix I, and are the block's own first part.
+
 ```ts
+import type { Content } from '../site/spec/content';
+import type { Design } from '../site/spec/design';
+
+/** What `GET /api/config` answers (J.1). */
+export interface ApiConfig {
+  libraryVersion: string;
+  turnstileSiteKey: string;
+  maxPhotos: number;
+}
+
+/** The body of `POST /api/designs` (J.1). `starterId` and `industry` are a text, or left out, or null. */
+export interface NewDesign {
+  design: Design;
+  content: Content;
+  starterId?: string | null;
+  industry?: string | null;
+  turnstileToken: string;
+}
+
+/** A design as `GET /api/designs/:token` names it (J.1), and as the admin's list does (J.2). */
+export interface DesignSummary {
+  id: string;
+  status: string;
+  currentVersion: number;
+  approvedVersion: number | null;
+  approvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  submittedAt: string | null;
+  industry: string | null;
+}
+
+/** One version of a design, as the `versions` table of Appendix I holds it. */
+export interface DesignVersion {
+  number: number;
+  design: Design;
+  content: Content;
+  authorRole: 'client' | 'admin';
+  note: string | null;
+  createdAt: string;
+}
+
+/** One message of a design's conversation (Appendix I). */
+export interface DesignMessage {
+  id: string;
+  authorRole: 'client' | 'admin';
+  sectionId: string | null;
+  versionNumber: number | null;
+  body: string;
+  createdAt: string;
+}
+
+/** A photo the builder keeps for a design (J.1). */
+export interface DesignPhoto {
+  id: string;
+  kind: 'master' | 'thumb';
+  width: number;
+  height: number;
+  bytes: number;
+  createdAt: string;
+}
+
+/** What `GET /api/designs/:token` answers (J.1). `current` is the version that is current. */
+export interface DesignState {
+  ok: true;
+  design: DesignSummary;
+  versions: DesignVersion[];
+  current: DesignVersion;
+  messages: DesignMessage[];
+  photos: DesignPhoto[];
+}
+
+/** The body of `PUT /api/designs/:token` (J.1). */
+export interface SavedDesign {
+  design: Design;
+  content: Content;
+  note?: string | null;
+}
+
+/** The body of `POST /api/designs/:token/submit` (J.1). */
+export interface Submission {
+  contact: { name: string; email: string; phone?: string; businessName?: string; town?: string; about?: string; marketingOptIn?: boolean };
+  agreed: true;
+  turnstileToken: string;
+}
+
+/** The body of `POST /api/designs/:token/messages` (J.1): 1 to 4,000 characters. */
+export interface NewMessage {
+  body: string;
+  sectionId?: string;
+}
+
+/** The body of `POST /api/designs/:token/approve` (J.1). */
+export interface Approval {
+  version: number;
+  confirmFacts: boolean;
+  confirmPhotos: boolean;
+}
+
 export class ApiError extends Error {
   constructor(public status: number, public code: string, public extra: Record<string, unknown> = {}) {
     super(code);
@@ -14300,22 +14536,33 @@ A line of `site.config.js` or of `src/emails.js` is listed when `SAMPLE` stands 
 - A helper of the tests that imports the library (`serve.ts`, `sweep.ts`) keeps its imports. The test loads the helper through `library()` too.
 - `src/site/` does not change for a test. `import.meta.glob` and `?raw` stay where the browser needs them.
 
-Why this way: Vite is what gives the browser its modules, so a test reads the same files through the same transformations, and nothing of the library is copied into a test. The server is started once in each worker, the first time the worker asks for a module, and with the same options as in Task 1.10's helper. So its server opens no hot-reload socket (`ws: false`), for the reason Task 1.10 gives: in middleware mode that socket takes one fixed port, 24678, in each worker, and Vite prints `WebSocket server error: Port 24678 is already in use` on a run that passes.
+Why this way: Vite is what gives the browser its modules, so a test reads the same files through the same transformations, and nothing of the library is copied into a test. The server is started once in each worker, the first time the worker asks for a module, with the options of Task 1.10's helper and two of its own. So its server opens no hot-reload socket (`ws: false`), for the reason Task 1.10 gives: in middleware mode that socket takes one fixed port, 24678, in each worker, and Vite prints `WebSocket server error: Port 24678 is already in use` on a run that passes. Of its own: it is told to look for no dependencies to bundle (`noDiscovery`), because it loads modules through `ssrLoadModule` only, and with nothing telling it where to start it would crawl `index.html` and so the whole builder. And it keeps its cache in a folder made for its process under the system's temp folder, never `node_modules/.vite`: that one is the test server's, and a server in each worker writing into it left the page under test unsettled, on pull request #194.
 
 `tests/helpers/vite.ts`:
 
 ```ts
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer, type ViteDevServer } from 'vite';
 
 let started: Promise<ViteDevServer> | undefined;
 
-/** One Vite server for this process, started as `tests/helpers/page.ts` starts its own. */
+/**
+ * One Vite server for this process, started as `tests/helpers/page.ts` starts its own, and with two options of its own.
+ * It loads modules through `ssrLoadModule` only, so it is told to look for no dependencies to bundle: with nothing
+ * telling it where to start, it would crawl `index.html`, and so the whole builder. And it keeps its cache in a folder
+ * made for this process under the system's temp folder: `node_modules/.vite` is the test server's, and a server in each
+ * worker writing into it left the page under test unsettled (pull request #194).
+ */
 const server = (): Promise<ViteDevServer> =>
   (started ??= createServer({
     root: fileURLToPath(new URL('../../', import.meta.url)),
     configFile: false,
     logLevel: 'error',
+    cacheDir: mkdtempSync(join(tmpdir(), 'website-creator-library-')),
+    optimizeDeps: { noDiscovery: true },
     server: { middlewareMode: true, ws: false },
     appType: 'custom',
   }));
@@ -14956,7 +15203,9 @@ These rules stand in `src/site/parts/parts.css` and in the block of D.3 that giv
 .ui-consent-state { margin: 0; font-weight: 600; color: var(--ink); }
 .ui-consent-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
 /* The two choices have the same size. Only the fill differs. Each starts from 8rem, so that the two share one line
-   from the narrowest width the sweep names, 320px, where the banner is 280px wide inside its padding. */
+   from the narrowest width the sweep names, 320px, where the banner over the window is 280px wide inside its padding
+   in Sunlit and 288px in Bold. On the Cookie policy page the banner is narrower, and its choices start from less:
+   the rule with data-consent-always below says by how much. */
 .ui-consent button {
   flex: 1 1 8rem;
   min-block-size: 44px;
@@ -14978,12 +15227,18 @@ These rules stand in `src/site/parts/parts.css` and in the block of D.3 that giv
   border: var(--border-w) var(--border-style) var(--line);
   box-shadow: var(--shadow-sm);
 }
+/* There the banner sits in a column of text, and is narrower than the one over the window: at 320px its two choices
+   have 238px between them in Sunlit and 252px in Bold, where two bases of 8rem and the gap need 267px and 272px. So
+   each choice on that page starts from 6rem, and the two still share one line. */
+.ui-consent[data-consent-always] button { flex-basis: 6rem; }
 /* From 60rem the sentence and the two choices sit side by side. The choices' column is at least two bases and the
    gap (8rem each, above). With `auto` alone it is only as wide as the two labels, under 230px, which is less: the
    row wrapped and "Reject" dropped under "Accept". The vision forbids that, and the plan's own test "the same size
-   and sit on the same line" catches it at 1280px. */
+   and sit on the same line" catches it at 1280px. The two columns are given to every banner and taken back from the
+   one on the Cookie policy page, because the colour checks cannot read a selector with `:not()` (#176). */
 @media (min-width: 60rem) {
-  .ui-consent:not([data-consent-always]) { grid-template-columns: 1fr minmax(calc(16rem + var(--space-gap)), auto); align-items: center; }
+  .ui-consent { grid-template-columns: 1fr minmax(calc(16rem + var(--space-gap)), auto); align-items: center; }
+  .ui-consent[data-consent-always] { grid-template-columns: none; align-items: normal; }
 }
 ```
 
@@ -15241,18 +15496,25 @@ export function legalPages(input: GenerateInput, home: { body: string; tools: Ac
   });
 }
 
-/** The table of every cookie, for the Cookie policy. It is never typed by hand. */
+/**
+ * The table of every cookie, for the Cookie policy. It is never typed by hand.
+ * A table is wider than a phone's column, so it sits in a box that scrolls inside the column (`ui-prose-scroll`, D.3).
+ * The box takes the keyboard's focus and is named by the heading of its section (`cookies.html`), so that a visitor
+ * who cannot use a touch screen can scroll it too: a box that scrolls and takes no focus is a fault an audit reports.
+ */
 function cookieTable(tools: ActiveTool[]): string {
   const rows = [
     ['<code>consent</code>', 'Remembers that you said yes.', 'Needed, to remember your choice', 'One year'],
     ...tools.map((tool) => [`none (${esc(tool.name)})`, esc(tool.stores), 'Statistics', 'Nothing is stored on your device']),
   ];
   return [
+    '<div class="ui-prose-scroll" role="region" aria-labelledby="cookies-table" tabindex="0">',
     '<table class="ui-prose-table">',
     '  <caption>Cookies this website sets</caption>',
     '  <thead><tr><th scope="col">Cookie</th><th scope="col">What it is for</th><th scope="col">Kind</th><th scope="col">How long it lasts</th></tr></thead>',
     `  <tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody>`,
     '</table>',
+    '</div>',
   ].join('\n');
 }
 ```
@@ -15330,7 +15592,7 @@ Four HTML fragments in `src/site/generator/legal/`. Each has no `h1`: `renderSub
 <p class="ui-prose-date">Last updated: {{today}}</p>
 <p>A cookie is a small file that a website stores in your browser. This page lists every cookie this website sets. The list is written from the website's own settings, so it is complete.</p>
 
-<h2>Cookies this website sets</h2>
+<h2 id="cookies-table">Cookies this website sets</h2>
 {{cookieTable}}
 
 <h2>Your choice</h2>
