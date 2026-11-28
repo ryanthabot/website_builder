@@ -15118,7 +15118,7 @@ describe('where the token of a one-time link and a password go', () => {
 
   it('nothing under src/admin writes a log, a store of the browser, a request of its own or markup', () => {
     const files = sources('src/admin');
-    expect(Object.keys(files).sort()).toEqual(['src/admin/AdminShell.tsx', 'src/admin/Conversation.tsx', 'src/admin/InboxTable.tsx', 'src/admin/PhotosPanel.tsx', 'src/admin/StatusBadge.tsx', 'src/admin/SummaryPanel.tsx', 'src/admin/VersionList.tsx', 'src/admin/api.ts', 'src/admin/auth/client.ts', 'src/admin/pages/AcceptPage.tsx', 'src/admin/pages/DashboardPage.tsx', 'src/admin/pages/DemoPage.tsx', 'src/admin/pages/DesignPage.tsx', 'src/admin/pages/EditDesignPage.tsx', 'src/admin/pages/LoginPage.tsx', 'src/admin/pages/ResetPage.tsx', 'src/admin/pages/SetupPage.tsx']);
+    expect(Object.keys(files).sort()).toEqual(['src/admin/AdminShell.tsx', 'src/admin/Conversation.tsx', 'src/admin/DownloadButton.tsx', 'src/admin/InboxTable.tsx', 'src/admin/PhotosPanel.tsx', 'src/admin/StatusBadge.tsx', 'src/admin/SummaryPanel.tsx', 'src/admin/VersionList.tsx', 'src/admin/api.ts', 'src/admin/auth/client.ts', 'src/admin/download/build.ts', 'src/admin/download/og.ts', 'src/admin/download/renditions.ts', 'src/admin/pages/AcceptPage.tsx', 'src/admin/pages/DashboardPage.tsx', 'src/admin/pages/DemoPage.tsx', 'src/admin/pages/DesignPage.tsx', 'src/admin/pages/EditDesignPage.tsx', 'src/admin/pages/LoginPage.tsx', 'src/admin/pages/ResetPage.tsx', 'src/admin/pages/SetupPage.tsx', 'src/admin/pages/TeamPage.tsx']);
     for (const [name, source] of Object.entries(files)) {
       for (const forbidden of ['console.', 'localStorage', 'sessionStorage', 'indexedDB', 'document.cookie', '.postMessage(', 'fetch(', 'dangerouslySetInnerHTML', 'innerHTML', 'eval(']) {
         expect(source, `${name} holds "${forbidden}"`).not.toContain(forbidden);
@@ -15214,6 +15214,7 @@ git commit -m "Task 4.8: admin setup and login pages"
 
 ```ts
 import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { library } from '../helpers/vite';
 
 // The helper needs the library, so it comes through Vite too (K.3). The type is named with `typeof import(...)`, which TypeScript erases.
@@ -15240,6 +15241,27 @@ test('search narrows the inbox to what was typed', async ({ page, context }) => 
   await page.goto('/admin');
   await page.getByLabel('Search').fill('no-such-business-xyz');
   await expect(page.getByText(/No designs match/)).toBeVisible();
+});
+
+test('the admin pages have no accessibility violations', async ({ page, context }) => {
+  const request = context.request;
+  const { id } = await createDesign(request);
+  await adminSession(request);
+  const scan = async (path: string, ready: () => Promise<void>) => {
+    await page.goto(path);
+    await ready();
+    const read = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    // axe files a text it could not measure under `incomplete`, not under `violations`: a reading of violations alone passes invisible text.
+    return [...read.violations, ...read.incomplete.filter((one) => one.id === 'color-contrast')].map((one) => `${one.id}: ${one.nodes.length} nodes`);
+  };
+  expect(await scan('/admin', () => expect(page.getByRole('heading', { name: 'New' })).toBeVisible())).toEqual([]);
+  // On a desk the content of a tab scrolls inside its panel (Task 4.10), and axe cannot measure a text the panel's edge cuts: it files 28 under `incomplete`. Before this reading the viewport is made as tall as the page, so every text is in view, as a person can scroll it there.
+  const asRun = page.viewportSize()!;
+  await page.setViewportSize({ width: asRun.width, height: 2400 });
+  expect(await scan(`/admin/designs/${id}`, () => expect(page.locator('iframe[name="preview"]')).toBeVisible())).toEqual([]);
+  await page.setViewportSize(asRun);
+  // The team page, added with Task 4.12, is read as the other two are.
+  expect(await scan('/admin/team', () => expect(page.getByRole('heading', { name: 'Administrators' })).toBeVisible())).toEqual([]);
 });
 ```
 
@@ -15373,9 +15395,9 @@ describe("the files of Task 4.9 are the plan's text", () => {
     expect(wrongIn(firstRow)).toEqual([`${SPEC} is not the block of the plan that gives it, line for line.`, expect.stringContaining('does not pick the row of the first test by the link')]);
     const said = prose(section(PLAN, TASK)).find(({ text: line }) => /^Expected: PASS, \d+ tests?\./.test(line))!;
     const other = PLAN.slice();
-    other[said.line - 1] = said.text.replace('2 tests', '3 tests');
+    other[said.line - 1] = said.text.replace('3 tests', '4 tests');
     expect(other).not.toEqual(PLAN);
-    expect(wrongIn(other)).toEqual([expect.stringContaining('Step 3 of Task 4.9 expects 3 tests')]);
+    expect(wrongIn(other)).toEqual([expect.stringContaining('Step 3 of Task 4.9 expects 4 tests')]);
   });
 
   it('report the spec as the plan first wrote it: signed in on the isolated request fixture, whose cookies never reach the page', () => {
@@ -15541,7 +15563,7 @@ Expected: FAIL, `/admin` is not the dashboard.
 - [ ] **Step 3: Write the page, then run again**
 
 Run: `npm run test:e2e -- tests/e2e/admin-dashboard.spec.ts`
-Expected: PASS, 2 tests.
+Expected: PASS, 3 tests. (Two as Task 4.9 wrote them; the third, the reading with axe, is Task 4.12's.)
 
 - [ ] **Step 4: Commit**
 
@@ -16011,11 +16033,17 @@ describe('the page of one design, as tests/e2e/admin-design.spec.ts finds it', (
     expect(all(root, (one) => one.name === 'li' && one.attrs['data-visibility'] === 'client')).toHaveLength(2);
   });
 
-  it('every version can be downloaded from its own button, which waits for Task 4.11, and a version the client did not approve says so', () => {
-    const root = page(<VersionList state={STATE} shown={2} onChoose={noop} toLookAt={1} />);
+  it('every version can be downloaded from its own button, which Task 4.11 makes active, and a version the client did not approve says so', () => {
+    const root = page(<VersionList state={STATE} shown={2} onChoose={noop} toLookAt={1} id="d1" name="Northside Home Services" />);
     const download = roles(root, 'button').filter((one) => /^Download version \d+$/.test(named(one)));
     expect(download.map((one) => named(one))).toEqual(['Download version 2', 'Download version 1']);
-    expect(download.every((one) => 'disabled' in one.attrs)).toBe(true);
+    // With the design's id each button is active. The one question of a download is asked once, it is off, and no box for a Site ID stands until a tool is chosen.
+    expect(download.every((one) => 'disabled' in one.attrs)).toBe(false);
+    const stats = labelled(root, 'Statistics', true);
+    expect(stats.map((one) => one.name)).toEqual(['select']);
+    expect(all(stats[0]!, (one) => one.name === 'option').map((one) => one.attrs.value)).toEqual(['none', 'cloudflare', 'plausible']);
+    expect(labelled(root, 'Site ID', true)).toEqual([]);
+    expect(text(root)).not.toContain('not built yet');
     expect(text(root)).toContain(NOT_APPROVED);
     expect(innermost(root, /not the version the client approved/)).toHaveLength(2);
     expect(all(root, (one) => one.name === 'button' && /not opened yet/.test(text(one)))).toEqual([]);
@@ -16424,10 +16452,17 @@ git commit -m "Task 4.10: the page for one design"
 
 **Files:**
 - Create: `src/admin/download/build.ts`, `src/admin/download/renditions.ts`, `src/admin/download/og.ts`, `src/admin/DownloadButton.tsx`, `src/shared/zip.ts`
-- Test: `tests/e2e/admin-download.spec.ts`, `tests/unit/renditions.test.ts`
+- Modify: `src/admin/VersionList.tsx` (the button Task 4.10 left not active builds the zip, and the question is asked once above the list), `src/admin/SummaryPanel.tsx`, `src/admin/pages/DesignPage.tsx` (they give the list the design's id and show the new count), `src/admin/api.ts` (`masterPhoto` and `readAsset`, the two files a download reads, and `libraryVersion`), `src/shared/api.ts` (`callFile`: the one call for a file, on the plan's client, because the test of Task 4.8 holds that nothing under `src/admin` holds `fetch(`), `tests/unit/admin-pages.test.tsx` (the list of the files under `src/admin`, which the test of Task 4.8 holds: its tests keep their count)
+- Test: `tests/e2e/admin-download.spec.ts`, `tests/unit/renditions.test.ts`, `tests/unit/admin-design.test.tsx` (the test of Task 4.10 that held the button not active now reads that it is active: 28 tests before and after)
 
 **Needs:** Task 4.10.
 **Produces:** `buildDownload({ design, content, examples, photos, slug, domain, timeZone, handoff, tools }): Promise<Uint8Array>`, a zip. `crop(bytes, shape, focus, width): Promise<Uint8Array>` in the browser. `cssCrop(sourceWidth, sourceHeight, boxWidth, boxHeight, focus)` as a pure function. `ogImage(businessName, tagline, roles): Promise<Uint8Array>`.
+
+Three things are read here, each by a test:
+
+- The masters are read from the public route of J.1, `/api/photos/:photoId/master`, under an id the server listed for the design and of the server's own shape. J.2 names `GET /api/admin/designs/:id/photos/:photoId/master` as well, and no task has built it: the real server answers 404 there.
+- The site's address is not known at a download, so `domain` is left empty and the generator marks it as not set in `site.config.js` and in `HANDOFF.md`. None is invented.
+- The examples are the wording the rules give (`ruleExamples`): the starter a saved design began from is not on the server's answer, as the review page says too. A line that still shows a starting design's own wording is not marked.
 
 Everything happens in the owner's browser, because the server gets 10 milliseconds per request:
 
@@ -16445,8 +16480,21 @@ Everything happens in the owner's browser, because the server gets 10 millisecon
 `tests/unit/renditions.test.ts`:
 
 ```ts
+import { readFileSync } from 'node:fs';
+import { unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { cssCrop } from '../../src/admin/download/renditions';
+import { DownloadRefused, buildDownload, downloadFileName, handoffOf, neededMasters, siteIdProblem, slugOf, toolsOf, type Place } from '../../src/admin/download/build';
+import { UnsafePath, safePath, zipFolder } from '../../src/shared/zip';
+import type { AdminDesign } from '../../src/admin/api';
+// The fixture is imported with the photo first: a line the plan holds once already, in Task 1.11, cannot be repeated in a block (tests/unit/plan-task-order.test.ts reads it as one).
+import { TEST_WEBP, projectInput } from '../fixtures/input';
+
+/*
+ * Task 4.11, the download. The two tests of `cssCrop` are the plan's. The others read what issue #246 asks a test to read of
+ * the download: the names of the zip's entries, the shape of a Site ID, the file's name, and that a photo is written without
+ * the metadata of its master (that one in tests/e2e/admin-download.spec.ts, which needs a browser's canvas).
+ */
 
 describe('cssCrop', () => {
   it('leaves no margin on a photo with the same shape', () => {
@@ -16459,46 +16507,314 @@ describe('cssCrop', () => {
     expect(cssCrop(1600, 1000, 800, 1000, { x: 100, y: 50 })).toEqual({ x: 800, y: 0, width: 800, height: 1000 });
     expect(cssCrop(800, 1600, 800, 400, { x: 50, y: 30 })).toEqual({ x: 0, y: 360, width: 800, height: 400 });
   });
+
+  it('never leaves the photo, with a focus the visitor dragged past the edge or a photo of odd pixels', () => {
+    for (const x of [-50, 0, 33.3, 50, 100, 400]) {
+      for (const y of [-50, 0, 66.6, 50, 100, 400]) {
+        const box = cssCrop(1601, 1001, 800, 1000, { x, y });
+        expect(box.x, `x ${x}`).toBeGreaterThanOrEqual(0);
+        expect(box.y, `y ${y}`).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width, `x ${x}`).toBeLessThanOrEqual(1601);
+        expect(box.y + box.height, `y ${y}`).toBeLessThanOrEqual(1001);
+        // The box is the shape it was asked for, to within the pixel that rounding moves.
+        expect(Math.abs(box.width / box.height - 0.8), `x ${x}, y ${y}`).toBeLessThan(0.01);
+      }
+    }
+  });
+
+  it('refuses a photo or a box with no size', () => {
+    expect(() => cssCrop(0, 100, 10, 10, { x: 50, y: 50 })).toThrow(/above zero/);
+    expect(() => cssCrop(100, 100, 10, 0, { x: 50, y: 50 })).toThrow(/above zero/);
+  });
+});
+
+describe('the name of the folder and of the file', () => {
+  it('comes from the business name as letters, digits and hyphens, and nothing else', () => {
+    expect(slugOf('Northside Café')).toBe('northside-cafe');
+    expect(slugOf('  Jo & Sons -- Café / Bakery  ')).toBe('jo-sons-cafe-bakery');
+    expect(slugOf('../../etc/passwd')).toBe('etc-passwd');
+    expect(slugOf('<script>alert(1)</script>')).toBe('script-alert-1-script');
+    expect(slugOf('A'.repeat(100))).toHaveLength(63);
+    expect(slugOf('A'.repeat(100))).toMatch(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/);
+  });
+
+  it('is a word of the tool when the name holds none of those, and never a dot or a slash', () => {
+    expect(slugOf('***')).toBe('website');
+    expect(slugOf('')).toBe('website');
+    expect(slugOf('中文')).toBe('website');
+    expect(slugOf('-_-')).toBe('website');
+  });
+
+  it('is <slug>-website-<date>.zip, and a shape of nothing else', () => {
+    expect(downloadFileName('northside-home-services', new Date(2026, 10, 28))).toBe('northside-home-services-website-2026-11-28.zip');
+    expect(downloadFileName('jo-sons', new Date(2026, 0, 5))).toMatch(/^jo-sons-website-\d{4}-\d{2}-\d{2}\.zip$/);
+    // The date is the owner's own calendar, not the server's.
+    expect(downloadFileName('a', new Date(2026, 11, 31, 23, 59))).toBe('a-website-2026-12-31.zip');
+    expect(() => downloadFileName('../a', new Date())).toThrow(DownloadRefused);
+    expect(() => downloadFileName('A B', new Date())).toThrow(DownloadRefused);
+  });
+});
+
+describe('a Site ID', () => {
+  it('is letters, digits, a hyphen or an underscore, and at most 64 of them', () => {
+    for (const good of ['abc123', 'A'.repeat(64), 'a-b_C-9', 'x']) expect(siteIdProblem(good), good).toBe('');
+    for (const bad of ['', '  ', 'A'.repeat(65), 'abc.def', 'a b', 'abc"<script>', "it's", 'abc/def', 'id\\x', 'ünïcode', 'abc\n']) {
+      expect(siteIdProblem(bad), JSON.stringify(bad)).not.toBe('');
+    }
+  });
+
+  it('is refused before a tool reaches a file, and then it is written as text', async () => {
+    const input = { ...projectInput(), photos: [], domain: '' };
+    const { design, content, handoff } = input;
+    expect(() => toolsOf([{ id: 'cloudflare', account: 'abc"></script><script>alert(1)</script>' }])).toThrow(DownloadRefused);
+    expect(toolsOf([{ id: 'cloudflare', account: 'abc123' }])).toEqual([{ id: 'cloudflare', account: 'abc123' }]);
+    expect(toolsOf(undefined)).toEqual([]);
+    await expect(buildDownload({ design, content, examples: input.examples, photos: [], slug: input.slug, domain: '', handoff, tools: [{ id: 'plausible', account: 'x"><script>' }] }, nodePlace)).rejects.toThrow(DownloadRefused);
+    await expect(buildDownload({ design, content, examples: input.examples, photos: [], slug: input.slug, domain: '', handoff, tools: [{ id: 'not-a-tool', account: 'abc123' }] }, nodePlace)).rejects.toThrow(DownloadRefused);
+    // The same file, with a Site ID of the shape: it stands in an attribute of its own, as it was typed.
+    const zip = await buildDownload({ design, content, examples: input.examples, photos: [], slug: input.slug, domain: '', handoff, tools: [{ id: 'cloudflare', account: 'abc_123-X' }] }, nodePlace);
+    const home = text(unzipSync(zip)['northside-home-services-site/public/index.html']!);
+    expect(home).toContain('data-consent-tool="cloudflare"');
+    expect(home).toContain('data-cf-beacon="{&quot;token&quot;: &quot;abc_123-X&quot;}"');
+    expect(home).toContain('data-consent');
+    expect(home).not.toContain('<script>alert(1)');
+  });
+});
+
+describe('the names of the zip', () => {
+  const files = [
+    { path: 'wrangler.jsonc', data: 'x' },
+    { path: 'public/index.html', data: new Uint8Array([1, 2]) },
+  ];
+
+  it('are one folder, and the paths of the project under it', () => {
+    const names = Object.keys(unzipSync(zipFolder(files, 'northside-home-services-site'))).sort();
+    expect(names).toEqual(['northside-home-services-site/public/index.html', 'northside-home-services-site/wrangler.jsonc']);
+  });
+
+  it('refuse a path that leaves the folder, or that a name of a photo or a client could have made', () => {
+    expect(safePath('public/images/p-1-card-480.webp')).toBe(true);
+    expect(safePath('src/index.js')).toBe(true);
+    for (const bad of ['../x', 'public/../../x', '/etc/passwd', 'public//x', 'public/./x', 'public\\..\\x', 'C:/x', 'public/x\0y', '', 'public/..', '..']) {
+      expect(safePath(bad), JSON.stringify(bad)).toBe(false);
+      expect(() => zipFolder([{ path: bad, data: 'x' }], 'a-site'), JSON.stringify(bad)).toThrow(UnsafePath);
+    }
+    for (const bad of ['', 'A Site', '../a', 'a/b', 'a_site', '-a', 'a-', 'a'.repeat(64)]) {
+      expect(() => zipFolder(files, bad), JSON.stringify(bad)).toThrow(UnsafePath);
+    }
+  });
+
+  it('refuse two files of one path', () => {
+    expect(() => zipFolder([...files, { path: 'wrangler.jsonc', data: 'y' }], 'a-site')).toThrow(/same path/);
+  });
+});
+
+/** What a browser does for the download, standing in Node: each call is kept, and the bytes are the fixture's. */
+const cuts: { shapeId: string; width: number; focus: { x: number; y: number } | undefined }[] = [];
+const nodePlace: Place = {
+  cut: async (_bytes, shape, focus, width) => {
+    cuts.push({ shapeId: shape.id, width, focus });
+    return new Uint8Array([0xff, width % 256]);
+  },
+  picture: async () => new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
+  read: async (path) => new Uint8Array(readFileSync(path)),
+};
+const text = (bytes: Uint8Array | undefined): string => new TextDecoder().decode(bytes);
+
+const STATE: AdminDesign = {
+  ok: true,
+  design: { id: 'd1', status: 'approved', currentVersion: 2, approvedVersion: 2, approvedAt: '2026-11-28T10:00:00.000Z', createdAt: '2026-11-28T09:00:00.000Z', updatedAt: '2026-11-28T09:30:00.000Z', submittedAt: '2026-11-28T09:10:00.000Z', industry: 'food', paidStatus: 'paid', downloadCount: 1, downloadedVersion: null, downloadedAt: null },
+  contact: { name: 'Jo Smith', email: 'jo@example.com', phone: '+44 20 7946 0000', businessName: 'Northside Home Services', town: 'Northside', about: 'A café by the park.', agreedAt: '2026-11-28T09:10:00.000Z', marketingOptIn: false },
+  versions: [],
+  current: { number: 2, design: projectInput().design, content: projectInput().content, authorRole: 'admin', note: 'Try this.', createdAt: '2026-11-28T09:30:00.000Z' },
+  messages: [
+    { id: 'm1', authorRole: 'client', sectionId: null, versionNumber: 1, body: 'Can the photo be on the left?', createdAt: '2026-11-28T09:20:00.000Z', visibility: 'client' },
+    { id: 'm2', authorRole: 'admin', sectionId: null, versionNumber: 2, body: 'Quote the usual price.', createdAt: '2026-11-28T09:25:00.000Z', visibility: 'internal' },
+    { id: 'm3', authorRole: 'admin', sectionId: null, versionNumber: 2, body: 'We suggested a change: Try this.', createdAt: '2026-11-28T09:30:00.000Z', visibility: 'client' },
+  ],
+  photos: [
+    { id: 'p-photo-0', kind: 'master', width: 1, height: 1, bytes: 30, createdAt: '2026-11-28T09:00:00.000Z' },
+    { id: 'p-photo-0', kind: 'thumb', width: 1, height: 1, bytes: 30, createdAt: '2026-11-28T09:00:00.000Z' },
+    { id: 'p-logo-0', kind: 'thumb', width: 1, height: 1, bytes: 30, createdAt: '2026-11-28T09:00:00.000Z' },
+    { id: '../escape', kind: 'master', width: 1, height: 1, bytes: 30, createdAt: '2026-11-28T09:00:00.000Z' },
+    { id: 'never-used', kind: 'master', width: 1, height: 1, bytes: 30, createdAt: '2026-11-28T09:00:00.000Z' },
+  ],
+  token: null,
+};
+
+describe('buildDownload', () => {
+  it('ships the project under one folder, <slug>-site/, and the files the owner needs', async () => {
+    const input = projectInput();
+    const zip = await buildDownload({ design: input.design, content: input.content, examples: input.examples, photos: [], slug: input.slug, domain: '', handoff: input.handoff }, nodePlace);
+    const files = unzipSync(zip);
+    const names = Object.keys(files);
+    expect(names.length).toBeGreaterThan(14);
+    for (const name of names) {
+      expect(name).toMatch(/^northside-home-services-site\//);
+      expect(name).not.toContain('..');
+      expect(safePath(name.replace(/^northside-home-services-site\//, '')), name).toBe(true);
+    }
+    const under = names.map((name) => name.replace(/^northside-home-services-site\//, '')).sort();
+    for (const wanted of ['wrangler.jsonc', 'README.md', 'SETUP-GUIDE.md', 'HANDOFF.md', 'check-site.mjs', 'site.config.js', 'public/index.html', 'public/privacy/index.html', 'public/terms/index.html', 'public/cookies/index.html', 'public/accessibility/index.html', 'src/index.js', 'src/inquiry.js', 'src/emails.js', 'public/og.jpg', '.gitignore']) {
+      expect(under, wanted).toContain(wanted);
+    }
+    // Each font the theme uses comes with its licence.
+    expect(under.filter((name) => /^public\/fonts\/[^/]+\/LICENSE$/.test(name)).length).toBeGreaterThanOrEqual(2);
+    expect(text(files['northside-home-services-site/public/index.html'])).toContain('<h1');
+    // No master was given, so every photo is the placeholder, and the site says its address is not set.
+    expect(under).toContain('public/images/placeholder-hero-tall-1280.webp');
+    expect(text(files['northside-home-services-site/site.config.js'])).toContain('// SAMPLE: not set. Type the site’s final address');
+  });
+
+  it('cuts a master only for the shapes and widths the design uses, and writes the picture of a link preview', async () => {
+    const input = projectInput();
+    cuts.length = 0;
+    const files = unzipSync(
+      await buildDownload({ design: input.design, content: input.content, examples: input.examples, photos: [{ id: 'p-photo-0', data: TEST_WEBP }], slug: input.slug, domain: '', handoff: input.handoff }, nodePlace),
+    );
+    expect(cuts.map((one) => `${one.shapeId}-${one.width}`).sort()).toEqual(['hero-phone-640', 'hero-phone-750', 'hero-phone-960', 'hero-tall-1280', 'hero-tall-640', 'hero-tall-960']);
+    for (const [shapeId, width] of [['hero-phone', 640], ['hero-phone', 750], ['hero-phone', 960], ['hero-tall', 640], ['hero-tall', 960], ['hero-tall', 1280]] as const) {
+      expect(files[`northside-home-services-site/public/images/p-photo-0-${shapeId}-${width}.webp`]).toEqual(new Uint8Array([0xff, width % 256]));
+    }
+    // The logo has no master on the server: its placeholder is shipped, and nothing is cut for it.
+    expect(cuts.filter((one) => one.shapeId === 'avatar')).toEqual([]);
+    expect(Object.keys(files)).toContain('northside-home-services-site/public/images/placeholder-avatar-160.webp');
+    expect(files['northside-home-services-site/public/og.jpg']).toEqual(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]));
+  });
+
+  it('lets nothing of a photo or a client reach a path', async () => {
+    const input = projectInput();
+    // A client typed this into the wording: it is not an id the server would hold, and it names a path.
+    input.content.site = { ...input.content.site, logo: { photoId: '../../escape/owned', alt: 'A logo' } };
+    cuts.length = 0;
+    const files = unzipSync(
+      await buildDownload({ design: input.design, content: input.content, examples: input.examples, photos: [{ id: '../../escape', data: TEST_WEBP }, { id: 'p-photo-0', data: TEST_WEBP }], slug: slugOf('../Northside Café'), domain: '', handoff: input.handoff }, nodePlace),
+    );
+    for (const name of Object.keys(files)) {
+      expect(name).not.toContain('..');
+      expect(name).not.toContain('escape');
+      expect(name).not.toContain('owned');
+      expect(name.startsWith('/')).toBe(false);
+    }
+    // The logo is a placeholder, and the hero's master is the only photo cut.
+    expect(Object.keys(files)).toContain('northside-cafe-site/public/images/placeholder-avatar-160.webp');
+    expect(Object.keys(files)).toContain('northside-cafe-site/public/images/p-photo-0-hero-tall-1280.webp');
+    expect(cuts.map((one) => `${one.shapeId}-${one.width}`).sort()).toEqual(['hero-phone-640', 'hero-phone-750', 'hero-phone-960', 'hero-tall-1280', 'hero-tall-640', 'hero-tall-960']);
+  });
+
+  it('refuses a slug of another shape before anything is written', async () => {
+    const input = projectInput();
+    await expect(buildDownload({ design: input.design, content: input.content, examples: input.examples, photos: [], slug: '../northside', domain: '', handoff: input.handoff }, nodePlace)).rejects.toThrow(DownloadRefused);
+  });
+});
+
+describe('what the page gives the download', () => {
+  it('the masters a version needs: the ones the server holds, that the wording names, with an id of the server’s shape', () => {
+    expect(neededMasters(STATE, STATE.current.content).sort()).toEqual(['p-photo-0']);
+  });
+
+  it('a handoff with the conversation the client may see, and never a note of the team', () => {
+    const handoff = handoffOf(STATE, STATE.current, '7');
+    expect(handoff).toEqual({
+      libraryVersion: '7',
+      createdAt: '2026-11-28T09:30:00.000Z',
+      version: 2,
+      approvedAt: '2026-11-28T10:00:00.000Z',
+      contact: { name: 'Jo Smith', email: 'jo@example.com', phone: '+44 20 7946 0000', businessName: 'Northside Home Services', town: 'Northside', about: 'A café by the park.' },
+      conversation: [
+        { author: 'client', body: 'Can the photo be on the left?', createdAt: '2026-11-28T09:20:00.000Z' },
+        { author: 'admin', body: 'We suggested a change: Try this.', createdAt: '2026-11-28T09:30:00.000Z' },
+      ],
+    });
+    expect(JSON.stringify(handoff)).not.toContain('Quote the usual price');
+    // A version the client did not approve carries no time of approval.
+    expect(handoffOf({ ...STATE, design: { ...STATE.design, approvedVersion: 1 } }, STATE.current, '7').approvedAt).toBeNull();
+    // Whatever else the server holds about the contact stays on the server.
+    expect(handoffOf({ ...STATE, contact: { ...STATE.contact, extra: 'x' } }, STATE.current, '7').contact).not.toHaveProperty('extra');
+  });
 });
 ```
 
 `tests/e2e/admin-download.spec.ts`:
 
 ```ts
-import { expect, test } from '@playwright/test';
+import { randomBytes } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { unzipSync } from 'fflate';
-import { adminSession, createDesign } from '../helpers/server';
+import { expect, test, type Download } from '@playwright/test';
+import { library } from '../helpers/vite';
 
-test('the owner downloads a complete project', async ({ page, request }) => {
+// The helper and the fixture need the library, so they come through Vite too (K.3). The types are named with `typeof import(...)`, which TypeScript erases.
+const { adminSession, createDesign, testKey } = await library<typeof import('../helpers/server')>('/tests/helpers/server.ts');
+
+/** The one folder of the zip, under the slug of the seed's business name. */
+const SITE = 'northside-home-services-site';
+/** The files the owner needs to put a site online, and nothing to find in another folder (G.1). */
+const WANTED = ['wrangler.jsonc', 'README.md', 'SETUP-GUIDE.md', 'HANDOFF.md', 'check-site.mjs', 'site.config.js', 'public/index.html', 'public/privacy/index.html', 'public/terms/index.html', 'public/cookies/index.html', 'public/accessibility/index.html', 'src/index.js', 'src/inquiry.js', 'src/emails.js'];
+/** The shapes and widths of E.1 that the hero of the seed's layout asks of its photo, and the size each is written at. */
+const HERO: [string, number, number, number][] = [
+  ['hero-phone', 640, 640, 480],
+  ['hero-phone', 750, 750, 563],
+  ['hero-phone', 960, 960, 720],
+  ['hero-tall', 640, 640, 800],
+  ['hero-tall', 960, 960, 1200],
+  ['hero-tall', 1280, 1280, 1600],
+];
+
+/** Saves what the browser downloaded, opens the zip, and takes the temporary file away. */
+async function unzipped(download: Download): Promise<Record<string, Uint8Array>> {
+  const dir = mkdtempSync(join(tmpdir(), 'wc-zip-'));
+  const saved = join(dir, 'site.zip');
+  await download.saveAs(saved);
+  const files = unzipSync(new Uint8Array(readFileSync(saved)));
+  rmSync(dir, { recursive: true, force: true });
+  return files;
+}
+
+/** A photo with a chunk of metadata fastened to its end, as a camera's file carries its EXIF. A browser that draws the photo leaves the chunk alone. */
+function withChunk(file: Uint8Array, kind: string, payload: Buffer): Buffer {
+  const chunk = Buffer.alloc(8 + payload.length + (payload.length % 2));
+  chunk.write(kind, 0, 'latin1');
+  chunk.writeUInt32LE(payload.length, 4);
+  payload.copy(chunk, 8);
+  const out = Buffer.concat([Buffer.from(file), chunk]);
+  out.writeUInt32LE(out.length - 8, 4);
+  return out;
+}
+
+// Every call goes through `context.request`, which shares the cookies of the page: the `request` fixture is an isolated context, whose cookies never reach it.
+test('the owner downloads a complete project', async ({ page, context }) => {
+  const request = context.request;
   const { id } = await createDesign(request);
   await adminSession(request);
   await page.goto(`/admin/designs/${id}`);
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download version 1' }).click()]);
   expect(download.suggestedFilename()).toMatch(/^northside-home-services-website-\d{4}-\d{2}-\d{2}\.zip$/);
-  const dir = mkdtempSync(join(tmpdir(), 'wc-zip-'));
-  const saved = join(dir, 'site.zip');
-  await download.saveAs(saved);
-  const files = unzipSync(new Uint8Array(readFileSync(saved)));
-  const names = Object.keys(files).map((n) => n.replace(/^northside-home-services-site\//, '')).sort();
-  for (const wanted of ['wrangler.jsonc', 'README.md', 'SETUP-GUIDE.md', 'HANDOFF.md', 'check-site.mjs', 'site.config.js', 'public/index.html', 'public/privacy/index.html', 'public/terms/index.html', 'public/cookies/index.html', 'public/accessibility/index.html', 'src/index.js', 'src/inquiry.js', 'src/emails.js']) {
-    expect(names, wanted).toContain(wanted);
+  const files = await unzipped(download);
+  // One folder, and every entry under it: nothing leaves it.
+  for (const name of Object.keys(files)) {
+    expect(name.startsWith(`${SITE}/`), name).toBe(true);
+    expect(name, name).not.toContain('..');
   }
-  expect(new TextDecoder().decode(files['northside-home-services-site/public/index.html'])).toContain('<h1');
-  rmSync(dir, { recursive: true, force: true });
-  expect((await (await request.get(`/api/admin/designs/${id}`)).json()).design.downloadCount).toBe(1);
+  const names = Object.keys(files).map((name) => name.replace(/^northside-home-services-site\//, '')).sort();
+  for (const wanted of WANTED) expect(names, wanted).toContain(wanted);
+  expect(new TextDecoder().decode(files[`${SITE}/public/index.html`])).toContain('<h1');
+  // The page says the download was taken, once.
+  await expect.poll(async () => (await (await request.get(`/api/admin/designs/${id}`)).json()).design.downloadCount, { timeout: 15_000 }).toBe(1);
 });
 
-test('a version that is not the approved one says so', async ({ page, request }) => {
+test('a version that is not the approved one says so', async ({ page, context }) => {
+  const request = context.request;
   const { id } = await createDesign(request);
   await adminSession(request);
   await page.goto(`/admin/designs/${id}`);
   await expect(page.getByText(/not the version the client approved/)).toBeVisible();
 });
 
-test('a statistics tool is off unless the owner chooses one, and then it is in the download with the banner', async ({ page, request }) => {
+test('a statistics tool is off unless the owner chooses one, and then it is in the download with the banner', async ({ page, context }) => {
+  const request = context.request;
   const { id } = await createDesign(request);
   await adminSession(request);
   await page.goto(`/admin/designs/${id}`);
@@ -16506,26 +16822,89 @@ test('a statistics tool is off unless the owner chooses one, and then it is in t
   await page.getByLabel('Statistics').selectOption('cloudflare');
   await page.getByLabel('Site ID').fill('abc123');
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download version 1' }).click()]);
-  const dir = mkdtempSync(join(tmpdir(), 'wc-zip-tool-'));
-  const saved = join(dir, 'site.zip');
-  await download.saveAs(saved);
-  const files = unzipSync(new Uint8Array(readFileSync(saved)));
-  const home = new TextDecoder().decode(files['northside-home-services-site/public/index.html']);
+  const files = await unzipped(download);
+  const home = new TextDecoder().decode(files[`${SITE}/public/index.html`]);
   expect(home).toContain('data-consent-tool="cloudflare"');
   expect(home).toContain('data-consent');
-  rmSync(dir, { recursive: true, force: true });
+});
+
+test('a Site ID of another shape is refused, and nothing is downloaded', async ({ page, context }) => {
+  const request = context.request;
+  const { id } = await createDesign(request);
+  await adminSession(request);
+  await page.goto(`/admin/designs/${id}`);
+  await page.getByLabel('Statistics').selectOption('plausible');
+  await page.getByLabel('Site ID').fill('abc"><script>alert(1)</script>');
+  let took = 0;
+  page.on('download', () => {
+    took += 1;
+  });
+  await page.getByRole('button', { name: 'Download version 1' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Site ID' })).toBeVisible();
+  expect(took).toBe(0);
+  expect((await (await request.get(`/api/admin/designs/${id}`)).json()).design.downloadCount).toBe(0);
+});
+
+test('a photo is written as WebP, and nothing its master carried with it is in the download', async ({ page, context }) => {
+  const request = context.request;
+  const { id, token } = await createDesign(request);
+  // A photo's id is one design's alone (J.1), and the two browser projects share one database: the id is drawn by chance.
+  const photoId = `meta-${randomBytes(6).toString('hex')}`;
+  const mark = `THE-CLIENTS-OWN-METADATA-${photoId}`;
+  const master = withChunk(readFileSync(join(process.cwd(), 'public', 'placeholders', 'placeholder-hero-tall-1280.webp')), 'EXIF', Buffer.from(mark));
+  const saved = await request.put(`/api/designs/${token}/photos/${photoId}?kind=master&width=1280&height=1600`, { data: master, headers: { 'content-type': 'image/webp', ...testKey() } });
+  expect(saved.status(), await saved.text()).toBe(201);
+  // The wording names the photo in the hero, where the client dragged what stays in frame to the left.
+  const state = await (await request.get(`/api/designs/${token}`)).json();
+  const hero = state.current.content.sections.hero;
+  const content = { ...state.current.content, sections: { ...state.current.content.sections, hero: { ...hero, photo: { photoId, alt: 'The counter', focus: { x: 0, y: 50 } } } } };
+  const kept = await request.put(`/api/designs/${token}`, { data: { design: state.current.design, content, note: 'A photo of the counter.' }, headers: testKey() });
+  expect(kept.status(), await kept.text()).toBe(200);
+  await adminSession(request);
+  await page.goto(`/admin/designs/${id}`);
+  // The design was never sent, so the save kept its version 1 in place (J.1): the photo is in version 1.
+  await expect(page.locator('iframe[name="preview"]')).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download version 1' }).click()]);
+  const files = await unzipped(download);
+  const cut = Object.entries(files).filter(([name]) => name.includes(`/public/images/${photoId}-`));
+  expect(cut.map(([name]) => name.slice(name.indexOf(`${photoId}-`))).sort()).toEqual(HERO.map(([shape, width]) => `${photoId}-${shape}-${width}.webp`).sort());
+  for (const [name, bytes] of cut) {
+    // A WebP of its own, written by the canvas: RIFF at the start, WEBP at the eighth byte.
+    expect(Buffer.from(bytes.subarray(0, 4)).toString('latin1'), name).toBe('RIFF');
+    expect(Buffer.from(bytes.subarray(8, 12)).toString('latin1'), name).toBe('WEBP');
+    expect(Buffer.from(bytes).includes(mark), name).toBe(false);
+  }
+  // And nowhere else in the download: not in a page, not in a guide.
+  for (const [name, bytes] of Object.entries(files)) expect(Buffer.from(bytes).includes(mark), name).toBe(false);
+  // Each file is the crop it is named for: the shape of E.1, at its width. (The entries come in the order of their names.)
+  const byName = (one: { name: string }, other: { name: string }) => one.name.localeCompare(other.name);
+  const sizes = await page.evaluate(async (list: { name: string; data: string }[]) => {
+    const size = (data: string) =>
+      new Promise<{ width: number; height: number } | null>((resolve) => {
+        const image = new Image();
+        image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight });
+        image.onerror = () => resolve(null);
+        image.src = `data:image/webp;base64,${data}`;
+      });
+    return Promise.all(list.map(async (one) => ({ name: one.name, ...(await size(one.data)) })));
+  }, cut.map(([name, bytes]) => ({ name: name.slice(name.indexOf(`${photoId}-`)), data: Buffer.from(bytes).toString('base64') })));
+  expect(sizes.sort(byName)).toEqual(
+    HERO.map(([shape, width, wide, high]) => ({ name: `${photoId}-${shape}-${width}.webp`, width: wide, height: high })).sort(byName),
+  );
 });
 ```
 
 - [ ] **Step 2: Run and see them fail**
 
-Run: `npx vitest run tests/unit/renditions.test.ts && npm run test:e2e -- tests/e2e/admin-download.spec.ts`
-Expected: FAIL, `Failed to resolve import`.
+Run: `npx vitest run tests/unit/renditions.test.ts`
+Run: `npx playwright test tests/e2e/admin-download.spec.ts --no-deps`
+Expected: FAIL. The unit test: `Cannot find module '../../src/admin/download/renditions'`, which is how vitest 5 says `Failed to resolve import`. The spec: 10 failed and 2 passed, in the two projects of the browser. Its test of a version that is not the approved one passes already, because Task 4.10 built that warning; each other test waits for a download that never comes.
 
 - [ ] **Step 3: Write the download, then run again**
 
-Run: `npx vitest run tests/unit/renditions.test.ts && npm run test:e2e -- tests/e2e/admin-download.spec.ts`
-Expected: PASS, 2 tests and 2 tests. Take the zip from the first test, unzip it, and run `node check-site.mjs` in it. Put the output in your report.
+Run: `npx vitest run tests/unit/renditions.test.ts`
+Run: `npx playwright test tests/e2e/admin-download.spec.ts --no-deps`
+Expected: PASS, 18 tests, and 10 tests (5 in each of the two projects of the browser). Take the zip from the first test, unzip it, and run `node check-site.mjs` in it. Put the output in your report.
 
 - [ ] **Step 4: Commit**
 
@@ -16538,73 +16917,172 @@ git commit -m "Task 4.11: the download"
 
 **Files:**
 - Create: `src/admin/pages/TeamPage.tsx`
-- Modify: `playwright.config.ts` (adds `baseURL` if it is missing)
-- Test: `tests/e2e/admin-team.spec.ts`, `tests/e2e/whole-journey.spec.ts`
+- Modify: `playwright.config.ts` (adds `baseURL` if it is missing: Task 4.1 added it, so the file does not change), `src/builder/app.tsx` (the route `/admin/team`, in the shell that asks who is signed in), `package.json` (takes `--pass-with-no-tests` off the script `test:e2e`, which Task 1.1 and Task 4.2 say this task does), `tests/e2e/admin-dashboard.spec.ts` and `tests/unit/admin-dashboard.test.tsx` (the test with axe that Step 3 asks for, and the number Task 4.9's test holds: its tests keep their count)
+- Test: `tests/e2e/api/admin-team.spec.ts` (it speaks to the real server, so it is one of the specs of that folder, in the project `api`: one worker, before the two projects of the browser), `tests/e2e/whole-journey.spec.ts` (in the two projects of the browser, after `api`)
 
 **Needs:** Task 4.11.
 
+The specs take `tests/helpers/server` through `library()` (K.3) and make their calls on `context.request`, which shares the cookies of the page: Playwright's `request` fixture is a context of its own, and a sign-in made on it never reaches a page.
+
 - [ ] **Step 1: Write the failing tests**
 
-`tests/e2e/admin-team.spec.ts`:
+`tests/e2e/api/admin-team.spec.ts`:
 
 ```ts
-import { expect, test } from '@playwright/test';
-import { ADMIN, adminSession } from '../helpers/server';
+import { randomBytes } from 'node:crypto';
+import { expect, test, type APIRequestContext } from '@playwright/test';
+import { library } from '../../helpers/vite';
 
-test('the owner invites an admin, sees the link, and can disable the admin', async ({ page, request }) => {
-  await adminSession(request);
+// The helper needs the library, so it comes through Vite too (K.3). The type is named with `typeof import(...)`, which TypeScript erases.
+const { ADMIN, ITERATIONS, adminSession, authKey, postJson } = await library<typeof import('../../helpers/server')>('/tests/helpers/server.ts');
+
+/** An address under example.com that is this call's alone: the specs of this folder share one database. */
+const address = (): string => `cousin-${randomBytes(6).toString('hex')}@example.com`;
+
+/** When the administrator with this address was disabled, or null. */
+async function disabledAt(api: APIRequestContext, email: string): Promise<string | null> {
+  const answer = (await (await api.get('/api/admin/team')).json()) as { admins: { email: string; disabledAt: string | null }[] };
+  return answer.admins.find((one) => one.email === email)?.disabledAt ?? null;
+}
+
+// The page is signed in through `context.request`, which shares the cookies of the page: the `request` fixture is an isolated context, whose cookies never reach it.
+test('the owner invites an admin, sees the link, and can disable the admin', async ({ page, context }) => {
+  const request = context.request;
+  const { admin } = await adminSession(request);
   await page.goto('/admin/team');
-  await page.getByLabel('Email to invite').fill('cousin@example.com');
+  // The page says who is signed in.
+  await expect(page.locator('.a-who')).toHaveText(admin.email);
+  await page.getByLabel('Email to invite').fill(address());
   await page.getByRole('button', { name: 'Create invitation link' }).click();
   const link = page.getByLabel('Invitation link');
   await expect(link).toHaveValue(/\/admin\/accept\?token=/);
+  await expect(link).toHaveJSProperty('readOnly', true);
   await page.getByLabel('Send the link by email').uncheck();
+  // An admin cannot disable themselves, so their own row has no button.
   const row = page.getByRole('row').filter({ hasText: ADMIN.email });
+  await expect(row).toBeVisible();
   await expect(row.getByRole('button', { name: 'Disable' })).toHaveCount(0);
+});
+
+test('the invitation link is copied on a click, and is written to no log and no store of the browser', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const request = context.request;
+  await adminSession(request);
+  const printed: string[] = [];
+  page.on('console', (message) => printed.push(message.text()));
+  const asked: string[] = [];
+  page.on('request', (one) => asked.push(one.url()));
+  await page.goto('/admin/team');
+  await page.getByLabel('Email to invite').fill(address());
+  await page.getByRole('button', { name: 'Create invitation link' }).click();
+  const link = page.getByLabel('Invitation link');
+  await expect(link).toHaveValue(/token=/);
+  const value = await link.inputValue();
+  const token = new URL(value).searchParams.get('token') ?? '';
+  expect(token.length).toBeGreaterThan(10);
+  await page.getByRole('button', { name: 'Copy link' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Copied' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(value);
+  // The token is in the one field, as text: in no address, no request, no log and no store of the browser. (A request is asked for the token as a parameter, `token=`: the dev server also serves the folder `src/site/tokens/`, whose addresses say "token" too.)
+  await expect(page.getByRole('status').filter({ hasText: /lasts 24 hours/ })).toBeVisible();
+  expect(page.url()).not.toContain(token);
+  expect(asked.filter((url) => url.includes('token=') || url.includes(token))).toEqual([]);
+  expect(printed.join('\n')).not.toContain(token);
+  const stores = await page.evaluate(() => JSON.stringify([Object.keys(localStorage), Object.keys(sessionStorage), Object.values(localStorage), Object.values(sessionStorage), document.cookie]));
+  expect(stores).not.toContain(token);
+});
+
+test('disabling an administrator asks first, and they can be enabled again', async ({ page, context, request }) => {
+  await adminSession(context.request);
+  // The new administrator is made through `request`, a context of its own: the page stays the owner's.
+  const cousin = address();
+  const invited = await postJson(context.request, '/api/admin/team/invites', { email: cousin });
+  expect(invited.status(), await invited.text()).toBe(201);
+  const token = new URL((await invited.json()).url as string).searchParams.get('token');
+  const salt = randomBytes(16).toString('base64');
+  const accepted = await postJson(request, '/api/admin/team/accept', { token, email: cousin, salt, iterations: ITERATIONS, authKey: authKey(cousin, 'a password for a cousin', salt, ITERATIONS) });
+  expect(accepted.status(), await accepted.text()).toBe(200);
+  await page.goto('/admin/team');
+  const row = page.getByRole('row').filter({ hasText: cousin });
+  await expect(row).toBeVisible();
+  await row.getByRole('button', { name: 'Disable' }).click();
+  const asking = page.getByRole('dialog');
+  await expect(asking).toContainText(cousin);
+  // No is no: nothing is sent, and the administrator stays as they were.
+  await asking.getByRole('button', { name: 'Keep them' }).click();
+  await expect(asking).toBeHidden();
+  expect(await disabledAt(context.request, cousin)).toBeNull();
+  await row.getByRole('button', { name: 'Disable' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Disable', exact: true }).click();
+  await expect(row).toContainText('Disabled');
+  await expect(row.getByRole('button', { name: 'Enable' })).toBeVisible();
+  await expect.poll(() => disabledAt(context.request, cousin)).not.toBeNull();
+  // And the way back.
+  await row.getByRole('button', { name: 'Enable' }).click();
+  await expect(row).not.toContainText('Disabled');
+  await expect.poll(() => disabledAt(context.request, cousin)).toBeNull();
 });
 ```
 
-An admin cannot disable themselves, so their own row has no button. Emailing a link is a checkbox that is on by default.
+An admin cannot disable themselves, so their own row has no button. Emailing a link is a checkbox that is on by default: the server's route of an invitation takes the address alone and sends nothing (J.2), so with the box ticked the page offers the owner's own mail program with the link written in, and the panel sends none.
+
+Every address is under `example.com`, and the bot check is replaced by the same double as in Part 3, so no mail and no request leaves the machine. The two projects of the browser share one database with the other specs: the journey finds its own design by the address this test alone used, never by a count or by the first row.
 
 `tests/e2e/whole-journey.spec.ts`:
 
 ```ts
-import { expect, test } from '@playwright/test';
+import { randomBytes } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { unzipSync } from 'fflate';
-import { adminSession } from '../helpers/server';
-import { fillRequiredFacts } from '../helpers/builder';
+import { expect, test } from '@playwright/test';
+import { bringSection, fillRequiredFacts } from '../helpers/builder';
+import { library } from '../helpers/vite';
 import { stubTurnstile } from '../helpers/turnstile';
 
-test('from a blank page to a downloaded project, with the real server', async ({ page, request }) => {
+// The helper needs the library, so it comes through Vite too (K.3). The type is named with `typeof import(...)`, which TypeScript erases.
+const { adminSession } = await library<typeof import('../helpers/server')>('/tests/helpers/server.ts');
+
+test('from a blank page to a downloaded project, with the real server', async ({ page, context }) => {
   test.setTimeout(180_000);
+  // Every address is under example.com, and no mail leaves the machine. This one is this test's alone: the two projects of the browser share one database, and other tests send their own designs while this one runs.
+  const email = `jo-${randomBytes(6).toString('hex')}@example.com`;
   await stubTurnstile(page);
   await page.goto('/');
   await page.getByRole('link', { name: 'Start from scratch' }).click();
+  // On a phone one bar stands, for the section nearest the top of the frame (issue #234): the preview is brought to the hero first.
+  await bringSection(page, 'hero');
   await page.getByRole('group', { name: 'Hero section' }).getByRole('button', { name: 'Next layout' }).click();
   await page.getByRole('button', { name: 'Theme: Sunlit' }).click();
   await page.getByRole('option', { name: 'Bold' }).click();
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await fillRequiredFacts(page);
   await page.getByLabel('Headline', { exact: true }).fill('Coffee the way you like it.');
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
   await page.getByRole('button', { name: 'Next: review and send' }).click();
   await page.getByLabel('Your name').fill('Jo');
-  await page.getByLabel('Your email').fill('jo@example.com');
+  await page.getByLabel('Your email').fill(email);
   await page.getByLabel('I have read the Privacy policy and the Terms of use.').check();
   await page.getByRole('button', { name: 'Send my design' }).click();
   await expect(page.getByRole('heading', { name: 'Design sent' })).toBeVisible();
   const link = await page.getByLabel('Your private link').inputValue();
 
-  // The owner: sign in, find it, look at the demo, write to the client.
+  // The owner: sign in, find it by the address this test alone used, look at the demo, write to the client.
+  const request = context.request;
   await adminSession(request);
   await page.goto('/admin');
-  await page.getByRole('row').filter({ hasText: 'Northside Café' }).first().getByRole('link', { name: /Northside Café/ }).click();
-  await expect(page).toHaveURL(/\/admin\/designs\/[a-z0-9-]+$/);
+  await page.getByLabel('Search').fill(email);
+  const found = (await (await request.get(`/api/admin/designs?q=${encodeURIComponent(email)}`)).json()) as { designs: { id: string }[] };
+  const id = found.designs[0]?.id ?? '';
+  expect(id).not.toBe('');
+  await page.locator(`a[href="/admin/designs/${id}"]`).click();
+  // The address, whole: this page's address is the design's own and nothing more.
+  await expect(page).toHaveURL(`/admin/designs/${id}`);
   await expect(page.locator('iframe[name="preview"]')).toBeVisible();
   await page.getByLabel('Write to the client').fill('Please approve version 1 when you are happy.');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByText('Please approve version 1 when you are happy.')).toBeVisible();
 
   // The client: read the message, approve.
   const clientPage = await page.context().newPage();
@@ -16614,21 +17092,25 @@ test('from a blank page to a downloaded project, with the real server', async ({
   const dialog = clientPage.getByRole('dialog');
   await dialog.getByLabel('The prices, hours and details are correct.').check();
   await dialog.getByLabel('I may use these photos.').check();
-  await dialog.getByRole('button', { name: 'Approve' }).click();
+  await dialog.getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(clientPage.getByText(/You approved version 1/)).toBeVisible();
+  await clientPage.close();
 
-  // The owner: download.
+  // The owner: download the version the client approved.
   await page.reload();
-  await expect(page.getByText('Approved')).toBeVisible();
+  await expect(page.getByText('Approved', { exact: true })).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download version 1' }).click()]);
   const dir = mkdtempSync(join(tmpdir(), 'wc-journey-'));
   const saved = join(dir, 'site.zip');
   await download.saveAs(saved);
   const files = unzipSync(new Uint8Array(readFileSync(saved)));
+  rmSync(dir, { recursive: true, force: true });
+  // One folder, named after the business the client typed.
+  expect(download.suggestedFilename()).toMatch(/^northside-cafe-website-\d{4}-\d{2}-\d{2}\.zip$/);
+  for (const name of Object.keys(files)) expect(name.startsWith('northside-cafe-site/'), name).toBe(true);
   const html = Object.entries(files).find(([name]) => name.endsWith('/public/index.html'))![1];
   expect(new TextDecoder().decode(html)).toContain('Coffee the way you like it.');
   expect(new TextDecoder().decode(html)).toContain('data-theme="bold"');
-  rmSync(dir, { recursive: true, force: true });
 });
 ```
 
@@ -16636,12 +17118,12 @@ The bot check is replaced by the same double as in Part 3, so this test needs no
 
 - [ ] **Step 2: Run and see them fail**
 
-Run: `npm run test:e2e -- tests/e2e/admin-team.spec.ts tests/e2e/whole-journey.spec.ts`
-Expected: FAIL, the team page does not exist and the journey stops at its first missing piece.
+Run: `npx playwright test tests/e2e/api/admin-team.spec.ts`, then `npx playwright test tests/e2e/whole-journey.spec.ts --no-deps`
+Expected: FAIL. The team page: with a file of that folder named, Playwright runs the whole project `api` first (53 tests): 3 failed, for want of "Email to invite", and 50 passed. The journey, in each of the two projects of the browser: it goes through the design, the wording, the send, the inbox, the message and the approval, and stops at the download, its first missing piece. 2 failed.
 
 - [ ] **Step 3: Write the team page and close every gap the journey shows**
 
-Add one test to `tests/e2e/admin-dashboard.spec.ts`: "the admin pages have no accessibility violations". It signs in, runs axe with the five tags (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`) on `/admin` and on the page for one design, and expects nothing. The vision promises WCAG 2.2 level AA on the admin panel too, and the designer and the review page already have their test in Task 3.8.
+Add one test to `tests/e2e/admin-dashboard.spec.ts`: "the admin pages have no accessibility violations". It signs in, runs axe with the five tags (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`) on `/admin`, on the page for one design and on `/admin/team`, and expects nothing. It reads what axe files under `incomplete` for `color-contrast` too: a text axe could not measure is filed there and not under `violations`, so a reading of violations alone passes invisible text. On a desk the content of a tab scrolls inside its panel (Task 4.10), and axe cannot measure a text the panel's edge cuts: it files 28 of the page for one design under `incomplete`, each "partially obscured". So, before that one reading, the viewport is made 2400px tall, and every text is then in view and measures. The vision promises WCAG 2.2 level AA on the admin panel too, and the designer and the review page already have their test in Task 3.8. The test of Task 4.9 holds that spec to its block and to a number of tests: both say 3.
 
 Then run the whole end-to-end suite, on both projects.
 
@@ -16651,7 +17133,7 @@ Expected: every test passes on the desktop project and on the phone project.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add src tests
+git add src tests package.json plan.md
 git commit -m "Task 4.12: team page and the whole journey"
 ```
 
@@ -21963,6 +22445,17 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
   const data = (await response.json().catch(() => ({}))) as T & { ok?: boolean; error?: string };
   if (!response.ok || data.ok === false) throw refused(response, data);
   return data;
+}
+
+/**
+ * One call to the server for a file, answered as the bytes of its body (Task 4.11): a master of a photo (J.1), or a
+ * file of the builder, as a font or a placeholder. It is thrown as `call` throws, so nothing under `src/admin` asks for
+ * anything of its own.
+ */
+export async function callFile(path: string): Promise<Uint8Array> {
+  const response = await fetch(path);
+  if (!response.ok) throw refused(response, (await response.json().catch(() => ({}))) as { error?: string });
+  return new Uint8Array(await response.arrayBuffer());
 }
 
 export const getConfig = () => call<ApiConfig>('GET', '/api/config');
