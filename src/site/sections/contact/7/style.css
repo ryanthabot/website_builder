@@ -1,0 +1,19 @@
+/* A photo fills the section from edge to edge when the content carries one, and a veil lies over it. Both take no
+   pointer, so what is read at the words of the card passes through them to the card: no word stands on the photo or on
+   the veil. The card is the shared one, opaque, and on the dark band the shared parts give what it holds the colours of
+   a page band. So this stylesheet writes one set of colours, with no band in any selector. */
+.s-contact-7 { position: relative; isolation: isolate; }
+.s-contact-7-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.s-contact-7-veil { position: absolute; inset: 0; background: var(--scrim-50); pointer-events: none; }
+
+.s-contact-7-inner { position: relative; display: grid; }
+.s-contact-7-card { display: grid; gap: var(--space-content); width: 100%; max-width: 42rem; min-width: 0; margin-inline: auto; }
+.s-contact-7 .ui-form-card { display: grid; gap: var(--pad-item); color: var(--body); }
+.s-contact-7 textarea { resize: vertical; }
+.s-contact-7 .ui-form-note { min-height: 1.5em; font-size: var(--text-sm); color: var(--body); }
+
+/* The ways to make contact under the form. A link is a target of the least size. */
+.s-contact-7-ways { display: flex; flex-wrap: wrap; gap: 0 var(--space-content); font-weight: var(--weight-medium); color: var(--ink); }
+.s-contact-7-ways li { display: inline-flex; align-items: center; min-height: var(--tap-min); overflow-wrap: anywhere; }
+.s-contact-7-link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: inherit; }
+.s-contact-7-link:hover { color: var(--action-text); }
