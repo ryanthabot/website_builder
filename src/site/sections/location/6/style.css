@@ -8,8 +8,8 @@
   line-height: var(--leading-normal);
   color: var(--ink);
 }
-/* A piece of the line may grow as long as the line is wide, and its words wrap inside it. */
-.s-location-6-piece { display: inline-flex; align-items: center; gap: 0.5em; min-width: 0; max-width: 100%; }
+/* A piece of the line may grow as long as the line is wide, and its words wrap inside it. The piece is the line a link stands on: no shorter than a touch target, as the link in it is. */
+.s-location-6-piece { display: inline-flex; align-items: center; gap: 0.5em; min-width: 0; max-width: 100%; min-height: var(--tap-min); }
 .s-location-6-icon { color: var(--action-text); }
 .s-location-6-text, .s-location-6-link { min-width: 0; overflow-wrap: anywhere; }
 /* The link is a target of its own: no shorter than a touch target, its words centred in that height beside the icon. */

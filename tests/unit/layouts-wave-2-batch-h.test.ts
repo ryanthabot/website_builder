@@ -888,14 +888,14 @@ describe('the eighteen layouts of wave 2, batch H', () => {
     // So that this does not pass by reading nothing: five layouts draw a link in their words, and each was under 44px before the review of pull request #228.
     const withLinks = BATCH.filter((key) => SIZES.some((size) => textLinkClasses(pageOf(key, size)).length > 0));
     expect(withLinks).toEqual(['reviews-5', 'reviews-6', 'location-5', 'location-6', 'location-8']);
-    // Known-bad: the rule of each as it was, with no least height, planted in memory.
+    // Known-bad: the rules of each as they were, with no least height anywhere in the stylesheet, planted in memory.
+    const withoutHeight = (key: Key): string => cssOf(key).replaceAll('min-height: var(--tap-min);', '');
     for (const key of withLinks) {
-      const stripped = cssOf(key).replace('min-height: var(--tap-min);', '');
-      expect(stripped, key).not.toBe(cssOf(key));
-      expect(linkFaults(key, stripped).length, key).toBeGreaterThan(0);
+      expect(withoutHeight(key), key).not.toBe(cssOf(key));
+      expect(linkFaults(key, withoutHeight(key)).length, key).toBeGreaterThan(0);
     }
     // With the long wording: the phone number of the other wordings is not a number, and the renderer writes no link for it there.
-    expect(linkFaults('location-6', cssOf('location-6').replace('min-height: var(--tap-min);', ''))[0]).toBe(
+    expect(linkFaults('location-6', withoutHeight('location-6'))[0]).toBe(
       'location-6, long wording: ".s-location-6-link" is a link in the words of the page, and no rule of its class sets min-height to var(--tap-min)',
     );
   });
