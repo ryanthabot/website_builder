@@ -1,0 +1,84 @@
+{
+  "id": "health/2",
+  "industry": "health",
+  "name": "Yoga studio",
+  "design": {
+    "v": 1,
+    "theme": "sunlit",
+    "colours": { "preset": "olive" },
+    "sections": [
+      { "id": "header", "type": "header", "layout": 7 },
+      { "id": "hero", "type": "hero", "layout": 10 },
+      { "id": "process", "type": "process", "layout": 9, "navLabel": "First class" },
+      { "id": "about", "type": "about", "layout": 1, "navLabel": "The studio" },
+      { "id": "cta-2", "type": "cta", "layout": 10 },
+      { "id": "cta", "type": "cta", "layout": 8 },
+      { "id": "contact", "type": "contact", "layout": 7, "navLabel": "Book" },
+      { "id": "footer", "type": "footer", "layout": 2 }
+    ]
+  },
+  "examples": {
+    "site": { "businessName": "" },
+    "sections": {
+      "header": {
+        "announcement": "Beginners' courses start every month",
+        "button": { "label": "Book a class", "target": "#contact" },
+        "showPhone": false
+      },
+      "hero": {
+        "eyebrow": "Yoga for every body",
+        "headline": "Find your feet on the mat.",
+        "subheadline": "Slow mornings, strong flows and classes for people who have never touched a toe. Everyone starts somewhere.",
+        "primaryButton": { "label": "Book a class", "target": "#contact" },
+        "secondaryButton": { "label": "Your first class", "target": "#process" }
+      },
+      "process": {
+        "heading": "Your first class",
+        "intro": "No bendiness required. Here is what happens.",
+        "steps": [
+          { "title": "Arrive a little early", "text": "Meet the teacher and find a spot at the back if you like.", "icon": "clock" },
+          { "title": "We move together", "text": "The teacher offers an easier and a harder version of everything.", "icon": "heart" },
+          { "title": "Rest and head home", "text": "A few quiet minutes at the end, then out into your day.", "icon": "leaf" }
+        ],
+        "cta": { "label": "Book a class", "target": "#contact" }
+      },
+      "about": {
+        "heading": "A studio, not a gym",
+        "paragraphs": [
+          "We opened because we wanted somewhere to practise that did not feel like a performance. Mats are spaced out, the door stays open to questions and nobody checks what you are wearing.",
+          "Our teachers come from different traditions and teach in their own way, so try a few until one of them feels like home."
+        ],
+        "pullQuote": { "text": "Breathe in. Breathe out. Begin again." },
+        "values": [
+          { "title": "All bodies welcome", "text": "Every pose comes with an easier way to do it." },
+          { "title": "Small classes", "text": "Room to move, and a teacher who knows your name." },
+          { "title": "No performance", "text": "Nobody is watching. Everyone is busy breathing." }
+        ]
+      },
+      "cta-2": {
+        "heading": "New to yoga? Start here.",
+        "text": "Your first class is gentler than you think.",
+        "button": { "label": "Your first class", "target": "#process" },
+        "secondaryButton": { "label": "Book a class", "target": "#contact" }
+      },
+      "cta": {
+        "heading": "Unroll a mat with us this week.",
+        "text": "The kettle is on afterwards, and everyone is welcome to stay.",
+        "button": { "label": "Book a class", "target": "#contact" },
+        "secondaryButton": { "label": "About the studio", "target": "#about" }
+      },
+      "contact": {
+        "heading": "Book a class",
+        "intro": "Tell us which class you would like to come to, or ask us to suggest one.",
+        "fields": { "phone": true, "service": false, "date": true, "time": true, "partySize": false, "message": true },
+        "steps": [
+          { "title": "Choose a class", "text": "Have a look at what is on and pick a day." },
+          { "title": "Tell us you are coming", "text": "Book your mat so we know to expect you." },
+          { "title": "Just turn up", "text": "We have mats and blocks you can borrow." }
+        ],
+        "successText": "Thank you for writing. Your mat is saved and we will see you there."
+      },
+      "footer": { "tagline": "Yoga for every body." }
+    }
+  }
+}

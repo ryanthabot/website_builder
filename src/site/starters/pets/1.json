@@ -1,0 +1,77 @@
+{
+  "id": "pets/1",
+  "industry": "pets",
+  "name": "Dog groomer",
+  "design": {
+    "v": 1,
+    "theme": "playful",
+    "colours": { "preset": "copper" },
+    "sections": [
+      { "id": "header", "type": "header", "layout": 4 },
+      { "id": "hero", "type": "hero", "layout": 7 },
+      { "id": "process", "type": "process", "layout": 2, "navLabel": "Your dog" },
+      { "id": "cta", "type": "cta", "layout": 6 },
+      { "id": "about", "type": "about", "layout": 5, "navLabel": "The salon" },
+      { "id": "contact", "type": "contact", "layout": 6, "navLabel": "Book" },
+      { "id": "footer", "type": "footer", "layout": 1 }
+    ]
+  },
+  "examples": {
+    "site": { "businessName": "" },
+    "sections": {
+      "header": {
+        "announcement": "Nervous dogs welcome",
+        "button": { "label": "Book a groom", "target": "#contact" },
+        "showPhone": false
+      },
+      "hero": {
+        "eyebrow": "Dog grooming, gently done",
+        "headline": "A happier dog, from nose to tail.",
+        "subheadline": "Baths, trims and de-sheds in a calm salon where nervous dogs are given time and every dog leaves smelling lovely.",
+        "primaryButton": { "label": "Book a groom", "target": "#contact" },
+        "secondaryButton": { "label": "Your dog's visit", "target": "#process" }
+      },
+      "process": {
+        "heading": "Your dog's visit",
+        "intro": "Kind hands, quiet voices and treats at the ready.",
+        "steps": [
+          { "title": "A warm hello", "text": "We meet your dog and have a chat about what they need.", "icon": "heart" },
+          { "title": "Bath and dry", "text": "A proper wash, then a slow dry with lots of reassurance.", "icon": "sparkles" },
+          { "title": "Trim and finish", "text": "A tidy coat, clipped nails and a spritz before home.", "icon": "scissors" }
+        ],
+        "cta": { "label": "Book a groom", "target": "#contact" }
+      },
+      "cta": {
+        "heading": "Book your dog's next groom.",
+        "text": "Puppies, seniors and dogs who hate the blower all welcome.",
+        "button": { "label": "Book a groom", "target": "#contact" },
+        "secondaryButton": { "label": "About the salon", "target": "#about" }
+      },
+      "about": {
+        "heading": "Why we opened a salon for dogs",
+        "paragraphs": [
+          "It started with our own dog, who trembled at the groomer's door. We wanted somewhere that smelled calm, had no barking chorus and let a nervous dog take its time.",
+          "Now we groom every kind of coat, from a poodle to a mountain dog, and we book fewer dogs so that nobody is rushed."
+        ],
+        "pullQuote": { "text": "A dog that leaves wagging is all the thanks we need." },
+        "values": [
+          { "title": "One dog at a time", "text": "No cages of waiting dogs, no barking chorus." },
+          { "title": "Kind and patient", "text": "We stop whenever a dog needs a moment." },
+          { "title": "Used to nervous", "text": "First-timers and rescue dogs are our speciality." }
+        ]
+      },
+      "contact": {
+        "heading": "Book a groom",
+        "intro": "Tell us about your dog and we will find a time.",
+        "fields": { "phone": true, "service": false, "date": true, "time": true, "partySize": false, "message": true },
+        "steps": [
+          { "title": "Call or write", "text": "Tell us your dog's name and coat type." },
+          { "title": "We book you in", "text": "We suggest a time that suits you both." },
+          { "title": "Drop them off", "text": "And collect a softer, sweeter-smelling dog." }
+        ],
+        "successText": "Lovely. We have your booking request and will confirm your dog's appointment soon."
+      },
+      "footer": { "tagline": "Dog grooming, gently done." }
+    }
+  }
+}

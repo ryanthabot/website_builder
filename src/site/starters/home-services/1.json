@@ -1,0 +1,84 @@
+{
+  "id": "home-services/1",
+  "industry": "home-services",
+  "name": "Plumber",
+  "design": {
+    "v": 1,
+    "theme": "sunlit",
+    "colours": { "preset": "teal-sun" },
+    "sections": [
+      { "id": "header", "type": "header", "layout": 1 },
+      { "id": "hero", "type": "hero", "layout": 1 },
+      { "id": "about", "type": "about", "layout": 1, "navLabel": "About us" },
+      { "id": "cta-2", "type": "cta", "layout": 5 },
+      { "id": "process", "type": "process", "layout": 2, "navLabel": "Your visit" },
+      { "id": "cta", "type": "cta", "layout": 2 },
+      { "id": "contact", "type": "contact", "layout": 1 },
+      { "id": "footer", "type": "footer", "layout": 1 }
+    ]
+  },
+  "examples": {
+    "site": { "businessName": "" },
+    "sections": {
+      "header": {
+        "announcement": "Here for burst pipes and small leaks alike",
+        "button": { "label": "Book a plumber", "target": "#contact" },
+        "showPhone": false
+      },
+      "hero": {
+        "eyebrow": "Plumbing and heating",
+        "headline": "Leak sorted, mess cleaned up.",
+        "subheadline": "Tell us what is wrong. We come when we say we will and leave the room as we found it.",
+        "primaryButton": { "label": "Book a plumber", "target": "#contact" },
+        "secondaryButton": { "label": "How a visit goes", "target": "#process" }
+      },
+      "about": {
+        "heading": "A local plumber you can reach",
+        "paragraphs": [
+          "We are a small team that has spent years under sinks, in loft tanks and behind bathroom walls. Most of our work comes from neighbours telling neighbours.",
+          "We explain what is wrong in plain words, show you the part that failed and tell you what it costs to put right before we start."
+        ],
+        "pullQuote": { "text": "If we would not fit it in our own home, we will not fit it in yours." },
+        "values": [
+          { "title": "Tidy by habit", "text": "Sheets down, shoes off, and the floor swept before we go." },
+          { "title": "Plain answers", "text": "You get options, not jargon, and a price before work begins." },
+          { "title": "Small jobs welcome", "text": "A dripping tap matters as much as a new bathroom." }
+        ]
+      },
+      "cta-2": {
+        "heading": "Want to know what happens on the day?",
+        "text": "Three steps, and your sink is back in service.",
+        "button": { "label": "How a visit goes", "target": "#process" },
+        "secondaryButton": { "label": "Meet the team", "target": "#about" }
+      },
+      "process": {
+        "heading": "How a visit goes",
+        "intro": "Three steps from your call to a finished job.",
+        "steps": [
+          { "title": "Tell us what is wrong", "text": "Send a message or call. A photo helps us bring the right parts.", "icon": "phone" },
+          { "title": "We look and quote", "text": "We find the cause, explain it and give you a price to agree.", "icon": "wrench" },
+          { "title": "We fix and tidy up", "text": "The repair is done, tested and the room is left clean.", "icon": "check" }
+        ],
+        "cta": { "label": "Book a plumber", "target": "#contact" }
+      },
+      "cta": {
+        "heading": "That drip will not fix itself.",
+        "text": "Tell us what is going on and we will tell you what it takes to put it right.",
+        "button": { "label": "Book a plumber", "target": "#contact" },
+        "secondaryButton": { "label": "About us", "target": "#about" }
+      },
+      "contact": {
+        "heading": "Tell us what is wrong",
+        "intro": "A few words and, if you can, a photo. We reply with a time and a price.",
+        "fields": { "phone": true, "service": false, "date": false, "time": false, "partySize": false, "message": true },
+        "steps": [
+          { "title": "Write to us", "text": "Say what is wrong and where you are." },
+          { "title": "We come back to you", "text": "With a time we can be there and what it will cost." },
+          { "title": "We get it done", "text": "One visit for most jobs, cleaned up before we leave." }
+        ],
+        "successText": "Thank you. We have your message and will be in touch shortly."
+      },
+      "footer": { "tagline": "Plumbing, heating and honest answers." }
+    }
+  }
+}

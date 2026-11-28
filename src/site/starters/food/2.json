@@ -1,0 +1,85 @@
+{
+  "id": "food/2",
+  "industry": "food",
+  "name": "Restaurant",
+  "design": {
+    "v": 1,
+    "theme": "luxury",
+    "colours": { "preset": "ink" },
+    "sections": [
+      { "id": "header", "type": "header", "layout": 5 },
+      { "id": "hero", "type": "hero", "layout": 2 },
+      { "id": "about", "type": "about", "layout": 9, "navLabel": "The kitchen" },
+      { "id": "cta-2", "type": "cta", "layout": 8 },
+      { "id": "process", "type": "process", "layout": 4, "navLabel": "Your evening" },
+      { "id": "cta", "type": "cta", "layout": 4 },
+      { "id": "contact", "type": "contact", "layout": 5, "navLabel": "Book" },
+      { "id": "footer", "type": "footer", "layout": 3 }
+    ]
+  },
+  "examples": {
+    "site": { "businessName": "" },
+    "sections": {
+      "header": {
+        "announcement": "The menu changes with the market",
+        "button": { "label": "Book a table", "target": "#contact" },
+        "showPhone": false
+      },
+      "hero": {
+        "eyebrow": "Dinners, slowly cooked",
+        "headline": "An evening worth sitting down for.",
+        "subheadline": "A small dining room, a short menu and a kitchen that would rather do six things beautifully than sixty well enough.",
+        "primaryButton": { "label": "Book a table", "target": "#contact" },
+        "secondaryButton": { "label": "How an evening goes", "target": "#process" }
+      },
+      "about": {
+        "heading": "The kitchen",
+        "paragraphs": [
+          "We cook with what is at its best that week and write the menu around it, so no two visits are quite the same.",
+          "Everything that can be made here is: the bread, the pasta, the ice cream and the stock that starts half the dishes. It takes longer. It tastes of more."
+        ],
+        "pullQuote": { "text": "Good food is mostly good produce and a little patience." },
+        "values": [
+          { "title": "A short menu", "text": "Fewer dishes, each one given proper attention." },
+          { "title": "Made in the room", "text": "Bread, pasta and ice cream from our own hands." },
+          { "title": "Unhurried", "text": "The table is yours for the whole evening." }
+        ]
+      },
+      "cta-2": {
+        "heading": "Curious how an evening runs?",
+        "text": "From the coat on the hook to the last glass.",
+        "button": { "label": "How an evening goes", "target": "#process" },
+        "secondaryButton": { "label": "Meet the kitchen", "target": "#about" }
+      },
+      "process": {
+        "heading": "How an evening goes",
+        "intro": "Leave the evening to us. Here is what to expect.",
+        "steps": [
+          { "title": "Book ahead", "text": "Tell us the evening and how many of you there are.", "icon": "calendar" },
+          { "title": "Arrive and settle in", "text": "We take your coats, pour you something and talk you through the menu.", "icon": "utensils" },
+          { "title": "Eat at your own pace", "text": "Courses come out when the kitchen is ready for them, never rushed.", "icon": "clock" },
+          { "title": "Linger over pudding", "text": "Cheese, something sweet or a last glass. There is no hurry.", "icon": "heart" }
+        ],
+        "cta": { "label": "Book a table", "target": "#contact" }
+      },
+      "cta": {
+        "heading": "Save your seat for the weekend.",
+        "text": "The room is small and fills quickly, so booking ahead is wise.",
+        "button": { "label": "Book a table", "target": "#contact" },
+        "secondaryButton": { "label": "About the kitchen", "target": "#about" }
+      },
+      "contact": {
+        "heading": "Book a table",
+        "intro": "Choose a date and we will confirm by email.",
+        "fields": { "phone": true, "service": false, "date": true, "time": true, "partySize": true, "message": true },
+        "steps": [
+          { "title": "Pick a date and time", "text": "Tell us when you would like to come." },
+          { "title": "Tell us who is coming", "text": "Numbers, and any allergies or dislikes we should know about." },
+          { "title": "We confirm", "text": "You will hear from us to say your table is waiting." }
+        ],
+        "successText": "Thank you. Your request is with us and we will confirm your table shortly."
+      },
+      "footer": { "tagline": "Dinners, slowly cooked." }
+    }
+  }
+}

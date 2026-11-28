@@ -5865,8 +5865,10 @@ describe('the starting designs', () => {
       for (const section of starter.design.sections) {
         for (const field of SECTION_RULES[section.type].fields) {
           if (field.kind === 'fact' || field.path.includes('*')) continue;
-          const value = (starter.examples.sections[section.id] as Record<string, unknown>)[field.path];
-          expect(value, `${starter.id} ${section.id}:${field.path}`).toBeTruthy();
+          // (Issue #236.) A path is read through its parts, as validateContent reaches it: "fields.message" is not one key.
+          const value = field.path.split('.').reduce<unknown>((at, key) => (typeof at === 'object' && at !== null ? (at as Record<string, unknown>)[key] : undefined), starter.examples.sections[section.id]);
+          // A switch is given when it is true or false: the example of its rule may be "false" (B.2), as a form that asks for no date.
+          expect(field.type === 'boolean' ? typeof value === 'boolean' : Boolean(value), `${starter.id} ${section.id}:${field.path}`).toBe(true);
         }
       }
     }

@@ -1,0 +1,77 @@
+{
+  "id": "teaching/1",
+  "industry": "teaching",
+  "name": "Piano teacher",
+  "design": {
+    "v": 1,
+    "theme": "creative",
+    "colours": { "preset": "plum" },
+    "sections": [
+      { "id": "header", "type": "header", "layout": 5 },
+      { "id": "hero", "type": "hero", "layout": 3 },
+      { "id": "process", "type": "process", "layout": 1, "navLabel": "First lesson" },
+      { "id": "about", "type": "about", "layout": 8, "navLabel": "About me" },
+      { "id": "cta", "type": "cta", "layout": 9 },
+      { "id": "contact", "type": "contact", "layout": 5, "navLabel": "Book" },
+      { "id": "footer", "type": "footer", "layout": 8 }
+    ]
+  },
+  "examples": {
+    "site": { "businessName": "" },
+    "sections": {
+      "header": {
+        "announcement": "New pupils welcome, beginners especially",
+        "button": { "label": "Book a lesson", "target": "#contact" },
+        "showPhone": false
+      },
+      "hero": {
+        "eyebrow": "Piano lessons at home or online",
+        "headline": "Play the music you love, sooner than you think.",
+        "subheadline": "Patient one-to-one lessons for children and adults, built around the songs you actually want to play. No exams unless you want them.",
+        "primaryButton": { "label": "Book a lesson", "target": "#contact" },
+        "secondaryButton": { "label": "Your first lesson", "target": "#process" }
+      },
+      "process": {
+        "heading": "Your first lesson",
+        "intro": "Three easy steps to getting started.",
+        "steps": [
+          { "title": "We meet and talk", "text": "What you would love to play, and how much time you have.", "icon": "heart" },
+          { "title": "We find your level", "text": "A few simple exercises so I know where to begin.", "icon": "check" },
+          { "title": "You play something", "text": "You will leave with a short piece you can play with both hands.", "icon": "sparkles" }
+        ],
+        "cta": { "label": "Book a lesson", "target": "#contact" }
+      },
+      "about": {
+        "heading": "A note from your teacher",
+        "paragraphs": [
+          "I have taught in school halls, front rooms and, lately, over a video call. Wherever we are, my aim is the same: that you leave each lesson able to do something you could not do before.",
+          "I teach by ear and by notation, and I never rush a pupil past a piece they love playing badly. The point is to enjoy it."
+        ],
+        "pullQuote": { "text": "Practice only feels like a chore when the music is not yours." },
+        "values": [
+          { "title": "Your music", "text": "We learn through the pieces you want to play." },
+          { "title": "Any age", "text": "Children, adults and people returning after a long break." },
+          { "title": "No pressure", "text": "Exams only if you ask for them." }
+        ]
+      },
+      "cta": {
+        "heading": "Ready to sit down and play?",
+        "text": "Tell me what you would love to play and I will help you get there.",
+        "button": { "label": "Book a lesson", "target": "#contact" },
+        "secondaryButton": { "label": "About me", "target": "#about" }
+      },
+      "contact": {
+        "heading": "Book a lesson",
+        "intro": "Tell me who the lesson is for and when suits you.",
+        "fields": { "phone": true, "service": false, "date": true, "time": true, "partySize": false, "message": true },
+        "steps": [
+          { "title": "Tell me about you", "text": "Your name and who the lesson is for." },
+          { "title": "Pick a time", "text": "A day and a time that works for you." },
+          { "title": "Tell me your music", "text": "What you would most like to be able to play." }
+        ],
+        "successText": "Lovely. I have your request and will reply to arrange your first lesson."
+      },
+      "footer": { "tagline": "Play the music you love." }
+    }
+  }
+}

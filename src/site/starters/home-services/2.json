@@ -1,0 +1,77 @@
+{
+  "id": "home-services/2",
+  "industry": "home-services",
+  "name": "Gardener and landscaper",
+  "design": {
+    "v": 1,
+    "theme": "nature",
+    "colours": { "preset": "forest" },
+    "sections": [
+      { "id": "header", "type": "header", "layout": 2 },
+      { "id": "hero", "type": "hero", "layout": 4 },
+      { "id": "process", "type": "process", "layout": 3 },
+      { "id": "about", "type": "about", "layout": 4 },
+      { "id": "cta", "type": "cta", "layout": 9 },
+      { "id": "contact", "type": "contact", "layout": 2 },
+      { "id": "footer", "type": "footer", "layout": 2 }
+    ]
+  },
+  "examples": {
+    "site": { "businessName": "" },
+    "sections": {
+      "header": {
+        "announcement": "Now booking spring garden tidy-ups",
+        "button": { "label": "Ask for a quote", "target": "#contact" },
+        "showPhone": false
+      },
+      "hero": {
+        "eyebrow": "Gardens and grounds",
+        "headline": "A garden you want to sit in.",
+        "subheadline": "From a one-off tidy to a full rework, we keep beds, hedges and lawns looking cared for all year.",
+        "primaryButton": { "label": "Ask for a quote", "target": "#contact" },
+        "secondaryButton": { "label": "How a garden job runs", "target": "#process" }
+      },
+      "process": {
+        "heading": "How a garden job runs",
+        "intro": "No fuss, and no garden left in a mess.",
+        "steps": [
+          { "title": "We walk the garden together", "text": "You tell us what you like and what has got away from you.", "icon": "leaf" },
+          { "title": "You get a clear plan", "text": "A written list of the work and what each part costs.", "icon": "check" },
+          { "title": "We get stuck in", "text": "We turn up with our own tools and take the green waste away.", "icon": "truck" }
+        ],
+        "cta": { "label": "Ask for a quote", "target": "#contact" }
+      },
+      "about": {
+        "heading": "Gardeners who like the gritty bits",
+        "paragraphs": [
+          "We are a garden crew that has trimmed, mowed, mulched and replanted its way around the neighbourhood. Hedges, overgrown beds and lawns that have given up are our favourites.",
+          "Everything is done by hand where it matters and with the right machine where it saves you money. We turn up when we say and we take the clippings with us."
+        ],
+        "pullQuote": { "text": "A good garden edge is worth more than a rare plant." },
+        "values": [
+          { "title": "Cleared away", "text": "We take the clippings and leave the paths swept." },
+          { "title": "Season by season", "text": "We can come once or keep on top of it all year." },
+          { "title": "Right plant, right place", "text": "We suggest what will thrive, not just what looks good today." }
+        ]
+      },
+      "cta": {
+        "heading": "Overgrown? We can soon fix that.",
+        "text": "Send a photo of the garden and we will tell you how we would tackle it.",
+        "button": { "label": "Ask for a quote", "target": "#contact" },
+        "secondaryButton": { "label": "About the team", "target": "#about" }
+      },
+      "contact": {
+        "heading": "Tell us about your garden",
+        "intro": "A few lines about the size of the job and what you would like done.",
+        "fields": { "phone": true, "service": false, "date": false, "time": false, "partySize": false, "message": true },
+        "steps": [
+          { "title": "Send a photo", "text": "A picture of the garden from a window says a lot." },
+          { "title": "We come and look", "text": "We visit, measure and talk it through." },
+          { "title": "You get a price", "text": "A written quote with nothing left vague." }
+        ],
+        "successText": "Thanks. Your message is with the team and we will reply soon."
+      },
+      "footer": { "tagline": "Gardens kept neat, all year round." }
+    }
+  }
+}

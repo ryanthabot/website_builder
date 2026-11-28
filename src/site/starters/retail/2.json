@@ -1,0 +1,77 @@
+{
+  "id": "retail/2",
+  "industry": "retail",
+  "name": "Bike shop",
+  "design": {
+    "v": 1,
+    "theme": "retro",
+    "colours": { "preset": "copper" },
+    "sections": [
+      { "id": "header", "type": "header", "layout": 3 },
+      { "id": "hero", "type": "hero", "layout": 6 },
+      { "id": "process", "type": "process", "layout": 6, "navLabel": "Repairs" },
+      { "id": "about", "type": "about", "layout": 2 },
+      { "id": "cta", "type": "cta", "layout": 10 },
+      { "id": "contact", "type": "contact", "layout": 4 },
+      { "id": "footer", "type": "footer", "layout": 8 }
+    ]
+  },
+  "examples": {
+    "site": { "businessName": "" },
+    "sections": {
+      "header": {
+        "announcement": "Bring your bike in for a once-over",
+        "button": { "label": "Book a service", "target": "#contact" },
+        "showPhone": false
+      },
+      "hero": {
+        "eyebrow": "Sales, repairs and spares",
+        "headline": "Keep the wheels turning.",
+        "subheadline": "We sell, fix and fit bikes of every kind, from a child's first to a well-loved vintage frame. No appointment needed for a look.",
+        "primaryButton": { "label": "Book a service", "target": "#contact" },
+        "secondaryButton": { "label": "How repairs work", "target": "#process" }
+      },
+      "process": {
+        "heading": "How repairs work",
+        "intro": "Bring it in, we tell you straight, you decide.",
+        "steps": [
+          { "title": "Bring your bike in", "text": "Or send us a photo of the problem first if you prefer.", "icon": "wrench" },
+          { "title": "We check it over", "text": "A mechanic looks at it and gives you a price before touching a thing.", "icon": "check" },
+          { "title": "We do the work", "text": "Parts are fitted and every job is test-ridden before you collect.", "icon": "hammer" }
+        ],
+        "cta": { "label": "Book a service", "target": "#contact" }
+      },
+      "about": {
+        "heading": "The shop at the end of the lane",
+        "paragraphs": [
+          "We have been fixing bikes on this corner long enough to see the same families come back with their children's bikes. That only happens when people trust you, so we work hard to keep that trust.",
+          "We sell new and second-hand bikes, take trade-ins, and can build something to measure if nothing on the rack fits you."
+        ],
+        "pullQuote": { "text": "The best bike is the one you actually ride." },
+        "values": [
+          { "title": "Straight answers", "text": "A price before we start and the old parts in a bag." },
+          { "title": "Every kind of bike", "text": "Road, town, mountain and the one in the shed." },
+          { "title": "Built to measure", "text": "A frame made for you, if nothing else fits." }
+        ]
+      },
+      "cta": {
+        "heading": "Ready for a service?",
+        "text": "Tell us what is wrong, or what you are looking for, and we will get you moving.",
+        "button": { "label": "Book a service", "target": "#contact" },
+        "secondaryButton": { "label": "Meet the shop", "target": "#about" }
+      },
+      "contact": {
+        "heading": "Book a service",
+        "intro": "Tell us about your bike and what it needs.",
+        "fields": { "phone": true, "service": false, "date": false, "time": false, "partySize": false, "message": true },
+        "steps": [
+          { "title": "Tell us about your bike", "text": "Make, type and what is going wrong." },
+          { "title": "We book you in", "text": "We offer a day for you to drop it off." },
+          { "title": "You ride away", "text": "We call as soon as it is ready to collect." }
+        ],
+        "successText": "Thanks. We have your request and will be in touch to book you in."
+      },
+      "footer": { "tagline": "Sales, repairs and good advice." }
+    }
+  }
+}
