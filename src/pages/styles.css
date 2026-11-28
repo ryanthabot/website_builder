@@ -65,10 +65,13 @@ body.pg > main:has(> .pg-opening-page:only-child) > .pg-opening-page { display: 
 /* ---------- A text a person reads ---------- */
 /* One column, in the middle. Its measure is 42rem: what the plan gives a page of mostly words (D.3, `.ui-prose`, 68ch,
    which is 42rem in this body size) and what the kit gives a section's head.
+   The box is wider than its text by the library's gutter on each side, because `.ui-container` pads it by the gutter. So
+   the text begins under the title, whose box is 42rem with no padding. With the box at 42rem the text stood one gutter
+   (40px at 1280) to the right of the title.
    The rule is written under body.pg on purpose. On the home page the designer's own code loads the library's base again,
    after this stylesheet, and `.ui-container` there sets the same property (max-width) on the same element: a rule of one
    class would lose to it by order alone. Under body.pg the page's rule wins whatever the order. */
-body.pg .pg-prose { display: grid; gap: var(--space-gap); max-inline-size: 42rem; padding-block: var(--space-content) var(--space-section); }
+body.pg .pg-prose { display: grid; gap: var(--space-gap); max-inline-size: calc(42rem + 2 * var(--gutter)); padding-block: var(--space-content) var(--space-section); }
 /* A list of pages (the blog's) has the room of a page of words, in the same width. */
 body.pg .pg-page { padding-block: var(--space-content) var(--space-section); }
 .pg-prose > :first-child { margin-block-start: 0; }
@@ -140,10 +143,22 @@ body.pg .pg-after-text { padding-block: 0; }
   box-shadow: var(--shadow-lg);
 }
 .pg-noscript { padding: var(--pad-card); text-align: center; font-weight: var(--weight-medium); color: var(--ink); }
-/* On the home page the designer stands between the opening and the rest. Its tool (issue #234) asks for the whole window; inside the home page its start screen takes only the room it needs, as a card. The card is the start screen's alone (the main that holds the start block): every other step draws a main of its own, in the tool's own layout. */
+/* On a phone the picture is the phone's own (home-plugin.ts: a <picture> whose source is chosen under 48rem), 780 by 1040.
+   Its box is given that shape before the picture arrives, so nothing moves when it does. */
+@media (max-width: 48rem) {
+  .pg-designer-fallback img { aspect-ratio: 780 / 1040; }
+}
+/* On the home page the designer stands between the opening and the rest, inside the page's margins: its place has the
+   page's gutter, as every box of the page has, so the tool never runs from edge to edge there. Its tool (issue #234) asks
+   for the whole window; inside the home page its start screen takes only the room it needs, as a card: held to 72rem like
+   the picture that stood in its place, and centred. The card is the start screen's alone (the main that holds the start
+   block): every other step draws a main of its own, in the tool's own layout. */
 .pg-designer { padding-block: 0; }
+html[data-route="home"] .pg-designer { padding-inline: var(--gutter); }
 html[data-route="home"] .b-tool.b-page { min-height: 0; }
 html[data-route="home"] .b-main:has(> .b-start-wrap) {
+  max-inline-size: 72rem;
+  margin-inline: auto;
   min-height: 0;
   padding: var(--pad-card);
   border: var(--border-w) var(--border-style) var(--line);
@@ -154,6 +169,9 @@ html[data-route="home"] .b-main:has(> .b-start-wrap) {
 /* The tool's bar carries the steps and each step's action, so it stays on the home page. There it does not stick over the page's own header, which carries the name: the bar's name is not shown a second time. The designer's headings sit one level under the page's own h1 (StepShell and StartPage place them by the route). */
 html[data-route="home"] .b-bar { position: static; }
 html[data-route="home"] .b-bar .b-brand { display: none; }
+/* On the start screen the bar has nothing to carry: no step, no action, and no name (hidden just above). There it is not
+   drawn, so no empty band stands over the card; from the first step on, it carries the steps and is back. */
+html[data-route="home"] .b-tool.b-page:has(.b-start-wrap) > .b-bar { display: none; }
 /* The start screen's sentence and its button stand centred in the card, the button under the sentence. */
 html[data-route="home"] .b-start { justify-items: center; text-align: center; }
 /* The start screen's own title is not shown on the home page: the hero's h1 stands right above the card, and the plan's rule for this page is that the designer's headings sit one level under it. The title is the first heading of its kind in the block, whatever its level (an h2 here, by the rule above). */
@@ -182,8 +200,9 @@ html[data-route="home"] .b-industry h3 { font-size: var(--text-lg); }
 .pg-post-cover { max-inline-size: 46rem; overflow: hidden; border-radius: var(--card-radius); }
 .pg-post-cover img { width: 100%; height: auto; }
 .pg-post-tags { font-size: var(--text-sm); color: var(--muted); }
-/* "Read next" and the way to the designer stand inside the article's column, under its text, in the same width. */
-body.pg .pg-post-more { max-inline-size: 42rem; padding-block: 0 var(--space-section); }
+/* "Read next" and the way to the designer stand inside the article's column, under its text, in the same width: the box
+   wider than its text by the gutter on each side, as the text's is. */
+body.pg .pg-post-more { max-inline-size: calc(42rem + 2 * var(--gutter)); padding-block: 0 var(--space-section); }
 .pg-post-more-heading { font-size: var(--text-xl); }
 .pg-post-start { padding-block-start: var(--space-content); }
 
@@ -192,6 +211,11 @@ body.pg .pg-post-more { max-inline-size: 42rem; padding-block: 0 var(--space-sec
 .pg-footer-inner { display: grid; gap: var(--space-gap); }
 .pg-footer-name { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-lg); color: var(--on-dark); }
 .pg-footer-contact { font-size: var(--text-sm); }
+/* The dot between the address and the address to write to is bound to what follows it (render.ts), so a line never ends
+   with it. On a phone the two stand on their own lines as a rule, and there the dot is not shown at all. */
+@media (max-width: 48rem) {
+  .pg-footer-contact .pg-sep { display: none; }
+}
 .pg-footer-contact a { text-decoration: underline; text-decoration-thickness: 0.08em; text-underline-offset: 0.2em; }
 .pg-footer-nav, .pg-footer-legal { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
 .pg-footer a { display: inline-flex; align-items: center; min-height: var(--tap-min); margin-inline-start: -0.5rem; padding-inline: 0.5rem; border-radius: var(--radius-sm); font-weight: var(--weight-medium); color: var(--on-dark); }

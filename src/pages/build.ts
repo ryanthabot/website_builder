@@ -409,6 +409,9 @@ export function build(): string[] {
   written.push('public/og.jpg');
   copy('content/designer.webp', 'public/designer.webp');
   written.push('public/designer.webp');
+  // The same picture at the width of a phone, sharp there (home-plugin.ts chooses it on one).
+  copy('content/designer-phone.webp', 'public/designer-phone.webp');
+  written.push('public/designer-phone.webp');
   // Only when a tool is on: the consent script the banner waits for.
   if (tools.length) written.push(write('public/consent.js', buildClientScript(['consent'])));
   // What this build did not write, and an earlier one did, is taken away; then what was written is remembered.

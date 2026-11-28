@@ -31,11 +31,15 @@ function bodyOf(home: Home): string {
     // One wrapper, opened in the first half and closed in the second, with the designer's balanced section in between:
     // so the page's <main>, opened in the first half, holds the opening, the designer's place and the rest of the page.
     home.before,
-    // The designer's place. Until its code arrives, the visitor sees a picture of it.
+    // The designer's place. Until its code arrives, the visitor sees a picture of it: one for a desk, and on a phone its own,
+    // the designer at the width of a phone, whose writing can be read there.
     '<section class="pg-designer" id="designer" aria-label="The designer">',
     '  <div class="pg-designer-fallback" id="designer-fallback" data-route="home">',
-    // The picture is asked for from the root: this page is also the page of every private link.
-    '    <img src="/designer.webp" alt="A website being designed: a page with arrows beside each section to change its look" width="1280" height="800" decoding="async" />',
+    '    <picture>',
+    // The pictures are asked for from the root: this page is also the page of every private link.
+    '      <source media="(max-width: 48rem)" srcset="/designer-phone.webp" width="780" height="1040" />',
+    '      <img src="/designer.webp" alt="A website being designed: a page with arrows beside each section to change its look" width="1280" height="800" decoding="async" />',
+    '    </picture>',
     '    <noscript><p class="pg-noscript">The designer needs JavaScript. Everything else on this page can be read without it.</p></noscript>',
     '  </div>',
     '  <div id="app"></div>',
