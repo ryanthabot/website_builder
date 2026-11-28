@@ -1,4 +1,5 @@
 import { createContext, type ComponentType } from 'preact';
+import type { VNode } from 'preact';
 import { useContext, useEffect, useState } from 'preact/hooks';
 import type { Button, PhotoRef, SiteContent } from '../../site/spec/content';
 import type { Design } from '../../site/spec/design';
@@ -7,7 +8,22 @@ import { ButtonEditor } from './ButtonEditor';
 import { IconPicker } from './IconPicker';
 import { PriceEditor } from './PriceEditor';
 
-/** What every field of one form is given: how to write, the examples to know a line that still shows one, and the page. */
+/** A message at a field, from a save or a send the server refused (Task 3.6): its words, and the id of the element that holds them. */
+export interface FieldFault {
+  id: string;
+  text: string;
+}
+
+/** What a control of a field with a message carries: it is marked as not valid, and described by what it was described by and by the message. */
+export const faultProps = (fault: FieldFault | undefined, describedBy: string | undefined): Record<string, string | undefined> => ({
+  'aria-describedby': [describedBy, fault?.id].filter(Boolean).join(' ') || undefined,
+  'aria-invalid': fault ? 'true' : undefined,
+});
+
+/** The message itself, once for its field, which each of its controls points at. */
+export const FaultNote = ({ fault }: { fault: FieldFault | undefined }): VNode | null => (fault ? <span class="b-fault" id={fault.id}>{fault.text}</span> : null);
+
+/** What every field of one form is given: how to write, the examples to know a line that still shows one, the page, and a message at a field. */
 export interface FormScope {
   /** Writes one field: `path` as the form knows it, "items.0.question", from the root this form holds. */
   onPatch(path: string, value: unknown): void;
@@ -17,6 +33,8 @@ export interface FormScope {
   site: SiteContent;
   /** What tells the controls of this form from another's: "site", or a section's id. */
   key: string;
+  /** The message at each field of this form, by path as the form knows it, from a save the server refused. */
+  faults: Record<string, FieldFault>;
 }
 
 export const FormContext = createContext<FormScope | undefined>(undefined);
@@ -58,11 +76,15 @@ export function writeAt(root: unknown, path: string, value: unknown): unknown {
 /** The id of a field's control, which its label points at: unique over the page, and the same each time. */
 export const fieldId = (key: string, path: string): string => `f-${key}-${path.replaceAll('.', '-')}`;
 
-/** What the photo picker of Task 3.5 (`PhotoPicker.tsx`, beside this file) takes. It is loaded only when it is there. */
+/** What the photo picker of Task 3.5 (`PhotoPicker.tsx`, beside this file) takes. */
 export interface PhotoPickerProps {
   label: string;
   value: PhotoRef | undefined;
   onChange(photo: PhotoRef | undefined): void;
+  /** Where the field is, as the form knows it (Task 3.6): the message of a refused save is found by it. */
+  path?: string;
+  /** The message at this field, from a save or a send the server refused (Task 3.6). */
+  fault?: FieldFault;
 }
 
 // The picker is Task 3.5's, which is built after this step: loaded only when the file is there, as the start page loads
@@ -93,6 +115,7 @@ export function FieldEditor({ rule, path, value }: FieldEditorProps) {
   const example = readAt(scope.examples, path);
   const isExample = rule.kind === 'marketing' && value !== undefined && value !== '' && value === example;
   const note = `${id}-note`;
+  const fault = scope.faults[path];
 
   /** A text as it was typed. One made empty is taken away, or left as an empty string where the rules need one. */
   const setText = (next: string): void => scope.onPatch(path, next === '' ? (rule.required ? '' : undefined) : next);
@@ -105,14 +128,15 @@ export function FieldEditor({ rule, path, value }: FieldEditorProps) {
     </span>
   );
   const text = (type: string, element: 'input' | 'textarea') => (
-    <div class="b-field ui-field">
+    <div class="b-field ui-field" data-field={path}>
       <label for={id}>{rule.label}</label>
       {element === 'input' ? (
-        <input id={id} type={type as 'text'} placeholder={rule.hint} maxlength={rule.max} value={String(value ?? '')} aria-describedby={note} onInput={(event) => setText(event.currentTarget.value)} />
+        <input id={id} type={type as 'text'} placeholder={rule.hint} maxlength={rule.max} value={String(value ?? '')} {...faultProps(fault, note)} onInput={(event) => setText(event.currentTarget.value)} />
       ) : (
-        <textarea id={id} rows={4} placeholder={rule.hint} maxlength={rule.max} value={String(value ?? '')} aria-describedby={note} onInput={(event) => setText(event.currentTarget.value)} />
+        <textarea id={id} rows={4} placeholder={rule.hint} maxlength={rule.max} value={String(value ?? '')} {...faultProps(fault, note)} onInput={(event) => setText(event.currentTarget.value)} />
       )}
       {note_}
+      <FaultNote fault={fault} />
       {isExample ? (
         <button type="button" class="ui-btn ui-btn-ghost b-clear" aria-label={`Clear ${rule.label}`} onClick={() => scope.onPatch(path, rule.required ? '' : undefined)}>
           Clear
@@ -131,40 +155,42 @@ export function FieldEditor({ rule, path, value }: FieldEditorProps) {
     case 'boolean':
       return (
         // Not a `ui-field`: its rule for an input is for a field that is typed in, and would stretch a checkbox.
-        <div class="b-field">
+        <div class="b-field" data-field={path}>
           <label for={id} class="b-check">
-            <input id={id} type="checkbox" checked={value === true} onChange={(event) => scope.onPatch(path, event.currentTarget.checked)} />
+            <input id={id} type="checkbox" checked={value === true} {...faultProps(fault, undefined)} onChange={(event) => scope.onPatch(path, event.currentTarget.checked)} />
             {rule.label}
           </label>
           {rule.kind === 'fact' || isExample ? note_ : null}
+          <FaultNote fault={fault} />
         </div>
       );
     case 'price':
-      return <PriceEditor id={id} rule={rule} value={value} onPatch={(next) => scope.onPatch(path, next)} />;
+      return <PriceEditor id={id} rule={rule} value={value} path={path} fault={fault} onPatch={(next) => scope.onPatch(path, next)} />;
     case 'button':
-      return <ButtonEditor id={id} rule={rule} value={value as Button | undefined} design={scope.design} site={scope.site} onPatch={(next) => scope.onPatch(path, next)} />;
+      return <ButtonEditor id={id} rule={rule} value={value as Button | undefined} design={scope.design} site={scope.site} path={path} fault={fault} onPatch={(next) => scope.onPatch(path, next)} />;
     case 'target':
-      return <ButtonEditor id={id} rule={rule} value={value ? { label: '', target: String(value) } : undefined} design={scope.design} site={scope.site} targetOnly onPatch={(next) => scope.onPatch(path, (next as { target: string } | undefined)?.target)} />;
+      return <ButtonEditor id={id} rule={rule} value={value ? { label: '', target: String(value) } : undefined} design={scope.design} site={scope.site} targetOnly path={path} fault={fault} onPatch={(next) => scope.onPatch(path, (next as { target: string } | undefined)?.target)} />;
     case 'icon':
-      return <IconPicker id={id} rule={rule} value={typeof value === 'string' ? value : undefined} onChoose={(icon) => scope.onPatch(path, icon)} />;
+      return <IconPicker id={id} rule={rule} value={typeof value === 'string' ? value : undefined} path={path} fault={fault} onChoose={(icon) => scope.onPatch(path, icon)} />;
     case 'photo':
-      return <PhotoField id={id} rule={rule} value={value as PhotoRef | undefined} onPatch={(next) => scope.onPatch(path, next)} />;
+      return <PhotoField id={id} rule={rule} value={value as PhotoRef | undefined} path={path} fault={fault} onPatch={(next) => scope.onPatch(path, next)} />;
     default:
       return null;
   }
 }
 
 /** A photo: the picker of Task 3.5 when the library of the builder holds it, and a line that says so when it does not. */
-function PhotoField({ id, rule, value, onPatch }: { id: string; rule: FieldRule; value: PhotoRef | undefined; onPatch(photo: PhotoRef | undefined): void }) {
+function PhotoField({ id, rule, value, path, fault, onPatch }: { id: string; rule: FieldRule; value: PhotoRef | undefined; path: string; fault: FieldFault | undefined; onPatch(photo: PhotoRef | undefined): void }) {
   const [Picker, setPicker] = useState<ComponentType<PhotoPickerProps> | undefined>(undefined);
   useEffect(() => {
     const load = Object.values(pickers)[0];
     load?.().then((mod) => setPicker(() => mod.default), () => undefined);
   }, []);
-  if (Picker) return <Picker label={rule.label} value={value} onChange={onPatch} />;
+  if (Picker) return <Picker label={rule.label} value={value} onChange={onPatch} path={path} fault={fault} />;
   return (
-    <div class="b-field ui-field" id={id}>
+    <div class="b-field ui-field" id={id} data-field={path}>
       <p class="b-field-note">{rule.label}: photos cannot be added yet.</p>
+      <FaultNote fault={fault} />
     </div>
   );
 }

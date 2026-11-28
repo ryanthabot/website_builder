@@ -6737,34 +6737,56 @@ git commit -m "Task 3.5: photos"
 
 **Files:**
 - Create: `src/builder/pages/SendStep.tsx`, `src/builder/pages/SavedPage.tsx`, `src/shared/turnstile.ts`
-- Modify: `src/builder/state/index.ts`, `src/builder/state/draft.ts`, `src/builder/pages/DesignStep.tsx`, `src/builder/preview/Toolbar.tsx`, `src/builder/preview/SectionControls.tsx` (a message at a control), `src/builder/pages/ContentStep.tsx`, `src/builder/content/FieldEditor.tsx` (a message at a field), `tests/helpers/api.ts`
+- Modify: `src/builder/app.tsx` (the review step shows `SendStep`, as Task 3.3's and Task 3.4's Files lines left it out: the spec can pass only when the page renders the step; the page asks `GET /api/config` once; a message is forgotten at a place the visitor changes), `src/builder/pages/StartPage.tsx` (a kept draft brings back the saved design and whether it was sent)
+- Modify: `src/builder/state/index.ts`, `src/builder/state/draft.ts`, `src/builder/pages/DesignStep.tsx`, `src/builder/preview/Toolbar.tsx`, `src/builder/preview/SectionControls.tsx` (a message at a control), `src/builder/pages/ContentStep.tsx`, `src/builder/content/FieldEditor.tsx` (a message at a field)
+- Modify: `src/builder/controls/ThemeMenu.tsx` and `src/builder/controls/ColourPanel.tsx` (the theme button is `Listbox`'s, in `ThemeMenu.tsx`, and the colour button is `ColourPanel`'s: a message at `theme` or at `colours` is the description of that button, so each is marked there); `src/builder/content/ButtonEditor.tsx`, `PriceEditor.tsx`, `IconPicker.tsx` (a message at every kind of field, on its control); `src/builder/content/ListEditor.tsx` and `src/builder/blank.ts` (a new item starts with the default of its button and target fields); `src/builder/content/PhotoPicker.tsx` (the message at a photo)
+- Modify: `tests/helpers/api.ts`
 - Test: `tests/e2e/send.spec.ts`
+- Test: `tests/unit/send-step.test.tsx`. It is not given here as a block: it holds the step to what the browser spec looks up, read from the markup in Node; one sentence for each other way the server can answer; the words at a place being the page's own and never a server's, and forgotten once the place changes; what a private link is; the default of a new list item; and the bot check's token being had once and kept nowhere.
 
 **Needs:** Task 3.5.
-**Produces:** `createDesign`, `uploadPhoto`, `saveDesign`, `submitDesign`, `getDesign` on the API client. `turnstileToken(container: HTMLElement): Promise<string>`.
+**Produces:** `turnstileToken(container: HTMLElement): Promise<string>`, `setTurnstileSiteKey(key)` and `TurnstileError` on `src/shared/turnstile.ts`. The five functions of the API client (`createDesign`, `uploadPhoto`, `saveDesign`, `submitDesign`, `getDesign`) are Task 3.1's and are used as they are.
 
 - **Saving** sends the design and the wording once and gets back an id and a private token. It then uploads each photo. The token is kept in the browser with the draft. Every later save, send or change carries it.
-- **The private link** is `<origin>/d/<token>`. It is shown in the text box "Your private link" with "Copy link".
-- **Agreeing to the terms.** Sending needs a ticked box: "I have read the Privacy policy and the Terms of use." Each of the two names is a link to that page, in a new tab. Until the box is ticked, "Send my design" is switched off and the page says why. Beside it, unticked by default, is "You may email me news and offers". Both answers travel with the contact details.
-- **Sending** adds the contact details. Before it sends, the page lists anything still flagged as an example: "12 lines still show our example wording. Keep them and we will go over them with you, or go back and change them."
-- **The bot check** loads Cloudflare's script, renders the widget and waits for its token. If `turnstileSiteKey` is empty, sending is switched off and the page says so. It never sends without a token.
+  - The first save is `POST /api/designs`, which carries a bot token (J.1). So "Save and get a link" asks the bot check for one first, and while no site key is configured saving is switched off too, with the same sentence.
+  - Each photo is sent as its master copy and then its thumbnail (`uploadPhoto`), under the id the wording knows it by, once. One the browser no longer holds is left to the server.
+  - What the visitor typed on the review step (the name, the email address, the phone number) and the two boxes are kept for the visit only, never in the browser's storage: nothing is ticked in advance on the next visit.
+- **The private link** is `<origin>/d/<token>`. It is shown in the text box "Your private link" with "Copy link". The token is in that text box and in the local draft, and nowhere else: in no log, in no message, and not in the page's own address.
+- **Agreeing to the terms.** Sending needs a ticked box: "I have read the Privacy policy and the Terms of use." Each of the two names is a link to that page, in a new tab. Until the box is ticked, "Send my design" is switched off and the page says why: "Tick the box to say you have read the two pages. Then you can send." Beside it, unticked by default, is "You may email me news and offers". Both answers travel with the contact details.
+- **Sending** adds the contact details: "Your name", "Your email" and "Your phone (optional)". Before it sends, the page lists anything still flagged as an example: "12 lines still show our example wording. Keep them and we will go over them with you, or go back and change them." (one line: "1 line still shows our example wording. Keep it…"), by `sampleMarks`, each with the section it stands in.
+- **The bot check** loads Cloudflare's script, renders the widget and waits for its token. If `turnstileSiteKey` is empty, sending is switched off and the page says so: "Sending is switched off on this site for now: its bot check is not set up. Nothing you type leaves this browser." It never sends without a token. A token is good for one request: it is given to the one request, the widget that held it is taken away, and nothing stores it. A send that saves first asks for two, one for each request that carries one.
+- **The page after sending** is `SavedPage`: the heading "Design sent", the private link, and the way back to the design.
+- **Every other answer** is one sentence a visitor understands, with the code's own words and never a server's (J.3): 429 `too-many` (too many requests in a minute, wait a minute), 413 `too-large` (a photo is too large; or the design is too large to save), 409 `too-many` on a photo (the most photos), 415 `wrong-type` (a photo in a format that cannot be stored), 404 `not-found` on a saved design (it is no longer on the server: the token is forgotten, every word stays, and the same button saves it again as a new one), 403 `bot` (the check could not be run: try again), 403 `cross-origin`, 400 `invalid-json`, 400 `not-agreed` (tick the box), a network failure (check the connection), and anything else. Each ends with "nothing you typed is lost" where that is true.
 - **A refused save.** The server checks a save with the page's own checks and can refuse it (J.1): 400 `invalid-design` with `errors`, or 400 `invalid-content` with `issues`. The page says then that the design was not saved, in one line at the top of the step with role `alert`: "We could not save your design. Nothing you typed is lost." It shows the step where the first error or issue is, the design step or the wording step. It shows each error at the control its `path` names: `theme` the theme button, `colours` the colour button, and `sections.<n>`, with whatever follows, the controls of the section at that number, from 0. It shows each issue at the field its `sectionId` and `path` name, as the wording step knows it, and marks that field `aria-invalid="true"`. The message is the accessible description of the control or the field. The words are the page's own and never a server's (J.3): what the page's own check says of that place, `validateDesign` or `validateContent`, and where that says nothing, "Change this and try again." The page brings the first of them into view and moves focus to it. Everything the visitor typed stays where they typed it, and nothing is sent again by itself.
+  - A send refused for its wording (400 `wording-incomplete`) is shown the same way, with "We could not send your design. Nothing you typed is lost."
+  - A message is forgotten once the visitor changes its place, and the whole refusal when nothing is left.
+  - The wording step lets nobody go on with a wording its own check refuses (Task 3.4), so in a test the two refused values are written into the page's own state at the review step.
 
 - [ ] **Step 1: Write the failing test**
 
-```ts
-import { expect, test } from '@playwright/test';
-import { fillRequiredFacts, openBuilder } from '../helpers/builder';
-import { lastApiState, refuseNextSave } from '../helpers/api';
+`tests/e2e/send.spec.ts`:
 
-async function reachSend(page: import('@playwright/test').Page) {
+```ts
+import { expect, test, type Page } from '@playwright/test';
+import { fillRequiredFacts, openBuilder } from '../helpers/builder';
+import { library } from '../helpers/vite';
+
+// The double's state comes through Vite, from the same module `openBuilder` installs the double from (K.3): what a
+// test arms and reads here is what the page is answered by. The type is named with `typeof import(...)`, which
+// TypeScript erases. The plan's block imported the double as a value.
+const double = library<typeof import('../helpers/api')>('/tests/helpers/api.ts');
+
+async function reachSend(page: Page) {
   await openBuilder(page);
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await fillRequiredFacts(page);
   await page.getByRole('button', { name: 'Next: review and send' }).click();
 }
 
+// The first test needs the review page of Task 3.7, which adds it to the file (Task 3.7, Step 3). It is held here
+// so that the plan shows the whole spec.
 test('saving gives a private link, and the link brings the work back', async ({ page }) => {
+  const { lastApiState } = await double;
   await reachSend(page);
   await page.getByRole('button', { name: 'Save and get a link' }).click();
   const link = page.getByLabel('Your private link');
@@ -6775,6 +6797,7 @@ test('saving gives a private link, and the link brings the work back', async ({ 
 });
 
 test('sending needs the tick for the terms, then adds the contact details and carries the bot token', async ({ page }) => {
+  const { lastApiState } = await double;
   await reachSend(page);
   await page.getByLabel('Your name').fill('Jo');
   await page.getByLabel('Your email').fill('jo@example.com');
@@ -6800,6 +6823,7 @@ test('the two legal links lead to their pages in a new tab, and news is not tick
 });
 
 test('sending is switched off when no bot-check key is configured', async ({ page }) => {
+  const { lastApiState } = await double;
   await openBuilder(page, { turnstileSiteKey: '' });
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await fillRequiredFacts(page);
@@ -6810,6 +6834,7 @@ test('sending is switched off when no bot-check key is configured', async ({ pag
 });
 
 test('a save refused for its design shows each error at its control, brings the first into view and keeps what was typed', async ({ page }) => {
+  const { lastApiState, refuseNextSave } = await double;
   await reachSend(page);
   refuseNextSave({
     error: 'invalid-design',
@@ -6832,17 +6857,19 @@ test('a save refused for its design shows each error at its control, brings the 
   expect(lastApiState().designs).toHaveLength(0);
 });
 
+// The wording step lets nobody go on with a wording its own check refuses (Task 3.4): "Next: review and send" stays
+// switched off until nothing is missing. So the two refused values are written into the page's own state at the review
+// step, as tests/e2e/preview.spec.ts writes a phone number. The plan's block typed them on the wording step first.
 test('a save refused for its wording shows each issue at its field, brings the first into view and keeps what was typed', async ({ page }) => {
-  await openBuilder(page);
-  await page.getByRole('button', { name: 'Next: your wording' }).click();
-  const phone = page.getByLabel('Phone', { exact: true });
-  const email = page.getByLabel('Email', { exact: true });
+  const { lastApiState, refuseNextSave } = await double;
+  await reachSend(page);
   // A fact that still shows its hint, and an email address that is not one: two the page's own check refuses.
-  const hint = (await phone.getAttribute('placeholder'))!;
-  await phone.fill(hint);
-  await email.fill('not-an-address');
-  await fillRequiredFacts(page);
-  await page.getByRole('button', { name: 'Next: review and send' }).click();
+  const hint = 'Your phone number';
+  await page.evaluate(async (phone) => {
+    const path = '/src/builder/state/index.ts';
+    const { content } = (await import(path)) as typeof import('../../src/builder/state/index');
+    content.value = { ...content.value, site: { ...content.value.site, phone, email: 'not-an-address' } };
+  }, hint);
   refuseNextSave({
     error: 'invalid-content',
     issues: [
@@ -6853,6 +6880,8 @@ test('a save refused for its wording shows each issue at its field, brings the f
   await page.getByRole('button', { name: 'Save and get a link' }).click();
   await expect(page.getByRole('heading', { name: 'Your wording' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveText('We could not save your design. Nothing you typed is lost.');
+  const phone = page.getByLabel('Phone', { exact: true });
+  const email = page.getByLabel('Email', { exact: true });
   for (const [field, message] of [[phone, /Phone still shows the hint/], [email, /Email is one email address/]] as const) {
     await expect(field).toHaveAttribute('aria-invalid', 'true');
     await expect(field).toHaveAccessibleDescription(message);
@@ -6885,7 +6914,7 @@ The first test needs the review page of Task 3.7. Leave it out until that task, 
 
 The double in `tests/helpers/api.ts` keeps `agreed` and `marketingOptIn` in `submitted`, and answers 400 `not-agreed` when `agreed` is not `true`, as the real server will in Task 4.3.
 
-The double also refuses the next save when a test asks with `refuseNextSave(answer)` (J.4), and the page shows that refusal as its bullet on a refused save says. The last two tests need no review page.
+The double also refuses the next save when a test asks with `refuseNextSave(answer)` (J.4), and the page shows that refusal as its bullet on a refused save says. That is the next `POST /api/designs` or the next `PUT /api/designs/:token`, as J.4 says: the double Task 3.1 wrote answered only the PUT, and the fifth and the sixth test arm a refusal for a design that was never saved. The spec takes the double's state through `library('/tests/helpers/api.ts')` (K.3), the module `openBuilder` installs it from: the block imported the double as a value. The last two tests need no review page.
 
 From now on, every test that sends in a browser ticks the box first. Tasks 3.8 and 4.12 have those lines already.
 

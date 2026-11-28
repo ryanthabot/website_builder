@@ -1,0 +1,124 @@
+import { expect, test, type Page } from '@playwright/test';
+import { fillRequiredFacts, openBuilder } from '../helpers/builder';
+import { library } from '../helpers/vite';
+
+// The double's state comes through Vite, from the same module `openBuilder` installs the double from (K.3): what a
+// test arms and reads here is what the page is answered by. The type is named with `typeof import(...)`, which
+// TypeScript erases. The plan's block imported the double as a value.
+const double = library<typeof import('../helpers/api')>('/tests/helpers/api.ts');
+
+async function reachSend(page: Page) {
+  await openBuilder(page);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await fillRequiredFacts(page);
+  await page.getByRole('button', { name: 'Next: review and send' }).click();
+}
+
+// The first test, as the plan gives it, opens the private link and looks for the review page of Task 3.7. It is left
+// out of this file until that task, which adds it (Task 3.7, Step 3).
+
+test('sending needs the tick for the terms, then adds the contact details and carries the bot token', async ({ page }) => {
+  const { lastApiState } = await double;
+  await reachSend(page);
+  await page.getByLabel('Your name').fill('Jo');
+  await page.getByLabel('Your email').fill('jo@example.com');
+  await expect(page.getByRole('button', { name: 'Send my design' })).toBeDisabled();
+  await expect(page.getByText(/read the Privacy policy and the Terms of use/)).toBeVisible();
+  await page.getByLabel('I have read the Privacy policy and the Terms of use.').check();
+  await page.getByLabel('You may email me news and offers').check();
+  await page.getByRole('button', { name: 'Send my design' }).click();
+  await expect(page.getByRole('heading', { name: 'Design sent' })).toBeVisible();
+  const design = lastApiState().designs[0]!;
+  expect(design.submitted).toMatchObject({ name: 'Jo', email: 'jo@example.com', agreed: true, marketingOptIn: true });
+  expect(design.turnstileToken).toBe('XXXX.DUMMY.TOKEN.XXXX');
+});
+
+test('the two legal links lead to their pages in a new tab, and news is not ticked in advance', async ({ page }) => {
+  await reachSend(page);
+  for (const [name, href] of [['Privacy policy', '/privacy/'], ['Terms of use', '/terms/']]) {
+    const link = page.getByRole('link', { name });
+    await expect(link).toHaveAttribute('href', href!);
+    await expect(link).toHaveAttribute('target', '_blank');
+  }
+  await expect(page.getByLabel('You may email me news and offers')).not.toBeChecked();
+});
+
+test('sending is switched off when no bot-check key is configured', async ({ page }) => {
+  const { lastApiState } = await double;
+  await openBuilder(page, { turnstileSiteKey: '' });
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await fillRequiredFacts(page);
+  await page.getByRole('button', { name: 'Next: review and send' }).click();
+  await expect(page.getByRole('button', { name: 'Send my design' })).toBeDisabled();
+  await expect(page.getByText(/switched off/)).toBeVisible();
+  expect(lastApiState().designs.filter((d) => d.submitted)).toHaveLength(0);
+});
+
+test('a save refused for its design shows each error at its control, brings the first into view and keeps what was typed', async ({ page }) => {
+  const { lastApiState, refuseNextSave } = await double;
+  await reachSend(page);
+  refuseNextSave({
+    error: 'invalid-design',
+    errors: [
+      { code: 'UNKNOWN_THEME', path: 'theme', message: 'The server wrote this.' },
+      { code: 'BAD_LAYOUT', path: 'sections.2.layout', message: 'The server wrote this.' },
+    ],
+  });
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  await expect(page.getByRole('heading', { name: 'Design' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveText('We could not save your design. Nothing you typed is lost.');
+  const theme = page.getByRole('button', { name: 'Theme: Sunlit' });
+  await expect(theme).toHaveAccessibleDescription(/Change this and try again\./);
+  await expect(page.getByRole('group', { name: 'FAQ section' })).toHaveAccessibleDescription(/Change this and try again\./);
+  await expect(theme).toBeFocused();
+  await expect(theme).toBeInViewport();
+  await expect(page.getByText('The server wrote this.')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await expect(page.getByLabel('Business name')).toHaveValue('Northside Café');
+  expect(lastApiState().designs).toHaveLength(0);
+});
+
+// The wording step lets nobody go on with a wording its own check refuses (Task 3.4): "Next: review and send" stays
+// switched off until nothing is missing. So the two refused values are written into the page's own state at the review
+// step, as tests/e2e/preview.spec.ts writes a phone number. The plan's block typed them on the wording step first.
+test('a save refused for its wording shows each issue at its field, brings the first into view and keeps what was typed', async ({ page }) => {
+  const { lastApiState, refuseNextSave } = await double;
+  await reachSend(page);
+  // A fact that still shows its hint, and an email address that is not one: two the page's own check refuses.
+  const hint = 'Your phone number';
+  await page.evaluate(async (phone) => {
+    const path = '/src/builder/state/index.ts';
+    const { content } = (await import(path)) as typeof import('../../src/builder/state/index');
+    content.value = { ...content.value, site: { ...content.value.site, phone, email: 'not-an-address' } };
+  }, hint);
+  refuseNextSave({
+    error: 'invalid-content',
+    issues: [
+      { sectionId: 'site', path: 'phone', code: 'EXAMPLE_FACT', message: 'The server wrote this.' },
+      { sectionId: 'site', path: 'email', code: 'BAD_FORMAT', message: 'The server wrote this.' },
+    ],
+  });
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  await expect(page.getByRole('heading', { name: 'Your wording' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveText('We could not save your design. Nothing you typed is lost.');
+  const phone = page.getByLabel('Phone', { exact: true });
+  const email = page.getByLabel('Email', { exact: true });
+  for (const [field, message] of [[phone, /Phone still shows the hint/], [email, /Email is one email address/]] as const) {
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(field).toHaveAccessibleDescription(message);
+  }
+  await expect(phone).toBeFocused();
+  await expect(phone).toBeInViewport();
+  await expect(phone).toHaveValue(hint);
+  await expect(email).toHaveValue('not-an-address');
+  await expect(page.getByLabel('Business name')).toHaveValue('Northside Café');
+  await expect(page.getByRole('group', { name: 'FAQ', exact: true }).getByLabel('Question').first()).toHaveValue('Do you deliver?');
+  await expect(page.getByText('The server wrote this.')).toHaveCount(0);
+  expect(lastApiState().designs).toHaveLength(0);
+  // Once the two are changed, the same button saves, and the page is not stuck on the refusal.
+  await phone.fill('');
+  await email.fill('jo@example.com');
+  await page.getByRole('button', { name: 'Next: review and send' }).click();
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  await expect(page.getByLabel('Your private link')).toHaveValue(/\/d\/[\w-]+$/);
+});

@@ -1,11 +1,14 @@
 import { useEffect } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { effect } from '@preact/signals';
-import { draftPhotos } from './photos/store';
-import { snapshot, step } from './state';
+import { getConfig } from '../shared/api';
+import { setTurnstileSiteKey } from '../shared/turnstile';
+import { draftPhotos, MAX_PHOTOS, setMaxPhotos } from './photos/store';
+import { forgetChangedFaults, config, snapshot, step } from './state';
 import { saveLocalDraft } from './state/draft';
 import { ContentStep } from './pages/ContentStep';
 import { DesignStep } from './pages/DesignStep';
+import { SendStep } from './pages/SendStep';
 import { StartPage } from './pages/StartPage';
 import { StepShell } from './pages/StepShell';
 
@@ -56,11 +59,26 @@ function NotBuilt({ name }: { name: string }) {
 function Builder() {
   // Every change is kept in the browser at once, under one key: `/` offers the newest draft back. The photos the
   // visitor added and has not saved are kept with it (Task 3.5), and stay in the browser until they save or send.
+  // A message of a refused save is forgotten at a place the visitor changes (Task 3.6).
   useEffect(() => effect(() => {
     if (step.value === 'start') return;
     const visit = snapshot();
     void saveLocalDraft({ ...visit, photos: draftPhotos(visit.content) }).catch(() => undefined);
+    forgetChangedFaults();
   }), []);
+
+  // What the server says of itself (J.1): the bot check's site key, and the most photos. Until it has answered, and
+  // still then when it could not, no site key is set, so nothing that needs the bot check can be sent.
+  useEffect(() => {
+    getConfig().then((answer) => {
+      const key = typeof answer.turnstileSiteKey === 'string' ? answer.turnstileSiteKey.trim() : '';
+      const most = Number.isInteger(answer.maxPhotos) && answer.maxPhotos > 0 ? answer.maxPhotos : MAX_PHOTOS;
+      config.value = { libraryVersion: typeof answer.libraryVersion === 'string' ? answer.libraryVersion : '', turnstileSiteKey: key, maxPhotos: most };
+      setTurnstileSiteKey(key);
+      setMaxPhotos(most);
+    }, () => undefined);
+  }, []);
+
   const at = step.value;
   return (
     <Shell>
@@ -75,7 +93,9 @@ function Builder() {
           <ContentStep />
         </StepShell>
       ) : (
-        <StepShell title="Review and send" />
+        <StepShell title="Review and send">
+          <SendStep />
+        </StepShell>
       )}
     </Shell>
   );

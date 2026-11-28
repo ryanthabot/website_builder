@@ -5,7 +5,7 @@ import { getLayout, layoutsOf } from '../../site/contract/catalog';
 import { SECTION_NAMES } from '../../site/contract/section';
 import type { SectionInstance } from '../../site/spec/design';
 import { PreviewFrame, type PreviewFrameProps, type PreviewHandle } from '../../shared/preview/PreviewFrame';
-import { design, selectedSectionId } from '../state';
+import { design, designMessage, placeOf, saveFault, selectedSectionId } from '../state';
 import { moveSection, removeSection, setLayout } from '../state/actions';
 
 /** The icons the bars draw, from the library's own set. The page holds each once, as a symbol. */
@@ -157,6 +157,12 @@ export function SectionControls(props: PreviewFrameProps) {
     const at = rects.findIndex((rect) => rect.id === id);
     return at === -1 ? undefined : tops[at];
   };
+  /** The message at the bar of the section at `at`, when a save the server refused named that section (Task 3.6): what the page's own check says of the place, or one sentence. */
+  const faultAt = (at: number): string | undefined => {
+    const place = `sections.${at}`;
+    const error = saveFault.value?.errors.find((one) => placeOf(one.path) === place);
+    return error ? designMessage(error.path) : undefined;
+  };
 
   return (
     <div class={`b-preview${narrow ? ' b-preview-narrow' : ''}`} ref={wrap}>
@@ -170,6 +176,7 @@ export function SectionControls(props: PreviewFrameProps) {
           top={topOf(section.id)}
           frame={frame}
           hovered={hovered === section.id}
+          fault={faultAt(at)}
           onHover={setHovered}
         />
       ))}
@@ -178,7 +185,7 @@ export function SectionControls(props: PreviewFrameProps) {
   );
 }
 
-function SectionBar({ section, at, count, top, frame, hovered, onHover }: {
+function SectionBar({ section, at, count, top, frame, hovered, fault, onHover }: {
   section: SectionInstance;
   /** Where the section stands in the page. */
   at: number;
@@ -186,6 +193,8 @@ function SectionBar({ section, at, count, top, frame, hovered, onHover }: {
   top: number | undefined;
   frame: { left: number; width: number };
   hovered: boolean;
+  /** The message of a refused save at this section, when its error named the section (Task 3.6). */
+  fault: string | undefined;
   onHover(id: string | undefined): void;
 }) {
   const layouts = layoutsOf(section.type);
@@ -193,6 +202,7 @@ function SectionBar({ section, at, count, top, frame, hovered, onHover }: {
   const name = SECTION_NAMES[section.type];
   const layoutName = getLayout(section.type, section.layout)?.meta.name;
   const fixed = section.type === 'header' || section.type === 'footer';
+  const faultId = `b-fault-sections-${at}`;
   /** One step through the layouts of the type, going round at each end. */
   const cycle = (step: number): void => {
     if (total === 0) return;
@@ -202,10 +212,14 @@ function SectionBar({ section, at, count, top, frame, hovered, onHover }: {
 
   return (
     <div
-      class={`b-sec${hovered ? ' is-hover' : ''}`}
+      class={`b-sec${hovered ? ' is-hover' : ''}${fault ? ' has-fault' : ''}`}
       role="group"
       aria-label={`${name} section`}
       data-section-id={section.id}
+      // A message of a refused save stands in the bar: the bar says so to a reader, and can take the focus for the page to bring it there.
+      data-fault={fault ? `sections.${at}` : undefined}
+      aria-describedby={fault ? faultId : undefined}
+      tabIndex={fault ? -1 : undefined}
       // With its unit: Preact writes a style as it is given, and a number is no length but zero.
       style={{ top: `${top ?? -9999}px`, left: `${frame.left}px`, width: `${frame.width}px` }}
       onPointerEnter={() => onHover(section.id)}
@@ -215,6 +229,11 @@ function SectionBar({ section, at, count, top, frame, hovered, onHover }: {
         Layout {section.layout} of {total}
         {layoutName ? <span class="b-sec-name">: {layoutName}</span> : null}
       </p>
+      {fault ? (
+        <span class="b-sec-fault" id={faultId}>
+          {fault}
+        </span>
+      ) : null}
       <button type="button" class="b-sec-btn" aria-label="Previous layout" disabled={total < 2} onClick={() => cycle(-1)}>
         <Icon name="arrow-left" />
       </button>

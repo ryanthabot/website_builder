@@ -4,8 +4,9 @@ import { contrast } from '../../site/tokens/colour';
 import { COLOUR_PRESETS, getPreset, resolveColourSet } from '../../site/tokens/presets';
 import type { ColourSetResult } from '../../site/tokens/derive';
 import { getTheme } from '../../site/themes';
-import { design } from '../state';
+import { design, placeOf, saveFault } from '../state';
 import { setColours } from '../state/actions';
+import { faultProps } from '../content/FieldEditor';
 
 /**
  * What the panel says about the text of the page, all of it from `resolveColourSet`: the contrast of the body text on
@@ -40,6 +41,8 @@ export function ColourPanel({ open: startsOpen = false }: { open?: boolean }) {
     design.value = setColours(design.value, next);
   };
   const brandChosen = (value: string): void => choose(custom?.highlight ? { brand: value, highlight: custom.highlight } : { brand: value });
+  // A save the server refused for the colours: the button is marked, and the message stands under the toolbar (Task 3.6).
+  const refused = saveFault.value?.errors.some((error) => placeOf(error.path) === 'colours');
 
   return (
     <div class="b-menu">
@@ -48,6 +51,8 @@ export function ColourPanel({ open: startsOpen = false }: { open?: boolean }) {
         class="ui-btn ui-btn-secondary"
         aria-expanded={open}
         aria-controls={open ? 'b-colours' : undefined}
+        data-fault={refused ? 'colours' : undefined}
+        {...faultProps(refused ? { id: 'b-fault-colours', text: '' } : undefined, undefined)}
         onClick={() => setOpen(!open)}
       >
         Colours

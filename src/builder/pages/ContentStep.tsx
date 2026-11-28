@@ -1,3 +1,4 @@
+import { useEffect } from 'preact/hooks';
 import { iconSymbols, ICON_NAMES } from '../../site/icons';
 import { SECTION_NAMES } from '../../site/contract/section';
 import type { Content, SiteContent } from '../../site/spec/content';
@@ -5,10 +6,10 @@ import type { SectionType } from '../../site/spec/design';
 import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type ListRule } from '../../site/spec/schema';
 import { PreviewFrame } from '../../shared/preview/PreviewFrame';
 import { DEVICE_WIDTHS } from '../controls/DeviceToggle';
-import { writeAt } from '../content/FieldEditor';
+import { fieldId, writeAt, type FieldFault } from '../content/FieldEditor';
 import { SectionForm, sectionProgress } from '../content/SectionForm';
 import { addressOf } from '../photos/store';
-import { content, design, device, examples, step } from '../state';
+import { FAULT_ALERT, content, contentMessage, design, device, examples, saveFault, step } from '../state';
 
 const rules = (type: SectionType) => SECTION_RULES[type];
 
@@ -66,6 +67,10 @@ const WORDING_CSS = `
 .b-photo-add{position:relative}
 .b-photo-add:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
 .b-photo-file{position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.b-alert{margin:0 0 var(--space-gap);padding:.75rem 1rem;border-inline-start:4px solid var(--action-text);background:var(--tint);color:var(--ink);font-weight:var(--weight-medium)}
+.b-fault{font-size:var(--text-sm);color:var(--ink)}
+.b-wording [aria-invalid="true"]{border-color:var(--action-text);box-shadow:inset 0 0 0 1px var(--action-text)}
+.b-wording .b-check:has([aria-invalid="true"]),.b-wording [role="radiogroup"][aria-invalid="true"]{outline:2px solid var(--action-text);outline-offset:2px}
 @media (min-width:64rem){.b-wording{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.b-wording-preview{order:0;position:sticky;top:var(--space-gap)}.b-wording-preview .b-frame{min-height:24rem;height:calc(100vh - 12rem)}}
 `;
 
@@ -80,13 +85,34 @@ export function ContentStep() {
   const progress = sectionProgress(current, page);
   const missing = progress.reduce((count, row) => count + row.needed.length, 0);
   const width = DEVICE_WIDTHS[device.value];
+  const fault = saveFault.value;
+
+  // After the step is drawn: the first issue of a refusal is brought into view, and the control of its field is given the focus (Task 3.6).
+  useEffect(() => {
+    const refused = saveFault.value;
+    if (!refused || refused.first.kind !== 'content') return;
+    const { sectionId, path } = refused.first;
+    const field = document.querySelector<HTMLElement>(`#form-${sectionId} [data-field="${path}"]`);
+    if (!field) return;
+    const control = field.matches('input, select, textarea, button') ? field : field.querySelector<HTMLElement>('input, select, textarea, button, [tabindex]');
+    field.scrollIntoView({ block: 'center' });
+    (control ?? field).focus({ preventScroll: true });
+  }, [saveFault.value]);
 
   /** Writes one field, where it stands in the whole wording. */
   const patch = (path: string, value: unknown): void => {
     content.value = patchContent(content.value, path, value);
   };
+  /** The message at each field of one form, from a save or a send the server refused (Task 3.6): what the page's own check says of that place, and never a server's words. */
+  const faultsOf = (id: string): Record<string, FieldFault> => {
+    const faults: Record<string, FieldFault> = {};
+    for (const issue of fault?.issues ?? []) {
+      if (issue.sectionId === id && !faults[issue.path]) faults[issue.path] = { id: `b-fault-${fieldId(id, issue.path)}`, text: contentMessage(id, issue.path) };
+    }
+    return faults;
+  };
   const form = (id: string, name: string, fields: FieldRule[], lists: Record<string, ListRule>, value: unknown, example: unknown) => (
-    <SectionForm id={id} name={name} fields={fields} lists={lists} value={value} examples={example} design={page} site={current.site} onPatch={patch} />
+    <SectionForm id={id} name={name} fields={fields} lists={lists} value={value} examples={example} design={page} site={current.site} faults={faultsOf(id)} onPatch={patch} />
   );
 
   return (
@@ -95,6 +121,11 @@ export function ContentStep() {
       <svg class="b-sprite" aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: iconSymbols(ICON_NAMES) }} />
       <div class="b-wording">
         <div class="b-wording-form">
+          {fault?.issues.length ? (
+            <p class="b-alert" role="alert">
+              {FAULT_ALERT[fault.doing]}
+            </p>
+          ) : null}
           <p class="b-progress" role="status">
             {missing === 0 ? 'Your wording is complete.' : `Your wording needs ${missing} more ${missing === 1 ? 'answer' : 'answers'}.`}
           </p>

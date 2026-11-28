@@ -29,9 +29,7 @@ const begin = (start: () => void) => (event: MouseEvent) => {
 
 /** Brings a kept draft back: its photos first, from the browser's own store, then the visit as it was (Task 3.5). */
 const again = (draft: LocalDraft) => (): void => {
-  void restorePhotos(draft.photos).then(() =>
-    restore({ step: draft.step, design: draft.design, content: draft.content, examples: draft.examples, starterId: draft.starterId, selectedSectionId: draft.selectedSectionId, device: draft.device }),
-  );
+  void restorePhotos(draft.photos).then(() => restore(draft));
 };
 
 /**

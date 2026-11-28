@@ -1,3 +1,4 @@
+import { useEffect } from 'preact/hooks';
 import { FONTS } from '../../site/fonts';
 import { THEMES, fontFaces } from '../../site/themes';
 import type { Theme } from '../../site/themes/types';
@@ -5,7 +6,7 @@ import { DEVICE_WIDTHS } from '../controls/DeviceToggle';
 import { addressOf } from '../photos/store';
 import { SectionControls } from '../preview/SectionControls';
 import { Toolbar } from '../preview/Toolbar';
-import { content, design, device, examples, step } from '../state';
+import { content, design, device, examples, placeOf, saveFault, selectedSectionId, step } from '../state';
 
 /**
  * The styles of the design step. Tokens only, as everywhere: Task 3.8's pass gives the designer its real stylesheet,
@@ -43,6 +44,11 @@ const DESIGN_CSS = `
 .b-sec{position:absolute;z-index:2;display:flex;align-items:center;gap:.1rem;height:var(--tap-min);margin-inline:.35rem;padding-inline:.1rem 0;border-radius:var(--radius-md);background:var(--surface);border:var(--border-w) var(--border-style) var(--line-strong);box-shadow:var(--shadow-md);opacity:0;transition:opacity var(--reveal-time) var(--ease-out)}
 .b-preview-narrow .b-sec,.b-sec.is-hover,.b-sec:focus-within{opacity:1}
 .b-sec-status{flex:1 1 auto;min-width:0;margin:0;padding-inline:.5rem;font-size:var(--text-sm);font-weight:var(--weight-medium);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b-sec.has-fault{border-color:var(--action-text);box-shadow:inset 0 0 0 1px var(--action-text),var(--shadow-md)}
+.b-sec-fault{flex:0 1 auto;min-width:0;padding-inline:.25rem;font-size:var(--text-xs);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b-sec-fault:not(:last-child){border-inline-end:var(--border-w) var(--border-style) var(--line)}
+.b-alert{margin:0 0 var(--space-gap);padding:.75rem 1rem;border-inline-start:4px solid var(--action-text);background:var(--tint);color:var(--ink);font-weight:var(--weight-medium)}
+.b-fault{margin:0;font-size:var(--text-sm);color:var(--ink)}
 .b-preview-narrow .b-sec-name{display:none}
 .b-sec-btn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--tap-min);height:var(--tap-min);border-radius:var(--radius-sm);color:var(--action-text)}
 .b-sec-btn:hover:not(:disabled){background:var(--tint)}
@@ -62,8 +68,32 @@ const FONT_FACES = [...new Set(THEMES.flatMap((theme) => [theme.fonts.display, t
 /**
  * The design step: the toolbar, the preview with a bar over each of its sections, and the way to the next step.
  * The preview is drawn as wide as the device says, and every change reaches it at once.
+ * When a save the server refused named a control of this step, the first of them is brought into view and given the
+ * focus (Task 3.6).
  */
 export function DesignStep() {
+  // After the step is drawn: the first place of the refusal is brought into view and given the focus. A section is
+  // brought to the top of the preview first, as a link to it would, and its bar follows it there.
+  useEffect(() => {
+    const fault = saveFault.value;
+    if (!fault || fault.first.kind !== 'design') return;
+    const place = placeOf(fault.first.path);
+    const at = place.startsWith('sections.') ? Number(place.split('.')[1]) : Number.NaN;
+    const target = (): HTMLElement | null => document.querySelector<HTMLElement>(`[data-fault="${place}"]`);
+    if (!Number.isInteger(at)) {
+      target()?.scrollIntoView({ block: 'center' });
+      target()?.focus({ preventScroll: true });
+      return;
+    }
+    const section = design.value.sections[at];
+    if (!section) return;
+    selectedSectionId.value = section.id;
+    const later = window.setTimeout(() => {
+      target()?.scrollIntoView({ block: 'center' });
+      target()?.focus({ preventScroll: true });
+    }, 400);
+    return () => window.clearTimeout(later);
+  }, [saveFault.value]);
   return (
     <>
       <style>{DESIGN_CSS}</style>

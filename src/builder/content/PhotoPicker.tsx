@@ -3,7 +3,7 @@ import { useRef, useState } from 'preact/hooks';
 import { PHOTO_MESSAGES, PhotoError, isSmallPhoto, preparePhoto } from '../photos/process';
 import { addressOf, dropPhoto, keepPhoto, photo, roomFor } from '../photos/store';
 import { content } from '../state';
-import type { PhotoPickerProps } from './FieldEditor';
+import { FaultNote, faultProps, type PhotoPickerProps } from './FieldEditor';
 
 /**
  * The photo picker of Task 3.5: one way to add the photo, named after the field ("Add a photo", "Add a logo"); the
@@ -42,7 +42,7 @@ export function draggedFocus(from: Focus, by: { x: number; y: number }, hidden: 
   };
 }
 
-export default function PhotoPicker({ label, value, onChange }: PhotoPickerProps) {
+export default function PhotoPicker({ label, value, onChange, path, fault }: PhotoPickerProps) {
   const lower = label.toLowerCase();
   const [ids] = useState(() => `b-photo-${++made}`);
   const [message, setMessage] = useState<{ kind: 'error' | 'warning'; text: string } | null>(null);
@@ -131,7 +131,7 @@ export default function PhotoPicker({ label, value, onChange }: PhotoPickerProps
   );
 
   return (
-    <div class="b-field b-photo">
+    <div class="b-field b-photo" data-field={path}>
       <span class="b-label">{label}</span>
       {value && url ? (
         <>
@@ -151,15 +151,16 @@ export default function PhotoPicker({ label, value, onChange }: PhotoPickerProps
           </div>
           <div class="ui-field">
             <label for={`${ids}-alt`}>{label} description</label>
-            <input id={`${ids}-alt`} type="text" value={value.alt} required aria-describedby={`${ids}-alt-note`} onInput={(event) => onChange({ ...value, alt: event.currentTarget.value })} />
+            <input id={`${ids}-alt`} type="text" value={value.alt} required {...faultProps(fault, `${ids}-alt-note`)} onInput={(event) => onChange({ ...value, alt: event.currentTarget.value })} />
             <span class="b-field-note" id={`${ids}-alt-note`}>Says what the photo shows, for people who cannot see it. It is needed before you can go on.</span>
+            <FaultNote fault={fault} />
           </div>
         </>
       ) : null}
       <div class="b-photo-tools">
         <label class="ui-btn ui-btn-secondary b-photo-add">
           {busy ? 'Adding your photo…' : `Add a ${lower}`}
-          <input type="file" accept="image/*" class="b-photo-file" disabled={busy} onChange={chosen} />
+          <input type="file" accept="image/*" class="b-photo-file" disabled={busy} {...faultProps(value ? undefined : fault, undefined)} onChange={chosen} />
         </label>
         {value ? (
           <button type="button" class="ui-btn ui-btn-ghost" onClick={remove}>
@@ -167,6 +168,7 @@ export default function PhotoPicker({ label, value, onChange }: PhotoPickerProps
           </button>
         ) : null}
       </div>
+      {value ? null : <FaultNote fault={fault} />}
       {message ? <p class="b-message" role={message.kind === 'error' ? 'alert' : 'status'}>{message.text}</p> : null}
     </div>
   );
