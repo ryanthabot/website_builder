@@ -82,6 +82,8 @@ test('with fourteen sections, a floating bar stands over the top corner of its s
   }
   const bars = page.locator('.b-preview [data-section-id]');
   if (testInfo.project.name === 'e2e-phone') {
+    // The page brings the section it added to the top of the frame (Task 3.3), a frame or two later: its bar stands then, and the frame is the test's to scroll.
+    await expect(bars).toHaveAttribute('data-section-id', 'cta');
     let looked = 0;
     for (let to = 0; to <= 9000; to += 300) {
       const nearest = await page.evaluate((top) => {

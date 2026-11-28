@@ -95,6 +95,8 @@ describe('the tokens of the tool', () => {
       // The chosen segment of the preview width.
       ['--b-surface', '--b-ink', 4.5],
       ['--b-error', '--b-surface', 4.5],
+      ['--b-link', '--b-surface', 4.5],
+      ['--b-link', '--b-wash', 4.5],
       ['--b-edge', '--b-surface', 3],
       ['--b-edge', '--b-wash', 3],
       ['--b-focus', '--b-surface', 3],
@@ -107,6 +109,6 @@ describe('the tokens of the tool', () => {
   it("is the tool's own: none of its colours is a role of the kit's own colour set, the site the builder starts from", () => {
     const { roles } = resolveColourSet({ preset: 'teal-sun' }, getTheme('sunlit')!.base);
     const site = Object.values(roles).map((one) => one.toLowerCase());
-    for (const name of ['--b-ink', '--b-ink-2', '--b-edge', '--b-accent', '--b-accent-hover', '--b-error']) expect(site, name).not.toContain(tokens[name]!.toLowerCase());
+    for (const name of ['--b-ink', '--b-ink-2', '--b-edge', '--b-accent', '--b-accent-hover', '--b-error', '--b-link']) expect(site, name).not.toContain(tokens[name]!.toLowerCase());
   });
 });

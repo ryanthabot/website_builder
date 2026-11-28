@@ -25,6 +25,8 @@
   --b-error: #b42318;
   /* The ring of the keyboard focus. */
   --b-focus: #17181c;
+  /* A link in a sentence: the ink, underlined in the accent (a colour of its own, never a browser's default blue). */
+  --b-link: #17181c;
   /* Shadows, and the thin edge of the frame (a ring drawn outside the frame, so the frame's width is its own). */
   --b-ring: 0 0 0 1px var(--b-edge);
   --b-shadow: 0 12px 32px -12px rgb(23 24 28 / 0.28), 0 2px 6px rgb(23 24 28 / 0.12);

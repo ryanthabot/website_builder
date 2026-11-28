@@ -6198,7 +6198,8 @@ export const previewHtml = (page: Page) =>
  */
 export const bringSection = (page: Page, id: string) =>
   page.frameLocator('iframe[name="preview"]').locator(`#${id}`).evaluate((el) => {
-    el.ownerDocument.defaultView!.scrollTo(0, el.getBoundingClientRect().top + el.ownerDocument.defaultView!.scrollY);
+    // At once: the frame scrolls smoothly by its own stylesheet, and a place read right after the call must be the one asked for.
+    el.ownerDocument.defaultView!.scrollTo({ top: el.getBoundingClientRect().top + el.ownerDocument.defaultView!.scrollY, behavior: 'instant' });
   });
 ```
 

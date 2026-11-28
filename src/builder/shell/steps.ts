@@ -13,7 +13,7 @@ export interface StepDef {
 export const backLabel = (name: string): string => `Back to ${name[0]!.toLowerCase()}${name.slice(1)}`;
 
 export const STEPS: readonly StepDef[] = [
-  { id: 'design', name: 'Design', help: 'Choose the look of your site: a theme, its colours, and a layout for each section.' },
+  { id: 'design', name: 'Design', help: 'Pick a theme, its colours and a layout per section.' },
   {
     id: 'wording',
     name: 'Your wording',

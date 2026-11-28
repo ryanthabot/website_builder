@@ -366,10 +366,22 @@
   font-size: 15px;
   line-height: 1.5;
 }
-.b-help a {
-  color: var(--b-accent);
+/* A link in a sentence of the tool: the ink, underlined in the accent, and the accent under the pointer. */
+.b-tool a.b-text-link,
+.b-help a,
+.b-progress-list a,
+.b-status a {
+  color: var(--b-link);
   text-decoration: underline;
-  text-underline-offset: 0.15em;
+  text-decoration-color: var(--b-accent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+}
+.b-tool a.b-text-link:hover,
+.b-help a:hover,
+.b-progress-list a:hover,
+.b-status a:hover {
+  color: var(--b-accent);
 }
 /* Under 60rem the row may wrap. Each control grows to fill its row, so no row ends short and nothing is orphaned. */
 @media (max-width: 59.99rem) {
@@ -396,6 +408,34 @@
   }
   .b-help {
     padding-inline: 12px;
+  }
+}
+
+/* On a phone the three buttons share a row (with less room around their words and no caret) and the sentence of help is
+   one line, so the canvas starts higher. */
+@media (max-width: 47.99rem) {
+  .b-toolbar {
+    gap: 4px;
+  }
+  .b-toolbar .b-btn {
+    padding-inline: 8px;
+  }
+  .b-toolbar .b-caret {
+    display: none;
+  }
+  /* The width of the preview comes last, alone on its row: the three buttons share the first. */
+  .b-toolbar .b-seg {
+    order: 10;
+  }
+  .b-help {
+    padding: 8px 12px 10px;
+    font-size: 14px;
+  }
+  .b-canvas {
+    padding: 12px;
+  }
+  .b-sec-one {
+    margin-bottom: 8px;
   }
 }
 
@@ -724,8 +764,9 @@
 .b-sec-btn.is-remove:hover:not(:disabled) {
   color: var(--b-error);
 }
+/* A control that is switched off still shows: it is read in the edge colour, clearly weaker than the ink and legible. */
 .b-sec-btn:disabled {
-  color: var(--b-line);
+  color: var(--b-edge);
   cursor: default;
 }
 .b-turn-up {
@@ -753,9 +794,6 @@
 .b-split-form,
 .b-split-preview {
   min-width: 0;
-}
-.b-split-preview {
-  order: -1;
 }
 .b-split-preview .b-canvas {
   height: 36vh;
@@ -817,11 +855,6 @@
   color: var(--b-ink-2);
   font-size: 14px;
   list-style: disc;
-}
-.b-progress-list a {
-  color: var(--b-accent);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
 }
 .b-section-form {
   min-width: 0;
@@ -1264,11 +1297,6 @@
   margin: 0;
   color: var(--b-ink-2);
   font-size: 15px;
-}
-.b-status a {
-  color: var(--b-accent);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
 }
 .b-industries {
   display: grid;
