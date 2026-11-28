@@ -390,7 +390,8 @@ export default defineConfig({
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "website-creator-photos" }],
   "ratelimits": [
     { "name": "SUBMIT_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
-    { "name": "LOGIN_LIMITER", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } }
+    { "name": "LOGIN_LIMITER", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } },
+    { "name": "UPLOAD_LIMITER", "namespace_id": "1003", "simple": { "limit": 60, "period": 60 } }
   ],
   "triggers": { "crons": ["17 3 * * *"] },
   "observability": { "enabled": true },
@@ -542,6 +543,7 @@ declare global {
     ASSETS: Fetcher;
     SUBMIT_LIMITER: RateLimit;
     LOGIN_LIMITER: RateLimit;
+    UPLOAD_LIMITER: RateLimit;
     ENV: string;
     ADMIN_SETUP_KEY?: string;
     ADMIN_NOTIFY_EMAIL: string;
@@ -719,6 +721,9 @@ jobs:
       # is never committed, so it is written here from the committed example. The example holds test values only:
       # Cloudflare's published test keys, local keys made up for the tests, and no sending key at all.
       - run: cp .dev.vars.example .dev.vars
+      # The end-to-end tests of Stage 4 store designs and photos (Task 4.3). The dev server's local database has no
+      # table until the migration is applied, and nothing applies it on its own.
+      - run: npm run db:migrate:local
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -8559,12 +8564,12 @@ git commit -m "Task 4.1: server skeleton and first migration"
 - Test: `tests/unit/ratelimit.test.ts`, `tests/unit/turnstile.test.ts`, `tests/unit/mailer.test.ts`, `tests/unit/cleanup.test.ts`, `tests/unit/plan-task-4-2.test.ts`
 
 **Needs:** Task 4.1. **Protected:** a real email (`vision.md`, "Protected areas"). The code and its tests are merged by the factory: the tests send nothing, because `fetch` is replaced by a stub.
-**Produces:** `checkRate(env, binding: 'SUBMIT_LIMITER' | 'LOGIN_LIMITER', key): Promise<boolean>`; `rateKey(request, env, name: string)`; `verifyTurnstile(env, token, ip)`; `sendMail(env, message)`; `runCleanup(db, storage, now)`; the email builders `leadEmail`, `clientReceiptEmail`, `linkEmail`.
+**Produces:** `checkRate(env, binding: 'SUBMIT_LIMITER' | 'LOGIN_LIMITER' | 'UPLOAD_LIMITER', key): Promise<boolean>`; `rateKey(request, env, name: string)`; `verifyTurnstile(env, token, ip)`; `sendMail(env, message)`; `runCleanup(db, storage, now)`; the email builders `leadEmail`, `clientReceiptEmail`, `linkEmail`.
 
-- **Rate limits.** `checkRate` calls the binding. If the binding is missing, because the owner's plan does not have it, it counts in the database table `rate_counts`, which the migration creates (Appendix I), and says so once in the log. The database holds no address and no tracking data (`vision.md`), so a row of that table is never named by the key, which holds the address: it is named by a signature of the key under `SESSION_SECRET`. Without that secret nothing can be counted, and the request is refused. `rateKey` is `<name>:<ip>`. While `ENV` is exactly `development`, a request header `x-test-rate-key` replaces the ip, which is how the tests exercise the real limiter without slowing each other down. The header is ignored everywhere else.
+- **Rate limits.** `checkRate` calls the binding. If the binding is missing, because the owner's plan does not have it, it counts in the database table `rate_counts`, which the migration creates (Appendix I), and says so once in the log. The database holds no address and no tracking data (`vision.md`), so a row of that table is never named by the key, which holds the address: it is named by a signature of the key under `SESSION_SECRET`. Without that secret nothing can be counted, and the request is refused. `rateKey` is `<name>:<ip>`. While `ENV` is exactly `development`, a request header `x-test-rate-key` replaces the ip, which is how the tests exercise the real limiter without slowing each other down. The header is ignored everywhere else. The upload of a photo is counted under a name of its own, `upload`, on a binding of its own, `UPLOAD_LIMITER`, sixty a minute, and on sixty in the table when the binding is missing (issue #213). The delete of a photo stays under `photo`, five a minute.
 - **The bot check.** `verifyTurnstile` returns `{ ok: true }` or `{ ok: false, reason }`. With no secret it answers `not-configured`, and so it does with Cloudflare's published test secret outside development: that secret makes the published dummy token pass at Cloudflare, so there it is no secret, and the route stays closed. In development only, and only with Cloudflare's published test secret, the published dummy token is accepted without a call. Everywhere else the token is sent to `https://challenges.cloudflare.com/turnstile/v0/siteverify`, and the hostname is compared when `TURNSTILE_EXPECTED_HOST` is set.
 - **Email.** `sendMail` calls Resend's API with the key in the header, returns `true` or `false`, and never throws. The sender is `MAIL_FROM`. Until the owner has a verified domain, Resend only delivers to the owner's own address, so a failed send to a client is logged and nothing more. Email is a courtesy. The stored design is the record.
-- **Cleanup.** Every night at 03:17 UTC the `scheduled` handler calls `runCleanup`. It deletes drafts not updated for 30 days, their photo files, and expired one-time links. The photo files go first: when the store cannot remove them, the rows stay and the draft is tried again the next night. It refuses to run, before it reads anything, on a clock that cannot be right (a day before the migration's, far in the future, or not a moment) or on a number of days kept that is not a positive number: a wrong clock would delete every draft, or none.
+- **Cleanup.** Every night at 03:17 UTC the `scheduled` handler calls `runCleanup`. It deletes drafts not updated for 30 days, their photo files, and expired one-time links. A design that was sent is never removed by it: how long one is kept is the owner's to say (N.4). A draft is claimed before anything of it is touched, by one statement that takes its own row only if it is still a draft older than the cutoff, so a send that lands while it is being removed keeps the design whole, with its version and its photos; a send that read it a moment before then writes nothing and answers 404. What is left of a draft whose files the store could not remove, its row gone and its other rows still there, is found again the next night by the versions it kept. The photo files go first: when the store cannot remove them, the rows stay and the draft is tried again the next night. It refuses to run, before it reads anything, on a clock that cannot be right (a day before the migration's, far in the future, or not a moment) or on a number of days kept that is not a positive number: a wrong clock would delete every draft, or none.
 
 **Nothing leaves a test.** The tests send nothing, because `fetch` is replaced by a stub. In each test file that can reach `fetch`, the real one is put away for the whole file behind a guard that refuses, and a test puts its stub in its place. A test that forgets the stub fails, and reaches no network.
 
@@ -8933,12 +8938,15 @@ import { runCleanup } from '../../src/server/cleanup';
 /** A moment that can be right: 24 December 2026, after the migration. */
 const NOW = Date.UTC(2026, 11, 24, 12);
 
-it('deletes drafts older than 30 days, their photos and expired links, and nothing else', async () => {
+it('deletes drafts never sent and untouched for 30 days, their photos and expired links, and nothing else', async () => {
   const now = Date.parse('2026-12-24T12:00:00Z');
   const deleted: string[] = [];
   const removed: string[] = [];
   const db = {
+    // Thirty days before: a draft that was never sent goes after a month, as vision.md says. A design that was sent is never taken.
     expiredDrafts: async (cutoff: string) => (expect(cutoff).toBe('2026-11-24T12:00:00.000Z'), [{ id: 'a' }]),
+    // Claimed with the same cutoff before anything of it is touched.
+    claim: async (_id: string, cutoff: string) => (expect(cutoff).toBe('2026-11-24T12:00:00.000Z'), true),
     photoKeys: async (id: string) => [`designs/${id}/p1/master.webp`, `designs/${id}/p1/thumb.webp`],
     deleteDesign: async (id: string) => { deleted.push(id); },
     deleteExpiredLinks: async () => 2,
@@ -8953,6 +8961,7 @@ it('removes the photo files before the rows, so a draft whose files could not be
   const order: string[] = [];
   const db = {
     expiredDrafts: async () => [{ id: 'a' }],
+    claim: async () => true,
     photoKeys: async () => ['designs/a/p1/master'],
     deleteDesign: async (id: string) => { order.push(`rows ${id}`); },
     deleteExpiredLinks: async () => 0,
@@ -8966,7 +8975,7 @@ it('removes the photo files before the rows, so a draft whose files could not be
 
 it('leaves a draft that has no photo files nothing to remove, and counts nothing when there is nothing', async () => {
   const removed: string[] = [];
-  const nothing = { expiredDrafts: async () => [], photoKeys: async () => [], deleteDesign: async () => {}, deleteExpiredLinks: async () => 0 };
+  const nothing = { expiredDrafts: async () => [], claim: async () => true, photoKeys: async () => [], deleteDesign: async () => {}, deleteExpiredLinks: async () => 0 };
   expect(await runCleanup(nothing, { removeObjects: async (keys: string[]) => { removed.push(...keys); } }, NOW)).toEqual({ designs: 0, objects: 0, links: 0 });
   const bare = { ...nothing, expiredDrafts: async () => [{ id: 'bare' }] };
   expect(await runCleanup(bare, { removeObjects: async (keys: string[]) => { removed.push(...keys); } }, NOW)).toEqual({ designs: 1, objects: 0, links: 0 });
@@ -8977,6 +8986,7 @@ it('refuses to run on a clock that cannot be right, or a limit that is not a pos
   const touched: string[] = [];
   const db = {
     expiredDrafts: async () => { touched.push('drafts'); return []; },
+    claim: async () => { touched.push('claim'); return true; },
     photoKeys: async () => { touched.push('keys'); return []; },
     deleteDesign: async () => { touched.push('design'); },
     deleteExpiredLinks: async () => { touched.push('links'); return 0; },
@@ -9003,24 +9013,25 @@ it('refuses to run on a clock that cannot be right, or a limit that is not a pos
 });
 
 describe('the nightly cleanup on the server\'s own stores', () => {
-  it('removes an old draft with its versions, messages and photo rows and files, an expired link, and nothing else', async () => {
+  it('removes a draft untouched for 31 days with its versions, messages and photo rows and files, an expired link, and nothing else: a draft of 29 days and a sent design stay', async () => {
     const store = localDatabase();
     const removed: string[] = [];
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     try {
       // The handler uses the clock, so the stand-in's times are counted from now.
-      const env = { DB: store.d1, PHOTOS: { delete: async (keys: string[]) => { removed.push(...keys); } } } as never;
+      const env = { DB: store.d1, PHOTOS: { delete: async (keys: string[]) => { removed.push(...keys); }, list: async () => ({ objects: [], truncated: false }) } } as never;
       const waited: Promise<unknown>[] = [];
       worker.scheduled!({ noRetry: () => {} } as never, env, { waitUntil: (work: Promise<unknown>) => { waited.push(work); } } as never);
       expect(waited).toHaveLength(1);
       await waited[0];
-      expect(store.tables.designs.map((row) => row.id)).toEqual(['recent-draft', 'old-sent']);
-      expect(store.tables.versions).toEqual([{ design_id: 'old-sent', number: 1 }]);
+      // Thirty-one days is past the limit and twenty-nine is not; a sent design of 31 days is never taken.
+      expect(store.tables.designs.map((row) => row.id)).toEqual(['twenty-nine-day-draft', 'recent-draft', 'old-sent']);
+      expect(store.tables.versions).toEqual([{ design_id: 'twenty-nine-day-draft', number: 1 }, { design_id: 'old-sent', number: 1 }]);
       expect(store.tables.messages).toEqual([{ design_id: 'recent-draft', body: 'kept' }]);
       expect(store.tables.photos).toEqual([]);
       expect(store.tables.one_time_links).toHaveLength(1);
-      expect(removed).toEqual(['designs/old-draft/p1/master', 'designs/old-draft/p1/thumb']);
-      expect(String(log.mock.calls[0]![0])).toBe('The nightly cleanup removed 1 draft, 2 photo files and 1 expired link.');
+      expect(removed).toEqual(['designs/old-draft/p1/master', 'designs/old-draft/p1/thumb', 'designs/thirty-one-day-draft/p1/master']);
+      expect(String(log.mock.calls[0]![0])).toBe('The nightly cleanup removed 2 drafts, 3 photo files and 1 expired link.');
     } finally {
       log.mockRestore();
     }
@@ -9036,30 +9047,46 @@ describe('the nightly cleanup on the server\'s own stores', () => {
       await waited[0];
       expect(log.mock.calls).toHaveLength(1);
       expect(String(log.mock.calls[0]![0])).toContain('The nightly cleanup failed');
-      // Nothing was deleted from the database: the files could not be removed.
-      expect(store.tables.designs).toHaveLength(3);
+      // The draft was claimed, so its own row went. Its versions, messages and photo rows are all still there, to be tried again the next night.
+      expect(store.tables.designs).toHaveLength(4);
+      expect(store.tables.versions).toHaveLength(4);
+      expect(store.tables.messages).toHaveLength(3);
+      expect(store.tables.photos).toHaveLength(3);
     } finally {
       log.mockRestore();
     }
   });
 });
 
-/** A stand-in for the local database that knows the statements of the cleanup, with three designs in it, their times counted from now. */
+/** A stand-in for the local database that knows the statements of the cleanup, with five designs in it, their times counted from now. */
 function localDatabase() {
   const daysAgo = (days: number): string => new Date(Date.now() - days * 86_400_000).toISOString();
   const tables = {
     designs: [
       { id: 'old-draft', status: 'draft', updated_at: daysAgo(31) },
+      { id: 'thirty-one-day-draft', status: 'draft', updated_at: daysAgo(31) },
+      { id: 'twenty-nine-day-draft', status: 'draft', updated_at: daysAgo(29) },
       { id: 'recent-draft', status: 'draft', updated_at: daysAgo(1) },
       { id: 'old-sent', status: 'new', updated_at: daysAgo(31) },
     ] as Record<string, string>[],
-    versions: [{ design_id: 'old-draft', number: 1 }, { design_id: 'old-sent', number: 1 }] as Record<string, unknown>[],
-    messages: [{ design_id: 'old-draft', body: 'gone' }, { design_id: 'recent-draft', body: 'kept' }] as Record<string, unknown>[],
-    photos: [{ design_id: 'old-draft', id: 'p1', kind: 'master' }, { design_id: 'old-draft', id: 'p1', kind: 'thumb' }] as Record<string, unknown>[],
+    versions: [{ design_id: 'old-draft', number: 1 }, { design_id: 'thirty-one-day-draft', number: 1 }, { design_id: 'twenty-nine-day-draft', number: 1 }, { design_id: 'old-sent', number: 1 }] as Record<string, unknown>[],
+    messages: [{ design_id: 'old-draft', body: 'gone' }, { design_id: 'thirty-one-day-draft', body: 'gone too' }, { design_id: 'recent-draft', body: 'kept' }] as Record<string, unknown>[],
+    photos: [
+      { design_id: 'old-draft', id: 'p1', kind: 'master' },
+      { design_id: 'old-draft', id: 'p1', kind: 'thumb' },
+      { design_id: 'thirty-one-day-draft', id: 'p1', kind: 'master' },
+    ] as Record<string, unknown>[],
     one_time_links: [{ expires_at: daysAgo(1) }, { expires_at: daysAgo(-1) }] as Record<string, unknown>[],
   };
   const run = async (sql: string, params: unknown[]): Promise<{ results?: unknown[]; meta?: { changes: number } }> => {
     if (sql.startsWith('SELECT id FROM designs')) return { results: tables.designs.filter((row) => row.status === 'draft' && row.updated_at! < String(params[0])).map((row) => ({ id: row.id })) };
+    // The claim: a draft's own row goes only if it is still a draft older than the cutoff.
+    if (sql.startsWith("DELETE FROM designs WHERE id = ? AND status = 'draft' AND updated_at < ?")) {
+      const before = tables.designs.length;
+      tables.designs = tables.designs.filter((row) => !(row.id === params[0] && row.status === 'draft' && row.updated_at! < String(params[1])));
+      return { meta: { changes: before - tables.designs.length } };
+    }
+    if (sql.startsWith('SELECT 1 FROM designs WHERE id = ?')) return { results: tables.designs.filter((row) => row.id === params[0]).map(() => ({ gone: 1 })) };
     if (sql.startsWith('SELECT id, kind FROM photos')) return { results: tables.photos.filter((row) => row.design_id === params[0]) };
     for (const table of ['versions', 'messages', 'photos'] as const) {
       if (sql.startsWith(`DELETE FROM ${table} WHERE design_id = ?`)) {
@@ -9085,6 +9112,7 @@ function localDatabase() {
     const statement = (params: unknown[]) => ({
       bind: (...more: unknown[]) => statement(more),
       all: async () => ({ results: (await run(sql, params)).results ?? [] }),
+      first: async () => ((await run(sql, params)).results ?? [])[0] ?? null,
       run: () => run(sql, params),
     });
     return statement([]);
@@ -9244,9 +9272,9 @@ git commit -m "Task 4.2: rate limits, bot check, email and cleanup"
 ### Task 4.3: Creating, reading, saving and sending a design
 
 **Files:**
-- Create: `src/server/routes/designs.ts`, `src/server/catalog.ts`, `tests/helpers/server.ts`
-- Modify: `src/server/router.ts`
-- Test: `tests/e2e/api/designs.spec.ts`, `tests/unit/server-catalog.test.ts`
+- Create: `src/server/routes/designs.ts`, `src/server/catalog.ts`, `tests/helpers/server.ts`, `tests/unit/server-local.ts`
+- Modify: `src/server/router.ts`, `migrations/0001_init.sql` (Appendix I: the table of photos could not be made)
+- Test: `tests/e2e/api/designs.spec.ts`, `tests/unit/server-catalog.test.ts`, `tests/unit/server-designs.test.ts`
 
 **Needs:** Task 4.2.
 **Produces:** the routes `POST /api/designs`, `GET /api/designs/:token`, `PUT /api/designs/:token`, `POST /api/designs/:token/submit` of Appendix J.1; `checkBody(body)` and `shapeIssues(content, design)`; the server's `catalog`; and the test helpers `createDesign`, `sentDesign`, `postJson`.
@@ -9287,9 +9315,25 @@ test("the server's catalog is the catalog", () => {
 });
 ```
 
+**The spec takes what needs the library through `library()` (K.3).** `tests/helpers/server.ts` needs the library, since `seed` builds the wording with it. So the helper keeps its imports, and the spec loads it, the fixture and the catalog through `library()`, as every test in Playwright does. The plan first wrote the helper and the fixture as direct imports of the spec, which is not the way K.3 gives.
+
+**The layouts of the test that stores wording whose lists hold texts.** That test's design has an `offers`, an `about`, a `pricing` and a `location` section, and Task 2.2 builds their layouts while this is built: on a tree where one of the four has no layout, `validateDesign` refuses the design and the test cannot pass. So the spec asks the catalog, through `library()`, which of the four has a layout and keeps only those, with the sections of the default design (`header`, `hero`, `faq`, `contact`, `footer`). On the finished library the wording holds every list whose items are texts.
+
+**CI migrates its local database first.** The dev server of the end-to-end tests finds no table until the migration is applied. The workflow of Task 1.1 runs `npm run db:migrate:local` before `npm run test:e2e`, in the step after the one that writes `.dev.vars`.
+
 **A body that cannot be read.** `readJson` throws on a body that is not JSON, and gives back whatever else JSON allows, such as a list or `null`. `POST`, `PUT` and `submit` each answer 400 `invalid-json` to both, before anything else is read out of the body, so no body makes them answer 500. Every later route that reads JSON does the same, as J.1 and J.2 say. A refusal stores nothing, so a `GET` after it reads as it did before.
 
 **The rest of the body.** `checkBody` reads `design` and `content`. Three other names are read for what they are before anything is stored: `starterId` and `industry` on `POST`, and `note` on `PUT`. Each is a text, or is left out or is `null`. One of another kind, such as a number, a list or an object, answers 400 `invalid-json`, and nothing is stored. On `submit`, `contact` is an object in the same way: anything else answers 400 `invalid-json` once the bot token has been checked, and nothing is stored.
+
+**The texts have limits, and so do the contact details.** `industry` and `starterId` are at most 120 characters, and a note at most 4,000, as a message is (J.1): one that is longer answers 400 `invalid-json`, as one of another kind does. A note of only spaces is no note. Each field of `contact` (`name`, `email`, `phone`, `businessName`, `town`, `about`) is a text when it is there, and one of another kind answers 400 `invalid-json`. `name` and `email` are needed: a submit without either, or with an `email` that is not one address, answers 400 `invalid-json`. The other four may be left out, and a blank one is left out. Nothing is put in place of a field the visitor left out.
+
+**The names a wording holds.** Appendix B decides what a wording holds. A wording that holds any other name answers 400 `invalid-content`, with one issue of the code `BAD_FORMAT` for each, at the path of the name, and nothing is stored: at its root (`site` and `sections` alone), on the site, inside a name a rule reads through, inside an item of a list, and inside a button, a price or a photo, with its `focus`. The names come from the rules of B.2, and, for what a rule names as one value, from the types of B.1.
+
+**A body that fails while it is read** (a stream that breaks) is a body that cannot be read: 400 `invalid-json` on the three routes, and 400 `bad-request` on the upload of a photo (Task 4.4). Nothing is logged of it, as of no refusal.
+
+**The bot check with no secret.** As Part 4 says of every route, a missing secret answers 503 `not-configured`: the route stays closed and says why. 403 `bot` is for a token that was checked and refused.
+
+**A design's stored size is capped, and a save cannot race a send** (issue #213). A save that adds a version, which is a save of a design that was sent, is refused with 429 `too-many` and stores nothing when the design already holds 20 versions, or when its versions hold 2 MB in all with the new one: the bytes of `design_json`, `content_json` and `note` of every version. A draft's save changes version 1 in place and never meets a cap, so the first save of a draft is always stored. The status and the caps are read in the write itself: every statement of the save's batch carries the same condition (the design is still a draft, or it was sent and has room for one more), which the batch's own writes do not change, and the batch is one transaction. So a save that began before a send either lands as the draft's save, or finds the design sent and answers `not-draft` (409) with nothing stored: it never overwrites version 1 of a sent design. **Sending again** is defined too: the design is set to `new` with the new time, the contact details are those of the new send, and the versions stay.
 
 - [ ] **Step 1: Write the helpers and the failing test**
 
@@ -9344,8 +9388,14 @@ The browser computes the same value as `authKey`: PBKDF2 over the password, mixe
 
 ```ts
 import { expect, test } from '@playwright/test';
-import { DUMMY, createDesign, postJson, sentDesign, submitDesign, testKey } from '../../helpers/server';
-import { seed } from '../../fixtures/seed';
+import { library } from '../../helpers/vite';
+
+// The helpers need the library, so they come through Vite too (K.3). The types are named with `typeof import(...)`, which TypeScript erases.
+const { DUMMY, createDesign, postJson, sentDesign, submitDesign, testKey } = await library<typeof import('../../helpers/server')>('/tests/helpers/server.ts');
+const { seed } = await library<typeof import('../../fixtures/seed')>('/tests/fixtures/seed.ts');
+const { catalog } = await library<typeof import('../../../src/site/contract/catalog')>('/src/site/contract/catalog.ts');
+
+type SectionType = import('../../../src/site/spec/design').SectionType;
 
 const CONTACT = { name: 'Jo Smith', email: 'jo@example.com' };
 
@@ -9468,7 +9518,10 @@ test('what is saved is checked: wording of the wrong shape is refused, and the d
 
 test('what is saved is checked: wording whose lists hold texts is stored, as it is on the page', async ({ request }) => {
   const { token } = await createDesign(request);
-  const { design, content } = seed('default', ['header', 'offers', 'about', 'pricing', 'location', 'footer']);
+  // The lists whose items are texts are on the site (areas) and on offers, about, pricing and location. Task 2.2 builds
+  // their layouts while this is built, so a type that has no layout yet is left out; the default sections stay.
+  const withTextLists = ['offers', 'about', 'pricing', 'location'].filter((type) => catalog.layouts.layoutsOf(type as SectionType).length > 0);
+  const { design, content } = seed('default', ['header', 'hero', ...withTextLists, 'faq', 'contact', 'footer'] as SectionType[]);
   const res = await request.put(`/api/designs/${token}`, { data: { design, content }, headers: testKey() });
   expect(res.status()).toBe(200);
   expect(await res.json()).toEqual({ ok: true, version: 1 });
@@ -9519,6 +9572,1153 @@ test('what is saved is checked: a note of another kind is refused, and the desig
 });
 ```
 
+**The same proof without Playwright.** The factory does not run Playwright locally (four agents share one machine), and CI is the gate. So the spec and its helper are run in Node by `tests/unit/server-designs.test.ts`, against the real Worker, with the database and the photo store in memory and `fetch` replaced by a guard that throws. `tests/unit/server-local.ts` makes those stores: it applies the real migration to a SQLite database in memory and stands in for the bindings, so the SQL a route writes is run by a real engine and nothing leaves the process. The test file reads the files of this task against their blocks, runs Step 4 by taking each check out of a copy of the routes, and proves what the spec cannot: every answer's headers, that no hostile body gets a 500, that the store holds no private link and no address, and that the migration runs.
+
+`tests/unit/server-local.ts`:
+
+```ts
+import { readFileSync } from 'node:fs';
+import { dirname, join, normalize, relative } from 'node:path';
+import { DatabaseSync, type StatementSync } from 'node:sqlite';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
+import { expect, vi } from 'vitest';
+
+/**
+ * The server's own stores, in memory, and the pieces a test needs to run an end-to-end spec of the API in Node
+ * (Tasks 4.3 and 4.4).
+ *
+ * - `localEnv()` applies the real migration (`migrations/0001_init.sql`) to a SQLite database in memory and stands in
+ *   for the two bindings the routes use: the database (D1) behind `prepare`, `bind`, `first`, `all`, `run` and
+ *   `batch`, and the photo store (R2). So the SQL a route writes is run by a real engine, and nothing is stored
+ *   outside this process. `node:sqlite` needs Node 22.13 or later; CI runs Node 24.
+ * - It also gives the settings the dev server reads from `.dev.vars.example` in CI: development, Cloudflare's published
+ *   test secret for the bot check, a session secret made up for the tests, and a limiter that counts like the binding
+ *   does, five a minute for each key. Nothing here is a real key or a real address.
+ * - `loadSpec()` runs the code of a spec as the repository has it, with `@playwright/test` answered from here: `expect`
+ *   is Vitest's, each `test` is written down, and `library(path)` gives the modules of the tests. So a spec that
+ *   Playwright cannot run here (the factory must not run Playwright while four agents share one machine) is run
+ *   against the real Worker, and nothing leaves the process.
+ * - `mutated()` builds a copy of a module of the server with one check taken out of its text, with the same imports as
+ *   the real module. `runSpec(..., { instead })` sends the routes of that module to the copy, so a test can prove that
+ *   a refusal is made by the check the plan says it is (Task 4.3, Step 4).
+ */
+
+export const ORIGIN = 'http://builder.test';
+/** Cloudflare's published test secret. With it, in development only, the published dummy token passes without a call. */
+export const TEST_SECRET = '1x0000000000000000000000000000000AA';
+/** A key made up for these tests, as `.dev.vars.example` gives one: it names the rows of the database's rate limit. */
+export const LOCAL_SESSION_SECRET = 'a-session-secret-made-up-for-the-local-tests';
+
+/** Whether a value is an object and not a list, as a route reads a body. */
+export const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+// ---------- The database, in memory ----------
+
+type Params = unknown[];
+/** What the engine takes as a bound parameter: text, a number or nothing, which is what the routes bind. */
+type Bound = Parameters<StatementSync['get']>;
+type Meta = { changes: number; last_row_id: number; duration: number; rows_read: number; rows_written: number };
+type Result = { success: boolean; results: unknown[]; meta: Meta };
+
+/** One statement with its parameters bound, as D1 gives it: a bound statement is a new one, and the first is left alone. */
+class LocalStatement {
+  constructor(
+    private readonly sqlite: DatabaseSync,
+    private readonly sql: string,
+    private readonly params: Params = [],
+  ) {}
+
+  bind(...params: Params): LocalStatement {
+    return new LocalStatement(this.sqlite, this.sql, params);
+  }
+
+  /** D1 reports a statement that is wrong when it runs, never when it is made: the engine is asked inside each call. */
+  private statement() {
+    return this.sqlite.prepare(this.sql);
+  }
+
+  private meta(changes: number, lastRowId: bigint | number): Meta {
+    return { changes, last_row_id: Number(lastRowId), duration: 0, rows_read: 0, rows_written: 0 };
+  }
+
+  async first<T>(column?: string): Promise<T | null> {
+    const row = this.statement().get(...(this.params as Bound)) as Record<string, unknown> | undefined;
+    if (row === undefined) return null;
+    return (column === undefined ? row : row[column] ?? null) as T | null;
+  }
+
+  async all<T>(): Promise<Result & { results: T[] }> {
+    const results = this.statement().all(...(this.params as Bound)) as T[];
+    return { success: true, results, meta: this.meta(0, 0) };
+  }
+
+  async run(): Promise<Result> {
+    const info = this.statement().run(...(this.params as Bound));
+    return { success: true, results: [], meta: this.meta(Number(info.changes), info.lastInsertRowid) };
+  }
+}
+
+/** What the local store holds, so that a test can read what a route stored, and count what it removed. */
+export interface LocalStore {
+  /** The binding `DB`, as the routes see it. */
+  readonly DB: unknown;
+  /** The binding `PHOTOS`, as the routes see it. */
+  readonly PHOTOS: unknown;
+  /** The engine itself, for a test that reads a row no route reads. */
+  readonly sqlite: DatabaseSync;
+  /** Every file of the photo store, by its key. */
+  readonly files: Map<string, { bytes: Uint8Array; type: string | undefined }>;
+  /** Every key the photo store was asked to remove, in order. */
+  readonly removed: string[];
+}
+
+/** The statements of a migration as wrangler applies them: the whole file, from its first statement to its last, or it throws. */
+export function applied(sql: string): DatabaseSync {
+  const sqlite = new DatabaseSync(':memory:');
+  sqlite.exec(sql);
+  return sqlite;
+}
+
+/** The local store, on the real migration (`migrations/0001_init.sql`) applied to a database in memory. */
+export function localStore(): LocalStore {
+  const sqlite = applied(readFileSync(join(process.cwd(), 'migrations', '0001_init.sql'), 'utf8'));
+  const DB = {
+    prepare: (sql: string) => new LocalStatement(sqlite, sql),
+    // A batch runs as one transaction: either every statement goes through, or none does.
+    async batch(statements: LocalStatement[]): Promise<Result[]> {
+      sqlite.exec('BEGIN');
+      try {
+        const out: Result[] = [];
+        for (const statement of statements) out.push(await statement.run());
+        sqlite.exec('COMMIT');
+        return out;
+      } catch (failure) {
+        sqlite.exec('ROLLBACK');
+        throw failure;
+      }
+    },
+  };
+  const files = new Map<string, { bytes: Uint8Array; type: string | undefined }>();
+  const removed: string[] = [];
+  const bytesOf = async (value: ArrayBuffer | ArrayBufferView | string | ReadableStream): Promise<Uint8Array> => {
+    if (typeof value === 'string') return new TextEncoder().encode(value);
+    if (value instanceof ArrayBuffer) return new Uint8Array(value.slice(0));
+    if (ArrayBuffer.isView(value)) return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+    return new Uint8Array(await new Response(value).arrayBuffer());
+  };
+  const PHOTOS = {
+    async put(key: string, value: ArrayBuffer | ArrayBufferView | string | ReadableStream, options?: { httpMetadata?: { contentType?: string } }) {
+      files.set(key, { bytes: await bytesOf(value), type: options?.httpMetadata?.contentType });
+      return { key, size: files.get(key)!.bytes.byteLength };
+    },
+    async get(key: string) {
+      const file = files.get(key);
+      if (!file) return null;
+      return {
+        key,
+        size: file.bytes.byteLength,
+        etag: 'a-local-etag',
+        uploaded: new Date(),
+        httpMetadata: { contentType: file.type },
+        // A stream of its own each time, as the store gives one.
+        body: new Blob([file.bytes.slice()]).stream(),
+        writeHttpMetadata(headers: Headers) {
+          if (file.type) headers.set('content-type', file.type);
+        },
+      };
+    },
+    async delete(keys: string | string[]) {
+      for (const key of typeof keys === 'string' ? [keys] : keys) {
+        removed.push(key);
+        files.delete(key);
+      }
+    },
+    // Every file under a prefix, as the store lists them.
+    async list(options: { prefix?: string } = {}) {
+      const keys = [...files.keys()].filter((key) => !options.prefix || key.startsWith(options.prefix));
+      return { objects: keys.map((key) => ({ key, size: files.get(key)!.bytes.byteLength })), truncated: false };
+    },
+  };
+  return { DB, PHOTOS, sqlite, files, removed };
+}
+
+/** A limiter that counts like the binding of `wrangler.jsonc`: `limit({ key })` is true five times a minute for a key. */
+export function localLimiter(): { limit(input: { key: string }): Promise<{ success: boolean }> } {
+  const PERIOD = 60_000;
+  const counted = new Map<string, { minute: number; hits: number }>();
+  return {
+    async limit({ key }) {
+      const minute = Math.floor(Date.now() / PERIOD);
+      const count = counted.get(key);
+      if (!count || count.minute !== minute) {
+        counted.set(key, { minute, hits: 1 });
+        return { success: true };
+      }
+      count.hits++;
+      return { success: count.hits <= 5 };
+    },
+  };
+}
+
+/** The bindings and settings a test starts from, with `over` on top of them. */
+export function localEnv(over: Record<string, unknown> = {}): { env: Env; store: LocalStore } {
+  const store = localStore();
+  const env = {
+    DB: store.DB,
+    PHOTOS: store.PHOTOS,
+    SUBMIT_LIMITER: localLimiter(),
+    LOGIN_LIMITER: localLimiter(),
+    ENV: 'development',
+    TURNSTILE_SECRET_KEY: TEST_SECRET,
+    SESSION_SECRET: LOCAL_SESSION_SECRET,
+    ...over,
+  } as unknown as Env;
+  return { env, store };
+}
+
+// ---------- The network, closed ----------
+
+/**
+ * Replaces `fetch` for one test file, and keeps what tried to reach the network. Whatever calls `fetch` from then on
+ * is written down and thrown at, so a route that forgot its stub fails its test instead of sending something. Call it
+ * at the top of the file, after the imports: every route runs after it.
+ */
+export function closeTheNetwork(): { attempts: string[] } {
+  const attempts: string[] = [];
+  const guard = (input: string | URL | Request): never => {
+    const address = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    attempts.push(address);
+    throw new Error(`A test tried to reach the network: ${address}`);
+  };
+  vi.stubGlobal('fetch', guard);
+  return { attempts };
+}
+
+// ---------- A spec, run in Node ----------
+
+/** The `fetch` of the Worker, as `src/server/index.ts` exports it. */
+export type Worker = { fetch?: NonNullable<ExportedHandler<Env>['fetch']> };
+type ToWorker = NonNullable<ExportedHandler<Env>['fetch']>;
+export type Answer = { status: () => number; json: () => Promise<unknown>; text: () => Promise<string>; body: () => Promise<Buffer>; headers: () => Record<string, string> };
+export type Send = (path: string, options?: { data?: unknown; headers?: Record<string, string> }) => Promise<Answer>;
+/** The methods of the `request` of Playwright that the specs of the API use. */
+export interface RequestOfPlaywright {
+  get: Send;
+  head: Send;
+  post: Send;
+  put: Send;
+  patch: Send;
+  delete: Send;
+}
+
+export interface SpecTest {
+  title: string;
+  fixtures: string[];
+  run: (fixtures: Record<string, unknown>) => Promise<void>;
+}
+
+/** The context a Worker is given in production. Nothing a route of these tasks reads. */
+const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext;
+
+/**
+ * The `request` of Playwright, as the specs of the API use it: each call is one request to `toWorker`, which is the
+ * Worker's `fetch` or a test's own dispatch, and nothing leaves the process.
+ */
+export function api(toWorker: ToWorker, env: Env): RequestOfPlaywright {
+  const send =
+    (method: string): Send =>
+    async (path, options) => {
+      const headers = new Headers(options?.headers);
+      let body: BodyInit | undefined;
+      if (options?.data !== undefined) {
+        const data = options.data;
+        if (typeof data === 'string') body = data;
+        else if (data instanceof Uint8Array) body = new Uint8Array(data);
+        else {
+          body = JSON.stringify(data);
+          if (!headers.has('content-type')) headers.set('content-type', 'application/json');
+        }
+        // A request on the wire says how long its body is. A Request built in code does not, so it is said here.
+        const length = typeof body === 'string' ? new TextEncoder().encode(body).byteLength : (body as Uint8Array).byteLength;
+        headers.set('content-length', String(length));
+      }
+      const res = await toWorker(new Request(`${ORIGIN}${path}`, { method, headers, body }) as Parameters<ToWorker>[0], env, ctx);
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      return {
+        status: () => res.status,
+        headers: () => Object.fromEntries(res.headers),
+        body: async () => Buffer.from(bytes),
+        text: async () => new TextDecoder().decode(bytes),
+        json: async () => JSON.parse(new TextDecoder().decode(bytes)),
+      };
+    };
+  return { get: send('GET'), head: send('HEAD'), post: send('POST'), put: send('PUT'), patch: send('PATCH'), delete: send('DELETE') };
+}
+
+/** A module of test code as a builder would load it: transpiled, with each import answered from `standIns`. */
+export async function loadModule(source: string, standIns: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const javascript = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  // The body of an async function, so that a module may await at its top, as a spec does that asks for `library()`.
+  const run = new Function('require', 'exports', `return (async () => {\n${javascript}\n})();`) as (require: (name: string) => unknown, exports: Record<string, unknown>) => Promise<void>;
+  const exports: Record<string, unknown> = {};
+  const require = (name: string): unknown => {
+    if (!(name in standIns)) throw new Error(`The module asks for "${name}", which this does not stand in for.`);
+    return standIns[name];
+  };
+  await run(require, exports);
+  return exports;
+}
+
+/**
+ * The tests of a spec file that takes the library through `library(path)`, as Playwright would list them.
+ * `specPath` is the spec, from the root of the project; `modules` holds what `library()` gives, by the path a spec asks
+ * for; `more` answers any other import of the spec by a module of Node.
+ */
+export async function loadSpec(specPath: string, modules: Record<string, unknown>, more: Record<string, unknown> = {}): Promise<SpecTest[]> {
+  const tests: SpecTest[] = [];
+  const library = async (path: string): Promise<unknown> => {
+    if (!(path in modules)) throw new Error(`The spec asks \`library()\` for "${path}", which this does not hold.`);
+    return modules[path];
+  };
+  await loadModule(readFileSync(join(process.cwd(), specPath), 'utf8'), {
+    '@playwright/test': {
+      expect,
+      test: (title: string, run: SpecTest['run']) => tests.push({ title, fixtures: /\(\s*\{([^}]*)\}/.exec(run.toString())?.[1]?.split(',').map((one) => one.trim()).filter(Boolean) ?? [], run }),
+    },
+    // The helper of Vite, as the spec's own folder reaches it.
+    [relative(dirname(specPath), 'tests/helpers/vite').replaceAll('\\', '/')]: { library },
+    ...more,
+  });
+  return tests;
+}
+
+/** What running a spec gave: the tests that failed, by title, and what each said. */
+export interface SpecRun {
+  failed: string[];
+  said: string[];
+}
+
+/** The routes a module of the server holds, by the name of their handler: see `ROUTES`. */
+export type Routes = Record<string, string>;
+
+/**
+ * Runs each test of a spec on a store of its own, as each makes a design of its own. `instead` is a module of the
+ * server with one check taken out: the routes it holds are sent to it, and every other request to the real Worker.
+ */
+export async function runSpec(worker: Worker, tests: SpecTest[], options: { instead?: Record<string, unknown>; routes?: Routes; oneEnv?: Env } = {}): Promise<SpecRun> {
+  const failed: string[] = [];
+  const said: string[] = [];
+  for (const { title, fixtures, run } of tests) {
+    const { env } = options.oneEnv ? { env: options.oneEnv } : localEnv();
+    const dispatch: ToWorker = async (request, envOfRequest, ctxOfRequest) => {
+      const instead = options.instead && options.routes ? await toInstead(options.instead, options.routes, request, envOfRequest) : null;
+      return instead ?? worker.fetch!(request, envOfRequest, ctxOfRequest);
+    };
+    try {
+      // Every test of these specs uses `request` alone: a test that needs a browser cannot run here.
+      if (!fixtures.every((name) => name === 'request')) throw new Error(`this test needs ${fixtures.join(', ')}`);
+      await run({ request: api(dispatch, env) });
+    } catch (failure) {
+      failed.push(title);
+      said.push(`${title}: ${(failure as Error).message.split('\n')[0]}`);
+    }
+  }
+  return { failed, said };
+}
+
+// ---------- A module of the server with one check taken out ----------
+
+/** Every module of the server and of the library's spec, as a test file that imports this one has them. */
+const LOADED = import.meta.glob(['../../src/server/**/*.ts', '../../src/site/spec/*.ts'], { eager: true }) as Record<string, Record<string, unknown>>;
+/** Where this file is, which the keys of the glob are relative to. */
+const HERE = dirname(fileURLToPath(import.meta.url));
+
+/** The path of each route by the name of its handler, in `src/server/routes`. A module holds the ones it exports. */
+export const ROUTES: Routes = {
+  createDesign: 'POST /api/designs',
+  getDesign: 'GET /api/designs/:token',
+  saveDesign: 'PUT /api/designs/:token',
+  submitDesign: 'POST /api/designs/:token/submit',
+  putPhoto: 'PUT /api/designs/:token/photos/:photoId',
+  getPhoto: 'GET /api/photos/:photoId/:kind',
+  deletePhoto: 'DELETE /api/designs/:token/photos/:photoId',
+};
+
+/** Whether a method and a path match a route's pattern, and the `:name` segments of the path when they do. */
+function match(pattern: string, method: string, path: string): Record<string, string> | null {
+  const [want, route] = pattern.split(' ') as [string, string];
+  const segments = route.split('/').slice(1);
+  const parts = path.split('?')[0]!.split('/').slice(1).map(decodeURIComponent);
+  if (want !== method || parts.length !== segments.length) return null;
+  const params: Record<string, string> = {};
+  for (const [at, segment] of segments.entries()) {
+    if (segment.startsWith(':')) params[segment.slice(1)] = parts[at]!;
+    else if (segment !== parts[at]) return null;
+  }
+  return params;
+}
+
+const slashes = (path: string): string => path.replaceAll('\\', '/');
+
+/**
+ * A copy of a module of the server with `edit` applied to its text, loaded with the same modules as the real one.
+ * It throws when the edit changes nothing, so that a check which moved is reported and never passed over.
+ */
+export async function mutated(path: string, edit: (source: string) => string): Promise<Record<string, unknown>> {
+  const file = normalize(join(process.cwd(), path));
+  const source = readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
+  const changed = edit(source);
+  if (changed === source) throw new Error(`The edit changed nothing in ${path}: the check it takes out is not where the test looks for it.`);
+  const javascript = ts.transpileModule(changed, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const run = new Function('require', 'exports', javascript) as (require: (name: string) => unknown, exports: Record<string, unknown>) => void;
+  const exports: Record<string, unknown> = {};
+  const require = (name: string): unknown => {
+    if (!name.startsWith('.')) throw new Error(`${path} asks for "${name}", which this does not stand in for.`);
+    const base = slashes(normalize(join(dirname(file), name)));
+    const found = Object.keys(LOADED).find((key) => {
+      const full = slashes(normalize(join(HERE, key)));
+      return full === `${base}.ts` || full === `${base}/index.ts`;
+    });
+    if (!found) throw new Error(`${path} asks for "${name}", which is not a module this file can load.`);
+    return LOADED[found];
+  };
+  run(require, exports);
+  return exports;
+}
+
+/**
+ * Sends a request to the handler of `instead` when its route is one the module holds, answered as the router answers
+ * a handler: a refusal becomes its answer, anything else is thrown, and every answer carries the security headers.
+ */
+async function toInstead(instead: Record<string, unknown>, routes: Routes, request: Request, env: Env): Promise<Response | null> {
+  const { pathname } = new URL(request.url);
+  const method = request.method.toUpperCase();
+  for (const [name, pattern] of Object.entries(routes)) {
+    if (!(name in instead)) continue;
+    const params = match(pattern, method === 'HEAD' ? 'GET' : method, pathname);
+    if (!params) continue;
+    const { drain, error, Refusal, secured } = LOADED['../../src/server/security.ts']! as typeof import('../../src/server/security');
+    try {
+      const handler = instead[name] as (request: Request, env: Env, ctx: undefined, params: Record<string, string>) => Promise<Response>;
+      const answer = await handler(request, env, undefined, params);
+      await drain(request);
+      return secured(method === 'HEAD' ? new Response(null, { status: answer.status, statusText: answer.statusText, headers: answer.headers }) : answer);
+    } catch (refused) {
+      if (refused instanceof Refusal) {
+        await drain(request);
+        return error(refused.status, refused.code, refused.extra);
+      }
+      throw refused;
+    }
+  }
+  return null;
+}
+```
+
+`tests/unit/server-designs.test.ts`:
+
+```ts
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { seed } from '../fixtures/seed';
+import worker from '../../src/server/index';
+import type { Design } from '../../src/site/spec/design';
+import { catalog } from '../../src/site/contract/catalog';
+import { BODY_LIMIT, SECURITY_HEADERS, tokenHash } from '../../src/server/security';
+import { api, type Answer, applied, closeTheNetwork, loadModule, loadSpec, localEnv, mutated, ORIGIN, runSpec, ROUTES, type Routes } from './server-local';
+import { block, blocks, edited, prose, readPlan, section, testsOf, type Block, type Plan } from './plan-read';
+
+/**
+ * Issue #200, Task 4.3. The routes that create, read, save and send a design, proven without Playwright.
+ *
+ * What is run: the code of `tests/e2e/api/designs.spec.ts` and of its helper, as the repository has them, against the
+ * Worker in Node, with the database and the photo store in memory (`server-local.ts`) and `fetch` replaced by a guard
+ * that throws. The factory does not run Playwright locally (four agents share one machine), and CI runs that spec
+ * against the real dev server; a local database is what that server has too, applied from the same migration.
+ *
+ * And the files Task 4.3 gives are read against the plan, line for line. Step 4 of the task asks that each refusal be
+ * proven to fail without the check that makes it: here each check is taken out of a copy of the routes and the spec
+ * is run again, and exactly the tests of that refusal must fail. Each reading is proven to fail on a copy that differs.
+ */
+
+// No route of these tasks may reach the network. `fetch` is replaced before any test runs, and each test ends by
+// checking that nothing tried.
+const NETWORK = closeTheNetwork();
+afterEach(() => expect(NETWORK.attempts).toEqual([]));
+afterAll(() => vi.unstubAllGlobals());
+
+const ROOT = process.cwd();
+const PLAN = readPlan();
+const TASK = /^### Task 4\.3: /;
+const B3 = /^### B\.3 /;
+const HELPERS = 'tests/helpers/server.ts';
+const SPEC = 'tests/e2e/api/designs.spec.ts';
+const CATALOG_TEST = 'tests/unit/server-catalog.test.ts';
+const LOCAL = 'tests/unit/server-local.ts';
+const OWN = 'tests/unit/server-designs.test.ts';
+/** The files Task 4.3 gives as blocks of the plan. */
+const HELD = [HELPERS, SPEC, CATALOG_TEST, LOCAL, OWN];
+const WORKFLOW = '.github/workflows/ci.yml';
+const MIGRATION = 'migrations/0001_init.sql';
+const APPENDIX_I = /^## Appendix I: /;
+const ROUTES_FILE = 'src/server/routes/designs.ts';
+/** The routes of Task 4.3, by the name of their handler. */
+const OWN_ROUTES: Routes = { createDesign: ROUTES.createDesign!, getDesign: ROUTES.getDesign!, saveDesign: ROUTES.saveDesign!, submitDesign: ROUTES.submitDesign! };
+
+/** The text of a file of the repository, with LF line endings. */
+const file = (path: string): string => readFileSync(join(ROOT, path), 'utf8').replaceAll('\r\n', '\n');
+const text = (body: string[]): string => `${body.join('\n')}\n`;
+const quoted = (line: string): string => line.trim().slice(0, 100);
+
+/**
+ * The imports of a test in Playwright that load the library, or a helper that needs it, directly. Playwright cannot
+ * read those: it gets them through `library()` (K.3).
+ */
+const directImports = (spec: string[]): string[] => spec.filter((line) => /^import .* from '\.\.?\//.test(line) && !line.endsWith("from '../../helpers/vite';"));
+
+/** What is wrong with the files Task 4.3 gives, as a report says it. Nothing wrong gives an empty list. */
+function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
+  const wrong: string[] = [];
+  const task = section(plan, TASK);
+  const given = blocks(task);
+  let specTests = 0;
+  let catalogTests = 0;
+  for (const path of HELD) {
+    const found = given.filter((one) => one.before.startsWith(`\`${path}\``));
+    if (found.length !== 1) {
+      wrong.push(`Task 4.3 gives ${found.length} blocks whose line above names ${path}, and this reads one.`);
+      continue;
+    }
+    if ((files[path] ?? file(path)) !== text(found[0]!.body)) wrong.push(`${path} is not the block of the plan that gives it, line for line.`);
+    if (path === SPEC) specTests = testsOf(found[0]!).length;
+    if (path === CATALOG_TEST) catalogTests = testsOf(found[0]!).length;
+  }
+  // The spec takes the helper and the fixture through `library()`, as every test in Playwright does (K.3).
+  const spec = given.find((one) => one.before.startsWith(`\`${SPEC}\``)) as Block | undefined;
+  if (spec) {
+    for (const line of directImports(spec.body)) wrong.push(`${SPEC} imports directly what Playwright cannot read, and takes through \`library()\`: ${quoted(line)}`);
+    for (const path of ['/tests/helpers/server.ts', '/tests/fixtures/seed.ts', '/src/site/contract/catalog.ts']) {
+      if (!spec.body.some((line) => line.includes('library<') && line.includes(`'${path}'`))) wrong.push(`${SPEC} does not take ${path} through \`library()\`.`);
+    }
+  }
+  // CI applies the migration to its local database before the end-to-end tests, which are the first that store anything.
+  const workflow = files[WORKFLOW] ?? file(WORKFLOW);
+  const migrated = workflow.indexOf('npm run db:migrate:local');
+  if (migrated === -1 || migrated > workflow.indexOf('npm run test:e2e')) wrong.push(`${WORKFLOW} does not apply the local migration before \`npm run test:e2e\`, so the routes of Task 4.3 find no tables in CI.`);
+  // Step 3 says how many tests pass, and the blocks hold that many.
+  const said = prose(task).find(({ text }) => /^Expected: PASS, \d+ tests and \d+ tests?\./.test(text));
+  if (!said) wrong.push('Step 3 of Task 4.3 does not say how many tests it expects.');
+  else {
+    const [ofTheSpec = 0, ofTheCatalog = 0] = [...said.text.matchAll(/\d+/g)].map((one) => Number(one[0]));
+    if (ofTheSpec !== specTests || ofTheCatalog !== catalogTests) {
+      wrong.push(`plan.md line ${said.line}: Step 3 of Task 4.3 expects ${ofTheSpec} tests and ${ofTheCatalog} test, and the blocks of the plan hold ${specTests} and ${catalogTests}.`);
+    }
+  }
+  // B.3 says what becomes of a section of the wording whose id the design does not hold: dropped, and not refused.
+  if (!/design does not hold is dropped/.test(prose(section(plan, B3)).map(({ text }) => text).join('\n'))) {
+    wrong.push('B.3 does not say that a section of the wording whose id the design does not hold is dropped, and not refused.');
+  }
+  return wrong;
+}
+
+/** The two import lines the plan first wrote at the top of its spec, which Playwright cannot read (K.3). */
+const PLAN_FIRST_WROTE = [
+  "import { DUMMY, createDesign, postJson, sentDesign, submitDesign, testKey } from '../../helpers/server';",
+  "import { seed } from '../../fixtures/seed';",
+].join('\n');
+
+describe('the files of Task 4.3 are the plan\'s text', () => {
+  it('say nothing wrong, read as they are', () => {
+    expect(wrongIn(PLAN)).toEqual([]);
+  });
+
+  it('report a file that differs from its block', () => {
+    for (const path of HELD) {
+      const asFound = `${file(path)}\n// one line more\n`;
+      expect(asFound, path).not.toBe(file(path));
+      expect(wrongIn(PLAN, { [path]: asFound }), path).toEqual([expect.stringContaining(path)]);
+    }
+  });
+
+  it('report the spec as the plan first wrote it, which imported the helper and the fixture directly', () => {
+    const asFound = edited(PLAN, [
+      {
+        // A pattern, so that it names the line of the spec's block and not the line of this file, which is a block too.
+        from: /^const \{ DUMMY, createDesign, postJson, sentDesign, submitDesign, testKey \} = await library</,
+        until: "const { seed } = await library<typeof import('../../fixtures/seed')>('/tests/fixtures/seed.ts');",
+        to: PLAN_FIRST_WROTE,
+      },
+    ]);
+    // The fault is in the copy of the plan, and nowhere else.
+    expect(asFound).not.toEqual(PLAN);
+    expect(wrongIn(asFound)).toEqual([
+      `${SPEC} is not the block of the plan that gives it, line for line.`,
+      ...PLAN_FIRST_WROTE.split('\n').map((line) => `${SPEC} imports directly what Playwright cannot read, and takes through \`library()\`: ${quoted(line)}`),
+      `${SPEC} does not take /tests/helpers/server.ts through \`library()\`.`,
+      `${SPEC} does not take /tests/fixtures/seed.ts through \`library()\`.`,
+    ]);
+  });
+
+  it('report a Step 3 that expects another number, and a CI that migrates after the tests or not at all', () => {
+    const said = prose(section(PLAN, TASK)).find(({ text }) => /^Expected: PASS, \d+ tests and \d+ tests?\./.test(text))!;
+    const asFound = [...PLAN];
+    asFound[said.line - 1] = said.text.replace('18 tests', '17 tests');
+    expect(asFound).not.toEqual(PLAN);
+    expect(wrongIn(asFound)).toEqual([`plan.md line ${said.line}: Step 3 of Task 4.3 expects 17 tests and 1 test, and the blocks of the plan hold 18 and 1.`]);
+    const step = '      - run: npm run db:migrate:local\n';
+    const tests = '      - run: npm run test:e2e\n';
+    const after = file(WORKFLOW).replace(step, '').replace(tests, `${tests}${step}`);
+    expect(after).not.toBe(file(WORKFLOW));
+    expect(wrongIn(PLAN, { [WORKFLOW]: after })).toEqual([expect.stringContaining(`${WORKFLOW} does not apply the local migration before`)]);
+    const never = file(WORKFLOW).replace(step, '');
+    expect(never).not.toBe(file(WORKFLOW));
+    expect(wrongIn(PLAN, { [WORKFLOW]: never })).toEqual([expect.stringContaining(`${WORKFLOW} does not apply the local migration before`)]);
+  });
+
+  it('report a B.3 that is silent on a section the design does not hold', () => {
+    const asFound = edited(PLAN, [{ from: /^A section kept in `content\.sections` whose id the design does not hold/, to: '' }]);
+    // The fault is in the copy of the plan, and nowhere else.
+    expect(asFound).not.toEqual(PLAN);
+    expect(wrongIn(asFound)).toEqual(['B.3 does not say that a section of the wording whose id the design does not hold is dropped, and not refused.']);
+  });
+});
+
+// ---------- The migration the routes write through ----------
+
+describe('the migration of Appendix I', () => {
+  /** The names of the tables, or of the indexes the migration makes (not the ones SQLite makes for a key). */
+  const names = (sqlite: ReturnType<typeof applied>, kind: 'table' | 'index'): string[] =>
+    (sqlite.prepare("SELECT name FROM sqlite_master WHERE type = ? ORDER BY name").all(kind) as { name: string }[]).map((one) => one.name).filter((name) => !name.startsWith('sqlite_'));
+
+  it('is the file, and runs on SQLite, where it makes every table and index the routes and the cleanup use', () => {
+    const given = text(block(PLAN, APPENDIX_I, /^`migrations\/0001_init\.sql`/).body);
+    expect(file(MIGRATION)).toBe(given);
+    const sqlite = applied(file(MIGRATION));
+    // `photo_days` is the photo store's budget of a day (issue #213).
+    expect(names(sqlite, 'table')).toEqual(['admins', 'designs', 'messages', 'one_time_links', 'photo_days', 'photos', 'rate_counts', 'versions']);
+    expect(names(sqlite, 'index')).toEqual(['designs_created', 'designs_status', 'messages_design', 'photos_design', 'photos_one_design']);
+  });
+
+  it('did not run as the plan first wrote it: a photo had two primary keys, and no database could be made', () => {
+    const asFound = text(block(PLAN, APPENDIX_I, /^`migrations\/0001_init\.sql`/).body).replace(
+      "  id         TEXT NOT NULL,               -- the id the browser made: unguessable, and one design's alone\n",
+      '  id         TEXT PRIMARY KEY,\n',
+    );
+    expect(asFound).not.toBe(file(MIGRATION));
+    expect(() => applied(asFound)).toThrow('table "photos" has more than one primary key');
+  });
+
+  it('lets one design alone hold a photo id, so that a photo read by its id alone is never another design\'s', () => {
+    const { store } = localEnv();
+    const put = (id: string, kind: string, design: string) =>
+      store.sqlite.prepare('INSERT INTO photos (id, design_id, kind, mime, width, height, bytes, created_at) VALUES (?, ?, ?, ?, 1, 1, 1, ?)').run(id, design, kind, 'image/webp', '2026-11-27T00:00:00.000Z');
+    put('a-photo-id', 'master', 'design-one');
+    put('a-photo-id', 'thumb', 'design-one');
+    // The same id again is refused by the primary key in the same design and by the index in another, and a thumb of
+    // another design by the primary key too.
+    expect(() => put('a-photo-id', 'master', 'design-one')).toThrow('UNIQUE constraint failed: photos.id');
+    expect(() => put('a-photo-id', 'master', 'design-two')).toThrow('UNIQUE constraint failed: photos.id');
+    expect(() => put('a-photo-id', 'thumb', 'design-two')).toThrow('UNIQUE constraint failed: photos.id');
+    expect((store.sqlite.prepare('SELECT design_id FROM photos').all() as { design_id: string }[]).map((one) => one.design_id)).toEqual(['design-one', 'design-one']);
+    // Another id is another design's to hold.
+    expect(() => put('another-id', 'master', 'design-two')).not.toThrow();
+  });
+});
+
+// ---------- The spec and its helper, as a builder loads them ----------
+
+/** What the helper's `sentDesign()` gives: the design and the wording of the fixture, with the names `POST /api/designs` reads. */
+type Sent = { design: Record<string, unknown>; content: unknown; [name: string]: unknown };
+type Helpers = { DUMMY: string; sentDesign: () => Sent };
+const helpers = (await loadModule(file(HELPERS), { 'node:crypto': await import('node:crypto'), '@playwright/test': { expect }, '../fixtures/seed': { seed } })) as Helpers;
+const spec = await loadSpec(SPEC, { '/tests/helpers/server.ts': helpers, '/tests/fixtures/seed.ts': { seed }, '/src/site/contract/catalog.ts': { catalog } });
+const { DUMMY } = helpers;
+
+describe('the end-to-end spec of Task 4.3, run against the Worker in Node', () => {
+  it('holds the eighteen tests the plan states, each on `request` alone', () => {
+    expect(spec).toHaveLength(18);
+    expect(spec.filter((one) => !one.fixtures.every((name) => name === 'request'))).toEqual([]);
+  });
+
+  for (const one of spec) {
+    it(one.title, async () => {
+      await one.run({ request: api(worker.fetch!, localEnv().env) });
+    });
+  }
+});
+
+// ---------- Each refusal is made by its check (Step 4) ----------
+
+type Fault = { what: string; edit: (source: string) => string; fails: string[] };
+
+/** The tests of the spec whose title holds one of these, in the order of the spec. */
+const testsAbout = (...words: string[]): string[] => spec.map((one) => one.title).filter((title) => words.some((word) => title.includes(word)));
+
+const FAULTS: Fault[] = [
+  {
+    what: 'validateDesign is taken out',
+    edit: (source) => source.replace('const checked = validateDesign(body.design, catalog);', 'const checked = { ok: true, design: body.design };'),
+    fails: testsAbout('breaks the rules', 'a design with no header'),
+  },
+  {
+    what: 'the wording check is taken out of checkBody',
+    edit: (source) => source.replace('validateContent(content as Content, checked.design).filter((issue) => !MISSING.includes(issue.code))', '[]'),
+    fails: testsAbout('a link to a script address', 'a text over its limit', 'a script address where a web address'),
+  },
+  {
+    what: 'shapeIssues is taken out',
+    edit: (source) => source.replace('shapeIssues(content, checked.design)', '[]'),
+    fails: testsAbout('wording of the wrong shape'),
+  },
+  {
+    what: 'the answer to a body that is not an object is taken out',
+    edit: (source) => source.replace("if (!isObject(body)) throw new Refusal(400, 'invalid-json');", ''),
+    fails: testsAbout('a body that is not JSON, or not an object'),
+  },
+  {
+    what: 'the answer to a contact that is not an object is taken out',
+    edit: (source) => source.replace("if (!isObject(body.contact)) throw new Refusal(400, 'invalid-json');", ''),
+    fails: testsAbout('what is sent is checked: a body that is not JSON'),
+  },
+  {
+    what: 'the reading of industry and starterId is taken out',
+    edit: (source) => source.replace('optionalText(body.industry, TEXT_LIMIT)', 'null').replace('optionalText(body.starterId, TEXT_LIMIT)', 'null'),
+    fails: testsAbout('an industry or a starting design'),
+  },
+  {
+    what: 'the reading of the note is taken out, with the note itself',
+    edit: (source) => source.replace('optionalText(body.note, NOTE_LIMIT)', 'null'),
+    fails: testsAbout('Saving a sent design makes a new version', 'a note of another kind'),
+  },
+  {
+    what: 'the bot check is taken out',
+    edit: (source) => source.replaceAll('await human(request, env, body.turnstileToken);', ''),
+    fails: testsAbout('the bot check is applied', 'the real rate limit'),
+  },
+  {
+    what: 'the rate limit is taken out',
+    edit: (source) => source.replaceAll(/await limited\(request, env, '(create|save|submit)'\);\n/g, ''),
+    fails: testsAbout('the real rate limit'),
+  },
+  {
+    what: 'the tick that says the terms were read is not asked for',
+    edit: (source) => source.replace("if (body.agreed !== true) throw new Refusal(400, 'not-agreed');", ''),
+    fails: testsAbout('refused until the visitor has agreed'),
+  },
+  {
+    what: 'the wording is no longer asked to be complete before a design is sent',
+    edit: (source) => source.replace("if (issues.length) throw new Refusal(400, 'wording-incomplete', { issues });", ''),
+    fails: testsAbout('sending needs complete wording'),
+  },
+];
+
+describe('each refusal of Task 4.3 fails without the check that makes it', () => {
+  for (const { what, edit, fails } of FAULTS) {
+    it(`and only its own tests fail when ${what}`, async () => {
+      expect(fails.length, 'the spec holds a test of this refusal').toBeGreaterThan(0);
+      const instead = await mutated(ROUTES_FILE, edit);
+      expect((await runSpec(worker, spec, { instead, routes: OWN_ROUTES })).failed).toEqual(fails);
+    });
+  }
+
+  it('and a check that moved is reported, never passed over', async () => {
+    await expect(mutated(ROUTES_FILE, (source) => source.replace('a line no route holds', 'x'))).rejects.toThrow('The edit changed nothing');
+  });
+});
+
+// ---------- What the routes store, and what they never answer ----------
+
+type Store = ReturnType<typeof localEnv>['store'];
+const design = (): Sent => helpers.sentDesign();
+const contact = { name: 'Jo Smith', email: 'jo@example.com' };
+const count = (store: Store, table: string): number => Number(store.sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()!.n);
+
+describe('the routes of Task 4.3', () => {
+  it('answer every request with the five security headers, a HEAD answer and each refusal included', async () => {
+    const request = api(worker.fetch!, localEnv().env);
+    const key = (name: string) => ({ 'x-test-rate-key': name });
+    const made = await request.post('/api/designs', { data: design(), headers: key('headers-1') });
+    const { token } = (await made.json()) as { token: string };
+    const sent = (agreed: boolean) => ({ contact, agreed, turnstileToken: DUMMY });
+    const answers: [string, Answer][] = [['created', made]];
+    const rest: [string, () => Promise<Answer>][] = [
+      ['read', () => request.get(`/api/designs/${token}`)],
+      ['read, as HEAD', () => request.head(`/api/designs/${token}`)],
+      ['saved', () => request.put(`/api/designs/${token}`, { data: design(), headers: key('headers-2') })],
+      ['sent', () => request.post(`/api/designs/${token}/submit`, { data: sent(true), headers: key('headers-3') })],
+      ['sent without the tick', () => request.post(`/api/designs/${token}/submit`, { data: sent(false), headers: key('headers-4') })],
+      ['a design that breaks the rules', () => request.post('/api/designs', { data: { ...design(), design: {} }, headers: key('headers-5') })],
+      ['a body that is not an object', () => request.put(`/api/designs/${token}`, { data: '[]', headers: { 'content-type': 'application/json', ...key('headers-6') } })],
+      ['no bot token', () => request.post('/api/designs', { data: { ...design(), turnstileToken: '' }, headers: key('headers-7') })],
+      ['an unknown private link', () => request.get('/api/designs/not-a-real-link')],
+      ['an unknown private link, to save', () => request.put('/api/designs/not-a-real-link', { data: design(), headers: key('headers-8') })],
+      ['another method', () => request.get('/api/designs')],
+      ['a body over the limit', () => request.post('/api/designs', { data: { big: 'x'.repeat(BODY_LIMIT) }, headers: key('headers-9') })],
+    ];
+    for (const [kind, send] of rest) answers.push([kind, await send()]);
+    const statuses: Record<string, number> = {};
+    for (const [kind, res] of answers) {
+      for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(res.headers()[name.toLowerCase()], `${kind}: ${name}`).toBe(value);
+      expect(res.headers()['cache-control'], `${kind}: never cached`).toBe('no-store');
+      expect(res.headers()['x-robots-tag'], `${kind}: never indexed`).toBe('noindex');
+      statuses[kind] = res.status();
+    }
+    expect(statuses).toEqual({
+      created: 201,
+      read: 200,
+      'read, as HEAD': 200,
+      saved: 200,
+      sent: 200,
+      'sent without the tick': 400,
+      'a design that breaks the rules': 400,
+      'a body that is not an object': 400,
+      'no bot token': 403,
+      'an unknown private link': 404,
+      'an unknown private link, to save': 404,
+      'another method': 405,
+      'a body over the limit': 413,
+    });
+    // A HEAD answer is its GET with no body.
+    const head = answers.find(([kind]) => kind === 'read, as HEAD')![1];
+    expect(await head.text()).toBe('');
+    expect(head.headers()).toEqual(answers.find(([kind]) => kind === 'read')![1].headers());
+    // The sixth request of one key in a minute is refused by the rate limit, with the same headers.
+    const same = key('headers-limit');
+    for (let at = 0; at < 5; at++) expect((await request.post('/api/designs', { data: { ...design(), turnstileToken: '' }, headers: same })).status()).toBe(403);
+    const sixth = await request.post('/api/designs', { data: { ...design(), turnstileToken: '' }, headers: same });
+    expect(sixth.status()).toBe(429);
+    expect(await sixth.json()).toEqual({ ok: false, error: 'too-many' });
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(sixth.headers()[name.toLowerCase()], name).toBe(value);
+  });
+
+  it('answer 400 to a hostile body, and never 500', async () => {
+    const good = design();
+    const deep = (depth: number): unknown => (depth === 0 ? 'x' : { deeper: deep(depth - 1) });
+    const bodies: unknown[] = [
+      '{',
+      '[]',
+      'null',
+      '5',
+      '"text"',
+      'true',
+      {},
+      { design: 'x', content: 'y' },
+      { design: null, content: null },
+      { design: [], content: {} },
+      { design: { v: 1, sections: 'x' }, content: { site: {}, sections: {} } },
+      { design: { v: 1, sections: [null, 5, 'x'] }, content: { site: {}, sections: {} } },
+      { design: { ...good.design, sections: [{ id: 'a', type: 'nope', layout: 1 }] }, content: good.content },
+      { design: { ...good.design, theme: {}, colours: [] }, content: good.content },
+      { design: good.design, content: [] },
+      { design: good.design, content: { site: [], sections: null } },
+      { design: good.design, content: { site: { address: 5, hours: 'x', areas: {}, social: [null], logo: 3 }, sections: { footer: { links: [1] } } } },
+      { design: good.design, content: { site: { businessName: 'x'.repeat(100_000) }, sections: {} } },
+      { design: good.design, content: { site: deep(300), sections: {} } },
+      { ...good, industry: { a: 1 }, starterId: 5 },
+      { ...good, industry: 'x'.repeat(5_000) },
+      { ...good, turnstileToken: { token: DUMMY } },
+      { ...good, turnstileToken: 'x'.repeat(3_000) },
+      JSON.parse('{"design": {}, "content": {}, "__proto__": {"x": 1}}'),
+    ];
+    for (const [at, body] of bodies.entries()) {
+      const named = JSON.stringify(body)?.slice(0, 60);
+      const res = await api(worker.fetch!, localEnv().env).post('/api/designs', { data: body, headers: { 'x-test-rate-key': `hostile-${at}` } });
+      expect([400, 403], named).toContain(res.status());
+      if (res.status() === 400) expect(await res.json(), named).toMatchObject({ ok: false, error: expect.any(String) });
+    }
+    // The same on the other two routes, on a design of their own.
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: good })).json()) as { token: string };
+    const toSave: unknown[] = ['{', '[]', 'null', '5', '"text"', { design: null, content: null }, { ...good, note: { a: 1 } }, { ...good, note: 'x'.repeat(5_000) }];
+    for (const [at, data] of toSave.entries()) {
+      const named = JSON.stringify(data)?.slice(0, 60);
+      const res = await request.put(`/api/designs/${token}`, { data, headers: { 'content-type': 'application/json', 'x-test-rate-key': `hostile-put-${at}` } });
+      expect(res.status(), named).toBe(400);
+    }
+    const toSend: unknown[] = [
+      '{',
+      '[]',
+      'null',
+      '5',
+      { contact: [], agreed: true, turnstileToken: DUMMY },
+      { contact: 'x', agreed: true, turnstileToken: DUMMY },
+      { contact: {}, agreed: true, turnstileToken: DUMMY },
+      { contact: { name: 'Jo Smith' }, agreed: true, turnstileToken: DUMMY },
+      { contact: { email: 'jo@example.com' }, agreed: true, turnstileToken: DUMMY },
+      { contact: { email: 5, name: 'Jo Smith' }, agreed: true, turnstileToken: DUMMY },
+      { contact: { email: 'x'.repeat(5_000), name: 'Jo Smith' }, agreed: true, turnstileToken: DUMMY },
+      { contact: { email: 'not an address', name: 'Jo Smith' }, agreed: true, turnstileToken: DUMMY },
+    ];
+    for (const [at, data] of toSend.entries()) {
+      const named = JSON.stringify(data)?.slice(0, 60);
+      const res = await request.post(`/api/designs/${token}/submit`, { data, headers: { 'content-type': 'application/json', 'x-test-rate-key': `hostile-send-${at}` } });
+      expect(res.status(), named).toBe(400);
+      expect(await res.json(), named).toEqual({ ok: false, error: 'invalid-json' });
+    }
+    // Nothing of that was stored: the design is as it was made.
+    expect(['designs', 'versions', 'messages'].map((table) => count(store, table))).toEqual([1, 1, 0]);
+  });
+
+  it('store no private link and no address, and the contact details only where the owner reads them', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const address = { 'cf-connecting-ip': '203.0.113.9', 'x-test-rate-key': 'store-1' };
+    const { id, token } = (await (await request.post('/api/designs', { data: design(), headers: address })).json()) as { id: string; token: string };
+    await request.post(`/api/designs/${token}/submit`, { data: { contact: { ...contact, businessName: 'Northside Café', town: 'Northside' }, agreed: true, turnstileToken: DUMMY }, headers: address });
+    const tables = (store.sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((one) => one.name);
+    const stored = tables.map((table) => JSON.stringify(store.sqlite.prepare(`SELECT * FROM ${table}`).all())).join('\n');
+    expect(tables).toEqual(expect.arrayContaining(['designs', 'versions', 'messages', 'photos', 'rate_counts']));
+    expect(stored).not.toContain(token);
+    expect(stored).not.toContain('203.0.113.9');
+    expect(stored).not.toContain('store-1');
+    const row = store.sqlite.prepare('SELECT * FROM designs').get() as Record<string, unknown>;
+    expect(row).toMatchObject({ id, token_hash: tokenHash(token), status: 'new', library_version: '1', industry: 'food', current_version: 1, approved_version: null, paid_status: 'unpaid' });
+    expect(row.submitted_at).toBe(row.updated_at);
+    expect(JSON.parse(row.contact_json as string)).toEqual({ name: 'Jo Smith', email: 'jo@example.com', businessName: 'Northside Café', town: 'Northside', marketingOptIn: false, agreedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) });
+    expect(['versions', 'messages', 'photos'].map((table) => count(store, table))).toEqual([1, 0, 0]);
+  });
+
+  it('keep what the visitor asked for as news, and the time of the tick, as the stored record', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: design() })).json()) as { token: string };
+    await request.post(`/api/designs/${token}/submit`, { data: { contact: { ...contact, marketingOptIn: true, about: '   ' }, agreed: true, turnstileToken: DUMMY }, headers: { 'x-test-rate-key': 'store-2' } });
+    const stored = JSON.parse((store.sqlite.prepare('SELECT contact_json FROM designs').get() as Record<string, unknown>).contact_json as string);
+    expect(stored).toMatchObject({ name: 'Jo Smith', email: 'jo@example.com', marketingOptIn: true });
+    expect(stored).not.toHaveProperty('about');
+  });
+
+  it('count in the database when the binding of the rate limit is missing, and never by an address', async () => {
+    const { env, store } = localEnv({ SUBMIT_LIMITER: undefined });
+    const codes: number[] = [];
+    for (let at = 0; at < 6; at++) codes.push((await api(worker.fetch!, env).post('/api/designs', { data: design(), headers: { 'cf-connecting-ip': '203.0.113.9' } })).status());
+    expect(codes).toEqual([201, 201, 201, 201, 201, 429]);
+    const rows = store.sqlite.prepare('SELECT * FROM rate_counts').all() as Record<string, unknown>[];
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ signature: expect.stringMatching(/^[0-9a-f]{64}$/), hits: 6 });
+    expect(JSON.stringify(rows)).not.toContain('203.0.113.9');
+  });
+
+  it('log a failure with the name of the route and never the path, which holds a private link', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const { env } = localEnv({ DB: { prepare: () => { throw new Error('the database is away'); } } });
+      const res = await api(worker.fetch!, env).put('/api/designs/s3cret-token-of-a-private-link', { data: design(), headers: { 'x-test-rate-key': 'log-1' } });
+      expect(res.status()).toBe(500);
+      expect(await res.json()).toEqual({ ok: false, error: 'server-error' });
+      expect(log.mock.calls).toHaveLength(1);
+      const said = log.mock.calls.flat().map(String).join(' ');
+      expect(said).toContain('PUT /api/designs/:token');
+      expect(said).not.toContain('s3cret-token');
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('answer an unknown private link as a missing route, so the two cannot be told apart', async () => {
+    const request = api(worker.fetch!, localEnv().env);
+    const unknown = await request.get('/api/designs/not-a-real-link');
+    const missing = await request.get('/api/nope');
+    expect([unknown.status(), await unknown.json(), unknown.headers()]).toEqual([missing.status(), await missing.json(), missing.headers()]);
+  });
+
+  it('store nothing on a refusal', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: design() })).json()) as { token: string };
+    const before = ['designs', 'versions', 'messages'].map((table) => count(store, table));
+    for (const data of [{ ...design(), design: {} }, { ...design(), content: { site: [], sections: {} } }, { ...design(), note: [] }]) {
+      expect((await request.put(`/api/designs/${token}`, { data, headers: { 'x-test-rate-key': 'store-3' } })).status()).toBe(400);
+    }
+    expect(['designs', 'versions', 'messages'].map((table) => count(store, table))).toEqual(before);
+  });
+
+  it('make a note a message by the client, tied to its version, and a blank note no message', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: design() })).json()) as { token: string };
+    expect((await request.put(`/api/designs/${token}`, { data: { ...design(), note: '   ' }, headers: { 'x-test-rate-key': 'note-1' } })).status()).toBe(200);
+    expect(count(store, 'messages')).toBe(0);
+    expect((await request.put(`/api/designs/${token}`, { data: { ...design(), note: '  Moved the FAQ up  ' }, headers: { 'x-test-rate-key': 'note-2' } })).status()).toBe(200);
+    const id = (store.sqlite.prepare('SELECT id FROM designs').get() as Record<string, unknown>).id;
+    expect(store.sqlite.prepare('SELECT * FROM messages').get()).toMatchObject({ design_id: id, author_role: 'client', visibility: 'client', section_id: null, version_number: 1, body: 'Moved the FAQ up' });
+    const state = (await (await request.get(`/api/designs/${token}`)).json()) as { messages: unknown[] };
+    expect(state.messages).toMatchObject([{ body: 'Moved the FAQ up', authorRole: 'client' }]);
+  });
+
+  it('call nobody in development with the test secret, and the guard stops a route that would call', async () => {
+    const request = api(worker.fetch!, localEnv().env);
+    // In development, with the published test secret, the published dummy token passes and nothing is called.
+    expect((await request.post('/api/designs', { data: { ...design(), turnstileToken: DUMMY } })).status()).toBe(201);
+    expect(NETWORK.attempts).toEqual([]);
+    // With another secret the token is sent to Cloudflare to be checked: that is the call a test must never make.
+    const production = api(worker.fetch!, localEnv({ ENV: 'production', TURNSTILE_SECRET_KEY: 'a-made-up-secret-of-no-service' }).env);
+    expect((await production.post('/api/designs', { data: { ...design(), turnstileToken: 'a-token-that-is-not-the-dummy' } })).status()).toBe(403);
+    expect(NETWORK.attempts).toEqual(['https://challenges.cloudflare.com/turnstile/v0/siteverify']);
+    // This test made the one call on purpose; every other test must make none.
+    NETWORK.attempts.length = 0;
+  });
+});
+
+// ---------- After the security review of #210 ----------
+
+/** A body that gives some bytes and then fails, as a line that goes down does. */
+const failing = (): ReadableStream<Uint8Array> => {
+  let pulls = 0;
+  return new ReadableStream<Uint8Array>({
+    pull: (controller) => {
+      if (pulls++ === 0) controller.enqueue(new TextEncoder().encode('{"design":'));
+      else setTimeout(() => controller.error(new Error('the line went down')), 5);
+    },
+  });
+};
+
+/** A request whose body arrives as a stream that fails, straight to the Worker. */
+const streamed = (env: Env, path: string, method: string): Promise<Response> =>
+  worker.fetch!(new Request(`${ORIGIN}${path}`, { method, body: failing(), duplex: 'half', headers: { 'content-type': 'application/json' } } as RequestInit) as Parameters<NonNullable<typeof worker.fetch>>[0], env, {
+    waitUntil() {},
+  } as never);
+
+describe('after the security review of #210', () => {
+  it('answers 400 to a stream that fails while its body is read, on each route that reads one, and logs nothing', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: design() })).json()) as { token: string };
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      for (const [method, path] of [['POST', '/api/designs'], ['PUT', `/api/designs/${token}`], ['POST', `/api/designs/${token}/submit`]] as const) {
+        const res = await streamed(env, path, method);
+        expect(res.status, path).toBe(400);
+        expect(await res.json(), path).toEqual({ ok: false, error: 'invalid-json' });
+      }
+      expect(log.mock.calls).toEqual([]);
+      expect(['designs', 'versions'].map((table) => count(store, table))).toEqual([1, 1]);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('answers 503 not-configured when the secret of the bot check is missing, as Part 4 says, and stays closed', async () => {
+    // No secret at all, and the published test secret outside development, which is no secret there.
+    for (const over of [{ TURNSTILE_SECRET_KEY: undefined }, { ENV: 'production' }]) {
+      const named = JSON.stringify(over);
+      const made = await api(worker.fetch!, localEnv(over).env).post('/api/designs', { data: { ...design(), turnstileToken: DUMMY } });
+      expect(made.status(), named).toBe(503);
+      expect(await made.json(), named).toEqual({ ok: false, error: 'not-configured' });
+    }
+    // So does sending a design that was made where the secret is set.
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: design() })).json()) as { token: string };
+    const sent = await api(worker.fetch!, localEnv({ TURNSTILE_SECRET_KEY: undefined }).env).post(`/api/designs/${token}/submit`, { data: { contact, agreed: true, turnstileToken: DUMMY } });
+    expect(sent.status()).toBe(503);
+    expect(await sent.json()).toEqual({ ok: false, error: 'not-configured' });
+    expect((store.sqlite.prepare('SELECT status FROM designs').get() as { status: string }).status).toBe('draft');
+  });
+
+  it('refuses a wording that holds a name the format does not hold, and stores nothing', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: design() })).json()) as { token: string };
+    const body = design();
+    const content = body.content as Record<string, Record<string, unknown>>;
+    const site = content.site!;
+    const sections = content.sections as Record<string, Record<string, unknown>>;
+    const hero = sections.hero!;
+    const faq = sections.faq!;
+    const contactSection = sections.contact!;
+    const footer = sections.footer!;
+    // Padding in every place a wording has: its root, the site, a name's inside, an item of a list, a button, a photo and its focus, and a section.
+    const padded = {
+      ...content,
+      extra: 'x'.repeat(200_000),
+      site: { ...site, padding: 1, address: { ...(site.address as Record<string, unknown>), padding: 1 }, hours: [{ ...((site.hours as Record<string, unknown>[])[0]!), padding: 1 }] },
+      sections: {
+        ...sections,
+        hero: {
+          ...hero,
+          padding: 1,
+          primaryButton: { ...(hero.primaryButton as Record<string, unknown>), padding: 1 },
+          facts: [{ ...((hero.facts as Record<string, unknown>[])[0]!), padding: 1 }],
+          photo: { photoId: 'a-photo', alt: 'A photo', padding: 1, focus: { x: 1, y: 2, padding: 3 } },
+        },
+        faq: { ...faq, items: [{ ...((faq.items as Record<string, unknown>[])[0]!), padding: 1 }] },
+        contact: { ...contactSection, fields: { ...(contactSection.fields as Record<string, unknown>), padding: true } },
+        footer: { ...footer, links: [{ ...((footer.links as Record<string, unknown>[])[0]!), padding: 1 }] },
+      },
+    };
+    const res = await request.put(`/api/designs/${token}`, { data: { design: body.design, content: padded }, headers: { 'x-test-rate-key': 'padded' } });
+    expect(res.status()).toBe(400);
+    const answer = (await res.json()) as { error: string; issues: { sectionId: string; path: string; code: string; message: string }[] };
+    expect(answer.error).toBe('invalid-content');
+    const places = answer.issues.map((one) => `${one.sectionId}:${one.path}`);
+    expect(places).toHaveLength(12);
+    expect(places).toEqual(
+      expect.arrayContaining([
+        'site:extra',
+        'site:padding',
+        'site:address.padding',
+        'site:hours.0.padding',
+        'hero:padding',
+        'hero:primaryButton.padding',
+        'hero:facts.0.padding',
+        'hero:photo.padding',
+        'hero:photo.focus.padding',
+        'faq:items.0.padding',
+        'contact:fields.padding',
+        'footer:links.0.padding',
+      ]),
+    );
+    expect(answer.issues.every((one) => one.code === 'BAD_FORMAT')).toBe(true);
+    // The padding is named, never repeated back.
+    expect(JSON.stringify(answer)).not.toContain('xxxxx');
+    expect(['versions', 'messages'].map((table) => count(store, table))).toEqual([1, 0]);
+  });
+
+  it('holds every wording the fixture builds, for every section type and every size, as the page writes it', async () => {
+    const { buildFixtureContent } = await import('../../src/site/spec/fixtures');
+    const { SECTION_TYPES } = await import('../../src/site/spec/design');
+    const { shapeIssues } = await import('../../src/server/routes/designs');
+    const ofEveryType = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: SECTION_TYPES.map((type) => ({ id: type, type, layout: 1 })) } as Design;
+    for (const size of ['default', 'long', 'min', 'many', 'special'] as const) {
+      expect(shapeIssues(buildFixtureContent(ofEveryType, size), ofEveryType), size).toEqual([]);
+    }
+  });
+
+  it('drops a section the design does not hold, and stores nothing of it', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: design() })).json()) as { token: string };
+    const body = design();
+    const content = body.content as Record<string, Record<string, unknown>>;
+    // Two sections the design does not hold: one padded, one not even an object. Neither is read, so neither is stored.
+    const padded = { ...content, sections: { ...content.sections, 'a-section-the-design-does-not-hold': { pad: 'x'.repeat(200_000) }, 'another-one': 'not even an object' } };
+    const saved = await request.put(`/api/designs/${token}`, { data: { design: body.design, content: padded }, headers: { 'x-test-rate-key': 'orphan' } });
+    expect(saved.status()).toBe(200);
+    const stored = (store.sqlite.prepare('SELECT content_json FROM versions').get() as { content_json: string }).content_json;
+    expect(stored).not.toContain('a-section-the-design-does-not-hold');
+    expect(stored).not.toContain('xxxxx');
+    const state = (await (await request.get(`/api/designs/${token}`)).json()) as { current: { content: { sections: Record<string, unknown> } } };
+    expect(Object.keys(state.current.content.sections).sort()).toEqual(['contact', 'faq', 'footer', 'header', 'hero']);
+  });
+
+  it('still refuses a section the design holds whose wording is not an object', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = (await (await request.post('/api/designs', { data: design() })).json()) as { token: string };
+    const body = design();
+    const content = body.content as Record<string, Record<string, unknown>>;
+    const res = await request.put(`/api/designs/${token}`, { data: { ...body, content: { ...content, sections: { ...content.sections, hero: 'not an object' } } }, headers: { 'x-test-rate-key': 'held' } });
+    expect(res.status()).toBe(400);
+    expect(await res.json()).toMatchObject({ ok: false, error: 'invalid-content', issues: [{ code: 'BAD_FORMAT', sectionId: 'hero', path: '' }] });
+    expect(count(store, 'versions')).toBe(1);
+  });
+});
+```
+
 - [ ] **Step 2: Run and see them fail**
 
 Run: `npm run test:e2e -- tests/e2e/api/designs.spec.ts`
@@ -9526,7 +10726,7 @@ Expected: FAIL, `/api/designs` answers 404.
 
 - [ ] **Step 3: Write the routes, then run again**
 
-Run: `npm run test:e2e -- tests/e2e/api/designs.spec.ts` and `npx vitest run tests/unit/server-catalog.test.ts`
+Run: `npm run test:e2e -- tests/e2e/api/designs.spec.ts` and `npx vitest run tests/unit/server-catalog.test.ts tests/unit/server-designs.test.ts`
 Expected: PASS, 18 tests and 1 test.
 
 - [ ] **Step 4: Prove that each refusal can fail**
@@ -9542,6 +10742,8 @@ Each test of a refusal must fail without the check that makes it. Take the check
 
 A refusal whose test still passes is not made by its check. Find out why before going on, and put each check back before you take out the next.
 
+Where the factory cannot run Playwright, `tests/unit/server-designs.test.ts` does this in Node for each check of this list, and for the bot check, the rate limit, the tick and the complete wording: exactly the tests of that refusal must fail, and every other test of the spec must still pass.
+
 - [ ] **Step 5: Commit**
 
 ```bash
@@ -9552,39 +10754,59 @@ git commit -m "Task 4.3: create, read, save and send designs"
 ### Task 4.4: Photos
 
 **Files:**
-- Create: `src/server/routes/photos.ts`
-- Modify: `src/server/router.ts`, `tests/helpers/server.ts`
-- Test: `tests/e2e/api/photos.spec.ts`
+- Create: `src/server/routes/photos.ts`, `tests/unit/server-photos.test.ts`
+- Modify: `src/server/router.ts`, `tests/unit/server-local.ts` (the harness of Task 4.3: it now reads a spec by its path, and answers the modules of Node a spec imports)
+- Test: `tests/e2e/api/photos.spec.ts`, `tests/unit/server-photos.test.ts`
 
 **Needs:** Task 4.3. **Protected:** deleting what is really stored (`vision.md`, "Protected areas"). The code and its tests are merged by the factory: the tests use the local store.
 **Produces:** `PUT /api/designs/:token/photos/:photoId?kind=master|thumb`, `GET /api/photos/:photoId/:kind`, `DELETE /api/designs/:token/photos/:photoId`, as in Appendix J.1.
 
 The server stores what it is given and checks it. It never resizes:
 
-- The path must be `master` or `thumb`. The body must be 1 byte to 4 MB.
-- The content type must be `image/webp` or `image/jpeg`, and the first bytes must match: `RIFF` and `WEBP`, or the JPEG marker. A mismatch is refused with 415.
-- `width` and `height` come from the browser and must be between 1 and 8000.
-- A design holds at most 30 photos. The 31st is refused with 409.
-- Files go to R2 under `designs/<design id>/<photo id>/<kind>.<ext>`.
-- Reading a photo is public by its unguessable id, and cached for a year.
+- The path must be `master` or `thumb`, and the id must be letters, digits, a dash or an underscore, at most 64 of them. Anything else answers 400 `bad-request`.
+- The body must be 1 byte to 4 MB. An empty body answers 400 `bad-request`, and more than 4 MB 413 `too-large`. A thumb must be 1 byte to 300 KB: more answers 413 `too-large` too, for a thumb is shown small.
+- The content type must be `image/webp` or `image/jpeg`, and the first bytes must match: `RIFF` and `WEBP`, or the JPEG marker. A mismatch is refused with 415 `wrong-type`.
+- `width` and `height` come from the browser and must be whole numbers between 1 and 8000. Anything else answers 400 `bad-request`.
+- A design holds at most 30 photos, and each is counted once with its two sizes. The 31st is refused with 409 `too-many`.
+- **A design takes sixty uploads in its life** (issue #213), counted in `designs.photo_uploads` as each one is stored: the 61st answers 429 `too-many`, and nothing is stored. A delete gives a place back among the thirty, never an upload.
+- **The photo store takes 1 GB in a day over the whole service** (issue #213), counted in `photo_days`, a row per day in UTC as `rate_counts` has a row per minute (Appendix I). The day is read before the body is read, and written only after the file is stored, by one statement that adds the bytes only when they fit: an upload past it answers 429 `too-many`, with `Retry-After` to the next day in UTC, and what it stored is taken back. The day is read before the body is read, and an upload whose declared length is more than the day has left is refused there, before a byte of it is read. The two counts, of the day and of the design, end together or not at all: when the second cannot be written after the first was, the first is given back. Only if the Worker itself stops between them does the day keep bytes the design did not count, by one upload at most.
+- **Both routes are counted on the rate limit**, before the body is read: the delete under `photo`, five a minute for a visitor, and the upload under a name of its own, `upload`, sixty a minute, on the binding `UPLOAD_LIMITER` of `wrangler.jsonc` and on sixty in the table when the binding is missing (issue #213). The next one after the limit answers 429 `too-many`. No bot check, as J.1 says of a route that can only change a design made behind one. Each is counted first, before the private link is looked up, so that a wrong link is counted too; and the upload before its body is read.
+- **A photo id is one design's alone, in either size.** A photo is read by its id alone, so an id that another design already holds, as a master or as a thumb, is refused with 409 `taken`, and that design's photo is left as it was. Only the private link of the design that holds a photo can remove it.
+- **The row is written before the file.** So no file is ever left that no row names: when the store cannot take the file, the row is taken away. **A photo is never replaced under its id** (issue #213): the file is read as if it never changed, so an id and kind that is stored answers 409 `taken`, by the design that holds it too; and a size that was stored stays taken for the life of its design: a delete marks its rows as removed (`removed_at`) and gives the place back, never the id. Two uploads of one id and size that cross are decided by the statement that writes the row, which writes nothing where a row of that id and size was ever stored: the second answers 409 `taken`, never a 500; a new row that another design's upload of the same id, in either size, makes impossible a moment earlier is not written, and answers 409 `taken`. The cleanup lists the store under the design's prefix (`designs/<design id>/`) as well as reading its rows, so a file no row names is removed too.
+- Files go to the photo store under `designs/<design id>/<photo id>/<kind>`, the key the cleanup of Task 4.2 removes (`photoKey` in `cleanup.ts`). The type is kept in the row and sent with the file. (The plan first wrote `<kind>.<ext>`, a key the cleanup never removes.)
+- Reading a photo is public by its unguessable id, and cached for a year, as immutable: nothing is ever replaced under that id. A row whose file is not in the store answers 404.
 
 - [ ] **Step 1: Write the failing test**
 
+`tests/e2e/api/photos.spec.ts`:
+
 ```ts
+import { randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { TEST_WEBP } from '../../fixtures/input';
-import { createDesign, testKey } from '../../helpers/server';
+import { library } from '../../helpers/vite';
+
+// The fixture and the helper need the library, so they come through Vite too (K.3). The types are named with `typeof import(...)`, which TypeScript erases.
+const { TEST_WEBP } = await library<typeof import('../../fixtures/input')>('/tests/fixtures/input.ts');
+const { createDesign, testKey } = await library<typeof import('../../helpers/server')>('/tests/helpers/server.ts');
 
 const WEBP = Buffer.from(TEST_WEBP);
+/**
+ * The id of a photo, as the browser makes one: by chance, so that no other design holds it. A photo is read by its id
+ * alone (J.1), so the server refuses an id another design holds. The two end-to-end projects share one database, so an
+ * id fixed in this file would be held by the first project's design when the second project's asks for it.
+ */
+const photoId = (name: string): string => `${name}-${randomBytes(6).toString('hex')}`;
+
 const put = (request: import('@playwright/test').APIRequestContext, token: string, id: string, body: Buffer, headers: Record<string, string> = {}) =>
   request.put(`/api/designs/${token}/photos/${id}?kind=master&width=1&height=1`, { data: body, headers: { 'content-type': 'image/webp', ...testKey(), ...headers } });
 
 test('a photo is stored with its private link and can be read back', async ({ request }) => {
   const { token } = await createDesign(request);
-  const saved = await put(request, token, 'hero', WEBP);
+  const id = photoId('hero');
+  const saved = await put(request, token, id, WEBP);
   expect(saved.status(), await saved.text()).toBe(201);
-  expect(await saved.json()).toMatchObject({ ok: true, id: 'hero', bytes: WEBP.length });
-  const read = await request.get('/api/photos/hero/master');
+  expect(await saved.json()).toMatchObject({ ok: true, id, bytes: WEBP.length });
+  const read = await request.get(`/api/photos/${id}/master`);
   expect(read.status()).toBe(200);
   expect(await read.body()).toEqual(WEBP);
   expect(read.headers()['cache-control']).toContain('immutable');
@@ -9592,29 +10814,688 @@ test('a photo is stored with its private link and can be read back', async ({ re
 
 test('a file that is not a WebP or a JPEG is refused, even when it says it is', async ({ request }) => {
   const { token } = await createDesign(request);
-  expect((await put(request, token, 'p1', Buffer.from('<script>alert(1)</script>'))).status()).toBe(415);
-  expect((await put(request, token, 'p2', WEBP, { 'content-type': 'text/html' })).status()).toBe(415);
-  expect((await request.get('/api/photos/p1/master')).status()).toBe(404);
+  const id = photoId('p1');
+  expect((await put(request, token, id, Buffer.from('<script>alert(1)</script>'))).status()).toBe(415);
+  expect((await put(request, token, photoId('p2'), WEBP, { 'content-type': 'text/html' })).status()).toBe(415);
+  expect((await request.get(`/api/photos/${id}/master`)).status()).toBe(404);
 });
 
 test('a photo over 4 MB, or with a silly size, is refused', async ({ request }) => {
   const { token } = await createDesign(request);
-  expect((await put(request, token, 'big', Buffer.alloc(4 * 1024 * 1024 + 1))).status()).toBe(413);
-  expect((await request.put(`/api/designs/${token}/photos/odd?kind=master&width=99999&height=1`, { data: WEBP, headers: { 'content-type': 'image/webp', ...testKey() } })).status()).toBe(400);
+  expect((await put(request, token, photoId('big'), Buffer.alloc(4 * 1024 * 1024 + 1))).status()).toBe(413);
+  expect((await request.put(`/api/designs/${token}/photos/${photoId('odd')}?kind=master&width=99999&height=1`, { data: WEBP, headers: { 'content-type': 'image/webp', ...testKey() } })).status()).toBe(400);
 });
 
 test('a design holds at most 30 photos, and a removed photo can be added again', async ({ request }) => {
   const { token } = await createDesign(request);
-  for (let i = 0; i < 30; i++) expect((await put(request, token, `p${i}`, WEBP)).status()).toBe(201);
-  expect((await put(request, token, 'p31', WEBP)).status()).toBe(409);
-  expect((await request.delete(`/api/designs/${token}/photos/p5`, { headers: testKey() })).status()).toBe(200);
-  expect((await request.get('/api/photos/p5/master')).status()).toBe(404);
-  expect((await put(request, token, 'p31', WEBP)).status()).toBe(201);
+  // Thirty photos, then the one over the cap, each with an id of its own.
+  const ids: string[] = Array.from({ length: 31 }, (_, n) => photoId(`p${n}`));
+  for (let i = 0; i < 30; i++) expect((await put(request, token, ids[i]!, WEBP)).status()).toBe(201);
+  expect((await put(request, token, ids[30]!, WEBP)).status()).toBe(409);
+  expect((await request.delete(`/api/designs/${token}/photos/${ids[5]!}`, { headers: testKey() })).status()).toBe(200);
+  expect((await request.get(`/api/photos/${ids[5]!}/master`)).status()).toBe(404);
+  expect((await put(request, token, ids[30]!, WEBP)).status()).toBe(201);
 });
 
 test('a photo cannot be added through a wrong private link', async ({ request }) => {
   await createDesign(request);
-  expect((await put(request, 'not-a-real-link', 'p1', WEBP)).status()).toBe(404);
+  expect((await put(request, 'not-a-real-link', photoId('p1'), WEBP)).status()).toBe(404);
+});
+```
+
+**The spec takes what needs the library through `library()` (K.3), and makes its ids by chance.** The fixture and the helper need the library, so the spec loads them through `library()`. A photo is read by its id alone and an id is one design's alone, and the two end-to-end projects share one database: an id fixed in the spec, as `hero` was, is held by the first project's design when the second project's asks for it, and the server refuses it. So `photoId` draws each id with `randomBytes`, as the browser does (Task 3.5).
+
+**The same proof without Playwright.** As for Task 4.3, `tests/unit/server-photos.test.ts` runs the spec against the real Worker in Node, with the stores in memory and `fetch` closed. It reads the files of this task against their blocks, takes each check out of a copy of the routes, and proves what the spec cannot: that a file goes under the key the cleanup removes and a delete removes exactly those, that an id another design holds is refused and that design's photo is left as it was, that the first bytes are read and not what a file says it is, and that the plan's first spec could not pass on the second project.
+
+`tests/unit/server-photos.test.ts`:
+
+```ts
+import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { TEST_WEBP } from '../fixtures/input';
+import { seed } from '../fixtures/seed';
+import worker from '../../src/server/index';
+import { runCleanup, storesOf } from '../../src/server/cleanup';
+import { SECURITY_HEADERS } from '../../src/server/security';
+import { api, type Answer, closeTheNetwork, loadModule, loadSpec, localEnv, localLimiter, mutated, ORIGIN, runSpec, ROUTES, type RequestOfPlaywright, type Routes } from './server-local';
+import { blocks, edited, prose, readPlan, section, testsOf, type Plan } from './plan-read';
+
+/**
+ * Issue #200, Task 4.4. The routes that keep a design's photos, proven without Playwright, as Task 4.3's are
+ * (`tests/unit/server-designs.test.ts` says how): the plan's spec against the real Worker, with the photo store and
+ * the database in memory and `fetch` replaced by a guard that throws. CI runs the spec against the real dev server.
+ *
+ * The two end-to-end projects of CI share one database. So a photo id that is fixed in the spec is held by the first
+ * project's design when the second project's asks for it, and the server refuses it, as it must: a photo is read by its
+ * id alone. The spec makes its ids by chance, as the browser does, and a test here proves that the plan's first spec
+ * could not pass on the second project.
+ */
+
+// No route may reach the network. `fetch` is replaced before any test runs, and each test ends by checking that nothing tried.
+const NETWORK = closeTheNetwork();
+afterEach(() => expect(NETWORK.attempts).toEqual([]));
+afterAll(() => vi.unstubAllGlobals());
+
+const ROOT = process.cwd();
+const PLAN = readPlan();
+const TASK = /^### Task 4\.4: /;
+const J1 = /^### J\.1 /;
+const HELPERS = 'tests/helpers/server.ts';
+const SPEC = 'tests/e2e/api/photos.spec.ts';
+const OWN = 'tests/unit/server-photos.test.ts';
+/** The files Task 4.4 gives as blocks of the plan. */
+const HELD = [SPEC, OWN];
+const ROUTES_FILE = 'src/server/routes/photos.ts';
+/** The routes of Task 4.4, by the name of their handler. */
+const OWN_ROUTES: Routes = { putPhoto: ROUTES.putPhoto!, getPhoto: ROUTES.getPhoto!, deletePhoto: ROUTES.deletePhoto! };
+
+/** The text of a file of the repository, with LF line endings. */
+const file = (path: string): string => readFileSync(join(ROOT, path), 'utf8').replaceAll('\r\n', '\n');
+const text = (body: string[]): string => `${body.join('\n')}\n`;
+const quoted = (line: string): string => line.trim().slice(0, 100);
+
+/** The imports of a test in Playwright that load the library, or a helper that needs it, directly: it takes them through `library()` (K.3). */
+const directImports = (spec: string[]): string[] => spec.filter((line) => /^import .* from '\.\.?\//.test(line) && !line.endsWith("from '../../helpers/vite';"));
+
+/** What is wrong with the files Task 4.4 gives, as a report says it. Nothing wrong gives an empty list. */
+function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
+  const wrong: string[] = [];
+  const task = section(plan, TASK);
+  const given = blocks(task);
+  let held = 0;
+  for (const path of HELD) {
+    const found = given.filter((one) => one.before.startsWith(`\`${path}\``));
+    if (found.length !== 1) {
+      wrong.push(`Task 4.4 gives ${found.length} blocks whose line above names ${path}, and this reads one.`);
+      continue;
+    }
+    if ((files[path] ?? file(path)) !== text(found[0]!.body)) wrong.push(`${path} is not the block of the plan that gives it, line for line.`);
+    if (path !== SPEC) continue;
+    held = testsOf(found[0]!).length;
+    for (const line of directImports(found[0]!.body)) wrong.push(`${SPEC} imports directly what Playwright cannot read, and takes through \`library()\`: ${quoted(line)}`);
+    for (const taken of ['/tests/fixtures/input.ts', '/tests/helpers/server.ts']) {
+      if (!found[0]!.body.some((line) => line.includes('library<') && line.includes(`'${taken}'`))) wrong.push(`${SPEC} does not take ${taken} through \`library()\`.`);
+    }
+    // A photo id is one design's alone (J.1), and the two projects of CI share one database: the spec must draw its ids.
+    if (!found[0]!.body.some((line) => line.startsWith('const photoId = ') && line.includes('randomBytes('))) {
+      wrong.push(`${SPEC} does not make the id of a photo by chance, so an id fixed in it is held by the first project's design when the second asks for it.`);
+    }
+  }
+  // The file goes under the key the cleanup of Task 4.2 removes, or it would never be removed.
+  if (!prose(task).some(({ text: line }) => line.includes('`designs/<design id>/<photo id>/<kind>`') && line.includes('photoKey'))) {
+    wrong.push('Task 4.4 does not say that a photo is stored under `designs/<design id>/<photo id>/<kind>`, the key the cleanup removes (`photoKey`).');
+  }
+  // J.1 names every answer the route of the upload gives.
+  const row = section(plan, J1).lines.find((line) => line.startsWith('| `PUT /api/designs/:token/photos/:photoId'));
+  for (const code of ['bad-request', 'taken']) {
+    if (!row?.includes(`\`${code}\``)) wrong.push(`The row of the photo's upload in J.1 does not name 400/409 \`${code}\`.`);
+  }
+  // Step 3 says how many tests pass, and the block holds that many.
+  const said = prose(task).find(({ text: line }) => /^Expected: PASS, \d+ tests?\./.test(line));
+  if (!said) wrong.push('Step 3 of Task 4.4 does not say how many tests it expects.');
+  else {
+    const expected = Number(/\d+/.exec(said.text)![0]);
+    if (expected !== held) wrong.push(`plan.md line ${said.line}: Step 3 of Task 4.4 expects ${expected} tests, and the spec block of Task 4.4 holds ${held}.`);
+  }
+  return wrong;
+}
+
+/** The row of the photo's upload in J.1 as the plan first wrote it, and the line of the key, with the extension the cleanup does not remove. */
+const OLD_ROW_START = /^\| `PUT \/api\/designs\/:token\/photos\/:photoId\?kind=/;
+const OLD_KEY = 'Files go to R2 under `designs/<design id>/<photo id>/<kind>.<ext>`.';
+
+describe('the files of Task 4.4 are the plan\'s text', () => {
+  it('say nothing wrong, read as they are', () => {
+    expect(wrongIn(PLAN)).toEqual([]);
+  });
+
+  it('report a file that differs from its block', () => {
+    for (const path of HELD) {
+      const asFound = `${file(path)}\n// one line more\n`;
+      expect(asFound, path).not.toBe(file(path));
+      expect(wrongIn(PLAN, { [path]: asFound }), path).toEqual([expect.stringContaining(path)]);
+    }
+  });
+
+  it('report the plan as it first wrote it: a fixed id, a key with an extension, and a row that names neither answer', () => {
+    const asFound = edited(PLAN, [
+      { from: /^const photoId = \(name: string\): string => /, to: 'const photoId = (name: string): string => name;' },
+      { from: /^- Files go to the photo store under/, to: `- ${OLD_KEY}` },
+      {
+        from: OLD_ROW_START,
+        to: (line) => line.replace(/ 400 `bad-request`[^.]*\. 409 `taken`[^.|]*\./, ''),
+      },
+    ]);
+    // The fault is in the copy of the plan, and nowhere else.
+    expect(asFound).not.toEqual(PLAN);
+    expect(wrongIn(asFound)).toEqual([
+      `${SPEC} is not the block of the plan that gives it, line for line.`,
+      `${SPEC} does not make the id of a photo by chance, so an id fixed in it is held by the first project's design when the second asks for it.`,
+      'Task 4.4 does not say that a photo is stored under `designs/<design id>/<photo id>/<kind>`, the key the cleanup removes (`photoKey`).',
+      "The row of the photo's upload in J.1 does not name 400/409 `bad-request`.",
+      "The row of the photo's upload in J.1 does not name 400/409 `taken`.",
+    ]);
+  });
+
+  it('report a Step 3 that expects another number', () => {
+    const said = prose(section(PLAN, TASK)).find(({ text: line }) => /^Expected: PASS, \d+ tests?\./.test(line))!;
+    const asFound = [...PLAN];
+    asFound[said.line - 1] = said.text.replace('5 tests', '4 tests');
+    expect(asFound).not.toEqual(PLAN);
+    expect(wrongIn(asFound)).toEqual([`plan.md line ${said.line}: Step 3 of Task 4.4 expects 4 tests, and the spec block of Task 4.4 holds 5.`]);
+  });
+});
+
+// ---------- The spec, as a builder loads it ----------
+
+type Sent = { design: Record<string, unknown>; content: unknown; [name: string]: unknown };
+const helpers = (await loadModule(file(HELPERS), { 'node:crypto': await import('node:crypto'), '@playwright/test': { expect }, '../fixtures/seed': { seed } })) as {
+  sentDesign: () => Sent;
+};
+const spec = await loadSpec(SPEC, { '/tests/fixtures/input.ts': { TEST_WEBP }, '/tests/helpers/server.ts': helpers }, { 'node:crypto': await import('node:crypto') });
+
+describe('the end-to-end spec of Task 4.4, run against the Worker in Node', () => {
+  it('holds the five tests the plan states, each on `request` alone', () => {
+    expect(spec).toHaveLength(5);
+    expect(spec.filter((one) => !one.fixtures.every((name) => name === 'request'))).toEqual([]);
+  });
+
+  for (const one of spec) {
+    it(one.title, async () => {
+      await one.run({ request: api(worker.fetch!, localEnv().env) });
+    });
+  }
+
+  it('and passes twice on one store, as the two projects of CI share one database', async () => {
+    const run = await runSpec(worker, [...spec, ...spec], { oneEnv: localEnv().env });
+    expect(run.failed).toEqual([]);
+  });
+});
+
+// ---------- Each refusal is made by its check ----------
+
+type Fault = { what: string; edit: (source: string) => string; fails: string[] };
+const testsAbout = (...words: string[]): string[] => spec.map((one) => one.title).filter((title) => words.some((word) => title.includes(word)));
+
+const FAULTS: Fault[] = [
+  {
+    what: 'the check of the first bytes is taken out',
+    edit: (source) => source.replace("if (!shows || !shows(bytes)) throw new Refusal(415, 'wrong-type');", ''),
+    fails: testsAbout('even when it says it is'),
+  },
+  {
+    what: 'the reading of the size is taken out',
+    edit: (source) => source.replace("const width = sizeOf(query.get('width'), 'width');", 'const width = 1;'),
+    fails: testsAbout('a silly size'),
+  },
+  {
+    what: 'the cap of thirty photos is taken out',
+    edit: (source) => source.replace("if (Number(count?.photos ?? 0) >= MAX_PHOTOS) throw new Refusal(409, 'too-many');", ''),
+    fails: testsAbout('at most 30 photos'),
+  },
+  {
+    what: 'the private link is no longer looked up',
+    edit: (source) => source.replace("if (!row) throw new Refusal(404, 'not-found');", ''),
+    fails: testsAbout('a wrong private link'),
+  },
+];
+
+describe('each refusal of Task 4.4 fails without the check that makes it', () => {
+  for (const { what, edit, fails } of FAULTS) {
+    it(`and only its own tests fail when ${what}`, async () => {
+      expect(fails.length, 'the spec holds a test of this refusal').toBeGreaterThan(0);
+      const instead = await mutated(ROUTES_FILE, edit);
+      expect((await runSpec(worker, spec, { instead, routes: OWN_ROUTES })).failed).toEqual(fails);
+    });
+  }
+});
+
+// ---------- What the routes store, and what they never answer ----------
+
+const WEBP = Buffer.from(TEST_WEBP);
+/** A file that starts as a JPEG does, with its marker and its end. */
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0xff, 0xd9]);
+type Size = { bytes?: Buffer; type?: string; kind?: string; width?: number | string; height?: number | string; key?: string; headers?: Record<string, string> };
+
+/** A design of its own in the store, made as the page makes one. */
+async function designIn(request: RequestOfPlaywright): Promise<{ id: string; token: string }> {
+  return (await (await request.post('/api/designs', { data: helpers.sentDesign() })).json()) as { id: string; token: string };
+}
+
+/** One upload of a photo, as the page makes it: the bytes, and what the query and the type say of them. Counted under `key`, or under a key of its own. */
+const upload = (request: RequestOfPlaywright, token: string, id: string, size: Size = {}): Promise<Answer> =>
+  request.put(`/api/designs/${token}/photos/${id}?kind=${size.kind ?? 'master'}&width=${size.width ?? 1}&height=${size.height ?? 1}`, {
+    data: size.bytes ?? WEBP,
+    headers: { 'content-type': size.type ?? 'image/webp', 'x-test-rate-key': size.key ?? randomBytes(8).toString('hex'), ...size.headers },
+  });
+
+const read = (request: RequestOfPlaywright, id: string, kind = 'master', headers: Record<string, string> = {}): Promise<Answer> =>
+  request.get(`/api/photos/${id}/${kind}`, { headers });
+
+describe('the routes of Task 4.4', () => {
+  it('answer with the five security headers on every answer, a HEAD answer and each refusal included', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { id: design, token } = await designIn(request);
+    const other = await designIn(request);
+    await upload(request, other.token, 'held');
+    const saved = await upload(request, token, 'one');
+    const answers: [string, Answer][] = [
+      ['stored', saved],
+      ['read', await read(request, 'one')],
+      ['read, as HEAD', await request.head('/api/photos/one/master')],
+      ['removed', await request.delete(`/api/designs/${token}/photos/one`)],
+      ['another kind', await upload(request, token, 'one', { kind: 'large' })],
+      ['a size out of range', await upload(request, token, 'one', { width: 8001 })],
+      // An id and size that were stored stay taken for their design's life, so this one is not read at all: a fresh id shows the type is checked.
+      ['a file that is no photo', await upload(request, token, 'not-a-photo', { bytes: Buffer.from('<script>alert(1)</script>') })],
+      ['an id another design holds', await upload(request, token, 'held')],
+      ['a wrong private link', await upload(request, 'not-a-real-link', 'one')],
+      ['a photo that is not there', await read(request, 'one')],
+      ['another method', await request.post('/api/photos/held/master', { data: {} })],
+    ];
+    const statuses: Record<string, number> = {};
+    for (const [kind, res] of answers) {
+      for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(res.headers()[name.toLowerCase()], `${kind}: ${name}`).toBe(value);
+      statuses[kind] = res.status();
+    }
+    expect(statuses).toEqual({
+      stored: 201,
+      read: 200,
+      'read, as HEAD': 200,
+      removed: 200,
+      'another kind': 400,
+      'a size out of range': 400,
+      'a file that is no photo': 415,
+      'an id another design holds': 409,
+      'a wrong private link': 404,
+      'a photo that is not there': 404,
+      'another method': 405,
+    });
+    // The file is public and kept for a year, its HEAD answer too; every other answer is never cached and never indexed.
+    const file = answers.find(([kind]) => kind === 'read')![1];
+    expect(file.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
+    expect(file.headers()['content-type']).toBe('image/webp');
+    expect(file.headers()['x-robots-tag']).toBe('noindex');
+    for (const [kind, res] of answers.filter(([kind]) => !kind.startsWith('read'))) {
+      expect(res.headers()['cache-control'], `${kind}: never cached`).toBe('no-store');
+      expect(res.headers()['x-robots-tag'], `${kind}: never indexed`).toBe('noindex');
+    }
+    const head = answers.find(([kind]) => kind === 'read, as HEAD')![1];
+    expect(await head.text()).toBe('');
+    expect(store.files.size).toBe(1);
+    expect(store.removed).toEqual([`designs/${design}/one/master`, `designs/${design}/one/thumb`]);
+  });
+
+  it('store a file under the key the cleanup removes, and remove exactly those on a delete', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { id, token } = await designIn(request);
+    for (const kind of ['master', 'thumb']) expect((await upload(request, token, 'one', { kind })).status()).toBe(201);
+    expect((await upload(request, token, 'two')).status()).toBe(201);
+    const keys = [`designs/${id}/one/master`, `designs/${id}/one/thumb`, `designs/${id}/two/master`];
+    expect([...store.files.keys()].sort()).toEqual(keys);
+    expect(await (await storesOf(env)).db.photoKeys(id)).toEqual(keys);
+    expect(store.files.get(`designs/${id}/one/thumb`)).toMatchObject({ type: 'image/webp' });
+    expect((await request.delete(`/api/designs/${token}/photos/one`)).status()).toBe(200);
+    expect(store.removed).toEqual([`designs/${id}/one/master`, `designs/${id}/one/thumb`]);
+    expect([...store.files.keys()]).toEqual([`designs/${id}/two/master`]);
+    // The rows stay, marked as removed: the id and each size stay taken for the design's life.
+    expect(store.sqlite.prepare('SELECT id, kind, removed_at FROM photos WHERE design_id = ?').all(id)).toMatchObject([
+      { id: 'one', kind: 'master', removed_at: expect.any(String) },
+      { id: 'one', kind: 'thumb', removed_at: expect.any(String) },
+      { id: 'two', kind: 'master', removed_at: null },
+    ]);
+    expect((store.sqlite.prepare('SELECT id, kind FROM photos WHERE removed_at IS NULL').all() as { id: string; kind: string }[]).map((one) => `${one.id}/${one.kind}`)).toEqual(['two/master']);
+    // A photo that is not there is no error.
+    expect((await request.delete(`/api/designs/${token}/photos/one`)).status()).toBe(200);
+  });
+
+  it('refuse an id another design holds, and leave that design\'s photo as it was', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const first = await designIn(request);
+    const second = await designIn(request);
+    const ofTheFirst = Buffer.concat([WEBP, Buffer.from('first')]);
+    expect((await upload(request, first.token, 'shared', { bytes: ofTheFirst })).status()).toBe(201);
+    const refused = await upload(request, second.token, 'shared');
+    expect(refused.status()).toBe(409);
+    expect(await refused.json()).toEqual({ ok: false, error: 'taken' });
+    expect(Buffer.from(await (await read(request, 'shared')).body())).toEqual(ofTheFirst);
+    // Nor can the other design's link remove it: the link of the design that holds a photo is the only one that can.
+    expect((await request.delete(`/api/designs/${second.token}/photos/shared`)).status()).toBe(200);
+    expect((await request.delete('/api/designs/not-a-real-link/photos/shared')).status()).toBe(404);
+    expect([...store.files.keys()]).toEqual([`designs/${first.id}/shared/master`]);
+    expect((await read(request, 'shared')).status()).toBe(200);
+  });
+
+  it('count a photo once, with its two sizes, towards the thirty', async () => {
+    const { env } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = await designIn(request);
+    for (let at = 0; at < 30; at++) expect((await upload(request, token, `p${at}`)).status(), `p${at}`).toBe(201);
+    expect((await upload(request, token, 'p0', { kind: 'thumb' })).status()).toBe(201);
+    const thirtyFirst = await upload(request, token, 'p30');
+    expect(thirtyFirst.status()).toBe(409);
+    expect(await thirtyFirst.json()).toEqual({ ok: false, error: 'too-many' });
+    await request.delete(`/api/designs/${token}/photos/p3`);
+    expect((await upload(request, token, 'p30')).status()).toBe(201);
+  });
+
+  it('read the first bytes, and refuse a file that only says it is a photo', async () => {
+    const { env } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = await designIn(request);
+    expect((await upload(request, token, 'says-jpeg', { type: 'image/jpeg' })).status()).toBe(415);
+    expect((await upload(request, token, 'says-webp', { bytes: JPEG })).status()).toBe(415);
+    expect((await upload(request, token, 'cut', { bytes: WEBP.subarray(0, 11) })).status()).toBe(415);
+    expect((await upload(request, token, 'jpeg', { bytes: JPEG, type: 'image/jpeg' })).status()).toBe(201);
+    expect((await upload(request, token, 'with-a-charset', { type: 'image/webp; charset=binary' })).status()).toBe(201);
+    const jpeg = await read(request, 'jpeg');
+    expect(jpeg.headers()['content-type']).toBe('image/jpeg');
+    expect(Buffer.from(await jpeg.body())).toEqual(JPEG);
+  });
+
+  it('refuse a body that is missing, and one over 4 MB that does not say so', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { id, token } = await designIn(request);
+    // Exactly 4 MB is kept: the photo, then nothing.
+    const full = Buffer.concat([WEBP, Buffer.alloc(4 * 1024 * 1024 - WEBP.length)]);
+    expect((await upload(request, token, 'full', { bytes: full })).status()).toBe(201);
+    expect(store.files.get(`designs/${id}/full/master`)!.bytes.byteLength).toBe(4 * 1024 * 1024);
+    // One byte more, with no declared size: counted as it is read, and refused.
+    const too = Buffer.concat([full, Buffer.from('x')]);
+    const sent = await worker.fetch!(
+      new Request(`http://builder.test/api/designs/${token}/photos/too?kind=master&width=1&height=1`, {
+        method: 'PUT',
+        body: new Blob([too]).stream(),
+        duplex: 'half',
+        headers: { 'content-type': 'image/webp' },
+      } as RequestInit) as Parameters<NonNullable<typeof worker.fetch>>[0],
+      env,
+      { waitUntil() {} } as never,
+    );
+    expect(sent.status).toBe(413);
+    expect(await sent.json()).toEqual({ ok: false, error: 'too-large' });
+    // A body of nothing is not a photo.
+    expect((await upload(request, token, 'nothing', { bytes: Buffer.alloc(0) })).status()).toBe(400);
+    expect([...store.files.keys()]).toEqual([`designs/${id}/full/master`]);
+  });
+
+  it('refuse a kind, an id or a size that is not one of theirs, and answer 404 where nothing is named', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = await designIn(request);
+    for (const size of [{ kind: 'Master' }, { kind: '' }, { width: 'abc' }, { width: 0 }, { width: 1.5 }, { height: '' }, { height: 8001 }]) {
+      const res = await upload(request, token, 'one', size);
+      expect(res.status(), JSON.stringify(size)).toBe(400);
+      expect(await res.json(), JSON.stringify(size)).toMatchObject({ ok: false, error: 'bad-request' });
+    }
+    expect((await upload(request, token, 'edge', { width: 8000, height: 1 })).status()).toBe(201);
+    // An id with a slash or a dot is no id: the router refuses it, or the path itself resolves it to nothing.
+    for (const id of ['a/b', '..', 'a b', 'x'.repeat(65), '']) {
+      const res = await request.put(`/api/designs/${token}/photos/${encodeURIComponent(id)}?kind=master&width=1&height=1`, { data: WEBP, headers: { 'content-type': 'image/webp' } });
+      expect([400, 404], JSON.stringify(id)).toContain(res.status());
+    }
+    expect((await read(request, 'a%2Fb')).status()).toBe(404);
+    expect((await read(request, 'edge', 'large')).status()).toBe(404);
+    expect((await read(request, 'not-there')).status()).toBe(404);
+    expect([...store.files.keys()]).toEqual([`designs/${(store.sqlite.prepare('SELECT id FROM designs').get() as { id: string }).id}/edge/master`]);
+  });
+
+  it('answer 404 for a row whose file is not in the store, and never a broken photo', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { id, token } = await designIn(request);
+    store.sqlite.prepare('INSERT INTO photos (id, design_id, kind, mime, width, height, bytes, created_at) VALUES (?, ?, ?, ?, 1, 1, 1, ?)').run('a-ghost', id, 'master', 'image/webp', '2026-11-27T00:00:00.000Z');
+    expect((await read(request, 'a-ghost')).status()).toBe(404);
+    // The design's own link can still remove what is left of it.
+    expect((await request.delete(`/api/designs/${token}/photos/a-ghost`)).status()).toBe(200);
+    expect((store.sqlite.prepare('SELECT COUNT(*) AS n FROM photos WHERE removed_at IS NULL').get() as { n: number }).n).toBe(0);
+  });
+
+  it('could not pass as the plan first wrote it: one id for every run, on two projects and one database', async () => {
+    const { env } = localEnv();
+    const request = api(worker.fetch!, env);
+    const first = await designIn(request);
+    const second = await designIn(request);
+    // The plan's first test asks 201 for the id "hero" on every run. The second project's run asks for the same id.
+    expect((await upload(request, first.token, 'hero')).status()).toBe(201);
+    const again = await upload(request, second.token, 'hero');
+    expect(again.status()).toBe(409);
+    expect(await again.json()).toEqual({ ok: false, error: 'taken' });
+  });
+});
+
+// ---------- After the security review of #210 ----------
+
+/** A request whose body arrives as a stream, so that no size is declared, straight to the Worker. */
+const streamed = (env: Env, path: string, body: ReadableStream<Uint8Array>, headers: Record<string, string>): Promise<Response> =>
+  worker.fetch!(new Request(`${ORIGIN}${path}`, { method: 'PUT', body, duplex: 'half', headers } as RequestInit) as Parameters<NonNullable<typeof worker.fetch>>[0], env, {
+    waitUntil() {},
+  } as never);
+
+/** A body that gives some bytes and then fails, as a line that goes down does. */
+const failing = (): ReadableStream<Uint8Array> => {
+  let pulls = 0;
+  return new ReadableStream<Uint8Array>({
+    pull: (controller) => {
+      if (pulls++ === 0) controller.enqueue(WEBP);
+      else setTimeout(() => controller.error(new Error('the line went down')), 5);
+    },
+  });
+};
+
+describe('after the security review of #210', () => {
+  /** A database where the two first inserts of a photo wait for each other, so both uploads pass every check before either row is written. */
+  const racing = (env: Env, store: ReturnType<typeof localEnv>['store']): RequestOfPlaywright => {
+    let arrived = 0;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    type Statement = { bind: (...params: unknown[]) => { run: () => Promise<unknown> } };
+    const DB = {
+      prepare: (sql: string) => {
+        const statement = (store.DB as { prepare: (sql: string) => Statement }).prepare(sql);
+        if (!sql.startsWith('INSERT INTO photos')) return statement;
+        return {
+          bind: (...params: unknown[]) => {
+            arrived++;
+            if (arrived === 2) release();
+            return { run: () => gate.then(() => statement.bind(...params).run()) };
+          },
+        };
+      },
+    };
+    return api(worker.fetch!, { ...env, DB } as Env);
+  };
+
+  it('counts a wrong private link too: five deletes through a link that is nobody\'s answer 404 and the sixth 429; sixty uploads and a sixty-first likewise', async () => {
+    const { env } = localEnv();
+    const request = api(worker.fetch!, env);
+    const key = { 'x-test-rate-key': 'wrong-links' };
+    const codes: number[] = [];
+    // Five deletes through a link that is nobody's. The delete is counted at five a minute (issue #213).
+    for (let at = 0; at < 5; at++) codes.push((await request.delete(`/api/designs/not-a-real-link/photos/p${at}`, { headers: key })).status());
+    // Five are taken, each answered 404 as a missing route is; the sixth is over the limit.
+    expect(codes).toEqual([404, 404, 404, 404, 404]);
+    const sixth = await request.delete('/api/designs/not-a-real-link/photos/p9', { headers: key });
+    expect(sixth.status()).toBe(429);
+    expect(await sixth.json()).toEqual({ ok: false, error: 'too-many' });
+    // An upload is counted under a name of its own, sixty a minute: sixty are taken, and the sixty-first is over.
+    const uploads: number[] = [];
+    for (let at = 0; at < 60; at++) uploads.push((await request.put(`/api/designs/not-a-real-link/photos/u${at}?kind=master&width=1&height=1`, { data: WEBP, headers: { 'content-type': 'image/webp', ...key } })).status());
+    expect(uploads).toEqual(Array.from({ length: 60 }, () => 404));
+    const sixtyFirst = await request.put('/api/designs/not-a-real-link/photos/u9?kind=master&width=1&height=1', { data: WEBP, headers: { 'content-type': 'image/webp', ...key } });
+    expect(sixtyFirst.status()).toBe(429);
+    expect(await sixtyFirst.json()).toEqual({ ok: false, error: 'too-many' });
+  });
+
+  it('refuses what is over the limit of its own name, on the binding, and before the body is read', async () => {
+    // The binding of the upload counts five here, as the stand-in of the others does: that the number is sixty is proven in
+    // tests/unit/server-bounds.test.ts, on the binding and on the database. What is proven here is the order.
+    const { env, store } = localEnv({ UPLOAD_LIMITER: localLimiter() });
+    const request = api(worker.fetch!, env);
+    const { token } = await designIn(request);
+    const key = 'photo-changes';
+    for (let at = 0; at < 5; at++) expect((await upload(request, token, `p${at}`, { key })).status()).toBe(201);
+    // An upload and a delete are counted under names of their own (issue #213): two deletes took two of the delete's minute.
+    for (let at = 0; at < 2; at++) expect((await request.delete(`/api/designs/${token}/photos/p${at}`, { headers: { 'x-test-rate-key': key } })).status()).toBe(200);
+    // The sixth upload under the key: one with no declared size and more bytes than the limit. The limit answers before a byte is read.
+    const endless = new ReadableStream<Uint8Array>({
+      pull: (controller) => void controller.enqueue(new Uint8Array(64 * 1024)),
+    });
+    const sixth = await streamed(env, `/api/designs/${token}/photos/p5?kind=master&width=1&height=1`, endless, { 'content-type': 'image/webp', 'x-test-rate-key': key });
+    expect(sixth.status).toBe(429);
+    expect(await sixth.json()).toEqual({ ok: false, error: 'too-many' });
+    // The delete's count is its own, five a minute: three more are taken, to five, and the sixth is refused.
+    for (const id of ['p2', 'p3', 'p0']) expect((await request.delete(`/api/designs/${token}/photos/${id}`, { headers: { 'x-test-rate-key': key } })).status()).toBe(200);
+    expect((await request.delete(`/api/designs/${token}/photos/p3`, { headers: { 'x-test-rate-key': key } })).status()).toBe(429);
+    // Five uploads were stored, and four of the photos removed: one file is left.
+    expect(store.files.size).toBe(1);
+  });
+
+  it('and on the database when the binding is missing, sixty a minute, and never by an address', async () => {
+    const { env, store } = localEnv({ SUBMIT_LIMITER: undefined });
+    const request = api(worker.fetch!, env);
+    const { token } = await designIn(request);
+    // Counted under the address, since no test key is sent. Thirty photos in two sizes: sixty uploads.
+    const address = { 'cf-connecting-ip': '203.0.113.9', 'x-test-rate-key': '' };
+    const codes: number[] = [];
+    for (let at = 0; at < 60; at++) codes.push((await upload(request, token, `p${Math.floor(at / 2)}`, { kind: at % 2 ? 'thumb' : 'master', headers: address })).status());
+    expect(codes).toEqual(Array.from({ length: 60 }, () => 201));
+    const sixtyFirst = await upload(request, token, 'p60', { headers: address });
+    expect(sixtyFirst.status()).toBe(429);
+    // Two rows: the design was made under its own key (no address was sent for it), and the sixty-one uploads under the address's.
+    const rows = store.sqlite.prepare('SELECT * FROM rate_counts').all() as Record<string, unknown>[];
+    expect(rows.map((row) => row.hits).sort((a, b) => Number(a) - Number(b))).toEqual([1, 61]);
+    for (const row of rows) expect(row.signature).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.stringify(rows)).not.toContain('203.0.113.9');
+  });
+
+  it('leave no file that no row names when the row cannot be written, and no row that names no file when the store cannot take it', async () => {
+    const made = localEnv();
+    const request = api(worker.fetch!, made.env);
+    const { token } = await designIn(request);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      // The row cannot be written: the file is not stored either.
+      type Statement = { bind: (...params: unknown[]) => { run: () => Promise<unknown> } };
+      /** The store's database, where every statement that starts with `sql` fails when it runs. */
+      const failingAt =
+        (sql: string): unknown =>
+        ({
+          prepare: (statement: string) => {
+            const prepared = (made.store.DB as { prepare: (text: string) => Statement }).prepare(statement);
+            return statement.startsWith(sql) ? { bind: () => ({ run: async () => Promise.reject(new Error('the database is away')) }) } : prepared;
+          },
+        });
+      const refused = await api(worker.fetch!, { ...made.env, DB: failingAt('INSERT INTO photos') } as Env).put(`/api/designs/${token}/photos/one?kind=master&width=1&height=1`, {
+        data: WEBP,
+        headers: { 'content-type': 'image/webp' },
+      });
+      expect(refused.status()).toBe(500);
+      expect(made.store.files.size).toBe(0);
+      expect(made.store.sqlite.prepare('SELECT COUNT(*) AS n FROM photos').get()!.n).toBe(0);
+      // The store cannot take the file: the row written first is taken back.
+      const noFile = { ...made.env, PHOTOS: { ...(made.store.PHOTOS as Record<string, unknown>), put: async () => { throw new Error('the store is away'); } } } as unknown as Env;
+      const res = await upload(api(worker.fetch!, noFile), token, 'two');
+      expect(res.status()).toBe(500);
+      expect(await res.json()).toEqual({ ok: false, error: 'server-error' });
+      expect(made.store.files.size).toBe(0);
+      expect(made.store.sqlite.prepare('SELECT COUNT(*) AS n FROM photos').get()!.n).toBe(0);
+      // Each failure is logged with the route's name, and never with the path, which holds the private link.
+      const said = log.mock.calls.flat().map(String).join(' ');
+      expect(log.mock.calls).toHaveLength(2);
+      expect(said).toContain('PUT /api/designs/:token/photos/:photoId');
+      expect(said).not.toContain(token);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('let one design alone hold an id that two designs upload at the same time, and leave one file', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const first = await designIn(request);
+    const second = await designIn(request);
+    // Both uploads write their row only once both have asked who holds the id, as two requests that cross do.
+    const race = racing(env, store);
+    const ofTheFirst = Buffer.concat([WEBP, Buffer.from('first')]);
+    const ofTheSecond = Buffer.concat([WEBP, Buffer.from('second')]);
+    const [a, b] = await Promise.all([upload(race, first.token, 'shared', { bytes: ofTheFirst }), upload(race, second.token, 'shared', { bytes: ofTheSecond })]);
+    // Which of the two writes its row first is not promised, as two requests that cross are timed by the machine: that one
+    // is stored, and the other is refused.
+    const [stored, refused] = a.status() === 201 ? [a, b] : [b, a];
+    const winner = a.status() === 201 ? first : second;
+    expect([stored.status(), refused.status()]).toEqual([201, 409]);
+    expect(await refused.json()).toEqual({ ok: false, error: 'taken' });
+    // The row is the winner's, with the winner's size, and it is the only file.
+    expect(store.sqlite.prepare('SELECT design_id, bytes FROM photos').all()).toEqual([{ design_id: winner.id, bytes: (winner === first ? ofTheFirst : ofTheSecond).length }]);
+    expect([...store.files.keys()]).toEqual([`designs/${winner.id}/shared/master`]);
+  });
+
+  it('and one design alone hold an id uploaded as a master by one design and as a thumb by another at the same time', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const first = await designIn(request);
+    const second = await designIn(request);
+    // The index of the table keeps a master to one design only; the statement that writes a row keeps both sizes to it.
+    const race = racing(env, store);
+    const [a, b] = await Promise.all([
+      upload(race, first.token, 'shared'),
+      upload(race, second.token, 'shared', { kind: 'thumb' }),
+    ]);
+    // Which of the two writes its row first is not promised, as two requests that cross are timed by the machine: that one
+    // is stored, and the other is refused.
+    const aWins = a.status() === 201;
+    const [stored, refused] = aWins ? [a, b] : [b, a];
+    const winner = aWins ? first : second;
+    expect([stored.status(), refused.status()]).toEqual([201, 409]);
+    expect(await refused.json()).toEqual({ ok: false, error: 'taken' });
+    expect(store.sqlite.prepare('SELECT design_id, kind FROM photos').all()).toEqual([{ design_id: winner.id, kind: aWins ? 'master' : 'thumb' }]);
+    expect([...store.files.keys()]).toEqual([`designs/${winner.id}/shared/${aWins ? 'master' : 'thumb'}`]);
+    // The other size of the id is the winner's to add, and nobody else's.
+    expect((await upload(request, (aWins ? second : first).token, 'shared', { kind: aWins ? 'thumb' : 'master' })).status()).toBe(409);
+    expect((await upload(request, winner.token, 'shared', { kind: aWins ? 'thumb' : 'master' })).status()).toBe(201);
+  });
+
+  it('are removed by the cleanup under the design, a file that no row names included, and nothing of another design', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const mine = await designIn(request);
+    const other = await designIn(request);
+    await upload(request, mine.token, 'kept');
+    await upload(request, other.token, 'theirs');
+    await env.PHOTOS.put(`designs/${mine.id}/ghost/master`, WEBP, { httpMetadata: { contentType: 'image/webp' } });
+    await env.PHOTOS.put(`designs/${other.id}/ghost/master`, WEBP, { httpMetadata: { contentType: 'image/webp' } });
+    const stores = await storesOf(env);
+    // The cleanup claims a draft only if it is still a draft older than the cutoff, so this one is made old first.
+    store.sqlite.prepare('UPDATE designs SET updated_at = ? WHERE id = ?').run('2026-10-01T00:00:00.000Z', mine.id);
+    const removed = await runCleanup({ ...stores.db, expiredDrafts: async () => [{ id: mine.id }], deleteExpiredLinks: async () => 0 }, stores.storage, Date.now());
+    expect(removed).toMatchObject({ designs: 1, objects: 2 });
+    expect([...store.files.keys()].sort()).toEqual([`designs/${other.id}/ghost/master`, `designs/${other.id}/theirs/master`].sort());
+  });
+
+  it('answer 400 to a stream that fails while its body is read, and log nothing', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { token } = await designIn(request);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const res = await streamed(env, `/api/designs/${token}/photos/one?kind=master&width=1&height=1`, failing(), { 'content-type': 'image/webp' });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ ok: false, error: 'bad-request' });
+      expect(log.mock.calls).toEqual([]);
+      expect(store.files.size).toBe(0);
+    } finally {
+      log.mockRestore();
+    }
+  });
 });
 ```
 
@@ -9625,7 +11506,7 @@ Expected: FAIL, the photo routes answer 404.
 
 - [ ] **Step 3: Write the routes, then run again**
 
-Run: `npm run test:e2e -- tests/e2e/api/photos.spec.ts`
+Run: `npm run test:e2e -- tests/e2e/api/photos.spec.ts` and `npx vitest run tests/unit/server-photos.test.ts`
 Expected: PASS, 5 tests.
 
 - [ ] **Step 4: Commit**
@@ -11619,6 +13500,8 @@ export function validateContent(content: Content, design: Design): ContentIssue[
 /** A design can be sent only when nothing is wrong with its wording. */
 export const isBlocking = (issues: ContentIssue[]): boolean => issues.length > 0;
 ```
+
+A section kept in `content.sections` whose id the design does not hold is dropped when a wording is stored, and not refused: the server keeps only the sections the design holds, and nothing of such a section is checked or stored (Task 4.3). `validateContent` itself reads only the sections of the design.
 
 ### B.4 Marking examples
 
@@ -15568,6 +17451,7 @@ CREATE TABLE designs (
   current_version    INTEGER NOT NULL DEFAULT 1,
   approved_version   INTEGER,
   approved_at        TEXT,
+  photo_uploads      INTEGER NOT NULL DEFAULT 0,   -- the uploads the design has taken in its life (issue #213)
   download_count     INTEGER NOT NULL DEFAULT 0,
   downloaded_at      TEXT,
   downloaded_version INTEGER
@@ -15601,7 +17485,7 @@ CREATE TABLE messages (
 CREATE INDEX messages_design ON messages(design_id, created_at);
 
 CREATE TABLE photos (
-  id         TEXT PRIMARY KEY,
+  id         TEXT NOT NULL,               -- the id the browser made: unguessable, and one design's alone
   design_id  TEXT NOT NULL,
   kind       TEXT NOT NULL,               -- 'master' or 'thumb'
   mime       TEXT NOT NULL,
@@ -15609,9 +17493,12 @@ CREATE TABLE photos (
   height     INTEGER NOT NULL,
   bytes      INTEGER NOT NULL,
   created_at TEXT NOT NULL,
+  removed_at TEXT,                        -- set when the photo is removed: the row stays, so its id and size stay taken (issue #213)
   PRIMARY KEY (id, kind)
 );
 CREATE INDEX photos_design ON photos(design_id);
+-- A photo is read by its id alone (J.1), so an id is one design's alone: one master row for an id, whoever sends it.
+CREATE UNIQUE INDEX photos_one_design ON photos(id) WHERE kind = 'master';
 
 -- The fallback of a missing rate-limit binding (Task 4.2). A row is named by a signature of the rate key under
 -- SESSION_SECRET, never by an address, and lives two minutes.
@@ -15620,6 +17507,13 @@ CREATE TABLE rate_counts (
   minute     INTEGER NOT NULL,
   hits       INTEGER NOT NULL,
   PRIMARY KEY (signature, minute)
+);
+
+-- What a day has taken of the photo store (issue #213): a row per day in UTC, as the rate limits count a row per
+-- minute. It is written only after an upload is stored, and it holds no address: at most 1,073,741,824 bytes a day.
+CREATE TABLE photo_days (
+  day         TEXT PRIMARY KEY,           -- the day in UTC, as YYYY-MM-DD
+  bytes       INTEGER NOT NULL
 );
 ```
 
@@ -15640,11 +17534,11 @@ Every answer is JSON with `ok`. A failure is `{ ok: false, error: "<code>" }` wi
 | `GET /api/config` | none | `{ ok, libraryVersion, turnstileSiteKey, maxPhotos: 30 }` | |
 | `POST /api/designs` | `{ design, content, starterId, industry, turnstileToken }` | 201 `{ ok, id, token }` | The design must validate: the server runs `validateDesign` (400 `invalid-design` with `errors`). The wording is checked by `validateContent`: an issue that is not about something missing answers 400 `invalid-content` with `issues`. A draft may still miss things (`REQUIRED`, `TOO_FEW`). Creates a draft and its version 1 |
 | `GET /api/designs/:token` | none | `{ ok, design, versions, current, messages, photos }` | `messages` holds only what the client may see. `design` is `{ id, status, currentVersion, approvedVersion, approvedAt, createdAt, updatedAt, submittedAt, industry }`. The contact details are never in this answer |
-| `PUT /api/designs/:token` | `{ design, content, note? }` | `{ ok, version }` | The server runs the same checks as for `POST`: `validateDesign` answers 400 `invalid-design` with `errors`, and `validateContent` answers 400 `invalid-content` with `issues` for an issue that is not about something missing. A draft may still miss things (`REQUIRED`, `TOO_FEW`). Nothing is stored on a refusal. On a draft it changes version 1 in place. On a sent design it makes the next version, by `client`. After an approval it sets the status to `changes_requested`. A note becomes a message |
-| `POST /api/designs/:token/submit` | `{ contact: { name, email, phone?, businessName?, town?, about?, marketingOptIn? }, agreed: true, turnstileToken }` | `{ ok }` | The wording must be complete (400 `wording-incomplete` with `issues`). Without `agreed: true` it answers 400 `not-agreed`. Sets `new` and the time. Stores the contact details, the time of the agreement (`agreedAt`) and `marketingOptIn` |
-| `PUT /api/designs/:token/photos/:photoId?kind=master\|thumb&width=…&height=…` | the file's bytes | 201 `{ ok, id, kind, width, height, bytes }` | 415 `wrong-type` when the bytes are not a WebP or a JPEG. 413 over 4 MB. 409 `too-many` at the 31st photo |
-| `GET /api/photos/:photoId/:kind` | none | the file | Public by its unguessable id. Cached for a year |
-| `DELETE /api/designs/:token/photos/:photoId` | none | `{ ok }` | Removes both sizes |
+| `PUT /api/designs/:token` | `{ design, content, note? }` | `{ ok, version }` | The server runs the same checks as for `POST`: `validateDesign` answers 400 `invalid-design` with `errors`, and `validateContent` answers 400 `invalid-content` with `issues` for an issue that is not about something missing. A draft may still miss things (`REQUIRED`, `TOO_FEW`). Nothing is stored on a refusal. On a draft it changes version 1 in place. On a sent design it makes the next version, by `client`. After an approval it sets the status to `changes_requested`. A note becomes a message. A save that adds a version is refused with 429 `too-many`, and nothing is stored, when the design holds 20 versions already, or when its versions hold 2 MB in all with that one (issue #213); a draft's save never meets a cap. The status and the caps are read in the write itself: a draft's save that finds the design was sent before it wrote answers 409 `not-draft` and stores nothing, never over version 1 of a sent design |
+| `POST /api/designs/:token/submit` | `{ contact: { name, email, phone?, businessName?, town?, about?, marketingOptIn? }, agreed: true, turnstileToken }` | `{ ok }` | The wording must be complete (400 `wording-incomplete` with `issues`). Without `agreed: true` it answers 400 `not-agreed`. Stores the contact details, the time of the agreement (`agreedAt`) and `marketingOptIn`. A design that is sent again is set to `new` with the new time, and the contact details are those of the new send, in place of the earlier ones; its versions stay as they are (issue #213). A send that finds the design is gone, as the cleanup takes a draft a moment after it was read, answers 404 `not-found`, as an unknown link does |
+| `PUT /api/designs/:token/photos/:photoId?kind=master\|thumb&width=…&height=…` | the file's bytes | 201 `{ ok, id, kind, width, height, bytes }` | 415 `wrong-type` when the bytes are not a WebP or a JPEG. 413 `too-large` over 4 MB, and over 300 KB for a thumb. 409 `too-many` at the 31st photo. 400 `bad-request` for another kind, an id of another shape, a size out of 1 to 8000 or an empty body. 409 `taken` when another design already holds the id. A photo is never replaced under its id: an id and kind that is stored is refused as above, by the design that holds it too, and the other size of the same id is still accepted. A wrong or unknown private link answers 404. Counted on the rate limit before the body is read, under a name of its own (`upload`): 60 a minute for a visitor, so the 61st in a minute answers 429 `too-many`; the delete keeps five. A design takes 60 uploads in its life, and the 61st answers 429 `too-many`: a delete gives a place back, never an upload. The photo store takes 1 GB a day over the whole service: an upload past it answers 429 `too-many`, and nothing is stored. The day is counted only after an upload is stored (issue #213). A spent day answers with `Retry-After`, the seconds to the next day in UTC, and an upload whose declared length is more than the day has left is refused before its body is read |
+| `GET /api/photos/:photoId/:kind` | none | the file | Public by its unguessable id. Cached for a year: a stored photo is never replaced under its id, so what is read there never changes. |
+| `DELETE /api/designs/:token/photos/:photoId` | none | `{ ok }` | Removes both sizes, behind the rate limit (429 `too-many`, five a minute). Only through the private link of the design that holds the photo. The rows stay, marked as removed: the id and each size stay taken for the design's life, so an upload under them afterwards answers 409 `taken` (issue #213) |
 | `POST /api/designs/:token/messages` | `{ body, sectionId? }` | 201 `{ ok, id, createdAt }` | By `client`, for the client to see. 1 to 4,000 characters |
 | `POST /api/designs/:token/approve` | `{ version, confirmFacts, confirmPhotos }` | `{ ok, version }` | 409 `not-current` for a version that is not the current one. 400 `not-confirmed` when a confirmation is missing |
 | `DELETE /api/designs/:token` | none | `{ ok }` | (Task 4.13) Removes the design, every version, every message and every photo. Same site (403) and the rate limit (429). No bot check, because a delete makes nothing public |

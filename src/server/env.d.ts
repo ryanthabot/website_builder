@@ -5,6 +5,7 @@ declare global {
     ASSETS: Fetcher;
     SUBMIT_LIMITER: RateLimit;
     LOGIN_LIMITER: RateLimit;
+    UPLOAD_LIMITER: RateLimit;
     ENV: string;
     ADMIN_SETUP_KEY?: string;
     ADMIN_NOTIFY_EMAIL: string;
