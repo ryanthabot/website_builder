@@ -5,8 +5,10 @@
 // to the clipboard on a click, and nowhere else: into no address, no log and no store of the browser. Whoever holds a
 // link sets a password and signs in, so it is shown for as long as the page is open, and the page forgets it on leaving.
 //
-// The server's route of an invitation takes the address alone and sends nothing (J.2), so the box "Send the link by
-// email" does not make the panel send: with it ticked, the owner's own mail program is offered with the link written in.
+// The box "Send the link by email" (issue #253): with it ticked, the page asks the server to send (`send: true`), and
+// the server emails the link to the invited address when it has a key for the sending service. The answer says whether
+// it went (`sent`). The link stays in its read-only field whatever the answer. When the mail was not sent, the owner's
+// own mail program is offered with the link written in.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { TargetedEvent } from 'preact';
 import { ApiError } from '../../shared/api';
@@ -17,12 +19,19 @@ import { asked, signInAgain, TOOL_CSS } from './DashboardPage';
 /** An email address as a mail program takes it, and nothing that could carry markup. */
 const EMAIL = /^[^\s<>@"']+@[^\s<>@"']+\.[^\s<>@"']+$/;
 
-/** A link the server answered, and who it is for. */
-interface Made {
+/** A link the server answered, who it is for, and for an invitation whether the server sent it by email (issue #253). */
+export interface Made {
   kind: 'invite' | 'reset';
   email: string;
   url: string;
+  sent?: boolean;
 }
+
+/** An invitation the server made, as the page keeps it (issue #253): the link, who it is for, and `sent` from the answer. An answer that does not say is one whose mail did not go. */
+export const invitation = (email: string, answer: { url: string; sent?: boolean }): Made => ({ kind: 'invite', email, url: answer.url, sent: answer.sent === true });
+
+/** Whether the owner's own mail program is offered for a link: an invitation that was not sent by email, to an address a mail program takes. */
+const mailProgramOffered = (made: Made): boolean => made.kind === 'invite' && made.sent !== true && EMAIL.test(made.email);
 
 /** What is said of a link: how long it lasts, as J.2 gives it. */
 const LIFETIME: Record<Made['kind'], string> = { invite: 'The link works once and lasts 24 hours.', reset: 'The link works once and lasts 15 minutes.' };
@@ -34,6 +43,33 @@ function mailto(made: Made): string | null {
   const subject = 'Your invitation to the Website Creator panel';
   const text = `You were invited to the Website Creator panel. The link below sets your password and signs you in.\n\n${made.url}\n\n${LIFETIME.invite} Keep it to yourself.`;
   return `mailto:${made.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+}
+
+/** What the page shows of a link the server made: the link in a read-only field, how long it lasts, whether it went by email (issue #253), and the owner's mail program when it did not. */
+export function MadeLink({ made, copied, onCopy }: { made: Made; copied: string; onCopy: () => void }) {
+  const offered = mailProgramOffered(made) ? mailto(made) : null;
+  return (
+    <div class="a-made">
+      <div class="ui-field">
+        <label for="a-made-link">{NAME[made.kind]}</label>
+        <input id="a-made-link" readonly value={made.url} onFocus={(event) => event.currentTarget.select()} />
+      </div>
+      <p class="a-said" role="status">
+        {made.sent ? 'Sent by email to' : 'Made for'} {made.email}. {LIFETIME[made.kind]}
+        {copied}
+      </p>
+      <p class="a-actions a-made-tools">
+        <button type="button" class="ui-btn ui-btn-secondary" onClick={onCopy}>
+          Copy link
+        </button>
+        {offered ? (
+          <a class="ui-btn ui-btn-secondary" href={offered}>
+            Write the email in your mail program
+          </a>
+        ) : null}
+      </p>
+    </div>
+  );
 }
 
 export function TeamPage() {
@@ -89,8 +125,9 @@ export function TeamPage() {
     setCopied('');
     setNotice('');
     try {
-      const answer = await invite(email.trim());
-      setMade({ kind: 'invite', email: email.trim(), url: answer.url });
+      // The box goes with the request: the server emails the link when it is ticked, and says whether it went.
+      const address = email.trim();
+      setMade(invitation(address, await invite(address, send)));
       setEmail('');
     } catch (error) {
       fail(error, 'the invitation');
@@ -142,7 +179,6 @@ export function TeamPage() {
   };
 
   const address = email.trim();
-  const written = made ? mailto(made) : null;
   return (
     <div class="a-page a-team">
       <style>{`${TOOL_CSS}${TEAM_CSS}`}</style>
@@ -179,30 +215,9 @@ export function TeamPage() {
               {busy === 'invite' ? 'Making the link…' : 'Create invitation link'}
             </button>
           </p>
-          <p class="a-hint">The panel sends no email itself. With the box ticked, your own mail program is offered with the link written in.</p>
+          <p class="a-hint">With the box ticked, the panel emails the link when it has a key for the sending service. Otherwise your own mail program is offered with the link written in.</p>
         </form>
-        {made ? (
-          <div class="a-made">
-            <div class="ui-field">
-              <label for="a-made-link">{NAME[made.kind]}</label>
-              <input id="a-made-link" readonly value={made.url} onFocus={(event) => event.currentTarget.select()} />
-            </div>
-            <p class="a-said" role="status">
-              Made for {made.email}. {LIFETIME[made.kind]}
-              {copied}
-            </p>
-            <p class="a-actions a-made-tools">
-              <button type="button" class="ui-btn ui-btn-secondary" onClick={() => void copy()}>
-                Copy link
-              </button>
-              {written ? (
-                <a class="ui-btn ui-btn-secondary" href={written}>
-                  Write the email in your mail program
-                </a>
-              ) : null}
-            </p>
-          </div>
-        ) : null}
+        {made ? <MadeLink made={made} copied={copied} onCopy={() => void copy()} /> : null}
       </section>
 
       <section class="a-block" aria-labelledby="a-team-heading">

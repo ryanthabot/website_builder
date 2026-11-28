@@ -84,7 +84,8 @@ export const link = (token: string) => call<{ ok: true; kind: 'invite' | 'reset'
 export const acceptInvite = (body: NewPassword & { token: string; email: string }) => call<{ ok: true; admin: Admin }>('POST', '/api/admin/team/accept', body);
 export const resetPassword = (body: NewPassword & { token: string }) => call<{ ok: true; email: string }>('POST', '/api/admin/team/reset', body);
 export const team = () => call<{ ok: true; admins: TeamAdmin[] }>('GET', '/api/admin/team');
-export const invite = (email: string) => call<{ ok: true; url: string; expiresAt: string }>('POST', '/api/admin/team/invites', { email });
+/** An invitation (J.2). With `send`, the server emails the link to the invited address when it has a key for the sending service (issue #253), and `sent` in the answer says whether it went. */
+export const invite = (email: string, send = false) => call<{ ok: true; url: string; expiresAt: string; sent: boolean }>('POST', '/api/admin/team/invites', { email, send });
 export const resetLink = (adminId: string) => call<{ ok: true; url: string; expiresAt: string }>('POST', `/api/admin/team/${encodeURIComponent(adminId)}/reset-links`);
 export const setDisabled = (adminId: string, disabled: boolean) => call<{ ok: true }>('PATCH', `/api/admin/team/${encodeURIComponent(adminId)}`, { disabled });
 export const overview = () => call<{ ok: true; counts: OverviewCounts; recent: InboxRow[] }>('GET', '/api/admin/overview');

@@ -10775,9 +10775,10 @@ describe('after the security review of #210', () => {
 });
 ```
 
-`tests/unit/server-mail.test.ts` (issue #253: the two emails of a send, proven against the real Worker with the sending service replaced):
+`tests/unit/server-mail.test.ts` (issue #253: the two emails of a send and the invitation by email, proven against the real Worker with the sending service replaced):
 
 ```ts
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -10792,7 +10793,8 @@ import { blocks, edited, readPlan, section, table } from './plan-read';
  * Node, the database in memory, and `fetch` replaced.
  *
  * What is run: `POST /api/designs/:token/submit`, which sends the lead email to the owner and the receipt to the
- * client once the send is stored.
+ * client once the send is stored; and `POST /api/admin/team/invites`, which sends the invitation by mail when the
+ * owner asks. The page of the invitation is read in `tests/unit/team-page.test.tsx`.
  *
  * Nothing may leave this file. The real `fetch` is put away for the whole file behind a guard that refuses and writes
  * down what tried, and a test puts the sending service in its place: a stub that writes down each mail it is asked for
@@ -10890,11 +10892,20 @@ async function justStarted(): Promise<Worker> {
 /** What a Worker needs to send a courtesy email (Task 4.2): a key and a sender made up, as the tests of that task give them, and the address the owner is told at. */
 const MAIL = { RESEND_API_KEY: 'sk_test', MAIL_FROM: 'onboarding@resend.dev', ADMIN_NOTIFY_EMAIL: 'owner@example.com' };
 const ROUTES_FILE = 'src/server/routes/designs.ts';
-/** `submit`, as the log names a route: never a path, which holds the token of a private link. */
+/** The routes that send an email, as the log names them. */
 const SUBMIT = 'POST /api/designs/:token/submit';
+const INVITE_PATH = '/api/admin/team/invites';
+const INVITES = `POST ${INVITE_PATH}`;
 
 type Body = { design: unknown; content: { site: Record<string, unknown> } };
-type Helpers = { DUMMY: string; sentDesign: () => Body };
+type Helpers = {
+  DUMMY: string;
+  ADMIN: { email: string; password: string };
+  ITERATIONS: number;
+  authKey: (email: string, password: string, salt: string, iterations: number) => string;
+  adminSession: (api: RequestOfPlaywright) => Promise<unknown>;
+  sentDesign: () => Body;
+};
 const HELPERS = 'tests/helpers/server.ts';
 const helpers = (await loadModule(file(HELPERS), { 'node:crypto': await import('node:crypto'), '@playwright/test': { expect }, '../fixtures/seed': { seed } })) as Helpers;
 
@@ -10921,6 +10932,28 @@ const linksIn = (html: string): string[] => [...html.matchAll(/href="([^"]*)"/g)
 
 /** One line of the log, as a test reads it. */
 const line = (call: unknown[]): string => call.map(String).join(' ');
+
+/** What `POST /api/admin/team/invites` answers (J.2). */
+interface Invitation {
+  ok: boolean;
+  url: string;
+  expiresAt: string;
+  sent: boolean;
+}
+
+/** A Worker with its first administrator, and a request signed in as them (`tests/helpers/server.ts`, Task 4.6). */
+async function asAdmin(at: Worker, env: Env): Promise<{ request: RequestOfPlaywright; done: () => Promise<void> }> {
+  const page = on(at, env);
+  await helpers.adminSession(page.request);
+  return page;
+}
+
+/** Redeems an invitation, as the page it opens does: gives the status. */
+async function accept(env: Env, token: string, email: string): Promise<number> {
+  const salt = randomBytes(16).toString('base64');
+  const res = await api(worker.fetch!, env).post('/api/admin/team/accept', { data: { token, email, salt, iterations: helpers.ITERATIONS, authKey: helpers.authKey(email, 'a password for a cousin', salt, helpers.ITERATIONS) } });
+  return res.status();
+}
 
 // ---------- A design that is sent ----------
 
@@ -11165,11 +11198,120 @@ describe('a design that is sent', () => {
   });
 });
 
+// ---------- An invitation ----------
+
+const COUSIN = 'cousin@example.com';
+
+describe('an invitation', () => {
+  it('goes by email, to the invited address alone and holding the link that was made, when the owner asks and a key is set', async () => {
+    const { env, store } = localEnv(MAIL);
+    const { mails, asked } = service();
+    const { request, done } = await asAdmin(worker, env);
+    const res = await request.post(INVITE_PATH, { data: { email: COUSIN, send: true } });
+    await done();
+    const answer = (await res.json()) as Invitation;
+    expect([res.status(), answer.ok, answer.sent, typeof answer.expiresAt]).toEqual([201, true, true, 'string']);
+    // One mail, to the invited address and to no other, holding the link that was made and no other.
+    expect(asked).toEqual([RESEND]);
+    expect(mails).toHaveLength(1);
+    expect(mails[0]!.to).toEqual([COUSIN]);
+    expect(Object.keys(mails[0]!).sort()).toEqual(['from', 'html', 'subject', 'text', 'to']);
+    expect(mails[0]!.subject).toBe('Your invitation to the Website Creator panel');
+    expect(linksIn(mails[0]!.html)).toEqual([answer.url]);
+    expect(mails[0]!.text).toContain(answer.url);
+    // The link is the one that was made: it makes the invited address an administrator.
+    expect((store.sqlite.prepare('SELECT email FROM one_time_links').all() as { email: string }[]).map((one) => one.email)).toEqual([COUSIN]);
+    expect(await accept(env, new URL(answer.url).searchParams.get('token')!, COUSIN)).toBe(200);
+  });
+
+  it('is not sent, and the answer says so, when the box is unticked', async () => {
+    const { env } = localEnv(MAIL);
+    const { mails } = service();
+    const { request, done } = await asAdmin(worker, env);
+    for (const data of [{ email: 'first@example.com' }, { email: COUSIN, send: false }]) {
+      const res = await request.post(INVITE_PATH, { data });
+      const answer = (await res.json()) as Invitation;
+      expect([res.status(), answer.sent, typeof answer.url]).toEqual([201, false, 'string']);
+    }
+    await done();
+    expect(mails).toEqual([]);
+  });
+
+  it('is not sent with no key, and the answer says so', async () => {
+    const { env } = localEnv({ ...MAIL, RESEND_API_KEY: '' });
+    const { mails } = service();
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      const { request, done } = await asAdmin(await justStarted(), env);
+      for (const email of ['first@example.com', COUSIN]) {
+        const res = await request.post(INVITE_PATH, { data: { email, send: true } });
+        const answer = (await res.json()) as Invitation;
+        expect([res.status(), answer.sent, typeof answer.url]).toEqual([201, false, 'string']);
+      }
+      await done();
+      expect(mails).toEqual([]);
+      // One line says why, with the route's name: once, and never an address.
+      expect(log.mock.calls).toHaveLength(1);
+      expect(line(log.mock.calls[0]!)).toContain(INVITES);
+      expect(line(log.mock.calls[0]!)).toContain('RESEND_API_KEY');
+      expect(line(log.mock.calls[0]!)).not.toContain('@');
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('answers sent: false, and changes nothing else, when the send fails', async () => {
+    const { env } = localEnv(MAIL);
+    const { mails } = service(() => refused(500));
+    const { request, done } = await asAdmin(worker, env);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const res = await request.post(INVITE_PATH, { data: { email: COUSIN, send: true } });
+      await done();
+      const answer = (await res.json()) as Invitation;
+      expect([res.status(), answer.sent, typeof answer.url, typeof answer.expiresAt]).toEqual([201, false, 'string', 'string']);
+      expect(mails.map((one) => one.to)).toEqual([[COUSIN]]);
+      // One line, with the route's name and the status, and nothing of the address or of the link.
+      expect(log.mock.calls).toHaveLength(1);
+      const said = line(log.mock.calls[0]!);
+      expect(said).toContain(INVITES);
+      expect(said).toContain('500');
+      expect(said).not.toContain('@');
+      // The link is the one that was made, and it works as if the mail had gone.
+      expect(await accept(env, new URL(answer.url).searchParams.get('token')!, COUSIN)).toBe(200);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('sends nothing for an invitation that is refused', async () => {
+    const { env, store } = localEnv(MAIL);
+    const { mails } = service();
+    const { request } = await asAdmin(worker, env);
+    const refusals: [number, () => Promise<Answer>][] = [
+      [401, () => api(worker.fetch!, env).post(INVITE_PATH, { data: { email: COUSIN, send: true }, headers: { 'x-test-rate-key': 'signed-out' } })],
+      [409, () => request.post(INVITE_PATH, { data: { email: helpers.ADMIN.email, send: true } })],
+      [400, () => request.post(INVITE_PATH, { data: { send: true } })],
+      [400, () => request.post(INVITE_PATH, { data: { email: 'not an address', send: true } })],
+      // A `send` of another kind than a boolean is not a body the route reads.
+      [400, () => request.post(INVITE_PATH, { data: { email: 'x@example.com', send: 'yes' } })],
+    ];
+    for (const [status, invite] of refusals) {
+      const res = await invite();
+      expect([res.status(), await res.json()]).toEqual([status, { ok: false, error: expect.any(String) }]);
+    }
+    expect(mails).toEqual([]);
+    expect((store.sqlite.prepare('SELECT COUNT(*) AS n FROM one_time_links').get() as { n: number }).n).toBe(0);
+  });
+});
+
 // ---------- The plan says it ----------
 
 const PLAN = readPlan();
 const TASK_4_3 = /^### Task 4\.3: /;
+const TASK_4_12 = /^### Task 4\.12: /;
 const J_1 = /^### J\.1 /;
+const J_2 = /^### J\.2 /;
 const OWN = 'tests/unit/server-mail.test.ts';
 
 /** The cells of the row of a route in a table of the plan: the route, the body, the answer and the notes. Empty where the plan has no such row. */
@@ -11199,10 +11341,23 @@ function unsaidIn(plan: string[]): string[] {
   const row = rowOf(plan, J_1, SUBMIT);
   if (!row.length) wrong.push(`J.1 has no row for ${SUBMIT}.`);
   else if (!row[3]!.includes('two emails')) wrong.push(`J.1: the row of ${SUBMIT} does not say that the route sends two emails.`);
+  const invites = rowOf(plan, J_2, INVITES);
+  if (!invites.length) wrong.push(`J.2 has no row for ${INVITES}.`);
+  for (const [cell, word, what] of [
+    [1, 'send', 'that the body takes `send`'],
+    [2, 'sent', 'that the answer says `sent`'],
+    [3, '`RESEND_API_KEY`', 'that the mail needs a key'],
+  ] as const) {
+    if (invites.length && !invites[cell]!.includes(word)) wrong.push(`J.2: the row of ${INVITES} does not say ${what}.`);
+  }
+  const team = section(plan, TASK_4_12).lines.find((one) => one.startsWith('An admin cannot disable themselves, so their own row has no button.')) ?? '';
+  for (const word of ['`send: true`', '`sent`', 'mail program']) {
+    if (!team.includes(word)) wrong.push(`Task 4.12 does not say "${word}" of the box that sends an invitation by email.`);
+  }
   return wrong;
 }
 
-describe('the plan says what the server does with the emails of a send', () => {
+describe('the plan says what the server does with its emails', () => {
   it('and nothing is missing', () => {
     expect(unsaidIn(PLAN)).toEqual([]);
   });
@@ -11218,10 +11373,20 @@ describe('the plan says what the server does with the emails of a send', () => {
     const noRow = edited(PLAN, [{ from: /^\| `POST \/api\/designs\/:token\/submit` \|/, to: (one) => one.replace('sends two emails', 'sends nothing') }]);
     expect(noRow).not.toEqual(PLAN);
     expect(unsaidIn(noRow)).toEqual([`J.1: the row of ${SUBMIT} does not say that the route sends two emails.`]);
+    // The row of J.2 without `sent` in its answer: the reading of J.2 speaks, and no other.
+    const noAnswer = edited(PLAN, [{ from: /^\| `POST \/api\/admin\/team\/invites` \|/, to: (one) => one.replace('`{ ok, url, sent }`', '`{ ok, url }`') }]);
+    expect(noAnswer).not.toEqual(PLAN);
+    expect(unsaidIn(noAnswer)).toEqual([`J.2: the row of ${INVITES} does not say that the answer says \`sent\`.`]);
+    // Task 4.12 without what the page does with the box: its three readings speak, and no other.
+    const noPage = edited(PLAN, [{ from: /^An admin cannot disable themselves, so their own row has no button\. Emailing a link is a checkbox/, to: 'An admin cannot disable themselves, so their own row has no button.' }]);
+    expect(noPage).not.toEqual(PLAN);
+    const ofThePage = unsaidIn(noPage);
+    expect(ofThePage.filter((one) => !one.startsWith('Task 4.12 does not say'))).toEqual([]);
+    expect(ofThePage).toHaveLength(3);
   });
 
   it('and reports itself, when the plan gives it otherwise', () => {
-    const asFound = edited(PLAN, [{ from: /^describe\('the plan says what the server does with the emails of a send'/, to: (one) => `${one}\n// one line more` }]);
+    const asFound = edited(PLAN, [{ from: /^describe\('the plan says what the server does with its emails'/, to: (one) => `${one}\n// one line more` }]);
     // The fault is in the copy of the plan, and nowhere else.
     expect(asFound).not.toEqual(PLAN);
     expect(unsaidIn(asFound)).toEqual([`${OWN} is not the block of the plan that gives it, line for line.`]);
@@ -17445,7 +17610,8 @@ git commit -m "Task 4.11: the download"
 - Create: `src/admin/pages/TeamPage.tsx`
 - Modify: `playwright.config.ts` (adds `baseURL` if it is missing: Task 4.1 added it), `src/builder/app.tsx` (the route `/admin/team`, in the shell that asks who is signed in), `package.json` (takes `--pass-with-no-tests` off the script `test:e2e`, which Task 1.1 and Task 4.2 say this task does), `tests/e2e/admin-dashboard.spec.ts` and `tests/unit/admin-dashboard.test.tsx` (the test with axe that Step 3 asks for, and the number Task 4.9's test holds: its tests keep their count)
 - Modify, after the review of PR #252: `playwright.config.ts` (its comment said the script still carries `--pass-with-no-tests`, which is no longer so: the block of Task 1.1 and `tests/unit/server-skeleton.test.ts`, which ends a span at that sentence, follow), `src/admin/pages/DesignPage.tsx` (a select was 9.5rem wide and cut "Approved by the client" to "Approved by": each is now as wide as its longest option), `src/admin/pages/DashboardPage.tsx` (`TOOL_CSS` draws a button that is switched off alike on every page of the panel: before, the team page drew one as on), `tests/e2e/admin-look.spec.ts` (one test reads the width of the Status select), `tests/e2e/api/admin-team.spec.ts` (its first test reads that the button is drawn as off), `tests/e2e/admin-download.spec.ts` (a sixth test, of a Site ID that is a domain)
-- Test: `tests/e2e/api/admin-team.spec.ts` (it speaks to the real server, so it is one of the specs of that folder, in the project `api`: one worker, before the two projects of the browser), `tests/e2e/whole-journey.spec.ts` (in the two projects of the browser, after `api`)
+- Test: `tests/e2e/api/admin-team.spec.ts` (it speaks to the real server, so it is one of the specs of that folder, in the project `api`: one worker, before the two projects of the browser), `tests/e2e/whole-journey.spec.ts` (in the two projects of the browser, after `api`), `tests/unit/team-page.test.tsx` (issue #253: the box that sends an invitation by email, read from the page)
+- Modify, for issue #253: `src/admin/api.ts` (`invite` takes `send`, and its answer carries `sent`), `src/admin/pages/TeamPage.tsx` (the box asks the server to send, the page reads `sent`, and it offers the owner's mail program when the mail was not sent)
 
 **Needs:** Task 4.11.
 
@@ -17559,7 +17725,7 @@ test('disabling an administrator asks first, and they can be enabled again', asy
 });
 ```
 
-An admin cannot disable themselves, so their own row has no button. Emailing a link is a checkbox that is on by default: the server's route of an invitation takes the address alone and sends nothing (J.2), so with the box ticked the page offers the owner's own mail program with the link written in, and the panel sends none.
+An admin cannot disable themselves, so their own row has no button. Emailing a link is a checkbox that is on by default (issue #253): with the box ticked the page asks the route to send (`send: true`), and reads `sent` from the answer (J.2). The link stays in its read-only field whatever the answer. When the mail was not sent (the box unticked, no key for the sending service, or a send that failed), the page offers the owner's own mail program with the link written in. `tests/unit/team-page.test.tsx` reads each of these from the page.
 
 Every address is under `example.com`, and the bot check is replaced by the same double as in Part 3, so no mail and no request leaves the machine. The two projects of the browser share one database with the other specs: the journey finds its own design by the address this test alone used, never by a count or by the first row.
 
@@ -22824,7 +22990,7 @@ A wrong or unknown token answers 404 `not-found`, the same as a missing route, s
 | `POST /api/admin/team/link` | `{ token }` | `{ ok, kind, email, expiresAt }` | What a one-time link is for: the address a key is derived with (Task 4.8). The token is in the body, never in an address a log keeps. Spends nothing. A link that is not one, was used or has expired answers 400 `invalid-link`, whatever was sent with it |
 | `POST /api/admin/team/reset` | `{ token, salt, iterations, authKey }` | `{ ok, email }` | Redeems a reset link. Signs nobody in. It takes no address: the answer names the administrator's, and an invalid link answers 400 `invalid-link` whatever is sent with it |
 | `GET /api/admin/team` | none | `{ ok, admins: [{ id, email, createdAt, disabledAt }] }` | |
-| `POST /api/admin/team/invites` | `{ email }` | 201 `{ ok, url }` | A link that lasts 24 hours |
+| `POST /api/admin/team/invites` | `{ email, send? }` | 201 `{ ok, url, sent }` | A link that lasts 24 hours. With `send: true` the link also goes by email, to the invited address alone, when `RESEND_API_KEY` is set (issue #253): the answer says whether it went (`sent`). A send that fails changes nothing else in the answer. An invitation that is refused sends nothing |
 | `POST /api/admin/team/:adminId/reset-links` | none | 201 `{ ok, url }` | A link that lasts 15 minutes |
 | `PATCH /api/admin/team/:adminId` | `{ disabled: boolean }` | `{ ok }` | An admin cannot disable themselves (400) |
 | `GET /api/admin/overview` | none | `{ ok, counts: { new, inReview, changesRequested, approved, notDownloaded }, recent: […] }` | The ten newest |
