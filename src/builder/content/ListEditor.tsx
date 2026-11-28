@@ -1,5 +1,7 @@
 import { useContext } from 'preact/hooks';
+import type { Design } from '../../site/spec/design';
 import type { FieldRule, ListRule } from '../../site/spec/schema';
+import { exampleValue } from '../blank';
 import { FieldEditor, FormContext, readAt } from './FieldEditor';
 /** The fields that are the items of a list written as one value: `areas.*` is one rule. */
 const itemRuleOf = (fields: FieldRule[], rulePath: string): FieldRule | undefined => fields.find((rule) => rule.path === `${rulePath}.*`);
@@ -17,15 +19,19 @@ const inside = (rulePath: string, path: string): string => path.slice(rulePath.l
 
 /**
  * A new item of a list, from the rules: a fact starts empty, and a marketing line or interface text starts with its
- * example. A list that holds one value starts that value empty, unless it is a line with an example.
+ * example. A button or a target starts with its default, the example's words and the first section inside the page
+ * (`exampleValue`, as a blank design starts): an item added with a target missing is one the page's own check refuses,
+ * and what was typed around it is at risk on a refusal (Task 3.6). A list that holds one value starts that value
+ * empty, unless it is a line with an example.
  */
-export function newItem(fields: FieldRule[], rulePath: string): Record<string, unknown> | string {
+export function newItem(fields: FieldRule[], rulePath: string, design: Design): Record<string, unknown> | string {
   const itemRule = itemRuleOf(fields, rulePath);
   if (itemRule) return itemRule.kind !== 'fact' && itemRule.example !== undefined ? itemRule.example : '';
   const item: Record<string, unknown> = {};
   for (const rule of itemFieldsOf(fields, rulePath)) {
-    if (rule.kind !== 'fact' && rule.example !== undefined && (rule.type === 'text' || rule.type === 'long' || rule.type === 'icon')) {
-      item[inside(rulePath, rule.path)] = rule.example;
+    if (rule.kind === 'fact' || rule.example === undefined) continue;
+    if (rule.type === 'text' || rule.type === 'long' || rule.type === 'icon' || rule.type === 'button' || rule.type === 'target') {
+      item[inside(rulePath, rule.path)] = exampleValue(rule, design);
     }
   }
   return item;
@@ -105,7 +111,7 @@ export function ListEditor({ rulePath, rule, fields, lists, path, value }: ListE
   return (
     <div class="b-list">
       {items.length > 0 ? <ul class="b-list-items">{items.map(item)}</ul> : null}
-      <button type="button" class="ui-btn ui-btn-secondary b-add" disabled={items.length >= rule.max} onClick={() => set([...items, newItem(fields, rulePath)])}>
+      <button type="button" class="ui-btn ui-btn-secondary b-add" disabled={items.length >= rule.max} onClick={() => set([...items, newItem(fields, rulePath, scope.design)])}>
         Add a {lower}
       </button>
     </div>
