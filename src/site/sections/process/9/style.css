@@ -1,0 +1,43 @@
+/* The rules are written on the container and on what it holds, never on the root: the root carries the class of the
+   layout too, and a rule with columns for the container would give the section itself two columns. */
+.s-process-9-inner { display: grid; gap: var(--space-content); }
+
+/* On a phone the heading and its button stand over the steps. */
+.s-process-9-aside { display: grid; gap: var(--space-content); justify-items: start; }
+.s-process-9-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+
+/* A bordered row per step, with its number in a round tile. */
+.s-process-9-list { display: grid; gap: var(--space-gap); }
+.s-process-9-step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-gap);
+  align-items: start;
+  padding: var(--pad-item);
+  border: var(--border-w) var(--border-style) var(--line-strong);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+.s-process-9-number {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding-inline: 0.4rem;
+  border-radius: var(--radius-pill);
+  background: var(--tint);
+  color: var(--action-text);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.s-process-9-body { display: grid; gap: 0.25rem; }
+.s-process-9-title { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-process-9-text { color: var(--body); overflow-wrap: anywhere; }
+
+@media (min-width: 900px) {
+  .s-process-9-inner { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: var(--space-section); align-items: start; }
+  /* From 900px the heading stays in view while the steps scroll beside it. It keeps clear of a header that sticks. */
+  .s-process-9-aside { position: sticky; top: 5.5rem; }
+}

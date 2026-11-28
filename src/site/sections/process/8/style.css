@@ -1,0 +1,43 @@
+.s-process-8 { display: grid; gap: var(--space-content); }
+
+/* A tile per step, filled with the tint. One column on a phone, two from 480px and three from 880px. */
+.s-process-8-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); }
+.s-process-8-tile {
+  display: grid;
+  gap: var(--space-gap);
+  align-content: start;
+  min-width: 0;
+  padding: var(--pad-item);
+  border-radius: var(--radius-md);
+  background: var(--tint);
+}
+.s-process-8-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-gap); }
+.s-process-8-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--action-text);
+}
+.s-process-8-icon .ui-icon { width: 1.35rem; height: 1.35rem; }
+.s-process-8-number {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-display);
+  line-height: 1;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.s-process-8-title { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-process-8-text { font-size: var(--text-sm); color: var(--body); overflow-wrap: anywhere; }
+.s-process-8-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+
+@media (min-width: 480px) {
+  .s-process-8-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 880px) {
+  .s-process-8-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

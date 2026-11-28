@@ -1,0 +1,31 @@
+.s-process-10 { display: grid; gap: var(--space-content); }
+
+/* A card per step, its framed picture across the top. One column on a phone, two from 560px and three from 1024px. */
+.s-process-10-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); }
+.s-process-10-card { display: grid; gap: var(--pad-item); align-content: start; }
+.s-process-10-frame {
+  display: grid;
+  place-items: center;
+  /* A short frame on a phone, so three steps do not make the page long; the kit's card shape from 560px. */
+  aspect-ratio: 21 / 9;
+  border-radius: var(--radius-sm);
+  background: var(--tint);
+}
+.s-process-10-icon { width: 2.25rem; height: 2.25rem; color: var(--action-text); }
+.s-process-10-body { display: grid; gap: var(--space-gap); }
+.s-process-10-number {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  color: var(--action-text);
+  font-variant-numeric: tabular-nums;
+}
+.s-process-10-title { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-process-10-text { color: var(--body); overflow-wrap: anywhere; }
+.s-process-10-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+
+@media (min-width: 560px) {
+  .s-process-10-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+  .s-process-10-frame { aspect-ratio: 16 / 9; }
+}

@@ -1,0 +1,29 @@
+/* The colours of a page band come first: the rhythm of E.2 gives this section the page band when the section above it
+   is dark. The heading, its sentence and the button take their own on the dark band from the base and the shared parts,
+   and a card is drawn on the fill of a page band there, so this stylesheet writes no colour of the dark bands. */
+.s-features-9 { display: grid; gap: var(--space-content); }
+
+/* A card per item. One column on a phone, two from 560px and three from 1024px. */
+.s-features-9-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); }
+.s-features-9-card { display: grid; gap: var(--space-gap); align-content: start; }
+.s-features-9-tile {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--tint);
+  color: var(--action-text);
+}
+.s-features-9-tile .ui-icon { width: 1.35rem; height: 1.35rem; }
+.s-features-9-title { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-features-9-text { color: var(--body); overflow-wrap: anywhere; }
+.s-features-9-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+
+@media (min-width: 560px) {
+  .s-features-9-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+  .s-features-9-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
