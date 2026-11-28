@@ -1,0 +1,109 @@
+/* Two rows on the band of the section: the name with the ways to make contact, then the links with the button. A hairline closes each row. */
+.s-header-8 { position: sticky; top: 0; z-index: 50; color: var(--header-ink); }
+.s-header-8-announcement { padding-block: 0.5rem; background: var(--action); color: var(--on-action); font-size: var(--text-sm); font-weight: var(--weight-medium); text-align: center; }
+
+/* The first row: the name at the start, the phone and the social links at the end. Each wraps when the row is full. */
+.s-header-8-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-content);
+  padding-block: 0.25rem;
+  border-block-end: var(--border-w) var(--border-style) var(--line);
+}
+.s-header-8-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+  color: var(--header-ink);
+}
+.s-header-8-logo { width: 2rem; height: 2rem; border-radius: var(--radius-pill); }
+.s-header-8-info { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-content); min-width: 0; font-size: var(--text-sm); }
+.s-header-8-phone { display: inline-flex; align-items: center; gap: 0.45em; min-height: var(--tap-min); font-weight: var(--weight-medium); color: var(--action-text); }
+.s-header-8-phone:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.s-header-8-icon { color: var(--action-text); }
+.s-header-8-social { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-gap); }
+.s-header-8-social a { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--header-ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 0.2em; }
+.s-header-8-social a:hover { text-decoration-color: currentColor; }
+
+/* The second row: the links at the start, the button at the end. */
+.s-header-8-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-gap);
+  min-height: 3.5rem;
+  padding-block: 0.25rem;
+  border-block-end: var(--border-w) var(--border-style) var(--line);
+}
+.s-header-8-bar > .ui-btn { margin-inline-start: auto; }
+.s-header-8-inline { font-size: var(--text-sm); }
+
+/* The menu of a phone is a native expand/collapse element. It is drawn there alone: from 880px the links stand in the row. */
+.s-header-8-menu { display: none; }
+
+@media (max-width: 879px) {
+  .s-header-8-inline, .s-header-8-bar > .ui-btn { display: none; }
+  /* On a phone the second row holds the control of the menu alone, at its end. */
+  .s-header-8-nav, .s-header-8-toggle { margin-inline-start: auto; }
+  .s-header-8-menu { display: block; }
+  .s-header-8-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--tap-min);
+    padding-inline: var(--pad-btn-x);
+    border: var(--btn-border-w) solid var(--input-border);
+    border-radius: var(--btn-radius);
+    font-weight: var(--btn-weight);
+    text-transform: var(--btn-transform);
+    color: var(--header-ink);
+    cursor: pointer;
+    list-style: none;
+  }
+  .s-header-8-toggle::-webkit-details-marker { display: none; }
+  .s-header-8-menu-icon { color: var(--action-text); }
+  /* With the script, the open panel hangs under the two rows, over the page. It is never taller than the window below them, and it scrolls by itself, so its last link can be reached in any window. */
+  .s-header-8-panel {
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    display: grid;
+    justify-items: start;
+    gap: var(--pad-item);
+    padding: var(--pad-item) var(--gutter) var(--space-content);
+    background: var(--surface);
+    border-block-end: var(--border-w) var(--border-style) var(--line);
+    box-shadow: var(--shadow-lg);
+    max-height: calc(100vh - 100%);
+    max-height: calc(100dvh - 100%);
+    overflow-y: auto;
+  }
+  .s-header-8-menu-links { flex-direction: column; align-items: flex-start; }
+  /* With no script the header stands in the flow, and its open panel with it, as header-1's card does: so it covers none of the page, however short the window. The nav and the menu make no box of their own, so the control of the menu stays in the second row, and the open panel takes a line of its own under it. Nothing of the first row is ever hidden. */
+  html:not(.js) .s-header-8 { position: static; }
+  html:not(.js) .s-header-8-nav, html:not(.js) .s-header-8-menu { display: contents; }
+  /* The panel is held in a box of the browser's own inside the menu: shut, that box is gone, and open it takes a line of its own, so the card spans the bar. */
+  html:not(.js) .s-header-8-menu:not([open])::details-content { display: none; }
+  html:not(.js) .s-header-8-menu::details-content { flex-basis: 100%; min-width: 0; }
+  html:not(.js) .s-header-8-panel {
+    position: static;
+    flex-basis: 100%;
+    margin-block-end: var(--pad-item);
+    padding: var(--pad-item);
+    background: var(--surface);
+    border: var(--border-w) var(--border-style) var(--line);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    max-height: none;
+    overflow-y: visible;
+  }
+}
