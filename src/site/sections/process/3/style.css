@@ -1,0 +1,56 @@
+.s-process-3 { --s-process-3-dot: 2rem; display: grid; gap: var(--space-content); }
+.s-process-3-dot {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--s-process-3-dot);
+  height: var(--s-process-3-dot);
+  border: var(--border-w) var(--border-style) var(--action-text);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  color: var(--action-text);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.s-process-3-text { color: var(--body); }
+.s-process-3-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+
+/* Below 1024px the bar stands alone at the top, its circles joined by a line, and the steps are a list under it. */
+.s-process-3-bar { display: flex; }
+.s-process-3-bar-item { position: relative; flex: 1 1 0; display: grid; justify-items: center; }
+/* The line joins the edge of one circle to the edge of the next, and touches neither. It is an element and not a
+   pseudo-element, so that the audit of a page reads a number in a circle as a text on one colour. */
+.s-process-3-join {
+  position: absolute;
+  left: calc(50% + var(--s-process-3-dot) / 2);
+  width: calc(100% - var(--s-process-3-dot));
+  height: var(--border-w);
+  background: var(--line-strong);
+}
+.s-process-3-bar-item .s-process-3-join { top: 50%; translate: 0 -50%; }
+/* In the list of a phone the circles are not drawn: the bar above stands for them. */
+.s-process-3-list .s-process-3-dot, .s-process-3-list .s-process-3-join { display: none; }
+.s-process-3-step { display: grid; gap: 0.25rem; padding-block: var(--pad-item); }
+.s-process-3-step:not(:last-child) { border-bottom: var(--border-w) var(--border-style) var(--line); }
+
+@media (min-width: 640px) {
+  .s-process-3-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-gap); }
+}
+
+@media (min-width: 1024px) {
+  /* From 1024px the circles and the text of the steps share one row: a circle, and its title and text under it. */
+  .s-process-3 { --s-process-3-dot: 2.5rem; }
+  .s-process-3-bar { display: none; }
+  .s-process-3-list { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 0; }
+  .s-process-3-step {
+    position: relative;
+    justify-items: center;
+    gap: var(--space-gap);
+    padding: 0 var(--space-gap);
+    text-align: center;
+  }
+  .s-process-3-step:not(:last-child) { border-bottom: 0; }
+  .s-process-3-step .s-process-3-join { top: calc(var(--s-process-3-dot) / 2); translate: 0 -50%; }
+  .s-process-3-list .s-process-3-dot, .s-process-3-list .s-process-3-join { display: block; }
+  .s-process-3-title, .s-process-3-text { max-width: 34ch; }
+}

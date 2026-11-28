@@ -1,0 +1,38 @@
+.s-location-4-inner { display: grid; gap: var(--space-content); }
+
+/* Two things side by side: where to go, and when. On a phone one stands under the other, with a line between. */
+.s-location-4-grid { display: grid; }
+.s-location-4-col { display: grid; gap: var(--space-gap); align-content: start; min-width: 0; padding-block: var(--space-content); }
+.s-location-4-col + .s-location-4-col { border-block-start: var(--border-w) var(--border-style) var(--line-strong); }
+.s-location-4-label { display: inline-flex; align-items: center; gap: 0.5rem; }
+.s-location-4-icon { width: 1.1rem; height: 1.1rem; }
+
+.s-location-4-lines { display: grid; gap: 0.2rem; }
+.s-location-4-line {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.s-location-4-rows { display: grid; }
+.s-location-4-rows li { display: grid; gap: 0.1rem; padding-block: 0.6rem; }
+.s-location-4-rows li + li { border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-location-4-days { font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }
+.s-location-4-time { color: var(--ink); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
+
+.s-location-4-note { max-width: 52ch; color: var(--body); overflow-wrap: anywhere; }
+
+@media (min-width: 760px) {
+  .s-location-4-grid { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); column-gap: var(--space-section); }
+  .s-location-4-col { padding-block: var(--space-gap); }
+  .s-location-4-col + .s-location-4-col {
+    border-block-start: 0;
+    border-inline-start: var(--border-w) var(--border-style) var(--line-strong);
+    padding-inline-start: var(--space-section);
+  }
+}

@@ -1,0 +1,28 @@
+/*
+ * The photo fills the stage from edge to edge, and the veil lies over it. Both are only the backdrop of the card, and
+ * take no pointer. The section keeps its room above the photo, as hero-2 does.
+ */
+.s-hero-6 { padding-block: var(--space-section) 0; }
+.s-hero-6-stage { position: relative; isolation: isolate; display: grid; }
+.s-hero-6-photo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+.s-hero-6-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.s-hero-6-veil { position: absolute; inset: 0; background: var(--scrim-30); pointer-events: none; }
+/* On a phone the photo shows above the card and under it. */
+.s-hero-6-wrap { position: relative; display: grid; align-items: end; padding-block: clamp(5rem, 18vw, 9rem) var(--space-section); }
+/* The card stands at the start side. It is opaque, so the audit measures every word on it. */
+.s-hero-6-card {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-gap);
+  width: 100%;
+  max-width: 36rem;
+  padding-block: var(--space-content);
+}
+.s-hero-6-title { max-width: 18ch; }
+.s-hero-6-lede { max-width: 44ch; font-size: var(--text-lg); color: var(--body); }
+.s-hero-6-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); padding-block-start: var(--space-gap); }
+
+@media (min-width: 880px) {
+  /* From 880px the card stands in the middle of the height of the photo, with the photo showing at its right. */
+  .s-hero-6-wrap { align-items: center; min-height: 30rem; padding-block: var(--space-content); }
+}

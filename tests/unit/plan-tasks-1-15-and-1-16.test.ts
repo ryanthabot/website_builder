@@ -270,7 +270,9 @@ function legalPagesOfCheckSiteTests(plan: Plan): string[] {
 
 // ---------- The readings, and the fault each one must report ----------
 
-type Fault = { name: string; was: Edit[]; finds: (plan: Plan) => string[] };
+/** A fault, and where it is put back. `within` is the heading of the section whose lines alone are searched: the same line can stand in another block of the plan too (M.4's rules stand in D.3's block, decision 1 of #175). */
+type Fault = { name: string; was: Edit[]; finds: (plan: Plan) => string[]; within?: RegExp };
+const M4 = /^### M\.4 /;
 
 const FAULTS: Fault[] = [
   {
@@ -442,6 +444,7 @@ const FAULTS: Fault[] = [
   },
   {
     name: "the banner's link is told apart from the sentence by more than its colour",
+    within: M4,
     was: [{ from: /^\.ui-consent-text a \{ color: var\(--action-text\); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0\.25em; \}$/, to: '.ui-consent-text a { color: var(--action-text); }' }],
     finds: (plan) => {
       // The base takes the underline off every link (D.1), and the link's colour is held to 4.5:1 against the banner's
@@ -452,6 +455,7 @@ const FAULTS: Fault[] = [
   },
   {
     name: "the banner's styles name the see-through steps with two digits",
+    within: M4,
     was: [{ from: /^\.ui-consent-reject:hover \{ background: var\(--ink-08\); \}$/, to: (line) => line.replace('--ink-08', '--ink-8') }],
     finds: (plan) => (/var\(--[a-z-]+-\d\)/.test(bannerStyles(plan)) ? ['M.4: a see-through step is written with one digit, which `alphaSteps()` does not make.'] : []),
   },
@@ -492,13 +496,15 @@ const FAULTS: Fault[] = [
   },
   {
     name: "at a desktop width the banner's column for the choices is wide enough for both on one line",
-    was: [{ from: /^ {2}\.ui-consent:not\(\[data-consent-always\]\) \{ grid-template-columns: 1fr minmax\(calc\(16rem \+ var\(--space-gap\)\), auto\); align-items: center; \}$/, to: '  .ui-consent:not([data-consent-always]) { grid-template-columns: 1fr auto; align-items: center; }' }],
+    within: M4,
+    was: [{ from: /^ {2}\.ui-consent \{ grid-template-columns: 1fr minmax\(calc\(16rem \+ var\(--space-gap\)\), auto\); align-items: center; \}$/, to: '  .ui-consent { grid-template-columns: 1fr auto; align-items: center; }' }],
     finds: (plan) => {
       const css = bannerStyles(plan);
       const basis = Number(/\.ui-consent button \{\s*flex: 1 1 ([\d.]+)rem;/.exec(css)?.[1]);
-      const column = Number(/@media \(min-width: 60rem\) \{\s*\.ui-consent:not\(\[data-consent-always\]\) \{ grid-template-columns: 1fr minmax\(calc\((\d+)rem \+ var\(--space-gap\)\), auto\); align-items: center; \}/.exec(css)?.[1]);
+      const column = Number(/@media \(min-width: 60rem\) \{\s*\.ui-consent \{ grid-template-columns: 1fr minmax\(calc\((\d+)rem \+ var\(--space-gap\)\), auto\); align-items: center; \}/.exec(css)?.[1]);
       // With `auto` alone, Chromium gives the column the width of the two labels, under 230px, and the row of two bases wraps.
-      return basis > 0 && column === 2 * basis ? [] : ['M.4: from 60rem the banner gives the choices a column narrower than two bases and the gap, so "Reject" wraps under "Accept".'];
+      // The first of the two rules gives the columns to every banner and the second takes them back from the Cookie policy page's, as `:not()` did (#176).
+      return basis > 0 && column === 2 * basis && /\.ui-consent \{ grid-template-columns: 1fr minmax\(calc\(\d+rem \+ var\(--space-gap\)\), auto\); align-items: center; \}\s*\.ui-consent\[data-consent-always\] \{ grid-template-columns: none; align-items: normal; \}/.test(css) ? [] : ['M.4: from 60rem the banner gives the choices a column narrower than two bases and the gap, so "Reject" wraps under "Accept".'];
     },
   },
   {
@@ -530,7 +536,7 @@ describe('plan.md Tasks 1.15 and 1.16, after issue #25', () => {
     });
 
     it(`${fault.name}: reported when the fault is put back`, () => {
-      const before = edited(PLAN, fault.was);
+      const before = edited(fault.within ? section(PLAN, fault.within).lines : PLAN, fault.was);
       expect(fault.finds(before).length, `${fault.name}: nothing was reported with the fault put back`).toBeGreaterThan(0);
     });
   }

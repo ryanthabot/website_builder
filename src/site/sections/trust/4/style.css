@@ -1,0 +1,11 @@
+.s-trust-4-inner { display: grid; gap: var(--space-content); text-align: center; }
+
+/* Two tiers: the figures as raised cards in a row, then the badges as chips in a row under them. */
+.s-trust-4-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-gap); width: 100%; }
+.s-trust-4-card { display: grid; gap: var(--space-gap); padding: var(--pad-item); min-width: 0; text-align: center; }
+.s-trust-4-value { font-size: var(--text-2xl); line-height: var(--leading-tight); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.s-trust-4-label { overflow-wrap: anywhere; }
+
+.s-trust-4-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-gap); }
+.s-trust-4-chip { max-width: 100%; text-align: start; overflow-wrap: anywhere; }
+.s-trust-4-icon { color: var(--action-text); }

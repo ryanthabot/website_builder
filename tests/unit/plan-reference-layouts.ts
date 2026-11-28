@@ -3,7 +3,7 @@
  * and the table of Appendix E.5, each with the three files and the shape of Appendix E.4.
  *
  * The plan gives no code for them, because writing them is that task's own work. A test of the plan needs them all
- * the same. Without them the contract test of Task 1.9 has one layout to look at, and cannot reach the 51 tests the
+ * the same. Without them the contract test of Task 1.9 has one layout to look at, and cannot reach the 52 tests the
  * plan promises.
  *
  * They are kept as text and not as files, because they import parts that exist only in a copy of the plan. A test
@@ -25,7 +25,7 @@ export const meta: LayoutMeta = {
 };
 `,
 
-  'src/site/sections/header/1/index.tsx': String.raw`import { Button, Container, NavLinks, Photo, Section, isSample } from '../../../parts';
+  'src/site/sections/header/1/index.tsx': String.raw`import { Button, Container, NavLinks, Photo, Section, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { ContentOf } from '../../../spec/content';
 import { meta } from './meta';
@@ -43,11 +43,13 @@ export default function Header1(props: LayoutProps) {
   const header = content as ContentOf<'header'>;
   const href = header.button ? target(props) : undefined;
   const menuId = section.id + '-menu';
+  // An optional text that is blank counts as missing (E.4), so it is asked for before it is drawn.
+  const announcement = shown(header.announcement);
   return (
     <Section section={section} meta={meta} data-nav="">
-      {header.announcement ? (
-        <p class="s-header-1-announcement" {...isSample(ctx, section.id, 'announcement', header.announcement)}>
-          {header.announcement}
+      {announcement ? (
+        <p class="s-header-1-announcement" {...isSample(ctx, section.id, 'announcement', announcement)}>
+          {announcement}
         </p>
       ) : null}
       <Container class="s-header-1-bar">
@@ -108,7 +110,8 @@ export { meta };
 
 @media (max-width: 879px) {
   .s-header-1-nav, .s-header-1 .ui-btn { display: none; }
-  /* With no script no button opens the panel, and nothing is hidden unless JavaScript is running: the list stands under the bar as the kit's dropdown card does on a phone, and the button stays beside the name. */
+  /* With no script no button opens the panel, and nothing is hidden unless JavaScript is running: the list stands under the bar as the kit's dropdown card does on a phone, and the button stays beside the name. The header does not stick then: the card takes its own height, the header scrolls away with the page, and nothing of the page's content is covered (issue #196). */
+  html:not(.js) .s-header-1 { position: static; }
   html:not(.js) .s-header-1 .ui-btn { display: inline-flex; }
   html:not(.js) .s-header-1-panel { display: contents; }
   html:not(.js) .s-header-1-panel .ui-nav { flex-basis: 100%; flex-direction: column; align-items: flex-start; padding: var(--pad-item); background: var(--surface); border: var(--border-w) var(--border-style) var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); }
@@ -148,7 +151,7 @@ export const meta: LayoutMeta = {
 };
 `,
 
-  'src/site/sections/hero/1/index.tsx': String.raw`import { Button, Container, Photo, Section, isSample } from '../../../parts';
+  'src/site/sections/hero/1/index.tsx': String.raw`import { Button, Container, Photo, Section, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { ContentOf } from '../../../spec/content';
 import { meta } from './meta';
@@ -161,16 +164,19 @@ function address(ctx: LayoutProps['ctx'], target: string): string {
 export default function Hero1({ section, content, ctx }: LayoutProps) {
   const hero = content as ContentOf<'hero'>;
   const facts = (hero.facts ?? []).slice(0, 3);
+  // An optional text that is blank counts as missing (E.4), so each one is asked for before it is drawn.
+  const eyebrow = shown(hero.eyebrow);
+  const subheadline = shown(hero.subheadline);
   return (
     <Section section={section} meta={meta}>
       <Container class="s-hero-1-grid">
         <div class="s-hero-1-text">
-          {hero.eyebrow ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', hero.eyebrow)}>{hero.eyebrow}</p> : null}
+          {eyebrow ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrow)}>{eyebrow}</p> : null}
           <h1 id={section.id + '-heading'} class="s-hero-1-title" {...isSample(ctx, section.id, 'headline', hero.headline)}>
             {hero.headline}
           </h1>
-          {hero.subheadline ? (
-            <p class="s-hero-1-lede" {...isSample(ctx, section.id, 'subheadline', hero.subheadline)}>{hero.subheadline}</p>
+          {subheadline ? (
+            <p class="s-hero-1-lede" {...isSample(ctx, section.id, 'subheadline', subheadline)}>{subheadline}</p>
           ) : null}
           {hero.primaryButton ? (
             <div class="s-hero-1-actions" data-action-watch="button">
@@ -307,7 +313,7 @@ export const meta: LayoutMeta = {
 };
 `,
 
-  'src/site/sections/contact/1/index.tsx': String.raw`import { Container, Icon, Section, SectionHeading, isSample } from '../../../parts';
+  'src/site/sections/contact/1/index.tsx': String.raw`import { Container, Icon, Section, SectionHeading, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { ContentOf } from '../../../spec/content';
 import { meta } from './meta';
@@ -321,6 +327,10 @@ export default function Contact1({ section, content, site, ctx }: LayoutProps) {
   const steps = contact.steps ?? [];
   const fields = contact.fields ?? { message: true };
   const hours = site.hours ?? [];
+  // An optional text that is blank counts as missing (E.4), so each one is asked for before it is drawn or written.
+  const phone = shown(site.phone);
+  const email = shown(site.email);
+  const successText = shown(contact.successText);
   return (
     <Section section={section} meta={meta}>
       <Container class="s-contact-1-grid">
@@ -328,32 +338,40 @@ export default function Contact1({ section, content, site, ctx }: LayoutProps) {
           <SectionHeading id={section.id} section={section} ctx={ctx} heading={contact.heading} intro={contact.intro} />
           {steps.length > 0 ? (
             <ol class="s-contact-1-steps">
-              {steps.map((step, index) => (
-                <li class="s-contact-1-step" key={index}>
-                  <span class="s-contact-1-number" aria-hidden="true">{index + 1}</span>
-                  <div>
-                    <p class="s-contact-1-step-title" {...isSample(ctx, section.id, 'steps.' + index + '.title', step.title)}>
-                      {step.title}
-                    </p>
-                    <p class="s-contact-1-step-text" {...isSample(ctx, section.id, 'steps.' + index + '.text', step.text)}>
-                      {step.text}
-                    </p>
-                  </div>
-                </li>
-              ))}
+              {steps.map((step, index) => {
+                const title = shown(step.title);
+                const text = shown(step.text);
+                return (
+                  <li class="s-contact-1-step" key={index}>
+                    <span class="s-contact-1-number" aria-hidden="true">{index + 1}</span>
+                    <div>
+                      {title ? (
+                        <p class="s-contact-1-step-title" {...isSample(ctx, section.id, 'steps.' + index + '.title', title)}>
+                          {title}
+                        </p>
+                      ) : null}
+                      {text ? (
+                        <p class="s-contact-1-step-text" {...isSample(ctx, section.id, 'steps.' + index + '.text', text)}>
+                          {text}
+                        </p>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
             </ol>
           ) : null}
           <ul class="s-contact-1-details">
-            {site.phone ? (
+            {phone ? (
               <li>
                 <Icon name="phone" />
-                <a href={tel(site.phone)}>{site.phone}</a>
+                <a href={tel(phone)}>{phone}</a>
               </li>
             ) : null}
-            {site.email ? (
+            {email ? (
               <li>
                 <Icon name="mail" />
-                <a href={'mailto:' + site.email}>{site.email}</a>
+                <a href={'mailto:' + email}>{email}</a>
               </li>
             ) : null}
             {hours.map((row, index) => (
@@ -371,9 +389,9 @@ export default function Contact1({ section, content, site, ctx }: LayoutProps) {
             novalidate
             action="/api/inquiry"
             method="post"
-            data-email={site.email ?? ''}
-            data-phone={site.phone || undefined}
-            data-success-text={contact.successText ?? ''}
+            data-email={email ?? ''}
+            data-phone={phone}
+            data-success-text={successText ?? ''}
           >
             <input type="text" name="website" value="" tabindex={-1} autocomplete="off" aria-hidden="true" hidden />
             <div class="ui-field">
@@ -500,7 +518,7 @@ export const meta: LayoutMeta = {
 };
 `,
 
-  'src/site/sections/footer/1/index.tsx': String.raw`import { Container, Icon, NavLinks, Section, isSample } from '../../../parts';
+  'src/site/sections/footer/1/index.tsx': String.raw`import { Container, Icon, NavLinks, Section, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { ContentOf } from '../../../spec/content';
 import { meta } from './meta';
@@ -513,13 +531,19 @@ export default function Footer1({ design, section, content, site, ctx }: LayoutP
   const links = footer.links ?? [];
   const hours = site.hours ?? [];
   const social = site.social ?? [];
+  // An optional text that is blank counts as missing (E.4), so each one is asked for before it is drawn, and a blank
+  // name in the copyright line gives way to the business name as a missing one does.
+  const tagline = shown(footer.tagline);
+  const phone = shown(site.phone);
+  const email = shown(site.email);
+  const copyrightName = shown(footer.copyrightName) ?? site.businessName;
   return (
     <Section section={section} meta={meta}>
       <Container class="s-footer-1-grid">
         <div class="s-footer-1-about">
           <p class="s-footer-1-name">{site.businessName}</p>
-          {footer.tagline ? (
-            <p class="s-footer-1-tagline" {...isSample(ctx, section.id, 'tagline', footer.tagline)}>{footer.tagline}</p>
+          {tagline ? (
+            <p class="s-footer-1-tagline" {...isSample(ctx, section.id, 'tagline', tagline)}>{tagline}</p>
           ) : null}
         </div>
         <nav class="s-footer-1-links" aria-label="Footer">
@@ -537,16 +561,16 @@ export default function Footer1({ design, section, content, site, ctx }: LayoutP
         </nav>
         <div class="s-footer-1-contact">
           <ul class="s-footer-1-details">
-            {site.phone ? (
+            {phone ? (
               <li>
                 <Icon name="phone" />
-                <a href={tel(site.phone)}>{site.phone}</a>
+                <a href={tel(phone)}>{phone}</a>
               </li>
             ) : null}
-            {site.email ? (
+            {email ? (
               <li>
                 <Icon name="mail" />
-                <a href={'mailto:' + site.email}>{site.email}</a>
+                <a href={'mailto:' + email}>{email}</a>
               </li>
             ) : null}
             {hours.map((row, index) => (
@@ -568,7 +592,7 @@ export default function Footer1({ design, section, content, site, ctx }: LayoutP
         </div>
       </Container>
       <Container>
-        <p class="s-footer-1-copy">© {new Date().getFullYear()} {footer.copyrightName ?? site.businessName}</p>
+        <p class="s-footer-1-copy">© {new Date().getFullYear()} {copyrightName}</p>
       </Container>
     </Section>
   );

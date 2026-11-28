@@ -1,0 +1,84 @@
+.s-header-2 { position: sticky; top: 0; z-index: 50; background: var(--header-bg); color: var(--header-ink); }
+.s-header-2-announcement { padding-block: 0.5rem; background: var(--action); color: var(--on-action); font-size: var(--text-sm); font-weight: var(--weight-medium); text-align: center; }
+/* Three zones: the name takes what is left of the row, the links stand in the middle and the button at the end. The hairline is always there. */
+.s-header-2-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-gap);
+  min-height: 4.5rem;
+  padding-block: 0.5rem;
+  border-block-end: var(--border-w) var(--border-style) var(--line-strong);
+}
+.s-header-2-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+  color: var(--header-ink);
+}
+.s-header-2-logo { width: 2.25rem; height: 2.25rem; border-radius: var(--radius-pill); }
+.s-header-2-nav { display: grid; justify-items: center; }
+.s-header-2-bar > .ui-btn { justify-self: end; }
+
+/* The menu of a phone is a native expand/collapse element. It is drawn there alone: from 880px the links stand in the bar. */
+.s-header-2-menu { display: none; }
+
+@media (max-width: 879px) {
+  .s-header-2-bar { grid-template-columns: minmax(0, 1fr) auto; }
+  .s-header-2-inline, .s-header-2-bar > .ui-btn { display: none; }
+  .s-header-2-menu { display: block; }
+  .s-header-2-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--tap-min);
+    padding-inline: var(--pad-btn-x);
+    border: var(--btn-border-w) solid var(--input-border);
+    border-radius: var(--btn-radius);
+    font-weight: var(--btn-weight);
+    text-transform: var(--btn-transform);
+    color: var(--header-ink);
+    cursor: pointer;
+    list-style: none;
+  }
+  .s-header-2-toggle::-webkit-details-marker { display: none; }
+  .s-header-2-icon { color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+  .s-header-2-menu[open] .s-header-2-icon { rotate: 90deg; }
+  /* With the script, the open panel hangs under the bar, over the page. It is never taller than the window below the bar, and it scrolls by itself, so its last link can be reached in any window. */
+  .s-header-2-panel {
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    display: grid;
+    justify-items: start;
+    gap: var(--pad-item);
+    padding: var(--pad-item) var(--gutter) var(--space-content);
+    background: var(--surface);
+    border-block-end: var(--border-w) var(--border-style) var(--line);
+    box-shadow: var(--shadow-lg);
+    max-height: calc(100vh - 100%);
+    max-height: calc(100dvh - 100%);
+    overflow-y: auto;
+  }
+  .s-header-2-menu-links { flex-direction: column; align-items: flex-start; }
+  /* With no script the header stands in the flow, and its open panel with it, as header-1's card does: so it covers none of the page, however short the window. The nav and the menu make no box of their own, so the button of the menu stays beside the name, and the open panel takes the whole row under the two. */
+  html:not(.js) .s-header-2 { position: static; }
+  html:not(.js) .s-header-2-nav, html:not(.js) .s-header-2-menu { display: contents; }
+  html:not(.js) .s-header-2-panel {
+    position: static;
+    grid-column: 1 / -1;
+    margin-block-end: var(--pad-item);
+    padding: var(--pad-item);
+    background: var(--surface);
+    border: var(--border-w) var(--border-style) var(--line);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    max-height: none;
+    overflow-y: visible;
+  }
+}

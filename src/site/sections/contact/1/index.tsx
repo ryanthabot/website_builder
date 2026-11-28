@@ -1,4 +1,4 @@
-import { Container, Icon, Section, SectionHeading, isSample } from '../../../parts';
+import { Container, Icon, Section, SectionHeading, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { ContentOf } from '../../../spec/content';
 import { meta } from './meta';
@@ -12,6 +12,10 @@ export default function Contact1({ section, content, site, ctx }: LayoutProps) {
   const steps = contact.steps ?? [];
   const fields = contact.fields ?? { message: true };
   const hours = site.hours ?? [];
+  // An optional text that is blank counts as missing (E.4), so each one is asked for before it is drawn or written.
+  const phone = shown(site.phone);
+  const email = shown(site.email);
+  const successText = shown(contact.successText);
   return (
     <Section section={section} meta={meta}>
       <Container class="s-contact-1-grid">
@@ -19,32 +23,40 @@ export default function Contact1({ section, content, site, ctx }: LayoutProps) {
           <SectionHeading id={section.id} section={section} ctx={ctx} heading={contact.heading} intro={contact.intro} />
           {steps.length > 0 ? (
             <ol class="s-contact-1-steps">
-              {steps.map((step, index) => (
-                <li class="s-contact-1-step" key={index}>
-                  <span class="s-contact-1-number" aria-hidden="true">{index + 1}</span>
-                  <div>
-                    <p class="s-contact-1-step-title" {...isSample(ctx, section.id, 'steps.' + index + '.title', step.title)}>
-                      {step.title}
-                    </p>
-                    <p class="s-contact-1-step-text" {...isSample(ctx, section.id, 'steps.' + index + '.text', step.text)}>
-                      {step.text}
-                    </p>
-                  </div>
-                </li>
-              ))}
+              {steps.map((step, index) => {
+                const title = shown(step.title);
+                const text = shown(step.text);
+                return (
+                  <li class="s-contact-1-step" key={index}>
+                    <span class="s-contact-1-number" aria-hidden="true">{index + 1}</span>
+                    <div>
+                      {title ? (
+                        <p class="s-contact-1-step-title" {...isSample(ctx, section.id, 'steps.' + index + '.title', title)}>
+                          {title}
+                        </p>
+                      ) : null}
+                      {text ? (
+                        <p class="s-contact-1-step-text" {...isSample(ctx, section.id, 'steps.' + index + '.text', text)}>
+                          {text}
+                        </p>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
             </ol>
           ) : null}
           <ul class="s-contact-1-details">
-            {site.phone ? (
+            {phone ? (
               <li>
                 <Icon name="phone" />
-                <a href={tel(site.phone)}>{site.phone}</a>
+                <a href={tel(phone)}>{phone}</a>
               </li>
             ) : null}
-            {site.email ? (
+            {email ? (
               <li>
                 <Icon name="mail" />
-                <a href={'mailto:' + site.email}>{site.email}</a>
+                <a href={'mailto:' + email}>{email}</a>
               </li>
             ) : null}
             {hours.map((row, index) => (
@@ -62,9 +74,9 @@ export default function Contact1({ section, content, site, ctx }: LayoutProps) {
             novalidate
             action="/api/inquiry"
             method="post"
-            data-email={site.email ?? ''}
-            data-phone={site.phone || undefined}
-            data-success-text={contact.successText ?? ''}
+            data-email={email ?? ''}
+            data-phone={phone}
+            data-success-text={successText ?? ''}
           >
             <input type="text" name="website" value="" tabindex={-1} autocomplete="off" aria-hidden="true" hidden />
             <div class="ui-field">

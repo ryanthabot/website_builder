@@ -1,0 +1,30 @@
+.s-about-10 { display: grid; gap: var(--space-content); }
+
+/* The figures in a row between two rules. Each one starts from 7.5rem and grows to share the row; where they do not
+   all fit, the rest stand on a row of their own, in the middle. */
+.s-about-10-figures {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-content) var(--pad-item);
+  padding-block: var(--space-content);
+  border-block: var(--border-w) var(--border-style) var(--line-strong);
+  text-align: center;
+}
+.s-about-10-figure { flex: 1 1 7.5rem; gap: var(--space-gap); min-width: 0; }
+.s-about-10-value { overflow-wrap: anywhere; }
+.s-about-10-label { overflow-wrap: anywhere; }
+
+.s-about-10-story { display: grid; gap: var(--pad-item); }
+.s-about-10-para { max-width: 65ch; overflow-wrap: anywhere; }
+
+@media (min-width: 760px) {
+  /* From 760px the figures share one row, and a line stands between two of them. */
+  .s-about-10-figure + .s-about-10-figure { border-inline-start: var(--border-w) var(--border-style) var(--line); }
+}
+
+@media (min-width: 880px) {
+  /* The story runs on in two columns. A paragraph is not split between them. */
+  .s-about-10-story { display: block; columns: 2; column-gap: var(--space-content); }
+  .s-about-10-para { margin-block-end: var(--pad-item); break-inside: avoid; }
+}

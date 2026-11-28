@@ -33,9 +33,6 @@ import { blocks, readPlan, section } from './plan-read';
  * before #138 are put back into a copy of B.5, one at a time and both together, and a `words` that gives one
  * character too many is put in for the third reading.
  *
- * `plan-built-on-disk.test.ts` measures this size too, but asks only that some texts are at the limit of their rule
- * at `long`, and looks at no button. So it passed on the wording the issue found.
- *
  * The code is read as `client-site-search-rules.test.ts` reads the generator: from the file from the day the
  * repository has it (Task 1.8 makes `src/site/spec/fixtures.ts` from this block), and until then from its block of
  * the plan. The block is found by its heading and by the line above it that names the file, never by line number.

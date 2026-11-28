@@ -657,10 +657,50 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  # One run at a time for one pull request (issue #220). A push to a branch that already has a run cancels it, so two
+  # pushes in a minute leave one workflow running. A push to main has its own group (ci-refs/heads/main), and a run of
+  # it that is going is never cancelled: `cancel-in-progress` is true for a pull request alone. A newer push to main
+  # replaces only a run that is still waiting, so the newest commit always gets its run.
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # What runs (issue #184). `check` runs what `npm run check` runs beside the sweep, in one job. The sweep runs in
+  # parallel jobs, one per group: one per section type that has a layout, `rest` (every test of the sweep that names
+  # no layout, from any spec file) and `tools` (the gallery and the sheets). Every job must pass.
+  #
+  # Which groups a pull request runs is decided by scripts/sweep-groups.mjs: the group of one section type alone when
+  # every changed file is under src/site/sections/<type>/; no group at all when no changed file is one the sweep reads
+  # (issue #220), and the summary of the `groups` job says why; and otherwise every group. A push to main runs every
+  # group. The unit tests always run whole. `npm run check` stays the command that runs everything in sequence on a
+  # machine.
+  #
+  # No job runs for ever (issue #220). A job that runs one thing after another gets 25 minutes. A job of the sweep gets
+  # 17, twice the longest job of the last ten runs on main (`check`, 8.15 minutes, read on 2026-11-28) and never more
+  # than 25. Read the runs again the day a group needs longer.
+  #
+  # The comments here are indented on purpose: the plan gives this file as a block, and a line of a block that starts
+  # with "# " is read as a heading there.
+  groups:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      groups: ${{ steps.groups.outputs.groups }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The whole history, so that the pull request can be compared with the branch it is built on.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: groups
+        run: node scripts/sweep-groups.mjs plan --event "${{ github.event_name }}" --base "${{ github.event.pull_request.base.ref }}" --output "${{ github.output }}"
+
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -670,12 +710,39 @@ jobs:
       - run: python3 --version
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run check
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-traces
+          path: test-results/
+
+  sweep:
+    needs: groups
+    runs-on: ubuntu-latest
+    timeout-minutes: 17
+    name: sweep (${{ matrix.group }})
+    strategy:
+      # Every group runs to its end, so that one failure does not hide what the others found.
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.groups.outputs.groups) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/sweep-groups.mjs run "${{ matrix.group }}"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-traces-${{ matrix.group }}
           path: test-results/
 ```
 
@@ -1544,6 +1611,20 @@ describe('parts', () => {
     expect(html.match(/<h2/g)).toHaveLength(1);
   });
 
+  it('SectionHeading leaves out an eyebrow and an intro that are blank, and draws words as they were typed', () => {
+    // Issue #67. The validator counts a text made only of characters a reader cannot see as empty (`isBlank`, the rule
+    // of issue #50), so an optional text like that passes it. The part asked only whether the text was truthy, and
+    // drew a paragraph with no words in it, with the margins of its class.
+    const blank = render(<SectionHeading id="faq" section={section} ctx={ctx} eyebrow={'\u200B'} heading="Questions" intro="   " />);
+    expect(blank).not.toContain('ui-eyebrow');
+    expect(blank).not.toContain('ui-intro');
+    expect(blank).toContain('<h2 id="faq-heading"');
+    // A text with words is drawn as it was typed: nothing trims it.
+    const words = render(<SectionHeading id="faq" section={section} ctx={ctx} eyebrow={'  Good to know\u200B '} heading="Questions" intro={'  Ask us.  '} />);
+    expect(words).toContain('<p class="ui-eyebrow">  Good to know\u200B </p>');
+    expect(words).toContain('<p class="ui-intro">  Ask us.  </p>');
+  });
+
   it('Button renders a link or a button, with one variant class', () => {
     expect(render(<Button variant="primary" href="#contact">Go</Button>)).toContain('class="ui-btn ui-btn-primary"');
     expect(render(<Button variant="secondary" type="submit">Send</Button>)).toContain('<button');
@@ -1798,7 +1879,7 @@ The code is in Appendix D: D.1 `base.css`, D.2 style tokens and the Sunlit theme
 - [ ] **Step 5: Run and see them pass**
 
 Run: `npx vitest run tests/unit/themes.test.ts tests/unit/parts.test.tsx`
-Expected: PASS, 20 tests. Three of `parts.test.tsx` hold the mark of a marketing line to the parts that take one.
+Expected: PASS, 21 tests. Three of `parts.test.tsx` hold the mark of a marketing line to the parts that take one, and one holds that the parts leave out an optional text that is blank.
 
 - [ ] **Step 6: Commit**
 
@@ -2613,6 +2694,7 @@ Each layout is built exactly like Appendix E.4. What each one contains:
 `tests/unit/contract.test.ts`. It runs on every layout that exists, so it grows with the library and nothing extra is needed for the other 145.
 
 ```ts
+import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LAYOUTS, layoutCss } from '../../src/site/contract/catalog';
 import { lintLayoutCss } from '../../src/site/contract/lint';
@@ -2621,6 +2703,9 @@ import { buildFixtureContent } from '../../src/site/spec/fixtures';
 import { sampleMarks } from '../../src/site/spec/samples';
 import { iconSymbols } from '../../src/site/icons';
 import { SECTION_TYPES } from '../../src/site/spec/design';
+import { SECTION_RULES, SITE_RULES, type FieldRule } from '../../src/site/spec/schema';
+import { expand } from '../../src/site/spec/validate';
+import type { Content } from '../../src/site/spec/content';
 import type { Design, SectionInstance, SectionType } from '../../src/site/spec/design';
 import type { RenderContext } from '../../src/site/contract/section';
 
@@ -2638,6 +2723,60 @@ const render1 = (type: SectionType, layout: number, size: 'default' | 'long' | '
   const examples = buildFixtureContent(design, 'default');
   return renderSection({ design, content, mode: 'export', ctx, examples: withExamples ? examples : undefined }, design.sections[0]!);
 };
+
+/** A rule for one text that nothing requires: what a visitor may leave empty. */
+const isAnOptionalText = (rule: FieldRule): boolean => !rule.required && ['text', 'long', 'url', 'target', 'email'].includes(rule.type);
+
+/**
+ * The default wording of a page with every optional text of a layout set to `text`: in its section and in the site,
+ * each one where its rule reaches it, inside the items of a list too. `undefined` takes each one out altogether.
+ * `validateContent` counts the two as the same thing (B.3): an optional text that is blank is missing.
+ */
+function withOptionalTexts(design: Design, text: string | undefined): Content {
+  const content = buildFixtureContent(design, 'default');
+  const set = (root: unknown, rules: readonly FieldRule[]): void => {
+    for (const rule of rules.filter(isAnOptionalText)) {
+      for (const { where } of expand(root, rule.path)) {
+        const keys = where.split('.');
+        const holder = keys.slice(0, -1).reduce((at: Record<string, unknown>, key) => at[key] as Record<string, unknown>, root as Record<string, unknown>);
+        if (text === undefined) delete holder[keys.at(-1)!];
+        else holder[keys.at(-1)!] = text;
+      }
+    }
+  };
+  set(content.site, SITE_RULES);
+  set(content.sections[design.sections[0]!.id], SECTION_RULES[design.sections[0]!.type].fields);
+  return content;
+}
+
+/** The six layouts of Task 1.9, which every later test is built on. */
+const REFERENCE_LAYOUTS = ['contact-1', 'faq-1', 'faq-2', 'footer-1', 'header-1', 'hero-1'];
+
+/**
+ * Every layout folder on the disk, as the catalog keys it: `src/site/sections/<type>/<n>/index.tsx` is "<type>-<n>". It is
+ * read from the disk again, not from the catalog, so that the catalog can be held to it.
+ */
+const layoutsOnDisk = (): string[] =>
+  SECTION_TYPES.flatMap((type) => {
+    const folder = `src/site/sections/${type}`;
+    return existsSync(folder) ? readdirSync(folder).filter((n) => /^\d+$/.test(n) && existsSync(`${folder}/${n}/index.tsx`)).map((n) => `${type}-${n}`) : [];
+  });
+
+/**
+ * What is wrong with the keys of the catalog against the layout folders on the disk. The catalog is held to what exists,
+ * in both directions, and to the six reference layouts: nothing else is typed by hand, so Task 2.2 adds its 144 layouts
+ * without touching this. Nothing wrong gives an empty list.
+ */
+function catalogFaults(keys: readonly string[], folders: readonly string[]): string[] {
+  const wrong: string[] = [];
+  const noKey = folders.filter((key) => !keys.includes(key));
+  if (noKey.length > 0) wrong.push(`layout folders on the disk that the catalog does not list: ${noKey.join(', ')}`);
+  const noFolder = keys.filter((key) => !folders.includes(key));
+  if (noFolder.length > 0) wrong.push(`layouts the catalog lists with no folder on the disk: ${noFolder.join(', ')}`);
+  const missing = REFERENCE_LAYOUTS.filter((key) => !keys.includes(key));
+  if (missing.length > 0) wrong.push(`reference layouts that the catalog does not list: ${missing.join(', ')}`);
+  return wrong;
+}
 
 describe('every layout obeys the contract', () => {
   for (const [key, mod] of LAYOUTS) {
@@ -2699,8 +2838,17 @@ describe('every layout obeys the contract', () => {
 });
 
 describe('the reference set', () => {
-  it('has six layouts, and the catalog lists them', () => {
-    expect([...LAYOUTS.keys()].sort()).toEqual(['contact-1', 'faq-1', 'faq-2', 'footer-1', 'header-1', 'hero-1']);
+  it('lists the layouts that are on the disk, and the six reference layouts among them', () => {
+    expect(catalogFaults([...LAYOUTS.keys()], layoutsOnDisk())).toEqual([]);
+  });
+
+  it('and the reading says each fault it is given', () => {
+    // A layout put into the catalog by hand, with no folder. A folder the catalog leaves out. A reference layout gone.
+    expect(catalogFaults([...REFERENCE_LAYOUTS, 'offers-1'], REFERENCE_LAYOUTS)).toEqual(['layouts the catalog lists with no folder on the disk: offers-1']);
+    expect(catalogFaults(REFERENCE_LAYOUTS, [...REFERENCE_LAYOUTS, 'offers-1'])).toEqual(['layout folders on the disk that the catalog does not list: offers-1']);
+    expect(catalogFaults(REFERENCE_LAYOUTS.slice(0, -1), REFERENCE_LAYOUTS.slice(0, -1))).toEqual(['reference layouts that the catalog does not list: hero-1']);
+    // With one layout more on both sides, nothing is wrong: six layouts or 150.
+    expect(catalogFaults([...REFERENCE_LAYOUTS, 'offers-1'], [...REFERENCE_LAYOUTS, 'offers-1'])).toEqual([]);
   });
 
   it('gives a layout the whole design: the header lists the sections that have a navigation label, and its button goes to the first contact section', () => {
@@ -2752,22 +2900,46 @@ describe('the reference set', () => {
       expect(listed.filter((href) => !/^\.\.\/#[\w-]+$/.test(href)), type).toEqual([]);
     }
   });
+
+  it('leaves out an optional text that is blank, as one that is not there', () => {
+    // Issue #67. Nothing requires an optional text, so one that is blank passes the validator, and it counts as
+    // missing (B.3). Blank is empty, only spaces, or made only of characters a reader cannot see. A layout asks
+    // `shown` from the parts wherever it decides to draw an optional text (E.4), so the page is the same for a blank
+    // text as for one that was never typed. Every optional text of every layout is asked for: in its section and in
+    // the site, and inside the items of a list.
+    const held: string[] = [];
+    const drawn: string[] = [];
+    for (const [key, mod] of LAYOUTS) {
+      const design: Design = { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: mod.meta.type, type: mod.meta.type, layout: mod.meta.layout }] };
+      const page = (text: string | undefined): string =>
+        renderSection({ design, content: withOptionalTexts(design, text), mode: 'export', ctx }, design.sections[0]!);
+      const notThere = page(undefined);
+      // With its wording, a layout draws at least one of those texts. One that draws none has nothing to be held to here.
+      if (render1(mod.meta.type, mod.meta.layout, 'default') === notThere) continue;
+      held.push(key);
+      for (const blank of ['', '   ', '\u200B']) if (page(blank) !== notThere) drawn.push(`${key}, blank as ${JSON.stringify(blank)}`);
+    }
+    // Every layout that draws one, each said, so that a failure reports all of them.
+    expect(drawn, 'layouts that draw an optional text which is blank').toEqual([]);
+    // So that this does not pass by holding no layout.
+    expect(held.length).toBeGreaterThan(0);
+  });
 });
 ```
 
 - [ ] **Step 2: Run and see it fail**
 
 Run: `npx vitest run tests/unit/contract.test.ts`
-Expected: FAIL on "has six layouts, and the catalog lists them", with only `faq-1` found. The test of the whole design fails too, because there is no header yet, and so does the test for a page in a folder, because there is no header and no footer. The eight tests of `faq-1` pass.
+Expected: FAIL on "lists the layouts that are on the disk, and the six reference layouts among them", with only `faq-1` on the disk: the catalog lists it and nothing else, and the other five reference layouts are missing. The test of the whole design fails too, because there is no header yet, and so does the test for a page in a folder, because there is no header and no footer, and so does the test of an optional text that is blank, because an FAQ has none and there is no other layout yet to hold to it. The eight tests of `faq-1` pass.
 
 - [ ] **Step 3: Build the five layouts**
 
-Follow Appendix E.4 for the shape of the files, and Appendix E.6 for the form markup in `contact-1`.
+Follow Appendix E.4 for the shape of the files and for its rule on an optional text: where a layout decides to draw one, it asks `shown` from the parts, so that a text which is blank is left out as one that is not there. Follow Appendix E.6 for the form markup in `contact-1`.
 
 - [ ] **Step 4: Run and see it pass**
 
 Run: `npx vitest run tests/unit/contract.test.ts`
-Expected: PASS, 51 tests: eight for each of the six layouts, and three for the set: one that shows the catalog lists the six layouts, one that shows a layout is given the whole design, and one that shows no link to a section is written by hand.
+Expected: PASS, 53 tests: eight for each of the six layouts, and five for the set: one that shows the catalog lists the layout folders on the disk and the six reference layouts among them, one that shows that reading says each fault it is given, one that shows a layout is given the whole design, one that shows no link to a section is written by hand, and one that shows an optional text that is blank is left out as one that is not there.
 
 - [ ] **Step 5: Commit**
 
@@ -4593,13 +4765,44 @@ A dark theme is added here, because the colour roles must be shown to work on a 
 `tests/generated/engine.test.ts`:
 
 ```ts
+import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { THEMES, fontFaces, getTheme } from '../../src/site/themes';
 import { resolveColourSet } from '../../src/site/tokens/presets';
 import { generateProject } from '../../src/site/generator/project';
 import { checkStructure } from '../../src/site/check/structure';
 import { LAYOUTS } from '../../src/site/contract/catalog';
+import { SECTION_TYPES } from '../../src/site/spec/design';
 import { projectInput } from '../fixtures/input';
+
+/** The six layouts of Task 1.9, which every later test is built on. */
+const REFERENCE_LAYOUTS = ['contact-1', 'faq-1', 'faq-2', 'footer-1', 'header-1', 'hero-1'];
+
+/**
+ * Every layout folder on the disk, as the catalog keys it: `src/site/sections/<type>/<n>/index.tsx` is "<type>-<n>". It is
+ * read from the disk again, not from the catalog, so that the catalog can be held to it.
+ */
+const layoutsOnDisk = (): string[] =>
+  SECTION_TYPES.flatMap((type) => {
+    const folder = `src/site/sections/${type}`;
+    return existsSync(folder) ? readdirSync(folder).filter((n) => /^\d+$/.test(n) && existsSync(`${folder}/${n}/index.tsx`)).map((n) => `${type}-${n}`) : [];
+  });
+
+/**
+ * What is wrong with the keys of the catalog against the layout folders on the disk. The catalog is held to what exists,
+ * in both directions, and to the six reference layouts: nothing else is typed by hand, so Task 2.2 adds its 144 layouts
+ * without touching this. Nothing wrong gives an empty list.
+ */
+function catalogFaults(keys: readonly string[], folders: readonly string[]): string[] {
+  const wrong: string[] = [];
+  const noKey = folders.filter((key) => !keys.includes(key));
+  if (noKey.length > 0) wrong.push(`layout folders on the disk that the catalog does not list: ${noKey.join(', ')}`);
+  const noFolder = keys.filter((key) => !folders.includes(key));
+  if (noFolder.length > 0) wrong.push(`layouts the catalog lists with no folder on the disk: ${noFolder.join(', ')}`);
+  const missing = REFERENCE_LAYOUTS.filter((key) => !keys.includes(key));
+  if (missing.length > 0) wrong.push(`reference layouts that the catalog does not list: ${missing.join(', ')}`);
+  return wrong;
+}
 
 describe('the engine', () => {
   it('has a light theme and a dark one', () => {
@@ -4620,8 +4823,17 @@ describe('the engine', () => {
     expect(resolveColourSet({ preset: bold.colours.preset }, 'dark').pairs.every((p) => p.pass)).toBe(true);
   });
 
-  it('has the six reference layouts', () => {
-    expect([...LAYOUTS.keys()].sort()).toEqual(['contact-1', 'faq-1', 'faq-2', 'footer-1', 'header-1', 'hero-1']);
+  it('lists the layouts that are on the disk, and the six reference layouts among them', () => {
+    expect(catalogFaults([...LAYOUTS.keys()], layoutsOnDisk())).toEqual([]);
+  });
+
+  it('and the reading says each fault it is given', () => {
+    // A layout put into the catalog by hand, with no folder. A folder the catalog leaves out. A reference layout gone.
+    expect(catalogFaults([...REFERENCE_LAYOUTS, 'offers-1'], REFERENCE_LAYOUTS)).toEqual(['layouts the catalog lists with no folder on the disk: offers-1']);
+    expect(catalogFaults(REFERENCE_LAYOUTS, [...REFERENCE_LAYOUTS, 'offers-1'])).toEqual(['layout folders on the disk that the catalog does not list: offers-1']);
+    expect(catalogFaults(REFERENCE_LAYOUTS.slice(0, -1), REFERENCE_LAYOUTS.slice(0, -1))).toEqual(['reference layouts that the catalog does not list: hero-1']);
+    // With one layout more on both sides, nothing is wrong: six layouts or 150.
+    expect(catalogFaults([...REFERENCE_LAYOUTS, 'offers-1'], [...REFERENCE_LAYOUTS, 'offers-1'])).toEqual([]);
   });
 });
 ```
@@ -5400,7 +5612,7 @@ Runs at the same time as Parts 3 and 4, once Task 1.16 is merged. This is where 
 
 | Task | What it adds | Agents at once | Each agent touches only |
 |---|---|---|---|
-| 2.1 | The other nine themes, each with its default colour set | 9 | its own theme files, its own font source file and font folder, its own preset file |
+| 2.1 | The other nine themes, each with its default colour set | 9 | its own theme files, its own font source file and font folder. The preset of each theme is already there: Task 1.5 made all ten |
 | 2.2 | The other 144 layouts | up to 144 | `src/site/sections/<type>/<n>/` |
 | 2.3 | Twenty starting designs with their example wording | up to 20 | `src/site/starters/<industry>/<n>.json` |
 | 2.4 | The test that the library is complete | 1 | two test files |
@@ -5567,8 +5779,7 @@ git commit -m "Task 2.2: layout <type>-<n>"
 ### Task 2.3: Twenty starting designs
 
 **Files:**
-- Create: `src/site/starters/index.ts`, `src/site/starters/<industry>/<n>.json` (two per industry)
-- Modify: `src/site/starters/types.ts`
+- Create: `src/site/starters/types.ts` (only when Task 3.1 has not made it yet: the two tasks run at the same time and write the same interface), `src/site/starters/index.ts`, `src/site/starters/<industry>/<n>.json` (two per industry)
 - Test: `tests/unit/starters.test.ts`
 
 **Needs:** Tasks 2.1 and 2.2.
@@ -5577,6 +5788,9 @@ git commit -m "Task 2.2: layout <type>-<n>"
 A starting design is a finished design plus the example wording for its marketing lines and interface text. A visitor changes it instead of starting cold.
 
 ```ts
+import type { Content } from '../spec/content';
+import type { Design } from '../spec/design';
+
 export interface Starter {
   id: string;             // "<industry>/<n>", for example "food/1"
   industry: string;
@@ -5796,7 +6010,7 @@ The section names are: Header, Hero, Trust, Offers, About, How it works, Feature
 - Create: `src/builder/main.tsx`, `src/builder/app.tsx`, `src/builder/blank.ts`
 - Create: `src/builder/state/index.ts`, `src/builder/state/actions.ts`, `src/builder/state/draft.ts`
 - Create: `src/builder/pages/StartPage.tsx`, `src/builder/pages/StepShell.tsx`
-- Create: `src/shared/api.ts`, `src/site/starters/types.ts`
+- Create: `src/shared/api.ts`, `src/site/starters/types.ts` (already there when Task 2.3 has made it, and left as it is then; made here when it has not, because the builder needs `Starter` on its first day)
 - Create: `tests/helpers/turnstile.ts`, `tests/helpers/api.ts`, `tests/helpers/builder.ts`, `tests/fixtures/starter.ts`
 - Test: `tests/unit/actions.test.ts`, `tests/e2e/start.spec.ts`
 
@@ -5845,10 +6059,23 @@ export const testStarter: Starter = {
 `tests/unit/actions.test.ts`:
 
 ```ts
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { InvalidDesign, addSection, applyStarter, moveSection, removeSection, setColours, setLayout, setTheme } from '../../src/builder/state/actions';
 import { blankDesign } from '../../src/builder/blank';
 import { testStarter } from '../fixtures/starter';
+import { LAYOUTS } from '../../src/site/contract/catalog';
+import type { LayoutMeta } from '../../src/site/contract/section';
+
+// No layout of a repeatable type exists until Task 2.2 (Stage 2 runs at the same time), and the actions read the
+// catalog, so it is lent `cta-1` for this file alone, as Task 1.8's test lends one that writes links.
+const lent = 'cta-1';
+const before = LAYOUTS.get(lent);
+const meta: LayoutMeta = { type: 'cta', layout: 1, name: 'Lent for a test', description: 'A layout the catalog is lent, so that a section can be added.', band: 'tint', behaviours: [], slots: [], density: 'many' };
+beforeAll(() => LAYOUTS.set(lent, { default: () => null, meta, css: '' }));
+afterAll(() => {
+  if (before) LAYOUTS.set(lent, before);
+  else LAYOUTS.delete(lent);
+});
 
 const design = blankDesign();
 const ids = (d: typeof design) => d.sections.map((s) => s.id);
@@ -5927,8 +6154,13 @@ export async function stubTurnstile(page: Page) {
 
 ```ts
 import { expect, type Page } from '@playwright/test';
-import { installApiMock, type ApiConfig } from './api';
+import type { ApiConfig } from './api';
+import { library } from './vite';
 import { stubTurnstile } from './turnstile';
+
+// The double needs the library, so it comes through Vite too (K.3). The type is named with `typeof import(...)`, which
+// TypeScript erases.
+const { installApiMock } = await library<typeof import('./api')>('/tests/helpers/api.ts');
 
 /** Opens the builder on a blank design, with the server and the bot check replaced by doubles. */
 export async function openBuilder(page: Page, config: Partial<ApiConfig> = {}, path = '/') {
@@ -5941,15 +6173,19 @@ export async function openBuilder(page: Page, config: Partial<ApiConfig> = {}, p
 
 export const preview = (page: Page) => page.frameLocator('iframe[name="preview"]');
 export const previewHtml = (page: Page) =>
-  page.evaluate(() => document.querySelector('iframe[name="preview"]')!.contentDocument!.querySelector('main')!.innerHTML);
+  page.evaluate(() => document.querySelector<HTMLIFrameElement>('iframe[name="preview"]')!.contentDocument!.querySelector('main')!.innerHTML);
 ```
 
 `tests/e2e/start.spec.ts`:
 
 ```ts
 import { expect, test } from '@playwright/test';
-import { installApiMock } from '../helpers/api';
+import { library } from '../helpers/vite';
 import { stubTurnstile } from '../helpers/turnstile';
+
+// The double needs the library, so it comes through Vite too (K.3). The type is named with `typeof import(...)`, which
+// TypeScript erases.
+const { installApiMock } = await library<typeof import('../helpers/api')>('/tests/helpers/api.ts');
 
 test('a visitor starts from scratch and reaches the design step', async ({ page }) => {
   await stubTurnstile(page);
@@ -5972,6 +6208,7 @@ Expected: FAIL, `Failed to resolve import`.
 
 - `app.tsx` picks the page from the path: `/` is the builder, `/d/<token>` is the review page of Task 3.7, and `/admin` is the admin dashboard of Part 4.
 - `blankDesign()` is the design of the reference layouts: `header-1`, `hero-1`, `faq-1`, `contact-1`, `footer-1`, theme `sunlit`, colour set `teal-sun`.
+- `src/site/starters/types.ts` holds `Starter`, the interface Task 2.3 gives, and nothing else. Task 3.1 writes it only when it is not there yet, and then exactly as Task 2.3 gives it, so the two tasks never write two versions of it.
 - `ruleExamples(design)` fills every marketing line and interface field with the field's own `example`, and leaves facts empty. "Start from scratch" uses it.
 - `StartPage.tsx` lists the industries and their starting designs when there are any, and always offers "Start from scratch".
 - `draft.ts` keeps the design, the wording and the photos in the browser with `idb`, under one key per draft. On `/`, the newest draft is offered back with the status line "We brought back your last design." and a link "Keep working on it".
@@ -5993,6 +6230,7 @@ git commit -m "Task 3.1: app shell, routes, state and local draft"
 
 **Files:**
 - Create: `src/shared/preview/PreviewFrame.tsx`, `src/shared/preview/context.ts`, `src/shared/preview/updates.ts`
+- Modify: `src/builder/app.tsx` (the design step shows the frame: the spec can pass only when the page renders `PreviewFrame`, and the page is Task 3.1's file)
 - Test: `tests/e2e/preview.spec.ts`
 
 **Needs:** Task 3.1.
@@ -6003,16 +6241,21 @@ The frame is an `iframe` with `srcdoc`, which makes it same-origin with the page
 - [ ] **Step 1: Write the failing test**
 
 ```ts
-import { expect, test } from '@playwright/test';
-import { renderBody } from '../../src/site/generator/render';
-import { blankDesign, ruleExamples } from '../../src/builder/blank';
-import { openBuilder, previewHtml } from '../helpers/builder';
+import { expect, test, type Page } from '@playwright/test';
+import { library } from '../helpers/vite';
 
-/** Two writings of the same markup differ only in these, which a browser rewrites when it reads markup. */
+// The library and the helpers that need it come through Vite, because Playwright cannot import them (K.3). The types
+// are named with `typeof import(...)`, which TypeScript erases.
+const { renderBody } = await library<typeof import('../../src/site/generator/render')>('/src/site/generator/render.tsx');
+const { blankDesign, ruleExamples } = await library<typeof import('../../src/builder/blank')>('/src/builder/blank.ts');
+const { openBuilder, previewHtml } = await library<typeof import('../helpers/builder')>('/tests/helpers/builder.ts');
+
+/** Two writings of the same markup differ only in these, which a browser rewrites when it reads markup: an attribute written with no value comes back as `name=""`, a tag closed with a slash comes back without it, and the four attributes below are filled in. */
 const normalise = (html: string): string =>
   html
+    .replaceAll('/>', '>')
     .replace(/ (src|srcset|sizes|style)="[^"]*"/g, '')
-    .replace(/ (required|hidden|open|inert|disabled)(?=[ >])/g, ' $1=""');
+    .replace(/ ([a-z][a-z0-9-]*)(?=[ >])/g, ' $1=""');
 
 test('the preview writes the page a download would write', async ({ page }) => {
   await openBuilder(page);
@@ -6020,10 +6263,51 @@ test('the preview writes the page a download would write', async ({ page }) => {
   const content = ruleExamples(design);
   const exported = renderBody({
     design, content, mode: 'export', examples: content,
-    ctx: { mode: 'export', photoSrc: () => 'x', placeholderSrc: (shape, width) => `images/placeholder-${shape}-${width}.webp` },
+    ctx: { mode: 'export', href: (target) => target, photoSrc: () => 'x', placeholderSrc: (shape, width) => `images/placeholder-${shape}-${width}.webp` },
   });
-  const inside = exported.replace(/^<main id="main">/, '').replace(/<\/main>$/, '');
+  // What `renderBody` wrote inside <main>: the header stands before it and the footer after it.
+  const open = '<main id="main">';
+  const inside = exported.slice(exported.indexOf(open) + open.length, exported.lastIndexOf('</main>'));
   expect(normalise(await previewHtml(page))).toBe(normalise(inside));
+});
+
+test('a link in the preview does not leave the preview', async ({ page, context }) => {
+  await openBuilder(page);
+  const frame = page.frameLocator('iframe[name="preview"]');
+  // The blank design has no phone number and no link to a social network. Two are typed for it, as the wording step types them (Task 3.4).
+  await page.evaluate(async () => {
+    const path = '/src/builder/state/index.ts';
+    const { content } = (await import(path)) as typeof import('../../src/builder/state/index');
+    content.value = { ...content.value, site: { ...content.value.site, phone: '+1 555 0100', social: [{ label: 'Example', url: 'https://example.com/' }] } };
+  });
+  await expect(frame.getByRole('link', { name: 'Example', exact: true })).toBeAttached();
+  // A mark on the document of the frame: a document that was left and loaded again would not have it.
+  await frame.locator('html').evaluate((html) => { html.dataset.preview = 'first'; });
+  const opened: Page[] = [];
+  context.on('page', (other) => opened.push(other));
+  // What a click or a form must never cause: the frame asking for another document, or asking for one of the addresses below.
+  const left: string[] = [];
+  page.on('request', (request) => {
+    if (request.frame() === page.mainFrame()) return;
+    if (request.isNavigationRequest() || /\/privacy\/|example\.com|\/api\/inquiry|tel:|mailto:/.test(request.url())) left.push(request.url());
+  });
+  const still = async (what: string): Promise<void> => {
+    await expect(frame.locator('html'), what).toHaveAttribute('data-preview', 'first');
+    expect(await frame.locator('html').evaluate((html) => html.ownerDocument.location.href), what).toMatch(/^about:srcdoc/);
+    await expect(frame.locator('main > section'), what).toHaveCount(3);
+  };
+  await frame.getByRole('link', { name: 'Privacy', exact: true }).click();
+  await still('after the Privacy link of the footer');
+  await frame.getByRole('link', { name: '+1 555 0100' }).first().click();
+  await still('after the phone number');
+  await frame.getByRole('link', { name: 'Example', exact: true }).click();
+  await still('after the link to a social network');
+  await frame.getByRole('link', { name: 'Get a quote' }).first().click();
+  await still('after the main button');
+  await frame.locator('form').evaluate((form) => (form as HTMLFormElement).requestSubmit());
+  await still('after the contact form was sent');
+  expect(opened, 'pages opened').toHaveLength(0);
+  expect(left, 'requests the frame made for another address').toEqual([]);
 });
 ```
 
@@ -6040,7 +6324,7 @@ Expected: PASS on the desktop project and on the phone project.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add src/shared/preview tests/e2e/preview.spec.ts
+git add src/shared/preview src/builder/app.tsx tests/e2e/preview.spec.ts
 git commit -m "Task 3.2: the preview frame"
 ```
 
@@ -6049,8 +6333,12 @@ git commit -m "Task 3.2: the preview frame"
 **Files:**
 - Create: `src/builder/pages/DesignStep.tsx`, `src/builder/preview/SectionControls.tsx`, `src/builder/preview/Toolbar.tsx`
 - Create: `src/builder/controls/ThemeMenu.tsx`, `src/builder/controls/ColourPanel.tsx`, `src/builder/controls/DeviceToggle.tsx`, `src/builder/controls/AddSection.tsx`
+- Modify: `src/builder/app.tsx` (the design step shows `DesignStep`: the spec can pass only when the page renders the step, and the page is Task 3.1's file)
 - Modify: `tests/e2e/preview.spec.ts`, `tests/e2e/start.spec.ts`
+- Modify: `src/builder/state/index.ts` (`addSectionWithWording`: a section added is given its wording). (Issue #212.)
 - Test: `tests/e2e/design.spec.ts`
+- Test: `tests/unit/section-added.test.ts`: a section added is drawn by the library's own layout, with the wording the rules give. It also holds the bullet on `AddSection` above to the control. (Issue #212.)
+- Test: `tests/unit/design-step.test.tsx`, with its reader `tests/unit/builder-markup.ts`. It is not given here as a block: it holds the step to what the browser spec looks up, by role, by name and by label, read from the markup in Node, and to the parts of a listbox and of a bar that can be worked out without a page. A browser spec is the gate; this can be run for every change. (Issue #195.)
 
 **Needs:** Task 3.2.
 **Produces:** the components above.
@@ -6059,7 +6347,7 @@ git commit -m "Task 3.2: the preview frame"
 - `ThemeMenu` is a button with `aria-haspopup="listbox"` and a list of options. Arrow keys move, Enter and Space choose, Escape closes. Each option shows the theme's name, "Aa" in its heading font and three of its colour dots.
 - `ColourPanel` shows the presets as buttons with `aria-pressed`, a colour input labelled "Brand colour", an optional "Highlight colour", and the line "Text contrast 7.2:1. Passes." from `resolveColourSet`.
 - `DeviceToggle` sets the frame's width: full, 768px or 390px.
-- `AddSection` lists the section types not on the page, or the repeatable ones, and adds one before the footer.
+- `AddSection` lists the section types not on the page, or the repeatable ones, and adds one before the footer, with its wording: what `ruleExamples` makes for that section, as "Start from scratch" does, kept in `content` and in `examples`, so the preview draws the section at once and a line that still shows its example is marked as one. (Issue #212. A layout is always given the wording of its section: added to the design alone, the section stopped the preview on the library's own `cta-1`. The loan in the spec below lends a layout that reads no wording, so the spec passed while the library had no layout of the type.)
 
 - [ ] **Step 1: Write the failing test**
 
@@ -6070,6 +6358,30 @@ import { expect, test, type Page } from '@playwright/test';
 import { openBuilder, previewHtml } from '../helpers/builder';
 
 const htmlOf = (page: Page) => page.frameLocator('iframe[name="preview"]').locator('html');
+const actionText = (page: Page) => htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
+
+// The preview is brought up to date after a change in an effect of its own, which runs after a paint (Task 3.2). A read
+// of the preview made at once after an action can so come before the change. Read at once, it was too early in 17 of 20
+// rounds for a layout and in 20 of 20 for a section added (issue #195). So every read of the preview that follows an
+// action waits until it holds what the action changed.
+
+/**
+ * Lends the page's catalog `cta-1`, so that a section of a repeatable type can be added. No layout of such a type
+ * exists until Task 2.2, which is built at the same time (issue #195, rule 3). The page has a catalog of its own, in the
+ * browser: the one the test process loads is another. So the loan is made in the page, from the page's own modules, and
+ * only when the page's catalog has none. When Task 2.2 is in, this lends nothing.
+ */
+async function lendCta(page: Page) {
+  await page.evaluate(async () => {
+    const catalog = '/src/site/contract/catalog.ts';
+    const parts = '/src/site/parts/index.tsx';
+    const { LAYOUTS } = (await import(catalog)) as { LAYOUTS: Map<string, unknown> };
+    if (LAYOUTS.has('cta-1')) return;
+    const { Section } = (await import(parts)) as { Section: (props: Record<string, unknown>, ...children: unknown[]) => unknown };
+    const meta = { type: 'cta', layout: 1, name: 'Lent for a test', description: 'A layout the catalog is lent, so that a section can be added.', band: 'tint', behaviours: [], slots: [], density: 'many' };
+    LAYOUTS.set('cta-1', { default: (props: { section: unknown }) => Section({ section: props.section, meta }, 'Lent for a test'), meta, css: '' });
+  });
+}
 
 test('the arrows cycle a section’s layouts and say which is showing', async ({ page }) => {
   await openBuilder(page);
@@ -6077,9 +6389,9 @@ test('the arrows cycle a section’s layouts and say which is showing', async ({
   await expect(faq.getByRole('status')).toHaveText(/Layout 1 of \d+/);
   await faq.getByRole('button', { name: 'Next layout' }).click();
   await expect(faq.getByRole('status')).toHaveText(/Layout 2 of \d+/);
-  expect(await previewHtml(page)).toContain('class="s-faq-2 ');
+  await expect.poll(() => previewHtml(page)).toContain('class="s-faq-2 ');
   await faq.getByRole('button', { name: 'Previous layout' }).click();
-  expect(await previewHtml(page)).toContain('class="s-faq-1 ');
+  await expect.poll(() => previewHtml(page)).toContain('class="s-faq-1 ');
 });
 
 test('the theme menu changes the whole site at once, by mouse and by keyboard', async ({ page }) => {
@@ -6097,34 +6409,47 @@ test('the theme menu changes the whole site at once, by mouse and by keyboard', 
 test('a preset and a custom colour both reach the page', async ({ page }) => {
   await openBuilder(page);
   await page.getByRole('button', { name: 'Colours' }).click();
-  const before = await htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
+  const before = await actionText(page);
   await page.getByRole('button', { name: 'Ocean' }).click();
-  const preset = await htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
-  expect(preset).not.toBe(before);
+  await expect.poll(() => actionText(page)).not.toBe(before);
+  const preset = await actionText(page);
   await page.getByLabel('Brand colour').fill('#c02663');
-  const custom = await htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
-  expect(custom).not.toBe(preset);
+  await expect.poll(() => actionText(page)).not.toBe(preset);
   await expect(page.getByText(/Text contrast/)).toContainText('Passes');
 });
 
-test('the preview narrows to a tablet and a phone', async ({ page }) => {
+// The plan's line asked for the frame's computed width, 390px and then 768px (issue #195, CI run 46084855943). On the
+// phone project that cannot hold: the page itself is 393px wide, and the frame takes the page's side padding, 353px,
+// whatever it is set to. A frame of 390px there would make the page scroll sideways. So the test reads the width the
+// frame is SET to, its inline style, which is the same on every project and changes with the choice; and on the desk,
+// where the page is wide enough, the computed width too.
+test('the preview narrows to a tablet and a phone', async ({ page }, testInfo) => {
   await openBuilder(page);
+  const frame = page.locator('iframe[name="preview"]');
+  const setTo = (width: string) => expect(frame).toHaveAttribute('style', new RegExp(`(^|[^-])width:\\s*${width}`));
+  await setTo('100%');
   await page.getByRole('radio', { name: 'Phone' }).check();
-  await expect(page.locator('iframe[name="preview"]')).toHaveCSS('width', '390px');
+  await setTo('390px');
   await page.getByRole('radio', { name: 'Tablet' }).check();
-  await expect(page.locator('iframe[name="preview"]')).toHaveCSS('width', '768px');
+  await setTo('768px');
+  if (testInfo.project.name !== 'e2e') return;
+  await page.getByRole('radio', { name: 'Phone' }).check();
+  await expect(frame).toHaveCSS('width', '390px');
+  await page.getByRole('radio', { name: 'Tablet' }).check();
+  await expect(frame).toHaveCSS('width', '768px');
 });
 
 test('sections can be added, moved and removed, within the rules', async ({ page }) => {
   await openBuilder(page);
+  await lendCta(page);
   await page.getByRole('button', { name: 'Add a section' }).click();
   await page.getByRole('option', { name: 'Call to action' }).click();
-  expect(await previewHtml(page)).toContain('id="cta"');
+  await expect.poll(() => previewHtml(page)).toContain('id="cta"');
   const cta = page.getByRole('group', { name: 'Call to action section' });
   await cta.getByRole('button', { name: 'Move up' }).click();
-  expect(await previewHtml(page)).toMatch(/id="cta"[\s\S]*id="faq"/);
+  await expect.poll(() => previewHtml(page)).toMatch(/id="cta"[\s\S]*id="faq"/);
   await cta.getByRole('button', { name: 'Remove section' }).click();
-  expect(await previewHtml(page)).not.toContain('id="cta"');
+  await expect.poll(() => previewHtml(page)).not.toContain('id="cta"');
   await expect(page.getByRole('group', { name: 'Header section' }).getByRole('button', { name: 'Remove section' })).toHaveCount(0);
 });
 ```
@@ -6132,15 +6457,24 @@ test('sections can be added, moved and removed, within the rules', async ({ page
 Add a second test to `tests/e2e/preview.spec.ts`:
 
 ```ts
+// Two readings of this test, as the plan first gave them, did not hold (issue #195):
+// - The preview is brought up to date after a change in an effect of its own, which runs after a paint. A read made at
+//   once after the click came before the change in 3 of 20 rounds, and a scroll position read then says nothing.
+// - The scroll number itself moves: the new layout of the FAQ is 2.5px taller, and the browser keeps what is in view
+//   where it is by moving the scroll position by 3px (1500 became 1503 in 10 of 10 rounds, while the next section stood
+//   within half a pixel of where it was). So the test holds the view, to the pixel, and not the number.
 test('a layout change replaces that section and keeps the scroll position', async ({ page }) => {
   await openBuilder(page);
   const body = page.frameLocator('iframe[name="preview"]').locator('body');
   await body.evaluate((el) => { el.style.minHeight = '6000px'; });
   await body.evaluate(() => window.scrollTo(0, 1500));
-  const before = await body.evaluate(() => window.scrollY);
+  // Where the next section stands in the frame's viewport, to the pixel: what a visitor sees kept in place.
+  const view = () => body.evaluate(() => Math.round(document.getElementById('contact')!.getBoundingClientRect().top));
+  expect(await body.evaluate(() => window.scrollY)).toBe(1500);
+  const before = await view();
   await page.getByRole('group', { name: 'FAQ section' }).getByRole('button', { name: 'Next layout' }).click();
-  expect(await body.evaluate(() => window.scrollY)).toBe(before);
-  expect(await previewHtml(page)).toContain('class="s-faq-2 ');
+  await expect.poll(() => previewHtml(page)).toContain('class="s-faq-2 ');
+  expect(await view()).toBe(before);
   expect(await previewHtml(page)).toContain('class="s-hero-1 ');
 });
 ```
@@ -6183,8 +6517,10 @@ git commit -m "Task 3.3: the design step"
 
 **Files:**
 - Create: `src/builder/pages/ContentStep.tsx`, `src/builder/content/SectionForm.tsx`, `src/builder/content/FieldEditor.tsx`, `src/builder/content/ListEditor.tsx`, `src/builder/content/PriceEditor.tsx`, `src/builder/content/ButtonEditor.tsx`, `src/builder/content/IconPicker.tsx`
+- Modify: `src/builder/app.tsx` (the wording step shows `ContentStep`: the spec can pass only when the page renders the step, and the page is Task 3.1's file)
 - Modify: `tests/helpers/builder.ts`
 - Test: `tests/e2e/content.spec.ts`
+- Test: `tests/unit/content-step.test.tsx`, with its reader `tests/unit/builder-markup.ts`. It is not given here as a block: it holds the step to what the browser spec looks up, read from the markup in Node, and to what `sectionProgress` says; and to two readings, that a value with a quote and a tag is text in the step and in the preview, and that on the reference layouts only the header and the footer show the business name. (Issue #195.)
 
 **Needs:** Task 3.3.
 **Produces:** `FieldEditor`, which renders one field from its rule. `sectionProgress(content, design)`, which says for each section whether it is finished or what it still needs.
@@ -6232,16 +6568,23 @@ export async function fillRequiredFacts(page: Page) {
 `tests/e2e/content.spec.ts`:
 
 ```ts
-import { expect, test } from '@playwright/test';
-import { fillRequiredFacts, openBuilder, previewHtml } from '../helpers/builder';
+import { expect, test, type Page } from '@playwright/test';
+import { fillRequiredFacts, openBuilder } from '../helpers/builder';
+
+// The first test, as the plan first gave it, read `previewHtml(page)` at once for the business name (issue #195). That
+// cannot hold: `previewHtml` is the inside of <main>, and on the reference layouts only the header and the footer show
+// the business name, which stand outside it. And the preview is brought up to date after a change in an effect of its
+// own, which runs after a paint (Task 3.2), so a read made at once after `fill` can come before the change. So the test
+// reads the whole body of the preview, and waits until it holds what was typed.
+const shown = (page: Page) => page.frameLocator('iframe[name="preview"]').locator('body');
 
 test('wording typed in the form appears in the preview', async ({ page }) => {
   await openBuilder(page);
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await page.getByLabel('Business name').fill('Northside Café');
   await page.getByLabel('Headline', { exact: true }).fill('Coffee the way you like it.');
-  expect(await previewHtml(page)).toContain('Northside Café');
-  expect(await previewHtml(page)).toContain('Coffee the way you like it.');
+  await expect(shown(page)).toContainText('Northside Café');
+  await expect(shown(page)).toContainText('Coffee the way you like it.');
 });
 
 test('a fact starts empty and shows its hint. A marketing line starts with its example.', async ({ page }) => {
@@ -6397,7 +6740,7 @@ git commit -m "Task 3.5: photos"
 
 **Files:**
 - Create: `src/builder/pages/SendStep.tsx`, `src/builder/pages/SavedPage.tsx`, `src/shared/turnstile.ts`
-- Modify: `src/builder/state/index.ts`, `src/builder/state/draft.ts`, `tests/helpers/api.ts`
+- Modify: `src/builder/state/index.ts`, `src/builder/state/draft.ts`, `src/builder/pages/DesignStep.tsx`, `src/builder/preview/Toolbar.tsx`, `src/builder/preview/SectionControls.tsx` (a message at a control), `src/builder/pages/ContentStep.tsx`, `src/builder/content/FieldEditor.tsx` (a message at a field), `tests/helpers/api.ts`
 - Test: `tests/e2e/send.spec.ts`
 
 **Needs:** Task 3.5.
@@ -6408,13 +6751,14 @@ git commit -m "Task 3.5: photos"
 - **Agreeing to the terms.** Sending needs a ticked box: "I have read the Privacy policy and the Terms of use." Each of the two names is a link to that page, in a new tab. Until the box is ticked, "Send my design" is switched off and the page says why. Beside it, unticked by default, is "You may email me news and offers". Both answers travel with the contact details.
 - **Sending** adds the contact details. Before it sends, the page lists anything still flagged as an example: "12 lines still show our example wording. Keep them and we will go over them with you, or go back and change them."
 - **The bot check** loads Cloudflare's script, renders the widget and waits for its token. If `turnstileSiteKey` is empty, sending is switched off and the page says so. It never sends without a token.
+- **A refused save.** The server checks a save with the page's own checks and can refuse it (J.1): 400 `invalid-design` with `errors`, or 400 `invalid-content` with `issues`. The page says then that the design was not saved, in one line at the top of the step with role `alert`: "We could not save your design. Nothing you typed is lost." It shows the step where the first error or issue is, the design step or the wording step. It shows each error at the control its `path` names: `theme` the theme button, `colours` the colour button, and `sections.<n>`, with whatever follows, the controls of the section at that number, from 0. It shows each issue at the field its `sectionId` and `path` name, as the wording step knows it, and marks that field `aria-invalid="true"`. The message is the accessible description of the control or the field. The words are the page's own and never a server's (J.3): what the page's own check says of that place, `validateDesign` or `validateContent`, and where that says nothing, "Change this and try again." The page brings the first of them into view and moves focus to it. Everything the visitor typed stays where they typed it, and nothing is sent again by itself.
 
 - [ ] **Step 1: Write the failing test**
 
 ```ts
 import { expect, test } from '@playwright/test';
 import { fillRequiredFacts, openBuilder } from '../helpers/builder';
-import { lastApiState } from '../helpers/api';
+import { lastApiState, refuseNextSave } from '../helpers/api';
 
 async function reachSend(page: import('@playwright/test').Page) {
   await openBuilder(page);
@@ -6467,6 +6811,70 @@ test('sending is switched off when no bot-check key is configured', async ({ pag
   await expect(page.getByText(/switched off/)).toBeVisible();
   expect(lastApiState().designs.filter((d) => d.submitted)).toHaveLength(0);
 });
+
+test('a save refused for its design shows each error at its control, brings the first into view and keeps what was typed', async ({ page }) => {
+  await reachSend(page);
+  refuseNextSave({
+    error: 'invalid-design',
+    errors: [
+      { code: 'UNKNOWN_THEME', path: 'theme', message: 'The server wrote this.' },
+      { code: 'BAD_LAYOUT', path: 'sections.2.layout', message: 'The server wrote this.' },
+    ],
+  });
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  await expect(page.getByRole('heading', { name: 'Design' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveText('We could not save your design. Nothing you typed is lost.');
+  const theme = page.getByRole('button', { name: 'Theme: Sunlit' });
+  await expect(theme).toHaveAccessibleDescription(/Change this and try again\./);
+  await expect(page.getByRole('group', { name: 'FAQ section' })).toHaveAccessibleDescription(/Change this and try again\./);
+  await expect(theme).toBeFocused();
+  await expect(theme).toBeInViewport();
+  await expect(page.getByText('The server wrote this.')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await expect(page.getByLabel('Business name')).toHaveValue('Northside Café');
+  expect(lastApiState().designs).toHaveLength(0);
+});
+
+test('a save refused for its wording shows each issue at its field, brings the first into view and keeps what was typed', async ({ page }) => {
+  await openBuilder(page);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  const phone = page.getByLabel('Phone', { exact: true });
+  const email = page.getByLabel('Email', { exact: true });
+  // A fact that still shows its hint, and an email address that is not one: two the page's own check refuses.
+  const hint = (await phone.getAttribute('placeholder'))!;
+  await phone.fill(hint);
+  await email.fill('not-an-address');
+  await fillRequiredFacts(page);
+  await page.getByRole('button', { name: 'Next: review and send' }).click();
+  refuseNextSave({
+    error: 'invalid-content',
+    issues: [
+      { sectionId: 'site', path: 'phone', code: 'EXAMPLE_FACT', message: 'The server wrote this.' },
+      { sectionId: 'site', path: 'email', code: 'BAD_FORMAT', message: 'The server wrote this.' },
+    ],
+  });
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  await expect(page.getByRole('heading', { name: 'Your wording' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveText('We could not save your design. Nothing you typed is lost.');
+  for (const [field, message] of [[phone, /Phone still shows the hint/], [email, /Email is one email address/]] as const) {
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(field).toHaveAccessibleDescription(message);
+  }
+  await expect(phone).toBeFocused();
+  await expect(phone).toBeInViewport();
+  await expect(phone).toHaveValue(hint);
+  await expect(email).toHaveValue('not-an-address');
+  await expect(page.getByLabel('Business name')).toHaveValue('Northside Café');
+  await expect(page.getByRole('group', { name: 'FAQ', exact: true }).getByLabel('Question').first()).toHaveValue('Do you deliver?');
+  await expect(page.getByText('The server wrote this.')).toHaveCount(0);
+  expect(lastApiState().designs).toHaveLength(0);
+  // Once the two are changed, the same button saves, and the page is not stuck on the refusal.
+  await phone.fill('');
+  await email.fill('jo@example.com');
+  await page.getByRole('button', { name: 'Next: review and send' }).click();
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  await expect(page.getByLabel('Your private link')).toHaveValue(/\/d\/[\w-]+$/);
+});
 ```
 
 - [ ] **Step 2: Run and see them fail**
@@ -6480,10 +6888,12 @@ The first test needs the review page of Task 3.7. Leave it out until that task, 
 
 The double in `tests/helpers/api.ts` keeps `agreed` and `marketingOptIn` in `submitted`, and answers 400 `not-agreed` when `agreed` is not `true`, as the real server will in Task 4.3.
 
+The double also refuses the next save when a test asks with `refuseNextSave(answer)` (J.4), and the page shows that refusal as its bullet on a refused save says. The last two tests need no review page.
+
 From now on, every test that sends in a browser ticks the box first. Tasks 3.8 and 4.12 have those lines already.
 
 Run: `npm run test:e2e -- tests/e2e/send.spec.ts`
-Expected: PASS, the three sending tests on each project.
+Expected: PASS, the five tests that need no review page, on each project.
 
 - [ ] **Step 4: Commit**
 
@@ -7470,7 +7880,9 @@ test("the server's catalog is the catalog", () => {
 });
 ```
 
-**A body that cannot be read.** `readJson` throws on a body that is not JSON, and gives back whatever else JSON allows, such as a list or `null`. The two routes answer 400 `invalid-json` to both, before anything else is read out of the body, so no body makes them answer 500. A refusal stores nothing, so a `GET` after it reads as it did before.
+**A body that cannot be read.** `readJson` throws on a body that is not JSON, and gives back whatever else JSON allows, such as a list or `null`. `POST`, `PUT` and `submit` each answer 400 `invalid-json` to both, before anything else is read out of the body, so no body makes them answer 500. Every later route that reads JSON does the same, as J.1 and J.2 say. A refusal stores nothing, so a `GET` after it reads as it did before.
+
+**The rest of the body.** `checkBody` reads `design` and `content`. Three other names are read for what they are before anything is stored: `starterId` and `industry` on `POST`, and `note` on `PUT`. Each is a text, or is left out or is `null`. One of another kind, such as a number, a list or an object, answers 400 `invalid-json`, and nothing is stored. On `submit`, `contact` is an object in the same way: anything else answers 400 `invalid-json` once the bot token has been checked, and nothing is stored.
 
 - [ ] **Step 1: Write the helpers and the failing test**
 
@@ -7665,6 +8077,39 @@ test('a body that is not JSON, or not an object, is refused, and the design read
   }
   expect(await (await request.get(`/api/designs/${token}`)).json()).toEqual(before);
 });
+
+test('what is sent is checked: a body that is not JSON, or not an object, is refused, and the design is still a draft', async ({ request }) => {
+  const { token } = await createDesign(request);
+  const before = await (await request.get(`/api/designs/${token}`)).json();
+  const bodies = ['{ "contact":', '[]', 'null', JSON.stringify({ contact: null, agreed: true, turnstileToken: DUMMY })];
+  for (const data of bodies) {
+    const res = await request.post(`/api/designs/${token}/submit`, { data, headers: { 'content-type': 'application/json', ...testKey() } });
+    expect(res.status(), data).toBe(400);
+    expect(await res.json(), data).toEqual({ ok: false, error: 'invalid-json' });
+  }
+  expect(await (await request.get(`/api/designs/${token}`)).json()).toEqual(before);
+});
+
+test('an industry or a starting design of another kind is refused, and gives back no link', async ({ request }) => {
+  for (const field of ['industry', 'starterId']) {
+    for (const value of [5, [], {}]) {
+      const res = await postJson(request, '/api/designs', { ...sentDesign(), [field]: value });
+      expect(res.status(), `${field}: ${JSON.stringify(value)}`).toBe(400);
+      expect(await res.json(), field).toEqual({ ok: false, error: 'invalid-json' });
+    }
+  }
+});
+
+test('what is saved is checked: a note of another kind is refused, and the design reads as it did before', async ({ request }) => {
+  const { token } = await createDesign(request);
+  const before = await (await request.get(`/api/designs/${token}`)).json();
+  for (const note of [5, [], {}]) {
+    const res = await request.put(`/api/designs/${token}`, { data: { ...sentDesign(), note }, headers: testKey() });
+    expect(res.status(), JSON.stringify(note)).toBe(400);
+    expect(await res.json(), JSON.stringify(note)).toEqual({ ok: false, error: 'invalid-json' });
+  }
+  expect(await (await request.get(`/api/designs/${token}`)).json()).toEqual(before);
+});
 ```
 
 - [ ] **Step 2: Run and see them fail**
@@ -7675,7 +8120,7 @@ Expected: FAIL, `/api/designs` answers 404.
 - [ ] **Step 3: Write the routes, then run again**
 
 Run: `npm run test:e2e -- tests/e2e/api/designs.spec.ts` and `npx vitest run tests/unit/server-catalog.test.ts`
-Expected: PASS, 15 tests and 1 test.
+Expected: PASS, 18 tests and 1 test.
 
 - [ ] **Step 4: Prove that each refusal can fail**
 
@@ -7684,7 +8129,9 @@ Each test of a refusal must fail without the check that makes it. Take the check
 - `validateDesign`: the two tests of a design with no header fail.
 - The wording check in `checkBody`: the script address in a footer link, the text over its limit and the script address as a web address fail.
 - `shapeIssues`: the wording of the wrong shape fails.
-- The answer to a body that cannot be read: that test fails.
+- The answer to a body that cannot be read: the test of a `PUT` fails.
+- The same answer on `submit`: that test fails.
+- The reading of `industry`, `starterId` and `note`: the two tests of another kind fail.
 
 A refusal whose test still passes is not made by its check. Find out why before going on, and put each check back before you take out the next.
 
@@ -8050,14 +8497,14 @@ git commit -m "Task 4.6: admin sign-in"
 - The overview counts `new`, `in_review`, `changes_requested`, `approved`, and approved designs never downloaded.
 - The inbox lists 50 to a page, newest first, with a status filter and a search of name, email and business name. Search terms are bound as parameters, never pasted into SQL.
 - `PATCH` changes `status` and `paidStatus`. Setting `status` to `approved` is refused with 400.
-- `PUT …/content` saves an admin's change as a new version by `admin`. Its note, 1 to 500 characters, becomes a message to the client: "We suggested a change: <note>".
+- `PUT …/content` saves an admin's change as a new version by `admin`. Its note, 1 to 500 characters, becomes a message to the client: "We suggested a change: <note>". The server checks it as it checks a client's save (Task 4.3): the body must be one JSON object and `note` a text (400 `invalid-json`), and `checkBody` runs on the design and the wording (400 `invalid-design`, 400 `invalid-content`). Nothing is stored on a refusal, so the version is the same after.
 - `POST …/downloads` records the version and the time, and adds one to the count. The zip itself is built in the browser.
 
 - [ ] **Step 1: Write the failing test**
 
 ```ts
 import { expect, test } from '@playwright/test';
-import { createDesign, postJson, sentDesign, submitDesign } from '../../helpers/server';
+import { adminSession, createDesign, postJson, sentDesign, submitDesign } from '../../helpers/server';
 
 test('the admin routes are closed without a session', async ({ request }) => {
   for (const path of ['/api/admin/overview', '/api/admin/designs', '/api/admin/designs/x', '/api/admin/team']) {
@@ -8124,6 +8571,57 @@ test('a download is recorded against its version', async ({ request }) => {
   const design = await (await request.get(`/api/admin/designs/${id}`)).json();
   expect(design.design).toMatchObject({ downloadCount: 1, downloadedVersion: 1, downloadedAt: expect.any(String) });
 });
+
+test('a change by an admin is checked: a design with no header is refused, and the version is the same after', async ({ request }) => {
+  await adminSession(request);
+  const { id, token } = await createDesign(request);
+  await submitDesign(request, token);
+  const design = { ...sentDesign().design, sections: sentDesign().design.sections.filter((s) => s.type !== 'header') };
+  const res = await request.put(`/api/admin/designs/${id}/content`, { data: { design, content: sentDesign().content, note: 'Took the header away.' } });
+  expect(res.status()).toBe(400);
+  expect(await res.json()).toMatchObject({ ok: false, error: 'invalid-design', errors: [{ code: 'MISSING_HEADER' }] });
+  const state = await (await request.get(`/api/designs/${token}`)).json();
+  expect(state.versions.map((v: { number: number }) => v.number)).toEqual([1]);
+});
+
+test('a change by an admin is checked: a link to a script address is refused, and the version is the same after', async ({ request }) => {
+  await adminSession(request);
+  const { id, token } = await createDesign(request);
+  await submitDesign(request, token);
+  const { design, content } = sentDesign();
+  content.sections.footer = { links: [{ label: 'Contact', target: 'javascript:alert(1)' }] };
+  const res = await request.put(`/api/admin/designs/${id}/content`, { data: { design, content, note: 'Moved the contact link.' } });
+  expect(res.status()).toBe(400);
+  expect(await res.json()).toMatchObject({ ok: false, error: 'invalid-content', issues: [{ code: 'BAD_FORMAT', sectionId: 'footer', path: 'links.0.target' }] });
+  const state = await (await request.get(`/api/designs/${token}`)).json();
+  expect(state.versions.map((v: { number: number }) => v.number)).toEqual([1]);
+});
+
+test('a change by an admin is checked: a body that is not JSON, or not an object, is refused, and the version is the same after', async ({ request }) => {
+  await adminSession(request);
+  const { id, token } = await createDesign(request);
+  await submitDesign(request, token);
+  for (const data of ['{ "design":', '[]', 'null']) {
+    const res = await request.put(`/api/admin/designs/${id}/content`, { data, headers: { 'content-type': 'application/json' } });
+    expect(res.status(), data).toBe(400);
+    expect(await res.json(), data).toEqual({ ok: false, error: 'invalid-json' });
+  }
+  const state = await (await request.get(`/api/designs/${token}`)).json();
+  expect(state.versions.map((v: { number: number }) => v.number)).toEqual([1]);
+});
+
+test('a change by an admin is checked: a note of another kind is refused, and the version is the same after', async ({ request }) => {
+  await adminSession(request);
+  const { id, token } = await createDesign(request);
+  await submitDesign(request, token);
+  for (const note of [5, [], {}]) {
+    const res = await request.put(`/api/admin/designs/${id}/content`, { data: { ...sentDesign(), note } });
+    expect(res.status(), JSON.stringify(note)).toBe(400);
+    expect(await res.json(), JSON.stringify(note)).toEqual({ ok: false, error: 'invalid-json' });
+  }
+  const state = await (await request.get(`/api/designs/${token}`)).json();
+  expect(state.versions.map((v: { number: number }) => v.number)).toEqual([1]);
+});
 ```
 
 - [ ] **Step 2: Run and see them fail**
@@ -8134,9 +8632,18 @@ Expected: FAIL, the routes answer 401 or 404.
 - [ ] **Step 3: Write the routes, then run again**
 
 Run: `npm run test:e2e -- tests/e2e/api/admin-data.spec.ts`
-Expected: PASS, 6 tests.
+Expected: PASS, 10 tests.
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 4: Prove that each refusal can fail**
+
+Each test of a refusal must fail without the check that makes it. Take the checks out of `PUT …/content` one at a time and run the spec after each:
+
+- `checkBody`: the tests of a design with no header and of a script address in a footer link fail.
+- The reading of the body: the tests of a body that cannot be read and of a note of another kind fail.
+
+A refusal whose test still passes is not made by its check. Find out why before going on, and put each check back before you take out the next.
+
+- [ ] **Step 5: Commit**
 
 ```bash
 git add src/server tests
@@ -10790,8 +11297,19 @@ function exampleAt(examples: Content, sectionId: string, path: string): unknown 
 
 /** Marks a marketing line that still shows its example. Facts and interface text never match. */
 export function isSample(ctx: RenderContext, sectionId: string, path: string, value: unknown): Record<string, string> {
-  const shown = ctx.examples ? exampleAt(ctx.examples, sectionId, path) : undefined;
-  return typeof value === 'string' && value !== '' && value === shown ? { 'data-sample': '' } : {};
+  const example = ctx.examples ? exampleAt(ctx.examples, sectionId, path) : undefined;
+  return typeof value === 'string' && value !== '' && value === example ? { 'data-sample': '' } : {};
+}
+
+/**
+ * Whether an optional text is drawn: `undefined` when `isBlank` says the text is blank, and the text as it was typed
+ * otherwise. A blank text is empty, only spaces, or made only of characters a reader cannot see. `isBlank` is the one
+ * rule the validators hold a text to (B.3): an optional text that is blank passes them, and counts as missing. So a
+ * part that asked only whether the text was there drew a paragraph with no words a reader can see, with the margins
+ * of its class (issue #67). Nothing here trims a text: one with words is drawn as it was typed.
+ */
+export function shown(text: string | undefined): string | undefined {
+  return text !== undefined && !isBlank(text) ? text : undefined;
 }
 
 /** What a layout may give `Section` for the root: any attribute but the ones `Section` sets itself. */
@@ -10834,11 +11352,13 @@ export function SectionHeading({ id, section, ctx, eyebrow, heading, intro }: {
   heading: string;
   intro?: string;
 }) {
+  const eyebrowShown = shown(eyebrow);
+  const introShown = shown(intro);
   return (
     <div class="ui-section-heading">
-      {eyebrow ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrow)}>{eyebrow}</p> : null}
+      {eyebrowShown ? <p class="ui-eyebrow" {...isSample(ctx, section.id, 'eyebrow', eyebrowShown)}>{eyebrowShown}</p> : null}
       <h2 id={`${id}-heading`} class="ui-heading" {...isSample(ctx, section.id, 'heading', heading)}>{heading}</h2>
-      {intro ? <p class="ui-intro" {...isSample(ctx, section.id, 'intro', intro)}>{intro}</p> : null}
+      {introShown ? <p class="ui-intro" {...isSample(ctx, section.id, 'intro', introShown)}>{introShown}</p> : null}
     </div>
   );
 }
@@ -11031,6 +11551,8 @@ export function LegalLinks({ links, class: extra }: { links: { label: string; ur
 }
 ```
 
+`SectionHeading` is the one part that decides whether to draw an optional text of the content: its eyebrow and its intro. It asks `shown` at both lines, and `shown` asks `isBlank` (Appendix A), the rule the validators hold a text to (B.3). So a text that is empty, only spaces, or made only of characters a reader cannot see is left out of the page, as it counts as missing for `validateContent` (issue #50), and a text with words is drawn as it was typed. Before issue #67 the part asked only whether the text was there, and a zero-width space is there: an optional eyebrow made only of one passed the validator and was drawn as a paragraph with no words a reader can see, with the margins of its class. A layout asks `shown` as well wherever it decides to draw an optional text of its own (E.4), and the contract test of Task 1.9 holds every layout to it. `tests/unit/parts.test.tsx` holds the part to this.
+
 `src/site/parts/parts.css`:
 
 ```css
@@ -11188,6 +11710,69 @@ export function LegalLinks({ links, class: extra }: { links: { label: string; ur
 .ui-prose-table caption { text-align: start; font-weight: 600; color: var(--ink); padding-block-end: var(--space-gap); }
 .ui-prose-table th,
 .ui-prose-table td { text-align: start; vertical-align: top; padding: var(--space-gap) var(--pad-item); border-block-end: var(--border-w) var(--border-style) var(--line); }
+/* A table is wider than a phone's column. It sits in a box that scrolls inside the column, so that the page does not
+   scroll sideways; the box takes the keyboard's focus (N.2). */
+.ui-prose-scroll { overflow-x: auto; }
+/* The cookie banner. It sits over the bottom of the window until the visitor chooses. */
+.ui-consent {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 60;
+  display: grid;
+  gap: var(--space-content);
+  padding: var(--pad-item) var(--gutter);
+  background: var(--surface);
+  color: var(--body);
+  border-block-start: var(--border-w) var(--border-style) var(--line-strong);
+  box-shadow: var(--shadow-lg);
+}
+.ui-consent[hidden] { display: none; }
+.ui-consent-text { margin: 0; max-inline-size: 68ch; }
+/* The link to the Cookie policy is told apart from the sentence by an underline, never by its colour alone: the base
+   takes the underline off every link, and the link's colour is held to 4.5:1 against the banner's fill, not against
+   the sentence around it. Without the underline the plan's axe scan of the banner reports `link-in-text-block`. */
+.ui-consent-text a { color: var(--action-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+.ui-consent-state { margin: 0; font-weight: 600; color: var(--ink); }
+.ui-consent-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+/* The two choices have the same size. Only the fill differs. Each starts from 8rem, so that the two share one line
+   from the narrowest width the sweep names, 320px, where the banner over the window is 280px wide inside its padding
+   in Sunlit and 288px in Bold. On the Cookie policy page the banner is narrower, and its choices start from less:
+   the rule with data-consent-always below says by how much. */
+.ui-consent button {
+  flex: 1 1 8rem;
+  min-block-size: 44px;
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  font: inherit;
+  font-weight: var(--btn-weight);
+  border-radius: var(--btn-radius);
+  border: var(--btn-border-w) var(--border-style) transparent;
+  cursor: pointer;
+}
+.ui-consent-accept { background: var(--action); color: var(--on-action); }
+.ui-consent-accept:hover { background: var(--action-hover); }
+.ui-consent-reject { background: transparent; color: var(--ink); border-color: var(--input-border); }
+.ui-consent-reject:hover { background: var(--ink-08); }
+/* On the Cookie policy page the banner is part of the text, not over the window. */
+.ui-consent[data-consent-always] {
+  position: static;
+  margin-block: var(--space-content);
+  border: var(--border-w) var(--border-style) var(--line);
+  box-shadow: var(--shadow-sm);
+}
+/* There the banner sits in a column of text, and is narrower than the one over the window: at 320px its two choices
+   have 238px between them in Sunlit and 252px in Bold, where two bases of 8rem and the gap need 267px and 272px. So
+   each choice on that page starts from 6rem, and the two still share one line. */
+.ui-consent[data-consent-always] button { flex-basis: 6rem; }
+/* From 60rem the sentence and the two choices sit side by side. The choices' column is at least two bases and the
+   gap (8rem each, above). With `auto` alone it is only as wide as the two labels, under 230px, which is less: the
+   row wrapped and "Reject" dropped under "Accept". The vision forbids that, and the plan's own test "the same size
+   and sit on the same line" catches it at 1280px. The two columns are given to every banner and taken back from the
+   one on the Cookie policy page, because the colour checks cannot read a selector with `:not()` (#176). */
+@media (min-width: 60rem) {
+  .ui-consent { grid-template-columns: 1fr minmax(calc(16rem + var(--space-gap)), auto); align-items: center; }
+  .ui-consent[data-consent-always] { grid-template-columns: none; align-items: normal; }
+}
 /* The bar for phones (F.2), drawn as the kit draws its own action bar (the starter's styles.css, 1210 to 1237) and in
    tokens (#137). The kit fixes its bar over the bottom of the window and gives its footer room, so that no line of the
    footer lies under it. Here those are one rule: the bar is the last thing in the body, and it sticks to the bottom of
@@ -11348,7 +11933,7 @@ Its default colour set is `ember`: `src/site/tokens/presets/ember.ts`, which Tas
 
 ### D.5 The briefs for the other eight themes
 
-Each theme follows Sunlit's and Bold's shape exactly: one TypeScript file, one stylesheet, one or two font source files, and its own preset file where it does not exist yet. The font pairings are suggestions under the SIL Open Font Licence, all in Fontsource. If a package will not install, pick another open-licensed pairing and say so in your report.
+Each theme follows Sunlit's and Bold's shape exactly: one TypeScript file, one stylesheet and one or two font source files. The preset of each theme is already there: Task 1.5 made all ten, one file each, in Appendix C.4, so a theme writes no preset file. The font pairings are suggestions under the SIL Open Font Licence, all in Fontsource. If a package will not install, pick another open-licensed pairing and say so in your report.
 
 A theme gives `--eyebrow-color` a role that the verifier holds to 4.5:1 on the three light bands, because the eyebrow is small text on whatever band a section has. `--action-text` is one. `--action-light` is not one: C.2 gives it to the dark bands, and the verifier holds it to 4.5:1 there only. A theme does nothing else for the eyebrow: on the dark band D.3 gives it `--action-light`, whatever the theme. `tests/unit/eyebrow-colour.test.ts` reads the token of every theme and holds it to this, and reads the colour of the dark band from the stylesheets of the shared parts.
 
@@ -12154,6 +12739,7 @@ What this example shows, and what every layout does:
 - `index.tsx` exports two things: the layout as `default`, and its `meta` by name. The catalog needs both from every layout.
 - Every colour is a token. The heading colour, the line colour and the icon colour each have a role.
 - Every piece of wording comes from `content`. There is no business copy in the file.
+- An optional text that is blank is left out, as one that is not there. Blank is empty, only spaces, or made only of characters a reader cannot see. Nothing requires an optional text, so `validateContent` lets a blank one pass and counts it as missing (B.3). So where a layout decides to draw an optional text of its own, it asks `shown` from the parts (D.3), which asks `isBlank`, and never only whether the text is there: `const eyebrow = shown(hero.eyebrow)`, and then `{eyebrow ? <p class="ui-eyebrow">{eyebrow}</p> : null}`. A text with words is drawn as it was typed. A text that another falls back on is asked for in the same way: `shown(footer.copyrightName) ?? site.businessName`. A value a layout writes into an attribute is asked for too, such as the phone number the form of `contact-1` carries. The contract test of Task 1.9 holds every layout to this.
 - The heading passes through `SectionHeading`, which marks it when it is still an example.
 - A question is a native expand/collapse element, so it works without JavaScript.
 - The class of every rule starts with the layout's root class. The selector `.s-faq-1-item[open] .s-faq-1-icon` does too.
@@ -12174,7 +12760,7 @@ Built in Task 1.8 and Task 1.9, exactly like E.4.
 
 | Layout | Band | Behaviours | Slots | What it must contain |
 |---|---|---|---|---|
-| `header-1` "Sticky bar with a pill menu" | `page` | `nav` | none | A sticky bar with the logo, or the business name in the heading font. The navigation links from `NavLinks`, one for every section that has a navigation label. A button to the first `contact` section, or to the phone number when there is none. The toggle and the panel of F.2. Under 880px, without the class `js` no script runs and no button opens the panel, so the list of the panel stands under the bar as the kit's dropdown card does on a phone, and the button stays beside the name: every link can be reached with no script. With the class, the menu is as F.2 says. The announcement line above, when there is one. The root carries `data-nav`, which the layout gives to `Section` |
+| `header-1` "Sticky bar with a pill menu" | `page` | `nav` | none | A sticky bar with the logo, or the business name in the heading font. The navigation links from `NavLinks`, one for every section that has a navigation label. A button to the first `contact` section, or to the phone number when there is none. The toggle and the panel of F.2. Under 880px, without the class `js` no script runs and no button opens the panel, so the list of the panel stands under the bar as the kit's dropdown card does on a phone, and the button stays beside the name: every link can be reached with no script. There the header does not stick: the card takes its own height in the flow, the header scrolls away with the page, and nothing of the page's content is covered. With the class, the menu is as F.2 says, and the header sticks. The announcement line above, when there is one. The root carries `data-nav`, which the layout gives to `Section` |
 | `hero-1` "Text beside a photo" | `page` | `action-bar` | `photo`: `hero-phone` up to 880px at `100vw`, then `hero-tall` at `(min-width: 880px) 45vw` | Two columns from 880px. The small label, the `h1`, the sentence under it, two buttons, up to three figures with their labels |
 | `faq-1` "Single column list" | `page` | `reveal` | none | E.4 |
 | `faq-2` "Two columns, heading stays in view" | `surface` | `reveal` | none | From 900px the heading stays in view on the left while the list scrolls on the right. An FAQ has no small label and no sentence under its heading, so the left column holds the heading alone |
@@ -13620,9 +14206,9 @@ Every answer is JSON with `ok`. A failure is `{ ok: false, error: "<code>" }` wi
 
 ### J.1 The public routes
 
-`POST /api/designs`, `PUT /api/designs/:token` and `POST /api/designs/:token/submit` check, in this order: the body is under 512 KB (413 `too-large`), the request is from the builder's own pages (403 `cross-origin`), the rate limit (429 `too-many`), the bot token (403 `bot`), then the content.
+`POST /api/designs`, `PUT /api/designs/:token` and `POST /api/designs/:token/submit` check, in this order: the body is read, under 512 KB (413 `too-large`) and one JSON object (400 `invalid-json`), the request is from the builder's own pages (403 `cross-origin`), the rate limit (429 `too-many`), then the content. Two of them carry a bot token, `POST /api/designs` and `POST /api/designs/:token/submit`, and each checks it after the rate limit and before the content (403 `bot`). `PUT /api/designs/:token` carries none and makes no bot check, because it can only change a design that `POST /api/designs` made behind the bot check, and only whoever holds its private link can name it.
 
-`POST` and `PUT` check the content on the server with the page's own checks, `validateDesign` and `validateContent`: the same code the builder page runs, so the server never trusts a check that only the browser made (Task 4.3). A body that is not JSON, or not an object, answers 400 `invalid-json`. A refusal stores nothing, so a `GET` after it reads as it did before. When a save is refused, the builder page shows each error and issue at its own field and keeps everything the visitor typed.
+`POST` and `PUT` check the content on the server with the page's own checks, `validateDesign` and `validateContent`: the same code the builder page runs, so the server never trusts a check that only the browser made (Task 4.3). Every route of this table that reads JSON answers 400 `invalid-json` to a body that is not JSON or not an object, and to one whose `contact` is not an object or whose `note`, `industry` or `starterId` is not a text or `null`, and never a 500. A refusal stores nothing, so a `GET` after it reads as it did before. When a save is refused, the builder page shows each error and issue at its own field and keeps everything the visitor typed (Task 3.6).
 
 | Method and path | Body | Answer | Notes |
 |---|---|---|---|
@@ -13661,20 +14247,121 @@ A wrong or unknown token answers 404 `not-found`, the same as a missing route, s
 | `GET /api/admin/designs/:id` | none | `{ ok, design, contact, versions, current, messages, photos, token }` | `messages` holds the internal notes too. `token` is the client's link |
 | `GET /api/admin/designs/:id?version=N` | none | the same, with that version as `current` | |
 | `PATCH /api/admin/designs/:id` | `{ status?, paidStatus? }` | `{ ok }` | `status` to `approved` is refused (400 `not-by-admin`) |
-| `PUT /api/admin/designs/:id/content` | `{ design, content, note }` | `{ ok, version }` | By `admin`. The server runs the same checks as for `PUT /api/designs/:token` (`validateDesign`, `validateContent` and the shape): 400 `invalid-design` or 400 `invalid-content`, and nothing is stored. The note, 1 to 500 characters, becomes "We suggested a change: <note>" |
+| `PUT /api/admin/designs/:id/content` | `{ design, content, note }` | `{ ok, version }` | By `admin`. The server runs the same checks as for `PUT /api/designs/:token` (`validateDesign`, `validateContent` and the shape): 400 `invalid-design` or 400 `invalid-content`, and nothing is stored. The body is read as for `PUT` too: a body that is not JSON or not an object, or a `note` that is not a text, answers 400 `invalid-json`, and nothing is stored. The note, 1 to 500 characters, becomes "We suggested a change: <note>" |
 | `POST /api/admin/designs/:id/messages` | `{ body, sectionId?, visibility: 'client' \| 'internal' }` | 201 `{ ok, id, createdAt }` | |
 | `POST /api/admin/designs/:id/downloads` | `{ version }` | `{ ok }` | Adds one to the count, and records the version and the time |
 | `GET /api/admin/designs/:id/photos/:photoId/master` | none | the file | |
 | `GET /api/admin/designs/:id/export` | none | a JSON file, `design-<id>.json` | (Task 4.13) Everything stored about the design: the design, the contact details with the agreement, every version, every message including team notes, and the list of photos with their addresses. `Cache-Control: no-store` |
 | `DELETE /api/admin/designs/:id` | none | `{ ok }` | (Task 4.13) Removes the design, every version, every message and every photo |
 
-Every route from `GET /api/admin/team` to the end needs a session and a same-site request. Without a session it answers 401. With no `SESSION_SECRET` set, every admin route answers 503 `not-configured`.
+Every route from `GET /api/admin/team` to the end needs a session and a same-site request. Without a session it answers 401. With no `SESSION_SECRET` set, every admin route answers 503 `not-configured`. A route of this table that reads JSON answers 400 `invalid-json` to a body that is not JSON or not an object, as J.1 says, and never a 500.
 
 ### J.3 The API client
 
 `src/shared/api.ts`. Every function throws an `ApiError` with the status and the code, and never shows a server message to a person.
 
+The types the functions take and answer are written from J.1 and Appendix I, and are the block's own first part.
+
 ```ts
+import type { Content } from '../site/spec/content';
+import type { Design } from '../site/spec/design';
+
+/** What `GET /api/config` answers (J.1). */
+export interface ApiConfig {
+  libraryVersion: string;
+  turnstileSiteKey: string;
+  maxPhotos: number;
+}
+
+/** The body of `POST /api/designs` (J.1). `starterId` and `industry` are a text, or left out, or null. */
+export interface NewDesign {
+  design: Design;
+  content: Content;
+  starterId?: string | null;
+  industry?: string | null;
+  turnstileToken: string;
+}
+
+/** A design as `GET /api/designs/:token` names it (J.1), and as the admin's list does (J.2). */
+export interface DesignSummary {
+  id: string;
+  status: string;
+  currentVersion: number;
+  approvedVersion: number | null;
+  approvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  submittedAt: string | null;
+  industry: string | null;
+}
+
+/** One version of a design, as the `versions` table of Appendix I holds it. */
+export interface DesignVersion {
+  number: number;
+  design: Design;
+  content: Content;
+  authorRole: 'client' | 'admin';
+  note: string | null;
+  createdAt: string;
+}
+
+/** One message of a design's conversation (Appendix I). */
+export interface DesignMessage {
+  id: string;
+  authorRole: 'client' | 'admin';
+  sectionId: string | null;
+  versionNumber: number | null;
+  body: string;
+  createdAt: string;
+}
+
+/** A photo the builder keeps for a design (J.1). */
+export interface DesignPhoto {
+  id: string;
+  kind: 'master' | 'thumb';
+  width: number;
+  height: number;
+  bytes: number;
+  createdAt: string;
+}
+
+/** What `GET /api/designs/:token` answers (J.1). `current` is the version that is current. */
+export interface DesignState {
+  ok: true;
+  design: DesignSummary;
+  versions: DesignVersion[];
+  current: DesignVersion;
+  messages: DesignMessage[];
+  photos: DesignPhoto[];
+}
+
+/** The body of `PUT /api/designs/:token` (J.1). */
+export interface SavedDesign {
+  design: Design;
+  content: Content;
+  note?: string | null;
+}
+
+/** The body of `POST /api/designs/:token/submit` (J.1). */
+export interface Submission {
+  contact: { name: string; email: string; phone?: string; businessName?: string; town?: string; about?: string; marketingOptIn?: boolean };
+  agreed: true;
+  turnstileToken: string;
+}
+
+/** The body of `POST /api/designs/:token/messages` (J.1): 1 to 4,000 characters. */
+export interface NewMessage {
+  body: string;
+  sectionId?: string;
+}
+
+/** The body of `POST /api/designs/:token/approve` (J.1). */
+export interface Approval {
+  version: number;
+  confirmFacts: boolean;
+  confirmPhotos: boolean;
+}
+
 export class ApiError extends Error {
   constructor(public status: number, public code: string, public extra: Record<string, unknown> = {}) {
     super(code);
@@ -13748,9 +14435,17 @@ export async function installApiMock(page: Page, config: Partial<ApiConfig> = {}
 export function seedDesign(fields: { version: number; approved?: boolean }): string;
 /** What the double has been asked so far. */
 export function lastApiState(): MockState;
+/** What J.1 answers when a save is refused: the code, and the errors or the issues it names. */
+export interface Refusal {
+  error: 'invalid-design' | 'invalid-content';
+  errors?: { code: string; path: string; message: string }[];
+  issues?: { sectionId: string; path: string; code: string; message: string }[];
+}
+/** Makes the double answer 400, with `{ ok: false, ...answer }`, to the next `POST /api/designs` or `PUT /api/designs/:token`, and store nothing. The save after that is answered as before. */
+export function refuseNextSave(answer: Refusal): void;
 ```
 
-The double keeps the bot token it was given in `turnstileToken`, which is how a test proves the token was sent. It keeps `agreed` and `marketingOptIn` in `submitted`, and answers 400 `not-agreed` when `agreed` is not `true` (Task 3.6). It answers `DELETE /api/designs/:token` by removing that design (Task 4.13).
+The double keeps the bot token it was given in `turnstileToken`, which is how a test proves the token was sent. It keeps `agreed` and `marketingOptIn` in `submitted`, and answers 400 `not-agreed` when `agreed` is not `true` (Task 3.6). It refuses the next save with `refuseNextSave(answer)`, as the real server does when its checks fail (Task 3.6). It answers `DELETE /api/designs/:token` by removing that design (Task 4.13).
 
 ## Appendix K: The checks
 
@@ -13916,22 +14611,33 @@ A line of `site.config.js` or of `src/emails.js` is listed when `SAMPLE` stands 
 - A helper of the tests that imports the library (`serve.ts`, `sweep.ts`) keeps its imports. The test loads the helper through `library()` too.
 - `src/site/` does not change for a test. `import.meta.glob` and `?raw` stay where the browser needs them.
 
-Why this way: Vite is what gives the browser its modules, so a test reads the same files through the same transformations, and nothing of the library is copied into a test. The server is started once in each worker, the first time the worker asks for a module, and with the same options as in Task 1.10's helper. So its server opens no hot-reload socket (`ws: false`), for the reason Task 1.10 gives: in middleware mode that socket takes one fixed port, 24678, in each worker, and Vite prints `WebSocket server error: Port 24678 is already in use` on a run that passes.
+Why this way: Vite is what gives the browser its modules, so a test reads the same files through the same transformations, and nothing of the library is copied into a test. The server is started once in each worker, the first time the worker asks for a module, with the options of Task 1.10's helper and two of its own. So its server opens no hot-reload socket (`ws: false`), for the reason Task 1.10 gives: in middleware mode that socket takes one fixed port, 24678, in each worker, and Vite prints `WebSocket server error: Port 24678 is already in use` on a run that passes. Of its own: it is told to look for no dependencies to bundle (`noDiscovery`), because it loads modules through `ssrLoadModule` only, and with nothing telling it where to start it would crawl `index.html` and so the whole builder. And it keeps its cache in a folder made for its process under the system's temp folder, never `node_modules/.vite`: that one is the test server's, and a server in each worker writing into it left the page under test unsettled, on pull request #194.
 
 `tests/helpers/vite.ts`:
 
 ```ts
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer, type ViteDevServer } from 'vite';
 
 let started: Promise<ViteDevServer> | undefined;
 
-/** One Vite server for this process, started as `tests/helpers/page.ts` starts its own. */
+/**
+ * One Vite server for this process, started as `tests/helpers/page.ts` starts its own, and with two options of its own.
+ * It loads modules through `ssrLoadModule` only, so it is told to look for no dependencies to bundle: with nothing
+ * telling it where to start, it would crawl `index.html`, and so the whole builder. And it keeps its cache in a folder
+ * made for this process under the system's temp folder: `node_modules/.vite` is the test server's, and a server in each
+ * worker writing into it left the page under test unsettled (pull request #194).
+ */
 const server = (): Promise<ViteDevServer> =>
   (started ??= createServer({
     root: fileURLToPath(new URL('../../', import.meta.url)),
     configFile: false,
     logLevel: 'error',
+    cacheDir: mkdtempSync(join(tmpdir(), 'website-creator-library-')),
+    optimizeDeps: { noDiscovery: true },
     server: { middlewareMode: true, ws: false },
     appType: 'custom',
   }));
@@ -14136,7 +14842,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 5 | Centre logo | page | The logo in the middle, with the links split to the left and the right |
 | 6 | Side drawer | page | The name and a "Menu" button. The links slide in from the side |
 | 7 | Bottom tabs | page | A row with the name, and a fixed tab bar at the bottom of a phone with four icons and labels |
-| 8 | Two-tier bar | surface | A first row with the name, the phone and the social links. A second row with the links and the button |
+| 8 | Two-tier bar | surface | A first row with the name, the phone and the social links. A second row with the links and the button. The name, or the logo, is a link to the first section of the page under the header: a page that shows links must offer a way inside the page, which the audit of the sweep reads on a page of the header alone (issue #204) |
 | 9 | Big wordmark | page | A large wordmark on the left and the links with wide spacing. No button |
 | 10 | Announcement bar and minimal bar | page | An announcement line in the highlight colour above a minimal bar with the name and a menu button |
 
@@ -14572,7 +15278,9 @@ These rules stand in `src/site/parts/parts.css` and in the block of D.3 that giv
 .ui-consent-state { margin: 0; font-weight: 600; color: var(--ink); }
 .ui-consent-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
 /* The two choices have the same size. Only the fill differs. Each starts from 8rem, so that the two share one line
-   from the narrowest width the sweep names, 320px, where the banner is 280px wide inside its padding. */
+   from the narrowest width the sweep names, 320px, where the banner over the window is 280px wide inside its padding
+   in Sunlit and 288px in Bold. On the Cookie policy page the banner is narrower, and its choices start from less:
+   the rule with data-consent-always below says by how much. */
 .ui-consent button {
   flex: 1 1 8rem;
   min-block-size: 44px;
@@ -14594,12 +15302,18 @@ These rules stand in `src/site/parts/parts.css` and in the block of D.3 that giv
   border: var(--border-w) var(--border-style) var(--line);
   box-shadow: var(--shadow-sm);
 }
+/* There the banner sits in a column of text, and is narrower than the one over the window: at 320px its two choices
+   have 238px between them in Sunlit and 252px in Bold, where two bases of 8rem and the gap need 267px and 272px. So
+   each choice on that page starts from 6rem, and the two still share one line. */
+.ui-consent[data-consent-always] button { flex-basis: 6rem; }
 /* From 60rem the sentence and the two choices sit side by side. The choices' column is at least two bases and the
    gap (8rem each, above). With `auto` alone it is only as wide as the two labels, under 230px, which is less: the
    row wrapped and "Reject" dropped under "Accept". The vision forbids that, and the plan's own test "the same size
-   and sit on the same line" catches it at 1280px. */
+   and sit on the same line" catches it at 1280px. The two columns are given to every banner and taken back from the
+   one on the Cookie policy page, because the colour checks cannot read a selector with `:not()` (#176). */
 @media (min-width: 60rem) {
-  .ui-consent:not([data-consent-always]) { grid-template-columns: 1fr minmax(calc(16rem + var(--space-gap)), auto); align-items: center; }
+  .ui-consent { grid-template-columns: 1fr minmax(calc(16rem + var(--space-gap)), auto); align-items: center; }
+  .ui-consent[data-consent-always] { grid-template-columns: none; align-items: normal; }
 }
 ```
 
@@ -14857,18 +15571,25 @@ export function legalPages(input: GenerateInput, home: { body: string; tools: Ac
   });
 }
 
-/** The table of every cookie, for the Cookie policy. It is never typed by hand. */
+/**
+ * The table of every cookie, for the Cookie policy. It is never typed by hand.
+ * A table is wider than a phone's column, so it sits in a box that scrolls inside the column (`ui-prose-scroll`, D.3).
+ * The box takes the keyboard's focus and is named by the heading of its section (`cookies.html`), so that a visitor
+ * who cannot use a touch screen can scroll it too: a box that scrolls and takes no focus is a fault an audit reports.
+ */
 function cookieTable(tools: ActiveTool[]): string {
   const rows = [
     ['<code>consent</code>', 'Remembers that you said yes.', 'Needed, to remember your choice', 'One year'],
     ...tools.map((tool) => [`none (${esc(tool.name)})`, esc(tool.stores), 'Statistics', 'Nothing is stored on your device']),
   ];
   return [
+    '<div class="ui-prose-scroll" role="region" aria-labelledby="cookies-table" tabindex="0">',
     '<table class="ui-prose-table">',
     '  <caption>Cookies this website sets</caption>',
     '  <thead><tr><th scope="col">Cookie</th><th scope="col">What it is for</th><th scope="col">Kind</th><th scope="col">How long it lasts</th></tr></thead>',
     `  <tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody>`,
     '</table>',
+    '</div>',
   ].join('\n');
 }
 ```
@@ -14946,7 +15667,7 @@ Four HTML fragments in `src/site/generator/legal/`. Each has no `h1`: `renderSub
 <p class="ui-prose-date">Last updated: {{today}}</p>
 <p>A cookie is a small file that a website stores in your browser. This page lists every cookie this website sets. The list is written from the website's own settings, so it is complete.</p>
 
-<h2>Cookies this website sets</h2>
+<h2 id="cookies-table">Cookies this website sets</h2>
 {{cookieTable}}
 
 <h2>Your choice</h2>

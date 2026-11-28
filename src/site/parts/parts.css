@@ -152,6 +152,69 @@
 .ui-prose-table caption { text-align: start; font-weight: 600; color: var(--ink); padding-block-end: var(--space-gap); }
 .ui-prose-table th,
 .ui-prose-table td { text-align: start; vertical-align: top; padding: var(--space-gap) var(--pad-item); border-block-end: var(--border-w) var(--border-style) var(--line); }
+/* A table is wider than a phone's column. It sits in a box that scrolls inside the column, so that the page does not
+   scroll sideways; the box takes the keyboard's focus (N.2). */
+.ui-prose-scroll { overflow-x: auto; }
+/* The cookie banner. It sits over the bottom of the window until the visitor chooses. */
+.ui-consent {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 60;
+  display: grid;
+  gap: var(--space-content);
+  padding: var(--pad-item) var(--gutter);
+  background: var(--surface);
+  color: var(--body);
+  border-block-start: var(--border-w) var(--border-style) var(--line-strong);
+  box-shadow: var(--shadow-lg);
+}
+.ui-consent[hidden] { display: none; }
+.ui-consent-text { margin: 0; max-inline-size: 68ch; }
+/* The link to the Cookie policy is told apart from the sentence by an underline, never by its colour alone: the base
+   takes the underline off every link, and the link's colour is held to 4.5:1 against the banner's fill, not against
+   the sentence around it. Without the underline the plan's axe scan of the banner reports `link-in-text-block`. */
+.ui-consent-text a { color: var(--action-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+.ui-consent-state { margin: 0; font-weight: 600; color: var(--ink); }
+.ui-consent-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+/* The two choices have the same size. Only the fill differs. Each starts from 8rem, so that the two share one line
+   from the narrowest width the sweep names, 320px, where the banner over the window is 280px wide inside its padding
+   in Sunlit and 288px in Bold. On the Cookie policy page the banner is narrower, and its choices start from less:
+   the rule with data-consent-always below says by how much. */
+.ui-consent button {
+  flex: 1 1 8rem;
+  min-block-size: 44px;
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  font: inherit;
+  font-weight: var(--btn-weight);
+  border-radius: var(--btn-radius);
+  border: var(--btn-border-w) var(--border-style) transparent;
+  cursor: pointer;
+}
+.ui-consent-accept { background: var(--action); color: var(--on-action); }
+.ui-consent-accept:hover { background: var(--action-hover); }
+.ui-consent-reject { background: transparent; color: var(--ink); border-color: var(--input-border); }
+.ui-consent-reject:hover { background: var(--ink-08); }
+/* On the Cookie policy page the banner is part of the text, not over the window. */
+.ui-consent[data-consent-always] {
+  position: static;
+  margin-block: var(--space-content);
+  border: var(--border-w) var(--border-style) var(--line);
+  box-shadow: var(--shadow-sm);
+}
+/* There the banner sits in a column of text, and is narrower than the one over the window: at 320px its two choices
+   have 238px between them in Sunlit and 252px in Bold, where two bases of 8rem and the gap need 267px and 272px. So
+   each choice on that page starts from 6rem, and the two still share one line. */
+.ui-consent[data-consent-always] button { flex-basis: 6rem; }
+/* From 60rem the sentence and the two choices sit side by side. The choices' column is at least two bases and the
+   gap (8rem each, above). With `auto` alone it is only as wide as the two labels, under 230px, which is less: the
+   row wrapped and "Reject" dropped under "Accept". The vision forbids that, and the plan's own test "the same size
+   and sit on the same line" catches it at 1280px. The two columns are given to every banner and taken back from the
+   one on the Cookie policy page, because the colour checks cannot read a selector with `:not()` (#176). */
+@media (min-width: 60rem) {
+  .ui-consent { grid-template-columns: 1fr minmax(calc(16rem + var(--space-gap)), auto); align-items: center; }
+  .ui-consent[data-consent-always] { grid-template-columns: none; align-items: normal; }
+}
 /* The bar for phones (F.2), drawn as the kit draws its own action bar (the starter's styles.css, 1210 to 1237) and in
    tokens (#137). The kit fixes its bar over the bottom of the window and gives its footer room, so that no line of the
    footer lies under it. Here those are one rule: the bar is the last thing in the body, and it sticks to the bottom of

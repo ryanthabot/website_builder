@@ -1,0 +1,39 @@
+/* The colours of a page band come first: the rhythm of E.2 gives this footer the page band when the section above it is dark. */
+.s-footer-3-inner { display: grid; gap: var(--space-content); padding-block: var(--space-section) 0; }
+
+/* The wordmark: the business name, drawn like a heading and as large as the page's largest. A long name wraps. */
+.s-footer-3-wordmark {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-3xl);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-heading);
+  text-transform: var(--heading-transform);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.s-footer-3-row { display: grid; gap: var(--space-content); align-items: start; }
+.s-footer-3-tagline { max-width: 40ch; color: var(--muted); overflow-wrap: anywhere; }
+/* The links of the page in one row that wraps, and the legal links in a row under them. */
+.s-footer-3 .ui-nav a { color: var(--body); overflow-wrap: anywhere; }
+.s-footer-3 .ui-nav a:hover { color: var(--action-text); }
+.s-footer-3-copy {
+  padding-block: var(--space-gap) var(--space-section);
+  border-block-start: var(--border-w) var(--border-style) var(--line);
+  font-size: var(--text-sm);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 880px) {
+  .s-footer-3-row { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+}
+
+/* The colours of the dark band, under that band alone. The band and the layout are the same element, so a rule that
+   names both writes them as one. */
+.ui-band-dark .s-footer-3-wordmark { color: var(--on-dark); }
+.ui-band-dark .s-footer-3-tagline { color: var(--on-dark-soft); }
+.s-footer-3.ui-band-dark .ui-nav a { color: var(--on-dark-soft); }
+.s-footer-3.ui-band-dark .ui-nav a:hover { color: var(--action-light); }
+.ui-band-dark .s-footer-3-copy { border-block-start-color: var(--on-dark-15); color: var(--on-dark-soft); }

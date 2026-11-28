@@ -1,0 +1,23 @@
+.s-process-7 { display: grid; gap: var(--space-content); }
+
+/* A numbered list, with its numbers showing. It is as wide as a line is read at. */
+.s-process-7-list {
+  display: grid;
+  gap: var(--space-content);
+  width: 100%;
+  max-width: 65ch;
+  padding-inline-start: 2.25rem;
+  list-style: decimal;
+}
+.s-process-7-step { padding-inline-start: var(--space-gap); }
+.s-process-7-step::marker { color: var(--action-text); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
+/* A bold title, set in the font of the body rather than the display font. */
+.s-process-7-title {
+  font-family: var(--font-body);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
+}
+.s-process-7-text { margin-block-start: 0.35rem; color: var(--body); overflow-wrap: anywhere; }
+.s-process-7-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }

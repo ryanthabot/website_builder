@@ -1,0 +1,32 @@
+.s-about-2 { display: grid; gap: var(--space-content); }
+.s-about-2-lead { max-width: 62ch; font-size: var(--text-lg); color: var(--ink); }
+
+/* The quotation, pulled out of the story: set larger, and brought in from the side by a bar. */
+.s-about-2-quote {
+  display: grid;
+  gap: var(--pad-item);
+  padding-block: var(--space-gap);
+  padding-inline: var(--pad-item) 0;
+  border-inline-start: 0.1875rem solid var(--action);
+}
+.s-about-2-mark { width: 2rem; height: 2rem; color: var(--action-text); }
+.s-about-2-quote-text {
+  max-width: 32ch;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
+  color: var(--ink);
+}
+.s-about-2-source { font-size: var(--text-sm); color: var(--muted); }
+
+.s-about-2-story { display: grid; gap: var(--pad-item); }
+.s-about-2-para { max-width: 65ch; }
+
+@media (min-width: 880px) {
+  .s-about-2-quote { padding-inline: var(--space-content); }
+  /* The story runs on in two columns. A paragraph is not split between them. */
+  .s-about-2-story { display: block; columns: 2; column-gap: var(--space-content); }
+  .s-about-2-para { margin-block-end: var(--pad-item); break-inside: avoid; }
+}

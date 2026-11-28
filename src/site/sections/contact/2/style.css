@@ -1,0 +1,70 @@
+.s-contact-2-grid { display: grid; gap: var(--space-content); }
+
+/* The form in a card on the page band. A card is drawn on the card fill of the three page bands, so it sets the colour
+   of its own text. */
+.s-contact-2-card {
+  min-width: 0;
+  padding: var(--pad-card);
+  background: var(--card-bg);
+  border: var(--border-w) var(--border-style) var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-card);
+}
+.s-contact-2 .ui-form-card { display: grid; gap: var(--pad-item); color: var(--body); }
+.s-contact-2 textarea { resize: vertical; }
+.s-contact-2 .ui-form-note { min-height: 1.5em; font-size: var(--text-sm); color: var(--body); }
+
+.s-contact-2-details { display: grid; gap: var(--space-content); align-content: start; min-width: 0; }
+
+.s-contact-2-steps { display: grid; gap: var(--pad-item); }
+.s-contact-2-step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--pad-item); align-items: start; }
+.s-contact-2-number {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  padding: 0.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--tint);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.s-contact-2-step-text { display: grid; gap: 0.25rem; }
+.s-contact-2-step-title { color: var(--ink); font-weight: var(--weight-bold); }
+.s-contact-2-step-line { color: var(--body); }
+
+.s-contact-2-list { display: grid; }
+.s-contact-2-item {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: var(--pad-item);
+  padding-block: var(--space-gap);
+  border-block-start: var(--border-w) var(--border-style) var(--line);
+}
+.s-contact-2-item:last-child { border-block-end: var(--border-w) var(--border-style) var(--line); }
+.s-contact-2-item dt { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--muted); }
+.s-contact-2-item dd { color: var(--ink); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
+.s-contact-2-line { display: block; }
+/* A row that holds one link, as a phone number or an email address: the link takes a target of the least size, and the
+   label stands in the middle of it. */
+.s-contact-2-one { align-items: center; }
+.s-contact-2-link { display: inline-flex; align-items: center; min-height: var(--tap-min); }
+.s-contact-2-link:hover { color: var(--action-text); }
+
+@media (min-width: 880px) {
+  /* Two columns: the form on the left, the heading over the details on the right. The second row takes what is left
+     of the height of the form, so the details stand under the heading and are not pushed to the middle. */
+  .s-contact-2-grid {
+    grid-template-areas: "card head" "card details";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: var(--space-content);
+  }
+  .s-contact-2-head { grid-area: head; }
+  /* The card is no taller than its form: it is not stretched to the height of the column beside it. */
+  .s-contact-2-card { grid-area: card; align-self: start; }
+  .s-contact-2-details { grid-area: details; }
+}

@@ -1,0 +1,28 @@
+/* A photo fills the section, and a veil stands over it. No text stands on the veil: a photograph has no colour a
+   check can read, and the kit asks for a hand check of any text over one. So the words stand on a solid plate over the
+   veil, whose ground is one colour on every band: the rhythm of E.2 may give this section the page band, and the band
+   still shows nowhere. So the layout writes one set of colours, with no band in any selector. */
+.s-cta-4 { position: relative; }
+.s-cta-4-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.s-cta-4-veil { position: relative; background: var(--scrim-50); }
+
+.s-cta-4-plate {
+  display: grid;
+  gap: var(--space-content);
+  justify-items: center;
+  max-width: 46rem;
+  margin-inline: auto;
+  padding: var(--space-section) var(--space-content);
+  border: var(--border-w) var(--border-style) var(--on-dark-30);
+  border-radius: var(--radius-lg);
+  background: var(--dark);
+  text-align: center;
+}
+.s-cta-4-heading { max-width: 24ch; color: var(--on-dark); overflow-wrap: anywhere; }
+.s-cta-4-text { max-width: 44ch; font-size: var(--text-lg); color: var(--on-dark-soft); overflow-wrap: anywhere; }
+.s-cta-4-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-gap); }
+
+/* The second button and the focus ring are drawn on the plate, in the colours of the dark bands. */
+.s-cta-4 .ui-btn-secondary { color: var(--on-dark); border-color: var(--on-dark-soft); }
+.s-cta-4 .ui-btn-secondary:hover { background: var(--on-dark-15); }
+.s-cta-4 :focus-visible { outline-color: var(--action-light); }

@@ -1,0 +1,19 @@
+.s-about-5 { display: grid; gap: var(--space-content); }
+
+/* The line of the timeline is the border of the list, so nothing stands between the line and a reader that a check
+   cannot measure. Each moment sits beside it, its dot on the line. */
+.s-about-5-line { display: grid; gap: var(--space-content); border-inline-start: var(--border-w) var(--border-style) var(--line-strong); }
+.s-about-5-moment { position: relative; padding-inline-start: var(--space-content); }
+.s-about-5-dot {
+  position: absolute;
+  top: 0.45em;
+  left: calc(0px - var(--border-w) / 2);
+  translate: -50% 0;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: var(--radius-pill);
+  background: var(--action);
+  /* A ring in the colour of the band lifts the dot off the line. */
+  box-shadow: 0 0 0 0.3rem var(--bg);
+}
+.s-about-5-text { max-width: 58ch; color: var(--body); overflow-wrap: anywhere; }

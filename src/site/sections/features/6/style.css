@@ -1,0 +1,30 @@
+.s-features-6 { display: grid; gap: var(--space-content); }
+
+/* Two groups, one under the other on a phone and side by side from 760px. Each opens with a rule and its number. */
+.s-features-6-groups { display: grid; gap: var(--space-content); align-items: start; }
+.s-features-6-group {
+  display: grid;
+  gap: var(--space-gap);
+  min-width: 0;
+  padding-block-start: var(--space-gap);
+  border-block-start: var(--border-w) var(--border-style) var(--line-strong);
+}
+.s-features-6-label {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  color: var(--action-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A bullet list: the browser draws the bullets, in the colour of an accent. */
+.s-features-6-list { display: grid; gap: var(--space-content); padding-inline-start: 1.4rem; list-style: disc; }
+.s-features-6-item::marker { color: var(--action-text); }
+.s-features-6-title { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-features-6-text { margin-block-start: 0.35rem; color: var(--body); overflow-wrap: anywhere; }
+.s-features-6-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+
+@media (min-width: 760px) {
+  .s-features-6-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-section) var(--space-content); }
+}
