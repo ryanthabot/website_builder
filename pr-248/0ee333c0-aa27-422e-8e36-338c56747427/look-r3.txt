@@ -1,0 +1,166 @@
+$ npx playwright test tests/e2e/look.spec.ts --project=e2e --project=e2e-phone
+exit 1 in 54.9s
+
+
+Running 18 tests using 8 workers
+
+  ok  7 [e2e] › tests\e2e\look.spec.ts:179:1 › the start screen has a heading of at most 48px, 32px on a phone, whose "one-page" never breaks at its hyphen, and three steps in one row (4.7s)
+  ok  4 [e2e] › tests\e2e\look.spec.ts:80:1 › on the home page the tool is one part of the page: its bar is found by its class inside the designer's region, stands over the canvas, is no banner and shows no name (5.5s)
+  ok  5 [e2e] › tests\e2e\look.spec.ts:168:1 › the wording step has a short list of anchors that jump to their forms (5.7s)
+  ok  6 [e2e] › tests\e2e\look.spec.ts:103:1 › every control of the toolbar is a button or a radio with a name, 44px at least, with an edge or a fill (5.6s)
+  ok  3 [e2e] › tests\e2e\look.spec.ts:210:1 › every icon of the tool has its drawing on the design step and on the wording step (5.7s)
+  ok  1 [e2e] › tests\e2e\look.spec.ts:41:1 › the bar shows the four steps, marks the current one, and an earlier step goes back (5.8s)
+  ok  8 [e2e] › tests\e2e\look.spec.ts:126:1 › at 390px the toolbar wraps evenly, one section bar stands over no content and follows the nearest section, and the steps are one short line (5.9s)
+  ok 10 [e2e-phone] › tests\e2e\look.spec.ts:80:1 › on the home page the tool is one part of the page: its bar is found by its class inside the designer's region, stands over the canvas, is no banner and shows no name (1.7s)
+  x   2 [e2e] › tests\e2e\look.spec.ts:59:1 › "Next" lies outside the preview, the canvas fills the window, and the frame is as wide as the canvas at 1280px (10.6s)
+  ok 14 [e2e-phone] › tests\e2e\look.spec.ts:103:1 › every control of the toolbar is a button or a radio with a name, 44px at least, with an edge or a fill (1.9s)
+  ok 12 [e2e-phone] › tests\e2e\look.spec.ts:41:1 › the bar shows the four steps, marks the current one, and an earlier step goes back (2.4s)
+  ok 15 [e2e-phone] › tests\e2e\look.spec.ts:168:1 › the wording step has a short list of anchors that jump to their forms (2.3s)
+  ok 16 [e2e-phone] › tests\e2e\look.spec.ts:179:1 › the start screen has a heading of at most 48px, 32px on a phone, whose "one-page" never breaks at its hyphen, and three steps in one row (1.3s)
+  ok 13 [e2e-phone] › tests\e2e\look.spec.ts:126:1 › at 390px the toolbar wraps evenly, one section bar stands over no content and follows the nearest section, and the steps are one short line (2.9s)
+  ok 18 [e2e-phone] › tests\e2e\look.spec.ts:210:1 › every icon of the tool has its drawing on the design step and on the wording step (1.2s)
+  x  11 [e2e-phone] › tests\e2e\look.spec.ts:59:1 › "Next" lies outside the preview, the canvas fills the window, and the frame is as wide as the canvas at 1280px (6.6s)
+  x   9 [e2e] › tests\e2e\look.spec.ts:268:1 › at 320px nothing is lost (WCAG 1.4.10): the wordmark and the step line each have their own row, and the width of the preview is whole, on every step (30.0s)
+  x  17 [e2e-phone] › tests\e2e\look.spec.ts:268:1 › at 320px nothing is lost (WCAG 1.4.10): the wordmark and the step line each have their own row, and the width of the preview is whole, on every step (30.0s)
+
+
+  1) [e2e] › tests\e2e\look.spec.ts:59:1 › "Next" lies outside the preview, the canvas fills the window, and the frame is as wide as the canvas at 1280px 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('banner').getByRole('button', { name: 'Next: your wording' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('banner').getByRole('button', { name: 'Next: your wording' }) with timeout 5000ms
+      - waiting for getByRole('banner').getByRole('button', { name: 'Next: your wording' })
+
+
+      60 |   // Where the tool is the page. On the home page the tool is one part of the page, read by the next test.
+      61 |   await openToolPage(page);
+    > 62 |   await expect(page.getByRole('banner').getByRole('button', { name: 'Next: your wording' })).toBeVisible();
+         |                                                                                              ^
+      63 |   await expect(page.getByRole('main').getByRole('button', { name: 'Next: your wording' })).toHaveCount(0);
+      64 |   const bar = (await page.getByRole('banner').boundingBox())!;
+      65 |   const canvas = (await page.locator('.b-canvas').boundingBox())!;
+        at C:\Users\ourde\.codeden\wt\website-builder\0ee333c0\tests\e2e\look.spec.ts:62:94
+
+    Error Context: test-results\e2e-look--Next-lies-outsid-3d027-ide-as-the-canvas-at-1280px-e2e\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\e2e-look--Next-lies-outsid-3d027-ide-as-the-canvas-at-1280px-e2e\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\e2e-look--Next-lies-outsid-3d027-ide-as-the-canvas-at-1280px-e2e\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [e2e] › tests\e2e\look.spec.ts:268:1 › at 320px nothing is lost (WCAG 1.4.10): the wordmark and the step line each have their own row, and the width of the preview is whole, on every step 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: browserContext.close: Test ended.
+    Browser logs:
+
+    <launching> C:\Users\ourde\AppData\Local\ms-playwright\chromium_headless_shell-1255\chrome-headless-shell-win64\chrome-headless-shell.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=C:\Users\ourde\AppData\Local\Temp\playwright_chromiumdev_profile-HWOx4Z --remote-debugging-pipe --no-startup-window
+    <launched> pid=2268
+    [pid=2268][err] [1128/111910.447:INFO:CONSOLE:934] "[vite] connecting...", source: http://localhost:11069/@vite/client (934)
+    [pid=2268][err] [1128/111910.474:INFO:CONSOLE:1043] "[vite] connected.", source: http://localhost:11069/@vite/client (1043)
+    [pid=2268][err] [1128/111914.759:INFO:CONSOLE:934] "[vite] connecting...", source: http://localhost:11069/@vite/client (934)
+    [pid=2268][err] [1128/111914.761:INFO:CONSOLE:1043] "[vite] connected.", source: http://localhost:11069/@vite/client (1043)
+    [pid=2268] <gracefully close start>
+
+      281 |     expect(rows[1]).toBeLessThan(rows[2]!);
+      282 |   } finally {
+    > 283 |     await own.close();
+          |     ^
+      284 |   }
+      285 |   // On the home page the wordmark is not shown, and it is read as hidden. There the bar has two rows: the step, then the
+      286 |   // way back and the action.
+        at C:\Users\ourde\.codeden\wt\website-builder\0ee333c0\tests\e2e\look.spec.ts:283:5
+
+    Error Context: test-results\e2e-look-at-320px-nothing--caa7e-view-is-whole-on-every-step-e2e\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\e2e-look-at-320px-nothing--caa7e-view-is-whole-on-every-step-e2e\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\e2e-look-at-320px-nothing--caa7e-view-is-whole-on-every-step-e2e\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [e2e-phone] › tests\e2e\look.spec.ts:59:1 › "Next" lies outside the preview, the canvas fills the window, and the frame is as wide as the canvas at 1280px 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('banner').getByRole('button', { name: 'Next: your wording' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('banner').getByRole('button', { name: 'Next: your wording' }) with timeout 5000ms
+      - waiting for getByRole('banner').getByRole('button', { name: 'Next: your wording' })
+
+
+      60 |   // Where the tool is the page. On the home page the tool is one part of the page, read by the next test.
+      61 |   await openToolPage(page);
+    > 62 |   await expect(page.getByRole('banner').getByRole('button', { name: 'Next: your wording' })).toBeVisible();
+         |                                                                                              ^
+      63 |   await expect(page.getByRole('main').getByRole('button', { name: 'Next: your wording' })).toHaveCount(0);
+      64 |   const bar = (await page.getByRole('banner').boundingBox())!;
+      65 |   const canvas = (await page.locator('.b-canvas').boundingBox())!;
+        at C:\Users\ourde\.codeden\wt\website-builder\0ee333c0\tests\e2e\look.spec.ts:62:94
+
+    Error Context: test-results\e2e-look--Next-lies-outsid-3d027-ide-as-the-canvas-at-1280px-e2e-phone\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\e2e-look--Next-lies-outsid-3d027-ide-as-the-canvas-at-1280px-e2e-phone\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\e2e-look--Next-lies-outsid-3d027-ide-as-the-canvas-at-1280px-e2e-phone\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [e2e-phone] › tests\e2e\look.spec.ts:268:1 › at 320px nothing is lost (WCAG 1.4.10): the wordmark and the step line each have their own row, and the width of the preview is whole, on every step 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: browserContext.close: Target page, context or browser has been closed
+
+      281 |     expect(rows[1]).toBeLessThan(rows[2]!);
+      282 |   } finally {
+    > 283 |     await own.close();
+          |     ^
+      284 |   }
+      285 |   // On the home page the wordmark is not shown, and it is read as hidden. There the bar has two rows: the step, then the
+      286 |   // way back and the action.
+        at C:\Users\ourde\.codeden\wt\website-builder\0ee333c0\tests\e2e\look.spec.ts:283:5
+
+    Error Context: test-results\e2e-look-at-320px-nothing--caa7e-view-is-whole-on-every-step-e2e-phone\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\e2e-look-at-320px-nothing--caa7e-view-is-whole-on-every-step-e2e-phone\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\e2e-look-at-320px-nothing--caa7e-view-is-whole-on-every-step-e2e-phone\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [e2e] › tests\e2e\look.spec.ts:59:1 › "Next" lies outside the preview, the canvas fills the window, and the frame is as wide as the canvas at 1280px 
+    [e2e] › tests\e2e\look.spec.ts:268:1 › at 320px nothing is lost (WCAG 1.4.10): the wordmark and the step line each have their own row, and the width of the preview is whole, on every step 
+    [e2e-phone] › tests\e2e\look.spec.ts:59:1 › "Next" lies outside the preview, the canvas fills the window, and the frame is as wide as the canvas at 1280px 
+    [e2e-phone] › tests\e2e\look.spec.ts:268:1 › at 320px nothing is lost (WCAG 1.4.10): the wordmark and the step line each have their own row, and the width of the preview is whole, on every step 
+  14 passed (52.7s)
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - import "./scripts/home-plugin" without a file extension (vite.config.ts:4:28). Add the file extension
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+[WebServer] 11:19:15 AM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
+[WebServer] 11:19:20 AM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
