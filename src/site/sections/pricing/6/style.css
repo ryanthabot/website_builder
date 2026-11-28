@@ -1,0 +1,71 @@
+.s-pricing-6-inner { display: grid; gap: var(--space-content); }
+
+.s-pricing-6-views { display: grid; gap: var(--space-gap); max-width: 46rem; }
+
+/* A period is a box with a control on top and its prices under it. It works with no script. */
+.s-pricing-6-view {
+  border: var(--border-w) var(--border-style) var(--input-border);
+  border-radius: var(--card-radius);
+  background: var(--card-bg);
+}
+.s-pricing-6-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-gap);
+  min-height: var(--tap-min);
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+  font-weight: var(--btn-weight);
+  text-transform: var(--btn-transform);
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.s-pricing-6-toggle::-webkit-details-marker { display: none; }
+.s-pricing-6-toggle:focus-visible { outline-offset: -3px; }
+.s-pricing-6-label { min-width: 0; overflow-wrap: anywhere; }
+.s-pricing-6-icon { flex: none; color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+/* A period that is open is filled as a button is. Its ring and its icon take the one colour the verifier holds on the
+   fill of the action. */
+.s-pricing-6-view[open] > .s-pricing-6-toggle { background: var(--action); color: var(--on-action); }
+.s-pricing-6-view[open] > .s-pricing-6-toggle:focus-visible { outline-color: var(--on-action); }
+.s-pricing-6-view[open] > .s-pricing-6-toggle .s-pricing-6-icon { color: var(--on-action); rotate: 45deg; }
+
+/* The prices of a period: one column on a phone, as many from 560px as fit two abreast in the box. */
+.s-pricing-6-plans { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); padding: var(--pad-card); }
+.s-pricing-6-plan { display: grid; gap: var(--space-gap); align-content: start; justify-items: start; min-width: 0; }
+.s-pricing-6-name { font-size: var(--text-lg); }
+.s-pricing-6-price {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.s-pricing-6-amount { font-size: var(--text-2xl); overflow-wrap: break-word; }
+/* The one thing the highlight colour marks in this layout: the price of the plan that is marked, as the kit marks the
+   figure in a form. The mark follows the words when they wrap, and has room above and below the words, which stand
+   taller than their line under a display font. */
+.s-pricing-6-marked .s-pricing-6-amount {
+  padding-block: 0.3em;
+  padding-inline: 0.4rem;
+  margin-inline: -0.4rem;
+  border-radius: var(--radius-sm);
+  background: var(--highlight);
+  color: var(--on-highlight);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.s-pricing-6-line { color: var(--body); }
+.s-pricing-6-list { display: grid; gap: 0.5rem; }
+.s-pricing-6-list li { display: flex; align-items: start; gap: 0.5rem; color: var(--body); }
+.s-pricing-6-list .ui-icon { flex: none; margin-block-start: 0.2em; color: var(--action-text); }
+.s-pricing-6-btn.ui-btn-secondary { border-width: var(--border-w); }
+
+.s-pricing-6-note { font-size: var(--text-sm); color: var(--muted); }
+
+@media (min-width: 560px) {
+  .s-pricing-6-plans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
