@@ -1,5 +1,5 @@
 import { ICON_NAMES } from '../../site/icons';
-import { Icon } from '../../site/parts';
+import { Icon } from '../shell/Icon';
 import type { FieldRule } from '../../site/spec/schema';
 import { FaultNote, type FieldFault } from './FieldEditor';
 

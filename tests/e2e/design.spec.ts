@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openBuilder, previewHtml } from '../helpers/builder';
+import { bringSection, openBuilder, previewHtml } from '../helpers/builder';
 
 const htmlOf = (page: Page) => page.frameLocator('iframe[name="preview"]').locator('html');
 const actionText = (page: Page) => htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
@@ -29,6 +29,8 @@ async function lendCta(page: Page) {
 
 test('the arrows cycle a section’s layouts and say which is showing', async ({ page }) => {
   await openBuilder(page);
+  // On a phone one bar stands, for the section nearest the top of the frame (issue #234): the preview is brought to the FAQ first, as a visitor scrolls it there.
+  await bringSection(page, 'faq');
   const faq = page.getByRole('group', { name: 'FAQ section' });
   await expect(faq.getByRole('status')).toHaveText(/Layout 1 of \d+/);
   await faq.getByRole('button', { name: 'Next layout' }).click();
@@ -89,6 +91,8 @@ test('sections can be added, moved and removed, within the rules', async ({ page
   await page.getByRole('button', { name: 'Add a section' }).click();
   await page.getByRole('option', { name: 'Call to action' }).click();
   await expect.poll(() => previewHtml(page)).toContain('id="cta"');
+  // Moved up, the section is no longer the nearest to the top of the frame on a phone (issue #234).
+  await bringSection(page, 'cta');
   const cta = page.getByRole('group', { name: 'Call to action section' });
   await cta.getByRole('button', { name: 'Move up' }).click();
   await expect.poll(() => previewHtml(page)).toMatch(/id="cta"[\s\S]*id="faq"/);

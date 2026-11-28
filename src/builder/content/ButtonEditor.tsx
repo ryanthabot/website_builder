@@ -2,7 +2,7 @@ import { SECTION_NAMES } from '../../site/contract/section';
 import type { Button, SiteContent } from '../../site/spec/content';
 import type { Design } from '../../site/spec/design';
 import type { FieldRule } from '../../site/spec/schema';
-import { FaultNote, faultProps, type FieldFault } from './FieldEditor';
+import { FaultNote, faultProps, isAtLimit, type FieldFault } from './FieldEditor';
 
 /** The most characters on a button, as `validateContent` holds a label to. */
 export const BUTTON_LABEL_MAX = 24;
@@ -60,6 +60,7 @@ export function ButtonEditor({ id, rule, value, design, site, targetOnly = false
   const target = value?.target ?? '';
   const options = targetOptions(design, site);
   const known = options.some((one) => one.value === target);
+  const atLimit = isAtLimit({ ...rule, max: BUTTON_LABEL_MAX }, label);
   /** Writes the button with what changed. A button with no words and nowhere to go is taken away. */
   const write = (changed: { label?: string; target?: string }): void => {
     const words = changed.label ?? label;
@@ -69,7 +70,7 @@ export function ButtonEditor({ id, rule, value, design, site, targetOnly = false
   };
 
   return (
-    <div class="b-field ui-field b-button" data-field={path}>
+    <div class="b-field b-button" data-field={path}>
       {targetOnly ? null : (
         <>
           <label for={`${id}-label`}>{rule.label}: words on it</label>
@@ -78,12 +79,15 @@ export function ButtonEditor({ id, rule, value, design, site, targetOnly = false
             type="text"
             maxlength={BUTTON_LABEL_MAX}
             value={label}
-            {...faultProps(fault, `${id}-count`)}
+            {...faultProps(fault, atLimit ? `${id}-count` : undefined)}
             onInput={(event) => write({ label: event.currentTarget.value })}
           />
-          <span class="b-count" id={`${id}-count`}>
-            {label.length}/{BUTTON_LABEL_MAX}
-          </span>
+          {/* The count of the characters, only once the words reach the most. */}
+          {atLimit ? (
+            <span class="b-count" id={`${id}-count`}>
+              {label.length}/{BUTTON_LABEL_MAX}
+            </span>
+          ) : null}
         </>
       )}
       <label for={`${id}-target`}>{rule.label}: where it goes</label>

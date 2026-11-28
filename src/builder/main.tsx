@@ -5,6 +5,9 @@ import { fontFaces, getTheme } from '../site/themes';
 import '../site/parts/parts.css';
 import '../site/themes/styles/base.css';
 import '../site/themes/styles/sunlit.css';
+// The look of the tool itself (issue #234): its own tokens, and no colour or font of the site. The review page keeps
+// the kit's look above; the builder's controls take only what is under `.b-tool`.
+import './tool/tool.css';
 import { App } from './app';
 
 // The builder's own page is a Sunlit page, the kit's own look: the library's base, its theme and its shared parts,
