@@ -1,0 +1,3146 @@
+{
+  "desktop:start": {
+    "what": "start",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "noHover": false,
+    "sideways": 0,
+    "heading": {
+      "text": "Design your one-page website",
+      "font": "47.36px",
+      "family": "system-ui",
+      "box": {
+        "x": 160,
+        "y": 261.8,
+        "width": 649.4,
+        "height": 52.1
+      },
+      "lines": [
+        {
+          "width": 269.1,
+          "top": 255.8
+        },
+        {
+          "width": 204.1,
+          "top": 255.8
+        },
+        {
+          "width": 204.1,
+          "top": 255.8
+        },
+        {
+          "width": 176.2,
+          "top": 255.8
+        }
+      ]
+    },
+    "frame": null,
+    "sectionBars": 0,
+    "tags": 0,
+    "bar": null,
+    "previewWidth": null,
+    "controls": []
+  },
+  "desktop:design": {
+    "what": "design",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "noHover": false,
+    "sideways": 0,
+    "heading": {
+      "text": "Design",
+      "font": "14px",
+      "family": "system-ui",
+      "box": {
+        "x": 405.7,
+        "y": 19.3,
+        "width": 42.9,
+        "height": 17.5
+      },
+      "lines": [
+        {
+          "width": 42.9,
+          "top": 18.3
+        }
+      ]
+    },
+    "frame": {
+      "x": 16,
+      "y": 186.5,
+      "width": 1248,
+      "height": 597.5
+    },
+    "sectionBars": 5,
+    "tags": 0,
+    "bar": {
+      "brand": {
+        "x": 20,
+        "y": 6,
+        "width": 135.1,
+        "height": 44
+      },
+      "steps": {
+        "x": 365.7,
+        "y": 6,
+        "width": 531,
+        "height": 44
+      },
+      "ownRows": false
+    },
+    "previewWidth": {
+      "box": {
+        "x": 255.5,
+        "y": 65,
+        "width": 315,
+        "height": 46
+      },
+      "cut": false,
+      "label": "flex"
+    },
+    "controls": [
+      {
+        "name": "Next: your wording",
+        "tag": "button",
+        "box": {
+          "x": 1107.3,
+          "y": 6,
+          "width": 152.7,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(67, 56, 202)",
+        "background": "rgb(67, 56, 202)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Theme: Sunlit",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 65,
+          "width": 141,
+          "height": 46
+        },
+        "height": 46,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Colours",
+        "tag": "button",
+        "box": {
+          "x": 169,
+          "y": 65,
+          "width": 78.6,
+          "height": 46
+        },
+        "height": 46,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Desktop",
+        "tag": "label",
+        "box": {
+          "x": 364.4,
+          "y": 66,
+          "width": 76.5,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(255, 255, 255)",
+        "background": "rgb(23, 24, 28)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Desktop width",
+        "tag": "input",
+        "box": {
+          "x": 364.4,
+          "y": 66,
+          "width": 76.5,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(255, 255, 255)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Tablet",
+        "tag": "label",
+        "box": {
+          "x": 440.9,
+          "y": 66,
+          "width": 63.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Tablet width",
+        "tag": "input",
+        "box": {
+          "x": 441.9,
+          "y": 66,
+          "width": 62.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Phone",
+        "tag": "label",
+        "box": {
+          "x": 504.2,
+          "y": 66,
+          "width": 65.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Phone width",
+        "tag": "input",
+        "box": {
+          "x": 505.2,
+          "y": 66,
+          "width": 64.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Add a section",
+        "tag": "button",
+        "box": {
+          "x": 578.5,
+          "y": 65,
+          "width": 138.7,
+          "height": 46
+        },
+        "height": 46,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Previous layout",
+        "tag": "button",
+        "box": {
+          "x": 358,
+          "y": 195.5,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Next layout",
+        "tag": "button",
+        "box": {
+          "x": 404,
+          "y": 195.5,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Previous layout",
+        "tag": "button",
+        "box": {
+          "x": 302.2,
+          "y": 308.6,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Next layout",
+        "tag": "button",
+        "box": {
+          "x": 348.2,
+          "y": 308.6,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Move up",
+        "tag": "button",
+        "box": {
+          "x": 405.2,
+          "y": 308.6,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(134, 140, 154)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Move down",
+        "tag": "button",
+        "box": {
+          "x": 451.2,
+          "y": 308.6,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Remove section",
+        "tag": "button",
+        "box": {
+          "x": 497.2,
+          "y": 308.6,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Previous layout",
+        "tag": "button",
+        "box": {
+          "x": 285.2,
+          "y": -9811.5,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Next layout",
+        "tag": "button",
+        "box": {
+          "x": 331.2,
+          "y": -9811.5,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Move up",
+        "tag": "button",
+        "box": {
+          "x": 388.2,
+          "y": -9811.5,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Move down",
+        "tag": "button",
+        "box": {
+          "x": 434.2,
+          "y": -9811.5,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Remove section",
+        "tag": "button",
+        "box": {
+          "x": 480.2,
+          "y": -9811.5,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Previous layout",
+        "tag": "button",
+        "box": {
+          "x": 447.5,
+          "y": -9811.5,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Next layout",
+        "tag": "button",
+        "box": {
+          "x": 493.5,
+          "y": -9811.5,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Move up",
+        "tag": "button",
+        "box": {
+          "x": 550.5,
+          "y": -9811.5,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Move down",
+        "tag": "button",
+        "box": {
+          "x": 596.5,
+          "y": -9811.5,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(134, 140, 154)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Remove section",
+        "tag": "button",
+        "box": {
+          "x": 642.5,
+          "y": -9811.5,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Previous layout",
+        "tag": "button",
+        "box": {
+          "x": 282.1,
+          "y": -9811.5,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Next layout",
+        "tag": "button",
+        "box": {
+          "x": 328.1,
+          "y": -9811.5,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      }
+    ]
+  },
+  "desktop:wording": {
+    "what": "wording",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "noHover": false,
+    "sideways": 0,
+    "heading": {
+      "text": "Your wording",
+      "font": "14px",
+      "family": "system-ui",
+      "box": {
+        "x": 510.1,
+        "y": 19.3,
+        "width": 83.4,
+        "height": 17.5
+      },
+      "lines": [
+        {
+          "width": 83.4,
+          "top": 18.3
+        }
+      ]
+    },
+    "frame": {
+      "x": 460,
+      "y": 170.5,
+      "width": 800,
+      "height": 708
+    },
+    "sectionBars": 0,
+    "tags": 11,
+    "bar": {
+      "brand": {
+        "x": 20,
+        "y": 6,
+        "width": 135.1,
+        "height": 44
+      },
+      "steps": {
+        "x": 370.3,
+        "y": 6,
+        "width": 530.1,
+        "height": 44
+      },
+      "ownRows": false
+    },
+    "previewWidth": {
+      "box": {
+        "x": 945,
+        "y": 65,
+        "width": 315,
+        "height": 46
+      },
+      "cut": false,
+      "label": "flex"
+    },
+    "controls": [
+      {
+        "name": "Back to design",
+        "tag": "button",
+        "box": {
+          "x": 398.3,
+          "y": 6,
+          "width": 67.8,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Next: your photos",
+        "tag": "button",
+        "box": {
+          "x": 1115.6,
+          "y": 6,
+          "width": 144.4,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(55, 48, 163)",
+        "background": "rgb(55, 48, 163)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Desktop",
+        "tag": "label",
+        "box": {
+          "x": 1053.9,
+          "y": 66,
+          "width": 76.5,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(255, 255, 255)",
+        "background": "rgb(23, 24, 28)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Desktop width",
+        "tag": "input",
+        "box": {
+          "x": 1053.9,
+          "y": 66,
+          "width": 76.5,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(255, 255, 255)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Tablet",
+        "tag": "label",
+        "box": {
+          "x": 1130.4,
+          "y": 66,
+          "width": 63.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Tablet width",
+        "tag": "input",
+        "box": {
+          "x": 1131.4,
+          "y": 66,
+          "width": 62.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Phone",
+        "tag": "label",
+        "box": {
+          "x": 1193.7,
+          "y": 66,
+          "width": 65.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Phone width",
+        "tag": "input",
+        "box": {
+          "x": 1194.7,
+          "y": 66,
+          "width": 64.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Clear Tagline",
+        "tag": "button",
+        "box": {
+          "x": 87.9,
+          "y": 603.5,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Add a area",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 1267.6,
+          "width": 98.4,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Add a row",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 1327.6,
+          "width": 95.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Add a link",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 1387.6,
+          "width": 94.1,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Clear Announcement",
+        "tag": "button",
+        "box": {
+          "x": 87.9,
+          "y": 1606,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 20,
+          "y": 1768.6,
+          "width": 416,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "15px system-ui"
+      },
+      {
+        "name": "Clear Small label above the headline",
+        "tag": "button",
+        "box": {
+          "x": 87.9,
+          "y": 2047,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Clear Headline",
+        "tag": "button",
+        "box": {
+          "x": 87.9,
+          "y": 2183.3,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Clear Sentence under the headline",
+        "tag": "button",
+        "box": {
+          "x": 87.9,
+          "y": 2384.6,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 20,
+          "y": 2547.2,
+          "width": 416,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "15px system-ui"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 20,
+          "y": 2709.8,
+          "width": 416,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "15px system-ui"
+      },
+      {
+        "name": "Add a fact",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 2769.8,
+          "width": 95.1,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Clear Heading",
+        "tag": "button",
+        "box": {
+          "x": 87.9,
+          "y": 2988.2,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Add a question",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 3048.2,
+          "width": 126.6,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Clear Heading",
+        "tag": "button",
+        "box": {
+          "x": 87.9,
+          "y": 3266.5,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Clear Sentence under the heading",
+        "tag": "button",
+        "box": {
+          "x": 87.9,
+          "y": 3467.8,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Clear Step title",
+        "tag": "button",
+        "box": {
+          "x": 104.9,
+          "y": 4128.4,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Clear About the step",
+        "tag": "button",
+        "box": {
+          "x": 104.9,
+          "y": 4329.7,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Move this one up",
+        "tag": "button",
+        "box": {
+          "x": 37,
+          "y": 4389.7,
+          "width": 40.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(216, 219, 226)",
+        "background": "rgb(244, 245, 247)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Move this one down",
+        "tag": "button",
+        "box": {
+          "x": 81.3,
+          "y": 4389.7,
+          "width": 59.2,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(216, 219, 226)",
+        "background": "rgb(244, 245, 247)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Remove this one",
+        "tag": "button",
+        "box": {
+          "x": 144.5,
+          "y": 4389.7,
+          "width": 73,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Add a step",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 4450.7,
+          "width": 98.2,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Clear Tagline",
+        "tag": "button",
+        "box": {
+          "x": 87.9,
+          "y": 4669.1,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 37,
+          "y": 4941,
+          "width": 382,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "15px system-ui"
+      },
+      {
+        "name": "Move this one up",
+        "tag": "button",
+        "box": {
+          "x": 37,
+          "y": 5001,
+          "width": 40.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(216, 219, 226)",
+        "background": "rgb(244, 245, 247)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Move this one down",
+        "tag": "button",
+        "box": {
+          "x": 81.3,
+          "y": 5001,
+          "width": 59.2,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(216, 219, 226)",
+        "background": "rgb(244, 245, 247)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Remove this one",
+        "tag": "button",
+        "box": {
+          "x": 144.5,
+          "y": 5001,
+          "width": 73,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Add a link",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 5062,
+          "width": 94.1,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Add a link",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 5122,
+          "width": 94.1,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      }
+    ]
+  },
+  "desktop:photos": {
+    "what": "photos",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "noHover": false,
+    "sideways": 0,
+    "heading": {
+      "text": "Your photos",
+      "font": "14px",
+      "family": "system-ui",
+      "box": {
+        "x": 638,
+        "y": 19.3,
+        "width": 75.2,
+        "height": 17.5
+      },
+      "lines": [
+        {
+          "width": 75.2,
+          "top": 18.3
+        }
+      ]
+    },
+    "frame": {
+      "x": 460,
+      "y": 170.5,
+      "width": 800,
+      "height": 708
+    },
+    "sectionBars": 0,
+    "tags": 0,
+    "bar": {
+      "brand": {
+        "x": 20,
+        "y": 6,
+        "width": 135.1,
+        "height": 44
+      },
+      "steps": {
+        "x": 357.2,
+        "y": 6,
+        "width": 530.3,
+        "height": 44
+      },
+      "ownRows": false
+    },
+    "previewWidth": {
+      "box": {
+        "x": 945,
+        "y": 65,
+        "width": 315,
+        "height": 46
+      },
+      "cut": false,
+      "label": "flex"
+    },
+    "controls": [
+      {
+        "name": "Back to design",
+        "tag": "button",
+        "box": {
+          "x": 385.2,
+          "y": 6,
+          "width": 67.8,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Back to your wording",
+        "tag": "button",
+        "box": {
+          "x": 485,
+          "y": 6,
+          "width": 109,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Next: review and send",
+        "tag": "button",
+        "box": {
+          "x": 1089.5,
+          "y": 6,
+          "width": 170.5,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(55, 48, 163)",
+        "background": "rgb(55, 48, 163)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Desktop",
+        "tag": "label",
+        "box": {
+          "x": 1053.9,
+          "y": 66,
+          "width": 76.5,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(255, 255, 255)",
+        "background": "rgb(23, 24, 28)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Desktop width",
+        "tag": "input",
+        "box": {
+          "x": 1053.9,
+          "y": 66,
+          "width": 76.5,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(255, 255, 255)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Tablet",
+        "tag": "label",
+        "box": {
+          "x": 1130.4,
+          "y": 66,
+          "width": 63.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Tablet width",
+        "tag": "input",
+        "box": {
+          "x": 1131.4,
+          "y": 66,
+          "width": 62.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Phone",
+        "tag": "label",
+        "box": {
+          "x": 1193.7,
+          "y": 66,
+          "width": 65.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Phone width",
+        "tag": "input",
+        "box": {
+          "x": 1194.7,
+          "y": 66,
+          "width": 64.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      }
+    ]
+  },
+  "desktop:review": {
+    "what": "review",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "noHover": false,
+    "sideways": 0,
+    "heading": {
+      "text": "Review and send",
+      "font": "14px",
+      "family": "system-ui",
+      "box": {
+        "x": 790.7,
+        "y": 19.3,
+        "width": 104.2,
+        "height": 17.5
+      },
+      "lines": [
+        {
+          "width": 104.2,
+          "top": 18.3
+        }
+      ]
+    },
+    "frame": {
+      "x": 460,
+      "y": 170.5,
+      "width": 800,
+      "height": 708
+    },
+    "sectionBars": 0,
+    "tags": 0,
+    "bar": {
+      "brand": {
+        "x": 20,
+        "y": 6,
+        "width": 135.1,
+        "height": 44
+      },
+      "steps": {
+        "x": 377.2,
+        "y": 6,
+        "width": 529.7,
+        "height": 44
+      },
+      "ownRows": false
+    },
+    "previewWidth": {
+      "box": {
+        "x": 945,
+        "y": 65,
+        "width": 315,
+        "height": 46
+      },
+      "cut": false,
+      "label": "flex"
+    },
+    "controls": [
+      {
+        "name": "Back to design",
+        "tag": "button",
+        "box": {
+          "x": 405.2,
+          "y": 6,
+          "width": 67.8,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Back to your wording",
+        "tag": "button",
+        "box": {
+          "x": 504.9,
+          "y": 6,
+          "width": 109,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Back to your photos",
+        "tag": "button",
+        "box": {
+          "x": 646,
+          "y": 6,
+          "width": 100.7,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "999px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Send my design",
+        "tag": "button",
+        "box": {
+          "x": 1128.9,
+          "y": 6,
+          "width": 131.1,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(67, 56, 202)",
+        "background": "rgb(67, 56, 202)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Desktop",
+        "tag": "label",
+        "box": {
+          "x": 1053.9,
+          "y": 66,
+          "width": 76.5,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(255, 255, 255)",
+        "background": "rgb(23, 24, 28)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Desktop width",
+        "tag": "input",
+        "box": {
+          "x": 1053.9,
+          "y": 66,
+          "width": 76.5,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(255, 255, 255)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Tablet",
+        "tag": "label",
+        "box": {
+          "x": 1130.4,
+          "y": 66,
+          "width": 63.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Tablet width",
+        "tag": "input",
+        "box": {
+          "x": 1131.4,
+          "y": 66,
+          "width": 62.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Phone",
+        "tag": "label",
+        "box": {
+          "x": 1193.7,
+          "y": 66,
+          "width": 65.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Phone width",
+        "tag": "input",
+        "box": {
+          "x": 1194.7,
+          "y": 66,
+          "width": 64.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Save and get a link",
+        "tag": "button",
+        "box": {
+          "x": 20,
+          "y": 1011.8,
+          "width": 149.8,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      }
+    ]
+  },
+  "desktop:errors": [],
+  "phone:start": {
+    "what": "start",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "noHover": true,
+    "sideways": 0,
+    "heading": {
+      "text": "Design your one-page website",
+      "font": "32px",
+      "family": "system-ui",
+      "box": {
+        "x": 16,
+        "y": 276.9,
+        "width": 358,
+        "height": 70.4
+      },
+      "lines": [
+        {
+          "width": 173.6,
+          "top": 272.9
+        },
+        {
+          "width": 137.9,
+          "top": 308.1
+        },
+        {
+          "width": 137.9,
+          "top": 308.1
+        },
+        {
+          "width": 119,
+          "top": 308.1
+        }
+      ]
+    },
+    "frame": null,
+    "sectionBars": 0,
+    "tags": 0,
+    "bar": null,
+    "previewWidth": null,
+    "controls": []
+  },
+  "phone:design": {
+    "what": "design",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "noHover": true,
+    "sideways": 0,
+    "heading": {
+      "text": "Design",
+      "font": "14px",
+      "family": "system-ui",
+      "box": {
+        "x": 335.1,
+        "y": 17.3,
+        "width": 42.9,
+        "height": 17.5
+      },
+      "lines": [
+        {
+          "width": 42.9,
+          "top": 16.3
+        }
+      ]
+    },
+    "frame": {
+      "x": 16,
+      "y": 331,
+      "width": 358,
+      "height": 497
+    },
+    "sectionBars": 1,
+    "tags": 0,
+    "bar": {
+      "brand": {
+        "x": 12,
+        "y": 4,
+        "width": 233.4,
+        "height": 44
+      },
+      "steps": {
+        "x": 257.4,
+        "y": 4,
+        "width": 120.6,
+        "height": 44
+      },
+      "ownRows": false
+    },
+    "previewWidth": {
+      "box": {
+        "x": 12,
+        "y": 165,
+        "width": 366,
+        "height": 46
+      },
+      "cut": false,
+      "label": "flex"
+    },
+    "controls": [
+      {
+        "name": "Next: your wording",
+        "tag": "button",
+        "box": {
+          "x": 12,
+          "y": 52,
+          "width": 366,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(67, 56, 202)",
+        "background": "rgb(67, 56, 202)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Theme: Sunlit",
+        "tag": "button",
+        "box": {
+          "x": 12,
+          "y": 115,
+          "width": 133.5,
+          "height": 46
+        },
+        "height": 46,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Colours",
+        "tag": "button",
+        "box": {
+          "x": 149.5,
+          "y": 115,
+          "width": 93.2,
+          "height": 46
+        },
+        "height": 46,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Desktop",
+        "tag": "label",
+        "box": {
+          "x": 120.8,
+          "y": 166,
+          "width": 93.5,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(255, 255, 255)",
+        "background": "rgb(23, 24, 28)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Desktop width",
+        "tag": "input",
+        "box": {
+          "x": 120.8,
+          "y": 166,
+          "width": 93.5,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(255, 255, 255)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Tablet",
+        "tag": "label",
+        "box": {
+          "x": 214.4,
+          "y": 166,
+          "width": 80.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Tablet width",
+        "tag": "input",
+        "box": {
+          "x": 215.4,
+          "y": 166,
+          "width": 79.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Phone",
+        "tag": "label",
+        "box": {
+          "x": 294.7,
+          "y": 166,
+          "width": 82.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Phone width",
+        "tag": "input",
+        "box": {
+          "x": 295.7,
+          "y": 166,
+          "width": 81.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Add a section",
+        "tag": "button",
+        "box": {
+          "x": 246.8,
+          "y": 115,
+          "width": 131.2,
+          "height": 46
+        },
+        "height": 46,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Previous layout",
+        "tag": "button",
+        "box": {
+          "x": 279,
+          "y": 276,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Next layout",
+        "tag": "button",
+        "box": {
+          "x": 325,
+          "y": 276,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      }
+    ]
+  },
+  "phone:wording": {
+    "what": "wording",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "noHover": true,
+    "sideways": 0,
+    "heading": {
+      "text": "Your wording",
+      "font": "14px",
+      "family": "system-ui",
+      "box": {
+        "x": 294.6,
+        "y": 17.3,
+        "width": 83.4,
+        "height": 17.5
+      },
+      "lines": [
+        {
+          "width": 83.4,
+          "top": 16.3
+        }
+      ]
+    },
+    "frame": {
+      "x": 24,
+      "y": 5281.5,
+      "width": 342,
+      "height": 279.8
+    },
+    "sectionBars": 0,
+    "tags": 11,
+    "bar": {
+      "brand": {
+        "x": 12,
+        "y": 4,
+        "width": 190.8,
+        "height": 44
+      },
+      "steps": {
+        "x": 214.8,
+        "y": 4,
+        "width": 163.2,
+        "height": 44
+      },
+      "ownRows": false
+    },
+    "previewWidth": {
+      "box": {
+        "x": 12,
+        "y": 115,
+        "width": 366,
+        "height": 46
+      },
+      "cut": false,
+      "label": "flex"
+    },
+    "controls": [
+      {
+        "name": "Back to design",
+        "tag": "button",
+        "box": {
+          "x": 12,
+          "y": 52,
+          "width": 59.7,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Next: your photos",
+        "tag": "button",
+        "box": {
+          "x": 79.7,
+          "y": 52,
+          "width": 298.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(55, 48, 163)",
+        "background": "rgb(55, 48, 163)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Desktop",
+        "tag": "label",
+        "box": {
+          "x": 120.8,
+          "y": 116,
+          "width": 93.5,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(255, 255, 255)",
+        "background": "rgb(23, 24, 28)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Desktop width",
+        "tag": "input",
+        "box": {
+          "x": 120.8,
+          "y": 116,
+          "width": 93.5,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(255, 255, 255)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Tablet",
+        "tag": "label",
+        "box": {
+          "x": 214.4,
+          "y": 116,
+          "width": 80.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Tablet width",
+        "tag": "input",
+        "box": {
+          "x": 215.4,
+          "y": 116,
+          "width": 79.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Phone",
+        "tag": "label",
+        "box": {
+          "x": 294.7,
+          "y": 116,
+          "width": 82.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Phone width",
+        "tag": "input",
+        "box": {
+          "x": 295.7,
+          "y": 116,
+          "width": 81.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Clear Tagline",
+        "tag": "button",
+        "box": {
+          "x": 79.9,
+          "y": 675,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Add a area",
+        "tag": "button",
+        "box": {
+          "x": 12,
+          "y": 1339.1,
+          "width": 98.4,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Add a row",
+        "tag": "button",
+        "box": {
+          "x": 12,
+          "y": 1399.1,
+          "width": 95.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Add a link",
+        "tag": "button",
+        "box": {
+          "x": 12,
+          "y": 1459.1,
+          "width": 94.1,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Clear Announcement",
+        "tag": "button",
+        "box": {
+          "x": 79.9,
+          "y": 1677.5,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 12,
+          "y": 1840.1,
+          "width": 366,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "15px system-ui"
+      },
+      {
+        "name": "Clear Small label above the headline",
+        "tag": "button",
+        "box": {
+          "x": 79.9,
+          "y": 2118.5,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Clear Headline",
+        "tag": "button",
+        "box": {
+          "x": 79.9,
+          "y": 2254.8,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Clear Sentence under the headline",
+        "tag": "button",
+        "box": {
+          "x": 79.9,
+          "y": 2456.1,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 12,
+          "y": 2618.7,
+          "width": 366,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "15px system-ui"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 12,
+          "y": 2781.3,
+          "width": 366,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "15px system-ui"
+      },
+      {
+        "name": "Add a fact",
+        "tag": "button",
+        "box": {
+          "x": 12,
+          "y": 2841.3,
+          "width": 95.1,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Clear Heading",
+        "tag": "button",
+        "box": {
+          "x": 79.9,
+          "y": 3059.7,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Add a question",
+        "tag": "button",
+        "box": {
+          "x": 12,
+          "y": 3119.7,
+          "width": 126.6,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Clear Heading",
+        "tag": "button",
+        "box": {
+          "x": 79.9,
+          "y": 3338,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Clear Sentence under the heading",
+        "tag": "button",
+        "box": {
+          "x": 79.9,
+          "y": 3539.3,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Clear Step title",
+        "tag": "button",
+        "box": {
+          "x": 96.9,
+          "y": 4199.9,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Clear About the step",
+        "tag": "button",
+        "box": {
+          "x": 96.9,
+          "y": 4401.2,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Move this one up",
+        "tag": "button",
+        "box": {
+          "x": 29,
+          "y": 4461.2,
+          "width": 40.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(216, 219, 226)",
+        "background": "rgb(244, 245, 247)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Move this one down",
+        "tag": "button",
+        "box": {
+          "x": 73.3,
+          "y": 4461.2,
+          "width": 59.2,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(216, 219, 226)",
+        "background": "rgb(244, 245, 247)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Remove this one",
+        "tag": "button",
+        "box": {
+          "x": 136.5,
+          "y": 4461.2,
+          "width": 73,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Add a step",
+        "tag": "button",
+        "box": {
+          "x": 12,
+          "y": 4522.2,
+          "width": 98.2,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Clear Tagline",
+        "tag": "button",
+        "box": {
+          "x": 79.9,
+          "y": 4740.6,
+          "width": 54.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "ChooseHeaderHeroFAQContact and bookingFooter",
+        "tag": "select",
+        "box": {
+          "x": 29,
+          "y": 5012.5,
+          "width": 332,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "15px system-ui"
+      },
+      {
+        "name": "Move this one up",
+        "tag": "button",
+        "box": {
+          "x": 29,
+          "y": 5072.5,
+          "width": 40.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(216, 219, 226)",
+        "background": "rgb(244, 245, 247)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Move this one down",
+        "tag": "button",
+        "box": {
+          "x": 73.3,
+          "y": 5072.5,
+          "width": 59.2,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(216, 219, 226)",
+        "background": "rgb(244, 245, 247)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Remove this one",
+        "tag": "button",
+        "box": {
+          "x": 136.5,
+          "y": 5072.5,
+          "width": 73,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgba(0, 0, 0, 0)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Add a link",
+        "tag": "button",
+        "box": {
+          "x": 12,
+          "y": 5133.5,
+          "width": 94.1,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Add a link",
+        "tag": "button",
+        "box": {
+          "x": 12,
+          "y": 5193.5,
+          "width": 94.1,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      }
+    ]
+  },
+  "phone:photos": {
+    "what": "photos",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "noHover": true,
+    "sideways": 0,
+    "heading": {
+      "text": "Your photos",
+      "font": "14px",
+      "family": "system-ui",
+      "box": {
+        "x": 302.8,
+        "y": 17.3,
+        "width": 75.2,
+        "height": 17.5
+      },
+      "lines": [
+        {
+          "width": 75.2,
+          "top": 16.3
+        }
+      ]
+    },
+    "frame": {
+      "x": 24,
+      "y": 684.5,
+      "width": 342,
+      "height": 279.8
+    },
+    "sectionBars": 0,
+    "tags": 0,
+    "bar": {
+      "brand": {
+        "x": 12,
+        "y": 4,
+        "width": 199,
+        "height": 44
+      },
+      "steps": {
+        "x": 223,
+        "y": 4,
+        "width": 155,
+        "height": 44
+      },
+      "ownRows": false
+    },
+    "previewWidth": {
+      "box": {
+        "x": 12,
+        "y": 115,
+        "width": 366,
+        "height": 46
+      },
+      "cut": false,
+      "label": "flex"
+    },
+    "controls": [
+      {
+        "name": "Back to your wording",
+        "tag": "button",
+        "box": {
+          "x": 12,
+          "y": 52,
+          "width": 59.7,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Next: review and send",
+        "tag": "button",
+        "box": {
+          "x": 79.7,
+          "y": 52,
+          "width": 298.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(55, 48, 163)",
+        "background": "rgb(55, 48, 163)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Desktop",
+        "tag": "label",
+        "box": {
+          "x": 120.8,
+          "y": 116,
+          "width": 93.5,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(255, 255, 255)",
+        "background": "rgb(23, 24, 28)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Desktop width",
+        "tag": "input",
+        "box": {
+          "x": 120.8,
+          "y": 116,
+          "width": 93.5,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(255, 255, 255)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Tablet",
+        "tag": "label",
+        "box": {
+          "x": 214.4,
+          "y": 116,
+          "width": 80.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Tablet width",
+        "tag": "input",
+        "box": {
+          "x": 215.4,
+          "y": 116,
+          "width": 79.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Phone",
+        "tag": "label",
+        "box": {
+          "x": 294.7,
+          "y": 116,
+          "width": 82.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Phone width",
+        "tag": "input",
+        "box": {
+          "x": 295.7,
+          "y": 116,
+          "width": 81.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      }
+    ]
+  },
+  "phone:review": {
+    "what": "review",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "noHover": true,
+    "sideways": 0,
+    "heading": {
+      "text": "Review and send",
+      "font": "14px",
+      "family": "system-ui",
+      "box": {
+        "x": 273.8,
+        "y": 17.3,
+        "width": 104.2,
+        "height": 17.5
+      },
+      "lines": [
+        {
+          "width": 104.2,
+          "top": 16.3
+        }
+      ]
+    },
+    "frame": {
+      "x": 24,
+      "y": 1175.6,
+      "width": 342,
+      "height": 279.8
+    },
+    "sectionBars": 0,
+    "tags": 0,
+    "bar": {
+      "brand": {
+        "x": 12,
+        "y": 4,
+        "width": 169.7,
+        "height": 44
+      },
+      "steps": {
+        "x": 193.7,
+        "y": 4,
+        "width": 184.3,
+        "height": 44
+      },
+      "ownRows": false
+    },
+    "previewWidth": {
+      "box": {
+        "x": 12,
+        "y": 115,
+        "width": 366,
+        "height": 46
+      },
+      "cut": false,
+      "label": "flex"
+    },
+    "controls": [
+      {
+        "name": "Back to your photos",
+        "tag": "button",
+        "box": {
+          "x": 12,
+          "y": 52,
+          "width": 59.7,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Send my design",
+        "tag": "button",
+        "box": {
+          "x": 79.7,
+          "y": 52,
+          "width": 298.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(67, 56, 202)",
+        "background": "rgb(67, 56, 202)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Desktop",
+        "tag": "label",
+        "box": {
+          "x": 120.8,
+          "y": 116,
+          "width": 93.5,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(255, 255, 255)",
+        "background": "rgb(23, 24, 28)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Desktop width",
+        "tag": "input",
+        "box": {
+          "x": 120.8,
+          "y": 116,
+          "width": 93.5,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(255, 255, 255)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Tablet",
+        "tag": "label",
+        "box": {
+          "x": 214.4,
+          "y": 116,
+          "width": 80.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Tablet width",
+        "tag": "input",
+        "box": {
+          "x": 215.4,
+          "y": 116,
+          "width": 79.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Phone",
+        "tag": "label",
+        "box": {
+          "x": 294.7,
+          "y": 116,
+          "width": 82.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Phone width",
+        "tag": "input",
+        "box": {
+          "x": 295.7,
+          "y": 116,
+          "width": 81.3,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Save and get a link",
+        "tag": "button",
+        "box": {
+          "x": 12,
+          "y": 1103.6,
+          "width": 149.8,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      }
+    ]
+  },
+  "phone:errors": [],
+  "small:start": {
+    "what": "start",
+    "viewport": {
+      "width": 320,
+      "height": 640
+    },
+    "noHover": true,
+    "sideways": 0,
+    "heading": {
+      "text": "Design your one-page website",
+      "font": "32px",
+      "family": "system-ui",
+      "box": {
+        "x": 16,
+        "y": 162.2,
+        "width": 288,
+        "height": 70.4
+      },
+      "lines": [
+        {
+          "width": 173.6,
+          "top": 158.2
+        },
+        {
+          "width": 137.9,
+          "top": 193.4
+        },
+        {
+          "width": 137.9,
+          "top": 193.4
+        },
+        {
+          "width": 119,
+          "top": 193.4
+        }
+      ]
+    },
+    "frame": null,
+    "sectionBars": 0,
+    "tags": 0,
+    "bar": null,
+    "previewWidth": null,
+    "controls": []
+  },
+  "small:design": {
+    "what": "design",
+    "viewport": {
+      "width": 320,
+      "height": 640
+    },
+    "noHover": true,
+    "sideways": 0,
+    "heading": {
+      "text": "Design",
+      "font": "14px",
+      "family": "system-ui",
+      "box": {
+        "x": 89.7,
+        "y": 61.3,
+        "width": 42.9,
+        "height": 17.5
+      },
+      "lines": [
+        {
+          "width": 42.9,
+          "top": 60.3
+        }
+      ]
+    },
+    "frame": {
+      "x": 16,
+      "y": 418.3,
+      "width": 288,
+      "height": 205.7
+    },
+    "sectionBars": 1,
+    "tags": 0,
+    "bar": {
+      "brand": {
+        "x": 12,
+        "y": 4,
+        "width": 296,
+        "height": 44
+      },
+      "steps": {
+        "x": 12,
+        "y": 48,
+        "width": 120.6,
+        "height": 44
+      },
+      "ownRows": true
+    },
+    "previewWidth": {
+      "box": {
+        "x": 12,
+        "y": 209,
+        "width": 296,
+        "height": 46
+      },
+      "cut": false,
+      "label": "none"
+    },
+    "controls": [
+      {
+        "name": "Next: your wording",
+        "tag": "button",
+        "box": {
+          "x": 12,
+          "y": 96,
+          "width": 296,
+          "height": 44
+        },
+        "height": 44,
+        "border": "1px solid rgb(67, 56, 202)",
+        "background": "rgb(67, 56, 202)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Theme: Sunlit",
+        "tag": "button",
+        "box": {
+          "x": 12,
+          "y": 159,
+          "width": 110.2,
+          "height": 46
+        },
+        "height": 46,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Colours",
+        "tag": "button",
+        "box": {
+          "x": 126.2,
+          "y": 159,
+          "width": 69.9,
+          "height": 46
+        },
+        "height": 46,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Desktop",
+        "tag": "label",
+        "box": {
+          "x": 13,
+          "y": 210,
+          "width": 106.2,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(255, 255, 255)",
+        "background": "rgb(23, 24, 28)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Desktop width",
+        "tag": "input",
+        "box": {
+          "x": 13,
+          "y": 210,
+          "width": 106.2,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(255, 255, 255)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Tablet",
+        "tag": "label",
+        "box": {
+          "x": 119.2,
+          "y": 210,
+          "width": 92.9,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Tablet width",
+        "tag": "input",
+        "box": {
+          "x": 120.2,
+          "y": 210,
+          "width": 91.9,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Phone",
+        "tag": "label",
+        "box": {
+          "x": 212.1,
+          "y": 210,
+          "width": 94.9,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Phone width",
+        "tag": "input",
+        "box": {
+          "x": 213.1,
+          "y": 210,
+          "width": 93.9,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(75, 80, 96)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "50%",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Add a section",
+        "tag": "button",
+        "box": {
+          "x": 200.1,
+          "y": 159,
+          "width": 107.9,
+          "height": 46
+        },
+        "height": 46,
+        "border": "1px solid rgb(134, 140, 154)",
+        "background": "rgb(255, 255, 255)",
+        "radius": "8px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Previous layout",
+        "tag": "button",
+        "box": {
+          "x": 27,
+          "y": 363.3,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      },
+      {
+        "name": "Next layout",
+        "tag": "button",
+        "box": {
+          "x": 73,
+          "y": 363.3,
+          "width": 44,
+          "height": 44
+        },
+        "height": 44,
+        "border": "0px none rgb(23, 24, 28)",
+        "background": "rgb(244, 245, 247)",
+        "radius": "6px",
+        "font": "14px system-ui"
+      }
+    ]
+  },
+  "small:errors": []
+}
