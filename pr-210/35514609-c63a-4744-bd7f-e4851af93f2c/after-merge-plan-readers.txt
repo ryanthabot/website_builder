@@ -1,0 +1,13 @@
+2026-11-28T01:02:10.624Z  node vitest node_modules\vitest\vitest.mjs run tests/unit/plan- tests/unit/eslint-globals.test.ts tests/unit/contract.test.ts
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/35514609
+
+
+ Test Files  10 passed (10)
+      Tests  461 passed (461)
+   Start at  20:02:10
+   Duration  13.12s (import 58%, tests 35%, transform 7%)
+
+
+exit 0

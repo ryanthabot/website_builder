@@ -1,0 +1,383 @@
+2026-11-28T00:57:13.715Z  node vitest node_modules\vitest\vitest.mjs run tests/unit/server-designs.test.ts tests/unit/server-photos.test.ts
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/35514609
+
+stdout | tests/unit/server-photos.test.ts > after the security review of #210 > and on the database when the binding is missing, and never by an address
+SUBMIT_LIMITER is missing, so requests are counted in the database table rate_counts.
+
+ ❯ tests/unit/server-photos.test.ts (30 tests | 9 failed) 449ms
+   ❯ the files of Task 4.4 are the plan's text (4)
+     × say nothing wrong, read as they are 13ms
+     × report a file that differs from its block 5ms
+     × report the plan as it first wrote it: a fixed id, a key with an extension, and a row that names neither answer 13ms
+     × report a Step 3 that expects another number 8ms
+   ❯ after the security review of #210 (6)
+     × refuses the sixth photo change of one key in a minute, on the binding, and before the body is read 6ms
+     × and on the database when the binding is missing, and never by an address 9ms
+     × let one design alone hold an id that two designs upload at the same time, and leave one file 3ms
+     × are removed by the cleanup under the design, a file that no row names included, and nothing of another design 5ms
+     × answer 400 to a stream that fails while its body is read, and log nothing 16ms
+ ❯ tests/unit/server-designs.test.ts (52 tests | 7 failed) 997ms
+   ❯ the files of Task 4.3 are the plan's text (4)
+     × say nothing wrong, read as they are 21ms
+     × report a file that differs from its block 9ms
+     × report the spec as the plan first wrote it, which imported the helper and the fixture directly 17ms
+     × report a Step 3 that expects another number, and a CI that migrates after the tests or not at all 17ms
+   ❯ after the security review of #210 (4)
+     × answers 400 to a stream that fails while its body is read, on each route that reads one, and logs nothing 9ms
+     × answers 503 not-configured when the secret of the bot check is missing, as Part 4 says, and stays closed 2ms
+     × refuses a wording that holds a name the format does not hold, and stores nothing 3ms
+
+ Test Files  2 failed (2)
+      Tests  16 failed | 66 passed (82)
+   Start at  19:57:14
+   Duration  2.04s (tests 46%, transform 28%, import 25%)
+
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 16 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the files of Task 4.3 are the plan's text > say nothing wrong, read as they are
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "tests/unit/server-designs.test.ts is not the block of the plan that gives it, line for line.",
++ ]
+
+ ❯ tests/unit/server-designs.test.ts:108:27
+    106| describe('the files of Task 4.3 are the plan\'s text', () => {
+    107|   it('say nothing wrong, read as they are', () => {
+    108|     expect(wrongIn(PLAN)).toEqual([]);
+       |                           ^
+    109|   });
+    110|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/16]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the files of Task 4.3 are the plan's text > report a file that differs from its block
+AssertionError: tests/helpers/server.ts: expected [ …(2) ] to deeply equal [ StringContaining{…} ]
+
+- Expected
++ Received
+
+  [
+    "tests/helpers/server.ts is not the block of the plan that gives it, line for line.",
++   "tests/unit/server-designs.test.ts is not the block of the plan that gives it, line for line.",
+  ]
+
+ ❯ tests/unit/server-designs.test.ts:115:56
+    113|       const asFound = `${file(path)}\n// one line more\n`;
+    114|       expect(asFound, path).not.toBe(file(path));
+    115|       expect(wrongIn(PLAN, { [path]: asFound }), path).toEqual([expect…
+       |                                                        ^
+    116|     }
+    117|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/16]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the files of Task 4.3 are the plan's text > report the spec as the plan first wrote it, which imported the helper and the fixture directly
+AssertionError: expected [ …(6) ] to deeply equal [ …(5) ]
+
+- Expected
++ Received
+
+  [
+    "tests/e2e/api/designs.spec.ts is not the block of the plan that gives it, line for line.",
++   "tests/unit/server-designs.test.ts is not the block of the plan that gives it, line for line.",
+    "tests/e2e/api/designs.spec.ts imports directly what Playwright cannot read, and takes through `library()`: import { DUMMY, createDesign, postJson, sentDesign, submitDesign, testKey } from '../../helpers/serv",
+    "tests/e2e/api/designs.spec.ts imports directly what Playwright cannot read, and takes through `library()`: import { seed } from '../../fixtures/seed';",
+    "tests/e2e/api/designs.spec.ts does not take /tests/helpers/server.ts through `library()`.",
+    "tests/e2e/api/designs.spec.ts does not take /tests/fixtures/seed.ts through `library()`.",
+  ]
+
+ ❯ tests/unit/server-designs.test.ts:130:30
+    128|     // The fault is in the copy of the plan, and nowhere else.
+    129|     expect(asFound).not.toEqual(PLAN);
+    130|     expect(wrongIn(asFound)).toEqual([
+       |                              ^
+    131|       `${SPEC} is not the block of the plan that gives it, line for li…
+    132|       ...PLAN_FIRST_WROTE.split('\n').map((line) => `${SPEC} imports d…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/16]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the files of Task 4.3 are the plan's text > report a Step 3 that expects another number, and a CI that migrates after the tests or not at all
+AssertionError: expected [ …(2) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
++   "tests/unit/server-designs.test.ts is not the block of the plan that gives it, line for line.",
+    "plan.md line 10258: Step 3 of Task 4.3 expects 17 tests and 1 test, and the blocks of the plan hold 18 and 1.",
+  ]
+
+ ❯ tests/unit/server-designs.test.ts:143:30
+    141|     asFound[said.line - 1] = said.text.replace('18 tests', '17 tests');
+    142|     expect(asFound).not.toEqual(PLAN);
+    143|     expect(wrongIn(asFound)).toEqual([`plan.md line ${said.line}: Step…
+       |                              ^
+    144|     const step = '      - run: npm run db:migrate:local\n';
+    145|     const tests = '      - run: npm run test:e2e\n';
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/16]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > after the security review of #210 > answers 400 to a stream that fails while its body is read, on each route that reads one, and logs nothing
+AssertionError: /api/designs: expected 500 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 500
+
+ ❯ tests/unit/server-designs.test.ts:560:34
+    558|       for (const [method, path] of [['POST', '/api/designs'], ['PUT', …
+    559|         const res = await streamed(env, path, method);
+    560|         expect(res.status, path).toBe(400);
+       |                                  ^
+    561|         expect(await res.json(), path).toEqual({ ok: false, error: 'in…
+    562|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/16]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > after the security review of #210 > answers 503 not-configured when the secret of the bot check is missing, as Part 4 says, and stays closed
+AssertionError: {}: expected 403 to be 503 // Object.is equality
+
+- Expected
++ Received
+
+- 503
++ 403
+
+ ❯ tests/unit/server-designs.test.ts:575:36
+    573|       const named = JSON.stringify(over);
+    574|       const made = await api(worker.fetch!, localEnv(over).env).post('…
+    575|       expect(made.status(), named).toBe(503);
+       |                                    ^
+    576|       expect(await made.json(), named).toEqual({ ok: false, error: 'no…
+    577|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/16]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > after the security review of #210 > refuses a wording that holds a name the format does not hold, and stores nothing
+AssertionError: expected 200 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 200
+
+ ❯ tests/unit/server-designs.test.ts:620:26
+    618|     };
+    619|     const res = await request.put(`/api/designs/${token}`, { data: { d…
+    620|     expect(res.status()).toBe(400);
+       |                          ^
+    621|     const answer = (await res.json()) as { error: string; issues: { se…
+    622|     expect(answer.error).toBe('invalid-content');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/16]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the files of Task 4.4 are the plan's text > say nothing wrong, read as they are
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "tests/unit/server-photos.test.ts is not the block of the plan that gives it, line for line.",
++ ]
+
+ ❯ tests/unit/server-photos.test.ts:99:27
+     97| describe('the files of Task 4.4 are the plan\'s text', () => {
+     98|   it('say nothing wrong, read as they are', () => {
+     99|     expect(wrongIn(PLAN)).toEqual([]);
+       |                           ^
+    100|   });
+    101|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/16]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the files of Task 4.4 are the plan's text > report a file that differs from its block
+AssertionError: tests/e2e/api/photos.spec.ts: expected [ …(2) ] to deeply equal [ StringContaining{…} ]
+
+- Expected
++ Received
+
+  [
+    "tests/e2e/api/photos.spec.ts is not the block of the plan that gives it, line for line.",
++   "tests/unit/server-photos.test.ts is not the block of the plan that gives it, line for line.",
+  ]
+
+ ❯ tests/unit/server-photos.test.ts:106:56
+    104|       const asFound = `${file(path)}\n// one line more\n`;
+    105|       expect(asFound, path).not.toBe(file(path));
+    106|       expect(wrongIn(PLAN, { [path]: asFound }), path).toEqual([expect…
+       |                                                        ^
+    107|     }
+    108|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/16]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the files of Task 4.4 are the plan's text > report the plan as it first wrote it: a fixed id, a key with an extension, and a row that names neither answer
+AssertionError: expected [ …(6) ] to deeply equal [ …(5) ]
+
+- Expected
++ Received
+
+  [
+    "tests/e2e/api/photos.spec.ts is not the block of the plan that gives it, line for line.",
+    "tests/e2e/api/photos.spec.ts does not make the id of a photo by chance, so an id fixed in it is held by the first project's design when the second asks for it.",
++   "tests/unit/server-photos.test.ts is not the block of the plan that gives it, line for line.",
+    "Task 4.4 does not say that a photo is stored under `designs/<design id>/<photo id>/<kind>`, the key the cleanup removes (`photoKey`).",
+    "The row of the photo's upload in J.1 does not name 400/409 `bad-request`.",
+    "The row of the photo's upload in J.1 does not name 400/409 `taken`.",
+  ]
+
+ ❯ tests/unit/server-photos.test.ts:121:30
+    119|     // The fault is in the copy of the plan, and nowhere else.
+    120|     expect(asFound).not.toEqual(PLAN);
+    121|     expect(wrongIn(asFound)).toEqual([
+       |                              ^
+    122|       `${SPEC} is not the block of the plan that gives it, line for li…
+    123|       `${SPEC} does not make the id of a photo by chance, so an id fix…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/16]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the files of Task 4.4 are the plan's text > report a Step 3 that expects another number
+AssertionError: expected [ …(2) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
++   "tests/unit/server-photos.test.ts is not the block of the plan that gives it, line for line.",
+    "plan.md line 10798: Step 3 of Task 4.4 expects 4 tests, and the spec block of Task 4.4 holds 5.",
+  ]
+
+ ❯ tests/unit/server-photos.test.ts:135:30
+    133|     asFound[said.line - 1] = said.text.replace('5 tests', '4 tests');
+    134|     expect(asFound).not.toEqual(PLAN);
+    135|     expect(wrongIn(asFound)).toEqual([`plan.md line ${said.line}: Step…
+       |                              ^
+    136|   });
+    137| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/16]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > after the security review of #210 > refuses the sixth photo change of one key in a minute, on the binding, and before the body is read
+AssertionError: expected 413 to be 429 // Object.is equality
+
+- Expected
++ Received
+
+- 429
++ 413
+
+ ❯ tests/unit/server-photos.test.ts:447:26
+    445|     });
+    446|     const sixth = await streamed(env, `/api/designs/${token}/photos/p5…
+    447|     expect(sixth.status).toBe(429);
+       |                          ^
+    448|     expect(await sixth.json()).toEqual({ ok: false, error: 'too-many' …
+    449|     expect((await request.delete(`/api/designs/${token}/photos/p3`, { …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/16]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > after the security review of #210 > and on the database when the binding is missing, and never by an address
+AssertionError: expected [ 201, 201, 201, 201, 201, 201 ] to deeply equal [ 201, 201, 201, 201, 201, 429 ]
+
+- Expected
++ Received
+
+@@ -2,7 +2,7 @@
+    201,
+    201,
+    201,
+    201,
+    201,
+-   429,
++   201,
+  ]
+
+ ❯ tests/unit/server-photos.test.ts:459:19
+    457|     const codes: number[] = [];
+    458|     for (let at = 0; at < 6; at++) codes.push((await upload(request, t…
+    459|     expect(codes).toEqual([201, 201, 201, 201, 201, 429]);
+       |                   ^
+    460|     const rows = store.sqlite.prepare('SELECT * FROM rate_counts').all…
+    461|     expect(rows).toHaveLength(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/16]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > after the security review of #210 > let one design alone hold an id that two designs upload at the same time, and leave one file
+AssertionError: expected [ 201, 201 ] to deeply equal [ 201, 409 ]
+
+- Expected
++ Received
+
+  [
+    201,
+-   409,
++   201,
+  ]
+
+ ❯ tests/unit/server-photos.test.ts:516:38
+    514|     const ofTheSecond = Buffer.concat([WEBP, Buffer.from('second')]);
+    515|     const [a, b] = await Promise.all([upload(racing, first.token, 'sha…
+    516|     expect([a.status(), b.status()]).toEqual([201, 409]);
+       |                                      ^
+    517|     expect(await b.json()).toEqual({ ok: false, error: 'taken' });
+    518|     // The row is the first design's, with the first upload's size, an…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/16]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > after the security review of #210 > are removed by the cleanup under the design, a file that no row names included, and nothing of another design
+AssertionError: expected { designs: 1, objects: 1, links: +0 } to match object { designs: 1, objects: 2 }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "designs": 1,
+-   "objects": 2,
++   "objects": 1,
+  }
+
+ ❯ tests/unit/server-photos.test.ts:534:21
+    532|     const stores = await storesOf(env);
+    533|     const removed = await runCleanup({ ...stores.db, expiredDrafts: as…
+    534|     expect(removed).toMatchObject({ designs: 1, objects: 2 });
+       |                     ^
+    535|     expect([...store.files.keys()].sort()).toEqual([`designs/${other.i…
+    536|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/16]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > after the security review of #210 > answer 400 to a stream that fails while its body is read, and log nothing
+AssertionError: expected 500 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 500
+
+ ❯ tests/unit/server-photos.test.ts:545:26
+    543|     try {
+    544|       const res = await streamed(env, `/api/designs/${token}/photos/on…
+    545|       expect(res.status).toBe(400);
+       |                          ^
+    546|       expect(await res.json()).toEqual({ ok: false, error: 'bad-reques…
+    547|       expect(log.mock.calls).toEqual([]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/16]⎯
+
+
+exit 1

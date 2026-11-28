@@ -1,0 +1,13 @@
+2026-11-28T01:01:34.203Z  node vitest node_modules\vitest\vitest.mjs run tests/unit/server-catalog.test.ts tests/unit/server-designs.test.ts tests/unit/server-photos.test.ts tests/unit/server-skeleton.test.ts tests/unit/cleanup.test.ts tests/unit/ratelimit.test.ts tests/unit/turnstile.test.ts tests/unit/mailer.test.ts tests/unit/plan-task-4-2.test.ts tests/unit/plan-task-4-3-server-checks.test.ts tests/unit/plan-read.test.ts tests/unit/plan-task-order.test.ts tests/unit/plan-protected-areas.test.ts tests/unit/plan-stage-2-to-5.test.ts tests/unit/plan-tool.test.ts tests/unit/playwright-config-ports.test.ts tests/unit/sweep-groups.test.ts tests/unit/plan-lint-globals.test.ts
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/35514609
+
+
+ Test Files  17 passed (17)
+      Tests  304 passed | 8 skipped (312)
+   Start at  20:01:34
+   Duration  25.98s (tests 55%, import 37%, transform 8%)
+
+
+exit 0

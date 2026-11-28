@@ -1,0 +1,13 @@
+2026-11-28T01:00:21.057Z  node vitest node_modules\vitest\vitest.mjs run tests/unit/server-designs.test.ts tests/unit/server-photos.test.ts tests/unit/server-skeleton.test.ts tests/unit/cleanup.test.ts tests/unit/plan-task-4-2.test.ts tests/unit/plan-task-4-3-server-checks.test.ts tests/unit/plan-stage-2-to-5.test.ts tests/unit/server-catalog.test.ts
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/35514609
+
+
+ Test Files  8 passed (8)
+      Tests  204 passed | 8 skipped (212)
+   Start at  20:00:21
+   Duration  4.79s (tests 53%, import 29%, transform 18%)
+
+
+exit 0
