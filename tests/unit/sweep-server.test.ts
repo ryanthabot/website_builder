@@ -42,6 +42,8 @@ const ROOT = process.cwd();
 const NEVER_SCANNED = ['src/builder', 'src/admin', 'src/review', 'tests'];
 /** What Vite prints about a dependency scan: that it starts one, where it crawls from, and that one failed. */
 const SCAN = /Failed to run dependency scan|scanning for dependencies|Crawling dependencies using entries/;
+/** A terminal's colours, taken off: each starts with the escape character, followed by `[`, digits and `m`. */
+const plain = (text: string): string => text.split(String.fromCharCode(27)).map((part) => part.replace(/^\[\d*m/, '')).join('');
 /** The module each helper loads through its server: the builder of the client-site script, which reads each interaction with `?raw`. */
 const MODULE = '/src/site/generator/scripts.ts';
 /** `listed` as a sentence gives a list: "a, b, c and d". */
@@ -142,7 +144,7 @@ function scannedBy(options: InlineConfig): { lines: string[]; printed: string; l
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^VITE(ST)?_|^FORCE_COLOR$|^DEBUG$/.test(name)));
   const ran = spawnSync(process.execPath, ['probe.mjs'], { cwd: folder, env: { ...env, DEBUG: 'vite:deps', NO_COLOR: '1', FORCE_COLOR: '0' }, encoding: 'utf8', timeout: 120_000 });
   if (ran.error) throw ran.error;
-  const stderr = (ran.stderr ?? '').replace(/\u001b\[\d+m/g, '');
+  const stderr = plain(ran.stderr ?? '');
   if (ran.status !== 0) throw new Error(`A Vite server of the sweep did not start, load ${MODULE} and close. It exited with ${ran.status}:\n${stderr}\n${ran.stdout ?? ''}`);
   return { lines: stderr.split(/\r?\n/).filter((line) => SCAN.test(line)), printed: stderr, loaded: (ran.stdout ?? '').trim() === 'loaded' };
 }
