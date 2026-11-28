@@ -1,0 +1,78 @@
+.s-reviews-3-inner { display: grid; gap: var(--space-content); }
+/* An arrow on each side of the quotation. On a phone they sit under it, one at each end. */
+.s-reviews-3-carousel { display: grid; grid-template-areas: "track track" "prev next"; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--space-gap); }
+.s-reviews-3-track { grid-area: track; }
+.s-reviews-3-arrow {
+  display: inline-grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border: var(--border-w) var(--border-style) var(--input-border);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  cursor: pointer;
+}
+.s-reviews-3-arrow:disabled { color: var(--muted); border-color: var(--line-strong); cursor: default; }
+.s-reviews-3-carousel > [data-carousel-prev] { grid-area: prev; justify-self: start; }
+.s-reviews-3-carousel > [data-carousel-next] { grid-area: next; justify-self: end; }
+
+/* The row: it scrolls by itself, so every quotation can be read with no script, one whole quotation at a time. */
+.s-reviews-3-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+/* Each quotation stands on its own panel in the surface colour, opaque, so every word of it is measured on one colour, also the ones out of view. */
+.s-reviews-3-slide {
+  display: grid;
+  flex: 0 0 100%;
+  min-width: 0;
+  gap: var(--space-gap);
+  justify-items: start;
+  padding: var(--pad-card);
+  background: var(--surface);
+  border-radius: var(--card-radius);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.s-reviews-3-mark { width: 2rem; height: 2rem; color: var(--action-text); }
+.s-reviews-3-quote { max-width: 44ch; font-family: var(--font-display); font-size: var(--text-xl); font-weight: var(--weight-display); line-height: var(--leading-snug); letter-spacing: var(--tracking-heading); color: var(--ink); }
+.s-reviews-3-who { display: grid; gap: 0.15rem; font-size: var(--text-sm); }
+.s-reviews-3-name { font-weight: var(--weight-bold); color: var(--ink); }
+.s-reviews-3-context, .s-reviews-3-date { color: var(--muted); }
+
+/* The rest of the reviews, behind a box a visitor opens and closes. It works with no script. */
+.s-reviews-3-more { display: grid; }
+.s-reviews-3-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--tap-min);
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  border: var(--border-w) var(--border-style) var(--input-border);
+  border-radius: var(--btn-radius);
+  font-weight: var(--btn-weight);
+  text-transform: var(--btn-transform);
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.s-reviews-3-toggle::-webkit-details-marker { display: none; }
+.s-reviews-3-toggle:focus-visible { outline-offset: 3px; }
+.s-reviews-3-more-icon { color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+.s-reviews-3-more[open] > .s-reviews-3-toggle { margin-block-end: var(--space-content); }
+.s-reviews-3-more[open] > .s-reviews-3-toggle .s-reviews-3-more-icon { rotate: 45deg; }
+.s-reviews-3-rest { display: grid; gap: var(--space-gap); }
+.s-reviews-3-rest-quote { font-size: var(--text-base); line-height: var(--leading-normal); color: var(--ink); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .s-reviews-3-track { scroll-behavior: smooth; }
+}
+
+@media (min-width: 640px) {
+  .s-reviews-3-carousel { grid-template-areas: "prev track next"; grid-template-columns: auto minmax(0, 1fr) auto; }
+  .s-reviews-3-rest { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

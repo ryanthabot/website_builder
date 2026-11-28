@@ -1,0 +1,24 @@
+.s-hero-4-split { display: grid; }
+/* The half with the words: the tint colour, with the gutter at its sides on a phone. */
+.s-hero-4-text { display: grid; padding: var(--space-content) var(--gutter); background: var(--tint); }
+.s-hero-4-inner { display: grid; gap: var(--space-gap); justify-items: start; width: 100%; max-width: 34rem; }
+.s-hero-4-title { max-width: 14ch; }
+.s-hero-4-lede { max-width: 48ch; font-size: var(--text-lg); color: var(--body); }
+.s-hero-4-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+/* The half with the photo: from edge to edge, 4 by 3 on a phone. */
+.s-hero-4-media { display: grid; }
+.s-hero-4-photo { display: block; grid-area: 1 / 1; width: 100%; }
+.s-hero-4-photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+
+@media (min-width: 880px) {
+  /* Two halves of one row. The block gives the room above and below, so the photo reaches the edges of the section. */
+  .s-hero-4 { padding-block: 0; }
+  .s-hero-4-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-hero-4-text {
+    padding-block: var(--space-section);
+    padding-inline: max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter))) clamp(1.5rem, 4vw, 3rem);
+  }
+  /* The photo is as tall as the block of words beside it. */
+  .s-hero-4-photo { height: 100%; }
+  .s-hero-4-photo img { height: 100%; min-height: 24rem; aspect-ratio: auto; }
+}
