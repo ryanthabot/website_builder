@@ -1,0 +1,250 @@
+// The routes that sign an administrator in and out, make the first one, and invite another or reset a password
+// (Task 4.6, J.2).
+//
+// The order of checks is the one of Part 4, on every route: the body (the router refuses one that declares more than
+// the limit, and `readJson` counts the rest), the site (the router, for a method that changes something), the rate
+// limit on the binding of the sign-in, each route counted apart, then the session where one is needed, then the
+// content. A route that reads a body answers 400 `invalid-json` to one that is not JSON or not one object, or whose
+// names are of another kind than it reads, and never a 500. A refusal stores nothing.
+//
+// The sign-in answers one thing, 401 `wrong-credentials`, to a wrong password, an unknown address, a disabled
+// administrator and a body of the wrong shape, after the same work: one read, and one comparison of a hash. The
+// password itself never arrives here. The browser derives a key from it (PBKDF2) and sends that, and the server
+// stores the hash of the key (auth/passwords.ts).
+//
+// Nothing is written to the log here. A key a browser derived, a token of a link, a cookie and the key of the setup
+// are never logged.
+import { db } from '../db';
+import { clearedCookie, createSession, derivedSalt, issueLink, iterationsOk, KDF_ITERATIONS, linkUrl, passwordHash, redeemInvite, redeemReset, sessionCookie, sessionSecret, signedIn, verifyPassword, type NewPassword } from '../auth';
+import { checkRate, rateKey } from '../ratelimit';
+import type { Params } from '../router';
+import { Refusal, clientIp, error, json, readJson, timingSafeEqual, tokenHash } from '../security';
+import { verifyTurnstile } from '../turnstile';
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+const now = (): string => new Date().toISOString();
+
+/** The most bytes the body of these routes may have: an address, a salt, a key and a token are a few hundred. */
+export const AUTH_BODY_LIMIT = 16 * 1024;
+
+/** The body as these routes read it: one JSON object, or 400 `invalid-json`. */
+async function readObject(request: Request): Promise<Record<string, unknown>> {
+  const body = await readJson(request, AUTH_BODY_LIMIT);
+  if (!isObject(body)) throw new Refusal(400, 'invalid-json');
+  return body;
+}
+
+/** The routes that are counted, each apart from the others. */
+type Counted = 'login' | 'setup' | 'accept' | 'reset' | 'invite' | 'reset-link';
+
+/** Whether a request may go on: five a minute for an address and a route, on the binding of the sign-in. */
+async function limited(request: Request, env: Env, name: Counted): Promise<void> {
+  if (!(await checkRate(env, 'LOGIN_LIMITER', rateKey(request, env, name)))) throw new Refusal(429, 'too-many');
+}
+
+/** The bot check of the sign-in, which carries a token (J.2): after the rate limit, and before anything else is read out of the body. */
+async function human(request: Request, env: Env, token: unknown): Promise<void> {
+  const checked = await verifyTurnstile(env, typeof token === 'string' ? token : '', clientIp(request));
+  // With no secret the route stays closed and says so (Part 4): a missing setting answers 503 `not-configured`.
+  if (!checked.ok) throw checked.reason === 'not-configured' ? new Refusal(503, 'not-configured') : new Refusal(403, 'bot');
+}
+
+/** The secret of sessions for a route. The router answers 503 before any handler runs without one; a handler asked without it refuses the same way, and never goes on. */
+function secretOf(env: Env): string {
+  const secret = sessionSecret(env);
+  if (!secret) throw new Refusal(503, 'not-configured');
+  return secret;
+}
+
+/** A text of the body, or 400: anything of another kind, or longer than the limit, is not a body the route reads. */
+function text(value: unknown, limit: number): string {
+  if (typeof value !== 'string' || value.length > limit) throw new Refusal(400, 'invalid-json');
+  return value;
+}
+
+/** An email address in its shortest form: one `@`, a dot after it, no space, and none of the characters no link may hold. */
+const ADDRESS_RE = /^[^\s@"<>`\\,;]+@[^\s@"<>`\\,;]+\.[^\s@"<>`\\,;]+$/;
+
+/** An address as it is kept and looked up by: trimmed and in small letters, so that one address is one account. */
+function emailOf(value: unknown): string {
+  const email = text(value, 254).trim().toLowerCase();
+  if (!ADDRESS_RE.test(email)) throw new Refusal(400, 'invalid-json');
+  return email;
+}
+
+/** A key a browser derived is the base64 of 32 bytes. */
+const KEY_SHAPE = /^[A-Za-z0-9+/]{43}=$/;
+
+/** The three names that carry a new password (J.2), each as a browser sends it. Anything else is not a body the route reads. */
+function passwordOf(body: Record<string, unknown>): NewPassword {
+  const salt = text(body.salt, 200);
+  const authKey = text(body.authKey, 200);
+  if (!salt || !iterationsOk(body.iterations) || !KEY_SHAPE.test(authKey)) throw new Refusal(400, 'invalid-json');
+  return { authHash: passwordHash(authKey), salt, iterations: body.iterations };
+}
+
+/** The token of a link as the body names it: a text of at most 200 characters. */
+function tokenOf(body: Record<string, unknown>): string {
+  const token = text(body.token, 200);
+  if (!token) throw new Refusal(400, 'invalid-json');
+  return token;
+}
+
+/** The hash a key is compared with when there is no administrator to compare it with, so that the work is the same. It is the hash of a text no browser derives. */
+const NOBODY = passwordHash('a text that no browser derives a key from: the comparison of a sign-in that finds no account');
+
+// ---------- Signing in and out ----------
+
+/** `GET /api/admin/login-params`: what a browser derives a key with. A real salt for an administrator, and one drawn from the secret for any other address, of the same shape. */
+export async function loginParams(request: Request, env: Env): Promise<Response> {
+  const secret = secretOf(env);
+  const email = (new URL(request.url).searchParams.get('email') ?? '').trim().toLowerCase().slice(0, 254);
+  const admin = email ? await db(env).one('SELECT kdf_salt, kdf_iterations FROM admins WHERE email = ?', email) : null;
+  const salt = admin ? String(admin.kdf_salt) : derivedSalt(email, secret);
+  return json({ ok: true, salt, iterations: admin ? Number(admin.kdf_iterations) : KDF_ITERATIONS });
+}
+
+/**
+ * `POST /api/admin/login`: checks the key a browser derived and signs the administrator in. One read and one comparison
+ * of a hash, whatever the body holds, and one answer for everything that is not a sign-in.
+ */
+export async function login(request: Request, env: Env): Promise<Response> {
+  const body = await readObject(request);
+  await limited(request, env, 'login');
+  await human(request, env, body.turnstileToken);
+  // Nothing is said of the shape of the address or the key: any other answer than the one below would tell which part
+  // was wrong, and whether an account exists.
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 254) : '';
+  const key = typeof body.authKey === 'string' ? body.authKey : '';
+  const admin = email ? await db(env).one('SELECT id, email, auth_hash, disabled_at FROM admins WHERE email = ?', email) : null;
+  const ok = verifyPassword(admin?.auth_hash ?? NOBODY, key);
+  if (!admin || !ok || admin.disabled_at !== null) return error(401, 'wrong-credentials');
+  return json({ ok: true, admin: { id: admin.id, email: admin.email } }, 200, { 'Set-Cookie': sessionCookie(createSession(admin.id as string, secretOf(env))) });
+}
+
+/** `POST /api/admin/logout`: clears the cookie. It is an error for nobody, signed in or not: a cookie that is gone is gone. */
+export async function logout(_request: Request, _env: Env): Promise<Response> {
+  return json({ ok: true }, 200, { 'Set-Cookie': clearedCookie() });
+}
+
+/** `GET /api/admin/session`: who is signed in, or 401 when nobody is. */
+export async function session(request: Request, env: Env): Promise<Response> {
+  const me = await signedIn(request, env);
+  if (!me) throw new Refusal(401, 'unauthorized');
+  return json({ ok: true, authenticated: true, admin: { id: me.id, email: me.email } });
+}
+
+// ---------- The first administrator ----------
+
+/**
+ * `POST /api/admin/setup`: makes the first administrator and signs them in. It works only while no administrator
+ * exists (409 `already-set-up`, whatever key is sent) and only with `ADMIN_SETUP_KEY`, compared in time that does not
+ * depend on where two keys differ (403). With no key in the settings it stays closed (503).
+ */
+export async function setup(request: Request, env: Env): Promise<Response> {
+  const body = await readObject(request);
+  await limited(request, env, 'setup');
+  const key = env.ADMIN_SETUP_KEY ?? '';
+  // A missing setting never falls back to being open: with no key, no setup.
+  if (!key) throw new Refusal(503, 'not-configured');
+  const closed = (): Refusal => new Refusal(409, 'already-set-up');
+  // An administrator exists: setup is over, whatever the key is, and the key is not compared.
+  if ((await db(env).one('SELECT 1 FROM admins LIMIT 1')) !== null) throw closed();
+  if (typeof body.setupKey !== 'string' || !timingSafeEqual(key, body.setupKey)) throw new Refusal(403, 'wrong-key');
+  const email = emailOf(body.email);
+  const password = passwordOf(body);
+  const id = crypto.randomUUID();
+  // The statement itself writes only while no administrator exists: two setups that cross make one.
+  const written = await env.DB.prepare('INSERT INTO admins (id, email, auth_hash, kdf_salt, kdf_iterations, created_at) SELECT ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM admins)')
+    .bind(id, email, password.authHash, password.salt, password.iterations, now())
+    .run();
+  // Nothing was written: a setup that crossed this one made the first administrator a moment ago.
+  if (written.meta.changes === 0) throw closed();
+  return json({ ok: true, admin: { id, email } }, 201, { 'Set-Cookie': sessionCookie(createSession(id, secretOf(env))) });
+}
+
+// ---------- The team ----------
+
+/** `GET /api/admin/team`: every administrator, and nothing about any password. */
+export async function team(request: Request, env: Env): Promise<Response> {
+  const me = await signedIn(request, env);
+  if (!me) throw new Refusal(401, 'unauthorized');
+  const rows = await db(env).all('SELECT id, email, created_at, disabled_at FROM admins ORDER BY created_at, id');
+  return json({ ok: true, admins: rows.map((one) => ({ id: one.id, email: one.email, createdAt: one.created_at, disabledAt: one.disabled_at ?? null })) });
+}
+
+/** `POST /api/admin/team/invites`: a link that lasts 24 hours and makes whoever holds it an administrator with this address. The link is in the answer, to the administrator who asked. */
+export async function invite(request: Request, env: Env): Promise<Response> {
+  const body = await readObject(request);
+  await limited(request, env, 'invite');
+  const me = await signedIn(request, env);
+  if (!me) throw new Refusal(401, 'unauthorized');
+  const email = emailOf(body.email);
+  // An address that has an account is not invited again: the link could never be used.
+  if ((await db(env).one('SELECT 1 FROM admins WHERE email = ?', email)) !== null) throw new Refusal(409, 'already-admin');
+  const link = await issueLink(env.DB, 'invite', email, null);
+  return json({ ok: true, url: linkUrl(new URL(request.url).origin, 'invite', link.token), expiresAt: link.expiresAt }, 201);
+}
+
+/** `POST /api/admin/team/accept`: redeems an invitation. The link is the key: no session is needed. The new administrator is made and signed in. */
+export async function acceptInvite(request: Request, env: Env): Promise<Response> {
+  const body = await readObject(request);
+  await limited(request, env, 'accept');
+  const token = tokenOf(body);
+  const password = passwordOf(body);
+  const email = emailOf(body.email);
+  const at = now();
+  const link = await db(env).one("SELECT email FROM one_time_links WHERE token_hash = ? AND used_at IS NULL AND expires_at > ? AND kind = 'invite'", tokenHash(token), at);
+  // A link that is not one, was used or has expired is refused as the same thing.
+  if (!link) throw new Refusal(400, 'invalid-link');
+  // A key is derived with an address, as every key is. It has to be the one the link was made for, or no sign-in
+  // could derive the same key again.
+  if (email !== link.email) throw new Refusal(400, 'wrong-email');
+  const outcome = await redeemInvite(env.DB, token, at, password);
+  if (outcome === 'invalid-link') throw new Refusal(400, 'invalid-link');
+  if (outcome === 'already-admin') throw new Refusal(409, 'already-admin');
+  return json({ ok: true, admin: { id: outcome.id, email } }, 200, { 'Set-Cookie': sessionCookie(createSession(outcome.id, secretOf(env))) });
+}
+
+/** `POST /api/admin/team/:adminId/reset-links`: a link that lasts 15 minutes and sets a new password for that administrator. The link is in the answer, to the administrator who asked. */
+export async function resetLink(request: Request, env: Env, _ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
+  const me = await signedIn(request, env);
+  if (!me) throw new Refusal(401, 'unauthorized');
+  await limited(request, env, 'reset-link');
+  const other = await db(env).one('SELECT id, email FROM admins WHERE id = ?', params.adminId ?? '');
+  if (!other) throw new Refusal(404, 'not-found');
+  const link = await issueLink(env.DB, 'reset', String(other.email), String(other.id));
+  return json({ ok: true, url: linkUrl(new URL(request.url).origin, 'reset', link.token), expiresAt: link.expiresAt }, 201);
+}
+
+/**
+ * `POST /api/admin/team/reset`: redeems a reset link. The link is the key: no session is needed, and it signs nobody
+ * in. The body may name the address the browser derived the key with; when it does, it has to be the administrator's
+ * own, for the same reason as an invitation's.
+ */
+export async function resetPassword(request: Request, env: Env): Promise<Response> {
+  const body = await readObject(request);
+  await limited(request, env, 'reset');
+  const token = tokenOf(body);
+  const password = passwordOf(body);
+  const at = now();
+  const link = await db(env).one("SELECT admins.email FROM one_time_links JOIN admins ON admins.id = one_time_links.admin_id WHERE token_hash = ? AND used_at IS NULL AND expires_at > ? AND kind = 'reset'", tokenHash(token), at);
+  if (!link) throw new Refusal(400, 'invalid-link');
+  if (body.email !== undefined && body.email !== null && emailOf(body.email) !== link.email) throw new Refusal(400, 'wrong-email');
+  const outcome = await redeemReset(env.DB, token, at, password);
+  if (outcome !== 'reset') throw new Refusal(400, 'invalid-link');
+  return json({ ok: true });
+}
+
+/** `PATCH /api/admin/team/:adminId`: disables an administrator or enables them again. An administrator cannot disable themselves (400 `not-self`). */
+export async function setDisabled(request: Request, env: Env, _ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
+  const body = await readObject(request);
+  const me = await signedIn(request, env);
+  if (!me) throw new Refusal(401, 'unauthorized');
+  if (typeof body.disabled !== 'boolean') throw new Refusal(400, 'invalid-json');
+  if (params.adminId === me.id) throw new Refusal(400, 'not-self');
+  const written = await env.DB.prepare('UPDATE admins SET disabled_at = ? WHERE id = ?').bind(body.disabled ? now() : null, params.adminId).run();
+  // No row was matched: there is no administrator by that id.
+  if (written.meta.changes === 0) throw new Refusal(404, 'not-found');
+  return json({ ok: true });
+}

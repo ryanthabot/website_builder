@@ -32,6 +32,31 @@ export async function submitDesign(api: APIRequestContext, token: string) {
   expect(res.status(), await res.text()).toBe(200);
 }
 
+/**
+ * Signs in as `ADMIN` and keeps the cookie on the context, so a test can call the routes that need a session. On a
+ * database with no administrator it sets that account up first, with the key `.dev.vars.example` gives (made up). Two
+ * tests that start together both try: one makes the account, the other is answered 409, and then signs in.
+ */
+export async function adminSession(api: APIRequestContext) {
+  const { salt, iterations } = (await (await api.get(`/api/admin/login-params?email=${encodeURIComponent(ADMIN.email)}`)).json()) as { salt: string; iterations: number };
+  const signIn = () =>
+    api.post('/api/admin/login', {
+      data: { email: ADMIN.email, authKey: authKey(ADMIN.email, ADMIN.password, salt, iterations), turnstileToken: DUMMY },
+      headers: testKey(),
+    });
+  let res = await signIn();
+  if (res.status() !== 200) {
+    const fresh = randomBytes(16).toString('base64');
+    const made = await api.post('/api/admin/setup', {
+      data: { setupKey: 'local-setup-key', email: ADMIN.email, salt: fresh, iterations: ITERATIONS, authKey: authKey(ADMIN.email, ADMIN.password, fresh, ITERATIONS) },
+      headers: testKey(),
+    });
+    res = made.status() === 201 ? made : await signIn();
+  }
+  expect(res.status(), await res.text()).toBe(200);
+  return (await res.json()) as { admin: { id: string; email: string } };
+}
+
 export function authKey(email: string, password: string, salt: string, iterations: number): string {
   const key = pbkdf2Sync(password, salt, iterations, 32, 'sha256');
   const stain = createHash('sha256').update(`${email.toLowerCase()}\n${salt}\n${iterations}`).digest();

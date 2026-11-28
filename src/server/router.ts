@@ -3,6 +3,8 @@ import { config } from './routes/config';
 import { createDesign, getDesign, saveDesign, submitDesign } from './routes/designs';
 import { PHOTO_LIMIT, deletePhoto, getPhoto, putPhoto } from './routes/photos';
 import { approveDesign, postMessage } from './routes/review';
+import { AUTH_BODY_LIMIT, acceptInvite, invite, login, loginParams, logout, resetLink, resetPassword, session, setDisabled, setup, team } from './routes/admin-auth';
+import { sessionSecret } from './auth';
 
 /** What a handler is given: the request, the bindings, the context (absent in a test that calls the Worker in Node), and the `:name` segments of its path. */
 export type Handler = (request: Request, env: Env, ctx: ExecutionContext | undefined, params: Params) => Response | Promise<Response>;
@@ -39,6 +41,19 @@ route('DELETE', '/api/designs/:token/photos/:photoId', deletePhoto);
 // Task 4.5 (J.1). The conversation and the approve step: the private link is their only key, and each is counted apart.
 route('POST', '/api/designs/:token/messages', postMessage, { maxBytes: BODY_LIMIT });
 route('POST', '/api/designs/:token/approve', approveDesign, { maxBytes: BODY_LIMIT });
+// Task 4.6 (J.2). The sign-in of the admin panel, before the routes of the panel itself (Task 4.7). A route that reads
+// JSON takes a body up to its own small limit; the two reset links and the list take none.
+route('GET', '/api/admin/login-params', loginParams);
+route('POST', '/api/admin/login', login, { maxBytes: AUTH_BODY_LIMIT });
+route('POST', '/api/admin/logout', logout);
+route('GET', '/api/admin/session', session);
+route('POST', '/api/admin/setup', setup, { maxBytes: AUTH_BODY_LIMIT });
+route('POST', '/api/admin/team/accept', acceptInvite, { maxBytes: AUTH_BODY_LIMIT });
+route('POST', '/api/admin/team/reset', resetPassword, { maxBytes: AUTH_BODY_LIMIT });
+route('GET', '/api/admin/team', team);
+route('POST', '/api/admin/team/invites', invite, { maxBytes: AUTH_BODY_LIMIT });
+route('POST', '/api/admin/team/:adminId/reset-links', resetLink);
+route('PATCH', '/api/admin/team/:adminId', setDisabled, { maxBytes: AUTH_BODY_LIMIT });
 
 // ---------- Dispatching ----------
 
@@ -85,6 +100,9 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
     if (Number(request.headers.get('Content-Length')) > found.maxBytes) return refuse(request, error(413, 'too-large'));
     if (!sameOrigin(request)) return refuse(request, error(403, 'cross-origin'));
   }
+  // Every route of the admin answers 503 while no session secret is set, or one too short to be one (Task 4.6):
+  // nothing of the sign-in works without it, and it never falls back to being open.
+  if (found.path.startsWith('/api/admin/') && sessionSecret(env) === null) return refuse(request, error(503, 'not-configured'));
   const params: Params = {};
   found.segments.forEach((segment, at) => {
     if (segment.startsWith(':')) params[segment.slice(1)] = path![at]!;

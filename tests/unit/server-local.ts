@@ -14,8 +14,9 @@ import { expect, vi } from 'vitest';
  *   `batch`, and the photo store (R2). So the SQL a route writes is run by a real engine, and nothing is stored
  *   outside this process. `node:sqlite` needs Node 22.13 or later; CI runs Node 24.
  * - It also gives the settings the dev server reads from `.dev.vars.example` in CI: development, Cloudflare's published
- *   test secret for the bot check, a session secret made up for the tests, and a limiter that counts like the binding
- *   does, five a minute for each key. Nothing here is a real key or a real address.
+ *   test secret for the bot check, a session secret made up for the tests, the key the first administrator is set up
+ *   with (Task 4.6), and a limiter that counts like the binding does, five a minute for each key. Nothing here is a
+ *   real key or a real address.
  * - `loadSpec()` runs the code of a spec as the repository has it, with `@playwright/test` answered from here: `expect`
  *   is Vitest's, each `test` is written down, and `library(path)` gives the modules of the tests. So a spec that
  *   Playwright cannot run here (the factory must not run Playwright while four agents share one machine) is run
@@ -74,9 +75,14 @@ class LocalStatement {
     return { success: true, results, meta: this.meta(0, 0) };
   }
 
-  async run(): Promise<Result> {
+  /** The statement run now, without a pause: what `run` answers, and what a batch calls for each of its statements. */
+  runNow(): Result {
     const info = this.statement().run(...(this.params as Bound));
     return { success: true, results: [], meta: this.meta(Number(info.changes), info.lastInsertRowid) };
+  }
+
+  async run(): Promise<Result> {
+    return this.runNow();
   }
 }
 
@@ -106,12 +112,13 @@ export function localStore(): LocalStore {
   const sqlite = applied(readFileSync(join(process.cwd(), 'migrations', '0001_init.sql'), 'utf8'));
   const DB = {
     prepare: (sql: string) => new LocalStatement(sqlite, sql),
-    // A batch runs as one transaction: either every statement goes through, or none does.
+    // A batch runs as one transaction, as it does on D1: either every statement goes through, or none does. The
+    // statements are run one after the other without a pause between them, as there too, so a second request can never
+    // come between two statements of a batch and meet an open transaction (Task 4.6 redeems a link that way).
     async batch(statements: LocalStatement[]): Promise<Result[]> {
       sqlite.exec('BEGIN');
       try {
-        const out: Result[] = [];
-        for (const statement of statements) out.push(await statement.run());
+        const out = statements.map((statement) => statement.runNow());
         sqlite.exec('COMMIT');
         return out;
       } catch (failure) {
@@ -193,6 +200,8 @@ export function localEnv(over: Record<string, unknown> = {}): { env: Env; store:
     ENV: 'development',
     TURNSTILE_SECRET_KEY: TEST_SECRET,
     SESSION_SECRET: LOCAL_SESSION_SECRET,
+    // The key `.dev.vars.example` gives the setup of the first administrator: made up, as that one is.
+    ADMIN_SETUP_KEY: 'local-setup-key',
     ...over,
   } as unknown as Env;
   return { env, store };
@@ -247,10 +256,23 @@ const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as Execut
  * Worker's `fetch` or a test's own dispatch, and nothing leaves the process.
  */
 export function api(toWorker: ToWorker, env: Env): RequestOfPlaywright {
+  // The cookies this context holds, by name, as the context of Playwright holds them: a cookie an answer sets is
+  // kept and sent back, and one an answer clears, with no time left, is dropped (Task 4.6 signs an administrator in).
+  const jar = new Map<string, string>();
+  const keep = (line: string): void => {
+    const [pair, ...attributes] = line.split(';');
+    const at = pair!.indexOf('=');
+    if (at < 1) return;
+    const name = pair!.slice(0, at).trim();
+    const gone = attributes.some((one) => /^\s*max-age=-?/i.test(one) && Number(/^\s*max-age=(-?\d+)/i.exec(one)?.[1]) <= 0);
+    if (gone) jar.delete(name);
+    else jar.set(name, pair!.slice(at + 1).trim());
+  };
   const send =
     (method: string): Send =>
     async (path, options) => {
       const headers = new Headers(options?.headers);
+      if (jar.size && !headers.has('cookie')) headers.set('cookie', [...jar].map(([name, value]) => `${name}=${value}`).join('; '));
       let body: BodyInit | undefined;
       if (options?.data !== undefined) {
         const data = options.data;
@@ -265,6 +287,7 @@ export function api(toWorker: ToWorker, env: Env): RequestOfPlaywright {
         headers.set('content-length', String(length));
       }
       const res = await toWorker(new Request(`${ORIGIN}${path}`, { method, headers, body }) as Parameters<ToWorker>[0], env, ctx);
+      for (const line of res.headers.getSetCookie()) keep(line);
       const bytes = new Uint8Array(await res.arrayBuffer());
       return {
         status: () => res.status,
@@ -305,7 +328,12 @@ export async function loadSpec(specPath: string, modules: Record<string, unknown
   await loadModule(readFileSync(join(process.cwd(), specPath), 'utf8'), {
     '@playwright/test': {
       expect,
-      test: (title: string, run: SpecTest['run']) => tests.push({ title, fixtures: /\(\s*\{([^}]*)\}/.exec(run.toString())?.[1]?.split(',').map((one) => one.trim()).filter(Boolean) ?? [], run }),
+      // What a spec calls on `test` besides making a test is answered and does nothing here: the tests run in the order
+      // of the file, on one store, where a project and a worker are one.
+      test: Object.assign((title: string, run: SpecTest['run']) => tests.push({ title, fixtures: /\(\s*\{([^}]*)\}/.exec(run.toString())?.[1]?.split(',').map((one) => one.trim()).filter(Boolean) ?? [], run }), {
+        skip() {},
+        describe: Object.assign(() => {}, { configure() {} }),
+      }),
     },
     // The helper of Vite, as the spec's own folder reaches it.
     [relative(dirname(specPath), 'tests/helpers/vite').replaceAll('\\', '/')]: { library },
@@ -350,8 +378,8 @@ export async function runSpec(worker: Worker, tests: SpecTest[], options: { inst
 
 // ---------- A module of the server with one check taken out ----------
 
-/** Every module of the server and of the library's spec, as a test file that imports this one has them. */
-const LOADED = import.meta.glob(['../../src/server/**/*.ts', '../../src/site/spec/*.ts'], { eager: true }) as Record<string, Record<string, unknown>>;
+/** Every module of the server, of the library's spec, and the list of the builder's cookies that the session reads, as a test file that imports this one has them. */
+const LOADED = import.meta.glob(['../../src/server/**/*.ts', '../../src/site/spec/*.ts', '../../src/shared/cookies.ts'], { eager: true }) as Record<string, Record<string, unknown>>;
 /** Where this file is, which the keys of the glob are relative to. */
 const HERE = dirname(fileURLToPath(import.meta.url));
 
