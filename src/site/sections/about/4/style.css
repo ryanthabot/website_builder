@@ -1,0 +1,29 @@
+.s-about-4-grid { display: grid; gap: var(--space-content); align-items: center; }
+.s-about-4-story { display: grid; gap: var(--space-content); }
+.s-about-4-paragraphs { display: grid; gap: var(--pad-item); }
+.s-about-4-para { max-width: 55ch; }
+
+/* Each value: a tick in a tinted tile, its title and its text. */
+.s-about-4-values { display: grid; gap: var(--space-content) var(--space-gap); }
+.s-about-4-value { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.25rem var(--space-gap); align-items: start; }
+.s-about-4-tile {
+  grid-row: span 2;
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-md);
+  background: var(--tint);
+  color: var(--action-text);
+}
+.s-about-4-tile .ui-icon { width: 1.35rem; height: 1.35rem; }
+.s-about-4-title { font-size: var(--text-lg); line-height: var(--leading-snug); }
+.s-about-4-text { grid-column: 2; color: var(--body); }
+
+@media (min-width: 480px) {
+  .s-about-4-values { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 880px) {
+  .s-about-4-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-section); }
+}

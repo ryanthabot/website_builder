@@ -1,0 +1,19 @@
+.s-process-1 { display: grid; gap: var(--space-content); }
+/* One column on a phone, two from about 500px, and three from 760px, never more than three. With two steps the two
+   share the row, as an empty track is folded away. */
+.s-process-1-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(13.5rem, 30%)), 1fr));
+  gap: var(--space-gap);
+}
+.s-process-1-card { display: grid; gap: var(--space-gap); align-content: start; }
+.s-process-1-number {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-display);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--action-text);
+}
+.s-process-1-text { color: var(--body); }
+.s-process-1-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }

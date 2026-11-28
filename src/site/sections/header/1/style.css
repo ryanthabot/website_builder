@@ -34,7 +34,8 @@
 
 @media (max-width: 879px) {
   .s-header-1-nav, .s-header-1 .ui-btn { display: none; }
-  /* With no script no button opens the panel, and nothing is hidden unless JavaScript is running: the list stands under the bar as the kit's dropdown card does on a phone, and the button stays beside the name. */
+  /* With no script no button opens the panel, and nothing is hidden unless JavaScript is running: the list stands under the bar as the kit's dropdown card does on a phone, and the button stays beside the name. The header does not stick then: the card takes its own height, the header scrolls away with the page, and nothing of the page's content is covered (issue #196). */
+  html:not(.js) .s-header-1 { position: static; }
   html:not(.js) .s-header-1 .ui-btn { display: inline-flex; }
   html:not(.js) .s-header-1-panel { display: contents; }
   html:not(.js) .s-header-1-panel .ui-nav { flex-basis: 100%; flex-direction: column; align-items: flex-start; padding: var(--pad-item); background: var(--surface); border: var(--border-w) var(--border-style) var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); }

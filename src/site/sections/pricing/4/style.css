@@ -1,0 +1,66 @@
+.s-pricing-4-inner { display: grid; gap: var(--space-content); }
+
+/* A ledger: one row per plan, a hairline between rows, and the price first. On a phone the price stands over the
+   words; from 880px it has a column of its own, at the left, with the words beside it. */
+.s-pricing-4-list { border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-pricing-4-row {
+  display: grid;
+  grid-template-areas: "price" "text";
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-gap);
+  padding-block: var(--space-content);
+  border-block-end: var(--border-w) var(--border-style) var(--line);
+}
+.s-pricing-4-price {
+  grid-area: price;
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.s-pricing-4-amount { font-size: var(--text-2xl); overflow-wrap: break-word; }
+.s-pricing-4-period {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-normal);
+  color: var(--muted);
+}
+/* The one thing the highlight colour marks in this layout: the price of the plan that is marked, as the kit marks the
+   figure in a form. The mark follows the words when they wrap, and has room above and below the words, which stand
+   taller than their line. */
+.s-pricing-4-marked .s-pricing-4-amount {
+  padding-block: 0.2em;
+  padding-inline: 0.4rem;
+  margin-inline: -0.4rem;
+  border-radius: var(--radius-sm);
+  background: var(--highlight);
+  color: var(--on-highlight);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.s-pricing-4-text { grid-area: text; display: grid; justify-items: start; gap: var(--space-gap); min-width: 0; }
+/* A second button stands on its own here, with no fill, so it keeps the line of a button under every theme. */
+.s-pricing-4-btn.ui-btn-secondary { border-width: var(--border-w); }
+.s-pricing-4-name { font-size: var(--text-xl); }
+.s-pricing-4-line { color: var(--body); max-width: 60ch; }
+.s-pricing-4-includes { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+
+.s-pricing-4-note { font-size: var(--text-sm); color: var(--muted); }
+
+@media (min-width: 880px) {
+  /* The column of the prices is as wide as the widest of them, so a price never breaks, and the words take the rest. */
+  .s-pricing-4-row {
+    grid-template-areas: "price text";
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-content);
+    padding-block: var(--space-gap);
+  }
+  .s-pricing-4-price { justify-items: end; text-align: end; padding-block-start: 0.25rem; }
+}

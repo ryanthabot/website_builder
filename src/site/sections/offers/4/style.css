@@ -1,0 +1,73 @@
+.s-offers-4-inner { display: grid; gap: var(--space-content); }
+
+/* Tiles on the tint band: an icon tile over the name, the line and the price. One column on the smallest phones, two
+   from 340px and three from 640px, as the kit packs its tiles. */
+.s-offers-4-grid { display: grid; gap: var(--space-gap); }
+.s-offers-4-tile {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-gap);
+  min-width: 0;
+  padding: var(--pad-item);
+  background: var(--card-bg);
+  border: var(--border-w) var(--border-style) var(--card-border);
+  border-radius: var(--card-radius);
+}
+.s-offers-4-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-md);
+  background: var(--tint);
+  color: var(--action-text);
+}
+.s-offers-4-icon .ui-icon { width: 1.35rem; height: 1.35rem; }
+/* The one thing the highlight colour marks in this layout: the icon tile of the item the client asked to highlight. */
+.s-offers-4-marked .s-offers-4-icon { background: var(--highlight); color: var(--on-highlight); }
+.s-offers-4-name { font-size: var(--text-lg); }
+.s-offers-4-line { color: var(--body); }
+.s-offers-4-price {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The rest of the items, behind a box a visitor opens and closes. It works with no script. */
+.s-offers-4-more { display: grid; }
+.s-offers-4-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--tap-min);
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  border: var(--border-w) var(--border-style) var(--input-border);
+  border-radius: var(--btn-radius);
+  font-weight: var(--btn-weight);
+  text-transform: var(--btn-transform);
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.s-offers-4-toggle::-webkit-details-marker { display: none; }
+.s-offers-4-toggle:focus-visible { outline-offset: 3px; }
+.s-offers-4-plus { color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+.s-offers-4-more[open] > .s-offers-4-toggle { margin-block-end: var(--space-content); }
+.s-offers-4-more[open] > .s-offers-4-toggle .s-offers-4-plus { rotate: 45deg; }
+
+.s-offers-4-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-gap); }
+.s-offers-4-note { font-size: var(--text-sm); color: var(--muted); }
+
+@media (min-width: 340px) {
+  .s-offers-4-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 640px) {
+  .s-offers-4-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-gap) var(--space-content); }
+  .s-offers-4-tile { padding: var(--pad-card); }
+}

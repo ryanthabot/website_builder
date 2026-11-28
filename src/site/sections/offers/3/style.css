@@ -1,0 +1,52 @@
+.s-offers-3-inner { display: grid; gap: var(--space-content); }
+
+/* A menu: each category is a heading over rows, and a dotted line runs from each name to its price. One column on a
+   phone, two from 760px. */
+.s-offers-3-menu { display: block; }
+.s-offers-3-group { display: grid; gap: var(--pad-item); }
+.s-offers-3-group + .s-offers-3-group { margin-block-start: var(--space-content); }
+.s-offers-3-group-name {
+  padding-block-end: var(--space-gap);
+  border-block-end: var(--border-w) var(--border-style) var(--line-strong);
+  font-size: var(--text-lg);
+}
+.s-offers-3-list { display: grid; gap: var(--pad-item); }
+.s-offers-3-row { display: grid; gap: 0.25rem; }
+
+.s-offers-3-name { display: flex; align-items: baseline; gap: 0.5rem; font-weight: var(--weight-bold); color: var(--ink); }
+.s-offers-3-word { min-width: 0; }
+.s-offers-3-leader {
+  flex: 1 1 0.75rem;
+  min-width: 0.75rem;
+  border-block-end: var(--border-w) dotted var(--line-strong);
+  /* An empty box has no baseline of its own, so its foot sits on the line of the words: the dots are lifted to the middle. */
+  translate: 0 -0.35em;
+}
+.s-offers-3-price {
+  flex: none;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-variant-numeric: tabular-nums;
+}
+/* The one thing the highlight colour marks in this layout: the name of the item the client asked to highlight. */
+.s-offers-3-marked .s-offers-3-word {
+  padding-inline: 0.3rem;
+  margin-inline: -0.3rem;
+  background: var(--highlight);
+  color: var(--on-highlight);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.s-offers-3-line { color: var(--body); max-width: 44ch; }
+.s-offers-3-tags { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; font-size: var(--text-sm); color: var(--muted); }
+.s-offers-3-tag { display: inline-flex; align-items: center; gap: 0.6rem; }
+.s-offers-3-tag + .s-offers-3-tag::before { content: "·"; }
+
+.s-offers-3-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-gap); }
+.s-offers-3-note { font-size: var(--text-sm); color: var(--muted); }
+
+@media (min-width: 760px) {
+  .s-offers-3-menu { columns: 2; column-gap: var(--space-content); }
+  .s-offers-3-group { break-inside: avoid; }
+}

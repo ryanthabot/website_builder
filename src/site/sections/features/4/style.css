@@ -1,0 +1,35 @@
+.s-features-4 { display: grid; gap: var(--space-content); }
+.s-features-4-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); }
+.s-features-4-tile {
+  display: grid;
+  gap: var(--space-gap);
+  align-content: start;
+  padding: var(--pad-item);
+  border-radius: var(--radius-md);
+  background: var(--tint);
+}
+.s-features-4-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--action-text);
+}
+.s-features-4-icon .ui-icon { width: 1.35rem; height: 1.35rem; }
+.s-features-4-title { font-size: var(--text-lg); line-height: var(--leading-snug); }
+.s-features-4-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+
+/* Tight tiles go two-up on a phone, three from 760px and four from 1024px. */
+@media (min-width: 340px) {
+  .s-features-4-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 760px) {
+  .s-features-4-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+  .s-features-4-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

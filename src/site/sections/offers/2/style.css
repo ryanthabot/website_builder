@@ -1,0 +1,63 @@
+.s-offers-2-inner { display: grid; gap: var(--space-content); }
+
+/* One full-width row per item, with a hairline between rows. On a phone the price sits under the words; from 880px it
+   stands at the end of the row. */
+.s-offers-2-list { border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-offers-2-row {
+  display: grid;
+  grid-template-areas: "number text" "number price";
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-gap);
+  padding-block: var(--pad-item);
+  border-block-end: var(--border-w) var(--border-style) var(--line);
+}
+.s-offers-2-number {
+  grid-area: number;
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding-inline: 0.4rem;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-display);
+  line-height: 1;
+  color: var(--action-text);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+/* The one thing the highlight colour marks in this layout: the number of the item the client asked to highlight. */
+.s-offers-2-marked .s-offers-2-number { background: var(--highlight); color: var(--on-highlight); }
+
+.s-offers-2-text { grid-area: text; display: grid; gap: 0.35rem; }
+.s-offers-2-name { font-size: var(--text-lg); }
+.s-offers-2-line { color: var(--body); max-width: 60ch; }
+.s-offers-2-tags { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; padding-block-start: 0.25rem; font-size: var(--text-sm); color: var(--muted); }
+.s-offers-2-tags li { display: inline-flex; align-items: center; gap: 0.6rem; }
+.s-offers-2-tags li + li::before { content: "·"; }
+
+.s-offers-2-price {
+  grid-area: price;
+  align-self: end;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.s-offers-2-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-gap); }
+.s-offers-2-note { font-size: var(--text-sm); color: var(--muted); }
+
+@media (min-width: 880px) {
+  .s-offers-2-row {
+    grid-template-areas: "number text price";
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--pad-item);
+    padding-block: var(--space-gap);
+  }
+  .s-offers-2-price { align-self: center; padding-inline-start: var(--space-content); text-align: end; }
+}

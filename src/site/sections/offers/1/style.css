@@ -1,0 +1,72 @@
+.s-offers-1-inner { display: grid; gap: var(--space-content); }
+.s-offers-1-grid { display: grid; gap: var(--space-gap); }
+
+/* A card is a photo over its words. The price sits at the foot of every card, so the prices line up. */
+.s-offers-1-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--card-bg);
+  border: var(--border-w) var(--border-style) var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-card);
+}
+/* The photo is drawn in the shape its slot asks for, the kit's card of 4:3, so what a visitor chose to keep in frame is what the page shows. */
+.s-offers-1-photo { aspect-ratio: 4 / 3; }
+.s-offers-1-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-gap); padding: var(--pad-item); }
+.s-offers-1-name { font-size: var(--text-xl); }
+.s-offers-1-text { color: var(--body); }
+.s-offers-1-tags { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; font-size: var(--text-sm); color: var(--muted); }
+.s-offers-1-tags li { display: inline-flex; align-items: center; gap: 0.6rem; }
+.s-offers-1-tags li + li::before { content: "·"; }
+
+.s-offers-1-price {
+  display: flex;
+  align-items: center;
+  margin-top: auto;
+  padding-block-start: var(--pad-item);
+  border-block-start: var(--border-w) dashed var(--line-strong);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-display);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+/* The one thing the highlight colour marks in this layout: the price of the item the client asked to highlight. */
+.s-offers-1-amount { display: inline-flex; align-items: center; min-height: 2rem; padding-inline: 0.75rem; margin-inline-start: -0.75rem; border-radius: var(--radius-pill); }
+.s-offers-1-marked .s-offers-1-amount { background: var(--highlight); color: var(--on-highlight); }
+
+/* The rest of the items, behind a box a visitor opens and closes. It works with no script. */
+.s-offers-1-more { display: grid; }
+.s-offers-1-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--tap-min);
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  border: var(--border-w) var(--border-style) var(--input-border);
+  border-radius: var(--btn-radius);
+  font-weight: var(--btn-weight);
+  text-transform: var(--btn-transform);
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.s-offers-1-toggle::-webkit-details-marker { display: none; }
+.s-offers-1-toggle:focus-visible { outline-offset: 3px; }
+.s-offers-1-icon { color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+.s-offers-1-more[open] > .s-offers-1-toggle { margin-block-end: var(--space-content); }
+.s-offers-1-more[open] > .s-offers-1-toggle .s-offers-1-icon { rotate: 45deg; }
+
+.s-offers-1-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-gap); }
+.s-offers-1-note { font-size: var(--text-sm); color: var(--muted); }
+
+@media (min-width: 560px) {
+  .s-offers-1-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 880px) {
+  .s-offers-1-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-gap) var(--space-content); }
+}
