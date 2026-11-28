@@ -1,0 +1,54 @@
+/* The colours of a page band come first: the rhythm of E.2 gives this footer the page band when the section above it
+   is dark. The colours of the dark band are written after them, under that band alone. */
+.s-footer-7-inner { display: grid; gap: var(--space-content); padding-block: var(--space-section); }
+.s-footer-7-name {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.s-footer-7-line { max-width: 44ch; color: var(--body); overflow-wrap: anywhere; }
+
+.s-footer-7-links { display: grid; gap: var(--space-gap); }
+/* A link in the footer is body text. The shared part gives a link in the header a colour of its own. */
+.s-footer-7 .ui-nav { flex-wrap: wrap; gap: var(--space-gap) var(--space-content); }
+.s-footer-7 .ui-nav a { color: var(--body); overflow-wrap: anywhere; }
+.s-footer-7 .ui-nav a:hover { color: var(--action-text); }
+
+.s-footer-7-copy {
+  padding-block-start: var(--space-gap);
+  border-block-start: var(--border-w) var(--border-style) var(--line);
+  font-size: var(--text-sm);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* From 760px the name and its line stand on the left with the button beside them on the right. The links and the
+   copyright line take the whole width under them. */
+@media (min-width: 760px) {
+  .s-footer-7-inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'brand button'
+      'text button'
+      'links links'
+      'copy copy';
+    align-items: center;
+    column-gap: var(--space-section);
+  }
+  .s-footer-7-name { grid-area: brand; }
+  .s-footer-7-line { grid-area: text; }
+  .s-footer-7 .ui-btn { grid-area: button; }
+  .s-footer-7-links { grid-area: links; }
+  .s-footer-7-copy { grid-area: copy; }
+}
+
+/* The colours of the dark band, under that band alone. The band and the layout are the same element, so a rule that
+   names both writes them as one. */
+.ui-band-dark .s-footer-7-name { color: var(--on-dark); }
+.ui-band-dark .s-footer-7-line { color: var(--on-dark-soft); }
+.s-footer-7.ui-band-dark .ui-nav a { color: var(--on-dark-soft); }
+.s-footer-7.ui-band-dark .ui-nav a:hover { color: var(--action-light); }
+.ui-band-dark .s-footer-7-copy { border-block-start-color: var(--on-dark-15); color: var(--on-dark-soft); }

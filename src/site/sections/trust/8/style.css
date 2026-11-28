@@ -1,0 +1,27 @@
+.s-trust-8-inner { display: grid; gap: var(--space-content); }
+
+/* A list of rows. On a phone the number stands over its label; from 760px the two sit side by side, the number at the
+   end of its own column so the figures line up. A hairline closes each row. */
+.s-trust-8-list { display: grid; border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-trust-8-row {
+  display: grid;
+  gap: var(--space-gap);
+  padding-block: var(--pad-item);
+  border-block-end: var(--border-w) var(--border-style) var(--line);
+}
+.s-trust-8-value {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-heading);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.s-trust-8-label { font-size: var(--text-lg); line-height: var(--leading-snug); color: var(--body); overflow-wrap: anywhere; }
+
+@media (min-width: 760px) {
+  .s-trust-8-row { grid-template-columns: minmax(6rem, 14rem) minmax(0, 1fr); column-gap: var(--space-section); align-items: center; }
+  .s-trust-8-value { text-align: end; }
+}

@@ -1,0 +1,46 @@
+/* The colours of a page band come first: the rhythm of E.2 gives this section the page band when the section above it
+   is dark. The colours of the dark band are written after them, under that band alone. */
+.s-faq-7-inner { display: grid; gap: var(--space-content); justify-items: center; }
+/* The heading stands in the middle, on as many lines as it needs: its own line is held to 26 of its own characters. */
+.s-faq-7-side { text-align: center; }
+.s-faq-7-side .ui-heading { max-width: 26ch; margin-inline: auto; }
+
+/* One column of questions, no wider than a line is easy to read, with a hairline between two of them. */
+.s-faq-7-list { display: grid; width: 100%; max-width: 48rem; text-align: start; border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-faq-7-item { border-block-end: var(--border-w) var(--border-style) var(--line); }
+.s-faq-7-question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-gap);
+  min-height: var(--tap-min);
+  padding-block: var(--pad-item);
+  color: var(--ink);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.s-faq-7-question::-webkit-details-marker { display: none; }
+.s-faq-7-question:focus-visible { outline-offset: -3px; }
+/* The mark of a question that opens: a chevron drawn with two of its borders. It turns over when the answer is open. */
+.s-faq-7-question::after {
+  content: "";
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-block-end: 0.25rem;
+  border-inline-end: 0.125rem var(--border-style) var(--action-text);
+  border-block-end: 0.125rem var(--border-style) var(--action-text);
+  rotate: 45deg;
+  transition: rotate 0.3s var(--ease-out);
+}
+.s-faq-7-item[open] > .s-faq-7-question::after { rotate: 225deg; }
+.s-faq-7-answer { max-width: 65ch; padding-block-end: var(--pad-item); color: var(--body); overflow-wrap: anywhere; }
+
+/* The colours of the dark band, under that band alone. The heading takes its own there from the base. */
+.ui-band-dark .s-faq-7-list { border-block-start-color: var(--on-dark-15); }
+.ui-band-dark .s-faq-7-item { border-block-end-color: var(--on-dark-15); }
+.ui-band-dark .s-faq-7-question { color: var(--on-dark); }
+.ui-band-dark .s-faq-7-question::after { border-color: var(--action-light); }
+.ui-band-dark .s-faq-7-answer { color: var(--on-dark-soft); }

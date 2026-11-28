@@ -1,0 +1,33 @@
+/* A footer on the surface band, in four columns from 880px: the name and its tagline, the links of the page, the ways
+   to reach the business, and the legal links. On a phone each column takes its own block. */
+.s-footer-6-grid { display: grid; gap: var(--space-content); padding-block: var(--space-section) var(--space-content); }
+.s-footer-6-brand { display: grid; gap: var(--space-gap); align-content: start; min-width: 0; }
+.s-footer-6-name {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.s-footer-6-tagline { max-width: 36ch; color: var(--muted); overflow-wrap: anywhere; }
+
+/* A link in the footer is body text. The shared part gives a link in the header a colour of its own. */
+.s-footer-6 .ui-nav { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
+.s-footer-6 .ui-nav a, .s-footer-6-hours span { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--body); overflow-wrap: anywhere; }
+/* The ways to reach the business and the networks it is on are links in the words of the footer, each a target of its own. */
+.s-footer-6-link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--body); overflow-wrap: anywhere; }
+.s-footer-6 .ui-nav a:hover, .s-footer-6-link:hover { color: var(--action-text); }
+.s-footer-6-contact { display: grid; gap: var(--space-gap); align-content: start; min-width: 0; }
+
+.s-footer-6-copy {
+  padding-block: var(--space-gap) var(--space-section);
+  border-block-start: var(--border-w) var(--border-style) var(--line);
+  font-size: var(--text-sm);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 880px) {
+  .s-footer-6-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); column-gap: var(--space-content); }
+}

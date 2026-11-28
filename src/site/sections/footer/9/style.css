@@ -1,0 +1,38 @@
+/* The colours of a page band come first: the rhythm of E.2 gives this footer the page band when the section above it
+   is dark. The colours of the dark band are written after them, under that band alone. */
+
+/* The strip: a photograph from edge to edge, cropped to a thin band. The point the client chose stays in frame. */
+.s-footer-9-photo { display: block; width: 100%; height: clamp(6rem, 18vw, 12rem); object-fit: cover; }
+
+.s-footer-9-inner { display: grid; gap: var(--space-content); padding-block: var(--space-section) var(--space-content); }
+.s-footer-9-name {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.s-footer-9-tagline { max-width: 44ch; color: var(--muted); overflow-wrap: anywhere; }
+
+.s-footer-9-links { display: grid; gap: var(--space-gap); }
+/* The links in rows that wrap: the links of the page, and the legal links under them. */
+.s-footer-9 .ui-nav { flex-wrap: wrap; gap: var(--space-gap) var(--space-content); }
+.s-footer-9 .ui-nav a { color: var(--body); overflow-wrap: anywhere; }
+.s-footer-9 .ui-nav a:hover { color: var(--action-text); }
+
+.s-footer-9-copy {
+  padding-block: var(--space-gap) var(--space-section);
+  border-block-start: var(--border-w) var(--border-style) var(--line);
+  font-size: var(--text-sm);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* The colours of the dark band, under that band alone. The band and the layout are the same element, so a rule that
+   names both writes them as one. */
+.ui-band-dark .s-footer-9-name { color: var(--on-dark); }
+.ui-band-dark .s-footer-9-tagline { color: var(--on-dark-soft); }
+.s-footer-9.ui-band-dark .ui-nav a { color: var(--on-dark-soft); }
+.s-footer-9.ui-band-dark .ui-nav a:hover { color: var(--action-light); }
+.ui-band-dark .s-footer-9-copy { border-block-start-color: var(--on-dark-15); color: var(--on-dark-soft); }

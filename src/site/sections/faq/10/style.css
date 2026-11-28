@@ -1,0 +1,24 @@
+/* Two columns from 880px: the heading and the short list on the left, and every answer open on the right. The short list
+   stands only there: on a phone the answers follow the heading at once, and the page stays short. */
+.s-faq-10-grid { display: grid; gap: var(--space-content); }
+.s-faq-10-side { display: grid; gap: var(--space-content); align-content: start; }
+.s-faq-10-short { display: none; }
+.s-faq-10-full { display: grid; border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-faq-10-item { display: grid; gap: var(--space-gap); padding-block: var(--pad-item); border-block-end: var(--border-w) var(--border-style) var(--line); }
+.s-faq-10-question { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-faq-10-answer { max-width: 68ch; color: var(--body); overflow-wrap: anywhere; }
+
+@media (min-width: 880px) {
+  .s-faq-10-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: var(--space-section); align-items: start; }
+  .s-faq-10-short { display: grid; gap: var(--space-gap); padding-block-start: var(--space-gap); border-block-start: var(--border-w) var(--border-style) var(--line); }
+  .s-faq-10-short li {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    gap: var(--space-gap);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .s-faq-10-number { font-family: var(--font-display); font-weight: var(--weight-display); color: var(--action-text); font-variant-numeric: tabular-nums; }
+}

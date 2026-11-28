@@ -1,0 +1,33 @@
+.s-trust-10-inner { display: grid; }
+
+/* One short line beside its logo. On a phone the logo stands over the line; from 760px it is beside it, at the start. */
+.s-trust-10-quote { display: grid; gap: var(--space-content); align-items: center; justify-items: start; }
+.s-trust-10-text { min-width: 0; }
+.s-trust-10-heading, .s-trust-10-line {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
+  text-transform: var(--heading-transform);
+  color: var(--ink);
+  max-width: 34ch;
+  overflow-wrap: anywhere;
+}
+.s-trust-10-logo {
+  width: 7rem;
+  padding: 0.75rem;
+  object-fit: contain;
+  border: var(--border-w) var(--border-style) var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  order: -1;
+}
+
+@media (min-width: 760px) {
+  .s-trust-10-quote { grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-content); }
+  .s-trust-10-text { grid-column: 2; grid-row: 1; }
+  /* With no logo the line starts where the strip starts. */
+  .s-trust-10-text:only-child { grid-column: 1; }
+  .s-trust-10-logo { grid-column: 1; grid-row: 1; order: 0; }
+}
