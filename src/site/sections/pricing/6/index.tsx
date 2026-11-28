@@ -82,10 +82,10 @@ export default function Pricing6({ section, content, ctx }: LayoutProps) {
       <Container class="s-pricing-6-inner">
         <SectionHeading id={section.id} section={section} ctx={ctx} heading={pricing.heading} intro={pricing.intro} />
         <div class="s-pricing-6-views">
-          {/* Each period is a control that opens and closes its prices. The controls share one name, so a browser opens
-              one period at a time: opening a period closes the other, with no script. Every period stands open until a
-              visitor closes one, so nothing on the page waits for a script to be seen. In a browser that reads no name,
-              each opens on its own. */}
+          {/* Each period is a control that opens and closes its prices. Every period is written open, so a browser that
+              reads no name shows them all. One that reads the shared name keeps a single period open at a time: pressing
+              the control of another period shows that one and closes the first, with no script. What a closed period
+              holds waits behind its control, which needs no script. */}
           {[...periods].map(([period, entries]) => (
             <details class="s-pricing-6-view" name={`${section.id}-period`} open={true} key={period}>
               <summary class="s-pricing-6-toggle">
