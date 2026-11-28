@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { dirname, join, normalize } from 'node:path';
+import { dirname, join, normalize, relative } from 'node:path';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -288,28 +288,23 @@ export async function loadModule(source: string, standIns: Record<string, unknow
 
 /**
  * The tests of a spec file that takes the library through `library(path)`, as Playwright would list them.
- * `modules` holds what `library()` gives, by the path a spec asks for.
+ * `specPath` is the spec, from the root of the project; `modules` holds what `library()` gives, by the path a spec asks
+ * for; `more` answers any other import of the spec by a module of Node.
  */
-export async function loadSpec(source: string, modules: Record<string, unknown>): Promise<SpecTest[]> {
+export async function loadSpec(specPath: string, modules: Record<string, unknown>, more: Record<string, unknown> = {}): Promise<SpecTest[]> {
   const tests: SpecTest[] = [];
-  await loadModule(source, {
+  const library = async (path: string): Promise<unknown> => {
+    if (!(path in modules)) throw new Error(`The spec asks \`library()\` for "${path}", which this does not hold.`);
+    return modules[path];
+  };
+  await loadModule(readFileSync(join(process.cwd(), specPath), 'utf8'), {
     '@playwright/test': {
       expect,
       test: (title: string, run: SpecTest['run']) => tests.push({ title, fixtures: /\(\s*\{([^}]*)\}/.exec(run.toString())?.[1]?.split(',').map((one) => one.trim()).filter(Boolean) ?? [], run }),
     },
-    '../helpers/vite': {
-      library: async (path: string) => {
-        if (!(path in modules)) throw new Error(`The spec asks \`library()\` for "${path}", which this does not hold.`);
-        return modules[path];
-      },
-    },
-    // A spec that lives in `tests/e2e/api/` reaches the same helper one folder deeper.
-    '../../helpers/vite': {
-      library: async (path: string) => {
-        if (!(path in modules)) throw new Error(`The spec asks \`library()\` for "${path}", which this does not hold.`);
-        return modules[path];
-      },
-    },
+    // The helper of Vite, as the spec's own folder reaches it.
+    [relative(dirname(specPath), 'tests/helpers/vite').replaceAll('\\', '/')]: { library },
+    ...more,
   });
   return tests;
 }

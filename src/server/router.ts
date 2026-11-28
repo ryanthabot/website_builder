@@ -1,6 +1,7 @@
 import { BODY_LIMIT, Refusal, drain, error, json, sameOrigin, secured } from './security';
 import { config } from './routes/config';
 import { createDesign, getDesign, saveDesign, submitDesign } from './routes/designs';
+import { PHOTO_LIMIT, deletePhoto, getPhoto, putPhoto } from './routes/photos';
 
 /** What a handler is given: the request, the bindings, the context (absent in a test that calls the Worker in Node), and the `:name` segments of its path. */
 export type Handler = (request: Request, env: Env, ctx: ExecutionContext | undefined, params: Params) => Response | Promise<Response>;
@@ -30,6 +31,10 @@ route('POST', '/api/designs', createDesign, { maxBytes: BODY_LIMIT });
 route('GET', '/api/designs/:token', getDesign);
 route('PUT', '/api/designs/:token', saveDesign, { maxBytes: BODY_LIMIT });
 route('POST', '/api/designs/:token/submit', submitDesign, { maxBytes: BODY_LIMIT });
+// Task 4.4 (J.1). An upload takes a body of at most 4 MB, counted as the route reads it too.
+route('PUT', '/api/designs/:token/photos/:photoId', putPhoto, { maxBytes: PHOTO_LIMIT });
+route('GET', '/api/photos/:photoId/:kind', getPhoto);
+route('DELETE', '/api/designs/:token/photos/:photoId', deletePhoto);
 
 // ---------- Dispatching ----------
 

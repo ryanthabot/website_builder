@@ -198,7 +198,7 @@ describe('the migration of Appendix I', () => {
 type Sent = { design: Record<string, unknown>; content: unknown; [name: string]: unknown };
 type Helpers = { DUMMY: string; sentDesign: () => Sent };
 const helpers = (await loadModule(file(HELPERS), { 'node:crypto': await import('node:crypto'), '@playwright/test': { expect }, '../fixtures/seed': { seed } })) as Helpers;
-const spec = await loadSpec(file(SPEC), { '/tests/helpers/server.ts': helpers, '/tests/fixtures/seed.ts': { seed }, '/src/site/contract/catalog.ts': { catalog } });
+const spec = await loadSpec(SPEC, { '/tests/helpers/server.ts': helpers, '/tests/fixtures/seed.ts': { seed }, '/src/site/contract/catalog.ts': { catalog } });
 const { DUMMY } = helpers;
 
 describe('the end-to-end spec of Task 4.3, run against the Worker in Node', () => {
