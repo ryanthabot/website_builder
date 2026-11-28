@@ -12,7 +12,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:sweep": "playwright test --project=sweep",
-    "test:e2e": "playwright test --project=e2e --project=e2e-phone --pass-with-no-tests",
+    "test:e2e": "playwright test --project=e2e --project=e2e-phone",
     "check": "npm run typecheck && npm run lint && npm run test && npm run test:sweep",
     "gallery": "playwright test --project=tools tests/tools/gallery.spec.ts",
     "sheets": "playwright test --project=tools tests/tools/sheets.spec.ts",

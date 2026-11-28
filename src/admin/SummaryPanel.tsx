@@ -24,8 +24,9 @@ export function nameOf(state: AdminDesign): string {
   return typed(contact.businessName) || typed(state.current.content.site.businessName) || typed(contact.name) || 'A design with no name yet';
 }
 
-export function SummaryPanel({ state, id, shown, toLookAt, onChoose, client }: {
+export function SummaryPanel({ state, id, shown, toLookAt, onChoose, client, onDownloaded }: {
   state: AdminDesign;
+  /** The design's id: the page of one design and the route that counts a download. */
   id: string;
   /** The version shown in the demo, whose design is listed. */
   shown: number;
@@ -33,6 +34,8 @@ export function SummaryPanel({ state, id, shown, toLookAt, onChoose, client }: {
   onChoose?(number: number): void;
   /** The client's name, when the design was sent. */
   client?: string;
+  /** Called once a download is counted, so the page shows the new count. */
+  onDownloaded?(): void;
 }) {
   const contact = state.contact ?? {};
   const name = typed(contact.name);
@@ -101,7 +104,7 @@ export function SummaryPanel({ state, id, shown, toLookAt, onChoose, client }: {
           </ol>
           <p class="a-hint">A change is saved as a new version, with a note to the client.</p>
         </section>
-        <VersionList state={state} shown={shown} onChoose={onChoose} toLookAt={toLookAt} client={client} />
+        <VersionList state={state} shown={shown} onChoose={onChoose} toLookAt={toLookAt} client={client} id={id} name={nameOf(state)} onDownloaded={onDownloaded} />
         <nav class="a-links" aria-label="Everything stored about this design">
           <a class="a-out" href={exportUrl(id)} download>
             Export everything stored

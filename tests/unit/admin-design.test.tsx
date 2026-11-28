@@ -329,11 +329,17 @@ describe('the page of one design, as tests/e2e/admin-design.spec.ts finds it', (
     expect(all(root, (one) => one.name === 'li' && one.attrs['data-visibility'] === 'client')).toHaveLength(2);
   });
 
-  it('every version can be downloaded from its own button, which waits for Task 4.11, and a version the client did not approve says so', () => {
-    const root = page(<VersionList state={STATE} shown={2} onChoose={noop} toLookAt={1} />);
+  it('every version can be downloaded from its own button, which Task 4.11 makes active, and a version the client did not approve says so', () => {
+    const root = page(<VersionList state={STATE} shown={2} onChoose={noop} toLookAt={1} id="d1" name="Northside Home Services" />);
     const download = roles(root, 'button').filter((one) => /^Download version \d+$/.test(named(one)));
     expect(download.map((one) => named(one))).toEqual(['Download version 2', 'Download version 1']);
-    expect(download.every((one) => 'disabled' in one.attrs)).toBe(true);
+    // With the design's id each button is active. The one question of a download is asked once, it is off, and no box for a Site ID stands until a tool is chosen.
+    expect(download.every((one) => 'disabled' in one.attrs)).toBe(false);
+    const stats = labelled(root, 'Statistics', true);
+    expect(stats.map((one) => one.name)).toEqual(['select']);
+    expect(all(stats[0]!, (one) => one.name === 'option').map((one) => one.attrs.value)).toEqual(['none', 'cloudflare', 'plausible']);
+    expect(labelled(root, 'Site ID', true)).toEqual([]);
+    expect(text(root)).not.toContain('not built yet');
     expect(text(root)).toContain(NOT_APPROVED);
     expect(innermost(root, /not the version the client approved/)).toHaveLength(2);
     expect(all(root, (one) => one.name === 'button' && /not opened yet/.test(text(one)))).toEqual([]);

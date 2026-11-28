@@ -152,7 +152,7 @@ describe('the files of Task 4.1 are the plan\'s text', () => {
   it('report the plan as it was: no `/admin` for the Worker, a stale comment, and a flag the config never had', () => {
     const asFound = edited(PLAN, [
       { from: RUN_FIRST, to: RUN_FIRST_AS_FOUND },
-      { from: /^ {4}\/\/ From Task 4\.1 on, tests\/e2e\/api/, until: '// --pass-with-no-tests, which Task 4.12 removes once the whole journey is a test.', to: OLD_COMMENT },
+      { from: /^ {4}\/\/ From Task 4\.1 on, tests\/e2e\/api/, until: '// flag for a project with no test: Task 4.12 took `--pass-with-no-tests` off it once the whole journey was a test.', to: OLD_COMMENT },
       { from: /^- Modify: `src\/server\/index\.ts`, `wrangler\.jsonc`/, to: OLD_FILES_LINE },
       { from: /^Add `baseURL` to `use` in `playwright\.config\.ts`/, to: OLD_STEP },
     ]);
