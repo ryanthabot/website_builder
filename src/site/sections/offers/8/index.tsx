@@ -34,7 +34,7 @@ export default function Offers8({ section, content, ctx }: LayoutProps) {
     const tags = item.tags ?? [];
     const price = item.price ? priceText(item.price) : undefined;
     return (
-      <li class={`s-offers-8-row${index === marked ? ' s-offers-8-marked' : ''}`} data-reveal="" key={index}>
+      <li class={`s-offers-8-row${index === marked ? ' s-offers-8-marked' : ''}`} data-reveal={index < OPEN ? '' : undefined} key={index}>
         <Photo ctx={ctx} photo={item.photo} slot={meta.slots[0]} class="s-offers-8-photo" />
         <div class="s-offers-8-text">
           {/* The one thing the highlight colour marks in this layout: the name of the item the client asked to highlight. */}
