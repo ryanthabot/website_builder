@@ -88,12 +88,22 @@ async function sidewaysAt(page: import('@playwright/test').Page, widths: number[
 
 /**
  * What the audit finds on the page at each of the audited widths, when nothing is: nothing found gives an empty list.
- * The audit reads what is in the window, so at each width the window is made as tall as the page: the whole of the
- * page is audited, where a window of a phone's height would read its first screen alone. Nothing in a site's layouts
- * depends on the height of the window (only a shut menu caps its own), and the bar for phones, which stands at the
- * foot of the window once the main button has left the screen, stays shut while the whole page is in view.
+ *
+ * The page is read as a visitor who has asked for less motion gets it, at rest: a slideshow never starts its
+ * cross-fade, and nothing waits to be scrolled to before it shows. The audit reads what is in the window, so at each
+ * width the window is made as tall as the page: the whole of the page is audited, where a window of a phone's height
+ * would read its first screen alone. Nothing in a site's layouts depends on the height of the window (only a shut menu
+ * caps its own), and the bar for phones, which stands at the foot of the window once the main button has left the
+ * screen, stays shut while the whole page is in view.
+ *
+ * Why at rest, and with less motion: mid-fade, the second photo of a slideshow is drawn a third larger than its frame
+ * and clipped by it, so its box reaches under the frame, into the band of words beneath. The browser shows those words
+ * clear (the frame clips the photo), but axe compares boxes and not what a frame clips, and while the photo is fading
+ * it counts that box over them: "overlapped by another element". With less motion the photo is never shown, so the
+ * reading is the same on every run.
  */
 async function foundAt(page: import('@playwright/test').Page): Promise<string[]> {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const found: string[] = [];
   for (const width of AUDITED) {
     await page.setViewportSize({ width, height: 800 });
