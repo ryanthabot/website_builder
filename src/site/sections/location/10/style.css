@@ -1,0 +1,35 @@
+.s-location-10 { position: relative; isolation: isolate; }
+/*
+ * The photo fills the section from edge to edge, and the veil lies over it. Both are only the backdrop of the card and
+ * take no pointer, so the audit's reading passes through them to the card: no word stands on the photo or on the veil.
+ * The crop is written on the image itself.
+ */
+.s-location-10-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.s-location-10-veil { position: absolute; inset: 0; background: var(--scrim-50); pointer-events: none; }
+
+/* The card: the shared card, opaque, over the photo at the start side. With room above and under it the photo shows. */
+.s-location-10-inner { position: relative; display: grid; }
+.s-location-10-card { display: grid; gap: var(--space-content); width: 100%; max-width: 34rem; padding: var(--space-section) var(--space-content); }
+.s-location-10-lines {
+  display: grid;
+  gap: 0.2rem;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.s-location-10-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+.s-location-10-hours { display: grid; gap: var(--space-gap); padding-block-start: var(--space-content); border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-location-10-rows { display: grid; }
+.s-location-10-rows li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding-block: 0.65rem; }
+.s-location-10-rows li + li { border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-location-10-days { color: var(--ink); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
+.s-location-10-time { color: var(--body); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.s-location-10-note { color: var(--body); overflow-wrap: anywhere; }
+
+@media (min-width: 760px) {
+  .s-location-10-card { margin-block: clamp(2rem, 8vw, 5rem); }
+}

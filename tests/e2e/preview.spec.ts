@@ -67,12 +67,14 @@ test('a link in the preview does not leave the preview', async ({ page, context 
   expect(left, 'requests the frame made for another address').toEqual([]);
 });
 
-// Two readings of this test, as the plan first gave them, did not hold (issue #195):
-// - The preview is brought up to date after a change in an effect of its own, which runs after a paint. A read made at
-//   once after the click came before the change in 3 of 20 rounds, and a scroll position read then says nothing.
-// - The scroll number itself moves: the new layout of the FAQ is 2.5px taller, and the browser keeps what is in view
-//   where it is by moving the scroll position by 3px (1500 became 1503 in 10 of 10 rounds, while the next section stood
-//   within half a pixel of where it was). So the test holds the view, to the pixel, and not the number.
+// What this test holds, and why (issue #195). The preview is brought up to date in place: the one section whose layout
+// changed is drawn again and takes the place of the old one, in an effect of the preview's own that runs after a paint.
+// - A read of the preview made at once after the click can come before that change (in 3 of 20 rounds it did), and a
+//   scroll position read then says nothing. So the test waits until the preview holds the new layout.
+// - The scroll number may move by the height the new layout adds: on a desk the FAQ on layout 2 is 2.5px taller, and the
+//   browser keeps what is in view where it is by moving the scroll position 3px (1500 became 1503, read on 2026-11-28 at
+//   1280px); on a phone the two layouts are as tall, and the number stays (1500 at 390px). So the test holds the view,
+//   to the pixel, and not the number.
 test('a layout change replaces that section and keeps the scroll position', async ({ page }) => {
   await openBuilder(page);
   const body = page.frameLocator('iframe[name="preview"]').locator('body');

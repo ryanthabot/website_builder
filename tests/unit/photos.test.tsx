@@ -27,8 +27,8 @@ const WEBP = [...'RIFF'.split('').map((c) => c.charCodeAt(0)), 0, 0, 0, 0, ...'W
 const HELLO = [...'hello'.split('').map((c) => c.charCodeAt(0))];
 const fileOf = (type: string, head: number[]): Blob => new Blob([new Uint8Array(head)], { type });
 
-/** The browser's work with a photo, written down: a photo of one size, which it reads or cannot read, written as files of a size that may depend on the quality. */
-function doubleBrowser(given: { width: number; height: number; read?: boolean; webp?: boolean; size?: number | ((quality: number) => number) }) {
+/** The browser's work with a photo, written down: a photo of one size, which it reads or cannot read, written as files of a size that may depend on the quality and on what is written (a master, or a thumbnail of 320px). */
+function doubleBrowser(given: { width: number; height: number; read?: boolean; webp?: boolean; size?: number | ((quality: number, width: number, height: number) => number) }) {
   const writes: { width: number; height: number; type: string; quality: number }[] = [];
   const reads: (ImageBitmapOptions | undefined)[] = [];
   const encoder: Encoder = {
@@ -42,7 +42,7 @@ function doubleBrowser(given: { width: number; height: number; read?: boolean; w
       writes.push({ width, height, type, quality });
       // A browser that cannot write WebP answers a file of another type, so it is not what was asked for.
       if (type === 'image/webp' && given.webp === false) return null;
-      const bytes = typeof given.size === 'function' ? given.size(quality) : (given.size ?? 1000);
+      const bytes = typeof given.size === 'function' ? given.size(quality, width, height) : (given.size ?? 1000);
       return new Blob([new Uint8Array(bytes)], { type });
     },
   };
@@ -123,14 +123,15 @@ describe('preparePhoto', () => {
   });
 
   it('drops the quality in steps while the file is over 400 KB, and stops at the first that fits', async () => {
-    const browser = doubleBrowser({ width: 6000, height: 4000, size: (quality) => (quality > 0.7 ? MAX_BYTES + 1 : MAX_BYTES) });
+    // The master alone is over its most at the first qualities; the thumbnail comes out small, so it is written once (Task 3.8).
+    const browser = doubleBrowser({ width: 6000, height: 4000, size: (quality, width) => (width <= 320 ? 1000 : quality > 0.7 ? MAX_BYTES + 1 : MAX_BYTES) });
     const made = await preparePhoto(fileOf('image/jpeg', JPEG), browser.encoder);
     expect(browser.writes.map((one) => one.quality)).toEqual([0.82, 0.74, 0.66, 0.82]);
     expect(made.bytes).toBe(MAX_BYTES);
   });
 
   it('never goes below 0.6', async () => {
-    const browser = doubleBrowser({ width: 6000, height: 4000, size: MAX_BYTES + 1 });
+    const browser = doubleBrowser({ width: 6000, height: 4000, size: (_quality, width) => (width <= 320 ? 1000 : MAX_BYTES + 1) });
     const made = await preparePhoto(fileOf('image/jpeg', JPEG), browser.encoder);
     expect(browser.writes.map((one) => one.quality)).toEqual([0.82, 0.74, 0.66, 0.6, 0.82]);
     expect(QUALITIES).toEqual([0.82, 0.74, 0.66, 0.6]);

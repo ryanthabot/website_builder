@@ -1,0 +1,13 @@
+.s-reviews-8-inner { display: grid; gap: var(--space-content); }
+.s-reviews-8-rows { border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-reviews-8-row { display: grid; gap: var(--space-gap); padding-block: var(--pad-item); border-block-end: var(--border-w) var(--border-style) var(--line); }
+.s-reviews-8-quote { font-size: var(--text-base); line-height: var(--leading-normal); color: var(--ink); overflow-wrap: anywhere; }
+.s-reviews-8-who { display: grid; gap: 0.15rem; font-size: var(--text-sm); }
+.s-reviews-8-name { font-weight: var(--weight-bold); color: var(--ink); }
+.s-reviews-8-context, .s-reviews-8-date { color: var(--muted); overflow-wrap: anywhere; }
+
+/* From 760px the name stands in a column of its own at the end of each row. */
+@media (min-width: 760px) {
+  .s-reviews-8-row { grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem); column-gap: var(--space-section); align-items: start; }
+  .s-reviews-8-who { text-align: end; }
+}

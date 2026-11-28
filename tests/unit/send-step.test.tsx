@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact-render-to-string';
-import { ApiError } from '../../src/shared/api';
+import { ApiError, saveDesign, uploadPhoto } from '../../src/shared/api';
 import { writeAt, FieldEditor, FormContext, type FieldFault, type FormScope } from '../../src/builder/content/FieldEditor';
 import PhotoPicker from '../../src/builder/content/PhotoPicker';
 import { newItem } from '../../src/builder/content/ListEditor';
@@ -9,7 +9,7 @@ import { blankDesign, ruleExamples } from '../../src/builder/blank';
 import { ContentStep } from '../../src/builder/pages/ContentStep';
 import { DesignStep } from '../../src/builder/pages/DesignStep';
 import { PrivateLink, SavedPage } from '../../src/builder/pages/SavedPage';
-import { FAULT_ALERT, NO_BOT_CHECK, UNTICKED, SendStep, privateLink, refusalOf, sampleLine, sentenceFor } from '../../src/builder/pages/SendStep';
+import { FAULT_ALERT, NO_BOT_CHECK, UNTICKED, SendStep, privateLink, refusalOf, sampleLine, sentenceFor, forgetRemoved } from '../../src/builder/pages/SendStep';
 import {
   FAULT_MESSAGE, agreed, config, contact, content, design, examples, forgetChangedFaults, marketingOptIn, placeOf, refuse, saved, saveFault, sent, step, contentMessage,
   designMessage,
@@ -210,6 +210,87 @@ describe('one sentence for each way the server can refuse', () => {
     expect(refusalOf(new ApiError(400, 'invalid-content', { ok: false, error: 'invalid-content', issues }))).toEqual({ errors: [], issues, doing: 'save' });
     expect(refusalOf(new ApiError(400, 'wording-incomplete', { ok: false, error: 'wording-incomplete', issues }))).toEqual({ errors: [], issues, doing: 'send' });
     expect(refusalOf(new TypeError('Failed to fetch'))).toBeUndefined();
+  });
+});
+
+// The photo store of the whole service takes so much a day (PR #218). When the day has spent it, a photo is refused
+// with 429 `too-many` and `Retry-After`: the seconds to the next day in UTC. That is the only 429 the server sends the
+// header with, so it is how the page tells the day's budget from the limit of a minute (issue #226, rule 6).
+describe('a day of the photo store that is spent: 429 with Retry-After', () => {
+  const TOKEN = 'a-token_nobody-can-guess';
+  const answer = (status: number, headers: Record<string, string> = {}): void => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: false, error: 'too-many', message: SERVER }), { status, headers: { 'content-type': 'application/json', ...headers } })));
+  };
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is told from the limit of a minute by Retry-After, which the client keeps as a number of seconds', async () => {
+    answer(429, { 'retry-after': '3600' });
+    const spent = (await uploadPhoto(TOKEN, 'photo-1', 'thumb', new Blob(), 320, 240).catch((error: unknown) => error)) as ApiError;
+    expect(spent).toBeInstanceOf(ApiError);
+    expect([spent.status, spent.code, spent.retryAfter]).toEqual([429, 'too-many', 3600]);
+    answer(429);
+    const limited = (await uploadPhoto(TOKEN, 'photo-1', 'thumb', new Blob(), 320, 240).catch((error: unknown) => error)) as ApiError;
+    expect([limited.status, limited.code, limited.retryAfter]).toEqual([429, 'too-many', undefined]);
+    // A save and a send are answered on the same way: the header is read wherever the server may send it.
+    answer(429, { 'retry-after': '59' });
+    const saved = (await saveDesign(TOKEN, { design: design.value, content: content.value }).catch((error: unknown) => error)) as ApiError;
+    expect(saved.retryAfter).toBe(59);
+    // A header that is no number keeps nothing.
+    answer(429, { 'retry-after': 'soon' });
+    const odd = (await saveDesign(TOKEN, { design: design.value, content: content.value }).catch((error: unknown) => error)) as ApiError;
+    expect(odd.retryAfter).toBeUndefined();
+  });
+
+  it('says that no more photos can go today, in one sentence of the page\'s own', () => {
+    const spent = new ApiError(429, 'too-many', { ok: false, error: 'too-many', message: SERVER, 'retry-after': '3600' });
+    spent.retryAfter = 3600;
+    const sentence = sentenceFor(spent, 'photo');
+    expect(sentence).toMatch(/tomorrow/);
+    expect(sentence).toMatch(/^[A-Z]/);
+    expect(sentence.endsWith('.')).toBe(true);
+    expect(sentence.slice(0, -1).includes('.')).toBe(false);
+    expect(sentence).not.toContain(SERVER);
+    expect(sentence).not.toContain(TOKEN);
+    // A 429 with no Retry-After is the limit of a minute, as before. A save is never the day's budget: that refuses a photo alone.
+    expect(sentenceFor(new ApiError(429, 'too-many'), 'photo')).toMatch(/minute/);
+    expect(sentenceFor(spent, 'save')).toMatch(/minute/);
+    expect(sentenceFor(spent, 'send')).toMatch(/minute/);
+  });
+});
+
+// A design the server removed: an unsent draft is deleted after its days (Task 4.2), and the browser's own copy was kept
+// as long. The next save answers 404. The page forgets its token, keeps every word, and the same button then saves the
+// design as a new one (issue #226, rule 6). That last step is held in a browser, by tests/e2e/phone.spec.ts.
+describe('a design the server no longer holds', () => {
+  const TOKEN = 'a-token_nobody-can-guess';
+  const KEPT = { id: 'design-1', token: TOKEN };
+
+  it('is forgotten with its token, and nothing else changes: every word stays where it was typed', () => {
+    saved.value = KEPT;
+    contact.value = { name: 'Jo', email: 'jo@example.com', phone: '' };
+    const [wording, page, typed] = [content.value, design.value, contact.value];
+    expect(forgetRemoved(new ApiError(404, 'not-found', { message: SERVER }))).toBe(true);
+    expect(saved.value).toBeUndefined();
+    expect(content.value).toBe(wording);
+    expect(design.value).toBe(page);
+    expect(contact.value).toBe(typed);
+    // And what the page says is one sentence of its own, which tells what to do next.
+    const sentence = sentenceFor(new ApiError(404, 'not-found'), 'save');
+    expect(sentence).toBe('This design is no longer on our server, so press the same button to save it again as a new one: nothing you typed is lost.');
+    expect(sentence).not.toContain(TOKEN);
+    expect(sentence).not.toContain(SERVER);
+  });
+
+  it('is told from any other answer, and from a 404 on a design that was never saved', () => {
+    saved.value = KEPT;
+    for (const error of [new ApiError(500, 'unknown'), new ApiError(401, 'not-signed-in'), new ApiError(429, 'too-many'), new ApiError(413, 'too-large'), new TypeError('Failed to fetch')]) {
+      expect(forgetRemoved(error), String((error as Error).message)).toBe(false);
+      expect(saved.value).toEqual(KEPT);
+    }
+    saved.value = undefined;
+    expect(forgetRemoved(new ApiError(404, 'not-found'))).toBe(false);
+    expect(saved.value).toBeUndefined();
   });
 });
 

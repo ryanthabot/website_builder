@@ -98,9 +98,26 @@ export interface Approval {
 }
 
 export class ApiError extends Error {
+  /**
+   * The seconds `Retry-After` names, when the server sends it with its answer. It is sent with one refusal alone, the
+   * 429 of a photo when the photo store has spent what it takes in a day (PR #218): the seconds to the next day in UTC.
+   * So it is how the page tells that day's budget from the limit of a minute (Task 3.8).
+   */
+  retryAfter?: number;
   constructor(public status: number, public code: string, public extra: Record<string, unknown> = {}) {
     super(code);
   }
+}
+
+/** The seconds `Retry-After` names, when the answer carries the header and it is a number of seconds. */
+function secondsToWait(response: Response): number | undefined {
+  const seconds = Number(response.headers.get('retry-after'));
+  return response.headers.has('retry-after') && Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined;
+}
+
+/** What is thrown for an answer that is not the one asked for: the status, the code, what else the body holds, and `Retry-After` when there is one. */
+function refused(response: Response, data: { error?: string }): ApiError {
+  return Object.assign(new ApiError(response.status, data.error ?? 'unknown', data), { retryAfter: secondsToWait(response) });
 }
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -110,7 +127,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = (await response.json().catch(() => ({}))) as T & { ok?: boolean; error?: string };
-  if (!response.ok || data.ok === false) throw new ApiError(response.status, data.error ?? 'unknown', data);
+  if (!response.ok || data.ok === false) throw refused(response, data);
   return data;
 }
 
@@ -127,7 +144,7 @@ export async function uploadPhoto(token: string, photoId: string, kind: 'master'
   const query = new URLSearchParams({ kind, width: String(width), height: String(height) });
   const response = await fetch(`/api/designs/${token}/photos/${photoId}?${query}`, { method: 'PUT', body: blob, headers: { 'content-type': blob.type } });
   const data = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-  if (!response.ok || data.ok === false) throw new ApiError(response.status, data.error ?? 'unknown');
+  if (!response.ok || data.ok === false) throw refused(response, data);
 }
 
 export const deletePhoto = (token: string, photoId: string) => call<{ ok: true }>('DELETE', `/api/designs/${token}/photos/${photoId}`);

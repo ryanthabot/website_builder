@@ -6468,12 +6468,14 @@ test('sections can be added, moved and removed, within the rules', async ({ page
 Add a second test to `tests/e2e/preview.spec.ts`:
 
 ```ts
-// Two readings of this test, as the plan first gave them, did not hold (issue #195):
-// - The preview is brought up to date after a change in an effect of its own, which runs after a paint. A read made at
-//   once after the click came before the change in 3 of 20 rounds, and a scroll position read then says nothing.
-// - The scroll number itself moves: the new layout of the FAQ is 2.5px taller, and the browser keeps what is in view
-//   where it is by moving the scroll position by 3px (1500 became 1503 in 10 of 10 rounds, while the next section stood
-//   within half a pixel of where it was). So the test holds the view, to the pixel, and not the number.
+// What this test holds, and why (issue #195). The preview is brought up to date in place: the one section whose layout
+// changed is drawn again and takes the place of the old one, in an effect of the preview's own that runs after a paint.
+// - A read of the preview made at once after the click can come before that change (in 3 of 20 rounds it did), and a
+//   scroll position read then says nothing. So the test waits until the preview holds the new layout.
+// - The scroll number may move by the height the new layout adds: on a desk the FAQ on layout 2 is 2.5px taller, and the
+//   browser keeps what is in view where it is by moving the scroll position 3px (1500 became 1503, read on 2026-11-28 at
+//   1280px); on a phone the two layouts are as tall, and the number stays (1500 at 390px). So the test holds the view,
+//   to the pixel, and not the number.
 test('a layout change replaces that section and keeps the scroll position', async ({ page }) => {
   await openBuilder(page);
   const body = page.frameLocator('iframe[name="preview"]').locator('body');
@@ -6657,7 +6659,7 @@ git commit -m "Task 3.4: the wording step"
 **Needs:** Task 3.4.
 **Produces:** `preparePhoto(file: Blob): Promise<PreparedPhoto>`, `targetSize(width, height, max: number)`, `PhotoError`. `PreparedPhoto` is `{ blob: Blob; thumb: Blob; width: number; height: number; bytes: number }`.
 
-All the work happens in the visitor's browser. The photo is read with `createImageBitmap(file, { imageOrientation: 'from-image' })`, shrunk so that its longest side is at most 1600px, and saved as WebP at quality 0.82. If the result is over 400 KB the quality drops in steps to 0.6. If the browser cannot write WebP, it writes JPEG. A thumbnail with its longest side at 320px is made the same way. The reading and the writing stand behind an `Encoder` (`process.ts`), given as an argument to `preparePhoto`, so that every step can be run without a browser. A file is a photo by what the browser says of it (`image/…`) or by its first bytes; one that is a photo and that the browser cannot read is answered with the message of the second row. The server keeps a thumb under 300 KB (J.1), so a thumbnail that comes out larger is written again at a lower quality.
+All the work happens in the visitor's browser. The photo is read with `createImageBitmap(file, { imageOrientation: 'from-image' })`, shrunk so that its longest side is at most 1600px, and saved as WebP at quality 0.82. If the result is over 400 KB the quality drops in steps to 0.6. If the browser cannot write WebP, it writes JPEG. A thumbnail with its longest side at 320px is made the same way, and is written again at a lower quality while it is over 300 KB, which is the most the server takes (PR #218); where the server still refuses it, the page says the photo is too large (Task 3.8). The reading and the writing stand behind an `Encoder` (`process.ts`), given as an argument to `preparePhoto`, so that every step can be run without a browser. A file is a photo by what the browser says of it (`image/…`) or by its first bytes; one that is a photo and that the browser cannot read is answered with the message of the second row.
 
 Limits and messages:
 
@@ -6781,7 +6783,7 @@ git commit -m "Task 3.5: photos"
 - **Sending** adds the contact details: "Your name", "Your email" and "Your phone (optional)". Before it sends, the page lists anything still flagged as an example: "12 lines still show our example wording. Keep them and we will go over them with you, or go back and change them." (one line: "1 line still shows our example wording. Keep it…"), by `sampleMarks`, each with the section it stands in.
 - **The bot check** loads Cloudflare's script, renders the widget and waits for its token. If `turnstileSiteKey` is empty, sending is switched off and the page says so: "Sending is switched off on this site for now: its bot check is not set up. Nothing you type leaves this browser." It never sends without a token. A token is good for one request: it is given to the one request, the widget that held it is taken away, and nothing stores it. A send that saves first asks for two, one for each request that carries one.
 - **The page after sending** is `SavedPage`: the heading "Design sent", the private link, and the way back to the design.
-- **Every other answer** is one sentence a visitor understands, with the code's own words and never a server's (J.3): 429 `too-many` (too many requests in a minute, wait a minute), 413 `too-large` (a photo is too large; or the design is too large to save), 409 `too-many` on a photo (the most photos), 415 `wrong-type` (a photo in a format that cannot be stored), 404 `not-found` on a saved design (it is no longer on the server: the token is forgotten, every word stays, and the same button saves it again as a new one), 403 `bot` (the check could not be run: try again), 403 `cross-origin`, 400 `invalid-json`, 400 `not-agreed` (tick the box), a network failure (check the connection), and anything else. Each ends with "nothing you typed is lost" where that is true.
+- **Every other answer** is one sentence a visitor understands, with the code's own words and never a server's (J.3): 429 `too-many` (too many requests in a minute, wait a minute), 429 `too-many` with `Retry-After` on a photo (the photo store has spent what it takes in a day: "We can take no more photos today, so yours are still in this browser: please try again tomorrow." Task 3.8), 413 `too-large` (a photo is too large; or the design is too large to save), 409 `too-many` on a photo (the most photos), 415 `wrong-type` (a photo in a format that cannot be stored), 404 `not-found` on a saved design (it is no longer on the server: the token is forgotten, every word stays, and the same button saves it again as a new one), 403 `bot` (the check could not be run: try again), 403 `cross-origin`, 400 `invalid-json`, 400 `not-agreed` (tick the box), a network failure (check the connection), and anything else. Each ends with "nothing you typed is lost" where that is true.
 - **A refused save.** The server checks a save with the page's own checks and can refuse it (J.1): 400 `invalid-design` with `errors`, or 400 `invalid-content` with `issues`. The page says then that the design was not saved, in one line at the top of the step with role `alert`: "We could not save your design. Nothing you typed is lost." It shows the step where the first error or issue is, the design step or the wording step. It shows each error at the control its `path` names: `theme` the theme button, `colours` the colour button, and `sections.<n>`, with whatever follows, the controls of the section at that number, from 0. It shows each issue at the field its `sectionId` and `path` name, as the wording step knows it, and marks that field `aria-invalid="true"`. The message is the accessible description of the control or the field. The words are the page's own and never a server's (J.3): what the page's own check says of that place, `validateDesign` or `validateContent`, and where that says nothing, "Change this and try again." The page brings the first of them into view and moves focus to it. Everything the visitor typed stays where they typed it, and nothing is sent again by itself.
   - A send refused for its wording (400 `wording-incomplete`) is shown the same way, with "We could not send your design. Nothing you typed is lost."
   - A message is forgotten once the visitor changes its place, and the whole refusal when nothing is left.
@@ -6808,8 +6810,7 @@ async function reachSend(page: Page) {
   await page.getByRole('button', { name: 'Next: review and send' }).click();
 }
 
-// The first test needs the review page of Task 3.7, which adds it to the file (Task 3.7, Step 3). It is held here
-// so that the plan shows the whole spec.
+// Needs the review page of Task 3.7, which added this test to the file.
 test('saving gives a private link, and the link brings the work back', async ({ page }) => {
   const { lastApiState } = await double;
   await reachSend(page);
@@ -6959,6 +6960,7 @@ git commit -m "Task 3.6: save, private link and sending"
 - Create: `src/review/ReviewPage.tsx`, `src/review/Thread.tsx`, `src/review/ApproveDialog.tsx`, `src/review/VersionsList.tsx`, `src/review/EditPage.tsx`
 - Modify: `src/builder/app.tsx`, `tests/e2e/send.spec.ts`
 - Test: `tests/e2e/review.spec.ts`
+- Test: `tests/unit/review-page.test.tsx`. It is not given here as a block: it holds the page to what the browser spec looks up, read from the markup in Node; every message and every note on a version being text; one sentence for each other way the server can answer; what the page asks of the server and with what; and where the token of the private link goes.
 
 **Needs:** Task 3.6.
 **Produces:** `postMessage`, `approveDesign` on the API client.
@@ -6968,17 +6970,25 @@ git commit -m "Task 3.6: save, private link and sending"
 - **The demo.** The current design in a `PreviewFrame` in view mode, with the size buttons beside it.
 - **The conversation.** Every message between client and owner, oldest first. A box "Write a message" and a button "Send". A "Mention a section" menu adds a section's name to the message.
 - **The versions.** A list of every version. Choosing one shows it in the demo.
-- **"Change the design"**, which opens the same builder steps on this design. Saving there makes a new version.
-- **"I approve version 3"**, which opens a dialog with two checkboxes and a button "Approve". It is replaced by "You approved version 3 on 24 November" once it is done. When a newer version exists, the page says "Version 4 has changed since you approved version 3" and offers the button again.
+- **"Change the design"**, which opens the same builder steps on this design. Saving there makes a new version. The step after the wording offers "Save as a new version" and no send, since the design was sent already. Each photo the browser holds is sent before the design, so a save refused after them leaves no version that names a photo the server does not have.
+- **"I approve version 3"**, which opens a dialog with two checkboxes and a button "Approve". It is replaced by "You approved version 3 on 24 November" once it is done. When a newer version exists, the page says "Version 4 has changed since you approved version 3" and offers the button again. The dialog is a modal `<dialog>`: it takes the focus when it opens and gives it back when it closes. "Approve" in it is a second, named click, and does nothing until both boxes are ticked: pressed without both, it says that both are needed, with role `alert`. After an approval the page reads the design again, because what the server stored is the record.
+- **The token of the link.** `app.tsx` reads it from the address and gives it to the review page, which gives it to the plan's client (`src/shared/api.ts`) and nothing else: to no log, to no store of the browser, into no message and to no other host. The preview frame gets no message and sends none: `postMessage` is the call of the API client that posts a message to the server, never the `postMessage` of a window.
+- **Every other answer** is one sentence of the page's own, with the code's words and never a server's (J.3): 404 `not-found` is the page "This link does not work", with no frame; 429 `too-many`, 409 `not-current` (the version is no longer the current one: the page shows the one that is), a network failure, and anything else each have their sentence.
 
 - [ ] **Step 1: Write the failing test**
 
 ```ts
 import { expect, test } from '@playwright/test';
-import { installApiMock, seedDesign } from '../helpers/api';
 import { stubTurnstile } from '../helpers/turnstile';
+import { library } from '../helpers/vite';
+
+// The double comes through Vite, from the module `openBuilder` installs it from (K.3): a test in Playwright cannot
+// import it as a value. The type is named with `typeof import(...)`, which TypeScript erases. The plan's block
+// imported the double as a value.
+const double = library<typeof import('../helpers/api')>('/tests/helpers/api.ts');
 
 test('the client sees the demo, writes in the conversation and approves one version', async ({ page }) => {
+  const { installApiMock, seedDesign } = await double;
   await stubTurnstile(page);
   await installApiMock(page);
   await page.goto(`/d/${seedDesign({ version: 3 })}`);
@@ -6998,6 +7008,7 @@ test('the client sees the demo, writes in the conversation and approves one vers
 });
 
 test('a link that does not work says so, and shows nothing', async ({ page }) => {
+  const { installApiMock } = await double;
   await installApiMock(page);
   await page.goto('/d/nope');
   await expect(page.getByRole('heading', { name: 'This link does not work' })).toBeVisible();
@@ -7006,6 +7017,8 @@ test('a link that does not work says so, and shows nothing', async ({ page }) =>
 ```
 
 `seedDesign(fields)` makes the double answer `GET /api/designs/<token>` with one sent design and returns its token.
+
+The spec takes the double through `library('/tests/helpers/api.ts')` (K.3), the module `openBuilder` installs it from: the block imported the double as a value, which a test in Playwright cannot.
 
 - [ ] **Step 2: Run and see them fail**
 
@@ -7017,7 +7030,7 @@ Expected: FAIL, the page shows nothing.
 Add the first test of `tests/e2e/send.spec.ts`, which needs this page.
 
 Run: `npm run test:e2e -- tests/e2e/review.spec.ts tests/e2e/send.spec.ts`
-Expected: PASS on each project.
+Expected: PASS, the two tests of `review.spec.ts` and the six of `send.spec.ts` on each project.
 
 - [ ] **Step 4: Commit**
 
@@ -7032,18 +7045,33 @@ git commit -m "Task 3.7: the client's review page"
 - Create: `tests/e2e/journey.spec.ts`
 - Modify: any file under `src/builder/`, `src/review/` and `src/shared/` that a failure points at
 - Test: `tests/e2e/journey.spec.ts`
+- Test: `tests/e2e/phone.spec.ts`. It is not given here as a block: it holds, in a browser, what the pass fixed, so that none of it comes back: the menu of a header in a preview narrower than 600px, the bars of a page of fourteen sections, the "ResizeObserver loop" error, a design the server no longer holds saved again as a new one with every word kept, and on the review page a version looked at, the focus of the dialog given back, and a change saved as a new version.
+- Test: `tests/unit/phone-pass.test.tsx` and `tests/unit/phone-link.test.ts`. They are not given here as blocks: the first holds what a unit test can hold of the pass, read from the markup in Node (where a button may go, the price editor, the icon picker, a list's move, remove and maximum, the thumbnail written again while it is over 300 KB, and the days a draft is kept); the second holds every layout to writing a phone number as a link that starts with `tel:`. `tests/unit/design-step.test.tsx` holds where the bars stand, also for a page of fourteen and of twenty sections.
 
 **Needs:** Task 3.7.
+
+What the pass was asked to do, beyond what the two tests show (issue #226, the project manager's decisions):
+
+- **The header in a preview narrower than 600px.** The frame runs no script, and nothing is hidden unless JavaScript is running, so the header stood with its menu open. The frame keeps no script element and its security policy is unchanged. The page does what the client site's script does at its start: it marks the root of the frame with the class `js`, which the stylesheets of the headers read; it shuts each menu of a header and marks the header as not scrolled; and it answers a press on the menu's button by flipping what `nav.js` flips, the class `ui-nav-open` of the header, the `hidden` of the panel and `aria-expanded` of the button. Escape shuts the menu and gives the focus back to the button. Nothing in the frame waits to be revealed.
+- **The days a draft is kept.** The page's own copy of a draft is kept as many days as the server keeps a draft that was never sent (Task 4.2), and a test holds the two numbers together, read from Task 4.2's sentence of this plan and from `vision.md`. The other half is held too (`forgetRemoved` in `SendStep.tsx`, a unit test and one of `tests/e2e/phone.spec.ts`): when the server answers 404 `not-found` to a design this visit has a token for, the token is forgotten, every word the visitor typed stays where it is, and the next press of the same button saves the design as a new one, behind the bot check.
+- **A day of the photo store that is spent.** The server refuses a photo with 429 `too-many` and `Retry-After` when the day has spent what the photo store takes (PR #218). `ApiError` keeps the header as `retryAfter`, and the page says: "We can take no more photos today, so yours are still in this browser: please try again tomorrow." A 429 with no `Retry-After` is the limit of a minute, as before.
+- **A thumbnail over 300 KB** is written again at a lower quality, as Task 3.5 says of the photo ("made the same way"), through the steps of `QUALITIES`. Where the server still refuses it, the page says the photo is too large.
 
 - [ ] **Step 1: Write the failing test**
 
 ```ts
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { lastApiState } from '../helpers/api';
 import { fillRequiredFacts, openBuilder } from '../helpers/builder';
+import { library } from '../helpers/vite';
+
+// The double's state comes through Vite, from the same module `openBuilder` installs the double from (K.3): a test in
+// Playwright cannot import it as a value. The type is named with `typeof import(...)`, which TypeScript erases. The
+// plan's block imported the double as a value.
+const double = library<typeof import('../helpers/api')>('/tests/helpers/api.ts');
 
 test('a person can design, add wording and send on a phone', async ({ page }) => {
+  const { lastApiState } = await double;
   await openBuilder(page);
   await page.getByRole('group', { name: 'Hero section' }).getByRole('button', { name: 'Next layout' }).click();
   await page.getByRole('button', { name: 'Next: your wording' }).click();
@@ -17602,9 +17630,26 @@ export interface Approval {
 }
 
 export class ApiError extends Error {
+  /**
+   * The seconds `Retry-After` names, when the server sends it with its answer. It is sent with one refusal alone, the
+   * 429 of a photo when the photo store has spent what it takes in a day (PR #218): the seconds to the next day in UTC.
+   * So it is how the page tells that day's budget from the limit of a minute (Task 3.8).
+   */
+  retryAfter?: number;
   constructor(public status: number, public code: string, public extra: Record<string, unknown> = {}) {
     super(code);
   }
+}
+
+/** The seconds `Retry-After` names, when the answer carries the header and it is a number of seconds. */
+function secondsToWait(response: Response): number | undefined {
+  const seconds = Number(response.headers.get('retry-after'));
+  return response.headers.has('retry-after') && Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined;
+}
+
+/** What is thrown for an answer that is not the one asked for: the status, the code, what else the body holds, and `Retry-After` when there is one. */
+function refused(response: Response, data: { error?: string }): ApiError {
+  return Object.assign(new ApiError(response.status, data.error ?? 'unknown', data), { retryAfter: secondsToWait(response) });
 }
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -17614,7 +17659,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = (await response.json().catch(() => ({}))) as T & { ok?: boolean; error?: string };
-  if (!response.ok || data.ok === false) throw new ApiError(response.status, data.error ?? 'unknown', data);
+  if (!response.ok || data.ok === false) throw refused(response, data);
   return data;
 }
 
@@ -17631,7 +17676,7 @@ export async function uploadPhoto(token: string, photoId: string, kind: 'master'
   const query = new URLSearchParams({ kind, width: String(width), height: String(height) });
   const response = await fetch(`/api/designs/${token}/photos/${photoId}?${query}`, { method: 'PUT', body: blob, headers: { 'content-type': blob.type } });
   const data = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-  if (!response.ok || data.ok === false) throw new ApiError(response.status, data.error ?? 'unknown');
+  if (!response.ok || data.ok === false) throw refused(response, data);
 }
 
 export const deletePhoto = (token: string, photoId: string) => call<{ ok: true }>('DELETE', `/api/designs/${token}/photos/${photoId}`);
@@ -18061,6 +18106,8 @@ for (const theme of THEMES) {
 The project `tools` in `playwright.config.ts` is `{ name: 'tools', testMatch: /tests\/tools\/.*\.spec\.ts/, workers: 4 }`. It is not part of `npm run check`. The `webServer` of the same file stays as Task 1.1 gives it: the dev server runs on a port of the tree's own, and a run never uses a server that another tree started.
 
 The accessibility scan of Task 1.13 reports `bypass` as a violation on no layout page, so the scan keeps its tags and a layout page gets no shell of a page around it. A run on 2026-11-26 with `@axe-core/playwright` 4.14.1, on the six layouts at 390px and at 1280px, found the rule `passes` on `hero-1`, `contact-1` and `footer-1`, `inapplicable` on `faq-1` and `faq-2`, and `incomplete` on `header-1`, whose page holds a header and no `main`. The scan reads the incomplete results of axe too, and fails on any of them as on a violation, each with its rule and its elements: text at 1:1 with its background is one, and it is invisible. One incomplete result is measured before it is read (Task 1.14, issue #169): axe stops at a text with a gradient behind it, as the grid of D.4 is behind the text of the page band, and reports `color-contrast` as incomplete. Only that result is measured: a node whose incomplete result is not about a gradient on the node or on an ancestor is reported as not measured. For each node of the gradient's result the audit reads, in the page, the colour of the text against every colour that can be behind it: each solid background colour of the node and of its ancestors up to the band, each gradient behind it by its colour stops and nine points sampled between two stops, and the same of a `::before` or `::after` of the node or of an ancestor that is positioned. It reads the text too, at its own rects: an element that is neither the node nor an ancestor of it, and that has a background or is an image, stands behind the text. The lowest ratio is the reading, held to what the rule of axe asks of that text: 4.5:1, or 3:1 for large text, which is 14pt bold or 18pt. Under it the node is reported as a violation is, with its ratio and its two colours; at or above it the node passes, and the audit says that it measured the node and what it read. A gradient that is not in srgb, a background image that is no gradient, a colour that is not read, and an element that stands behind the text are reported as not measured, and that fails the audit as an incomplete result does. An incomplete result of any other rule fails as it did. On 2026-11-27, with the two blocks above corrected, a run on the six layouts under Sunlit at 390px and at 1280px found no violation and no incomplete result. On 2026-11-27, under Bold (Task 1.14) and with that measurement in place, the same run passed its 12 audits: axe found no violation and reported `color-contrast` as incomplete on 6 of the 12 pages, those of `header-1`, `hero-1` and `faq-1` at each width, and the audit measured their 30 nodes over the grid, the lowest at 6.21:1.
+
+The test that reads the layouts on the page band under each theme that draws a gradient takes a limit that grows with their number, one and a half seconds for each layout. It reads one page and one audit per layout, and their number grows with every batch of Task 2.2: batch H (pull request #228) took them from 51 to 60, and the thirty seconds Playwright gives a test ran out on the runner of CI before the last layouts were read. The limit hides no layout. The reading of that test is one function, and a test of its own gives it one layout with a sentence at 1:1 with a grid line on the page band: it must report the sentence with the name of the layout, whatever limit the other test has.
 
 ## Appendix L: The briefs for the 150 layouts
 
