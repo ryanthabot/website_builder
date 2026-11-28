@@ -623,15 +623,13 @@ describe('the same check on a scratch copy of the shared parts with a rule of th
     const { role, tealAndSun } = BEFORE[text];
     const found = textWithout(text, ON_THE_BAND[text]);
     // In a card the text passes: there it keeps the colour of the light bands.
-    expect(found.map(pairOf)).toEqual(['bold', 'sunlit'].flatMap(() => [`${role} on dark`, `${role} on deeper`, `${role} on surface`]));
+    // Every theme on the disk, in the order the readings come.
+    expect(found.map(pairOf)).toEqual(themes().flatMap(() => [`${role} on dark`, `${role} on deeper`, `${role} on surface`]));
     const unheld = (theme: string, place: Place, fill: Role): string =>
       `"${theme}" draws the ${text} in --${role} in ${place}, on --${fill}, and the verifier holds no pair for --${role} on --${fill} at 4.5:1`;
-    expect(darkPairProblems(found)).toEqual([
-      unheld('bold', 'a section on the dark band', 'dark'),
-      unheld('bold', 'a footer on the dark band', 'deeper'),
-      unheld('sunlit', 'a section on the dark band', 'dark'),
-      unheld('sunlit', 'a footer on the dark band', 'deeper'),
-    ]);
+    expect(darkPairProblems(found)).toEqual(
+      themes().flatMap(({ id }) => [unheld(id, 'a section on the dark band', 'dark'), unheld(id, 'a footer on the dark band', 'deeper')])
+    );
 
     // Measured under Sunlit, as the issue measured it: on a light base every colour set is under 4.5:1, and Teal and
     // sun at the ratios of the issue. Under Bold nothing is pinned. What a colour set with roles written by hand
@@ -656,10 +654,11 @@ describe('the same check on a scratch copy of the shared parts with a rule of th
   /** What the check says of one text with its rule for a card on the dark band taken out: the text then takes the colour of the band, on the card. */
   function failsInACard(text: Text): void {
     const found = textWithout(text, IN_A_CARD[text]).filter((one) => one.place === 'a card on the dark band');
-    expect(found.map(pairOf)).toEqual(['on-dark-soft on surface', 'on-dark-soft on surface']);
+    // Every theme on the disk, in the order the readings come.
+    expect(found.map(pairOf)).toEqual(themes().map(() => 'on-dark-soft on surface'));
     const unheld = (theme: string): string =>
       `"${theme}" draws the ${text} in --on-dark-soft in a card on the dark band, on --surface, and the verifier holds no pair for --on-dark-soft on --surface at 4.5:1`;
-    expect(darkPairProblems(found)).toEqual([unheld('bold'), unheld('sunlit')]);
+    expect(darkPairProblems(found)).toEqual(themes().map(({ id }) => unheld(id)));
     // Under Sunlit a light card is white, and Teal and sun draws the soft colour of the dark bands at 1.44:1 on it.
     const sunlit = found.find((one) => one.theme.id === 'sunlit');
     if (!sunlit) throw new Error(`There is no Sunlit to measure the ${text} in a card.`);
