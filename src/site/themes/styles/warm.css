@@ -1,0 +1,68 @@
+[data-theme="warm"] {
+  --font-display: "Quicksand", "Trebuchet MS", sans-serif;
+  --font-body: "Nunito", "Segoe UI", system-ui, sans-serif;
+  --weight-display: 600;
+  --weight-body: 400;
+  --weight-medium: 500;
+  --weight-bold: 700;
+  --tracking-heading: -0.01em;
+  --tracking-wide: 0.12em;
+  --heading-transform: none;
+  --eyebrow-transform: uppercase;
+  --text-xs: 0.8rem;
+  --text-sm: 0.92rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.15rem;
+  --text-xl: clamp(1.4rem, 1.1rem + 1vw, 1.8rem);
+  --text-2xl: clamp(2rem, 1.2rem + 2.6vw, 3.4rem);
+  --text-3xl: clamp(2.6rem, 0.5rem + 8.6vw, 5.2rem);
+  --leading-tight: 1.12;
+  --leading-snug: 1.3;
+  --leading-normal: 1.65;
+  --container: 1160px;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --space-section: clamp(3.5rem, 9vw, 7.5rem);
+  --space-content: clamp(2.25rem, 5vw, 3.5rem);
+  --space-gap: clamp(0.8rem, 1.6vw, 1.35rem);
+  --pad-card: clamp(1.5rem, 3.4vw, 2.4rem);
+  --pad-item: 1.1rem;
+  --pad-btn-y: 1rem;
+  --pad-btn-x: 1.9rem;
+  --radius-sm: 10px;
+  --radius-md: 18px;
+  --radius-lg: 26px;
+  --radius-pill: 999px;
+  --btn-radius: var(--radius-md);
+  --btn-border-w: 0px;
+  --btn-weight: var(--weight-bold);
+  --btn-transform: none;
+  --border-w: 1px;
+  --border-style: solid;
+  --shadow-sm: 0 2px 6px var(--ink-05), 0 12px 28px -14px var(--ink-18);
+  --shadow-md: 0 24px 48px -24px var(--ink-28);
+  --shadow-lg: 0 18px 40px -16px var(--ink-24);
+  --shadow-card: var(--shadow-sm);
+  --shadow-hover: var(--shadow-md);
+  --card-hover-lift: 5px;
+  --card-hover-border: transparent;
+  --card-radius: var(--radius-lg);
+  --card-bg: var(--surface);
+  --card-border: var(--line);
+  --eyebrow-color: var(--action-text);
+  --chip-radius: var(--radius-md);
+  --chip-border: var(--line-strong);
+  --field-radius: var(--radius-md);
+  --field-pad: 0.9rem 1.1rem;
+  --header-bg: var(--surface-90);
+  --header-ink: var(--ink);
+  --reveal-distance: 14px;
+  --reveal-time: 0.6s;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Soft shapes behind the page: two pale pools of the tint colour. */
+[data-theme="warm"] .ui-band-page {
+  background-image:
+    radial-gradient(ellipse 70% 60% at 10% 0%, var(--tint-70) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 50% at 95% 100%, var(--tint-50) 0%, transparent 70%);
+}

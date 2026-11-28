@@ -1,15 +1,18 @@
 .s-contact-4-inner { display: grid; gap: var(--space-content); }
 
-/* The steps in a row that wraps, each with its number in the colour of the action. */
+/* The steps in a row that wraps, each with its number in the colour of the action. The badge's least size is a line of
+   the digit (1) and its room on both sides (0.4), in em, and never under 1.5rem: a display font stands taller than its
+   line (Baloo 2, under playful: 1.58em for a line of 1), and with a room of 0.3rem the digit stood 0.2px outside the
+   badge, where the audit cannot read it. */
 .s-contact-4-steps { display: flex; flex-wrap: wrap; gap: var(--space-gap) var(--space-content); }
 .s-contact-4-step { display: flex; flex: 1 1 14rem; align-items: start; gap: 0.6rem; min-width: 0; }
 .s-contact-4-number {
   display: inline-grid;
   flex: none;
   place-items: center;
-  min-width: 1.5rem;
-  min-height: 1.5rem;
-  padding: 0.3rem;
+  min-width: max(1.5rem, 1.8em);
+  min-height: max(1.5rem, 1.8em);
+  padding: 0.4em 0.3rem;
   border-radius: var(--radius-pill);
   background: var(--action);
   color: var(--on-action);

@@ -676,15 +676,13 @@ describe('the same check on a scratch copy of the shared parts with a rule of th
     const before = withoutTheRule(withoutTheRule(partsCss(), onTheBand), inACard);
     const found = everyReading(before);
     // The eyebrow in a card passes: there it is drawn on --card-bg, where --action-text is held.
-    expect(found.map(pairOf)).toEqual(['action-text on dark', 'action-text on deeper', 'action-text on surface', 'action-text on dark', 'action-text on deeper', 'action-text on surface']);
+    // Every theme on the disk, in the order the readings come: each gives the eyebrow --action-text.
+    expect(found.map(pairOf)).toEqual(themes().flatMap(() => ['action-text on dark', 'action-text on deeper', 'action-text on surface']));
     const unheld = (theme: string, place: Place, fill: Role): string =>
       `"${theme}" draws the eyebrow in --action-text in ${place}, on --${fill}, and the verifier holds no pair for --action-text on --${fill} at 4.5:1`;
-    expect(darkPairProblems(found)).toEqual([
-      unheld('bold', 'a section on the dark band', 'dark'),
-      unheld('bold', 'a footer on the dark band', 'deeper'),
-      unheld('sunlit', 'a section on the dark band', 'dark'),
-      unheld('sunlit', 'a footer on the dark band', 'deeper'),
-    ]);
+    expect(darkPairProblems(found)).toEqual(
+      themes().flatMap(({ id }) => [unheld(id, 'a section on the dark band', 'dark'), unheld(id, 'a footer on the dark band', 'deeper')])
+    );
 
     // Measured under Sunlit, as the reproduction measured it. The first line of a failure is not pinned word for
     // word: it lists every colour set that is under 4.5:1, and that list follows the presets the repository has.
@@ -705,11 +703,11 @@ describe('the same check on a scratch copy of the shared parts with a rule of th
 
   it('fails for the eyebrow in a card on the dark band, which then keeps the colour of the band', () => {
     const found = everyReading(withoutTheRule(partsCss(), inACard)).filter((one) => one.place === 'a card on the dark band');
-    expect(found.map(pairOf)).toEqual(['action-light on surface', 'action-light on surface']);
-    expect(darkPairProblems(found)).toEqual([
-      '"bold" draws the eyebrow in --action-light in a card on the dark band, on --surface, and the verifier holds no pair for --action-light on --surface at 4.5:1',
-      '"sunlit" draws the eyebrow in --action-light in a card on the dark band, on --surface, and the verifier holds no pair for --action-light on --surface at 4.5:1',
-    ]);
+    // Every theme on the disk, in the order the readings come: in a card the eyebrow then keeps the colour of the band.
+    expect(found.map(pairOf)).toEqual(themes().map(() => 'action-light on surface'));
+    const unheld = (theme: string): string =>
+      `"${theme}" draws the eyebrow in --action-light in a card on the dark band, on --surface, and the verifier holds no pair for --action-light on --surface at 4.5:1`;
+    expect(darkPairProblems(found)).toEqual(themes().map(({ id }) => unheld(id)));
     // Under Sunlit a light card is white, and Teal and sun draws its accent of the dark bands at 1.49:1 on it.
     const sunlit = found.find((one) => one.theme.id === 'sunlit');
     if (!sunlit) throw new Error('There is no Sunlit to measure.');
