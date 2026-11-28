@@ -261,13 +261,16 @@ function recordPage(spec: string): PageRun {
     });
   };
   const test = (title: string, body: (fixtures: Record<string, unknown>) => Promise<void>) => run.tests.push({ title, body });
+  const api = {
+    lastApiState: () => standIn('state'),
+    refuseNextSave: (answer: unknown) => void run.refusals.push({ test: running, answer: structuredClone(answer) }),
+  };
   load(spec, {
     '@playwright/test': { expect: expectThatHopes, test },
     '../helpers/builder': { openBuilder: async () => undefined, fillRequiredFacts: async () => undefined },
-    '../helpers/api': {
-      lastApiState: () => standIn('state'),
-      refuseNextSave: (answer: unknown) => void run.refusals.push({ test: running, answer: structuredClone(answer) }),
-    },
+    '../helpers/api': api,
+    // Task 3.6's block takes the double through `library` (K.3): the same double is answered from there.
+    '../helpers/vite': { library: async () => api },
   });
   run.run = async () => {
     for (const { title, body } of run.tests) {

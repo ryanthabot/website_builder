@@ -1,7 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { Content } from '../../site/spec/content';
 import type { Design } from '../../site/spec/design';
-import type { Device, Step } from './index';
+import type { Device, SavedDesign, Step } from './index';
 
 /** A photo the visitor added and has not saved or sent yet. It stays in the browser until then. */
 export interface DraftPhoto {
@@ -25,6 +25,10 @@ export interface LocalDraft {
   selectedSectionId: string | null;
   device: Device;
   photos: Record<string, DraftPhoto>;
+  /** The design on the server once it is saved (Task 3.6). The token of its private link is kept here, and nowhere else in the browser. A draft from before has none. */
+  saved: SavedDesign | null;
+  /** Whether the design was sent. */
+  sent: boolean;
 }
 
 /** What is kept of a visit. The id, and the times, are the draft's: given an id, that draft is written again. */

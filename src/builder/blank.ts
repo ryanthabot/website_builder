@@ -27,8 +27,8 @@ function jumpTarget(design: Design): string {
   return inside ? '#' + inside.id : '#main';
 }
 
-/** The example of one field, in the shape the content holds. A field with no example, a fact, is left empty. */
-function exampleValue(rule: FieldRule, design: Design): unknown {
+/** The value a field starts with: its example, and for a button or a target its default, which is the example's words and the first section inside the page. A field with no example, a fact, starts empty. */
+export function exampleValue(rule: FieldRule, design: Design): unknown {
   if (rule.example === undefined) return undefined;
   switch (rule.type) {
     case 'boolean':
