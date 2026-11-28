@@ -1,0 +1,62 @@
+.s-offers-5-inner { display: grid; gap: var(--space-content); }
+
+/* Each category is a box that opens and closes, with a line above it and under the last. It works with no script. */
+.s-offers-5-group { border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-offers-5-group:last-of-type { border-block-end: var(--border-w) var(--border-style) var(--line); }
+.s-offers-5-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-gap);
+  min-height: var(--tap-min);
+  padding-block: var(--pad-item);
+  cursor: pointer;
+  list-style: none;
+}
+.s-offers-5-toggle::-webkit-details-marker { display: none; }
+.s-offers-5-toggle:focus-visible { outline-offset: -3px; }
+.s-offers-5-group-name { font-size: var(--text-lg); }
+.s-offers-5-icon { flex: none; color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+.s-offers-5-group[open] > .s-offers-5-toggle .s-offers-5-icon { rotate: 45deg; }
+
+/* A row holds its name and its price on one line, and the line and the tags under the name. */
+.s-offers-5-list { display: grid; }
+.s-offers-5-loose { margin-block-end: var(--space-gap); }
+.s-offers-5-item {
+  display: grid;
+  grid-template-areas: "name price" "line line" "tags tags";
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--space-gap);
+  row-gap: 0.25rem;
+  padding-block: var(--pad-item);
+}
+.s-offers-5-item + .s-offers-5-item { border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-offers-5-name { grid-area: name; font-weight: var(--weight-bold); color: var(--ink); overflow-wrap: anywhere; }
+.s-offers-5-price {
+  grid-area: price;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.s-offers-5-line { grid-area: line; color: var(--body); max-width: 48ch; }
+.s-offers-5-tags { grid-area: tags; display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; padding-block-start: 0.25rem; font-size: var(--text-sm); color: var(--muted); }
+.s-offers-5-tags li { display: inline-flex; align-items: center; gap: 0.6rem; }
+.s-offers-5-tags li + li::before { content: "·"; }
+/* The one thing the highlight colour marks in this layout: the price of the item the client asked to highlight. The
+   mark has room above and below the words, which stand taller than their line under a display font. */
+.s-offers-5-amount {
+  display: inline-flex;
+  align-items: center;
+  padding-block: 0.3em;
+  padding-inline: 0.6rem;
+  margin-inline-end: -0.6rem;
+  border-radius: var(--radius-pill);
+}
+.s-offers-5-marked .s-offers-5-amount { background: var(--highlight); color: var(--on-highlight); }
+
+.s-offers-5-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-gap); }
+.s-offers-5-note { font-size: var(--text-sm); color: var(--muted); }
