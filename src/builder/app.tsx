@@ -25,10 +25,11 @@ import { ToolBar, pageBar } from './shell/ToolBar';
 import { STEPS } from './shell/steps';
 
 /**
- * The shell of the pages that are not the builder's steps: the review page of Task 3.7, and the page that says a part
- * is not built yet. They keep the kit's own look (the library's base, theme and parts, as main.tsx loads them) and take
- * the tool's bar (`ToolBar`). While a page draws a bar of its own, as the steps of a design being changed do
- * (`review/EditPage.tsx`), the shell draws none and leaves the page the whole width.
+ * The shell of the page that is not one of the builder's steps: the review page of Task 3.7. It keeps the kit's own look
+ * (the library's base, theme and parts, as main.tsx loads them) and takes the tool's bar (`ToolBar`). While a page draws
+ * a bar of its own, as the steps of a design being changed do (`review/EditPage.tsx`), the shell draws none and leaves
+ * the page the whole width. The admin panel of Part 4 has a shell of its own (`src/admin/AdminShell.tsx`), which asks
+ * who is signed in before it draws a page.
  */
 const SHELL_CSS = `
 .b-main{padding-block:var(--space-content) var(--space-section);min-height:60vh}
