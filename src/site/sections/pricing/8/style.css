@@ -18,19 +18,21 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: break-word;
 }
-/* The one thing the highlight colour marks in this layout: the price of the plan that is marked, as the kit marks the
-   figure in a form. The mark follows the words when they wrap, and has room above and below the words, which stand
-   taller than their line under a display font. */
-.s-pricing-8-marked .s-pricing-8-amount {
+/* Every amount takes the same room above and below its words, which stand taller than their line under a display font,
+   and the same room at its sides. So the marked card's price is no taller than its neighbours': when only the mark
+   had the room, everything under it sat about 31px lower than in the cards beside it (the review of pull request
+   #251). The mark follows the words when they wrap. */
+.s-pricing-8-amount {
   padding-block: 0.3em;
   padding-inline: 0.4rem;
   margin-inline: -0.4rem;
   border-radius: var(--radius-sm);
-  background: var(--highlight);
-  color: var(--on-highlight);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
+/* The one thing the highlight colour marks in this layout: the price of the plan that is marked, as the kit marks the
+   figure in a form. */
+.s-pricing-8-marked .s-pricing-8-amount { background: var(--highlight); color: var(--on-highlight); }
 .s-pricing-8-period {
   font-family: var(--font-body);
   font-size: var(--text-sm);
