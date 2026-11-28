@@ -431,12 +431,20 @@ function ownWords(html: string, content: Content): string[] {
   return [...new Set(out)];
 }
 
-/** The interface text of the batch: what its layouts write that no client typed. Nothing else may be on a page. */
+/**
+ * The interface text of the batch: what its layouts write that no client typed. Nothing else may be on a page. Two of
+ * its words come only with a wording the four sizes never give: "Hours" names the third card of contact-6 when the site
+ * has hours and no address, and "Date", "Time" and "How many people?" are asked when the content asks for a booking,
+ * which the sizes never do. The reading of words draws those two states itself.
+ */
 const INTERFACE = [
   '125 to 175', 'to', 'From 75', 'Free quote', 'Show more',
   'Name', 'Email', 'Phone', 'What do you need?', 'Message', 'Choose', 'Send request',
-  'Address', 'Contact details', 'Your request', 'Your message',
+  'Date', 'Time', 'How many people?', 'Address', 'Hours',
+  'Contact details', 'Your request', 'Your message',
 ];
+/** The questions of a booking, switched on where the content keeps them. */
+const BOOKING = { date: true, time: true, partySize: true };
 
 // ---------- The marks of the interactions ----------
 
@@ -745,11 +753,73 @@ const rowOf = (key: string): Brief | undefined => briefs(PLAN, metaOf(key).type)
 const names = (html: string): string[] => [...html.matchAll(/<(?:input|select|textarea)\b[^>]*\sname="([^"]+)"/g)].map((found) => found[1]!);
 /** How many links of a page dial a number. */
 const dials = (html: string): number => [...html.matchAll(/<a\b[^>]*\shref="tel:[^"]*"/g)].length;
+/** The three questions of a booking, by the name the form gives them. */
+const BOOKING_ASKED = ['date', 'time', 'party'];
+/** The questions of a form with the three of a booking switched on beside those it already asks. */
+const withBooking = (own: Record<string, unknown>): void => {
+  own.fields = { ...((own.fields as object) ?? {}), ...BOOKING };
+};
+
+/**
+ * What is wrong with how a form asks the questions of a booking against those the content wants (`wanted`, by name).
+ * Empty when each wanted question is on the page and stands before the name, and no other is on the page. `html` stands
+ * in for a page of a layout.
+ */
+function leadFaults(html: string, wanted: readonly string[]): string[] {
+  const asked = names(html);
+  const wrong: string[] = [];
+  for (const one of BOOKING_ASKED) {
+    const isAsked = asked.includes(one);
+    if (wanted.includes(one) !== isAsked) wrong.push(wanted.includes(one) ? `"${one}" is asked for by the content and is not on the page` : `"${one}" is not asked for by the content and is on the page`);
+    else if (isAsked && asked.indexOf(one) > asked.indexOf('name')) wrong.push(`"${one}" is asked after the name`);
+  }
+  return wrong;
+}
+
+/**
+ * What is wrong with the photograph behind the card of contact-7 on a page, where `carries` says whether the content
+ * carries one. Empty when a photograph is drawn only then, before the card and with its veil after it, and no grey
+ * placeholder ever stands in its place. `html` stands in for a page.
+ */
+function backdropFaults(html: string, carries: boolean): string[] {
+  const wrong: string[] = [];
+  const photo = html.search(/<img\b[^>]*class="ui-photo /);
+  const veil = html.indexOf('class="s-contact-7-veil"');
+  const card = html.indexOf('ui-card s-contact-7-card');
+  if (!carries && photo !== -1) wrong.push('draws a photograph while the content carries none');
+  if (carries && (photo === -1 || veil === -1)) wrong.push('draws no photograph, or no veil over it, while the content carries one');
+  if (photo !== -1 && !(photo < veil && veil < card)) wrong.push('its photograph, or its veil, does not stand before the card');
+  if (html.includes('placeholder-')) wrong.push('draws a grey placeholder');
+  return wrong;
+}
+
+/**
+ * What is wrong with what offers-6 puts in its large card on a page. `items` are the names of the items in their order
+ * and `asked` the place of the one the client asked for, or -1 when none. Empty when the card holds that item, or the
+ * first when none is, says so with its class exactly when one is asked for, and the rows hold every other item once, in
+ * their order. `html` stands in for a page.
+ */
+function featuredFaults(html: string, items: readonly string[], asked: number): string[] {
+  const wrong: string[] = [];
+  const at = asked === -1 ? 0 : asked;
+  const inCard = /<h3 class="s-offers-6-name">([^<]+)</.exec(html)?.[1];
+  if (inCard !== items[at]) wrong.push(asked === -1 ? `the large card holds "${inCard}", and with none asked for it holds "${items[0]}"` : `the large card holds "${inCard}", and the item asked for is "${items[at]}"`);
+  const says = html.includes('s-offers-6-card s-offers-6-asked');
+  if (says !== (asked !== -1)) wrong.push(says ? 'the card says the client asked for its item, and none is asked for' : 'the card does not say that the client asked for its item');
+  const rows = read(html).elements.filter((element) => element.classes.includes('s-offers-6-row-name')).map((element) => element.text);
+  const others = items.filter((_one, index) => index !== at);
+  if (rows.join('|') !== others.join('|')) wrong.push(`the rows hold "${rows.join('", "')}", and every other item is "${others.join('", "')}"`);
+  return wrong;
+}
 
 describe('the eighteen layouts of wave 2, batch E', () => {
   it('are on the disk', () => {
     for (const key of BATCH) expect(LAYOUTS.has(key), key).toBe(true);
     for (const key of REFERENCE) expect(LAYOUTS.has(key), key).toBe(true);
+    // Known-bad: a number no layout has. Appendix L gives each type ten, so the eleventh is not one.
+    expect(LAYOUTS.has('offers-11')).toBe(false);
+    expect(LAYOUTS.has('pricing-11')).toBe(false);
+    expect(LAYOUTS.has('contact-11')).toBe(false);
   });
 
   it('have the name, the band and the density of their row of Appendix L', () => {
@@ -839,17 +909,30 @@ describe('the eighteen layouts of wave 2, batch E', () => {
   it('write no wording of a business: every word on a page is the content, a number kept from assistive technology, or the interface text of the batch', () => {
     const seen = new Set<string>();
     const wrong: string[] = [];
-    for (const key of BATCH) {
-      for (const size of SIZES) {
-        for (const text of ownWords(pageOf(key, size), buildFixtureContent(designOf(key), size))) {
-          if (INTERFACE.includes(text)) seen.add(text);
-          else wrong.push(`${key}, ${size} wording: "${text}"`);
-        }
+    const words = (html: string, content: Content, key: string, state: string): void => {
+      for (const text of ownWords(html, content)) {
+        if (INTERFACE.includes(text)) seen.add(text);
+        else wrong.push(`${key}, ${state}: "${text}"`);
       }
+    };
+    for (const key of BATCH) {
+      for (const size of SIZES) words(pageOf(key, size), buildFixtureContent(designOf(key), size), key, `${size} wording`);
+    }
+    // Two states the four sizes never give, drawn here for every contact layout: the content asking for a booking, and
+    // a site with hours and no address. Each carries words of the batch that no other wording reaches.
+    for (const key of CONTACT) {
+      const booking = buildFixtureContent(designOf(key));
+      withBooking(booking.sections.contact as Record<string, unknown>);
+      words(pageOf(key, 'default', booking), booking, key, 'a booking asked for');
+      const noAddress = buildFixtureContent(designOf(key));
+      delete noAddress.site.address;
+      words(pageOf(key, 'default', noAddress), noAddress, key, 'hours and no address');
     }
     expect(wrong).toEqual([]);
     // Every word of the list is written by some layout of the batch, and the batch writes no other.
     expect([...seen].sort()).toEqual([...INTERFACE].sort());
+    // So that this does not pass by reading nothing: the two states carry their words.
+    expect(seen.has('Hours') && seen.has('Date') && seen.has('Time') && seen.has('How many people?')).toBe(true);
   });
 
   it('the reading of words reports a sentence of a business planted on a page, and a number a visitor can read', () => {
@@ -1023,38 +1106,50 @@ describe('the eighteen layouts of wave 2, batch E', () => {
 
   it('contact-5 asks for the date, the time and the number of people first when the content asks for them, and for none the content does not', () => {
     // With the wording as it comes: no date, no time and no number of people, so no group leads the form.
+    expect(leadFaults(pageOf('contact-5'), [])).toEqual([]);
     expect(names(pageOf('contact-5'))).toEqual(['website', 'name', 'email', 'phone', 'service', 'message']);
     expect(pageOf('contact-5')).not.toContain('s-contact-5-lead');
-    const booking = { ...((buildFixtureContent(designOf('contact-5')).sections.contact as { fields?: object }).fields ?? {}), date: true, time: true, partySize: true };
     // With the three switched on, they stand before the name and the email, and nothing else is asked.
-    const lead = pageWith('contact-5', 'default', (own) => { own.fields = booking; });
+    const lead = pageWith('contact-5', 'default', withBooking);
+    expect(leadFaults(lead, BOOKING_ASKED)).toEqual([]);
     expect(names(lead)).toEqual(['website', 'date', 'time', 'party', 'name', 'email', 'phone', 'service', 'message']);
     expect(opened(lead.slice(lead.indexOf('class="s-contact-5-lead"'), lead.indexOf('class="s-contact-5-rest"')), 'input')).toBe(3);
     // The other five layouts keep the order of E.6, whatever is asked.
     for (const key of CONTACT.filter((one) => one !== 'contact-5')) {
-      expect(names(pageWith(key, 'default', (own) => { own.fields = booking; })), key).toEqual(['website', 'name', 'email', 'phone', 'service', 'date', 'time', 'party', 'message']);
+      const kept = pageWith(key, 'default', withBooking);
+      expect(names(kept), key).toEqual(['website', 'name', 'email', 'phone', 'service', 'date', 'time', 'party', 'message']);
+      // Known-bad: that page read as one that must lead says each of the three after the name.
+      expect(leadFaults(kept, BOOKING_ASKED), key).toEqual(BOOKING_ASKED.map((one) => `"${one}" is asked after the name`));
     }
+    // A question on the page that the content does not want, and one wanted that is not there.
+    expect(leadFaults(lead, ['date'])).toEqual(['"time" is not asked for by the content and is on the page', '"party" is not asked for by the content and is on the page']);
+    expect(leadFaults(pageOf('contact-5'), BOOKING_ASKED)).toEqual(BOOKING_ASKED.map((one) => `"${one}" is asked for by the content and is not on the page`));
   });
 
   it("contact-7 draws no photograph and no placeholder while the content carries none, and the band when one is given under `photo`", () => {
     // The content format gives a contact section no photo: nothing is drawn in its place, and no grey placeholder either.
-    for (const size of SIZES) {
-      expect(opened(pageOf('contact-7', size), 'img'), size).toBe(0);
-      expect(pageOf('contact-7', size)).not.toContain('placeholder-');
-    }
+    for (const size of SIZES) expect(backdropFaults(pageOf('contact-7', size), false), size).toEqual([]);
     // With a photo given where the format will carry it, the band is drawn from edge to edge, before the card.
     const SHOP: PhotoRef = { photoId: 'p-shop', alt: 'A photo of the shop' };
     const withPhoto = pageWith('contact-7', 'default', (own) => { own.photo = SHOP; });
-    expect(opened(withPhoto, 'img')).toBe(1);
+    expect(backdropFaults(withPhoto, true)).toEqual([]);
     expect(withPhoto).toContain('src="p-shop-wide-1920.webp"');
     expect(withPhoto).toContain(`alt="${SHOP.alt}"`);
-    expect(withPhoto.indexOf('s-contact-7-photo')).toBeLessThan(withPhoto.indexOf('ui-card s-contact-7-card'));
+    expect(opened(withPhoto, 'img')).toBe(1);
     expect(metaOf('contact-7').slots).toEqual([{ name: 'photo', shapes: [{ shape: 'wide', sizes: '100vw' }] }]);
     // Both the photo and the veil take no pointer, so what is read at the words of the card passes through them.
     expect(rulesForClass(cssOf('contact-7'), 's-contact-7-photo')).toMatchObject({ position: 'absolute', 'pointer-events': 'none', 'object-fit': 'cover' });
     expect(rulesForClass(cssOf('contact-7'), 's-contact-7-veil')).toMatchObject({ position: 'absolute', 'pointer-events': 'none' });
-    // So that this does not pass by reading nothing: a slot left empty elsewhere draws the grey placeholder, as the kit asks.
-    expect(pageOf('offers-7', 'min')).toContain('src="placeholder-square-720.webp"');
+    // Known-bad: a slot left empty elsewhere draws the grey placeholder, as the kit asks; read as this page, that is said
+    // three times: a photograph where the content carries none, no veil before the card, and the placeholder.
+    expect(backdropFaults(pageOf('offers-7', 'min'), false)).toEqual(['draws a photograph while the content carries none', 'its photograph, or its veil, does not stand before the card', 'draws a grey placeholder']);
+    // The photograph moved behind the card; drawn where the content carries none; and not drawn where it carries one.
+    const tag = /<img\b[^>]*class="ui-photo s-contact-7-photo"[^>]*>/.exec(withPhoto)![0];
+    const behind = withPhoto.replace(tag, '').replace('</section>', () => `${tag}</section>`);
+    expect(behind).not.toBe(withPhoto);
+    expect(backdropFaults(behind, true)).toEqual(['its photograph, or its veil, does not stand before the card']);
+    expect(backdropFaults(withPhoto, false)).toEqual(['draws a photograph while the content carries none']);
+    expect(backdropFaults(pageOf('contact-7'), true)).toEqual(['draws no photograph, or no veil over it, while the content carries one']);
   });
 
   it('pricing-6 groups the plans by their period, each group a control that shares one name with the others', () => {
@@ -1087,15 +1182,31 @@ describe('the eighteen layouts of wave 2, batch E', () => {
   });
 
   it('offers-6 puts in the large card the first item the client asked to highlight, or the first when none is, and the card says so', () => {
-    const featured = (html: string): string => /<h3 class="s-offers-6-name">([^<]+)</.exec(html)?.[1] ?? '';
-    expect(featured(pageOf('offers-6'))).toBe('Test name 0');
-    expect(pageOf('offers-6')).not.toContain('s-offers-6-asked');
+    const items = (buildFixtureContent(designOf('offers-6')).sections.offers as { items: { name: string }[] }).items.map((item) => item.name);
+    expect(items).toEqual(['Test name 0', 'Test name 1', 'Test name 2']);
+    // With none asked for, the first item is in the large card, and the card does not say the client asked for it.
+    expect(featuredFaults(pageOf('offers-6'), items, -1)).toEqual([]);
     const asked = pageWith('offers-6', 'default', (own) => { (own.items as { highlighted?: boolean }[])[2]!.highlighted = true; });
-    expect(featured(asked)).toBe('Test name 2');
-    expect(asked).toContain('s-offers-6-card s-offers-6-asked');
+    expect(asked).not.toBe(pageOf('offers-6'));
+    expect(featuredFaults(asked, items, 2)).toEqual([]);
     // The rows hold every other item, in their order.
-    expect(read(pageOf('offers-6')).elements.filter((element) => element.classes.includes('s-offers-6-row-name')).map((element) => element.text)).toEqual(['Test name 1', 'Test name 2']);
     expect(read(asked).elements.filter((element) => element.classes.includes('s-offers-6-row-name')).map((element) => element.text)).toEqual(['Test name 0', 'Test name 1']);
+    // Known-bad: the page read as one where none is asked for, where the first is asked for, and the page where none is
+    // asked for read as one where the second is.
+    expect(featuredFaults(asked, items, -1)).toEqual([
+      'the large card holds "Test name 2", and with none asked for it holds "Test name 0"',
+      'the card says the client asked for its item, and none is asked for',
+      'the rows hold "Test name 0", "Test name 1", and every other item is "Test name 1", "Test name 2"',
+    ]);
+    expect(featuredFaults(asked, items, 0)).toEqual([
+      'the large card holds "Test name 2", and the item asked for is "Test name 0"',
+      'the rows hold "Test name 0", "Test name 1", and every other item is "Test name 1", "Test name 2"',
+    ]);
+    expect(featuredFaults(pageOf('offers-6'), items, 1)).toEqual([
+      'the large card holds "Test name 0", and the item asked for is "Test name 1"',
+      'the card does not say that the client asked for its item',
+      'the rows hold "Test name 1", "Test name 2", and every other item is "Test name 0", "Test name 2"',
+    ]);
   });
 
   it('the sweep reads the layouts on the page band under a limit that grows with their number, which this batch took from 67 to 79', () => {
