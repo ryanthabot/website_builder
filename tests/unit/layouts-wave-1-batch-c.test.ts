@@ -485,6 +485,28 @@ describe('the fourteen layouts of wave 1, batch C', () => {
     expect(menuFaults('header-3', withoutFaq)).toEqual(['header-3: its menu has no link to #faq, which its bar lists']);
   });
 
+  it('hides no phone number and no row of the hours that the strip of a header draws', () => {
+    /** The selectors of the rules of a stylesheet that take a box out of the page (`display: none`). */
+    const hidingSelectors = (css: string): string[] => {
+      const out: string[] = [];
+      postcss.parse(css).walkRules((rule) => {
+        if (rule.nodes.some((node): node is Declaration => node.type === 'decl' && node.prop === 'display' && node.value.trim() === 'none')) out.push(rule.selector.replace(/\s+/g, ' '));
+      });
+      return out;
+    };
+    // A box of the strip: the strip itself, the phone, the line of the hours, one row of it, and the dot between two rows.
+    const OF_THE_STRIP = /\.s-header-\d+-(?:strip|phone|hours|slot|dot)\b/;
+    const hidden = (key: string, css: string): string[] => hidingSelectors(css).filter((selector) => OF_THE_STRIP.test(selector)).map((selector) => `${key}: "${selector}" takes a box of the strip out of the page`);
+    expect([2, 3, 4].flatMap((layout) => hidden(`header-${layout}`, layoutCss('header', layout)))).toEqual([]);
+    // Known-bad: the rule that took the rows of the hours from the third one on out of the page, on a phone. Nothing brings them back.
+    expect(hidden('header-3', '@media (max-width: 879px) { .s-header-3-hours > :nth-child(n+4) { display: none; } }')).toEqual(['header-3: ".s-header-3-hours > :nth-child(n+4)" takes a box of the strip out of the page']);
+    // So that this does not pass by reading nothing: header-3 draws the strip, and its stylesheet takes boxes out of the page on a phone (the list of the bar, and the menu from 880px), none of them the strip's.
+    const strip = layoutCss('header', 3);
+    expect(strip).toMatch(/\.s-header-3-hours/);
+    expect(hidingSelectors(strip).length).toBeGreaterThan(0);
+    expect(hidingSelectors(strip).filter((selector) => OF_THE_STRIP.test(selector))).toEqual([]);
+  });
+
   it('write no pseudo-element that is positioned and filled above a text', () => {
     expect(BATCH.flatMap((key) => pseudoFaults(key))).toEqual([]);
     // So that this does not pass by reading nothing: a veil drawn as a pseudo-element on the headline is one, for every wording.
