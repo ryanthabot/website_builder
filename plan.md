@@ -2975,7 +2975,8 @@ The five files are plain JavaScript with no imports and no dependencies. They sh
 `tests/helpers/page.ts`:
 
 ```ts
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
@@ -2985,6 +2986,12 @@ import { createServer } from 'vite';
 /**
  * The plan's own script builder. `scripts.ts` reads each interaction with `?raw`, which only Vite resolves, and the
  * loader of Playwright is not Vite. So the module is loaded through Vite, once for each worker, and never copied.
+ *
+ * The server is the one `tests/helpers/vite.ts` starts, its two options of its own included (issue #239). It gives no
+ * page to a browser and loads this module through `ssrLoadModule` alone, so it is told to look for no dependencies to
+ * bundle: told nothing, it crawled `index.html`, and so the whole builder, and printed a failed dependency scan at the
+ * start of every sweep job. And it keeps its cache in a folder made for this process under the system's temp folder,
+ * and so never writes into `node_modules/.vite`, the cache of the dev server of the run (pull request #194).
  */
 let loading: Promise<typeof import('../../src/site/generator/scripts')> | undefined;
 const builder = (): Promise<typeof import('../../src/site/generator/scripts')> =>
@@ -2992,6 +2999,8 @@ const builder = (): Promise<typeof import('../../src/site/generator/scripts')> =
     root: fileURLToPath(new URL('../../', import.meta.url)),
     configFile: false,
     logLevel: 'error',
+    cacheDir: mkdtempSync(join(tmpdir(), 'website-creator-library-')),
+    optimizeDeps: { noDiscovery: true },
     server: { middlewareMode: true, ws: false },
     appType: 'custom',
   }).then((vite) => vite.ssrLoadModule('/src/site/generator/scripts.ts') as Promise<typeof import('../../src/site/generator/scripts')>));
@@ -16057,7 +16066,8 @@ import { createServer, type ViteDevServer } from 'vite';
 let started: Promise<ViteDevServer> | undefined;
 
 /**
- * One Vite server for this process, started as `tests/helpers/page.ts` starts its own, and with two options of its own.
+ * One Vite server for this process, started as `tests/helpers/page.ts` starts its own: the two are the same server,
+ * options included (issue #239).
  * It loads modules through `ssrLoadModule` only, so it is told to look for no dependencies to bundle: with nothing
  * telling it where to start, it would crawl `index.html`, and so the whole builder. And it keeps its cache in a folder
  * made for this process under the system's temp folder: `node_modules/.vite` is the test server's, and a server in each
