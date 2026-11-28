@@ -7,6 +7,7 @@ import { resolveColourSet } from '../../site/tokens/presets';
 import { design, placeOf, saveFault } from '../state';
 import { setTheme } from '../state/actions';
 import { faultProps, type FieldFault } from '../content/FieldEditor';
+import { Icon } from '../shell/Icon';
 
 /** What one key does in an open listbox. */
 export interface ListboxKey {
@@ -64,7 +65,7 @@ let made = 0;
  */
 export function Listbox({ label, name, options, value, fault, faultAt, onChoose }: {
   /** What the button says, and how it is named. */
-  label: string;
+  label: ComponentChildren;
   /** How the listbox is named, for a reader of the page. */
   name: string;
   options: ListboxOption[];
@@ -130,7 +131,7 @@ export function Listbox({ label, name, options, value, fault, faultAt, onChoose 
     <div class="b-menu">
       <button
         type="button"
-        class="ui-btn ui-btn-secondary"
+        class="b-btn"
         ref={button}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -140,6 +141,7 @@ export function Listbox({ label, name, options, value, fault, faultAt, onChoose 
         onClick={() => (open ? close() : setOpen(true))}
       >
         {label}
+        <Icon name="chevron-right" class="b-caret" />
       </button>
       {open ? (
         <div id={id} class="b-listbox" role="listbox" aria-label={name} ref={list} onKeyDown={onKeyDown}>
@@ -187,7 +189,13 @@ export function ThemeMenu() {
   const refused = saveFault.value?.errors.some((error) => placeOf(error.path) === 'theme');
   return (
     <Listbox
-      label={`Theme: ${theme?.name ?? chosen}`}
+      // The name the tests look the button up by, "Theme: Sunlit": the label of the control, then the theme that is showing.
+      label={(
+        <>
+          <span class="b-theme-label">Theme: </span>
+          <span class="b-theme-value">{theme?.name ?? chosen}</span>
+        </>
+      )}
       name="Theme"
       value={chosen}
       options={THEMES.map((one) => ({ value: one.id, name: one.name, content: <ThemeOption theme={one} /> }))}

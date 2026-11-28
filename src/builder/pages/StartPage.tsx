@@ -4,6 +4,13 @@ import type { Starter } from '../../site/starters/types';
 import { restorePhotos } from '../photos/store';
 import { restore, startBlank, startFromStarter } from '../state';
 import { loadLatestDraft, type LocalDraft } from '../state/draft';
+import { Icon, Sprite } from '../shell/Icon';
+import { STEPS } from '../shell/steps';
+
+/** The icon of each of the three steps on the start screen, and one line on what the step is. */
+const START_NAMES: string[] = ['Design', 'Wording', 'Photos'];
+const START_ICONS: string[] = ['paintbrush', 'quote', 'camera'];
+const START_LINES: string[] = ['Choose a theme, its colours and a layout for each section.', 'Type your own words, or start from ours.', 'Add your photos and choose what stays in frame.'];
 
 interface Industry { id: string; name?: string; label?: string }
 interface Starters { INDUSTRIES: Industry[]; STARTERS: Starter[] }
@@ -34,8 +41,10 @@ const again = (draft: LocalDraft) => (): void => {
 };
 
 /**
- * The start page: the industries and their starting designs, when there are any, and always "Start from scratch".
- * When the browser holds a draft, the newest is offered back as a status line with a link.
+ * The start screen (its look is issue #234's): a heading, one sentence and one primary button, and under them the three
+ * steps in one row, each with a small icon. The block is centred in the window and is at most 60rem wide. The starting
+ * designs are listed when there are any (Task 2.3), and always "Start from scratch". When the browser holds a draft, the
+ * newest is offered back as a status line with a link.
  */
 export function StartPage() {
   // The level of the headings depends on the route (Task 3.9), as it does for a step (StepShell): on the home page the
@@ -49,30 +58,49 @@ export function StartPage() {
     startingDesigns().then(setGroups, () => undefined);
   }, []);
   return (
-    <div class="b-start">
-      {h(level, {}, 'Design your one-page website')}
-      <p>Pick a starting design, or begin with a blank page. You can change everything later.</p>
-      <a class="ui-btn ui-btn-primary" href="#design" onClick={begin(startBlank)}>Start from scratch</a>
-      {draft ? (
-        <p class="b-status" role="status">
-          We brought back your last design.{' '}
-          <a href="#design" onClick={begin(again(draft))}>Keep working on it</a>
-        </p>
-      ) : null}
-      <ul class="b-industries">
-        {groups.map((group) => (
-          <li class="b-industry" key={group.id}>
-            {h(level === 'h2' ? 'h3' : 'h2', {}, group.name)}
-            <ul>
-              {group.starters.map((starter) => (
-                <li key={starter.id}>
-                  <a class="ui-btn ui-btn-secondary" href="#design" onClick={begin(() => startFromStarter(starter))}>{starter.name}</a>
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <main id="main" class="b-main">
+      <div class="b-start-wrap">
+        <div class="b-start">
+          <Sprite names={START_ICONS} />
+          {/* The heading wraps as a whole: "one-page" is never broken at its hyphen. */}
+          {h(level, null, 'Design your ', h('span', { class: 'b-nowrap' }, 'one-page'), ' website')}
+          <p class="b-start-lede">Pick a starting design, or begin with a blank page. You can change everything later.</p>
+          <a class="b-btn b-btn-primary" href="#design" onClick={begin(startBlank)}>
+            Start from scratch
+          </a>
+          {draft ? (
+            <p class="b-status" role="status">
+              We brought back your last design.{' '}
+              <a href="#design" onClick={begin(again(draft))}>Keep working on it</a>
+            </p>
+          ) : null}
+          <ul class="b-start-steps">
+            {STEPS.slice(0, 3).map((one, at) => (
+              <li class="b-start-step" key={one.id}>
+                <span class="b-start-icon" aria-hidden="true">
+                  <Icon name={START_ICONS[at]!} />
+                </span>
+                <b>{START_NAMES[at]}</b>
+                <span class="b-start-line">{START_LINES[at]}</span>
+              </li>
+            ))}
+          </ul>
+          <ul class="b-industries">
+            {groups.map((group) => (
+              <li class="b-industry" key={group.id}>
+                {h(level === 'h2' ? 'h3' : 'h2', null, group.name)}
+                <ul>
+                  {group.starters.map((starter) => (
+                    <li key={starter.id}>
+                      <a class="b-btn" href="#design" onClick={begin(() => startFromStarter(starter))}>{starter.name}</a>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </main>
   );
 }

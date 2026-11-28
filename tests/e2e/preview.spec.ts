@@ -5,7 +5,7 @@ import { library } from '../helpers/vite';
 // are named with `typeof import(...)`, which TypeScript erases.
 const { renderBody } = await library<typeof import('../../src/site/generator/render')>('/src/site/generator/render.tsx');
 const { blankDesign, ruleExamples } = await library<typeof import('../../src/builder/blank')>('/src/builder/blank.ts');
-const { openBuilder, previewHtml } = await library<typeof import('../helpers/builder')>('/tests/helpers/builder.ts');
+const { bringSection, openBuilder, previewHtml } = await library<typeof import('../helpers/builder')>('/tests/helpers/builder.ts');
 
 /** Two writings of the same markup differ only in these, which a browser rewrites when it reads markup: an attribute written with no value comes back as `name=""`, a tag closed with a slash comes back without it, and the four attributes below are filled in. */
 const normalise = (html: string): string =>
@@ -80,9 +80,11 @@ test('a layout change replaces that section and keeps the scroll position', asyn
   const body = page.frameLocator('iframe[name="preview"]').locator('body');
   await body.evaluate((el) => { el.style.minHeight = '6000px'; });
   await body.evaluate(() => window.scrollTo(0, 1500));
+  // On a phone one bar stands, for the section nearest the top of the frame (issue #234): the preview is brought to the FAQ first, as a visitor scrolls it there.
+  await bringSection(page, 'faq');
   // Where the next section stands in the frame's viewport, to the pixel: what a visitor sees kept in place.
   const view = () => body.evaluate(() => Math.round(document.getElementById('contact')!.getBoundingClientRect().top));
-  expect(await body.evaluate(() => window.scrollY)).toBe(1500);
+  expect(await body.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   const before = await view();
   await page.getByRole('group', { name: 'FAQ section' }).getByRole('button', { name: 'Next layout' }).click();
   await expect.poll(() => previewHtml(page)).toContain('class="s-faq-2 ');
