@@ -1,0 +1,14 @@
+1280 the start screen: design=closed; bar sticky at y=0 (0 tall); canvas bottom NaN against the window's 800 (tool bottom 871.5); page header sticky, its button flex; scrollY 0.
+1280 the start card: x=90; the hero's title x=90; the wordmark x=90; the card 1100 wide.
+1280 the design step: design=open; bar sticky at y=0 (57 tall); canvas bottom 799.6 against the window's 800 (tool bottom 799.6); page header static, its button none; scrollY 483.
+1280 the wording step, at its top: design=open; bar sticky at y=0 (57 tall); canvas bottom 878.1 against the window's 800 (tool bottom 5205.7); page header static, its button none; scrollY 483.
+1280 the wording step, at its foot: design=open; bar sticky at y=0 (57 tall); canvas bottom 775.7 against the window's 800 (tool bottom 799.7); page header static, its button none; scrollY 4889.
+1280 the photos step: design=open; bar sticky at y=0 (57 tall); canvas bottom 878.1 against the window's 800 (tool bottom 902.1); page header static, its button none; scrollY 483.
+1280 the review step: design=open; bar sticky at y=0 (57 tall); canvas bottom 878.1 against the window's 800 (tool bottom 1136.1); page header static, its button none; scrollY 483.
+390 the start screen: design=closed; bar sticky at y=0 (0 tall); canvas bottom NaN against the window's 844 (tool bottom 845.3); page header sticky, its button flex; scrollY 0.
+390 the start card: x=20; the hero's title x=20; the wordmark x=20; the card 350 wide.
+390 the design step: design=open; bar sticky at y=0 (107 tall); canvas bottom 843.5 against the window's 844 (tool bottom 843.5); page header static, its button none; scrollY 466.
+390 the wording step, at its top: design=open; bar sticky at y=0 (107 tall); canvas bottom 5572.8 against the window's 844 (tool bottom 5596.8); page header static, its button none; scrollY 466.
+390 the wording step, at its foot: design=open; bar sticky at y=0 (107 tall); canvas bottom 819.8 against the window's 844 (tool bottom 843.8); page header static, its button none; scrollY 5219.
+390 the photos step: design=open; bar sticky at y=0 (107 tall); canvas bottom 975.9 against the window's 844 (tool bottom 999.9); page header static, its button none; scrollY 466.
+390 the review step: design=open; bar sticky at y=0 (107 tall); canvas bottom 1523.6 against the window's 844 (tool bottom 1547.6); page header static, its button none; scrollY 466.
