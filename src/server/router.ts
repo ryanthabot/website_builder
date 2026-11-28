@@ -4,6 +4,7 @@ import { createDesign, getDesign, saveDesign, submitDesign } from './routes/desi
 import { PHOTO_LIMIT, deletePhoto, getPhoto, putPhoto } from './routes/photos';
 import { approveDesign, postMessage } from './routes/review';
 import { AUTH_BODY_LIMIT, acceptInvite, invite, login, loginParams, logout, resetLink, resetPassword, session, setDisabled, setup, team } from './routes/admin-auth';
+import { getAdminDesign, listDesigns, overview, patchDesign, postAdminMessage, recordDownload, saveAdminContent } from './routes/admin-data';
 import { sessionSecret } from './auth';
 
 /** What a handler is given: the request, the bindings, the context (absent in a test that calls the Worker in Node), and the `:name` segments of its path. */
@@ -54,6 +55,14 @@ route('GET', '/api/admin/team', team);
 route('POST', '/api/admin/team/invites', invite, { maxBytes: AUTH_BODY_LIMIT });
 route('POST', '/api/admin/team/:adminId/reset-links', resetLink);
 route('PATCH', '/api/admin/team/:adminId', setDisabled, { maxBytes: AUTH_BODY_LIMIT });
+// Task 4.7 (J.2). The routes of the panel itself. The three that read JSON take a body up to the limit, as a client's save does.
+route('GET', '/api/admin/overview', overview);
+route('GET', '/api/admin/designs', listDesigns);
+route('GET', '/api/admin/designs/:id', getAdminDesign);
+route('PATCH', '/api/admin/designs/:id', patchDesign, { maxBytes: BODY_LIMIT });
+route('PUT', '/api/admin/designs/:id/content', saveAdminContent, { maxBytes: BODY_LIMIT });
+route('POST', '/api/admin/designs/:id/messages', postAdminMessage, { maxBytes: BODY_LIMIT });
+route('POST', '/api/admin/designs/:id/downloads', recordDownload, { maxBytes: BODY_LIMIT });
 
 // ---------- Dispatching ----------
 
@@ -100,9 +109,14 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
     if (Number(request.headers.get('Content-Length')) > found.maxBytes) return refuse(request, error(413, 'too-large'));
     if (!sameOrigin(request)) return refuse(request, error(403, 'cross-origin'));
   }
-  // Every route of the admin answers 503 while no session secret is set, or one too short to be one (Task 4.6):
-  // nothing of the sign-in works without it, and it never falls back to being open.
-  if (found.path.startsWith('/api/admin/') && sessionSecret(env) === null) return refuse(request, error(503, 'not-configured'));
+  // Every route of the admin needs a same-site request, whatever its method (J.2), and answers 503 while no session
+  // secret is set, or one too short to be one (Task 4.6): nothing of the sign-in works without it, and it never falls
+  // back to being open. A read is refused from another site as a change is: a browser sends neither the cookie nor the
+  // answer across sites, and the server asks for neither.
+  if (found.path.startsWith('/api/admin/')) {
+    if (!sameOrigin(request)) return refuse(request, error(403, 'cross-origin'));
+    if (sessionSecret(env) === null) return refuse(request, error(503, 'not-configured'));
+  }
   const params: Params = {};
   found.segments.forEach((segment, at) => {
     if (segment.startsWith(':')) params[segment.slice(1)] = path![at]!;

@@ -53,7 +53,8 @@ export async function adminSession(api: APIRequestContext) {
     });
     res = made.status() === 201 ? made : await signIn();
   }
-  expect(res.status(), await res.text()).toBe(200);
+  // The setup answers 201 and signs the first administrator in; a sign-in answers 200.
+  expect([200, 201], await res.text()).toContain(res.status());
   return (await res.json()) as { admin: { id: string; email: string } };
 }
 

@@ -22,6 +22,7 @@ CREATE TABLE one_time_links (
 CREATE TABLE designs (
   id                 TEXT PRIMARY KEY,
   token_hash         TEXT NOT NULL UNIQUE,
+  token_sealed       TEXT,                  -- the private link as the owner's panel reads it back (J.2, Task 4.7), sealed under SESSION_SECRET: a copy of the database without the secret opens nothing
   status             TEXT NOT NULL,       -- 'draft', 'new', 'in_review', 'changes_requested', 'approved'
   paid_status        TEXT NOT NULL DEFAULT 'unpaid',
   library_version    TEXT NOT NULL,

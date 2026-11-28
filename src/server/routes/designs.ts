@@ -19,6 +19,8 @@ import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type FieldType, 
 import { expand, validateContent, type ContentIssue } from '../../site/spec/validate';
 import { catalog } from '../catalog';
 import { db, type Row } from '../db';
+import { seal } from '../auth/sealing';
+import { sessionSecret } from '../auth/sessions';
 import type { Params } from '../router';
 import { checkRate, rateKey, type Limiter } from '../ratelimit';
 import { BODY_LIMIT, Refusal, clientIp, json, randomToken, readJson, tokenHash } from '../security';
@@ -399,8 +401,11 @@ export async function createDesign(request: Request, env: Env): Promise<Response
   const id = crypto.randomUUID();
   const token = randomToken();
   const at = now();
+  // The private link is stored as its hash, and sealed too when a session secret is set: the owner's panel reads it
+  // back (J.2, Task 4.7), and a copy of the database without the secret opens nothing.
+  const secret = sessionSecret(env);
   await env.DB.batch([
-    env.DB.prepare('INSERT INTO designs (id, token_hash, status, library_version, industry, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, tokenHash(token), 'draft', LIBRARY_VERSION, industry, at, at),
+    env.DB.prepare('INSERT INTO designs (id, token_hash, token_sealed, status, library_version, industry, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, tokenHash(token), secret ? seal(secret, token) : null, 'draft', LIBRARY_VERSION, industry, at, at),
     env.DB.prepare("INSERT INTO versions (design_id, number, design_json, content_json, author_role, note, created_at) VALUES (?, 1, ?, ?, 'client', NULL, ?)").bind(id, JSON.stringify(design), JSON.stringify(content), at),
   ]);
   return json({ ok: true, id, token }, 201);
