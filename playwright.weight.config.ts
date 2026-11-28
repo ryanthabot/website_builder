@@ -31,8 +31,10 @@ export default defineConfig({
   // The production build (`npm run pages` first, then `vite build`), served as a visitor gets it.
   // `--strictPort`: a taken port stops Vite. `reuseExistingServer: false`: a taken port stops the run. A run never
   // reads a server it did not start.
+  // Both halves go through npm: a Playwright run starts this command in a plain shell, where `vite` is on no path
+  // (CI run 46151688918: "/bin/sh: 1: vite: not found"). Only an npm script has node_modules/.bin on its path.
   webServer: {
-    command: `npm run build && vite preview --port ${previewPort} --strictPort`,
+    command: `npm run build && npm run preview -- --port ${previewPort} --strictPort`,
     port: previewPort,
     reuseExistingServer: false,
     timeout: 120_000,

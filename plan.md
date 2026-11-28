@@ -7304,7 +7304,7 @@ test('the public pages have no accessibility violations', async ({ page }) => {
 });
 ```
 
-The home page is scanned with the designer still to come. The fixtures of the search check hold a known-bad for every rule of O.7: each bad page is one good page with one fault. Three lines of these two specs are not what they first were, each because it could not pass as written: Playwright's `getByText` reads no text inside `<noscript>`, so the note is looked for by its element; the dev server of Vite writes a robots meta of its own on the home page, so every one on the page is read; and the weight of an answer is read in its own time, because a read that was still waiting when the test ended failed it. Task 3.11 adds the legal pages to `ALL`, and Task 3.10 adds `/blog/` and a post.
+The home page is scanned with the designer still to come. The fixtures of the search check hold a known-bad for every rule of O.7: each bad page is one good page with one fault. Two lines of these two specs are not what they first were, each because it could not pass as written: Playwright's `getByText` reads no text inside `<noscript>`, so the note is looked for by its element; the dev server of Vite writes a robots meta of its own on the home page, so every one on the page is read. The weight spec's two corrections of the review are written under its block. Task 3.11 adds the legal pages to `ALL`, and Task 3.10 adds `/blog/` and a post.
 
 The last test is turned around in 5.5, when the owner sets `launchReady` to `true`. Task 3.11 adds the five legal pages to `PAGES`, and a check that the footer links to each of them.
 
@@ -7313,44 +7313,49 @@ The last test is turned around in 5.5, when the owner sets `launchReady` to `tru
 ```ts
 import { expect, test } from '@playwright/test';
 
+interface FirstScreen {
+  requests: number;
+  bytes: number;
+}
+
 // It runs in the project `weight`, which has a configuration of its own (playwright.weight.config.ts), against a preview
 // of the production build: the first screen is measured where a visitor gets the page. The dev server adds its own client
 // and its unbundled modules, which no visitor downloads. Each path's numbers are printed, for a report.
 for (const path of ['/', '/prices/', '/how-it-works/']) {
   test(`${path}: the first screen is at most 300 KB in 15 requests`, async ({ page }) => {
-    let beforeLoad = true;
-    let requests = 0;
-    // The size of each answer, read in its own time. A read that cannot finish, because the page is closed, is nothing.
-    const sizes: Promise<number>[] = [];
-    // The first screen is what the page asks for before its `load` event. What is asked for after it is not the first
-    // screen: on the home page that is the designer's code, which waits for the load on purpose (plan.md O.6). So a
-    // request is counted when it starts before `load`, and one that starts after it is not, whatever the clock does.
-    const asked = new Set<import('@playwright/test').Request>();
-    page.on('request', (request) => {
-      if (!beforeLoad) return;
-      requests += 1;
-      asked.add(request);
-    });
-    page.on('response', (response) => {
-      if (!asked.has(response.request())) return;
-      sizes.push(response.body().then((body) => body.byteLength, () => 0));
-    });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(path, { waitUntil: 'load' });
-    beforeLoad = false;
-    let bytes = 0;
-    while (sizes.length) bytes += (await sizes.shift())!;
-    console.log(`${path}: ${requests} requests, ${bytes} bytes before load.`);
-    expect(requests, path).toBeLessThanOrEqual(15);
-    expect(bytes, path).toBeLessThanOrEqual(300 * 1024);
-    await page.close();
+    // The page is left until its network is idle, so that an answer that comes late is in the page's record. A page
+    // whose network is never idle is read as it stands after ten seconds: this wait is no check.
+    await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => undefined);
+    // The first screen is what the page asks for before its `load` event. What is asked for after it is not the first
+    // screen: on the home page that is the designer's code, which starts when the browser is idle after `load`
+    // (`src/builder/boot.tsx`). "Before" is read on the page's own clock, in the page: a file counts when it started
+    // before `loadEventStart`, the moment the load event fired. The test could not tell it from its own side: it hears
+    // of the load event a little after the page fired it, and in that gap the designer's two files were asked for.
+    // Counted on that clock, they made 8 requests in two runs of four, and 6 in the other two.
+    const first = await page.evaluate((): FirstScreen => {
+      const own = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
+      const files = (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter((one) => one.startTime < own.loadEventStart);
+      // Each file is counted with all of its bytes, from the page's own reading of the answer it got. (Read from the
+      // test's side, only the answers that had come when the test looked were counted: with three tests at once, a
+      // page's two fonts, about 85 kB, were left out of `/prices/`, which read 58,816 bytes.)
+      return { requests: 1 + files.length, bytes: own.decodedBodySize + files.reduce((total, one) => total + one.decodedBodySize, 0) };
+    });
+    console.log(`${path}: ${first.requests} requests, ${first.bytes} bytes before load.`);
+    // The page itself and its stylesheet are always asked for before `load`, so less than that is a reading that failed.
+    expect(first.requests, path).toBeGreaterThanOrEqual(2);
+    expect(first.requests, path).toBeLessThanOrEqual(15);
+    expect(first.bytes, path).toBeLessThanOrEqual(300 * 1024);
   });
 }
 ```
 
 This test is also the proof that the designer waits. If its code loaded before the `load` event, the weight would be far over. The first screen is what the page asks for before its `load` event: a request is counted when it starts before it, and one that starts after it is not. (CI's first run counted 18 where 15 are allowed: the designer began to load after `load` while the test was still reading sizes.)
 
-**It runs on the production build, not on the dev server.** The first screen is measured where a visitor gets the page. The dev server is not that: it adds its own client and serves every module on its own, which no visitor downloads, and it made `/` 408 kB before `load` against a limit of 300 kB, where the built page is about 180 kB (CI run on `7a7efca`, and the project manager's decision of the review). So the spec is read by one project, `weight`, in **a configuration of its own**, `playwright.weight.config.ts`, which the script `test:weight` names. Its one server is a preview of the production build (`npm run build`, which runs `npm run pages` first), on the port after the dev server's. The two end-to-end projects of `playwright.config.ts` leave the spec out (`testIgnore`), so it is never read on the dev server. **It is not a second server in `playwright.config.ts`:** a Playwright run starts every server its configuration names, and as a second server there the preview was started by the sweep's runs and by the end-to-end runs too, which build the site beside the dev server and have nothing to do with it (CI run 46151688918 on `4d5b980`: seventeen sweep jobs failed inside a minute). With a file of its own, those runs start exactly the server they started before. The limits stay 300 KB and 15 requests, and the three pages are still read. The workflow runs `npm run test:weight` once, after `npm run build`. Each path's numbers are printed, for a report.
+**Two corrections of the review, each with what it showed.** (1) *Before `load` is read on the page's own clock.* The block first let the test decide, counting a request while it had not yet heard of the `load` event. It hears of the event a little after the page fired it, and on the home page the designer's two files are asked for in that gap, since the browser is idle at once: in two runs of four they were counted (8 requests, their bytes not yet there to be read), and in two they were not (6 requests). The page decides now: a file counts when it started before `loadEventStart`, the moment the load event fired, and a file asked for by a callback that runs after `load` never did. (2) *A file is counted with all of its bytes, or not at all.* The block first read each answer's body from the test's side, and only the answers that had come when the test looked were counted: with three tests at once, `/prices/` read 58,816 bytes, without its two fonts (about 85 kB; 143,692 with them). The page's own reading of each answer is taken now, once its network is idle.
+
+**It runs on the production build, not on the dev server.** The first screen is measured where a visitor gets the page. The dev server is not that: it adds its own client and serves every module on its own, which no visitor downloads, and it made `/` 408 kB before `load` against a limit of 300 kB, where the built page is about 180 kB (CI run on `7a7efca`, and the project manager's decision of the review). So the spec is read by one project, `weight`, in **a configuration of its own**, `playwright.weight.config.ts`, which the script `test:weight` names. Its one server is a preview of the production build (`npm run build`, which runs `npm run pages` first), on the port after the dev server's. The two end-to-end projects of `playwright.config.ts` leave the spec out (`testIgnore`), so it is never read on the dev server. **It is not a second server in `playwright.config.ts`:** a Playwright run starts every server its configuration names, and as a second server there the preview was started by the sweep's runs and by the end-to-end runs too, which build the site beside the dev server and have nothing to do with it (CI run 46151688918 on `4d5b980`: seventeen sweep jobs failed inside a minute, on `/bin/sh: 1: vite: not found`). With a file of its own, those runs start exactly the server they started before. Its command goes through npm for the same reason: a Playwright run starts a server's command in a plain shell, where `vite` is on no path; only an npm script has `node_modules/.bin` on its path. The limits stay 300 KB and 15 requests, and the three pages are still read. The workflow runs `npm run test:weight` once, after `npm run build`. Each path's numbers are printed, for a report.
 
 `playwright.weight.config.ts`:
 
@@ -7388,8 +7393,10 @@ export default defineConfig({
   // The production build (`npm run pages` first, then `vite build`), served as a visitor gets it.
   // `--strictPort`: a taken port stops Vite. `reuseExistingServer: false`: a taken port stops the run. A run never
   // reads a server it did not start.
+  // Both halves go through npm: a Playwright run starts this command in a plain shell, where `vite` is on no path
+  // (CI run 46151688918: "/bin/sh: 1: vite: not found"). Only an npm script has node_modules/.bin on its path.
   webServer: {
-    command: `npm run build && vite preview --port ${previewPort} --strictPort`,
+    command: `npm run build && npm run preview -- --port ${previewPort} --strictPort`,
     port: previewPort,
     reuseExistingServer: false,
     timeout: 120_000,

@@ -326,7 +326,7 @@ describe('playwright.config.ts and vite.config.ts, as the repository has them', 
     const preview = weight.webServer as Exclude<typeof weight.webServer, unknown[] | undefined>;
     expect(preview.port).toBe(Number(webServer.port) < 65_535 ? Number(webServer.port) + 1 : Number(webServer.port) - 1);
     expect(preview.reuseExistingServer).toBe(false);
-    expect(preview.command).toContain(`npm run build && vite preview --port ${preview.port} --strictPort`);
+    expect(preview.command).toContain(`npm run build && npm run preview -- --port ${preview.port} --strictPort`);
     expect(weight.use?.baseURL).toBe(`http://localhost:${preview.port}`);
     // The readings of this file on that configuration too: nothing wrong as it is, and a preview a run may reuse is reported.
     expect(wrongInPlaywrightConfig(file(WEIGHT).replace('reuseExistingServer: false,', 'reuseExistingServer: true,'), WEIGHT)).toEqual([REUSE(WEIGHT)]);
