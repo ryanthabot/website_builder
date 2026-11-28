@@ -1,0 +1,149 @@
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/172a34af
+
+ ✓ tests/unit/plan-protected-areas.test.ts (11 tests) 46ms
+ ✓ tests/unit/plan-read.test.ts (13 tests) 23ms
+ ✓ tests/unit/plan-task-4-2.test.ts (4 tests) 301ms
+stdout | tests/unit/plan-task-4-3-server-checks.test.ts
+plan.md as it is: 17 of 17 checks pass.
+The test file Task 4.3 gives has 18 tests. The plan promises 18. 0 could not run to their end.
+They send 14 PUT and 28 POST to the routes that store a design and wording.
+PUT that the checks say must be refused: 7. Hoped refused: 10.
+  0. [POST] in "a design is created and can be read only with its private link": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  3. [POST] in "a design that breaks the rules is refused with the reasons": hoped 400 invalid-design | design: MISSING_HEADER | wording passes | the server must answer: invalid-design
+  4. [POST] in "the bot check is applied, and a missing token is refused": hoped 403 | design passes | wording passes | the server must answer: may be stored
+  5. [POST] in "the real rate limit refuses the sixth request in a minute": hoped 403 | design passes | wording passes | the server must answer: may be stored
+  6. [POST] in "the real rate limit refuses the sixth request in a minute": hoped 403 | design passes | wording passes | the server must answer: may be stored
+  7. [POST] in "the real rate limit refuses the sixth request in a minute": hoped 403 | design passes | wording passes | the server must answer: may be stored
+  8. [POST] in "the real rate limit refuses the sixth request in a minute": hoped 403 | design passes | wording passes | the server must answer: may be stored
+  9. [POST] in "the real rate limit refuses the sixth request in a minute": hoped 403 | design passes | wording passes | the server must answer: may be stored
+  10. [POST] in "the real rate limit refuses the sixth request in a minute": hoped 429 | design passes | wording passes | the server must answer: may be stored
+  11. [POST] in "sending needs complete wording and stores the contact details": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  12. [PUT] in "sending needs complete wording and stores the contact details": hoped 200 | design passes | wording: REQUIRED site:businessName ""; REQUIRED hero:headline undefined; REQUIRED hero:primaryButton undefined; REQUIRED faq:heading undefined; TOO_FEW faq:items undefined; REQUIRED contact:heading undefined; REQUIRED contact:fields.message undefined | the server must answer: may be stored
+  14. [POST] in "sending is refused until the visitor has agreed to the terms": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  18. [POST] in "saving a draft keeps version 1. Saving a sent design makes a new version": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  19. [PUT] in "saving a draft keeps version 1. Saving a sent design makes a new version": hoped ok: true | design passes | wording passes | the server must answer: may be stored
+  21. [PUT] in "saving a draft keeps version 1. Saving a sent design makes a new version": hoped ok: true | design passes | wording passes | the server must answer: may be stored
+  23. [POST] in "a sent design does not show its contact details on the private link": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  26. [POST] in "what is saved is checked: a link to a script address is refused, and the design reads as it did before": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  28. [PUT] in "what is saved is checked: a link to a script address is refused, and the design reads as it did before": hoped 400 invalid-content | design passes | wording: BAD_FORMAT footer:links.0.target "javascript:alert(1)" | the server must answer: invalid-content
+  30. [POST] in "what is saved is checked: a design with no header is refused": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  31. [PUT] in "what is saved is checked: a design with no header is refused": hoped 400 invalid-design | design: MISSING_HEADER | wording passes | the server must answer: invalid-design
+  32. [POST] in "what is saved is checked: a text over its limit is refused": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  33. [PUT] in "what is saved is checked: a text over its limit is refused": hoped 400 invalid-content | design passes | wording: TOO_LONG site:businessName "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN" | the server must answer: invalid-content
+  34. [POST] in "what is sent is checked: a script address where a web address is asked for is refused": hoped 400 invalid-content | design passes | wording: BAD_FORMAT site:social.0.url "javascript:alert(1)" | the server must answer: invalid-content
+  35. [POST] in "what is saved is checked: wording of the wrong shape is refused, and the design reads as it did before": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  37. [PUT] in "what is saved is checked: wording of the wrong shape is refused, and the design reads as it did before": hoped 400 invalid-content | design passes | shape: footer.links holds something that is not an item | wording passes | the server must answer: a 400
+  39. [POST] in "what is saved is checked: wording whose lists hold texts is stored, as it is on the page": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  40. [PUT] in "what is saved is checked: wording whose lists hold texts is stored, as it is on the page": hoped 200 | design passes | wording passes | the server must answer: may be stored
+  41. [POST] in "a body that is not JSON, or not an object, is refused, and the design reads as it did before": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  43. [PUT] in "a body that is not JSON, or not an object, is refused, and the design reads as it did before": hoped 400 invalid-json | design passes | shape: the body is not JSON or not an object | wording passes | the server must answer: a 400
+  44. [PUT] in "a body that is not JSON, or not an object, is refused, and the design reads as it did before": hoped 400 invalid-json | design passes | shape: the body is not JSON or not an object | wording passes | the server must answer: a 400
+  45. [PUT] in "a body that is not JSON, or not an object, is refused, and the design reads as it did before": hoped 400 invalid-json | design passes | shape: the body is not JSON or not an object | wording passes | the server must answer: a 400
+  47. [POST] in "what is sent is checked: a body that is not JSON, or not an object, is refused, and the design is still a draft": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  54. [POST] in "an industry or a starting design of another kind is refused, and gives back no link": hoped 400 invalid-json | design passes | wording passes | the server must answer: may be stored
+  55. [POST] in "an industry or a starting design of another kind is refused, and gives back no link": hoped 400 invalid-json | design passes | wording passes | the server must answer: may be stored
+  56. [POST] in "an industry or a starting design of another kind is refused, and gives back no link": hoped 400 invalid-json | design passes | wording passes | the server must answer: may be stored
+  57. [POST] in "an industry or a starting design of another kind is refused, and gives back no link": hoped 400 invalid-json | design passes | wording passes | the server must answer: may be stored
+  58. [POST] in "an industry or a starting design of another kind is refused, and gives back no link": hoped 400 invalid-json | design passes | wording passes | the server must answer: may be stored
+  59. [POST] in "an industry or a starting design of another kind is refused, and gives back no link": hoped 400 invalid-json | design passes | wording passes | the server must answer: may be stored
+  60. [POST] in "what is saved is checked: a note of another kind is refused, and the design reads as it did before": hoped 201 | design passes | wording passes | the server must answer: may be stored
+  62. [PUT] in "what is saved is checked: a note of another kind is refused, and the design reads as it did before": hoped 400 invalid-json | design passes | wording passes | the server must answer: may be stored
+  63. [PUT] in "what is saved is checked: a note of another kind is refused, and the design reads as it did before": hoped 400 invalid-json | design passes | wording passes | the server must answer: may be stored
+  64. [PUT] in "what is saved is checked: a note of another kind is refused, and the design reads as it did before": hoped 400 invalid-json | design passes | wording passes | the server must answer: may be stored
+
+ ✓ tests/unit/turnstile.test.ts (9 tests) 58ms
+stdout | tests/unit/playwright-config-ports.test.ts > playwright.config.ts and vite.config.ts, as the repository has them > as a run reads the config: it never uses a server it did not start, and it waits for the port it starts the dev server on
+The port drawn for this tree: 10100. DEV_SERVER_PORT: not set. The config starts its dev server with "npm run dev -- --port 10100 --strictPort".
+
+stdout | tests/unit/playwright-config-ports.test.ts > playwright.config.ts and vite.config.ts, as the repository has them > give two trees two ports, each inside the range the config names
+295 different ports for 300 folders.
+
+ ✓ tests/unit/mailer.test.ts (8 tests) 53ms
+ ✓ tests/unit/ratelimit.test.ts (7 tests) 58ms
+ ✓ tests/unit/auth.test.ts (4 tests) 12ms
+ ✓ tests/unit/plan-task-4-3-server-checks.test.ts (29 tests) 840ms
+ ✓ tests/unit/plan-tasks-1-15-and-1-16.test.ts (46 tests) 1171ms
+ ✓ tests/unit/plan-task-order.test.ts (15 tests) 1955ms
+ ✓ tests/unit/cleanup.test.ts (6 tests) 19ms
+stdout | tests/unit/server-skeleton.test.ts > the end-to-end spec of Task 4.1, run against the Worker in Node > NOT RUN here: a browser that opens a private link or an admin page is given the app page, never the not-found page
+Not run in Node: this test needs page, so a browser and the real dev server. CI runs it there.
+
+ ✓ tests/unit/server-skeleton.test.ts (52 tests | 8 skipped) 594ms
+stdout | tests/unit/server-photos.test.ts > the end-to-end spec of Task 4.4, run against the Worker in Node > a photo is stored with its private link and can be read back
+UPLOAD_LIMITER is missing, so requests are counted in the database table rate_counts.
+
+stdout | tests/unit/server-bounds.test.ts > a thumb is small > takes a thumb of 300 KB, refuses one byte more with 413 too-large, and leaves a master its 4 MB
+UPLOAD_LIMITER is missing, so requests are counted in the database table rate_counts.
+
+ ✓ tests/unit/playwright-config-ports.test.ts (20 tests) 3702ms
+   ✓ plan.md says the same as the files (4)
+     ✓ the Vite server of tests/helpers/page.ts (Task 1.10) prints no "WebSocket server error", by a run 1173ms
+     ✓ the Vite server of tests/helpers/vite.ts (K.3) prints no "WebSocket server error", by a run 1018ms
+   ✓ the same readings, with each fault of issue #143 put back (11)
+     ✓ report a helper whose server keeps its hot-reload socket, and Vite prints the line on a run 1258ms
+ ✓ tests/unit/server-bounds.test.ts (29 tests) 1299ms
+ ✓ tests/unit/server-catalog.test.ts (1 test) 7ms
+ ✓ tests/unit/server-photos.test.ts (32 tests) 1747ms
+stdout | tests/unit/plan-stage-2-to-5.test.ts
+plan.md as it is: 19 of 19 checks pass.
+The tests Task 4.3 gives: 18, 0 could not run to their end. Task 4.7: 10, 0 could not. Task 3.6: 6, 0 could not.
+
+ ✓ tests/unit/server-review.test.ts (33 tests) 1806ms
+stdout | tests/unit/server-designs.test.ts > the routes of Task 4.3 > count in the database when the binding of the rate limit is missing, and never by an address
+SUBMIT_LIMITER is missing, so requests are counted in the database table rate_counts.
+
+ ✓ tests/unit/server-designs.test.ts (55 tests) 2344ms
+ ✓ tests/unit/plan-stage-2-to-5.test.ts (38 tests) 6098ms
+   ✓ the same checks on copies of plan.md with one fault put back (19)
+     ✓ report only their own check when J.1 says again that PUT /api/designs/:token checks the bot token 557ms
+     ✓ report only their own check when J.1's second paragraph is put back as it was 540ms
+     ✓ report only their own check when J.2 no longer says that a route which reads JSON answers 400 invalid-json 510ms
+     ✓ report only their own check when Task 4.3 says "The two routes" again, and leaves submit out 319ms
+     ✓ report only their own check when Task 4.3 no longer says what happens to a note, an industry or a starterId of another kind 315ms
+     ✓ report only their own check when the three tests of a body that cannot be read are taken out of Task 4.3 319ms
+     ✓ report only their own check when one test of Task 4.7 calls a helper it does not bring in 309ms
+     ✓ report only their own check when Task 4.7 has no step that proves each refusal can fail 315ms
+     ✓ report only their own check when the bullet on a refused save is taken out of Task 3.6 313ms
+     ✓ report only their own check when the double can no longer refuse a save 330ms
+     ✓ report only their own check when the two tests of a refused save are taken out of Task 3.6 326ms
+     ✓ report only their own check when the test of Task 3.2 gives its context no href, as it was 309ms
+ ✓ tests/unit/server-auth.test.ts (41 tests) 15608ms
+   ✓ the end-to-end spec of Task 4.6, run against the Worker in Node (2)
+     ✓ holds the five tests the plan states, each on `request` alone, and they pass in the order of the file on one store 865ms
+   ✓ each refusal of Task 4.6 fails without the check that makes it (12)
+     ✓ and only its own tests fail when the verification of the key is taken out of the sign-in 1351ms
+     ✓ and only its own tests fail when a disabled administrator is no longer refused by the sign-in 1071ms
+     ✓ and only its own tests fail when the rate limit of the sign-in is taken out 982ms
+     ✓ and only its own tests fail when the bot check is taken out of the sign-in 852ms
+     ✓ and only its own tests fail when the key of the setup is no longer compared 810ms
+     ✓ and only its own tests fail when the setup no longer closes once an administrator exists 857ms
+     ✓ and only its own tests fail when login-params gives no salt to an address that has no account 775ms
+     ✓ and only its own tests fail when a route that needs a session no longer asks for one 747ms
+     ✓ and only its own tests fail when an administrator can disable themselves 736ms
+   ✓ the routes of Task 4.6 (21)
+     ✓ end every session of an administrator at a reset, at a disable and an enable, and at a sign-out 418ms
+     ✓ answer the same thing to an unknown email, a wrong password, a body of the wrong shape and a disabled administrator 383ms
+     ✓ answer every request with the five security headers, a HEAD answer and each refusal included 401ms
+     ✓ let a link work once when two redemptions cross: one succeeds, and one password is stored 551ms
+     ✓ keep the setup closed once an account exists, whatever key is sent, and closed with no key set 545ms
+     ✓ store a hash of the key, and never a password, a key, a token or the setup key 366ms
+     ✓ let an administrator reset the password of another: it takes no address, answers the administrator's own, and signs nobody in 372ms
+     ✓ say nothing of an address from a reset link that is not valid: one answer, whatever is sent with it 823ms
+ ✓ tests/unit/plan-tool.test.ts (4 tests) 830ms
+   ✓ scripts/plan.mjs (4)
+     ✓ refuses an id that names no heading, or more than one, with candidates on stderr and nothing on stdout 371ms
+
+ Test Files  21 passed (21)
+      Tests  449 passed | 8 skipped (457)
+   Start at  01:21:29
+   Duration  24.61s (tests 37%, import 36%, transform 27%)
+
+JSON report written to C:/Users/ourde/.codeden/wt/website-builder/172a34af/artifacts/test-run/out.json
+
+stderr | tests/unit/mailer.test.ts > sendMail > answers false, and does not throw, when sending fails or no key is set
+An email could not be sent: the sending service answered 500.
+
+stderr | tests/unit/mailer.test.ts > sendMail > answers false, and does not throw, when sending fails or no key is set
+An email could not be sent: the sending service could not be reached.
+

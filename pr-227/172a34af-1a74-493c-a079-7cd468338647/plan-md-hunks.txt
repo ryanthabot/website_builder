@@ -1,0 +1,19 @@
+plan.md: 6 hunks resolved, each by keeping the branch's side.
+hunk 1: ours 3 line(s), theirs 0 line(s)
+  ours:   # The end-to-end tests of Stage 4 store designs and photos (Task 4.3). The dev server's lo
+  theirs: (nothing)
+hunk 2: ours 4 line(s), theirs 4 line(s)
+  ours:   - **Rate limits.** `checkRate` calls the binding. If the binding is missing, because the o
+  theirs: - **Rate limits.** `checkRate` calls the binding. If the binding is missing, because the o
+hunk 3: ours 1 line(s), theirs 1 line(s)
+  ours:   it('deletes drafts never sent and untouched for 7 days, their photos and expired links, an
+  theirs: it('deletes drafts older than 30 days, their photos and expired links, and nothing else', 
+hunk 4: ours 16 line(s), theirs 278 line(s)
+  ours:   
+  theirs: 
+hunk 5: ours 2 line(s), theirs 0 line(s)
+  ours:   -- A photo is read by its id alone (J.1), so an id is one design's alone: one master row f
+  theirs: (nothing)
+hunk 6: ours 7 line(s), theirs 0 line(s)
+  ours:   
+  theirs: (nothing)
