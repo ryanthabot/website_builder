@@ -1,0 +1,12 @@
+.s-gallery-2-inner { display: grid; gap: var(--space-content); }
+.s-gallery-2-cols { columns: 2; column-gap: var(--space-gap); }
+.s-gallery-2-photo { display: block; width: 100%; margin-block-end: var(--space-gap); break-inside: avoid; border-radius: var(--radius-md); }
+
+@media (min-width: 640px) {
+  .s-gallery-2-cols { columns: 3; }
+}
+
+@media (min-width: 1024px) {
+  .s-gallery-2-cols { columns: 4; }
+  .s-gallery-2-photo { margin-block-end: var(--space-content); }
+}
