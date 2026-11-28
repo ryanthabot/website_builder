@@ -1,0 +1,61 @@
+.s-offers-7-inner { display: grid; gap: var(--space-content); }
+
+/* A grid of square photos, the name and the price under each. One column on a phone, two from 340px, three from 640px. */
+.s-offers-7-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); }
+.s-offers-7-cell { display: grid; gap: var(--space-gap); min-width: 0; }
+/* The photo is drawn in the shape its slot asks for, the kit's square: the crop is on the image itself. */
+.s-offers-7-photo { aspect-ratio: 1 / 1; object-fit: cover; border-radius: var(--card-radius); }
+.s-offers-7-name { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-offers-7-price {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+/* The one thing the highlight colour marks in this layout: the price of the item the client asked to highlight. The
+   mark has room above and below the words, which stand taller than their line under a display font. */
+.s-offers-7-amount {
+  display: inline-flex;
+  align-items: center;
+  padding-block: 0.3em;
+  padding-inline: 0.6rem;
+  margin-inline-start: -0.6rem;
+  border-radius: var(--radius-pill);
+}
+.s-offers-7-marked .s-offers-7-amount { background: var(--highlight); color: var(--on-highlight); }
+
+/* The rest of the items, behind a box a visitor opens and closes. It works with no script. */
+.s-offers-7-more { display: grid; }
+.s-offers-7-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--tap-min);
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  border: var(--border-w) var(--border-style) var(--input-border);
+  border-radius: var(--btn-radius);
+  font-weight: var(--btn-weight);
+  text-transform: var(--btn-transform);
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.s-offers-7-toggle::-webkit-details-marker { display: none; }
+.s-offers-7-toggle:focus-visible { outline-offset: 3px; }
+.s-offers-7-icon { color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+.s-offers-7-more[open] > .s-offers-7-toggle { margin-block-end: var(--space-content); }
+.s-offers-7-more[open] > .s-offers-7-toggle .s-offers-7-icon { rotate: 45deg; }
+
+.s-offers-7-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-gap); }
+.s-offers-7-note { font-size: var(--text-sm); color: var(--muted); }
+
+@media (min-width: 340px) {
+  .s-offers-7-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 640px) {
+  .s-offers-7-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-gap) var(--space-content); }
+}
