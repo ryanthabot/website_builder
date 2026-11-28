@@ -2,6 +2,7 @@ import { SECTION_NAMES } from '../../site/contract/section';
 import type { Button, SiteContent } from '../../site/spec/content';
 import type { Design } from '../../site/spec/design';
 import type { FieldRule } from '../../site/spec/schema';
+import { FaultNote, faultProps, type FieldFault } from './FieldEditor';
 
 /** The most characters on a button, as `validateContent` holds a label to. */
 export const BUTTON_LABEL_MAX = 24;
@@ -42,6 +43,10 @@ export interface ButtonEditorProps {
   site: SiteContent;
   /** Only where the link goes: the rule is a `target`. */
   targetOnly?: boolean;
+  /** Where the field is, as the form knows it (Task 3.6). */
+  path?: string;
+  /** The message at this field, from a save or a send the server refused (Task 3.6). */
+  fault?: FieldFault;
   onPatch(button: Button | undefined): void;
 }
 
@@ -50,7 +55,7 @@ export interface ButtonEditorProps {
  * address. A target that is none of these (a web address a starting design gave) stays as it is until another is
  * chosen, so nothing is lost. The target is written as it is into a link, and only these shapes may pass (B.3).
  */
-export function ButtonEditor({ id, rule, value, design, site, targetOnly = false, onPatch }: ButtonEditorProps) {
+export function ButtonEditor({ id, rule, value, design, site, targetOnly = false, path, fault, onPatch }: ButtonEditorProps) {
   const label = value?.label ?? '';
   const target = value?.target ?? '';
   const options = targetOptions(design, site);
@@ -64,7 +69,7 @@ export function ButtonEditor({ id, rule, value, design, site, targetOnly = false
   };
 
   return (
-    <div class="b-field ui-field b-button">
+    <div class="b-field ui-field b-button" data-field={path}>
       {targetOnly ? null : (
         <>
           <label for={`${id}-label`}>{rule.label}: words on it</label>
@@ -73,7 +78,7 @@ export function ButtonEditor({ id, rule, value, design, site, targetOnly = false
             type="text"
             maxlength={BUTTON_LABEL_MAX}
             value={label}
-            aria-describedby={`${id}-count`}
+            {...faultProps(fault, `${id}-count`)}
             onInput={(event) => write({ label: event.currentTarget.value })}
           />
           <span class="b-count" id={`${id}-count`}>
@@ -82,7 +87,7 @@ export function ButtonEditor({ id, rule, value, design, site, targetOnly = false
         </>
       )}
       <label for={`${id}-target`}>{rule.label}: where it goes</label>
-      <select id={`${id}-target`} value={target} onChange={(event) => write({ target: event.currentTarget.value })}>
+      <select id={`${id}-target`} value={target} {...faultProps(fault, undefined)} onChange={(event) => write({ target: event.currentTarget.value })}>
         {known || target === '' ? null : (
           <option value={target}>{target}</option>
         )}
@@ -93,6 +98,7 @@ export function ButtonEditor({ id, rule, value, design, site, targetOnly = false
           </option>
         ))}
       </select>
+      <FaultNote fault={fault} />
     </div>
   );
 }
