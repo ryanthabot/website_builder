@@ -19,15 +19,3 @@ export async function openBuilder(page: Page, config: Partial<ApiConfig> = {}, p
 export const preview = (page: Page) => page.frameLocator('iframe[name="preview"]');
 export const previewHtml = (page: Page) =>
   page.evaluate(() => document.querySelector<HTMLIFrameElement>('iframe[name="preview"]')!.contentDocument!.querySelector('main')!.innerHTML);
-
-/** Fills the facts a blank design needs before it can be sent: the business name and three questions. */
-export async function fillRequiredFacts(page: Page) {
-  await page.getByLabel('Business name').fill('Northside Café');
-  const faq = page.getByRole('group', { name: 'FAQ', exact: true });
-  const questions: [string, string][] = [['Do you deliver?', 'Yes, within 5 km.'], ['Are you open on Sunday?', 'Yes, from 9.'], ['Can I book ahead?', 'Yes, by phone.']];
-  for (const [question, answer] of questions) {
-    await faq.getByRole('button', { name: 'Add a question' }).click();
-    await faq.getByLabel('Question').last().fill(question);
-    await faq.getByLabel('Answer').last().fill(answer);
-  }
-}

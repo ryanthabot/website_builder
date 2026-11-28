@@ -66,24 +66,3 @@ test('a link in the preview does not leave the preview', async ({ page, context 
   expect(opened, 'pages opened').toHaveLength(0);
   expect(left, 'requests the frame made for another address').toEqual([]);
 });
-
-// Two readings of this test, as the plan first gave them, did not hold (issue #195):
-// - The preview is brought up to date after a change in an effect of its own, which runs after a paint. A read made at
-//   once after the click came before the change in 3 of 20 rounds, and a scroll position read then says nothing.
-// - The scroll number itself moves: the new layout of the FAQ is 2.5px taller, and the browser keeps what is in view
-//   where it is by moving the scroll position by 3px (1500 became 1503 in 10 of 10 rounds, while the next section stood
-//   within half a pixel of where it was). So the test holds the view, to the pixel, and not the number.
-test('a layout change replaces that section and keeps the scroll position', async ({ page }) => {
-  await openBuilder(page);
-  const body = page.frameLocator('iframe[name="preview"]').locator('body');
-  await body.evaluate((el) => { el.style.minHeight = '6000px'; });
-  await body.evaluate(() => window.scrollTo(0, 1500));
-  // Where the next section stands in the frame's viewport, to the pixel: what a visitor sees kept in place.
-  const view = () => body.evaluate(() => Math.round(document.getElementById('contact')!.getBoundingClientRect().top));
-  expect(await body.evaluate(() => window.scrollY)).toBe(1500);
-  const before = await view();
-  await page.getByRole('group', { name: 'FAQ section' }).getByRole('button', { name: 'Next layout' }).click();
-  await expect.poll(() => previewHtml(page)).toContain('class="s-faq-2 ');
-  expect(await view()).toBe(before);
-  expect(await previewHtml(page)).toContain('class="s-hero-1 ');
-});

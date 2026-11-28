@@ -1,9 +1,9 @@
 import { signal } from '@preact/signals';
 import type { Content } from '../../site/spec/content';
-import type { Design, SectionInstance, SectionType } from '../../site/spec/design';
+import type { Design } from '../../site/spec/design';
 import type { Starter } from '../../site/starters/types';
 import { blankDesign, ruleExamples } from '../blank';
-import { addSection, applyStarter } from './actions';
+import { applyStarter } from './actions';
 
 /** The start page, then the three steps. The tests look the steps up by their headings: "Design", "Your wording", "Review and send". */
 export type Step = 'start' | 'design' | 'wording' | 'review';
@@ -64,26 +64,6 @@ export function startBlank(): void {
   starterId.value = undefined;
   selectedSectionId.value = undefined;
   step.value = 'design';
-}
-
-/**
- * Adds a section of a type to the page, where `addSection` places it (Task 3.3), and gives it its wording: what
- * `ruleExamples` makes for it, as "Start from scratch" does. So a layout can read every list of the section, every
- * marketing line and interface field holds the field's own example, and every fact is empty. That wording is the
- * section's examples too, so a line that still shows it is marked as an example. A layout is always given the wording
- * of its section: a section added with none stopped the preview on the library's own `cta-1` (issue #212).
- * A type that cannot be added throws `InvalidDesign`, and nothing changes.
- */
-export function addSectionWithWording(type: SectionType): SectionInstance {
-  const next = addSection(design.value, type);
-  const added = next.sections.find((section) => !design.value.sections.some((one) => one.id === section.id))!;
-  const wording = structuredClone(ruleExamples(next).sections[added.id]!);
-  // The wording is in place before the design holds the section, so nothing that draws the new design lacks it.
-  content.value = { ...content.value, sections: { ...content.value.sections, [added.id]: wording } };
-  const marks = examples.value ?? { site: { businessName: '' }, sections: {} };
-  examples.value = { ...marks, sections: { ...marks.sections, [added.id]: structuredClone(wording) } };
-  design.value = next;
-  return added;
 }
 
 /** Starts from a starting design: its design and its example wording. */
