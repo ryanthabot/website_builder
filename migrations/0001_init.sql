@@ -32,6 +32,7 @@ CREATE TABLE designs (
   current_version    INTEGER NOT NULL DEFAULT 1,
   approved_version   INTEGER,
   approved_at        TEXT,
+  photo_uploads      INTEGER NOT NULL DEFAULT 0,   -- the uploads the design has taken in its life (issue #213)
   download_count     INTEGER NOT NULL DEFAULT 0,
   downloaded_at      TEXT,
   downloaded_version INTEGER
@@ -65,7 +66,7 @@ CREATE TABLE messages (
 CREATE INDEX messages_design ON messages(design_id, created_at);
 
 CREATE TABLE photos (
-  id         TEXT PRIMARY KEY,
+  id         TEXT NOT NULL,               -- the id the browser made: unguessable, and one design's alone
   design_id  TEXT NOT NULL,
   kind       TEXT NOT NULL,               -- 'master' or 'thumb'
   mime       TEXT NOT NULL,
@@ -73,9 +74,12 @@ CREATE TABLE photos (
   height     INTEGER NOT NULL,
   bytes      INTEGER NOT NULL,
   created_at TEXT NOT NULL,
+  removed_at TEXT,                        -- set when the photo is removed: the row stays, so its id and size stay taken (issue #213)
   PRIMARY KEY (id, kind)
 );
 CREATE INDEX photos_design ON photos(design_id);
+-- A photo is read by its id alone (J.1), so an id is one design's alone: one master row for an id, whoever sends it.
+CREATE UNIQUE INDEX photos_one_design ON photos(id) WHERE kind = 'master';
 
 -- The fallback of a missing rate-limit binding (Task 4.2). A row is named by a signature of the rate key under
 -- SESSION_SECRET, never by an address, and lives two minutes.
@@ -84,4 +88,11 @@ CREATE TABLE rate_counts (
   minute     INTEGER NOT NULL,
   hits       INTEGER NOT NULL,
   PRIMARY KEY (signature, minute)
+);
+
+-- What a day has taken of the photo store (issue #213): a row per day in UTC, as the rate limits count a row per
+-- minute. It is written only after an upload is stored, and it holds no address: at most 1,073,741,824 bytes a day.
+CREATE TABLE photo_days (
+  day         TEXT PRIMARY KEY,           -- the day in UTC, as YYYY-MM-DD
+  bytes       INTEGER NOT NULL
 );

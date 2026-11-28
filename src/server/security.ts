@@ -29,21 +29,22 @@ export function json(data: unknown, status = 200, headers: Record<string, string
   return Response.json(data, { status, headers: { ...NEVER, ...headers } });
 }
 
-/** A refusal: what a check answers before any work is done. `handle` turns one that is thrown into its answer. */
+/** A refusal: what a check answers before any work is done. `handle` turns one that is thrown into its answer. `headers` go on that answer, such as `Retry-After`. */
 export class Refusal extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
     readonly extra: Record<string, unknown> = {},
+    readonly headers: Record<string, string> = {},
   ) {
     super(code);
     this.name = 'Refusal';
   }
 }
 
-/** The answer of a refusal, as `{ ok: false, error: <code>, ...extra }`. */
-export function error(status: number, code: string, extra: Record<string, unknown> = {}): Response {
-  return json({ ok: false, error: code, ...extra }, status);
+/** The answer of a refusal, as `{ ok: false, error: <code>, ...extra }`, with its headers. */
+export function error(status: number, code: string, extra: Record<string, unknown> = {}, headers: Record<string, string> = {}): Response {
+  return json({ ok: false, error: code, ...extra }, status, headers);
 }
 
 /**
@@ -103,15 +104,21 @@ export async function readJson(request: Request, maxBytes: number): Promise<unkn
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > maxBytes) {
-      await reader.cancel();
-      throw new Refusal(413, 'too-large');
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel();
+        throw new Refusal(413, 'too-large');
+      }
+      chunks.push(value);
     }
-    chunks.push(value);
+  } catch (failure) {
+    // A body that fails while it is read cannot be read: 400, as one that is not JSON. Nothing is logged: a body is never logged.
+    if (failure instanceof Refusal) throw failure;
+    throw new Refusal(400, 'invalid-json');
   }
   const bytes = new Uint8Array(size);
   let at = 0;

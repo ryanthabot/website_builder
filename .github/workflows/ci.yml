@@ -65,6 +65,9 @@ jobs:
       # is never committed, so it is written here from the committed example. The example holds test values only:
       # Cloudflare's published test keys, local keys made up for the tests, and no sending key at all.
       - run: cp .dev.vars.example .dev.vars
+      # The end-to-end tests of Stage 4 store designs and photos (Task 4.3). The dev server's local database has no
+      # table until the migration is applied, and nothing applies it on its own.
+      - run: npm run db:migrate:local
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()
