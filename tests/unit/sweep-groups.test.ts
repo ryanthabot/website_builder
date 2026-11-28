@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 /**
  * Issue #184. `scripts/sweep-groups.mjs` cuts the sweep into groups for CI: one per section type, `rest` and `tools`.
@@ -52,6 +52,8 @@ function planned(args: string[], input = '', cwd = ROOT): { groups: string[]; wh
 /** A file of changed paths under artifacts/, for `--changed`. The same folder is removed after the tests. */
 const FOLDERS: string[] = [];
 function changedFiles(paths: string[]): string {
+  // `artifacts/` is in no tree to begin with, and is made here so that this file passes alone on a fresh one (issue #232).
+  mkdirSync(join(ROOT, 'artifacts'), { recursive: true });
   const folder = mkdtempSync(join(ROOT, 'artifacts', 'sweep-groups-'));
   FOLDERS.push(folder);
   const file = join(folder, 'changed.txt');
@@ -65,6 +67,7 @@ function changedFiles(paths: string[]): string {
  * with no layout is made here and never on the tree on disk.
  */
 function treeWithOneType(): string {
+  mkdirSync(join(ROOT, 'artifacts'), { recursive: true });
   const folder = mkdtempSync(join(ROOT, 'artifacts', 'sweep-groups-tree-'));
   FOLDERS.push(folder);
   mkdirSync(join(folder, 'src', 'site', 'sections', 'hero', '1'), { recursive: true });
@@ -128,9 +131,29 @@ type Suite = { title: string; type?: string; suites?: Suite[]; specs?: { title: 
 const holding = (groups: Group[], title: string): string[] =>
   groups.filter((one) => (one.pattern ? (one.invert ? !new RegExp(one.pattern, 'gi').test(title) : new RegExp(one.pattern, 'gi').test(title)) : false)).map((one) => one.name);
 
+/** How many titles of the sweep the script says the group holds: those whose group it is. */
+const saidToHold = (group: Group, groups: Group[], all: string[]): number => all.filter((title) => holding(groups, title).includes(group.name)).length;
+
+/**
+ * What is wrong with what Playwright lists for the command of one group, as a report says it: the count it lists beside
+ * the number of titles of the sweep that the script says the group holds. Nothing wrong gives an empty list. `group` is
+ * the group whose command was run and `groups` is the script as it gives the groups; a known-bad runs another's command.
+ */
+function wrongInGroup(group: Group, listed: number, groups: Group[], all: string[]): string[] {
+  const said = saidToHold(group, groups, all);
+  return listed === said ? [] : [`Playwright lists ${listed} tests for the command of the group ${group.name}, and the script says the group holds ${said}.`];
+}
+
 describe('every test of the sweep is in exactly one group', () => {
   const groups = groupsOf().filter((one) => one.project === 'sweep');
-  const all = sweepTitles([]);
+  /** The titles of the whole sweep, listed once for every test of this block. */
+  let all: string[] = [];
+  // Issue #232: the body of a `describe` runs no listing. One loads every spec of the sweep, so it costs about 3 s on the
+  // runner of CI and grows with every batch of layouts (fivefold with the ten themes of PR #182). Here the limit of a hook
+  // holds it; in the body of a `describe` it ran before any test was timed.
+  beforeAll(() => {
+    all = sweepTitles([]);
+  });
 
   it('lists the sweep, and finds tests there', () => {
     // So that what follows does not pass on nothing.
@@ -143,16 +166,33 @@ describe('every test of the sweep is in exactly one group', () => {
     const twice = all.filter((title) => holding(groups, title).length > 1);
     expect(lost, 'tests in no group').toEqual([]);
     expect(twice, 'tests in two groups').toEqual([]);
+    // So the counts the script gives the groups add up to the count of the whole sweep. Each group's test below holds what
+    // Playwright lists for its command to that count, so the listings add up to the whole sweep too, though no test keeps
+    // a sum from another (issue #232).
+    expect(groups.reduce((sum, one) => sum + saidToHold(one, groups, all), 0)).toBe(all.length);
   });
 
-  it('is what Playwright itself lists for the command of each group, and the groups add up to the whole sweep', () => {
-    let sum = 0;
-    for (const group of groups) {
-      const listed = sweepTitles([...group.args.slice(1)]);
-      sum += listed.length;
-      expect(listed.length, group.name).toBe(all.filter((title) => holding(groups, title).includes(group.name)).length);
-    }
-    expect(sum).toBe(all.length);
+  // Issue #232. One listing per test. One test used to list every group in sequence, and ran at 59 s against the limit of
+  // 60 s on the runner of CI (114 layouts), because each listing loads the whole sweep, whichever group it reads. The
+  // limit stays 60 s, and now holds one listing, about 3 s, however many groups and layouts there are.
+  it.each(groups)('$name: is what Playwright itself lists for the command of the group, as many tests as the script says the group holds', (group) => {
+    const listed = sweepTitles([...group.args.slice(1)]);
+    expect(wrongInGroup(group, listed.length, groups, all)).toEqual([]);
+  });
+
+  it('fails, and names the group, when the command of one group is given the pattern of another', () => {
+    // Known-bad for the reading above: a scratch copy of the groups where hero is given the pattern of another group, and
+    // with it the command of that group. Playwright is run once, with that command.
+    const hero = groups.find((one) => one.name === 'hero');
+    if (!hero) throw new Error('This tree has no group hero, so the known-bad has no group to give the pattern of another.');
+    // A group that holds another number of tests than hero does, so that the reading has a difference to report.
+    const other = groups.find((one) => saidToHold(one, groups, all) !== saidToHold(hero, groups, all));
+    if (!other) throw new Error('Every group holds as many tests as hero, so the known-bad has no group of another count.');
+    const given: Group = { ...hero, pattern: other.pattern, invert: other.invert, args: other.args };
+    const listed = sweepTitles([...given.args.slice(1)]);
+    expect(wrongInGroup(given, listed.length, groups, all)).toEqual([expect.stringContaining(`Playwright lists ${listed.length} tests for the command of the group hero`)]);
+    // The same count is right for the other group, whose command it is: the reading fails for that one group and for no other.
+    expect(wrongInGroup(other, listed.length, groups, all)).toEqual([]);
   });
 
   it('names the groups of a title, and a title that names no layout is in the rest', () => {
@@ -324,6 +364,7 @@ describe('which groups CI runs', () => {
   });
 
   it('reads what a pull request changed from git, on a small repository', () => {
+    mkdirSync(join(ROOT, 'artifacts'), { recursive: true });
     const folder = mkdtempSync(join(ROOT, 'artifacts', 'sweep-groups-repo-'));
     FOLDERS.push(folder);
     const git = (...args: string[]) => spawnSync('git', args, { cwd: folder, encoding: 'utf8' });
