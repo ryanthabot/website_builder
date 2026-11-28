@@ -49,8 +49,10 @@ function DesignRow({ row }: { row: InboxRow }) {
         </a>
       </td>
       <td role="cell" data-label={HEADS[2]}>
-        {row.contactName}
-        {row.email ? <span class="a-sub">{row.email}</span> : null}
+        <span class="a-stack">
+          {row.contactName}
+          {row.email ? <span class="a-sub">{row.email}</span> : null}
+        </span>
       </td>
       <td role="cell" data-label={HEADS[3]}>{row.town}</td>
       <td role="cell" data-label={HEADS[4]}>{themeName(row.theme)}</td>
@@ -124,10 +126,14 @@ export const INBOX_CSS = `
 .a-row{display:block;padding:.25rem 1rem .6rem;border-block-end:var(--border-w) var(--border-style) var(--line)}
 .a-row:last-child{border-block-end:0}
 .a-row:hover,.a-row:focus-within{background:var(--surface)}
-.a-row td{display:grid;grid-template-columns:5.25rem minmax(0,1fr);column-gap:.5rem;padding:.15rem 0;border:0}
+.a-row td{display:grid;grid-template-columns:4.75rem minmax(0,1fr);column-gap:.5rem;padding:.15rem 0;border:0}
 .a-row td:first-child{padding-block-start:.5rem}
 .a-row td:last-child{padding-block-end:.25rem}
 .a-row td::before{content:attr(data-label);padding:.35rem 0 .25rem;color:var(--muted);font-size:var(--text-xs);font-weight:var(--weight-medium);line-height:var(--leading-snug)}
-.a-row .a-sub{display:inline;margin-inline-start:.5rem}
+.a-row td > *{min-width:0}
+.a-row .a-stack{overflow-wrap:anywhere}
+.a-row .a-sub{display:block;margin:0;font-size:var(--text-sm)}
+.a-row .a-badge{justify-self:start;align-self:center}
+.a-row .a-name{align-self:start}
 }
 `;

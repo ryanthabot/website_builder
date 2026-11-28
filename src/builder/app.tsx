@@ -6,6 +6,9 @@ import { setTurnstileSiteKey } from '../shared/turnstile';
 import { ReviewPage } from '../review/ReviewPage';
 import { AdminShell } from '../admin/AdminShell';
 import { DashboardPage } from '../admin/pages/DashboardPage';
+import { DemoPage } from '../admin/pages/DemoPage';
+import { DesignPage } from '../admin/pages/DesignPage';
+import { EditDesignPage } from '../admin/pages/EditDesignPage';
 import { AcceptPage } from '../admin/pages/AcceptPage';
 import { LoginPage } from '../admin/pages/LoginPage';
 import { ResetPage } from '../admin/pages/ResetPage';
@@ -52,6 +55,15 @@ function Shell({ children }: { children: ComponentChildren }) {
   );
 }
 
+/** A part of the address as text. One that is not a well-formed address is given as it came, and never shown. */
+function textOfAddress(part: string): string {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
+}
+
 /**
  * The admin panel (Part 4), picked from the path as the builder's pages are. The token of a one-time link (an
  * invitation, a reset) is in the query of its page's address: it is given to that page alone, which gives it to the
@@ -70,6 +82,22 @@ function AdminPages() {
     return (
       <AdminShell>
         <DashboardPage />
+      </AdminShell>
+    );
+  }
+  // Task 4.10: the page of one design and its edit page, in the same shell; and the demo, which fills the window
+  // and stands behind the same session check without the shell's bar.
+  const design = /^\/admin\/designs\/([^/]+)(\/edit|\/demo)?$/.exec(path);
+  if (design) {
+    // The id in the address is text: it is sent as the route's parameter, and shown nowhere.
+    const id = textOfAddress(design[1]!);
+    const query = new URLSearchParams(location.search);
+    const asked = Number(query.get('v') ?? query.get('version'));
+    const version = Number.isSafeInteger(asked) && asked > 0 ? asked : undefined;
+    if (design[2] === '/demo') return <DemoPage id={id} version={version} />;
+    return (
+      <AdminShell>
+        {design[2] === '/edit' ? <EditDesignPage id={id} section={query.get('section') ?? undefined} /> : <DesignPage id={id} version={version} />}
       </AdminShell>
     );
   }

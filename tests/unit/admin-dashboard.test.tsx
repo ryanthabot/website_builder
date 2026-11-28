@@ -75,6 +75,8 @@ function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
     if (!spec.body.some((line) => line.includes('library<') && line.includes(`'/${HELPERS}'`))) wrong.push(`${SPEC} does not take /${HELPERS} through \`library()\`.`);
     // Every test's design has the same business name, and the inbox lists the newest first: the row is the one whose link opens the design the test made.
     if (!spec.body.some((line) => line.includes('a[href="/admin/designs/${a.id}"]'))) wrong.push(`${SPEC} does not pick the row of the first test by the link to the design that test made, so it opens whichever design was sent last.`);
+    // Playwright's `request` fixture is isolated from the page: a sign-in made on it never reaches the page. The calls go through `context.request`.
+    if (spec.body.some((line) => line.includes('{ page, request }')) || !spec.body.some((line) => line.includes('context.request'))) wrong.push(`${SPEC} makes its calls on the isolated request fixture, whose cookies never reach the page: a test signs in there and its page is sent to the login page.`);
   }
   // Step 3 says how many tests pass, and the block holds that many.
   const said = prose(task).find(({ text: line }) => /^Expected: PASS, \d+ tests?\./.test(line));
@@ -124,6 +126,16 @@ describe("the files of Task 4.9 are the plan's text", () => {
     other[said.line - 1] = said.text.replace('2 tests', '3 tests');
     expect(other).not.toEqual(PLAN);
     expect(wrongIn(other)).toEqual([expect.stringContaining('Step 3 of Task 4.9 expects 3 tests')]);
+  });
+
+  it('report the spec as the plan first wrote it: signed in on the isolated request fixture, whose cookies never reach the page', () => {
+    const out = PLAN.slice();
+    const spec = blockOf(blocks(section(PLAN, TASK)), SPEC)!;
+    for (let at = spec.line - 1; at < spec.line - 1 + spec.body.length; at++) {
+      out[at] = PLAN[at]!.trim() === 'const request = context.request;' ? '' : PLAN[at]!.replace('async ({ page, context }) => {', 'async ({ page, request }) => {');
+    }
+    expect(out).not.toEqual(PLAN);
+    expect(wrongIn(out)).toEqual([`${SPEC} is not the block of the plan that gives it, line for line.`, expect.stringContaining('isolated request fixture')]);
   });
 });
 

@@ -243,7 +243,7 @@ export function DashboardPage() {
   const empty = busy && rows.length === 0 ? 'Loading the inbox…' : NO_MATCH(filter.q, filter.status);
   return (
     <div class={`a-page a-dashboard${busy ? ' a-busy' : ''}`}>
-      <style>{`${BADGE_CSS}${INBOX_CSS}${DASHBOARD_CSS}`}</style>
+      <style>{`${BADGE_CSS}${INBOX_CSS}${TOOL_CSS}${DASHBOARD_CSS}`}</style>
       <header class="a-head">
         <h1>Dashboard</h1>
         <p class="a-lede">Every design a client sent, the newest first. Choose a count to see only those designs.</p>
@@ -294,29 +294,33 @@ export function DashboardPage() {
   );
 }
 
-/** The styles of the dashboard. Tokens only, as everywhere. The controls are drawn compact and with an edge, as a tool's are. */
-const DASHBOARD_CSS = `
-.a-page{display:grid;gap:var(--space-gap);align-content:start}
-.a-page h1{margin:0;font-size:var(--text-xl);line-height:var(--leading-snug)}
+/** What the pages of the panel share (Task 4.9): headings of a tool and not of a site, and controls drawn compact and with an edge. Tokens only, as everywhere. */
+export const TOOL_CSS = `
+.a-page h1{margin:0;font-family:var(--font-body);font-size:var(--text-xl);font-weight:var(--weight-bold);letter-spacing:0;line-height:var(--leading-snug);text-transform:none}
 .a-page .ui-field input,.a-page .ui-field select,.a-page .ui-field textarea{border-radius:8px}
 .a-page .ui-btn{border-radius:8px;min-height:var(--tap-min);padding:.5rem .95rem;font-weight:var(--weight-medium);text-decoration:none;text-transform:none}
 .a-page .ui-btn-secondary{border:var(--border-w) var(--border-style) var(--input-border);background:var(--surface)}
 .a-page .ui-btn-secondary:hover{background:var(--tint)}
 .a-page .ui-btn[aria-disabled="true"]{border-color:var(--line);color:var(--muted);background:var(--surface);cursor:default}
 .a-lede{margin:0;color:var(--muted);font-size:var(--text-sm)}
+`;
+
+/** The styles of the dashboard. */
+const DASHBOARD_CSS = `
+.a-page{display:grid;gap:var(--space-gap);align-content:start}
 .a-head{display:grid;gap:.2rem}
 .a-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
-.a-card{display:grid;align-content:center;gap:.1rem;min-height:var(--tap-min);padding:.7rem .9rem;border:var(--border-w) var(--border-style) var(--line);border-radius:8px;background:var(--surface);color:var(--ink);text-decoration:none;transition:border-color .15s,box-shadow .15s}
+.a-card{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.1rem;min-height:var(--tap-min);padding:.7rem .9rem;border:var(--border-w) var(--border-style) var(--line);border-radius:8px;background:var(--surface);color:var(--ink);text-decoration:none;transition:border-color .15s,box-shadow .15s}
 .a-card:hover{border-color:var(--line-strong);box-shadow:var(--shadow-sm)}
 .a-card[aria-current="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .a-card:last-child:nth-child(odd){grid-column:1 / -1}
 .a-card-name{margin:0;font-family:var(--font-body);font-size:var(--text-xs);font-weight:var(--weight-bold);letter-spacing:var(--tracking-wide);text-transform:var(--eyebrow-transform);line-height:var(--leading-snug);color:var(--muted)}
-.a-card-count{margin:0;font-family:var(--font-body);font-size:2rem;font-weight:var(--weight-bold);line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums}
+.a-card-count{margin:0;align-self:end;font-family:var(--font-body);font-size:2rem;font-weight:var(--weight-bold);line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums}
 .a-block{display:grid;gap:.6rem}
 .a-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:.6rem}
-.a-title{margin:0;margin-inline-end:auto;font-family:var(--font-body);font-size:var(--text-base);font-weight:var(--weight-bold);line-height:var(--tap-min)}
+.a-title{margin:0;margin-inline-end:auto;align-self:center;font-family:var(--font-body);font-size:var(--text-base);font-weight:var(--weight-bold);line-height:var(--leading-snug)}
 .a-search{flex:1 1 12rem;max-width:22rem}
-.a-filter{flex:0 1 12rem}
+.a-filter{flex:1 1 10rem;max-width:14rem}
 .a-alert{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;margin:0;padding:.7rem 1rem;border-inline-start:4px solid var(--error);background:var(--tint);color:var(--ink)}
 .a-retry{min-height:var(--tap-min);padding:0 .6rem;border-radius:8px;color:var(--action-text);font-weight:var(--weight-medium);text-decoration:underline;text-underline-offset:.2em}
 .a-pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.6rem var(--space-gap)}

@@ -14,11 +14,13 @@ export const ADMIN_CSS = `
 .a-bar{padding-block:.85rem;border-bottom:1px solid var(--line);background:var(--surface)}
 .a-bar-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem var(--space-gap)}
 .a-bar-side{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .9rem}
-.a-brand{font-family:var(--font-display);font-weight:var(--weight-display);font-size:var(--text-lg);color:var(--ink);text-decoration:none}
+.a-brand{display:inline-flex;align-items:center;min-height:var(--tap-min);font-family:var(--font-display);font-weight:var(--weight-display);font-size:var(--text-lg);color:var(--ink);text-decoration:none}
 .a-brand:hover{color:var(--action-text)}
 .a-tag{padding:.15rem .6rem;border:1px solid var(--line);border-radius:var(--radius-pill);font-size:var(--text-xs);font-weight:var(--weight-medium);letter-spacing:var(--tracking-wide);text-transform:var(--eyebrow-transform);color:var(--muted)}
 .a-who{margin:0;font-size:var(--text-sm);color:var(--muted);overflow-wrap:anywhere}
-.a-out{min-height:2.25rem;padding-block:.3rem;font-size:var(--text-sm)}
+.a-out{min-height:var(--tap-min);padding-block:.3rem;font-size:var(--text-sm)}
+/* On a phone the bar is two rows: the name and the way out, then who is signed in (Task 4.10, for the pages that sit in it). */
+@media (max-width:47.99rem){.a-bar-in{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 var(--space-gap)}.a-bar-side{display:contents}.a-brand{grid-area:1 / 1}.a-out{grid-area:1 / 2;justify-self:end}.a-tag{grid-area:2 / 1;justify-self:start}.a-who{grid-area:2 / 2;justify-self:end;text-align:end}}
 .a-main{padding-block:var(--space-content) var(--space-section);min-height:60vh}
 .a-auth{display:grid;place-items:center;min-height:calc(100vh - 3.6rem);padding-block:var(--space-content) var(--space-section);padding-inline:var(--gutter)}
 .a-card{width:min(27rem,100%);display:grid;gap:var(--space-gap);margin:0;padding:var(--space-gap);border:var(--border-w) var(--border-style) var(--line);border-radius:var(--radius-md);background:var(--surface)}
