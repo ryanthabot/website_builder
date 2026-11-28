@@ -1,0 +1,35 @@
+.s-location-8-inner { display: grid; gap: var(--space-content); }
+/* One, two or three across as the width allows; the cards of a row are as tall as the tallest. */
+.s-location-8-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-gap); align-items: stretch; }
+.s-location-8-card { display: grid; gap: var(--space-gap); align-content: start; min-width: 0; }
+/* The tile is sized in em, and the glyph in it has room on every side whatever the theme's type scale. */
+.s-location-8-tile {
+  display: inline-grid;
+  place-items: center;
+  width: 3.25em;
+  height: 3.25em;
+  font-size: var(--text-base);
+  border-radius: var(--radius-pill);
+  background: var(--tint);
+  color: var(--action-text);
+}
+.s-location-8-tile .ui-icon { width: 1.4em; height: 1.4em; }
+.s-location-8-lines {
+  display: grid;
+  gap: 0.2rem;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.s-location-8-phone { justify-self: start; color: var(--action-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+.s-location-8-more { padding-block-start: var(--space-gap); }
+.s-location-8-hours { display: grid; }
+.s-location-8-hours li { display: grid; gap: 0.1rem; padding-block: 0.6rem; }
+.s-location-8-hours li + li { border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-location-8-days { font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }
+.s-location-8-time { color: var(--ink); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.s-location-8-note { max-width: 52ch; color: var(--body); overflow-wrap: anywhere; }
