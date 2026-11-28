@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { iconSymbols } from '../../site/icons';
 import { Icon } from '../../site/parts';
 import { getLayout, layoutsOf } from '../../site/contract/catalog';
@@ -25,28 +25,77 @@ export interface SectionRect {
   height: number;
 }
 
+/** Where one bar stands, and, for a section out of view, at which edge of the frame it waits behind the others. */
+export interface BarPlace {
+  top: number;
+  edge?: 'above' | 'below';
+}
+
+/**
+ * Where a section is against the frame: out of view above, in view, or out of view below. On a narrow preview a bar
+ * stands under its section, so a section is out of view above when all of it left the frame; on a wide preview a bar
+ * stands over the top of its section, so it is as soon as its top left the frame, and its bar waits at the top edge.
+ */
+export function edgeOf(rect: SectionRect, frameHeight: number, narrow: boolean): 'above' | 'below' | undefined {
+  if (rect.top >= frameHeight) return 'below';
+  return narrow ? (rect.top + rect.height <= 0 ? 'above' : undefined) : (rect.top < 0 ? 'above' : undefined);
+}
+
 /**
  * Where each bar stands, in pixels from the top of the frame's box, one for each section in the order of the page.
- * On a wide preview a bar is over its section; on a narrow one, under it. A bar never leaves the frame: a section out
- * of view above has its bar at the top edge, one out of view below at the bottom edge, each behind the last. And no
- * bar covers the one before it. When there are more bars than the frame is high, the first go above the frame.
+ * On a wide preview a bar is over its section; on a narrow one, under it.
+ *
+ * While the bars fit one apart in the frame, each has a place of its own: no bar leaves the frame and no bar covers
+ * another. A page of fourteen or more sections has more bars than a phone's frame is high. Laid out one after another
+ * from the top, the first went above the frame, and a section in view lost its bar (issue #226). So when they do not
+ * fit, the bars of the sections in view come first: each stays inside the frame and never covers the one of a section
+ * in view before it. The bars of the sections out of view above all wait at the top edge and those of the sections out
+ * of view below at the bottom edge, each behind the last of them (`edge`, and the class `b-sec-edge` draws them behind).
  */
-export function barTops(rects: SectionRect[], frameHeight: number, narrow: boolean): number[] {
+export function barPlaces(rects: SectionRect[], frameHeight: number, narrow: boolean): BarPlace[] {
   const last = Math.max(frameHeight - BAR_STEP, 0);
   const clamp = (top: number): number => Math.min(Math.max(top, 0), last);
-  const asked = rects.map((rect): number => {
-    if (rect.top + rect.height <= 0 || (!narrow && rect.top < 0)) return 0;
-    if (rect.top >= frameHeight) return last;
-    return clamp(narrow ? rect.top + rect.height : rect.top);
-  });
-  // From the top: a bar never stands over the one before it.
-  const placed: number[] = [];
-  asked.forEach((top, at) => placed.push(Math.max(top, at === 0 ? 0 : placed[at - 1]! + BAR_STEP)));
-  // From the bottom, when the last bar was pushed out of the frame.
-  if ((placed.at(-1) ?? 0) > last) {
-    for (let at = placed.length - 1; at >= 0; at--) placed[at] = Math.min(placed[at]!, at === placed.length - 1 ? last : placed[at + 1]! - BAR_STEP);
+  const edges = rects.map((rect) => edgeOf(rect, frameHeight, narrow));
+  if (rects.length * BAR_STEP <= frameHeight) {
+    // They fit: each bar where its section asks, a section out of view at its edge, and never over the one before.
+    const placed: number[] = [];
+    rects.forEach((rect, at) => {
+      const asked = edges[at] === 'above' ? 0 : edges[at] === 'below' ? last : clamp(narrow ? rect.top + rect.height : rect.top);
+      placed.push(Math.max(asked, at === 0 ? 0 : placed[at - 1]! + BAR_STEP));
+    });
+    // From the bottom, when the last bar was pushed out of the frame.
+    if ((placed.at(-1) ?? 0) > last) {
+      for (let at = placed.length - 1; at >= 0; at--) placed[at] = Math.min(placed[at]!, at === placed.length - 1 ? last : placed[at + 1]! - BAR_STEP);
+    }
+    return placed.map((top) => ({ top }));
   }
-  return placed;
+  // They do not fit: the sections in view come first.
+  const placed: number[] = [];
+  // From the top: a bar in view never stands over the one in view before it.
+  let lowest = 0;
+  rects.forEach((rect, at) => {
+    if (edges[at]) {
+      placed.push(edges[at] === 'above' ? 0 : last);
+      return;
+    }
+    const top = Math.max(clamp(narrow ? rect.top + rect.height : rect.top), lowest);
+    placed.push(top);
+    lowest = top + BAR_STEP;
+  });
+  // From the bottom, when the last bar in view was pushed out of the frame: the bars in view are packed against the
+  // bottom edge, and where more are in view than the frame can hold apart, the first of them stay inside it.
+  let highest = last;
+  for (let at = placed.length - 1; at >= 0; at--) {
+    if (edges[at]) continue;
+    placed[at] = Math.max(Math.min(placed[at]!, highest), 0);
+    highest = placed[at]! - BAR_STEP;
+  }
+  return placed.map((top, at) => ({ top, ...(edges[at] ? { edge: edges[at] } : {}) }));
+}
+
+/** Where each bar stands, in pixels from the top of the frame's box (`barPlaces`, without the edges). */
+export function barTops(rects: SectionRect[], frameHeight: number, narrow: boolean): number[] {
+  return barPlaces(rects, frameHeight, narrow).map((one) => one.top);
 }
 
 /**
@@ -92,10 +141,20 @@ export function SectionControls(props: PreviewFrameProps) {
   // The frame itself is made wider or narrower, by the device or by the window, and its sections move with it. The
   // measure is made in the next frame: one made inside the observer's own notification moves what it observes, and
   // the browser reports "ResizeObserver loop completed with undelivered notifications" as an error.
-  useEffect(() => {
+  // The observer is let go in a layout effect, whose cleanup runs as the frame leaves the page and before the browser
+  // draws again. The cleanup of a plain effect runs after that, and an observer still watching a frame taken out of
+  // the page is told of it: one of its notifications can then not be delivered, and the browser reports the same error
+  // (issue #226: one line each time the design step was left). The guard below holds that, should the order change.
+  useLayoutEffect(() => {
     const element = wrap.current?.querySelector('iframe');
     if (!element || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => requestAnimationFrame(measure));
+    const observer = new ResizeObserver(() => {
+      if (!element.isConnected) {
+        observer.disconnect();
+        return;
+      }
+      requestAnimationFrame(measure);
+    });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
@@ -117,7 +176,8 @@ export function SectionControls(props: PreviewFrameProps) {
     };
   }, [selectedSectionId.value]);
 
-  useEffect(() => () => {
+  // The observers are let go as the frame leaves the page, before the browser draws again (as above).
+  useLayoutEffect(() => () => {
     watchers.current.changes?.disconnect();
     watchers.current.size?.disconnect();
   }, []);
@@ -144,18 +204,27 @@ export function SectionControls(props: PreviewFrameProps) {
     watchers.current.size?.disconnect();
     const changes = new MutationObserver(() => measure());
     changes.observe(win.document, { childList: true, subtree: true });
-    const size = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => requestAnimationFrame(measure));
+    const frame = wrap.current?.querySelector('iframe');
+    const size = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => {
+      // The frame has left the page: nothing is watched in it any more (as above).
+      if (!frame?.isConnected) {
+        size?.disconnect();
+        changes.disconnect();
+        return;
+      }
+      requestAnimationFrame(measure);
+    });
     size?.observe(win.document.documentElement);
     watchers.current = { changes, size };
     measure();
   };
 
   const sections = props.design.sections;
-  const tops = barTops(rects, frame.height, narrow);
+  const places = barPlaces(rects, frame.height, narrow);
   // Until a section has been found in the frame, its bar is kept out of view.
-  const topOf = (id: string): number | undefined => {
+  const barOf = (id: string): BarPlace | undefined => {
     const at = rects.findIndex((rect) => rect.id === id);
-    return at === -1 ? undefined : tops[at];
+    return at === -1 ? undefined : places[at];
   };
   /** The message at the bar of the section at `at`, when a save the server refused named that section (Task 3.6): what the page's own check says of the place, or one sentence. */
   const faultAt = (at: number): string | undefined => {
@@ -173,7 +242,7 @@ export function SectionControls(props: PreviewFrameProps) {
           section={section}
           at={at}
           count={sections.length}
-          top={topOf(section.id)}
+          place={barOf(section.id)}
           frame={frame}
           hovered={hovered === section.id}
           fault={faultAt(at)}
@@ -185,12 +254,13 @@ export function SectionControls(props: PreviewFrameProps) {
   );
 }
 
-function SectionBar({ section, at, count, top, frame, hovered, fault, onHover }: {
+function SectionBar({ section, at, count, place, frame, hovered, fault, onHover }: {
   section: SectionInstance;
   /** Where the section stands in the page. */
   at: number;
   count: number;
-  top: number | undefined;
+  /** Where the bar stands, and at which edge it waits when its section is out of view: nothing until the section is found. */
+  place: BarPlace | undefined;
   frame: { left: number; width: number };
   hovered: boolean;
   /** The message of a refused save at this section, when its error named the section (Task 3.6). */
@@ -212,7 +282,7 @@ function SectionBar({ section, at, count, top, frame, hovered, fault, onHover }:
 
   return (
     <div
-      class={`b-sec${hovered ? ' is-hover' : ''}${fault ? ' has-fault' : ''}`}
+      class={`b-sec${hovered ? ' is-hover' : ''}${fault ? ' has-fault' : ''}${place?.edge ? ' b-sec-edge' : ''}`}
       role="group"
       aria-label={`${name} section`}
       data-section-id={section.id}
@@ -221,7 +291,7 @@ function SectionBar({ section, at, count, top, frame, hovered, fault, onHover }:
       aria-describedby={fault ? faultId : undefined}
       tabIndex={fault ? -1 : undefined}
       // With its unit: Preact writes a style as it is given, and a number is no length but zero.
-      style={{ top: `${top ?? -9999}px`, left: `${frame.left}px`, width: `${frame.width}px` }}
+      style={{ top: `${place?.top ?? -9999}px`, left: `${frame.left}px`, width: `${frame.width}px` }}
       onPointerEnter={() => onHover(section.id)}
       onPointerLeave={() => onHover(undefined)}
     >

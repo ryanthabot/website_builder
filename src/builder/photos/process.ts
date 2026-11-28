@@ -18,6 +18,8 @@ export const MAX_FILE_BYTES = 12 * 1024 * 1024;
 export const MAX_BYTES = 400 * 1024;
 /** The quality a photo is written at, and the steps it drops through while the file is over `MAX_BYTES`. The last is never gone below. */
 export const QUALITIES: readonly number[] = [0.82, 0.74, 0.66, 0.6];
+/** The most a thumbnail may hold, as the server refuses one above it with 413 `too-large` (PR #218: 300 KB). */
+export const THUMB_MAX_BYTES = 300 * 1024;
 export const WEBP = 'image/webp';
 export const JPEG = 'image/jpeg';
 
@@ -132,11 +134,21 @@ export const browserEncoder: Encoder = {
   },
 };
 
+/**
+ * The thumbnail of a photo, its longest side at `THUMB_SIDE`, written as the photo is (Task 3.5: "made the same way"):
+ * while the file is over `THUMB_MAX_BYTES` it is written again at a lower quality, through the steps of `QUALITIES`,
+ * and the last is kept when none fits. Where the server then refuses it, the page says the photo is too large.
+ */
 async function thumbOf(source: ImageBitmap, width: number, height: number, type: string, encoder: Encoder): Promise<Blob> {
   const size = targetSize(width, height, THUMB_SIDE);
-  const thumb = await encoder.encode(source, size.width, size.height, type, QUALITIES[0]!);
-  if (!thumb) throw new PhotoError(PHOTO_MESSAGES.cannotRead);
-  return thumb;
+  for (const quality of QUALITIES) {
+    const thumb = await encoder.encode(source, size.width, size.height, type, quality);
+    if (!thumb) throw new PhotoError(PHOTO_MESSAGES.cannotRead);
+    // The last quality is never gone below: what it writes is kept, over the most or not.
+    if (thumb.size <= THUMB_MAX_BYTES || quality === QUALITIES.at(-1)) return thumb;
+  }
+  // Not reached while `QUALITIES` holds a quality.
+  throw new PhotoError(PHOTO_MESSAGES.cannotRead);
 }
 
 /**

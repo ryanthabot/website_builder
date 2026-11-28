@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import type { Content } from '../../site/spec/content';
 import type { Design } from '../../site/spec/design';
 import { previewDocument, type PreviewInput } from './context';
-import { updateDocument } from './updates';
+import { asWithScript, updateDocument } from './updates';
 
 /** What the page can ask of the frame once its first document is in it. */
 export interface PreviewHandle {
@@ -62,6 +62,11 @@ export function PreviewFrame({ design, content, examples, mode, width = 'full', 
     const ready = (): void => {
       loaded.current = true;
       const win = element.contentWindow;
+      const doc = element.contentDocument;
+      if (!win || !doc) return;
+      // The frame runs no script. What the client site's script does at its start is done here, once the document is
+      // in the frame (Task 3.8): the root is marked as it is on a site with the script, and each menu is shut.
+      asWithScript(doc);
       // No link in the preview goes where its address says: there is nowhere to go (E.1), and a click that moved the
       // frame would lose its document. That holds for "#section" too: the document of the frame is about:srcdoc, which
       // is no base for an address, so the browser reads "#section" against the address of the page, and would load the
@@ -70,16 +75,54 @@ export function PreviewFrame({ design, content, examples, mode, width = 'full', 
       // asked against: asked against the page's own, no element of the frame is ever an Element, and nothing was stopped.
       // The listeners are on the window, in the capture phase, and are attached once for the life of the frame.
       const ElementOfTheFrame = (win as unknown as { Element?: typeof Element } | null)?.Element;
-      win?.addEventListener('click', (event) => {
+      /** Shuts every menu of the frame's headers, as `nav.js` does, and says so on each button. `focus` gives the focus back to the button of the menu it shut. */
+      const shutMenus = (focus: boolean): void => {
+        for (const nav of doc.querySelectorAll<HTMLElement>('[data-nav]')) {
+          const open = nav.classList.contains('ui-nav-open');
+          nav.classList.remove('ui-nav-open');
+          for (const panel of nav.querySelectorAll<HTMLElement>('[data-nav-panel]')) panel.hidden = true;
+          const toggle = nav.querySelector<HTMLElement>('[data-nav-toggle]');
+          toggle?.setAttribute('aria-expanded', 'false');
+          if (focus && open) toggle?.focus();
+        }
+        doc.documentElement.style.removeProperty('overflow');
+      };
+      /** Marks each header as scrolled or not, as `nav.js` does while the page scrolls: a header may draw itself differently. */
+      const markScrolled = (): void => {
+        for (const nav of doc.querySelectorAll('[data-nav]')) nav.setAttribute('data-scrolled', String(win.scrollY > 8));
+      };
+      win.addEventListener('click', (event) => {
         const target = event.target;
         if (!ElementOfTheFrame || !(target instanceof ElementOfTheFrame)) return;
+        // The button of a header's menu: what `nav.js` does on its press. The panel opens or shuts, the header says
+        // which, so does the button, and the page behind an open menu does not scroll.
+        const toggle = target.closest<HTMLElement>('[data-nav-toggle]');
+        const nav = toggle?.closest<HTMLElement>('[data-nav]');
+        const panel = nav?.querySelector<HTMLElement>('[data-nav-panel]');
+        if (toggle && nav && panel) {
+          const open = panel.hidden === true;
+          shutMenus(false);
+          nav.classList.toggle('ui-nav-open', open);
+          panel.hidden = !open;
+          toggle.setAttribute('aria-expanded', String(open));
+          if (open) doc.documentElement.style.setProperty('overflow', 'hidden');
+          return;
+        }
+        // A click anywhere outside the headers shuts an open menu, as `nav.js` does.
+        if (!target.closest('[data-nav]')) shutMenus(false);
         const link = target.closest('a[href]');
         if (!link) return;
         event.preventDefault();
         const href = link.getAttribute('href') ?? '';
         if (href.startsWith('#')) element.contentDocument?.getElementById(href.slice(1))?.scrollIntoView({ block: 'start' });
       }, true);
-      win?.addEventListener('submit', (event) => event.preventDefault(), true);
+      // Escape shuts an open menu and gives the focus back to its button, as `nav.js` does.
+      win.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') shutMenus(true);
+      });
+      win.addEventListener('scroll', markScrolled, { passive: true });
+      markScrolled();
+      win.addEventListener('submit', (event) => event.preventDefault(), true);
       onReady?.(handle());
       if (pending.current) {
         apply(pending.current, shown.current);
