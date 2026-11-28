@@ -1,0 +1,50 @@
+/* A footer on the surface band. The call to action stands in a band of the tint colour, inset from the edges; the
+   simple footer stands under it. It asks for no other band, so it writes no colour of the dark bands. */
+.s-footer-10-cta { padding-block-start: var(--space-content); }
+.s-footer-10-band {
+  display: grid;
+  gap: var(--space-content);
+  padding: var(--space-content);
+  border-radius: var(--radius-lg);
+  background: var(--tint);
+}
+.s-footer-10-line {
+  max-width: 44ch;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
+  text-transform: var(--heading-transform);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.s-footer-10-simple { display: grid; gap: var(--space-content); padding-block: var(--space-content) var(--space-section); }
+.s-footer-10-body { display: grid; gap: var(--space-content); }
+.s-footer-10-name {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+/* The links in rows that wrap: the links of the page, and the legal links under them. */
+.s-footer-10-links { display: grid; gap: var(--space-gap); }
+.s-footer-10 .ui-nav { flex-wrap: wrap; gap: var(--space-gap) var(--space-content); }
+.s-footer-10 .ui-nav a { color: var(--body); overflow-wrap: anywhere; }
+.s-footer-10 .ui-nav a:hover { color: var(--action-text); }
+
+.s-footer-10-copy {
+  padding-block-start: var(--space-gap);
+  border-block-start: var(--border-w) var(--border-style) var(--line);
+  font-size: var(--text-sm);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* From 760px the line stands on the left of its band with the button beside it on the right. */
+@media (min-width: 760px) {
+  .s-footer-10-band { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-section); padding: var(--space-section) var(--space-content); }
+}
