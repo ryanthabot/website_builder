@@ -41,10 +41,21 @@
 .s-pricing-10-includes li { display: flex; align-items: start; gap: 0.5rem; color: var(--body); }
 .s-pricing-10-includes .ui-icon { flex: none; margin-block-start: 0.2em; color: var(--action-text); }
 
-/* The other plans: one tile each, under the card. On a phone the tiles stand one under another; from 760px side by
-   side, and from 1024px as many as there are. A line stands between two tiles, with room on each side of it. */
-.s-pricing-10-rest { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); }
-.s-pricing-10-other { display: grid; gap: var(--space-gap); align-content: start; justify-items: start; min-width: 0; padding: var(--pad-item); background: var(--card-bg); border: var(--border-w) var(--border-style) var(--card-border); border-radius: var(--card-radius); }
+/* The other plans: one tile each, in one joined row under the card. On a phone the tiles stand one under another with a
+   line between; from 760px side by side, as many as there are, each with the same width, and a line between two with
+   room on each side of it. */
+.s-pricing-10-rest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  background: var(--card-bg);
+  border: var(--border-w) var(--border-style) var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+.s-pricing-10-other { display: grid; gap: var(--space-gap); align-content: start; justify-items: start; min-width: 0; padding: var(--pad-item) var(--pad-card); }
+.s-pricing-10-other + .s-pricing-10-other { border-block-start: var(--border-w) var(--border-style) var(--line); }
 .s-pricing-10-other-name { font-size: var(--text-lg); }
 .s-pricing-10-other-price { display: grid; gap: 0.25rem; }
 .s-pricing-10-other-amount { font-family: var(--font-display); font-size: var(--text-lg); font-weight: var(--weight-display); line-height: var(--leading-tight); color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -58,10 +69,11 @@
 }
 
 @media (min-width: 760px) {
-  .s-pricing-10-rest { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-pricing-10-rest { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   .s-pricing-10-other + .s-pricing-10-other {
     padding-inline-start: var(--space-content);
-    border-inline-start: var(--border-w) var(--border-style) var(--line-strong);
+    border-block-start: 0;
+    border-inline-start: var(--border-w) var(--border-style) var(--line);
   }
 }
 
@@ -75,8 +87,4 @@
     padding-inline-start: var(--space-content);
     border-inline-start: var(--border-w) var(--border-style) var(--line);
   }
-}
-
-@media (min-width: 1024px) {
-  .s-pricing-10-rest { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
