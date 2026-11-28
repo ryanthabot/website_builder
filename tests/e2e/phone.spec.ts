@@ -128,7 +128,7 @@ test('with fourteen sections, a floating bar stands over the top corner of its s
     page.evaluate(() => {
       const frame = document.querySelector<HTMLIFrameElement>('iframe[name="preview"]')!;
       const box = frame.getBoundingClientRect();
-      const out: { id: string; inside: boolean; at: number | null; position: string; placed: boolean }[] = [];
+      const out: { id: string; inside: boolean; at: number | null; position: string; placed: boolean; top: number; styleTop: string; height: number; rect: number[] }[] = [];
       for (const section of frame.contentWindow!.document.querySelectorAll<HTMLElement>('[data-section]')) {
         // Where the section stands in the frame's own viewport, as the page's own measure reads it.
       const top = section.getBoundingClientRect().top;
