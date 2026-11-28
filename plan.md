@@ -6797,8 +6797,7 @@ async function reachSend(page: Page) {
   await page.getByRole('button', { name: 'Next: review and send' }).click();
 }
 
-// The first test needs the review page of Task 3.7, which adds it to the file (Task 3.7, Step 3). It is held here
-// so that the plan shows the whole spec.
+// Needs the review page of Task 3.7, which added this test to the file.
 test('saving gives a private link, and the link brings the work back', async ({ page }) => {
   const { lastApiState } = await double;
   await reachSend(page);
@@ -6948,6 +6947,7 @@ git commit -m "Task 3.6: save, private link and sending"
 - Create: `src/review/ReviewPage.tsx`, `src/review/Thread.tsx`, `src/review/ApproveDialog.tsx`, `src/review/VersionsList.tsx`, `src/review/EditPage.tsx`
 - Modify: `src/builder/app.tsx`, `tests/e2e/send.spec.ts`
 - Test: `tests/e2e/review.spec.ts`
+- Test: `tests/unit/review-page.test.tsx`. It is not given here as a block: it holds the page to what the browser spec looks up, read from the markup in Node; every message and every note on a version being text; one sentence for each other way the server can answer; what the page asks of the server and with what; and where the token of the private link goes.
 
 **Needs:** Task 3.6.
 **Produces:** `postMessage`, `approveDesign` on the API client.
@@ -6957,17 +6957,25 @@ git commit -m "Task 3.6: save, private link and sending"
 - **The demo.** The current design in a `PreviewFrame` in view mode, with the size buttons beside it.
 - **The conversation.** Every message between client and owner, oldest first. A box "Write a message" and a button "Send". A "Mention a section" menu adds a section's name to the message.
 - **The versions.** A list of every version. Choosing one shows it in the demo.
-- **"Change the design"**, which opens the same builder steps on this design. Saving there makes a new version.
-- **"I approve version 3"**, which opens a dialog with two checkboxes and a button "Approve". It is replaced by "You approved version 3 on 24 November" once it is done. When a newer version exists, the page says "Version 4 has changed since you approved version 3" and offers the button again.
+- **"Change the design"**, which opens the same builder steps on this design. Saving there makes a new version. The step after the wording offers "Save as a new version" and no send, since the design was sent already. Each photo the browser holds is sent before the design, so a save refused after them leaves no version that names a photo the server does not have.
+- **"I approve version 3"**, which opens a dialog with two checkboxes and a button "Approve". It is replaced by "You approved version 3 on 24 November" once it is done. When a newer version exists, the page says "Version 4 has changed since you approved version 3" and offers the button again. The dialog is a modal `<dialog>`: it takes the focus when it opens and gives it back when it closes. "Approve" in it is a second, named click, and does nothing until both boxes are ticked: pressed without both, it says that both are needed, with role `alert`. After an approval the page reads the design again, because what the server stored is the record.
+- **The token of the link.** `app.tsx` reads it from the address and gives it to the review page, which gives it to the plan's client (`src/shared/api.ts`) and nothing else: to no log, to no store of the browser, into no message and to no other host. The preview frame gets no message and sends none: `postMessage` is the call of the API client that posts a message to the server, never the `postMessage` of a window.
+- **Every other answer** is one sentence of the page's own, with the code's words and never a server's (J.3): 404 `not-found` is the page "This link does not work", with no frame; 429 `too-many`, 409 `not-current` (the version is no longer the current one: the page shows the one that is), a network failure, and anything else each have their sentence.
 
 - [ ] **Step 1: Write the failing test**
 
 ```ts
 import { expect, test } from '@playwright/test';
-import { installApiMock, seedDesign } from '../helpers/api';
 import { stubTurnstile } from '../helpers/turnstile';
+import { library } from '../helpers/vite';
+
+// The double comes through Vite, from the module `openBuilder` installs it from (K.3): a test in Playwright cannot
+// import it as a value. The type is named with `typeof import(...)`, which TypeScript erases. The plan's block
+// imported the double as a value.
+const double = library<typeof import('../helpers/api')>('/tests/helpers/api.ts');
 
 test('the client sees the demo, writes in the conversation and approves one version', async ({ page }) => {
+  const { installApiMock, seedDesign } = await double;
   await stubTurnstile(page);
   await installApiMock(page);
   await page.goto(`/d/${seedDesign({ version: 3 })}`);
@@ -6987,6 +6995,7 @@ test('the client sees the demo, writes in the conversation and approves one vers
 });
 
 test('a link that does not work says so, and shows nothing', async ({ page }) => {
+  const { installApiMock } = await double;
   await installApiMock(page);
   await page.goto('/d/nope');
   await expect(page.getByRole('heading', { name: 'This link does not work' })).toBeVisible();
@@ -6995,6 +7004,8 @@ test('a link that does not work says so, and shows nothing', async ({ page }) =>
 ```
 
 `seedDesign(fields)` makes the double answer `GET /api/designs/<token>` with one sent design and returns its token.
+
+The spec takes the double through `library('/tests/helpers/api.ts')` (K.3), the module `openBuilder` installs it from: the block imported the double as a value, which a test in Playwright cannot.
 
 - [ ] **Step 2: Run and see them fail**
 
@@ -7006,7 +7017,7 @@ Expected: FAIL, the page shows nothing.
 Add the first test of `tests/e2e/send.spec.ts`, which needs this page.
 
 Run: `npm run test:e2e -- tests/e2e/review.spec.ts tests/e2e/send.spec.ts`
-Expected: PASS on each project.
+Expected: PASS, the two tests of `review.spec.ts` and the six of `send.spec.ts` on each project.
 
 - [ ] **Step 4: Commit**
 
