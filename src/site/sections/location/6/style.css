@@ -1,0 +1,16 @@
+.s-location-6-inner { display: grid; gap: var(--space-content); }
+.s-location-6-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-gap) var(--space-section);
+  font-size: var(--text-lg);
+  line-height: var(--leading-normal);
+  color: var(--ink);
+}
+/* A piece of the line may grow as long as the line is wide, and its words wrap inside it. */
+.s-location-6-piece { display: inline-flex; align-items: center; gap: 0.5em; min-width: 0; max-width: 100%; }
+.s-location-6-icon { color: var(--action-text); }
+.s-location-6-text, .s-location-6-link { min-width: 0; overflow-wrap: anywhere; }
+.s-location-6-link { color: var(--action-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+.s-location-6-note { max-width: 52ch; color: var(--body); overflow-wrap: anywhere; }
