@@ -2980,7 +2980,8 @@ The five files are plain JavaScript with no imports and no dependencies. They sh
 `tests/helpers/page.ts`:
 
 ```ts
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
@@ -2990,6 +2991,12 @@ import { createServer } from 'vite';
 /**
  * The plan's own script builder. `scripts.ts` reads each interaction with `?raw`, which only Vite resolves, and the
  * loader of Playwright is not Vite. So the module is loaded through Vite, once for each worker, and never copied.
+ *
+ * The server is the one `tests/helpers/vite.ts` starts, its two options of its own included (issue #239). It gives no
+ * page to a browser and loads this module through `ssrLoadModule` alone, so it is told to look for no dependencies to
+ * bundle: told nothing, it crawled `index.html`, and so the whole builder, and printed a failed dependency scan at the
+ * start of every sweep job. And it keeps its cache in a folder made for this process under the system's temp folder,
+ * and so never writes into `node_modules/.vite`, the cache of the dev server of the run (pull request #194).
  */
 let loading: Promise<typeof import('../../src/site/generator/scripts')> | undefined;
 const builder = (): Promise<typeof import('../../src/site/generator/scripts')> =>
@@ -2997,6 +3004,8 @@ const builder = (): Promise<typeof import('../../src/site/generator/scripts')> =
     root: fileURLToPath(new URL('../../', import.meta.url)),
     configFile: false,
     logLevel: 'error',
+    cacheDir: mkdtempSync(join(tmpdir(), 'website-creator-library-')),
+    optimizeDeps: { noDiscovery: true },
     server: { middlewareMode: true, ws: false },
     appType: 'custom',
   }).then((vite) => vite.ssrLoadModule('/src/site/generator/scripts.ts') as Promise<typeof import('../../src/site/generator/scripts')>));
@@ -6187,6 +6196,16 @@ export async function openBuilder(page: Page, config: Partial<ApiConfig> = {}, p
 export const preview = (page: Page) => page.frameLocator('iframe[name="preview"]');
 export const previewHtml = (page: Page) =>
   page.evaluate(() => document.querySelector<HTMLIFrameElement>('iframe[name="preview"]')!.contentDocument!.querySelector('main')!.innerHTML);
+
+/**
+ * Scrolls the preview so that a section stands at the top of the frame, as a visitor does on a phone, where one bar
+ * stands for the section nearest the top of the frame (issue #234). Before a section's bar is used, on any project.
+ */
+export const bringSection = (page: Page, id: string) =>
+  page.frameLocator('iframe[name="preview"]').locator(`#${id}`).evaluate((el) => {
+    // At once: the frame scrolls smoothly by its own stylesheet, and a place read right after the call must be the one asked for.
+    el.ownerDocument.defaultView!.scrollTo({ top: el.getBoundingClientRect().top + el.ownerDocument.defaultView!.scrollY, behavior: 'instant' });
+  });
 ```
 
 `tests/e2e/start.spec.ts`:
@@ -6261,7 +6280,7 @@ import { library } from '../helpers/vite';
 // are named with `typeof import(...)`, which TypeScript erases.
 const { renderBody } = await library<typeof import('../../src/site/generator/render')>('/src/site/generator/render.tsx');
 const { blankDesign, ruleExamples } = await library<typeof import('../../src/builder/blank')>('/src/builder/blank.ts');
-const { openBuilder, previewHtml } = await library<typeof import('../helpers/builder')>('/tests/helpers/builder.ts');
+const { bringSection, openBuilder, previewHtml } = await library<typeof import('../helpers/builder')>('/tests/helpers/builder.ts');
 
 /** Two writings of the same markup differ only in these, which a browser rewrites when it reads markup: an attribute written with no value comes back as `name=""`, a tag closed with a slash comes back without it, and the four attributes below are filled in. */
 const normalise = (html: string): string =>
@@ -6356,11 +6375,12 @@ git commit -m "Task 3.2: the preview frame"
 **Needs:** Task 3.2.
 **Produces:** the components above.
 
-- `SectionControls` draws one bar over each section of the preview, from `sectionRects()`. It shows on hover and on focus. On a phone, or when the preview is narrower than 600px, the bars are always visible under their section.
+- `SectionControls` draws one bar over each section of the preview, from `sectionRects()`. With a pointer that can hover it floats inside the frame over the top corner of its section, shows on hover and on focus, and pushes nothing. On a phone (a pointer that cannot hover, or a window under 48rem) there is ONE bar, above the frame and never over its content, for the section nearest the top of the frame. (Issue #234.)
 - `ThemeMenu` is a button with `aria-haspopup="listbox"` and a list of options. Arrow keys move, Enter and Space choose, Escape closes. Each option shows the theme's name, "Aa" in its heading font and three of its colour dots.
 - `ColourPanel` shows the presets as buttons with `aria-pressed`, a colour input labelled "Brand colour", an optional "Highlight colour", and the line "Text contrast 7.2:1. Passes." from `resolveColourSet`.
-- `DeviceToggle` sets the frame's width: full, 768px or 390px.
+- `DeviceToggle` sets the frame's width: full, 768px or 390px. It is one segmented control, a `radiogroup` named "Preview width" whose label stands inside the group; its radios are named "Desktop width", "Tablet width" and "Phone width", so that "Phone" alone is never found for one. (Issue #234.)
 - `AddSection` lists the section types not on the page, or the repeatable ones, and adds one before the footer, with its wording: what `ruleExamples` makes for that section, as "Start from scratch" does, kept in `content` and in `examples`, so the preview draws the section at once and a line that still shows its example is marked as one. (Issue #212. A layout is always given the wording of its section: added to the design alone, the section stopped the preview on the library's own `cta-1`. The loan in the spec below lends a layout that reads no wording, so the spec passed while the library had no layout of the type.)
+- (Issue #234, the builder's own look.) The tool has its own tokens, defined once in `src/builder/tool/tokens.css` and used by `tool.css` beside it, and no control takes a colour or a font of the site. The bar of the tool (`src/builder/shell/ToolBar.tsx`) holds the wordmark, the four steps and the step's primary action; `src/builder/shell/Canvas.tsx` is the framed preview; each step draws its toolbar row and its line of help (`StepView.tsx`) and gives the bar its action (`useStepAction`). Tests: `tests/e2e/look.spec.ts`, `tests/unit/steps.test.tsx` and `tests/unit/tool-tokens.test.ts`.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -6368,7 +6388,7 @@ git commit -m "Task 3.2: the preview frame"
 
 ```ts
 import { expect, test, type Page } from '@playwright/test';
-import { openBuilder, previewHtml } from '../helpers/builder';
+import { bringSection, openBuilder, previewHtml } from '../helpers/builder';
 
 const htmlOf = (page: Page) => page.frameLocator('iframe[name="preview"]').locator('html');
 const actionText = (page: Page) => htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
@@ -6398,6 +6418,8 @@ async function lendCta(page: Page) {
 
 test('the arrows cycle a section’s layouts and say which is showing', async ({ page }) => {
   await openBuilder(page);
+  // On a phone one bar stands, for the section nearest the top of the frame (issue #234): the preview is brought to the FAQ first, as a visitor scrolls it there.
+  await bringSection(page, 'faq');
   const faq = page.getByRole('group', { name: 'FAQ section' });
   await expect(faq.getByRole('status')).toHaveText(/Layout 1 of \d+/);
   await faq.getByRole('button', { name: 'Next layout' }).click();
@@ -6458,6 +6480,8 @@ test('sections can be added, moved and removed, within the rules', async ({ page
   await page.getByRole('button', { name: 'Add a section' }).click();
   await page.getByRole('option', { name: 'Call to action' }).click();
   await expect.poll(() => previewHtml(page)).toContain('id="cta"');
+  // Moved up, the section is no longer the nearest to the top of the frame on a phone (issue #234).
+  await bringSection(page, 'cta');
   const cta = page.getByRole('group', { name: 'Call to action section' });
   await cta.getByRole('button', { name: 'Move up' }).click();
   await expect.poll(() => previewHtml(page)).toMatch(/id="cta"[\s\S]*id="faq"/);
@@ -6483,9 +6507,11 @@ test('a layout change replaces that section and keeps the scroll position', asyn
   const body = page.frameLocator('iframe[name="preview"]').locator('body');
   await body.evaluate((el) => { el.style.minHeight = '6000px'; });
   await body.evaluate(() => window.scrollTo(0, 1500));
+  // On a phone one bar stands, for the section nearest the top of the frame (issue #234): the preview is brought to the FAQ first, as a visitor scrolls it there.
+  await bringSection(page, 'faq');
   // Where the next section stands in the frame's viewport, to the pixel: what a visitor sees kept in place.
   const view = () => body.evaluate(() => Math.round(document.getElementById('contact')!.getBoundingClientRect().top));
-  expect(await body.evaluate(() => window.scrollY)).toBe(1500);
+  expect(await body.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   const before = await view();
   await page.getByRole('group', { name: 'FAQ section' }).getByRole('button', { name: 'Next layout' }).click();
   await expect.poll(() => previewHtml(page)).toContain('class="s-faq-2 ');
@@ -6544,7 +6570,7 @@ The forms are built from the rules of Appendix B.2, so no form is written by han
 
 | Rule type | Control |
 |---|---|
-| `text` | A one-line input with its label, its hint as the placeholder text, a counter and the limit from `max` |
+| `text` | A one-line input with its label, its hint as the placeholder text, the limit from `max`, and a counter only once the value is at it (issue #234) |
 | `long` | A text area, as above |
 | `url` | A one-line input for a web address, as for `text` |
 | `email` | A one-line input for an email address, `type="email"`, as for `text` |
@@ -6558,8 +6584,9 @@ The forms are built from the rules of Appendix B.2, so no form is written by han
 
 How the three kinds of field look:
 
-- A **fact** starts empty. Its hint sits in the input as placeholder text, and a small tag reads "Your own answer". The hint is never a value.
-- A **marketing line** starts with the starter's example when there is one, with a tag "Example. Edit it, or keep it and we will go over it with you." A "Clear" action removes it.
+- A **fact** starts empty. Its hint sits in the input as placeholder text, and nothing stands beside the field (issue #234). The hint is never a value.
+- A **marketing line** starts with the starter's example when there is one. Under the field stands one quiet line (issue #234): the tag "Example" and a "Clear" action that removes the example, in the same line; the sentence "Example. Edit it, or keep it and we will go over it with you." is the field's description for a reader of the page.
+- The step has a short list of anchors at the top, one for each form, that jump to it. A photo field is not on this step: it is the photos step (issue #234), and the step's way on is "Next: your photos", from the bar.
 - **Interface text** starts with its default and has no tag.
 
 - [ ] **Step 1: Write the failing test**
@@ -6616,8 +6643,12 @@ test('the step lists what is missing, and will not go on until it is filled', as
   await openBuilder(page);
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'needs' })).toBeVisible();
+  // The way on is the bar's action on the photos step (issue #234), and it is closed until nothing is missing.
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
   await expect(page.getByRole('button', { name: 'Next: review and send' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Back to your wording' }).click();
   await fillRequiredFacts(page);
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
   await expect(page.getByRole('button', { name: 'Next: review and send' })).toBeEnabled();
 });
 
@@ -6676,7 +6707,7 @@ Limits and messages:
 The picker shows the photo, lets the visitor drag it to choose what stays in frame, and asks for its description. The description is required.
 
 - The picker takes `{ label, value, onChange }`, as Task 3.4 already loads it, and is named after its field: "Add a photo", and "Add a logo" for the logo. "Add a photo" is a `<label>` round a file input that accepts any image, so that a photo the browser cannot read can be chosen and answered with its message.
-- The description is written into the wording as `alt`. The wording's own check makes it needed (`REQUIRED`): a photo with no description is one more answer the step needs, and the way on stays closed until it is typed.
+- The description is written into the wording as `alt`. The wording's own check makes it needed (`REQUIRED`): a photo with no description is one more answer the photos step needs, and the way on stays closed until it is typed. (Issue #234: the photo fields are that step, `src/builder/pages/PhotosStep.tsx`, drawn from the same rules; the wording step holds every field that is not a photo.)
 - The drag gives the point that stays in frame as `focus` (`PhotoRef`). Two sliders, "Horizontal position" and "Vertical position", are the way to move it without dragging (WCAG 2.5.7).
 - `store.ts` keeps each photo under an id from `crypto.randomUUID()`, which is the id the wording and the server know it by, and the page reads it from an object URL. The local draft keeps each master with its description and its point in frame, and on the next visit `photoOf(master)` gives it its thumbnail and its size without writing the master again. The most photos is 30, or what `GET /api/config` says (`setMaxPhotos`).
 
@@ -6730,6 +6761,8 @@ async function png(page: Page): Promise<Buffer> {
 test('a visitor adds a photo and its description, and sees it in the preview', async ({ page }) => {
   await openBuilder(page);
   await page.getByRole('button', { name: 'Next: your wording' }).click();
+  // The photo fields are the photos step (issue #234).
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
   await page.getByLabel('Add a photo').setInputFiles({ name: 'kitchen.png', mimeType: 'image/png', buffer: await png(page) });
   await page.getByLabel('Photo description').fill('A bright kitchen');
   await expect(page.getByLabel('Photo description')).toHaveValue('A bright kitchen');
@@ -6740,6 +6773,7 @@ test('a visitor adds a photo and its description, and sees it in the preview', a
 test('a file that is not a photo is refused with a plain message', async ({ page }) => {
   await openBuilder(page);
   await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
   await page.getByLabel('Add a photo').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
   await expect(page.getByRole('alert')).toContainText('not a photo');
 });
@@ -6776,6 +6810,7 @@ git commit -m "Task 3.5: photos"
 **Needs:** Task 3.5.
 **Produces:** `turnstileToken(container: HTMLElement): Promise<string>`, `setTurnstileSiteKey(key)` and `TurnstileError` on `src/shared/turnstile.ts`. The five functions of the API client (`createDesign`, `uploadPhoto`, `saveDesign`, `submitDesign`, `getDesign`) are Task 3.1's and are used as they are.
 
+- (Issue #234) "Send my design" is the bar's primary action and exists once: the step gives it to the bar (`useStepAction`), and `sendSwitch` says when it is switched off.
 - **Saving** sends the design and the wording once and gets back an id and a private token. It then uploads each photo. The token is kept in the browser with the draft. Every later save, send or change carries it.
   - The first save is `POST /api/designs`, which carries a bot token (J.1). So "Save and get a link" asks the bot check for one first, and while no site key is configured saving is switched off too, with the same sentence.
   - Each photo is sent as its master copy and then its thumbnail (`uploadPhoto`), under the id the wording knows it by, once. One the browser no longer holds is left to the server.
@@ -6786,7 +6821,7 @@ git commit -m "Task 3.5: photos"
 - **The bot check** loads Cloudflare's script, renders the widget and waits for its token. If `turnstileSiteKey` is empty, sending is switched off and the page says so: "Sending is switched off on this site for now: its bot check is not set up. Nothing you type leaves this browser." It never sends without a token. A token is good for one request: it is given to the one request, the widget that held it is taken away, and nothing stores it. A send that saves first asks for two, one for each request that carries one.
 - **The page after sending** is `SavedPage`: the heading "Design sent", the private link, and the way back to the design.
 - **Every other answer** is one sentence a visitor understands, with the code's own words and never a server's (J.3): 429 `too-many` (too many requests in a minute, wait a minute), 429 `too-many` with `Retry-After` on a photo (the photo store has spent what it takes in a day: "We can take no more photos today, so yours are still in this browser: please try again tomorrow." Task 3.8), 413 `too-large` (a photo is too large; or the design is too large to save), 409 `too-many` on a photo (the most photos), 415 `wrong-type` (a photo in a format that cannot be stored), 404 `not-found` on a saved design (it is no longer on the server: the token is forgotten, every word stays, and the same button saves it again as a new one), 403 `bot` (the check could not be run: try again), 403 `cross-origin`, 400 `invalid-json`, 400 `not-agreed` (tick the box), a network failure (check the connection), and anything else. Each ends with "nothing you typed is lost" where that is true.
-- **A refused save.** The server checks a save with the page's own checks and can refuse it (J.1): 400 `invalid-design` with `errors`, or 400 `invalid-content` with `issues`. The page says then that the design was not saved, in one line at the top of the step with role `alert`: "We could not save your design. Nothing you typed is lost." It shows the step where the first error or issue is, the design step or the wording step. It shows each error at the control its `path` names: `theme` the theme button, `colours` the colour button, and `sections.<n>`, with whatever follows, the controls of the section at that number, from 0. It shows each issue at the field its `sectionId` and `path` name, as the wording step knows it, and marks that field `aria-invalid="true"`. The message is the accessible description of the control or the field. The words are the page's own and never a server's (J.3): what the page's own check says of that place, `validateDesign` or `validateContent`, and where that says nothing, "Change this and try again." The page brings the first of them into view and moves focus to it. Everything the visitor typed stays where they typed it, and nothing is sent again by itself.
+- **A refused save.** The server checks a save with the page's own checks and can refuse it (J.1): 400 `invalid-design` with `errors`, or 400 `invalid-content` with `issues`. The page says then that the design was not saved, in one line at the top of the step with role `alert`: "We could not save your design. Nothing you typed is lost." It shows the step where the first error or issue is: the design step, the wording step, or the photos step for a photo (issue #234). It shows each error at the control its `path` names: `theme` the theme button, `colours` the colour button, and `sections.<n>`, with whatever follows, the controls of the section at that number, from 0. It shows each issue at the field its `sectionId` and `path` name, as the wording step knows it, and marks that field `aria-invalid="true"`. The message is the accessible description of the control or the field. The words are the page's own and never a server's (J.3): what the page's own check says of that place, `validateDesign` or `validateContent`, and where that says nothing, "Change this and try again." The page brings the first of them into view and moves focus to it. Everything the visitor typed stays where they typed it, and nothing is sent again by itself.
   - A send refused for its wording (400 `wording-incomplete`) is shown the same way, with "We could not send your design. Nothing you typed is lost."
   - A message is forgotten once the visitor changes its place, and the whole refusal when nothing is left.
   - The wording step lets nobody go on with a wording its own check refuses (Task 3.4), so in a test the two refused values are written into the page's own state at the review step.
@@ -6809,6 +6844,8 @@ async function reachSend(page: Page) {
   await openBuilder(page);
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await fillRequiredFacts(page);
+  // The photos stand between the wording and the review (issue #234).
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
   await page.getByRole('button', { name: 'Next: review and send' }).click();
 }
 
@@ -6855,6 +6892,7 @@ test('sending is switched off when no bot-check key is configured', async ({ pag
   await openBuilder(page, { turnstileSiteKey: '' });
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await fillRequiredFacts(page);
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
   await page.getByRole('button', { name: 'Next: review and send' }).click();
   await expect(page.getByRole('button', { name: 'Send my design' })).toBeDisabled();
   await expect(page.getByText(/switched off/)).toBeVisible();
@@ -6876,6 +6914,8 @@ test('a save refused for its design shows each error at its control, brings the 
   await expect(page.getByRole('alert')).toHaveText('We could not save your design. Nothing you typed is lost.');
   const theme = page.getByRole('button', { name: 'Theme: Sunlit' });
   await expect(theme).toHaveAccessibleDescription(/Change this and try again\./);
+  // On a phone one bar stands, for the section nearest the top of the frame (issue #234): the preview is brought to the FAQ first, as a visitor scrolls it there.
+  await page.frameLocator('iframe[name="preview"]').locator('#faq').evaluate((el) => el.ownerDocument.defaultView!.scrollTo(0, el.getBoundingClientRect().top + el.ownerDocument.defaultView!.scrollY));
   await expect(page.getByRole('group', { name: 'FAQ section' })).toHaveAccessibleDescription(/Change this and try again\./);
   await expect(theme).toBeFocused();
   await expect(theme).toBeInViewport();
@@ -6925,6 +6965,7 @@ test('a save refused for its wording shows each issue at its field, brings the f
   // Once the two are changed, the same button saves, and the page is not stuck on the refusal.
   await phone.fill('');
   await email.fill('jo@example.com');
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
   await page.getByRole('button', { name: 'Next: review and send' }).click();
   await page.getByRole('button', { name: 'Save and get a link' }).click();
   await expect(page.getByLabel('Your private link')).toHaveValue(/\/d\/[\w-]+$/);
@@ -6972,7 +7013,7 @@ git commit -m "Task 3.6: save, private link and sending"
 - **The demo.** The current design in a `PreviewFrame` in view mode, with the size buttons beside it.
 - **The conversation.** Every message between client and owner, oldest first. A box "Write a message" and a button "Send". A "Mention a section" menu adds a section's name to the message.
 - **The versions.** A list of every version. Choosing one shows it in the demo.
-- **"Change the design"**, which opens the same builder steps on this design. Saving there makes a new version. The step after the wording offers "Save as a new version" and no send, since the design was sent already. Each photo the browser holds is sent before the design, so a save refused after them leaves no version that names a photo the server does not have.
+- **"Change the design"**, which opens the same builder steps on this design. Saving there makes a new version. The step after the photos offers "Save as a new version" and no send, since the design was sent already (issue #234: the builder's steps pass through the photos, and the bar over them is the tool's). Each photo the browser holds is sent before the design, so a save refused after them leaves no version that names a photo the server does not have.
 - **"I approve version 3"**, which opens a dialog with two checkboxes and a button "Approve". It is replaced by "You approved version 3 on 24 November" once it is done. When a newer version exists, the page says "Version 4 has changed since you approved version 3" and offers the button again. The dialog is a modal `<dialog>`: it takes the focus when it opens and gives it back when it closes. "Approve" in it is a second, named click, and does nothing until both boxes are ticked: pressed without both, it says that both are needed, with role `alert`. After an approval the page reads the design again, because what the server stored is the record.
 - **The token of the link.** `app.tsx` reads it from the address and gives it to the review page, which gives it to the plan's client (`src/shared/api.ts`) and nothing else: to no log, to no store of the browser, into no message and to no other host. The preview frame gets no message and sends none: `postMessage` is the call of the API client that posts a message to the server, never the `postMessage` of a window.
 - **Every other answer** is one sentence of the page's own, with the code's words and never a server's (J.3): 404 `not-found` is the page "This link does not work", with no frame; 429 `too-many`, 409 `not-current` (the version is no longer the current one: the page shows the one that is), a network failure, and anything else each have their sentence.
@@ -7064,7 +7105,7 @@ What the pass was asked to do, beyond what the two tests show (issue #226, the p
 ```ts
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { fillRequiredFacts, openBuilder } from '../helpers/builder';
+import { bringSection, fillRequiredFacts, openBuilder } from '../helpers/builder';
 import { library } from '../helpers/vite';
 
 // The double's state comes through Vite, from the same module `openBuilder` installs the double from (K.3): a test in
@@ -7075,10 +7116,13 @@ const double = library<typeof import('../helpers/api')>('/tests/helpers/api.ts')
 test('a person can design, add wording and send on a phone', async ({ page }) => {
   const { lastApiState } = await double;
   await openBuilder(page);
+  // On a phone one bar stands, for the section nearest the top of the frame (issue #234): the preview is brought to the hero first, as a visitor scrolls it there.
+  await bringSection(page, 'hero');
   await page.getByRole('group', { name: 'Hero section' }).getByRole('button', { name: 'Next layout' }).click();
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await fillRequiredFacts(page);
   await page.getByLabel('Headline', { exact: true }).fill('Coffee the way you like it.');
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
   await page.getByRole('button', { name: 'Next: review and send' }).click();
   await page.getByLabel('Your name').fill('Jo');
   await page.getByLabel('Your email').fill('jo@example.com');
@@ -7094,6 +7138,12 @@ test('the builder and the review page have no accessibility violations', async (
   const scan = async () => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect((await scan()).violations.map((v) => `${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
   await page.getByRole('button', { name: 'Next: your wording' }).click();
+  expect((await scan()).violations.map((v) => `${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
+  // The way on is closed until nothing is missing (Task 3.4): the four steps are scanned (issue #234).
+  await fillRequiredFacts(page);
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
+  expect((await scan()).violations.map((v) => `${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
+  await page.getByRole('button', { name: 'Next: review and send' }).click();
   expect((await scan()).violations.map((v) => `${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
 });
 ```
@@ -21934,7 +21984,8 @@ import { createServer, type ViteDevServer } from 'vite';
 let started: Promise<ViteDevServer> | undefined;
 
 /**
- * One Vite server for this process, started as `tests/helpers/page.ts` starts its own, and with two options of its own.
+ * One Vite server for this process, started as `tests/helpers/page.ts` starts its own: the two are the same server,
+ * options included (issue #239).
  * It loads modules through `ssrLoadModule` only, so it is told to look for no dependencies to bundle: with nothing
  * telling it where to start, it would crawl `index.html`, and so the whole builder. And it keeps its cache in a folder
  * made for this process under the system's temp folder: `node_modules/.vite` is the test server's, and a server in each

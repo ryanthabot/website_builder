@@ -21,6 +21,8 @@ async function png(page: Page): Promise<Buffer> {
 test('a visitor adds a photo and its description, and sees it in the preview', async ({ page }) => {
   await openBuilder(page);
   await page.getByRole('button', { name: 'Next: your wording' }).click();
+  // The photo fields are the photos step (issue #234).
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
   await page.getByLabel('Add a photo').setInputFiles({ name: 'kitchen.png', mimeType: 'image/png', buffer: await png(page) });
   await page.getByLabel('Photo description').fill('A bright kitchen');
   await expect(page.getByLabel('Photo description')).toHaveValue('A bright kitchen');
@@ -31,6 +33,8 @@ test('a visitor adds a photo and its description, and sees it in the preview', a
 test('a file that is not a photo is refused with a plain message', async ({ page }) => {
   await openBuilder(page);
   await page.getByRole('button', { name: 'Next: your wording' }).click();
+  // The photo fields are the photos step (issue #234).
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
   await page.getByLabel('Add a photo').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
   await expect(page.getByRole('alert')).toContainText('not a photo');
 });

@@ -149,7 +149,7 @@ export default function PhotoPicker({ label, value, onChange, path, fault }: Pho
             {position('x', 'Horizontal position')}
             {position('y', 'Vertical position')}
           </div>
-          <div class="ui-field">
+          <div class="b-field">
             <label for={`${ids}-alt`}>{label} description</label>
             <input id={`${ids}-alt`} type="text" value={value.alt} required {...faultProps(fault, `${ids}-alt-note`)} onInput={(event) => onChange({ ...value, alt: event.currentTarget.value })} />
             <span class="b-field-note" id={`${ids}-alt-note`}>Says what the photo shows, for people who cannot see it. It is needed before you can go on.</span>
@@ -158,12 +158,12 @@ export default function PhotoPicker({ label, value, onChange, path, fault }: Pho
         </>
       ) : null}
       <div class="b-photo-tools">
-        <label class="ui-btn ui-btn-secondary b-photo-add">
+        <label class="b-btn b-photo-add">
           {busy ? 'Adding your photo…' : `Add a ${lower}`}
           <input type="file" accept="image/*" class="b-photo-file" disabled={busy} {...faultProps(value ? undefined : fault, undefined)} onChange={chosen} />
         </label>
         {value ? (
-          <button type="button" class="ui-btn ui-btn-ghost" onClick={remove}>
+          <button type="button" class="b-btn b-btn-quiet" onClick={remove}>
             Remove {lower}
           </button>
         ) : null}

@@ -14,43 +14,38 @@ import { LoginPage } from '../admin/pages/LoginPage';
 import { ResetPage } from '../admin/pages/ResetPage';
 import { SetupPage } from '../admin/pages/SetupPage';
 import { draftPhotos, MAX_PHOTOS, setMaxPhotos } from './photos/store';
-import { forgetChangedFaults, config, snapshot, step } from './state';
+import { forgetChangedFaults, config, snapshot, step, type Step } from './state';
 import { saveLocalDraft } from './state/draft';
 import { ContentStep } from './pages/ContentStep';
 import { DesignStep } from './pages/DesignStep';
+import { PhotosStep } from './pages/PhotosStep';
 import { SendStep } from './pages/SendStep';
 import { StartPage } from './pages/StartPage';
-import { StepShell } from './pages/StepShell';
+import { ToolBar, pageBar } from './shell/ToolBar';
+import { STEPS } from './shell/steps';
 
 /**
- * The styles of the shell around the designer. Tokens only, as everywhere. Task 3.8's pass and Task 3.9's pages give the
- * designer its real stylesheet; these are what the shell needs to be usable on a phone and on a desk from its first day.
+ * The shell of the pages that are not the builder's steps: the review page of Task 3.7, and the page that says a part
+ * is not built yet. They keep the kit's own look (the library's base, theme and parts, as main.tsx loads them) and take
+ * the tool's bar (`ToolBar`). While a page draws a bar of its own, as the steps of a design being changed do
+ * (`review/EditPage.tsx`), the shell draws none and leaves the page the whole width.
  */
 const SHELL_CSS = `
-.b-bar{padding-block:.85rem;border-bottom:1px solid var(--line)}
-.b-brand{font-family:var(--font-display);font-weight:var(--weight-display);font-size:var(--text-lg);color:var(--ink)}
 .b-main{padding-block:var(--space-content) var(--space-section);min-height:60vh}
-.b-start{max-width:38rem;display:grid;gap:var(--space-gap);justify-items:start}
-.b-start h1{margin:0}
-.b-industries{display:grid;gap:var(--space-gap);padding:0;list-style:none;width:100%}
-.b-industry{border:1px solid var(--line);border-radius:var(--card-radius);padding:var(--pad-card);background:var(--surface)}
-.b-industry h2{font-size:var(--text-lg)}
-.b-industry ul{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.6rem}
-.b-status{margin:0}
+.b-main-full{padding-block:0 var(--space-section);min-height:60vh}
 .b-status a{text-decoration:underline;text-underline-offset:.2em}
-.b-frame{display:block;width:100%;height:calc(100vh - 12rem);min-height:24rem;border:0;border-radius:var(--radius-md);background:var(--surface)}
 .b-step-title{margin:0 0 1.25rem}
+.b-frame{display:block;width:100%;height:calc(100vh - 12rem);min-height:24rem;border:0;border-radius:var(--radius-md);background:var(--surface)}
 `;
 
 function Shell({ children }: { children: ComponentChildren }) {
+  const own = pageBar.value;
   return (
     <>
       <style>{SHELL_CSS}</style>
       <a class="ui-skip-link" href="#main">Skip to content</a>
-      <header class="b-bar">
-        <div class="ui-container"><a class="b-brand" href="/">Website Creator</a></div>
-      </header>
-      <main id="main" class="ui-container b-main">{children}</main>
+      {own ? null : <ToolBar />}
+      <main id="main" class={own ? 'b-main b-main-full' : 'ui-container b-main'}>{children}</main>
     </>
   );
 }
@@ -110,24 +105,10 @@ function AdminPages() {
 }
 
 /**
- * The page is picked from the path: `/` is the builder, `/d/<token>` is the review page of Task 3.7, and `/admin` and
- * everything under it is the admin panel of Part 4. The token of a private link is the rest of the address after `/d/`:
- * it is given to the review page alone, which gives it to the plan's client, and is written nowhere else on this side.
+ * The builder (issue #234): the bar of the tool, and under it the start page or one step. The design step fills the
+ * window: the site scrolls inside its frame. Each step draws its own main region, its toolbar row and its line of help,
+ * and gives the bar its primary action.
  */
-export function App() {
-  const path = location.pathname;
-  if (path === '/d' || path.startsWith('/d/')) {
-    return (
-      <Shell>
-        <ReviewPage token={path.slice(3)} />
-      </Shell>
-    );
-  }
-  if (path === '/admin' || path.startsWith('/admin/')) return <AdminPages />;
-  return <Builder />;
-}
-
-/** The designer: the start page, then one page per step. */
 function Builder() {
   // Every change is kept in the browser at once, under one key: `/` offers the newest draft back. The photos the
   // visitor added and has not saved are kept with it (Task 3.5), and stay in the browser until they save or send.
@@ -153,22 +134,38 @@ function Builder() {
 
   const at = step.value;
   return (
-    <Shell>
+    <div class={`b-tool b-page${at === 'design' ? ' b-page-fixed' : ''}`}>
+      <a class="b-skip" href="#main">Skip to content</a>
+      <ToolBar steps={STEPS} current={at} onGo={(id) => (step.value = id as Step)} />
       {at === 'start' ? (
         <StartPage />
       ) : at === 'design' ? (
-        <StepShell title="Design">
-          <DesignStep />
-        </StepShell>
+        <DesignStep />
       ) : at === 'wording' ? (
-        <StepShell title="Your wording">
-          <ContentStep />
-        </StepShell>
+        <ContentStep />
+      ) : at === 'photos' ? (
+        <PhotosStep />
       ) : (
-        <StepShell title="Review and send">
-          <SendStep />
-        </StepShell>
+        <SendStep />
       )}
-    </Shell>
+    </div>
   );
+}
+
+/**
+ * The page is picked from the path: `/` is the builder, `/d/<token>` is the review page of Task 3.7, and `/admin` and
+ * everything under it is the admin panel of Part 4. The token of a private link is the rest of the address after `/d/`:
+ * it is given to the review page alone, which gives it to the plan's client, and is written nowhere else on this side.
+ */
+export function App() {
+  const path = location.pathname;
+  if (path === '/d' || path.startsWith('/d/')) {
+    return (
+      <Shell>
+        <ReviewPage token={path.slice(3)} />
+      </Shell>
+    );
+  }
+  if (path === '/admin' || path.startsWith('/admin/')) return <AdminPages />;
+  return <Builder />;
 }

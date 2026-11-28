@@ -105,15 +105,15 @@ export function ListEditor({ rulePath, rule, fields, lists, path, value }: ListE
       ))}
       {/* Not named after the item: a name with "question" in it is found by `getByLabel('Question')`, which looks at a label of any element. */}
       <div class="b-item-tools">
-        <button type="button" class="ui-btn ui-btn-ghost" aria-label="Move this one up" disabled={at === 0} onClick={() => move(at, -1)}>
+        <button type="button" class="b-btn b-btn-quiet" aria-label="Move this one up" disabled={at === 0} onClick={() => move(at, -1)}>
           Up
         </button>
-        <button type="button" class="ui-btn ui-btn-ghost" aria-label="Move this one down" disabled={at === items.length - 1} onClick={() => move(at, 1)}>
+        <button type="button" class="b-btn b-btn-quiet" aria-label="Move this one down" disabled={at === items.length - 1} onClick={() => move(at, 1)}>
           Down
         </button>
         <button
           type="button"
-          class="ui-btn ui-btn-ghost"
+          class="b-btn b-btn-quiet"
           aria-label="Remove this one"
           disabled={!mayRemove()}
           onClick={() => set(removeItem(items, at))}
@@ -129,7 +129,7 @@ export function ListEditor({ rulePath, rule, fields, lists, path, value }: ListE
   return (
     <div class="b-list">
       {items.length > 0 ? <ul class="b-list-items">{items.map(item)}</ul> : null}
-      <button type="button" class="ui-btn ui-btn-secondary b-add" disabled={items.length >= rule.max} onClick={() => set([...items, newItem(fields, rulePath, scope.design)])}>
+      <button type="button" class="b-btn b-add" disabled={items.length >= rule.max} onClick={() => set([...items, newItem(fields, rulePath, scope.design)])}>
         Add a {lower}
       </button>
     </div>

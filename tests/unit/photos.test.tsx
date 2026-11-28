@@ -5,6 +5,7 @@ import { writeAt } from '../../src/builder/content/FieldEditor';
 import { sectionProgress } from '../../src/builder/content/SectionForm';
 import { blankDesign, ruleExamples } from '../../src/builder/blank';
 import { ContentStep } from '../../src/builder/pages/ContentStep';
+import { PhotosStep, readyToReview } from '../../src/builder/pages/PhotosStep';
 import {
   LONGEST_SIDE, MAX_BYTES, MAX_FILE_BYTES, PHOTO_MESSAGES, PhotoError, QUALITIES, isSmallPhoto, looksLikePhoto, photoOf, preparePhoto, type Encoder, type PreparedPhoto,
 } from '../../src/builder/photos/process';
@@ -317,14 +318,16 @@ describe('dragging the photo', () => {
 });
 
 describe('a photo needs its description', () => {
-  it('is one more answer the wording needs, and the way on stays closed', () => {
+  it('is one more answer the photos step needs, and the way on stays closed', () => {
     content.value = patched(content.value, 'hero.photo', { photoId: 'p-1', alt: '' });
-    const root = page();
-    expect(roles(root, 'status').map((one) => text(one))[0]).toBe('Your wording needs 3 more answers.');
-    expect('disabled' in roles(root, 'button').find((one) => named(one) === 'Next: review and send')!.attrs).toBe(true);
+    const photos = (): Markup => parse(render(<PhotosStep />));
+    // The photos step (issue #234) counts it; the wording step does not.
+    expect(roles(photos(), 'status').map((one) => text(one))[0]).toBe('Your photos need 1 more answer.');
+    expect(roles(page(), 'status').map((one) => text(one))[0]).toBe('Your wording needs 2 more answers.');
+    expect(readyToReview(content.value, design.value)).toBe(false);
     expect(sectionProgress(content.value, design.value).find((row) => row.id === 'hero')!.needed).toEqual(['Photo needs a description for people who cannot see it.']);
     content.value = patched(content.value, 'hero.photo', { photoId: 'p-1', alt: 'A bright kitchen' });
-    expect(roles(page(), 'status').map((one) => text(one))[0]).toBe('Your wording needs 2 more answers.');
+    expect(roles(photos(), 'status').map((one) => text(one))[0]).toBe('Your photos are ready.');
   });
 });
 

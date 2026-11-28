@@ -315,11 +315,23 @@ test('known-bad, the two rules of M.4 (#176): from 60rem the banner has two colu
   expect(await oneColumn(), 'the Cookie policy page’s banner was left in two columns').toBe(false);
 });
 
+/**
+ * What one page costs the test below: a download under its theme, once for each four pages, and the reading of the two
+ * buttons. Playwright gives a test thirty seconds, and the test reads the page under every theme on the disk, on two
+ * pages at two widths: on the runner of CI its forty pages took 6.8 seconds on one run (main at 12976ea) and 7.4 on
+ * another (pull request #238). The limit grows with what the test reads (issue #239).
+ */
+const CHOICE_PAGE_MS = 1000;
+
 test('Accept and Reject are the same size and sit on the same line on the home page and on the Cookie policy page, at 320px and at 1280px, under both themes', async ({ page }) => {
+  const pages = ['/', '/cookies/'];
+  const widths = [320, 1280];
+  // The limit grows with what the test reads, and hides no theme, no page and no width.
+  test.setTimeout(THEMES.length * pages.length * widths.length * CHOICE_PAGE_MS);
   for (const theme of THEMES) {
     await siteUnderTheme(page, theme);
-    for (const path of ['/', '/cookies/']) {
-      for (const width of [320, 1280]) {
+    for (const path of pages) {
+      for (const width of widths) {
         await page.setViewportSize({ width, height: 800 });
         await page.goto(`http://site.test${path}`);
         await expect(page.getByRole('region', BANNER)).toBeVisible();
