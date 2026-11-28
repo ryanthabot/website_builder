@@ -51,7 +51,8 @@ export default function Offers6({ section, content, ctx }: LayoutProps) {
         <SectionHeading id={section.id} section={section} ctx={ctx} heading={offers.heading} intro={offers.intro} />
         <div class="s-offers-6-main">
           {featured ? (
-            <div class="s-offers-6-card" data-reveal="">
+            // When the client asked for this item, the card says so with a stronger edge: the switch is read for every item.
+            <div class={`s-offers-6-card${asked !== -1 ? ' s-offers-6-asked' : ''}`} data-reveal="">
               <Photo ctx={ctx} photo={featured.photo} slot={meta.slots[0]} class="s-offers-6-photo" />
               <h3 class="s-offers-6-name">{featured.name}</h3>
               {line ? (

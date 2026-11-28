@@ -15,6 +15,7 @@
 }
 /* The photo is drawn in the shape its slot asks for, the kit's card of 4:3: the crop is on the image itself. */
 .s-offers-6-photo { aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-md); }
+.s-offers-6-asked { border-color: var(--line-strong); box-shadow: var(--shadow-md); }
 .s-offers-6-name { font-size: var(--text-xl); }
 .s-offers-6-line { color: var(--body); }
 .s-offers-6-tags { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; font-size: var(--text-sm); color: var(--muted); }
