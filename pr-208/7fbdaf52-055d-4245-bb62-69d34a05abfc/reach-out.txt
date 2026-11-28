@@ -1,0 +1,24 @@
+
+== e2e (Desktop Chrome): 1280x720 ==
+-- the links of the test PR #194 added after its review, in its order --
+the Privacy link of the footer: reached
+the phone number: reached
+the link to a social network: reached
+the main button: reached
+-- the bars of Task 3.3's tests --
+the FAQ bar's "Next layout", frame at its top: reached
+the FAQ bar's "Next layout", frame scrolled to 1500: reached
+the footer bar's "Next layout", frame scrolled to its end: NOT reached. Call log: | [2m  - waiting for getByRole('group', { name: 'Footer section' }).getByRole('button', { name: 'Next layout' })[22m | [2m    2 × waiting for element to be visible, enabled and stable[22m | [2m    2 × waiting for element to be visible, enabled and stable[22m At its point stands: use. (the bar of "Footer section")
+the header bar's "Next layout", frame scrolled to its end: NOT reached. Call log: | [2m  - waiting for getByRole('group', { name: 'Header section' }).getByRole('button', { name: 'Next layout' })[22m | [2m    2 × waiting for element to be visible, enabled and stable[22m | [2m    2 × waiting for element to be visible, enabled and stable[22m At its point stands: use. (the bar of "Header section")
+
+== e2e-phone (Pixel 5): 393x727 ==
+-- the links of the test PR #194 added after its review, in its order --
+the Privacy link of the footer: reached
+the phone number: reached
+the link to a social network: reached
+the main button: reached
+-- the bars of Task 3.3's tests --
+the FAQ bar's "Next layout", frame at its top: reached
+the FAQ bar's "Next layout", frame scrolled to 1500: reached
+the footer bar's "Next layout", frame scrolled to its end: NOT reached. Call log: | [2m  - waiting for getByRole('group', { name: 'Footer section' }).getByRole('button', { name: 'Next layout' })[22m | [2m    2 × waiting for element to be visible, enabled and stable[22m | [2m    2 × waiting for element to be visible, enabled and stable[22m At its point stands: not read
+the header bar's "Next layout", frame scrolled to its end: NOT reached. Call log: | [2m  - waiting for getByRole('group', { name: 'Header section' }).getByRole('button', { name: 'Next layout' })[22m At its point stands: not read

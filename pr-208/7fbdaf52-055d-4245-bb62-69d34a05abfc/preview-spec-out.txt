@@ -1,0 +1,20 @@
+npx playwright test tests/e2e/preview.spec.ts --project=e2e --project=e2e-phone
+Finished with code 0 after 15.0 seconds.
+
+
+Running 6 tests using 6 workers
+
+  ok 1 [e2e] › tests\e2e\preview.spec.ts:17:1 › the preview writes the page a download would write (2.9s)
+  ok 6 [e2e-phone] › tests\e2e\preview.spec.ts:76:1 › a layout change replaces that section and keeps the scroll position (2.9s)
+[WebServer] 7:27:26 PM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
+  ok 2 [e2e-phone] › tests\e2e\preview.spec.ts:17:1 › the preview writes the page a download would write (3.2s)
+  ok 4 [e2e] › tests\e2e\preview.spec.ts:76:1 › a layout change replaces that section and keeps the scroll position (3.2s)
+[WebServer] 7:27:27 PM [vite] (client) [Unhandled error] Error: ResizeObserver loop completed with undelivered notifications.
+[WebServer]  > ../../../../../../@vite/client:370:50
+[WebServer] 
+  ok 5 [e2e-phone] › tests\e2e\preview.spec.ts:31:1 › a link in the preview does not leave the preview (3.6s)
+  ok 3 [e2e] › tests\e2e\preview.spec.ts:31:1 › a link in the preview does not leave the preview (4.7s)
+
+  6 passed (13.3s)
