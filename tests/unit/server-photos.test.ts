@@ -569,11 +569,15 @@ describe('after the security review of #210', () => {
     const ofTheFirst = Buffer.concat([WEBP, Buffer.from('first')]);
     const ofTheSecond = Buffer.concat([WEBP, Buffer.from('second')]);
     const [a, b] = await Promise.all([upload(race, first.token, 'shared', { bytes: ofTheFirst }), upload(race, second.token, 'shared', { bytes: ofTheSecond })]);
-    expect([a.status(), b.status()]).toEqual([201, 409]);
-    expect(await b.json()).toEqual({ ok: false, error: 'taken' });
-    // The row is the first design's, with the first upload's size, and it is the only file.
-    expect(store.sqlite.prepare('SELECT design_id, bytes FROM photos').all()).toEqual([{ design_id: first.id, bytes: ofTheFirst.length }]);
-    expect([...store.files.keys()]).toEqual([`designs/${first.id}/shared/master`]);
+    // Which of the two writes its row first is not promised, as two requests that cross are timed by the machine: that one
+    // is stored, and the other is refused.
+    const [stored, refused] = a.status() === 201 ? [a, b] : [b, a];
+    const winner = a.status() === 201 ? first : second;
+    expect([stored.status(), refused.status()]).toEqual([201, 409]);
+    expect(await refused.json()).toEqual({ ok: false, error: 'taken' });
+    // The row is the winner's, with the winner's size, and it is the only file.
+    expect(store.sqlite.prepare('SELECT design_id, bytes FROM photos').all()).toEqual([{ design_id: winner.id, bytes: (winner === first ? ofTheFirst : ofTheSecond).length }]);
+    expect([...store.files.keys()]).toEqual([`designs/${winner.id}/shared/master`]);
   });
 
   it('and one design alone hold an id uploaded as a master by one design and as a thumb by another at the same time', async () => {
