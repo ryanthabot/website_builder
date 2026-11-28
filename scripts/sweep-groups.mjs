@@ -26,10 +26,13 @@ const PLAYWRIGHT = join('node_modules', '@playwright', 'test', 'cli.js');
 const UNDER_A_TYPE = /^src\/site\/sections\/([a-z-]+)\/./;
 /**
  * What the sweep reads (issue #220). A pull request that changes none of it runs no group of the sweep: a page of the
- * owner, a test of the builder or the plan cannot change what the sweep measures. These are the paths the issue names,
- * and beside `tests/helpers/serve.ts` the other two helpers its spec files import: `vite.ts`, and `page.ts`, which
- * reads `tests/fixtures/pages/`. A name without a folder (`package.json`, `vite.config.*`, `tsconfig*.json`) is read at
- * any depth, so that nothing is left out. `path` is what a report says, and `test` is what decides.
+ * owner, a test of the builder or the plan cannot change what the sweep measures. This list has to be complete, because
+ * this decision is the one way a run can succeed with the sweep job skipped (a cancelled run never succeeds). It holds
+ * the paths the issue names and what else the sweep and its `tools` group read: every helper and fixture its spec files
+ * import (`vite.ts`, and `page.ts`, which reads `tests/fixtures/pages/`); the specs of `tools` themselves, which no other
+ * job of CI runs; and the whole of `public/`, because `serve.ts` answers any path under it from the folder and the
+ * generator reads `public/placeholders/` and `public/fonts/`. A name without a folder (`package.json`, `vite.config.*`,
+ * `tsconfig*.json`) is read at any depth, so that nothing is left out. `path` is what a report says, and `test` decides.
  */
 const SWEEP_READS = [
   { path: 'src/site/**', test: /^src\/site\// },
@@ -37,8 +40,9 @@ const SWEEP_READS = [
   { path: 'tests/sweep/**', test: /^tests\/sweep\// },
   { path: 'tests/helpers/**', test: /^tests\/helpers\// },
   { path: 'tests/fixtures/**', test: /^tests\/fixtures\// },
+  { path: 'tests/tools/**', test: /^tests\/tools\// },
   { path: 'scripts/sweep-groups.mjs', test: /^scripts\/sweep-groups\.mjs$/ },
-  { path: 'public/fonts/**', test: /^public\/fonts\// },
+  { path: 'public/**', test: /^public\// },
   { path: 'package.json', test: /^(?:.*\/)?package\.json$/ },
   { path: 'package-lock.json', test: /^(?:.*\/)?package-lock\.json$/ },
   { path: 'vite.config.*', test: /^(?:.*\/)?vite\.config\.[^/]+$/ },

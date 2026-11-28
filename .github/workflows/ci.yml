@@ -7,8 +7,9 @@ on:
 
 concurrency:
   # One run at a time for one pull request (issue #220). A push to a branch that already has a run cancels it, so two
-  # pushes in a minute leave one workflow running. A push to main has its own group (ci-refs/heads/main) and is never
-  # cancelled: `cancel-in-progress` is true for a pull request alone.
+  # pushes in a minute leave one workflow running. A push to main has its own group (ci-refs/heads/main), and a run of
+  # it that is going is never cancelled: `cancel-in-progress` is true for a pull request alone. A newer push to main
+  # replaces only a run that is still waiting, so the newest commit always gets its run.
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 

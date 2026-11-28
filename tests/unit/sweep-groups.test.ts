@@ -253,7 +253,8 @@ describe('which groups CI runs', () => {
       'tests/sweep/**',
       'tests/helpers/**',
       'tests/fixtures/**',
-      'public/fonts/**',
+      'tests/tools/**',
+      'public/**',
       'scripts/sweep-groups.mjs',
       'package.json',
       'package-lock.json',
@@ -264,7 +265,11 @@ describe('which groups CI runs', () => {
     ]) {
       expect(said, path).toContain(path);
     }
-    // Known-bad: one file the sweep reads, beside others it does not, and every group runs. Each path of the list alone.
+    // The reason names `public/**` whole and the specs of `tools`, and no longer the fonts alone.
+    expect(said).not.toContain('public/fonts/**');
+    // Known-bad: a file the sweep reads, alone and beside others it does not, and every group runs. Each path of the
+    // list alone. The specs of `tools` are run by the `tools` group of the sweep and by no other job of CI, and a
+    // placeholder photo is read from `public/` by the generator: a list without them planned no group for either.
     for (const path of [
       'src/site/themes.ts',
       'src/shared/preview/PreviewFrame.tsx',
@@ -273,8 +278,13 @@ describe('which groups CI runs', () => {
       'tests/helpers/vite.ts',
       'tests/helpers/page.ts',
       'tests/fixtures/pages/nav.html',
+      'tests/fixtures/input.ts',
+      'tests/tools/gallery.spec.ts',
+      'tests/tools/sheets.spec.ts',
       'scripts/sweep-groups.mjs',
       'public/fonts/x.woff2',
+      'public/placeholders/placeholder-square-480.webp',
+      'public/_headers',
       'package.json',
       'package-lock.json',
       'vite.config.ts',
@@ -283,7 +293,8 @@ describe('which groups CI runs', () => {
       'tsconfig.node.json',
       '.github/workflows/ci.yml',
     ]) {
-      expect(planned(['--event', 'pull_request', '--changed', changedFiles([path, 'README.md'])]).groups, path).toEqual(every);
+      expect(planned(['--event', 'pull_request', '--changed', changedFiles([path])]).groups, `${path} alone`).toEqual(every);
+      expect(planned(['--event', 'pull_request', '--changed', changedFiles([path, 'README.md'])]).groups, `${path} beside README.md`).toEqual(every);
     }
     // A name without a folder is read at any depth, so that nothing is left out.
     for (const path of ['tools/vite.config.ts', 'apps/playwright.config.ts', 'client/tsconfig.app.json', 'site/package.json']) {
