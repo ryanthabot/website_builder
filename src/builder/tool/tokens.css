@@ -47,3 +47,10 @@
     --b-bar: 112px;
   }
 }
+
+/* Under 22rem the step line has its own row: three. */
+@media (max-width: 21.99rem) {
+  .b-tool {
+    --b-bar: 152px;
+  }
+}

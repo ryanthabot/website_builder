@@ -3,8 +3,10 @@ import { render } from 'preact-render-to-string';
 import { addableTypes } from '../../src/builder/controls/AddSection';
 import { ColourPanel } from '../../src/builder/controls/ColourPanel';
 import { listboxKey } from '../../src/builder/controls/ThemeMenu';
+import { Toolbar } from '../../src/builder/preview/Toolbar';
 import { BAR_HEIGHT, BAR_INSET, barTop, nearestSection, SectionControls } from '../../src/builder/preview/SectionControls';
 import { DesignStep } from '../../src/builder/pages/DesignStep';
+import { Icon } from '../../src/builder/shell/Icon';
 import { blankDesign } from '../../src/builder/blank';
 import { content, design, device } from '../../src/builder/state';
 import { addSection, setColours, setLayout } from '../../src/builder/state/actions';
@@ -36,6 +38,11 @@ const page = (): Markup => parse(render(<DesignStep />));
 /** The groups that are a section's bar: the device toggle is a group of its own. */
 const group = (root: Markup, name: string): Markup => roles(root, 'group').find((one) => named(one) === name)!;
 const buttons = (node: Markup): string[] => roles(node, 'button').map((one) => named(one));
+/** The drawings the page's icons point at and hold nowhere: each `use` whose `href` is no symbol of the page. */
+const missingSymbols = (root: Markup): string[] =>
+  all(root, (one) => one.name === 'use')
+    .map((one) => one.attrs.href ?? '')
+    .filter((href) => all(root, (symbol) => symbol.name === 'symbol' && symbol.attrs.id === href.slice(1)).length === 0);
 
 beforeEach(() => {
   design.value = blankDesign();
@@ -103,6 +110,22 @@ describe('the design step', () => {
     expect(all(phone, (one) => (one.attrs.class ?? '').includes('b-sec-float'))).toHaveLength(0);
     // The one bar is the section's that is nearest the top of the frame, which is known once the frame is measured: there is never more than one.
     expect(bars(phone).length).toBeLessThanOrEqual(1);
+  });
+
+  it('every icon of the step has its drawing: each of its `use` points at a symbol the page holds', () => {
+    expect(missingSymbols(page())).toEqual([]);
+    // Known-bad: an icon drawn with no sprite beside it is reported.
+    expect(missingSymbols(parse(render(<Icon name="star" />)))).toEqual(['#i-star']);
+  });
+
+  it('the caret of the lists that open (the theme, a section to add) is drawn by the toolbar row itself', () => {
+    const root = page();
+    // Two lists open from the row, and both show a caret that points at the drawing the row holds.
+    expect(all(root, (one) => one.name === 'use' && one.attrs.href === '#i-chevron-right')).toHaveLength(2);
+    expect(all(root, (one) => one.name === 'symbol' && one.attrs.id === 'i-chevron-right')).toHaveLength(1);
+    // The row alone, mounted without the preview: its carets still have their drawing.
+    const row = parse(render(<Toolbar />));
+    expect(missingSymbols(row)).toEqual([]);
   });
 
   it('sets the width of the frame from the device', () => {

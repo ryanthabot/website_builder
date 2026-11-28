@@ -3,6 +3,10 @@ import { AddSection } from '../controls/AddSection';
 import { ColourPanel } from '../controls/ColourPanel';
 import { DeviceToggle } from '../controls/DeviceToggle';
 import { ThemeMenu } from '../controls/ThemeMenu';
+import { Sprite } from '../shell/Icon';
+
+/** The drawings the controls of the row point at and no other part of the step holds: the caret of a list that opens. */
+const ROW_ICONS = ['chevron-right'];
 
 /**
  * The toolbar row of the design step, under the bar: the theme, the colours, the width of the preview and the sections,
@@ -25,6 +29,7 @@ export function Toolbar() {
   const loose = errors.filter((error) => error.path === 'sections' || error.path === 'v');
   return (
     <>
+      <Sprite names={ROW_ICONS} />
       {fault && errors.length ? (
         <p class="b-alert" role="alert">
           {FAULT_ALERT[fault.doing]}

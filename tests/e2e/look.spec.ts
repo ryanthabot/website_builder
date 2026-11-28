@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { bringSection, openBuilder } from '../helpers/builder';
+import { bringSection, fillRequiredFacts, openBuilder } from '../helpers/builder';
 import { library } from '../helpers/vite';
 import { stubTurnstile } from '../helpers/turnstile';
 
@@ -24,6 +24,8 @@ test('the bar shows the four steps, marks the current one, and an earlier step g
   // The current step is marked, and its name is the heading of the page.
   await expect(page.locator('[aria-current="step"]')).toContainText('Design');
   await expect(page.locator('[aria-current="step"] h1')).toHaveText('Design');
+  // The name of the current step is the heading of the page, at the size of the other steps in the line.
+  expect(await page.locator('[aria-current="step"] h1').evaluate((el) => getComputedStyle(el).fontSize)).toBe('14px');
   // A later step is shown and is not a control.
   await expect(steps(page).locator('li').nth(1).getByRole('button')).toHaveCount(0);
   await expect(steps(page).getByRole('button', { name: 'Back to design' })).toHaveCount(0);
@@ -147,4 +149,69 @@ test('the start screen has a heading of at most 48px, 32px on a phone, whose "on
   const tops = await tiles.evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().top)));
   expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
   expect(await sideways(page)).toBe(0);
+});
+test('every icon of the tool has its drawing on the design step and on the wording step', async ({ page }, testInfo) => {
+  await openBuilder(page);
+  // What the page's icons point at and hold nowhere.
+  const missing = (): Promise<string[]> =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<SVGUseElement>('svg use')]
+        .map((use) => use.getAttribute('href') ?? '')
+        .filter((href) => href !== '' && document.getElementById(href.slice(1)) === null),
+    );
+  // The two lists that open from the toolbar (the theme, a section to add) show a caret.
+  await expect(page.locator('.b-toolbar .b-caret')).toHaveCount(2);
+  expect(await missing()).toEqual([]);
+  // Where the caret is shown, it is drawn: a `use` that points at nothing draws an empty box.
+  if (testInfo.project.name === 'e2e') {
+    expect(await page.locator('.b-toolbar .b-caret').first().evaluate((el) => (el as SVGSVGElement).getBBox().width)).toBeGreaterThan(4);
+  }
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  expect(await missing()).toEqual([]);
+});
+
+test('at 320px nothing is lost (WCAG 1.4.10): the wordmark and the step line each have their own row, and the width of the preview is whole, on every step', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  try {
+    await openBuilder(page);
+    /** What is wrong on the step that is showing, when nothing is: nothing overlaps in the bar, the name of the step and every choice of the width are inside the window and whole, and the page does not scroll sideways. */
+    const faults = (): Promise<string[]> =>
+      page.evaluate(() => {
+        const rect = (el: Element) => el.getBoundingClientRect();
+        const over = (a: DOMRect, b: DOMRect): boolean => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+        const out: string[] = [];
+        const brand = document.querySelector('.b-brand')!;
+        const steps = document.querySelector('.b-steps')!;
+        if (over(rect(brand), rect(steps))) out.push('the wordmark and the step line overlap');
+        for (const one of [brand, document.querySelector('[aria-current="step"] h1')!, ...document.querySelectorAll('.b-seg-option')]) {
+          const r = rect(one);
+          if (r.width === 0 || r.left < -0.5 || r.right > innerWidth + 0.5) out.push(`outside the window or not shown: ${(one.textContent ?? '').trim()}`);
+        }
+        const seg = document.querySelector('.b-seg')!;
+        if (seg.scrollWidth > seg.clientWidth + 1) out.push('the width of the preview is cut');
+        for (const status of document.querySelectorAll<HTMLElement>('.b-sec-status')) {
+          if (status.scrollWidth > status.clientWidth + 1) out.push('a section bar shortens what it says');
+        }
+        if (document.documentElement.scrollWidth - document.documentElement.clientWidth > 0) out.push('the page scrolls sideways');
+        return out;
+      });
+    expect(await faults(), 'design').toEqual([]);
+    await page.getByRole('button', { name: 'Next: your wording' }).click();
+    expect(await faults(), 'wording').toEqual([]);
+    await fillRequiredFacts(page);
+    await page.getByRole('button', { name: 'Next: your photos' }).click();
+    expect(await faults(), 'photos').toEqual([]);
+    await page.getByRole('button', { name: 'Next: review and send' }).click();
+    expect(await faults(), 'review').toEqual([]);
+    // On the narrowest step line the bar has three rows: the wordmark, the step, the way back and the action.
+    const rows = await page.evaluate(() => {
+      const top = (selector: string): number => Math.round(document.querySelector(selector)!.getBoundingClientRect().top);
+      return [top('.b-brand'), top('.b-steps'), top('.b-bar-actions')];
+    });
+    expect(rows[0]).toBeLessThan(rows[1]!);
+    expect(rows[1]).toBeLessThan(rows[2]!);
+  } finally {
+    await context.close();
+  }
 });

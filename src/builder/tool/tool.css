@@ -234,7 +234,8 @@
 .b-step-of {
   display: none;
 }
-.b-step-name {
+/* The name of the current step, which is the page's heading: the size of the other steps in the line, only bolder. */
+.b-tool .b-step-name {
   margin: 0;
   color: inherit;
   font-size: 14px;
@@ -323,7 +324,6 @@
     flex: 1 1 auto;
   }
 }
-
 /* ---------- the toolbar row, and the line of help ---------- */
 
 .b-toolbar {
@@ -1335,5 +1335,41 @@
   }
   .b-start-line {
     display: none;
+  }
+}
+
+/* Under 22rem the wordmark and the step line do not fit on one row (WCAG 1.4.10: nothing is lost at 320px). The step
+   line takes its own row under the wordmark; the width of the preview goes without its label (the group keeps its name,
+   which is read from the label); a section bar wraps rather than shorten what it says. */
+@media (max-width: 21.99rem) {
+  .b-bar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+  }
+  .b-brand {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .b-steps {
+    grid-row: 2;
+    grid-column: 1;
+    justify-self: start;
+  }
+  .b-bar-actions {
+    grid-row: 3;
+    grid-column: 1;
+  }
+  .b-seg-label {
+    display: none;
+  }
+  .b-sec {
+    flex-wrap: wrap;
+  }
+  .b-sec-status,
+  .b-sec-fault {
+    flex: 1 1 100%;
+  }
+  .b-sec-fault {
+    order: 2;
   }
 }
