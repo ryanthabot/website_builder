@@ -7548,7 +7548,7 @@ Appendix N.4 has the points each page covers. Write each one in plain English, a
 
 Then make the two tests of Task 3.9 cover the legal pages: add `/privacy/`, `/terms/`, `/service-agreement/`, `/cookies/` and `/accessibility/` to `PAGES` in `tests/e2e/public.spec.ts`, check that the footer of every page links to each of them by name, and add them to `tests/e2e/public-weight.spec.ts`.
 
-- Say only what is true of the builder. Where this plan is the source, such as "a design that is never sent is deleted after 7 days", say it plainly.
+- Say only what is true of the builder. Where this plan is the source, such as "a design that is never sent is deleted after 30 days", say it plainly.
 - Use `[SAMPLE: …]` for what only the owner or a lawyer can decide: the legal name, the address, the region whose law applies, how long a sent design is kept, what a purchase includes, how many rounds of changes, the deposit and the refund terms, the day the accessibility was last checked.
 - `{{token}}` for what the owner supplies in `content/site.ts`. Add the keys the pages need to that file, each holding a blank for now.
 - In `cookies.md`, put `<!-- cookies:table -->` where the table goes. The build replaces it. The open banner is never typed into the page: when a tool is on, `renderPage` puts it at the end of the Cookie policy page (Appendix O.5).
@@ -8489,7 +8489,7 @@ git commit -m "Task 4.1: server skeleton and first migration"
 - **Rate limits.** `checkRate` calls the binding. If the binding is missing, because the owner's plan does not have it, it counts in the database table `rate_counts`, which the migration creates (Appendix I), and says so once in the log. The database holds no address and no tracking data (`vision.md`), so a row of that table is never named by the key, which holds the address: it is named by a signature of the key under `SESSION_SECRET`. Without that secret nothing can be counted, and the request is refused. `rateKey` is `<name>:<ip>`. While `ENV` is exactly `development`, a request header `x-test-rate-key` replaces the ip, which is how the tests exercise the real limiter without slowing each other down. The header is ignored everywhere else. The upload of a photo is counted under a name of its own, `upload`, on a binding of its own, `UPLOAD_LIMITER`, sixty a minute, and on sixty in the table when the binding is missing (issue #213). The delete of a photo stays under `photo`, five a minute.
 - **The bot check.** `verifyTurnstile` returns `{ ok: true }` or `{ ok: false, reason }`. With no secret it answers `not-configured`, and so it does with Cloudflare's published test secret outside development: that secret makes the published dummy token pass at Cloudflare, so there it is no secret, and the route stays closed. In development only, and only with Cloudflare's published test secret, the published dummy token is accepted without a call. Everywhere else the token is sent to `https://challenges.cloudflare.com/turnstile/v0/siteverify`, and the hostname is compared when `TURNSTILE_EXPECTED_HOST` is set.
 - **Email.** `sendMail` calls Resend's API with the key in the header, returns `true` or `false`, and never throws. The sender is `MAIL_FROM`. Until the owner has a verified domain, Resend only delivers to the owner's own address, so a failed send to a client is logged and nothing more. Email is a courtesy. The stored design is the record.
-- **Cleanup.** Every night at 03:17 UTC the `scheduled` handler calls `runCleanup`. It deletes drafts that were never sent and not updated for 7 days, with their versions, messages, photo rows and files, and expired one-time links (issue #213; the plan first said 30 days). A design that was sent is never removed by it: how long one is kept is the owner's to say (N.4). A draft is claimed before anything of it is touched, by one statement that takes its own row only if it is still a draft older than the cutoff, so a send that lands while it is being removed keeps the design whole, with its version and its photos; a send that read it a moment before then writes nothing and answers 404. What is left of a draft whose files the store could not remove, its row gone and its other rows still there, is found again the next night by the versions it kept. The photo files go first: when the store cannot remove them, the rows stay and the draft is tried again the next night. It refuses to run, before it reads anything, on a clock that cannot be right (a day before the migration's, far in the future, or not a moment) or on a number of days kept that is not a positive number: a wrong clock would delete every draft, or none.
+- **Cleanup.** Every night at 03:17 UTC the `scheduled` handler calls `runCleanup`. It deletes drafts that were never sent and not updated for 30 days, with their versions, messages, photo rows and files, and expired one-time links. A design that was sent is never removed by it: how long one is kept is the owner's to say (N.4). A draft is claimed before anything of it is touched, by one statement that takes its own row only if it is still a draft older than the cutoff, so a send that lands while it is being removed keeps the design whole, with its version and its photos; a send that read it a moment before then writes nothing and answers 404. What is left of a draft whose files the store could not remove, its row gone and its other rows still there, is found again the next night by the versions it kept. The photo files go first: when the store cannot remove them, the rows stay and the draft is tried again the next night. It refuses to run, before it reads anything, on a clock that cannot be right (a day before the migration's, far in the future, or not a moment) or on a number of days kept that is not a positive number: a wrong clock would delete every draft, or none.
 
 **Nothing leaves a test.** The tests send nothing, because `fetch` is replaced by a stub. In each test file that can reach `fetch`, the real one is put away for the whole file behind a guard that refuses, and a test puts its stub in its place. A test that forgets the stub fails, and reaches no network.
 
@@ -8858,15 +8858,15 @@ import { runCleanup } from '../../src/server/cleanup';
 /** A moment that can be right: 24 December 2026, after the migration. */
 const NOW = Date.UTC(2026, 11, 24, 12);
 
-it('deletes drafts never sent and untouched for 7 days, their photos and expired links, and nothing else', async () => {
+it('deletes drafts never sent and untouched for 30 days, their photos and expired links, and nothing else', async () => {
   const now = Date.parse('2026-12-24T12:00:00Z');
   const deleted: string[] = [];
   const removed: string[] = [];
   const db = {
-    // Seven days before: a draft that was never sent goes after a week (issue #213). A design that was sent is never taken.
-    expiredDrafts: async (cutoff: string) => (expect(cutoff).toBe('2026-12-17T12:00:00.000Z'), [{ id: 'a' }]),
+    // Thirty days before: a draft that was never sent goes after a month, as vision.md says. A design that was sent is never taken.
+    expiredDrafts: async (cutoff: string) => (expect(cutoff).toBe('2026-11-24T12:00:00.000Z'), [{ id: 'a' }]),
     // Claimed with the same cutoff before anything of it is touched.
-    claim: async (_id: string, cutoff: string) => (expect(cutoff).toBe('2026-12-17T12:00:00.000Z'), true),
+    claim: async (_id: string, cutoff: string) => (expect(cutoff).toBe('2026-11-24T12:00:00.000Z'), true),
     photoKeys: async (id: string) => [`designs/${id}/p1/master.webp`, `designs/${id}/p1/thumb.webp`],
     deleteDesign: async (id: string) => { deleted.push(id); },
     deleteExpiredLinks: async () => 2,
@@ -8933,7 +8933,7 @@ it('refuses to run on a clock that cannot be right, or a limit that is not a pos
 });
 
 describe('the nightly cleanup on the server\'s own stores', () => {
-  it('removes a draft untouched for 8 days with its versions, messages and photo rows and files, an expired link, and nothing else: a draft of 6 days and a sent design stay', async () => {
+  it('removes a draft untouched for 31 days with its versions, messages and photo rows and files, an expired link, and nothing else: a draft of 29 days and a sent design stay', async () => {
     const store = localDatabase();
     const removed: string[] = [];
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -8944,13 +8944,13 @@ describe('the nightly cleanup on the server\'s own stores', () => {
       worker.scheduled!({ noRetry: () => {} } as never, env, { waitUntil: (work: Promise<unknown>) => { waited.push(work); } } as never);
       expect(waited).toHaveLength(1);
       await waited[0];
-      // Eight days is past a week and six is not; a sent design of 31 days is never taken.
-      expect(store.tables.designs.map((row) => row.id)).toEqual(['six-day-draft', 'recent-draft', 'old-sent']);
-      expect(store.tables.versions).toEqual([{ design_id: 'six-day-draft', number: 1 }, { design_id: 'old-sent', number: 1 }]);
+      // Thirty-one days is past the limit and twenty-nine is not; a sent design of 31 days is never taken.
+      expect(store.tables.designs.map((row) => row.id)).toEqual(['twenty-nine-day-draft', 'recent-draft', 'old-sent']);
+      expect(store.tables.versions).toEqual([{ design_id: 'twenty-nine-day-draft', number: 1 }, { design_id: 'old-sent', number: 1 }]);
       expect(store.tables.messages).toEqual([{ design_id: 'recent-draft', body: 'kept' }]);
       expect(store.tables.photos).toEqual([]);
       expect(store.tables.one_time_links).toHaveLength(1);
-      expect(removed).toEqual(['designs/old-draft/p1/master', 'designs/old-draft/p1/thumb', 'designs/eight-day-draft/p1/master']);
+      expect(removed).toEqual(['designs/old-draft/p1/master', 'designs/old-draft/p1/thumb', 'designs/thirty-one-day-draft/p1/master']);
       expect(String(log.mock.calls[0]![0])).toBe('The nightly cleanup removed 2 drafts, 3 photo files and 1 expired link.');
     } finally {
       log.mockRestore();
@@ -8984,17 +8984,17 @@ function localDatabase() {
   const tables = {
     designs: [
       { id: 'old-draft', status: 'draft', updated_at: daysAgo(31) },
-      { id: 'eight-day-draft', status: 'draft', updated_at: daysAgo(8) },
-      { id: 'six-day-draft', status: 'draft', updated_at: daysAgo(6) },
+      { id: 'thirty-one-day-draft', status: 'draft', updated_at: daysAgo(31) },
+      { id: 'twenty-nine-day-draft', status: 'draft', updated_at: daysAgo(29) },
       { id: 'recent-draft', status: 'draft', updated_at: daysAgo(1) },
       { id: 'old-sent', status: 'new', updated_at: daysAgo(31) },
     ] as Record<string, string>[],
-    versions: [{ design_id: 'old-draft', number: 1 }, { design_id: 'eight-day-draft', number: 1 }, { design_id: 'six-day-draft', number: 1 }, { design_id: 'old-sent', number: 1 }] as Record<string, unknown>[],
-    messages: [{ design_id: 'old-draft', body: 'gone' }, { design_id: 'eight-day-draft', body: 'gone too' }, { design_id: 'recent-draft', body: 'kept' }] as Record<string, unknown>[],
+    versions: [{ design_id: 'old-draft', number: 1 }, { design_id: 'thirty-one-day-draft', number: 1 }, { design_id: 'twenty-nine-day-draft', number: 1 }, { design_id: 'old-sent', number: 1 }] as Record<string, unknown>[],
+    messages: [{ design_id: 'old-draft', body: 'gone' }, { design_id: 'thirty-one-day-draft', body: 'gone too' }, { design_id: 'recent-draft', body: 'kept' }] as Record<string, unknown>[],
     photos: [
       { design_id: 'old-draft', id: 'p1', kind: 'master' },
       { design_id: 'old-draft', id: 'p1', kind: 'thumb' },
-      { design_id: 'eight-day-draft', id: 'p1', kind: 'master' },
+      { design_id: 'thirty-one-day-draft', id: 'p1', kind: 'master' },
     ] as Record<string, unknown>[],
     one_time_links: [{ expires_at: daysAgo(1) }, { expires_at: daysAgo(-1) }] as Record<string, unknown>[],
   };
@@ -11395,7 +11395,7 @@ describe('after the security review of #210', () => {
     await env.PHOTOS.put(`designs/${other.id}/ghost/master`, WEBP, { httpMetadata: { contentType: 'image/webp' } });
     const stores = await storesOf(env);
     // The cleanup claims a draft only if it is still a draft older than the cutoff, so this one is made old first.
-    store.sqlite.prepare('UPDATE designs SET updated_at = ? WHERE id = ?').run('2026-11-01T00:00:00.000Z', mine.id);
+    store.sqlite.prepare('UPDATE designs SET updated_at = ? WHERE id = ?').run('2026-10-01T00:00:00.000Z', mine.id);
     const removed = await runCleanup({ ...stores.db, expiredDrafts: async () => [{ id: mine.id }], deleteExpiredLinks: async () => 0 }, stores.storage, Date.now());
     expect(removed).toMatchObject({ designs: 1, objects: 2 });
     expect([...store.files.keys()].sort()).toEqual([`designs/${other.id}/ghost/master`, `designs/${other.id}/theirs/master`].sort());
@@ -18998,7 +18998,7 @@ What each point has to say. Where the builder's behaviour is the source, it is w
 | `why-it-is-used` | To answer the enquiry, to prepare a proposal, and to build the website. News and offers only if the visitor ticked the box for them, which is unticked by default |
 | `cookies` | The builder sets no cookie for a visitor. It sets one for an administrator who signs in, and one to remember a cookie choice if a statistics tool is on. A link to the Cookie policy |
 | `who-carries-it` | The companies that store and carry it: Cloudflare for hosting, storage and the bot check, Resend for email `[SAMPLE: confirm the list with the owner]` |
-| `how-long-it-is-kept` | A design that is never sent is deleted after 7 days, with its photographs. A sent design is kept `[SAMPLE: for how long, and until what event]` |
+| `how-long-it-is-kept` | A design that is never sent is deleted after 30 days, with its photographs. A sent design is kept `[SAMPLE: for how long, and until what event]` |
 | `what-is-never-done` | Not sold, not rented, not given to anyone else, not used for advertising |
 | `your-rights` | To see, to correct, to delete, to withdraw a yes. A visitor can delete their own design from their private link, with no account. A request by email is answered in `[SAMPLE: how many days]` |
 | `security` | Private links are unguessable and stored only as a hash. Administrators sign in with a password and a session that lasts 12 hours. Photographs are public only by an unguessable address |
@@ -19014,7 +19014,7 @@ What each point has to say. Where the builder's behaviour is the source, it is w
 | `your-private-link` | The link is the key. Whoever holds it can see, change and approve the design, and delete it. Keep it private. The owner cannot send it again |
 | `your-content` | The visitor owns what they upload, and promises they have the right to it. They allow the owner to use it to answer and to build the site. Photographs of people need those people's permission |
 | `acceptable-use` | Nothing unlawful, abusive, hateful or infringing. No malware. No attempt to overload the service |
-| `no-guarantee` | The service is provided as it is. It can be unavailable. A design that was never sent is deleted after 7 days |
+| `no-guarantee` | The service is provided as it is. It can be unavailable. A design that was never sent is deleted after 30 days |
 | `who-is-responsible` | The owner's responsibility is limited to `[SAMPLE: the amount a lawyer advises]`, as far as the law allows |
 | `what-belongs-to-whom` | The visitor's content is theirs. The themes, layouts and wording of the library are the owner's `[SAMPLE: the owner decides how to describe this]` |
 | `other-websites` | Cloudflare's bot check is the only thing loaded from another server when no statistics tool is on. Other websites have their own rules |

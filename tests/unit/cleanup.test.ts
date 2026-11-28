@@ -5,15 +5,15 @@ import { runCleanup } from '../../src/server/cleanup';
 /** A moment that can be right: 24 December 2026, after the migration. */
 const NOW = Date.UTC(2026, 11, 24, 12);
 
-it('deletes drafts never sent and untouched for 7 days, their photos and expired links, and nothing else', async () => {
+it('deletes drafts never sent and untouched for 30 days, their photos and expired links, and nothing else', async () => {
   const now = Date.parse('2026-12-24T12:00:00Z');
   const deleted: string[] = [];
   const removed: string[] = [];
   const db = {
-    // Seven days before: a draft that was never sent goes after a week (issue #213). A design that was sent is never taken.
-    expiredDrafts: async (cutoff: string) => (expect(cutoff).toBe('2026-12-17T12:00:00.000Z'), [{ id: 'a' }]),
+    // Thirty days before: a draft that was never sent goes after a month, as vision.md says. A design that was sent is never taken.
+    expiredDrafts: async (cutoff: string) => (expect(cutoff).toBe('2026-11-24T12:00:00.000Z'), [{ id: 'a' }]),
     // Claimed with the same cutoff before anything of it is touched.
-    claim: async (_id: string, cutoff: string) => (expect(cutoff).toBe('2026-12-17T12:00:00.000Z'), true),
+    claim: async (_id: string, cutoff: string) => (expect(cutoff).toBe('2026-11-24T12:00:00.000Z'), true),
     photoKeys: async (id: string) => [`designs/${id}/p1/master.webp`, `designs/${id}/p1/thumb.webp`],
     deleteDesign: async (id: string) => { deleted.push(id); },
     deleteExpiredLinks: async () => 2,
@@ -80,7 +80,7 @@ it('refuses to run on a clock that cannot be right, or a limit that is not a pos
 });
 
 describe('the nightly cleanup on the server\'s own stores', () => {
-  it('removes a draft untouched for 8 days with its versions, messages and photo rows and files, an expired link, and nothing else: a draft of 6 days and a sent design stay', async () => {
+  it('removes a draft untouched for 31 days with its versions, messages and photo rows and files, an expired link, and nothing else: a draft of 29 days and a sent design stay', async () => {
     const store = localDatabase();
     const removed: string[] = [];
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -91,13 +91,13 @@ describe('the nightly cleanup on the server\'s own stores', () => {
       worker.scheduled!({ noRetry: () => {} } as never, env, { waitUntil: (work: Promise<unknown>) => { waited.push(work); } } as never);
       expect(waited).toHaveLength(1);
       await waited[0];
-      // Eight days is past a week and six is not; a sent design of 31 days is never taken.
-      expect(store.tables.designs.map((row) => row.id)).toEqual(['six-day-draft', 'recent-draft', 'old-sent']);
-      expect(store.tables.versions).toEqual([{ design_id: 'six-day-draft', number: 1 }, { design_id: 'old-sent', number: 1 }]);
+      // Thirty-one days is past the limit and twenty-nine is not; a sent design of 31 days is never taken.
+      expect(store.tables.designs.map((row) => row.id)).toEqual(['twenty-nine-day-draft', 'recent-draft', 'old-sent']);
+      expect(store.tables.versions).toEqual([{ design_id: 'twenty-nine-day-draft', number: 1 }, { design_id: 'old-sent', number: 1 }]);
       expect(store.tables.messages).toEqual([{ design_id: 'recent-draft', body: 'kept' }]);
       expect(store.tables.photos).toEqual([]);
       expect(store.tables.one_time_links).toHaveLength(1);
-      expect(removed).toEqual(['designs/old-draft/p1/master', 'designs/old-draft/p1/thumb', 'designs/eight-day-draft/p1/master']);
+      expect(removed).toEqual(['designs/old-draft/p1/master', 'designs/old-draft/p1/thumb', 'designs/thirty-one-day-draft/p1/master']);
       expect(String(log.mock.calls[0]![0])).toBe('The nightly cleanup removed 2 drafts, 3 photo files and 1 expired link.');
     } finally {
       log.mockRestore();
@@ -131,17 +131,17 @@ function localDatabase() {
   const tables = {
     designs: [
       { id: 'old-draft', status: 'draft', updated_at: daysAgo(31) },
-      { id: 'eight-day-draft', status: 'draft', updated_at: daysAgo(8) },
-      { id: 'six-day-draft', status: 'draft', updated_at: daysAgo(6) },
+      { id: 'thirty-one-day-draft', status: 'draft', updated_at: daysAgo(31) },
+      { id: 'twenty-nine-day-draft', status: 'draft', updated_at: daysAgo(29) },
       { id: 'recent-draft', status: 'draft', updated_at: daysAgo(1) },
       { id: 'old-sent', status: 'new', updated_at: daysAgo(31) },
     ] as Record<string, string>[],
-    versions: [{ design_id: 'old-draft', number: 1 }, { design_id: 'eight-day-draft', number: 1 }, { design_id: 'six-day-draft', number: 1 }, { design_id: 'old-sent', number: 1 }] as Record<string, unknown>[],
-    messages: [{ design_id: 'old-draft', body: 'gone' }, { design_id: 'eight-day-draft', body: 'gone too' }, { design_id: 'recent-draft', body: 'kept' }] as Record<string, unknown>[],
+    versions: [{ design_id: 'old-draft', number: 1 }, { design_id: 'thirty-one-day-draft', number: 1 }, { design_id: 'twenty-nine-day-draft', number: 1 }, { design_id: 'old-sent', number: 1 }] as Record<string, unknown>[],
+    messages: [{ design_id: 'old-draft', body: 'gone' }, { design_id: 'thirty-one-day-draft', body: 'gone too' }, { design_id: 'recent-draft', body: 'kept' }] as Record<string, unknown>[],
     photos: [
       { design_id: 'old-draft', id: 'p1', kind: 'master' },
       { design_id: 'old-draft', id: 'p1', kind: 'thumb' },
-      { design_id: 'eight-day-draft', id: 'p1', kind: 'master' },
+      { design_id: 'thirty-one-day-draft', id: 'p1', kind: 'master' },
     ] as Record<string, unknown>[],
     one_time_links: [{ expires_at: daysAgo(1) }, { expires_at: daysAgo(-1) }] as Record<string, unknown>[],
   };
