@@ -58,8 +58,8 @@ const file = (path: string): string => readFileSync(join(ROOT, path), 'utf8').re
 const text_ = (body: string[]): string => `${body.join('\n')}\n`;
 const quoted = (line: string): string => line.trim().slice(0, 100);
 
-/** The imports of a test in Playwright that load the library, or a helper that needs it, directly: it takes them through `library()` (K.3). */
-const directImports = (spec: string[]): string[] => spec.filter((line) => /^import .* from '\.\.?\//.test(line) && !line.endsWith("from '../helpers/vite';"));
+/** The imports of a test in Playwright that load the library, or a helper that needs it, directly: it takes them through `library()` (K.3). The helpers of Vite and of the builder need none as a value: the builder's takes the double through `library()` itself. */
+const directImports = (spec: string[]): string[] => spec.filter((line) => /^import .* from '\.\.?\//.test(line) && !/from '\.\.\/helpers\/(vite|builder)'/.test(line));
 
 /** The block of a section that gives `path`: the spec by the heading above it, this file by the line that names it. */
 function blockOf(given: Block[], path: string): Block | undefined {
@@ -101,6 +101,8 @@ function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
     // The address of the edit page already holds `/admin/designs/<id>`: a hope for the design's own page must end where that page ends, or it is true before the save.
     const edit = tests.find((one) => one.name.includes('the owner changes a layout'))?.lines ?? [];
     if (!edit.some((line) => line.includes('toHaveURL(new RegExp(`/admin/designs/${id}$`))'))) wrong.push(`${SPEC}: its test of the edit page hopes for an address that is true while the page is still the edit page, so it never waits for the return to the design.`);
+    // Since the builder's own look (issue #234) a section's bar on a phone is one bar, for the section nearest the top of the frame: the preview is brought to the section before its bar is used.
+    if (!edit.some((line) => line.includes("bringSection(page, 'faq')"))) wrong.push(`${SPEC}: its test of the edit page uses the bar of the FAQ without bringing the preview to the FAQ first, so on a phone no such bar stands.`);
   }
   const said = prose(task).find(({ text: line }) => /^Expected: PASS, \d+ tests?\./.test(line));
   if (!said) wrong.push('Step 3 of Task 4.10 does not say how many tests it expects.');
@@ -168,8 +170,20 @@ describe("the files of Task 4.10 are the plan's text", () => {
   });
 
   it('report the spec as the plan first wrote it: a hope for the design page that the address of the edit page already satisfies', () => {
+    const spec = blockOf(blocks(section(PLAN, TASK)), SPEC)!;
     const out = edited(PLAN, [{ from: /^ {2}await expect\(page\)\.toHaveURL\(new RegExp\(`\/admin\/designs\/\$\{id\}\$`\)\);$/, to: '  await expect(page).toHaveURL(new RegExp(`/admin/designs/${id}`));' }]);
     expect(wrongIn(out)).toEqual([`${SPEC} is not the block of the plan that gives it, line for line.`, expect.stringContaining('hopes for an address that is true while the page is still the edit page')]);
+    // And without the line that brings the preview to the FAQ, as the plan first wrote the test. The line is taken from this spec's block alone: the builder's own specs hold the same one.
+    const unbrought = out.slice();
+    const brought = spec.body.findIndex((line) => line.trim() === "await bringSection(page, 'faq');");
+    expect(brought).toBeGreaterThan(-1);
+    unbrought[spec.line - 1 + brought] = '';
+    expect(unbrought).not.toEqual(out);
+    expect(wrongIn(unbrought)).toEqual([
+      `${SPEC} is not the block of the plan that gives it, line for line.`,
+      expect.stringContaining('hopes for an address that is true while the page is still the edit page'),
+      expect.stringContaining('without bringing the preview to the FAQ first'),
+    ]);
   });
 });
 

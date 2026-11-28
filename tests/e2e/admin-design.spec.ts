@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { bringSection } from '../helpers/builder';
 import { library } from '../helpers/vite';
 
 // The fixture and the helper need the library, so they come through Vite too (K.3). The types are named with `typeof import(...)`, which TypeScript erases.
@@ -60,6 +61,8 @@ test('the owner changes a layout in the panel, and it becomes a new version with
   const { id, token } = await createDesign(request);
   await adminSession(request);
   await page.goto(`/admin/designs/${id}/edit`);
+  // Since the builder's own look (issue #234) one bar stands on a phone, for the section nearest the top of the frame: the preview is brought to the FAQ first, as the builder's own test does.
+  await bringSection(page, 'faq');
   await page.getByRole('group', { name: 'FAQ section' }).getByRole('button', { name: 'Next layout' }).click();
   await page.getByLabel('Note for the client').fill('Try this FAQ layout instead.');
   await page.getByRole('button', { name: 'Save as a new version' }).click();

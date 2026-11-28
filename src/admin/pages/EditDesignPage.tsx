@@ -105,8 +105,12 @@ export function EditDesignPage({ id, section }: { id: string; section?: string }
         </p>
       ) : null}
       {status === 'ready' && state ? (
-        <div class="a-edit-stage">
-          <DesignStep />
+        // The step is mounted as the review page mounts it since the builder's own look (issue #234): inside the tool's
+        // root (`b-tool b-tool-embed`), as a plain container, since this page already has its main region. It draws the
+        // toolbar row, the help line and the canvas itself. Its action for the bar ("Next: your wording") is published,
+        // and this page draws no bar of the tool: there is no wording step here.
+        <div class="a-edit-stage b-tool b-tool-embed">
+          <DesignStep landmark={false} />
         </div>
       ) : (
         <div class="a-edit-wait">
@@ -145,15 +149,12 @@ const EDIT_CSS = `
 .a-save .ui-btn:disabled{opacity:.6;cursor:default}
 .a-alert{margin:0;padding:.7rem 1rem;border-inline-start:4px solid var(--error);background:var(--tint);color:var(--ink)}
 .a-edit-stage{display:flex;flex-direction:column;min-height:0}
-/* The step's way to the wording is not for an administrator: the client's wording is the client's. */
-.a-edit .b-step-nav{display:none}
-.a-edit-stage > .b-preview{flex:1 1 auto;min-height:24rem;margin-block-start:0;border:var(--border-w) var(--border-style) var(--line-strong);border-radius:8px;box-shadow:var(--shadow-sm)}
-.a-edit-stage > .b-preview > iframe{height:100%;border:0}
 .a-edit-wait{display:grid;gap:.6rem;justify-items:start}
 .a-edit-wait p{margin:0}
+/* From 64rem the page is as high as the window and the step's canvas takes what is left; below that the step's own height stands (tool.css, for a step inside another page). */
 @media (min-width:64rem){
 #app:has(.a-edit){display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 main:has(> .a-edit){flex:1 1 auto;display:grid;grid-template-rows:minmax(0,1fr);max-width:none;min-height:0;padding-block:var(--space-gap)}
-.a-edit-stage > .b-preview{min-height:0}
+.a-edit .b-main > .b-canvas{flex:1 1 auto;height:auto;min-height:0}
 }
 `;

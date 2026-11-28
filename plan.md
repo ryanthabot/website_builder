@@ -15567,12 +15567,12 @@ git commit -m "Task 4.9: dashboard and inbox"
 
 `/admin/designs/:id/edit` is the builder's design step (Task 3.3) working on this design, for an admin. It has the arrows, the theme menu, the colours, and add, move and remove. It has no wording step: the client's wording is the client's. Its "Save as a new version" sends the change and a note through `PUT /api/admin/designs/:id/content`, and returns to the design page.
 
-- **The spec, as the plan first wrote it, could not pass and did not prove its name; the block is corrected with the file.** (1) The fixture and the helper were imported directly, which a test in Playwright cannot (K.3): both come through `library()`. (2) The helper does not export `TEST_WEBP`: the fixture does, so the spec takes it from `/tests/fixtures/input.ts`. (3) The last test stored a photo under the id `p-photo-0`. A photo's id is one design's alone (J.1), and the two projects of the browser share one database, so the second was answered 409 `taken`: the id is drawn by chance, as the spec of Task 4.4 draws it. (4) The test "a note for the team is never shown on the client's link" never looked at what that link answers: it reads it now, and hopes the client's answer holds no message at all. `tests/unit/admin-design.test.tsx` proves each against the real Worker: the same id is taken by the second design, and the same hope fails on a server that hands the note to the client. (5) The tests signed in on the `request` fixture, which Playwright isolates from the page, so its cookies never reach it: every page was sent to the login page after a sign-in that had succeeded. Every call now goes through `context.request`, which shares the cookies of the page. (6) The test of the edit page hoped for the address `/admin/designs/<id>` with a match that has no end, and the address of the edit page already holds it: the hope was true before anything was saved. The match ends where the page of the design ends.
+- **The spec, as the plan first wrote it, could not pass and did not prove its name; the block is corrected with the file.** (1) The fixture and the helper were imported directly, which a test in Playwright cannot (K.3): both come through `library()`. (2) The helper does not export `TEST_WEBP`: the fixture does, so the spec takes it from `/tests/fixtures/input.ts`. (3) The last test stored a photo under the id `p-photo-0`. A photo's id is one design's alone (J.1), and the two projects of the browser share one database, so the second was answered 409 `taken`: the id is drawn by chance, as the spec of Task 4.4 draws it. (4) The test "a note for the team is never shown on the client's link" never looked at what that link answers: it reads it now, and hopes the client's answer holds no message at all. `tests/unit/admin-design.test.tsx` proves each against the real Worker: the same id is taken by the second design, and the same hope fails on a server that hands the note to the client. (5) The tests signed in on the `request` fixture, which Playwright isolates from the page, so its cookies never reach it: every page was sent to the login page after a sign-in that had succeeded. Every call now goes through `context.request`, which shares the cookies of the page. (6) The test of the edit page hoped for the address `/admin/designs/<id>` with a match that has no end, and the address of the edit page already holds it: the hope was true before anything was saved. The match ends where the page of the design ends. (7) Since the builder's own look (issue #234) a section's bar on a phone is one bar, for the section nearest the top of the frame, so the test's click on the bar of the FAQ found none: the preview is brought to the FAQ first, as the builder's own test does (`bringSection`).
 - **The tabs are real tabs, which show one panel at a time.** The first test reads the Status select, sets the paid status, copies the link and writes to the client without opening a tab. So the status and the paid status, "Copy client link" and the two boxes stand above and under the tabs, where they are on the page whatever tab is open. Sending a message opens the tab "Conversation".
 - **The private link of the client** is read from the answer of `GET /api/admin/designs/:id` (J.2). It is written to the clipboard on the click of "Copy client link" alone; where a browser refuses, it is shown in one read-only field for as long as the page lives. It is in no address, no log and no store of the browser, and in no markup before the click.
 - **"Not opened yet" lasts the visit to the page.** No route of J.2 stores which photos were looked at, and nothing under `src/admin` may write a store of the browser (Task 4.8), so the count starts again when the page is opened again.
 - **"Download version N" waits for Task 4.11**, which builds the zip: the button is there and not active, and the page says so. "Export everything stored" and "Delete this design" are there for Task 4.13, which gives them their action.
-- **The edit page mounts the builder's own design step** (`DesignStep`, with its toolbar, its bars, the theme menu, the colours, the sizes and "Add a section"), as the review page of Task 3.7 mounts it through `startEditing`. Its way to the wording step is hidden: the client's wording is the client's. Its "Save as a new version" is one `PUT /api/admin/designs/:id/content` with the note as text, and it returns to the design page. A refusal is one sentence of the page's own.
+- **The edit page mounts the builder's own design step** (`DesignStep`, with its toolbar row, its bars, the theme menu, the colours, the sizes and "Add a section"), as the review page of Task 3.7 mounts it through `startEditing`: since the builder's own look (issue #234), inside the root of the tool (`b-tool b-tool-embed`) and as a plain container, because the page already has its main region. The step draws its toolbar row, its line of help and its canvas itself. This page draws no bar of the tool, so the step's action "Next: your wording" is shown nowhere: the client's wording is the client's. Its "Save as a new version" is one `PUT /api/admin/designs/:id/content` with the note as text, and it returns to the design page. A refusal is one sentence of the page's own.
 - **The demo page stands behind the same session check** (`loggedInAdmin`, the one the shell makes) and draws nothing before it answers. It has no bar of the panel, so the frame fills the window.
 
 - [ ] **Step 1: Write the failing test**
@@ -15580,6 +15580,7 @@ git commit -m "Task 4.9: dashboard and inbox"
 ```ts
 import { randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { bringSection } from '../helpers/builder';
 import { library } from '../helpers/vite';
 
 // The fixture and the helper need the library, so they come through Vite too (K.3). The types are named with `typeof import(...)`, which TypeScript erases.
@@ -15640,6 +15641,8 @@ test('the owner changes a layout in the panel, and it becomes a new version with
   const { id, token } = await createDesign(request);
   await adminSession(request);
   await page.goto(`/admin/designs/${id}/edit`);
+  // Since the builder's own look (issue #234) one bar stands on a phone, for the section nearest the top of the frame: the preview is brought to the FAQ first, as the builder's own test does.
+  await bringSection(page, 'faq');
   await page.getByRole('group', { name: 'FAQ section' }).getByRole('button', { name: 'Next layout' }).click();
   await page.getByLabel('Note for the client').fill('Try this FAQ layout instead.');
   await page.getByRole('button', { name: 'Save as a new version' }).click();
@@ -15736,8 +15739,8 @@ const file = (path: string): string => readFileSync(join(ROOT, path), 'utf8').re
 const text_ = (body: string[]): string => `${body.join('\n')}\n`;
 const quoted = (line: string): string => line.trim().slice(0, 100);
 
-/** The imports of a test in Playwright that load the library, or a helper that needs it, directly: it takes them through `library()` (K.3). */
-const directImports = (spec: string[]): string[] => spec.filter((line) => /^import .* from '\.\.?\//.test(line) && !line.endsWith("from '../helpers/vite';"));
+/** The imports of a test in Playwright that load the library, or a helper that needs it, directly: it takes them through `library()` (K.3). The helpers of Vite and of the builder need none as a value: the builder's takes the double through `library()` itself. */
+const directImports = (spec: string[]): string[] => spec.filter((line) => /^import .* from '\.\.?\//.test(line) && !/from '\.\.\/helpers\/(vite|builder)'/.test(line));
 
 /** The block of a section that gives `path`: the spec by the heading above it, this file by the line that names it. */
 function blockOf(given: Block[], path: string): Block | undefined {
@@ -15779,6 +15782,8 @@ function wrongIn(plan: Plan, files: Record<string, string> = {}): string[] {
     // The address of the edit page already holds `/admin/designs/<id>`: a hope for the design's own page must end where that page ends, or it is true before the save.
     const edit = tests.find((one) => one.name.includes('the owner changes a layout'))?.lines ?? [];
     if (!edit.some((line) => line.includes('toHaveURL(new RegExp(`/admin/designs/${id}$`))'))) wrong.push(`${SPEC}: its test of the edit page hopes for an address that is true while the page is still the edit page, so it never waits for the return to the design.`);
+    // Since the builder's own look (issue #234) a section's bar on a phone is one bar, for the section nearest the top of the frame: the preview is brought to the section before its bar is used.
+    if (!edit.some((line) => line.includes("bringSection(page, 'faq')"))) wrong.push(`${SPEC}: its test of the edit page uses the bar of the FAQ without bringing the preview to the FAQ first, so on a phone no such bar stands.`);
   }
   const said = prose(task).find(({ text: line }) => /^Expected: PASS, \d+ tests?\./.test(line));
   if (!said) wrong.push('Step 3 of Task 4.10 does not say how many tests it expects.');
@@ -15846,8 +15851,20 @@ describe("the files of Task 4.10 are the plan's text", () => {
   });
 
   it('report the spec as the plan first wrote it: a hope for the design page that the address of the edit page already satisfies', () => {
+    const spec = blockOf(blocks(section(PLAN, TASK)), SPEC)!;
     const out = edited(PLAN, [{ from: /^ {2}await expect\(page\)\.toHaveURL\(new RegExp\(`\/admin\/designs\/\$\{id\}\$`\)\);$/, to: '  await expect(page).toHaveURL(new RegExp(`/admin/designs/${id}`));' }]);
     expect(wrongIn(out)).toEqual([`${SPEC} is not the block of the plan that gives it, line for line.`, expect.stringContaining('hopes for an address that is true while the page is still the edit page')]);
+    // And without the line that brings the preview to the FAQ, as the plan first wrote the test. The line is taken from this spec's block alone: the builder's own specs hold the same one.
+    const unbrought = out.slice();
+    const brought = spec.body.findIndex((line) => line.trim() === "await bringSection(page, 'faq');");
+    expect(brought).toBeGreaterThan(-1);
+    unbrought[spec.line - 1 + brought] = '';
+    expect(unbrought).not.toEqual(out);
+    expect(wrongIn(unbrought)).toEqual([
+      `${SPEC} is not the block of the plan that gives it, line for line.`,
+      expect.stringContaining('hopes for an address that is true while the page is still the edit page'),
+      expect.stringContaining('without bringing the preview to the FAQ first'),
+    ]);
   });
 });
 
