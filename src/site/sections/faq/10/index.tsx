@@ -15,12 +15,13 @@ export default function Faq10({ section, content, ctx }: LayoutProps) {
           <SectionHeading id={section.id} section={section} ctx={ctx} heading={faq.heading} />
           {/*
             * The short list: the questions alone, to scan. It says the same as the headings beside it, so it is kept from
-            * assistive technology, and it stands only where there is room for two columns.
+            * assistive technology, and it stands only where there is room for two columns. Each number is written with two
+            * digits, as the groups of faq-4 are: a text of one character is one an audit cannot read over a texture.
             */}
           <ul class="s-faq-10-short" aria-hidden="true">
             {faq.items.map((item, index) => (
               <li key={index}>
-                <span class="s-faq-10-number">{index + 1}</span>
+                <span class="s-faq-10-number">{String(index + 1).padStart(2, '0')}</span>
                 <span>{item.question}</span>
               </li>
             ))}

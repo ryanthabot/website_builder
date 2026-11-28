@@ -708,7 +708,12 @@ describe('the eighteen layouts of wave 2, batch I', () => {
     expect(labelsOf(pageOf('footer-6'))).toEqual(['Footer', 'Legal']);
     // So that this does not pass by reading nothing: the tagline of a footer is a marketing line that was drawn, and the number of a question is kept.
     expect(pageOf('footer-7')).toContain('Done well, every time.');
-    expect(read(pageOf('faq-10')).elements.some((element) => element.hidden && element.text === '2')).toBe(true);
+    expect(read(pageOf('faq-10')).elements.some((element) => element.hidden && element.text === '02')).toBe(true);
+    // A number of one character is one no audit can read over a texture, so each is written with two digits.
+    expect(read(pageOf('faq-10')).elements.filter((element) => element.classes.includes('s-faq-10-number')).map((element) => element.text)).toEqual(['01', '02', '03']);
+    expect(read(pageOf('faq-10', 'many')).elements.filter((element) => element.classes.includes('s-faq-10-number')).map((element) => element.text)).toEqual([
+      '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12',
+    ]);
   });
 
   it('the reading of words reports a sentence of a business planted on a page, and a number a visitor can read', () => {
