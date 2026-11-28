@@ -310,9 +310,9 @@ describe('the photo store has a daily budget', () => {
 });
 
 describe('drafts go sooner', () => {
-  it('keep a draft that was never sent for 7 days, in the number the cleanup is given', () => {
+  it('keep a draft that was never sent for 30 days, in the number the cleanup is given', () => {
     // The cleanup itself, on its own stores, is proven in tests/unit/cleanup.test.ts.
-    expect(DAYS_KEPT).toBe(7);
+    expect(DAYS_KEPT).toBe(30);
   });
 });
 
@@ -567,7 +567,7 @@ describe('the plan says the numbers the code keeps', () => {
       ['the day of the photo store', { from: '1 GB a day', to: '2 GB a day' }],
       ['the uploads of a minute', { from: '60 a minute for a visitor', to: '30 a minute for a visitor' }],
       ['a photo that is replaced', { from: /^\| `GET \/api\/photos\/:photoId\/:kind` \|/, to: (line) => line.replace('never replaced under its id', 'changed in place under its id') }],
-      ['the days a draft is kept', { from: /^- \*\*Cleanup\.\*\* /, to: (line) => line.replace('for 7 days', 'for 30 days') }],
+      ['the days a draft is kept', { from: /^- \*\*Cleanup\.\*\* /, to: (line) => line.replace('for 30 days', 'for 7 days') }],
     ];
     for (const [what, edit] of cases) {
       const copy = edited(PLAN, [edit]);
@@ -617,7 +617,7 @@ describe('after the security review of #218', () => {
     const { id, token } = await designIn(request);
     expect((await upload(request, token, 'one')).status()).toBe(201);
     // Old enough to be taken.
-    store.sqlite.prepare('UPDATE designs SET updated_at = ? WHERE id = ?').run('2026-11-01T00:00:00.000Z', id);
+    store.sqlite.prepare('UPDATE designs SET updated_at = ? WHERE id = ?').run('2026-10-01T00:00:00.000Z', id);
     const stores = await storesOf(env);
     // The draft is selected. Then, before anything of it is touched, it is sent.
     const crossed = {
@@ -643,7 +643,7 @@ describe('after the security review of #218', () => {
     const request = api(worker.fetch!, env);
     const { id, token } = await designIn(request);
     expect((await upload(request, token, 'one')).status()).toBe(201);
-    store.sqlite.prepare('UPDATE designs SET updated_at = ? WHERE id = ?').run('2026-11-01T00:00:00.000Z', id);
+    store.sqlite.prepare('UPDATE designs SET updated_at = ? WHERE id = ?').run('2026-10-01T00:00:00.000Z', id);
     const stores = await storesOf(env);
     // The store cannot remove the files that night. The draft's own row is gone, and nothing else of it.
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});

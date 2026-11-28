@@ -623,7 +623,7 @@ describe('after the security review of #210', () => {
     await env.PHOTOS.put(`designs/${other.id}/ghost/master`, WEBP, { httpMetadata: { contentType: 'image/webp' } });
     const stores = await storesOf(env);
     // The cleanup claims a draft only if it is still a draft older than the cutoff, so this one is made old first.
-    store.sqlite.prepare('UPDATE designs SET updated_at = ? WHERE id = ?').run('2026-11-01T00:00:00.000Z', mine.id);
+    store.sqlite.prepare('UPDATE designs SET updated_at = ? WHERE id = ?').run('2026-10-01T00:00:00.000Z', mine.id);
     const removed = await runCleanup({ ...stores.db, expiredDrafts: async () => [{ id: mine.id }], deleteExpiredLinks: async () => 0 }, stores.storage, Date.now());
     expect(removed).toMatchObject({ designs: 1, objects: 2 });
     expect([...store.files.keys()].sort()).toEqual([`designs/${other.id}/ghost/master`, `designs/${other.id}/theirs/master`].sort());

@@ -1,6 +1,6 @@
 // The nightly cleanup (Task 4.2): every night at 03:17 UTC the `scheduled` handler of index.ts calls `runCleanup`.
 //
-// Drafts that are never sent, and their photos, are deleted after 7 days (issue #213; vision.md first said 30). A draft
+// Drafts that are never sent, and their photos, are deleted after 30 days (vision.md). A draft
 // is removed with every row that belongs to it and every file of its photos, so that nothing remains in the database or
 // in the photo store. A design that was sent is never removed here: how long one is kept is the owner's to say (N.4).
 //
@@ -17,8 +17,11 @@ export const photoPrefix = (designId: string): string => `designs/${designId}/`;
 /** The key of one photo file in the photo store (R2). */
 export const photoKey = (designId: string, photoId: string, kind: string): string => `${photoPrefix(designId)}${photoId}/${kind}`;
 
-/** How long a draft that was never sent is kept. */
-export const DAYS_KEPT = 7;
+/** How long a draft that was never sent is kept: thirty days, as vision.md says. */
+export const DAYS_KEPT = 30;
+
+/** How long a one-time link that was used is kept before its row goes: seven days (Task 4.6). Its own number, which does not follow the drafts'. */
+export const LINK_DAYS_KEPT = 7;
 
 /** What the cleanup reads and removes in the database. */
 export interface CleanupDb {
@@ -92,7 +95,7 @@ export async function runCleanup(db: CleanupDb, storage: CleanupStorage, now: nu
   }
   // The one-time links are swept here too, under the same guard as the drafts (Task 4.6): one that expired goes the
   // first night, and one that was used goes seven days after it was used, though it had not expired yet.
-  const links = await db.deleteExpiredLinks(new Date(now).toISOString(), cutoff);
+  const links = await db.deleteExpiredLinks(new Date(now).toISOString(), cutoffOf(now, LINK_DAYS_KEPT));
   return { designs, objects, links };
 }
 
