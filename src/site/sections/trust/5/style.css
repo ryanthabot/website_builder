@@ -25,13 +25,19 @@
 }
 .s-trust-5-label { font-size: var(--text-sm); line-height: var(--leading-snug); color: var(--body); overflow-wrap: anywhere; }
 
-/* From 760px the label takes the start of the strip and the figures share one row, with a line between two of them. */
+/*
+ * From 760px the label takes the start of the strip and the figures share one row, with a line between two of them. The
+ * line stands in the middle of the room between two figures: a gap before it and as much after it, on the side of the
+ * figure it opens. The room is the small one: with the large one the two figures next to a line are squeezed, and a
+ * number of two words breaks onto a second line under wide fonts (luxury and creative at 1280px). The label stands
+ * closer to the figures for the same reason, so that each keeps its width.
+ */
 @media (min-width: 760px) {
-  .s-trust-5-inner { grid-template-columns: minmax(0, 2fr) minmax(0, 5fr); align-items: center; column-gap: var(--space-section); }
+  .s-trust-5-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); align-items: center; column-gap: var(--space-content); }
   .s-trust-5-list { grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); }
   /* With no heading the figures take the whole width of the strip. */
   .s-trust-5-list:first-child { grid-column: 1 / -1; }
-  .s-trust-5-item + .s-trust-5-item { border-inline-start: var(--border-w) var(--border-style) var(--line-strong); }
+  .s-trust-5-item + .s-trust-5-item { border-inline-start: var(--border-w) var(--border-style) var(--line-strong); padding-inline-start: var(--space-gap); }
 }
 
 /* The colours of the dark band, under that band alone. The heading takes its own there from the base. */

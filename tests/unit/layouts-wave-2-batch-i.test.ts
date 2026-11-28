@@ -519,6 +519,34 @@ function ruleFor(css: string, selector: string): Record<string, string> {
   return out;
 }
 
+/** The declarations of the rules written on one selector, inside an at-rule or not, by property: a later rule wins, as a browser draws it. */
+function declarationsFor(css: string, selector: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  postcss.parse(css).walkRules((rule) => {
+    if (!rule.selectors.includes(selector)) return;
+    for (const node of rule.nodes) if (node.type === 'decl') out[node.prop] = node.value.trim();
+  });
+  return out;
+}
+
+/**
+ * Where a rule draws a line on the start edge of an element that follows another of its kind, and gives that element no
+ * room of its own after the line. Such a line stands flush against what the element holds (the review of pull request #238
+ * saw it touch the first figure of trust-5 after the first). `css` stands in for the stylesheet of the layout.
+ */
+function dividerFaults(key: Key, css = cssOf(key)): string[] {
+  const wrong: string[] = [];
+  postcss.parse(css).walkRules((rule) => {
+    for (const selector of rule.selectors) {
+      if (!/^\.[\w-]+ \+ \.[\w-]+$/.test(selector)) continue;
+      const decls = declarationsFor(css, selector);
+      if (decls['border-inline-start'] === undefined) return;
+      if (decls['padding-inline-start'] === undefined) wrong.push(`${key}: "${selector}" draws a line on the start edge and gives the element no room after it`);
+    }
+  });
+  return wrong;
+}
+
 /** The declarations of the rules of a stylesheet written on a class, alone or with the tag before it (`a.s-footer-5-line`), outside any at-rule, by property. */
 function rulesForClass(css: string, name: string): Record<string, string> {
   const out: Record<string, string> = {};
@@ -746,6 +774,21 @@ describe('the eighteen layouts of wave 2, batch I', () => {
     ]);
     // And a layout that names the reveal and marks nothing: its marks taken, as a page with no script would never show.
     expect(behaviourFaults('faq-7', pageOf('faq-7').replaceAll(' data-reveal', ''), 'default')).toEqual(['faq-7 names the reveal and marks nothing with the default wording']);
+  });
+
+  it('a line drawn on the start edge of an element that follows another gives that element room after it', () => {
+    expect(BATCH.flatMap((key) => dividerFaults(key))).toEqual([]);
+    // So that this does not pass by reading nothing: two layouts draw such a line, and each gives the element room of its own.
+    const withALine = BATCH.filter((key) => /border-inline-start/.test(cssOf(key)) && /\.[\w-]+ \+ \.[\w-]+[^\n]*border-inline-start/.test(cssOf(key)));
+    expect(withALine).toEqual(['trust-5', 'trust-6']);
+    expect(declarationsFor(cssOf('trust-5'), '.s-trust-5-item + .s-trust-5-item')).toMatchObject({
+      'border-inline-start': 'var(--border-w) var(--border-style) var(--line-strong)',
+      'padding-inline-start': 'var(--space-gap)',
+    });
+    // Known-bad: trust-5 as it stood at the first push, its line flush against the number of the next figure.
+    const flush = cssOf('trust-5').replace(' padding-inline-start: var(--space-gap); }', ' }');
+    expect(flush).not.toBe(cssOf('trust-5'));
+    expect(dividerFaults('trust-5', flush)).toEqual(['trust-5: ".s-trust-5-item + .s-trust-5-item" draws a line on the start edge and gives the element no room after it']);
   });
 
   it('no rule with columns reaches the root of a section', () => {
