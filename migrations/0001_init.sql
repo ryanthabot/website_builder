@@ -1,0 +1,87 @@
+CREATE TABLE admins (
+  id              TEXT PRIMARY KEY,
+  email           TEXT NOT NULL UNIQUE,
+  auth_hash       TEXT NOT NULL,
+  kdf_salt        TEXT NOT NULL,
+  kdf_iterations  INTEGER NOT NULL,
+  created_at      TEXT NOT NULL,
+  disabled_at     TEXT
+);
+
+CREATE TABLE one_time_links (
+  id          TEXT PRIMARY KEY,
+  kind        TEXT NOT NULL,             -- 'invite' or 'reset'
+  token_hash  TEXT NOT NULL UNIQUE,
+  email       TEXT NOT NULL,
+  admin_id    TEXT,                      -- the admin a reset is for
+  expires_at  TEXT NOT NULL,
+  used_at     TEXT
+);
+
+CREATE TABLE designs (
+  id                 TEXT PRIMARY KEY,
+  token_hash         TEXT NOT NULL UNIQUE,
+  status             TEXT NOT NULL,       -- 'draft', 'new', 'in_review', 'changes_requested', 'approved'
+  paid_status        TEXT NOT NULL DEFAULT 'unpaid',
+  library_version    TEXT NOT NULL,
+  industry           TEXT,
+  created_at         TEXT NOT NULL,
+  updated_at         TEXT NOT NULL,
+  submitted_at       TEXT,
+  contact_json       TEXT,
+  current_version    INTEGER NOT NULL DEFAULT 1,
+  approved_version   INTEGER,
+  approved_at        TEXT,
+  download_count     INTEGER NOT NULL DEFAULT 0,
+  downloaded_at      TEXT,
+  downloaded_version INTEGER
+);
+CREATE INDEX designs_status ON designs(status, created_at DESC);
+CREATE INDEX designs_created ON designs(created_at DESC);
+
+CREATE TABLE versions (
+  design_id       TEXT NOT NULL,
+  number          INTEGER NOT NULL,
+  design_json     TEXT NOT NULL,
+  content_json    TEXT NOT NULL,
+  author_role     TEXT NOT NULL,          -- 'client' or 'admin'
+  author_admin_id TEXT,
+  note            TEXT,
+  created_at      TEXT NOT NULL,
+  PRIMARY KEY (design_id, number)
+);
+
+CREATE TABLE messages (
+  id              TEXT PRIMARY KEY,
+  design_id       TEXT NOT NULL,
+  author_role     TEXT NOT NULL,          -- 'client' or 'admin'
+  author_admin_id TEXT,
+  visibility      TEXT NOT NULL,          -- 'client' or 'internal'
+  section_id      TEXT,
+  version_number  INTEGER,
+  body            TEXT NOT NULL,
+  created_at      TEXT NOT NULL
+);
+CREATE INDEX messages_design ON messages(design_id, created_at);
+
+CREATE TABLE photos (
+  id         TEXT PRIMARY KEY,
+  design_id  TEXT NOT NULL,
+  kind       TEXT NOT NULL,               -- 'master' or 'thumb'
+  mime       TEXT NOT NULL,
+  width      INTEGER NOT NULL,
+  height     INTEGER NOT NULL,
+  bytes      INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (id, kind)
+);
+CREATE INDEX photos_design ON photos(design_id);
+
+-- The fallback of a missing rate-limit binding (Task 4.2). A row is named by a signature of the rate key under
+-- SESSION_SECRET, never by an address, and lives two minutes.
+CREATE TABLE rate_counts (
+  signature  TEXT NOT NULL,
+  minute     INTEGER NOT NULL,
+  hits       INTEGER NOT NULL,
+  PRIMARY KEY (signature, minute)
+);
