@@ -86,7 +86,8 @@ test('with fourteen sections, a floating bar stands over the top corner of its s
     for (let to = 0; to <= 9000; to += 300) {
       const nearest = await page.evaluate((top) => {
         const inner = document.querySelector<HTMLIFrameElement>('iframe[name="preview"]')!.contentWindow!;
-        inner.scrollTo(0, top);
+        // At once: the frame scrolls smoothly, and a place is read where it is asked to be.
+        inner.scrollTo({ top, behavior: 'instant' });
         let best = '';
         let distance = Infinity;
         const all = [...inner.document.querySelectorAll<HTMLElement>('[data-section]')].map((section) => {
@@ -123,7 +124,7 @@ test('with fourteen sections, a floating bar stands over the top corner of its s
   // Every bar of a section in the frame floats over the top corner of its section, inside the frame, and out of the flow.
   // The bars of sections out of view are kept out of view. The frame is asked once more where its sections stand, as a scroll of one pixel does, and read until it is still.
   await page.frameLocator('iframe[name="preview"]').locator('body').evaluate(() => window.scrollBy(0, 1));
-  const read = (): Promise<{ id: string; inside: boolean; at: number | null; position: string; placed: boolean }[]> =>
+  const read = (): Promise<{ id: string; inside: boolean; at: number | null; position: string; placed: boolean; top: number; styleTop: string; height: number; rect: number[] }[]> =>
     page.evaluate(() => {
       const frame = document.querySelector<HTMLIFrameElement>('iframe[name="preview"]')!;
       const box = frame.getBoundingClientRect();
