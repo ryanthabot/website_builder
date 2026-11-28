@@ -28,6 +28,8 @@ export default function Header8(props: LayoutProps) {
     const url = shown(link.url);
     return name && url ? [{ name, url }] : [];
   });
+  // The name, or the logo, goes to the first section of the page under the header: a page that shows links always offers a way inside the page.
+  const home = design.sections.find((section) => section.type !== 'header' && section.type !== 'footer') ?? design.sections[0];
   // The button is written twice: in the second row, and in the menu of a phone, which holds it as the kit's card does.
   const button = () => (href && label ? <Button href={href}>{label}</Button> : null);
   return (
@@ -40,7 +42,15 @@ export default function Header8(props: LayoutProps) {
       {/* The first row: the name, then the phone and the social links. */}
       <Container class="s-header-8-top">
         <p class="s-header-8-brand">
-          {site.logo ? <Photo ctx={ctx} photo={site.logo} shape="avatar" class="s-header-8-logo" /> : site.businessName}
+          {home ? (
+            <a class="s-header-8-home" href={ctx.href('#' + home.id)}>
+              {site.logo ? <Photo ctx={ctx} photo={site.logo} shape="avatar" class="s-header-8-logo" /> : site.businessName}
+            </a>
+          ) : site.logo ? (
+            <Photo ctx={ctx} photo={site.logo} shape="avatar" class="s-header-8-logo" />
+          ) : (
+            site.businessName
+          )}
         </p>
         {phone || social.length > 0 ? (
           <div class="s-header-8-info">

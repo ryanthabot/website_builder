@@ -25,6 +25,7 @@
   color: var(--header-ink);
 }
 .s-header-8-logo { width: 2rem; height: 2rem; border-radius: var(--radius-pill); }
+.s-header-8-home { display: inline-flex; align-items: center; gap: 0.6rem; min-width: 0; color: inherit; }
 .s-header-8-info { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-content); min-width: 0; font-size: var(--text-sm); }
 .s-header-8-phone { display: inline-flex; align-items: center; gap: 0.45em; min-height: var(--tap-min); font-weight: var(--weight-medium); color: var(--action-text); }
 .s-header-8-phone:hover { text-decoration: underline; text-underline-offset: 0.2em; }
