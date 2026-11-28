@@ -1,0 +1,30 @@
+/* The photo opens the section at its very top, with no room above it. */
+.s-hero-8 { padding-block-start: 0; }
+.s-hero-8-photo { display: block; aspect-ratio: 4 / 3; object-fit: cover; }
+.s-hero-8-inner { display: grid; gap: var(--space-content); }
+.s-hero-8-text { display: grid; gap: var(--space-gap); padding-block-start: var(--space-gap); }
+.s-hero-8-title { max-width: 18ch; }
+.s-hero-8-lede { max-width: 55ch; font-size: var(--text-lg); color: var(--body); }
+/* On a phone each button takes the whole width, one under the other. */
+.s-hero-8-actions { display: grid; gap: var(--space-gap); }
+.s-hero-8-actions .ui-btn { width: 100%; }
+/* The figures close the stack, behind a hairline. */
+.s-hero-8-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--space-gap);
+  padding-block-start: var(--space-content);
+  border-block-start: var(--border-w) var(--border-style) var(--line);
+}
+
+@media (min-width: 481px) {
+  .s-hero-8-actions { display: flex; flex-wrap: wrap; }
+  .s-hero-8-actions .ui-btn { width: auto; }
+}
+
+@media (min-width: 880px) {
+  .s-hero-8-photo { aspect-ratio: 21 / 9; }
+  /* From 880px the stack is a column at the left, and the rest of the width stays empty. */
+  .s-hero-8-text { max-width: 44rem; }
+  .s-hero-8-facts { max-width: 44rem; }
+}
