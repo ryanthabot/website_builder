@@ -53,9 +53,15 @@ test('in a preview narrower than 600px the header\'s menu is shut until its butt
   // A click anywhere outside the header shuts the menu, as `nav.js` does: here on the button of the hero, which goes to
   // its section inside the frame. (The panel of an open menu stands over the top of the hero, and the bar of the header
   // over the first link of the menu.)
-  // In the preview, below the panel of the open menu, which stands over the top of the hero.
-  const box = (await page.locator('iframe[name="preview"]').boundingBox())!;
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height - 60);
+  // The panel of the open menu stands over the top of the frame, so the button is brought under it first.
+  const quote = frame.getByRole('link', { name: 'Get a quote' }).first();
+  const height = (await page.locator('iframe[name="preview"]').boundingBox())!.height;
+  await quote.evaluate((el, to) => {
+    const win = el.ownerDocument.defaultView!;
+    const rect = el.getBoundingClientRect();
+    win.scrollTo({ top: win.scrollY + rect.top + rect.height / 2 - to, behavior: 'instant' });
+  }, height - 110);
+  await quote.click();
   await expect(panel).toBeHidden();
   await expect(frame.locator('html')).toHaveAttribute('data-theme', 'sunlit');
   await toggle.click();
@@ -128,6 +134,8 @@ test('with fourteen sections, a floating bar stands over the top corner of its s
     const out: { id: string; inside: boolean; at: number | null; position: string }[] = [];
     for (const section of frame.contentWindow!.document.querySelectorAll<HTMLElement>('[data-section]')) {
       const top = section.getBoundingClientRect().top - box.top;
+      // A section out of the frame has no bar in it: its bar is kept out of view.
+      if (top < 0 || top >= box.height) continue;
       const bar = document.querySelector<HTMLElement>(`.b-preview [data-section-id="${section.id}"]`)!;
       const rect = bar.getBoundingClientRect();
       out.push({
@@ -227,8 +235,8 @@ test('a design the server no longer holds: the same button saves it again as a n
   expect(lastApiState().designs).toHaveLength(1);
   expect(lastApiState().designs[0]!.turnstileToken).toBe('XXXX.DUMMY.TOKEN.XXXX');
   // Every word the visitor typed is still there. The bar goes back: on a phone one step at a time, on a desk to any earlier step.
-  const wording = page.getByRole('button', { name: 'Back to the wording', exact: true });
-  if ((await wording.count()) === 0) await page.getByRole('button', { name: 'Back to the photos', exact: true }).click();
+  const wording = page.getByRole('button', { name: 'Back to your wording', exact: true });
+  if ((await wording.count()) === 0) await page.getByRole('button', { name: 'Back to your photos', exact: true }).click();
   await wording.click();
   await expect(page.getByLabel('Business name')).toHaveValue('Northside Café');
   await expect(page.getByRole('group', { name: 'FAQ', exact: true }).getByLabel('Question').first()).toHaveValue('Do you deliver?');

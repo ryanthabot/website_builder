@@ -9,8 +9,8 @@ export interface StepDef {
   help: string;
 }
 
-/** "Your wording" is "the wording" when a sentence goes back to it: "Back to the wording". */
-export const backName = (name: string): string => name.replace(/^Your /, '').toLowerCase();
+/** What a way back is called: "Back to design", "Back to your wording". It holds the name the step shows (WCAG 2.5.3). */
+export const backLabel = (name: string): string => `Back to ${name[0]!.toLowerCase()}${name.slice(1)}`;
 
 export const STEPS: readonly StepDef[] = [
   { id: 'design', name: 'Design', help: 'Choose the look of your site: a theme, its colours, and a layout for each section.' },

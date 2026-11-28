@@ -28,10 +28,10 @@ describe('the bar of the tool', () => {
 
   it('makes each earlier step a way back, by its name, and each later step no control', () => {
     const root = bar('photos');
-    expect(buttons(root)).toEqual(['Back to the design', 'Back to the wording', 'Back to the wording']);
+    expect(buttons(root)).toEqual(['Back to design', 'Back to your wording', 'Back to your wording']);
     const [design, wording, photos, review] = steps(root);
-    expect(buttons(design!)).toEqual(['Back to the design']);
-    expect(buttons(wording!)).toEqual(['Back to the wording']);
+    expect(buttons(design!)).toEqual(['Back to design']);
+    expect(buttons(wording!)).toEqual(['Back to your wording']);
     for (const later of [photos!, review!]) expect(roles(later, 'button')).toHaveLength(0);
     expect(named(roles(review!, 'button')[0] ?? { name: '', attrs: {}, children: [], text: '' })).toBe('');
   });
@@ -39,8 +39,8 @@ describe('the bar of the tool', () => {
   it('has one button that goes back to the step before, and none on the first step', () => {
     const back = (root: Markup): string[] => all(root, (one) => one.attrs.class === 'b-btn b-back').map((one) => named(one));
     expect(back(bar('design'))).toEqual([]);
-    expect(back(bar('wording'))).toEqual(['Back to the design']);
-    expect(back(bar('review'))).toEqual(['Back to the photos']);
+    expect(back(bar('wording'))).toEqual(['Back to design']);
+    expect(back(bar('review'))).toEqual(['Back to your photos']);
     expect(all(bar('review'), (one) => one.attrs.class === 'b-step-of').map(text)).toEqual(['Step 4 of 4:']);
   });
 

@@ -26,10 +26,10 @@ test('the bar shows the four steps, marks the current one, and an earlier step g
   await expect(page.locator('[aria-current="step"] h1')).toHaveText('Design');
   // A later step is shown and is not a control.
   await expect(steps(page).locator('li').nth(1).getByRole('button')).toHaveCount(0);
-  await expect(steps(page).getByRole('button', { name: 'Back to the design' })).toHaveCount(0);
+  await expect(steps(page).getByRole('button', { name: 'Back to design' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await expect(page.locator('[aria-current="step"] h1')).toHaveText('Your wording');
-  await page.getByRole('button', { name: 'Back to the design' }).click();
+  await page.getByRole('button', { name: 'Back to design' }).click();
   await expect(page.locator('[aria-current="step"] h1')).toHaveText('Design');
 });
 

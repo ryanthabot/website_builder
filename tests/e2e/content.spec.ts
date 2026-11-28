@@ -34,7 +34,7 @@ test('the step lists what is missing, and will not go on until it is filled', as
   // The way on is the bar's action on the photos step (issue #234), and it is closed until nothing is missing.
   await page.getByRole('button', { name: 'Next: your photos' }).click();
   await expect(page.getByRole('button', { name: 'Next: review and send' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Back to the wording' }).click();
+  await page.getByRole('button', { name: 'Back to your wording' }).click();
   await fillRequiredFacts(page);
   await page.getByRole('button', { name: 'Next: your photos' }).click();
   await expect(page.getByRole('button', { name: 'Next: review and send' })).toBeEnabled();

@@ -1,7 +1,7 @@
 import { h, type RefObject } from 'preact';
 import { useRef, useLayoutEffect } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { backName, type StepDef } from './steps';
+import { backLabel, type StepDef } from './steps';
 
 /**
  * The bar of the tool, always at the top: the wordmark at the left, the steps in the middle, and the primary action of
@@ -103,7 +103,7 @@ export function ToolBar({ steps, current, onGo, action }: {
                     <span class="b-step-num" aria-hidden="true">
                       {at + 1}
                     </span>
-                    <button type="button" class="b-step-go" aria-label={`Back to the ${backName(one.name)}`} onClick={() => onGo?.(one.id)}>
+                    <button type="button" class="b-step-go" aria-label={backLabel(one.name)} onClick={() => onGo?.(one.id)}>
                       {one.name}
                     </button>
                   </>
@@ -122,7 +122,7 @@ export function ToolBar({ steps, current, onGo, action }: {
       ) : null}
       <div class="b-bar-actions">
         {previous ? (
-          <button type="button" class="b-btn b-back" aria-label={`Back to the ${backName(previous.name)}`} onClick={back}>
+          <button type="button" class="b-btn b-back" aria-label={backLabel(previous.name)} onClick={back}>
             Back
           </button>
         ) : null}
