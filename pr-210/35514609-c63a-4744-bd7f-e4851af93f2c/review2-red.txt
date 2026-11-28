@@ -1,0 +1,287 @@
+2026-11-28T01:17:38.855Z  node vitest node_modules\vitest\vitest.mjs run tests/unit/server-designs.test.ts tests/unit/server-photos.test.ts
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/35514609
+
+ ❯ tests/unit/server-photos.test.ts (32 tests | 6 failed) 387ms
+   ❯ the files of Task 4.4 are the plan's text (4)
+     × say nothing wrong, read as they are 12ms
+     × report a file that differs from its block 5ms
+     × report the plan as it first wrote it: a fixed id, a key with an extension, and a row that names neither answer 12ms
+     × report a Step 3 that expects another number 11ms
+   ❯ after the security review of #210 (8)
+     × counts a wrong private link too: six requests with wrong links, then a seventh, answer 429 3ms
+     × and one design alone hold an id uploaded as a master by one design and as a thumb by another at the same time 4ms
+ ❯ tests/unit/server-designs.test.ts (55 tests | 6 failed) 935ms
+   ❯ the files of Task 4.3 are the plan's text (5)
+     × say nothing wrong, read as they are 14ms
+     × report a file that differs from its block 7ms
+     × report the spec as the plan first wrote it, which imported the helper and the fixture directly 11ms
+     × report a Step 3 that expects another number, and a CI that migrates after the tests or not at all 14ms
+     × report a B.3 that is silent on a section the design does not hold 2ms
+   ❯ after the security review of #210 (6)
+     × drops a section the design does not hold, and stores nothing of it 3ms
+
+ Test Files  2 failed (2)
+      Tests  12 failed | 75 passed (87)
+   Start at  20:17:39
+   Duration  1.92s (tests 48%, import 28%, transform 24%)
+
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 12 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the files of Task 4.3 are the plan's text > say nothing wrong, read as they are
+AssertionError: expected [ …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "tests/unit/server-designs.test.ts is not the block of the plan that gives it, line for line.",
++   "B.3 does not say that a section of the wording whose id the design does not hold is dropped, and not refused.",
++ ]
+
+ ❯ tests/unit/server-designs.test.ts:113:27
+    111| describe('the files of Task 4.3 are the plan\'s text', () => {
+    112|   it('say nothing wrong, read as they are', () => {
+    113|     expect(wrongIn(PLAN)).toEqual([]);
+       |                           ^
+    114|   });
+    115|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/12]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the files of Task 4.3 are the plan's text > report a file that differs from its block
+AssertionError: tests/helpers/server.ts: expected [ …(3) ] to deeply equal [ StringContaining{…} ]
+
+- Expected
++ Received
+
+  [
+    "tests/helpers/server.ts is not the block of the plan that gives it, line for line.",
++   "tests/unit/server-designs.test.ts is not the block of the plan that gives it, line for line.",
++   "B.3 does not say that a section of the wording whose id the design does not hold is dropped, and not refused.",
+  ]
+
+ ❯ tests/unit/server-designs.test.ts:120:56
+    118|       const asFound = `${file(path)}\n// one line more\n`;
+    119|       expect(asFound, path).not.toBe(file(path));
+    120|       expect(wrongIn(PLAN, { [path]: asFound }), path).toEqual([expect…
+       |                                                        ^
+    121|     }
+    122|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/12]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the files of Task 4.3 are the plan's text > report the spec as the plan first wrote it, which imported the helper and the fixture directly
+AssertionError: expected [ …(7) ] to deeply equal [ …(5) ]
+
+- Expected
++ Received
+
+  [
+    "tests/e2e/api/designs.spec.ts is not the block of the plan that gives it, line for line.",
++   "tests/unit/server-designs.test.ts is not the block of the plan that gives it, line for line.",
+    "tests/e2e/api/designs.spec.ts imports directly what Playwright cannot read, and takes through `library()`: import { DUMMY, createDesign, postJson, sentDesign, submitDesign, testKey } from '../../helpers/serv",
+    "tests/e2e/api/designs.spec.ts imports directly what Playwright cannot read, and takes through `library()`: import { seed } from '../../fixtures/seed';",
+    "tests/e2e/api/designs.spec.ts does not take /tests/helpers/server.ts through `library()`.",
+    "tests/e2e/api/designs.spec.ts does not take /tests/fixtures/seed.ts through `library()`.",
++   "B.3 does not say that a section of the wording whose id the design does not hold is dropped, and not refused.",
+  ]
+
+ ❯ tests/unit/server-designs.test.ts:135:30
+    133|     // The fault is in the copy of the plan, and nowhere else.
+    134|     expect(asFound).not.toEqual(PLAN);
+    135|     expect(wrongIn(asFound)).toEqual([
+       |                              ^
+    136|       `${SPEC} is not the block of the plan that gives it, line for li…
+    137|       ...PLAN_FIRST_WROTE.split('\n').map((line) => `${SPEC} imports d…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/12]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the files of Task 4.3 are the plan's text > report a Step 3 that expects another number, and a CI that migrates after the tests or not at all
+AssertionError: expected [ …(3) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
++   "tests/unit/server-designs.test.ts is not the block of the plan that gives it, line for line.",
+    "plan.md line 10468: Step 3 of Task 4.3 expects 17 tests and 1 test, and the blocks of the plan hold 18 and 1.",
++   "B.3 does not say that a section of the wording whose id the design does not hold is dropped, and not refused.",
+  ]
+
+ ❯ tests/unit/server-designs.test.ts:148:30
+    146|     asFound[said.line - 1] = said.text.replace('18 tests', '17 tests');
+    147|     expect(asFound).not.toEqual(PLAN);
+    148|     expect(wrongIn(asFound)).toEqual([`plan.md line ${said.line}: Step…
+       |                              ^
+    149|     const step = '      - run: npm run db:migrate:local\n';
+    150|     const tests = '      - run: npm run test:e2e\n';
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/12]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > the files of Task 4.3 are the plan's text > report a B.3 that is silent on a section the design does not hold
+Error: "/^A section kept in `content\.sections` whose id the design does not hold/" is on 0 lines of the plan, not on one.
+ ❯ edited tests/unit/plan-read.ts:165:35
+    163|   for (const { from, to, until } of edits) {
+    164|     const found = out.flatMap((line, at) => ((typeof from === 'string'…
+    165|     if (found.length !== 1) throw new Error(`"${from}" is on ${found.l…
+       |                                   ^
+    166|     const start = found[0]!;
+    167|     let end = start;
+ ❯ tests/unit/server-designs.test.ts:160:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/12]⎯
+
+ FAIL  tests/unit/server-designs.test.ts > after the security review of #210 > drops a section the design does not hold, and stores nothing of it
+AssertionError: expected 400 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 400
+
+ ❯ tests/unit/server-designs.test.ts:678:28
+    676|     const padded = { ...content, sections: { ...content.sections, 'a-s…
+    677|     const saved = await request.put(`/api/designs/${token}`, { data: {…
+    678|     expect(saved.status()).toBe(200);
+       |                            ^
+    679|     const stored = (store.sqlite.prepare('SELECT content_json FROM ver…
+    680|     expect(stored).not.toContain('a-section-the-design-does-not-hold');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/12]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the files of Task 4.4 are the plan's text > say nothing wrong, read as they are
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "tests/unit/server-photos.test.ts is not the block of the plan that gives it, line for line.",
++ ]
+
+ ❯ tests/unit/server-photos.test.ts:99:27
+     97| describe('the files of Task 4.4 are the plan\'s text', () => {
+     98|   it('say nothing wrong, read as they are', () => {
+     99|     expect(wrongIn(PLAN)).toEqual([]);
+       |                           ^
+    100|   });
+    101|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/12]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the files of Task 4.4 are the plan's text > report a file that differs from its block
+AssertionError: tests/e2e/api/photos.spec.ts: expected [ …(2) ] to deeply equal [ StringContaining{…} ]
+
+- Expected
++ Received
+
+  [
+    "tests/e2e/api/photos.spec.ts is not the block of the plan that gives it, line for line.",
++   "tests/unit/server-photos.test.ts is not the block of the plan that gives it, line for line.",
+  ]
+
+ ❯ tests/unit/server-photos.test.ts:106:56
+    104|       const asFound = `${file(path)}\n// one line more\n`;
+    105|       expect(asFound, path).not.toBe(file(path));
+    106|       expect(wrongIn(PLAN, { [path]: asFound }), path).toEqual([expect…
+       |                                                        ^
+    107|     }
+    108|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/12]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the files of Task 4.4 are the plan's text > report the plan as it first wrote it: a fixed id, a key with an extension, and a row that names neither answer
+AssertionError: expected [ …(6) ] to deeply equal [ …(5) ]
+
+- Expected
++ Received
+
+  [
+    "tests/e2e/api/photos.spec.ts is not the block of the plan that gives it, line for line.",
+    "tests/e2e/api/photos.spec.ts does not make the id of a photo by chance, so an id fixed in it is held by the first project's design when the second asks for it.",
++   "tests/unit/server-photos.test.ts is not the block of the plan that gives it, line for line.",
+    "Task 4.4 does not say that a photo is stored under `designs/<design id>/<photo id>/<kind>`, the key the cleanup removes (`photoKey`).",
+    "The row of the photo's upload in J.1 does not name 400/409 `bad-request`.",
+    "The row of the photo's upload in J.1 does not name 400/409 `taken`.",
+  ]
+
+ ❯ tests/unit/server-photos.test.ts:121:30
+    119|     // The fault is in the copy of the plan, and nowhere else.
+    120|     expect(asFound).not.toEqual(PLAN);
+    121|     expect(wrongIn(asFound)).toEqual([
+       |                              ^
+    122|       `${SPEC} is not the block of the plan that gives it, line for li…
+    123|       `${SPEC} does not make the id of a photo by chance, so an id fix…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/12]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > the files of Task 4.4 are the plan's text > report a Step 3 that expects another number
+AssertionError: expected [ …(2) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
++   "tests/unit/server-photos.test.ts is not the block of the plan that gives it, line for line.",
+    "plan.md line 11175: Step 3 of Task 4.4 expects 4 tests, and the spec block of Task 4.4 holds 5.",
+  ]
+
+ ❯ tests/unit/server-photos.test.ts:135:30
+    133|     asFound[said.line - 1] = said.text.replace('5 tests', '4 tests');
+    134|     expect(asFound).not.toEqual(PLAN);
+    135|     expect(wrongIn(asFound)).toEqual([`plan.md line ${said.line}: Step…
+       |                              ^
+    136|   });
+    137| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/12]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > after the security review of #210 > counts a wrong private link too: six requests with wrong links, then a seventh, answer 429
+AssertionError: expected 404 to be 429 // Object.is equality
+
+- Expected
++ Received
+
+- 429
++ 404
+
+ ❯ tests/unit/server-photos.test.ts:470:30
+    468|     expect(codes).toEqual([404, 404, 404, 404, 404, 404]);
+    469|     const seventh = await request.put('/api/designs/not-a-real-link/ph…
+    470|     expect(seventh.status()).toBe(429);
+       |                              ^
+    471|     expect(await seventh.json()).toEqual({ ok: false, error: 'too-many…
+    472|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/12]⎯
+
+ FAIL  tests/unit/server-photos.test.ts > after the security review of #210 > and one design alone hold an id uploaded as a master by one design and as a thumb by another at the same time
+AssertionError: expected [ 201, 201 ] to deeply equal [ 201, 409 ]
+
+- Expected
++ Received
+
+  [
+    201,
+-   409,
++   201,
+  ]
+
+ ❯ tests/unit/server-photos.test.ts:578:38
+    576|       upload(race, second.token, 'shared', { kind: 'thumb' }),
+    577|     ]);
+    578|     expect([a.status(), b.status()]).toEqual([201, 409]);
+       |                                      ^
+    579|     expect(await b.json()).toEqual({ ok: false, error: 'taken' });
+    580|     expect(store.sqlite.prepare('SELECT design_id, kind FROM photos').…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/12]⎯
+
+
+exit 1

@@ -1,0 +1,13 @@
+2026-11-28T01:18:47.433Z  node vitest node_modules\vitest\vitest.mjs run tests/unit/server-catalog.test.ts tests/unit/server-designs.test.ts tests/unit/server-photos.test.ts tests/unit/server-skeleton.test.ts tests/unit/cleanup.test.ts tests/unit/ratelimit.test.ts tests/unit/turnstile.test.ts tests/unit/mailer.test.ts tests/unit/plan-task-4-2.test.ts tests/unit/plan-task-4-3-server-checks.test.ts tests/unit/plan- tests/unit/playwright-config-ports.test.ts tests/unit/sweep-groups.test.ts tests/unit/eslint-globals.test.ts tests/unit/contract.test.ts
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/35514609
+
+
+ Test Files  20 passed (20)
+      Tests  656 passed | 8 skipped (664)
+   Start at  20:18:47
+   Duration  26.10s (tests 58%, import 37%, transform 5%)
+
+
+exit 0
