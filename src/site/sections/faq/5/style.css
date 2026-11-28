@@ -1,0 +1,25 @@
+.s-faq-5-inner { display: grid; gap: var(--space-content); }
+
+/* The index: every question as a link in a pill, in rows that wrap. */
+.s-faq-5-index { min-width: 0; }
+.s-faq-5-toc { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+.s-faq-5-toc li { max-width: 100%; }
+.s-faq-5-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 0.4rem 0.9rem;
+  border: var(--border-w) var(--border-style) var(--line-strong);
+  border-radius: var(--chip-radius);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.s-faq-5-link:hover { color: var(--action-text); border-color: var(--action-text); }
+
+/* Every answer is open, one under the other, with a hairline between two of them. */
+.s-faq-5-answers { display: grid; border-block-start: var(--border-w) var(--border-style) var(--line); }
+.s-faq-5-item { display: grid; gap: var(--space-gap); padding-block: var(--pad-item); border-block-end: var(--border-w) var(--border-style) var(--line); }
+.s-faq-5-question { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-faq-5-answer { max-width: 68ch; color: var(--body); overflow-wrap: anywhere; }
