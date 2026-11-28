@@ -40,6 +40,10 @@ import { readPlan, section, table, type Plan } from './plan-read';
  *   and no group (gallery-9 groups the photos six by six); each is read on what it does with the content there is.
  * - **That no word of the two heroes on a photograph stands on it**: each is on an opaque card or bar, and the
  *   photograph takes no pointer, so the audit's reading reaches what is behind the word.
+ * - **That a photo which comes at two shapes is cropped on its image, never on the box around it** (the sweep found
+ *   hero-5 73px past the edge at 320px: a crop on the box lets a tall photograph carry the page past its edge).
+ * - **That the name of header-8 is a link inside the page**: a page that shows links must offer a way inside the page,
+ *   and header-8 is the one header that shows links (the social networks) on a page of its own.
  *
  * Each reading says every fault it is given, so that a failure names all of them, and each is given a fault it must
  * report. A fault is put into a value in memory, never into a file.
@@ -599,6 +603,34 @@ function ruleFor(css: string, className: string): Record<string, string> {
   return out;
 }
 
+// ---------- The photo of a hero that comes at two shapes ----------
+
+/** The heroes whose photo comes at two shapes, and the class of the box that holds the image: a picture for three of them, a layer for the slideshow. */
+const WRAPPER = { 'hero-5': 's-hero-5-photo', 'hero-6': 's-hero-6-photo', 'hero-7': 's-hero-7-layer', 'hero-8': 's-hero-8-photo' } as const;
+
+/**
+ * Where a rule of such a hero crops the box around the image instead of the image. A browser crops an image and
+ * nothing else: on the box, a crop only gives it the shape of the image inside it, and a photograph taller than the
+ * crop carries the page past its edge. `css` stands in for the stylesheet of the layout, as a scratch copy with a
+ * fault in it.
+ */
+function wrapperCropFaults(key: keyof typeof WRAPPER, css = cssOf(key)): string[] {
+  const wrong: string[] = [];
+  postcss.parse(css).walkRules((rule) => {
+    const crops = rule.nodes.filter((node): node is Declaration => node.type === 'decl' && ['aspect-ratio', 'object-fit'].includes(node.prop));
+    for (const selector of rule.selectors) {
+      // The rule is read when it is written on the box alone: its class, with or without a state of its own.
+      const last = (selector.split(/[\s>+~]+/).filter(Boolean).at(-1) ?? '').replace(/::?[a-z-]+(\([^)]*\))?/g, '');
+      if (last !== `.${WRAPPER[key]}`) continue;
+      for (const decl of crops) wrong.push(`${key}: "${selector}" sets ${decl.prop} on the box around the photo, which crops nothing: the image inside it is what crops`);
+    }
+  });
+  return wrong;
+}
+
+/** Where the name of header-8 goes: the address of its link, or nothing when the name is no link. */
+const homeOf = (page: string): string | undefined => /<a class="s-header-8-home" href="([^"]*)"/.exec(page)?.[1];
+
 // ---------- The readings ----------
 
 const PLAN = readPlan();
@@ -1011,6 +1043,37 @@ describe('the eighteen layouts of wave 2, batch G', () => {
     const css = cssOf('gallery-8');
     expect(css).toContain('.s-gallery-8-cards > li:nth-child(odd) { rotate: -2deg; }');
     expect(css).toContain('.s-gallery-8-cards > li:nth-child(even) { rotate: 1.5deg; }');
+  });
+
+  it('a photo that comes at two shapes is cropped on its image, never on the box around it', () => {
+    const heroes = Object.keys(WRAPPER) as (keyof typeof WRAPPER)[];
+    expect(heroes.flatMap((key) => wrapperCropFaults(key))).toEqual([]);
+    // So that this does not pass by reading nothing: each of the four writes its crop on the image, inside a picture of its own.
+    for (const key of heroes) {
+      expect(cssOf(key), key).toMatch(new RegExp(`\\.${WRAPPER[key]} img \\{[^}]*(?:aspect-ratio|object-fit)`));
+      expect(opened(pageOf(key), 'picture'), key).toBeGreaterThanOrEqual(1);
+    }
+    // Known-bad: the crop of hero-5 as it was first written, on the box. The sweep found the page 73px past the edge at 320px.
+    expect(wrapperCropFaults('hero-5', '.s-hero-5-photo { display: block; aspect-ratio: 4 / 3; object-fit: cover; }')).toEqual([
+      'hero-5: ".s-hero-5-photo" sets aspect-ratio on the box around the photo, which crops nothing: the image inside it is what crops',
+      'hero-5: ".s-hero-5-photo" sets object-fit on the box around the photo, which crops nothing: the image inside it is what crops',
+    ]);
+    // A rule on the image is not one, and neither is a state of the box that crops nothing.
+    expect(wrapperCropFaults('hero-5', '.s-hero-5-photo img { aspect-ratio: 4 / 3; } .s-hero-5-photo:hover { color: var(--ink); }')).toEqual([]);
+  });
+
+  it('the name of header-8 is a link to the first section of the page, so that a page of it which shows links always has a way inside the page', () => {
+    // With sections under the header it goes to the first of them.
+    expect(homeOf(headerPage(8))).toBe('#hero');
+    // Alone on a page it goes to the header itself: still inside the page.
+    const alone = headerPage(8, { v: 1, theme: 'sunlit', colours: { preset: 'teal-sun' }, sections: [{ id: 'header', type: 'header', layout: 8 }] });
+    expect(homeOf(alone)).toBe('#header');
+    // So that this does not pass by reading nothing: that page shows links that leave the page, the social networks of the site, and the name's is the only one inside the page.
+    const links = [...alone.matchAll(/<a\b[^>]*\shref="([^"]*)"/g)].map((found) => found[1]!);
+    expect(links.filter((place) => !place.startsWith('#')).length).toBeGreaterThan(0);
+    expect(links.filter((place) => place.startsWith('#'))).toEqual(['#header']);
+    // Known-bad: the name written without its link, as the layout first had it.
+    expect(homeOf(headerPage(8).replace(/<a class="s-header-8-home" href="[^"]*">/, '').replace('</a>', ''))).toBeUndefined();
   });
 
   it('gallery-5 is a strip that scrolls by itself from edge to edge, and gallery-7 is one photo at a time', () => {
