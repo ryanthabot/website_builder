@@ -1,0 +1,43 @@
+.s-about-1-grid { display: grid; gap: var(--space-content); align-items: center; }
+.s-about-1-media { width: min(100%, 26rem); margin-inline: auto; }
+/* The frame is a stacking context of its own, so the tinted block stays behind the portrait and over nothing else. */
+.s-about-1-frame { position: relative; isolation: isolate; }
+.s-about-1-frame::after {
+  content: "";
+  position: absolute;
+  /* The block peeks out toward the bottom right. Its overhang is capped, so it never pokes past the gutter. */
+  inset: 14% max(-6%, -0.75rem) max(-6%, -0.75rem) 14%;
+  z-index: -1;
+  border-radius: var(--radius-lg);
+  background: var(--tint);
+}
+/* On a phone the portrait is cropped to 4 by 3, so a face stays large. Where the visitor chose the point that stays
+   in frame, the photo writes it inline and that wins over the position here. */
+.s-about-1-frame .ui-photo {
+  aspect-ratio: 4 / 3;
+  object-position: 50% 20%;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+.s-about-1-text { display: grid; gap: var(--space-content); }
+.s-about-1-story { display: grid; gap: var(--pad-item); }
+.s-about-1-para { max-width: 55ch; }
+/* The figures take as many columns as fit, each at least 8rem wide, so a long figure wraps inside its own and never
+   carries the row past the edge. On a phone that is two by two. */
+.s-about-1-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--space-gap) var(--pad-item);
+  padding-block-start: var(--space-content);
+  border-top: var(--border-w) var(--border-style) var(--line-strong);
+}
+.s-about-1-figures .ui-figure { grid-template-columns: minmax(0, 1fr); }
+
+@media (min-width: 640px) {
+  .s-about-1-frame .ui-photo { aspect-ratio: 4 / 5; object-position: 50% 50%; }
+}
+
+@media (min-width: 880px) {
+  .s-about-1-grid { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: var(--space-section); }
+  .s-about-1-media { width: 100%; margin-inline: 0; }
+}

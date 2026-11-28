@@ -1,0 +1,24 @@
+/* A narrow column through the middle of the section, with a lot of room at the sides. */
+.s-about-8 { display: grid; justify-items: center; }
+.s-about-8-note { display: grid; gap: var(--space-content); width: 100%; max-width: 38rem; }
+.s-about-8-story { display: grid; gap: var(--pad-item); }
+.s-about-8-para { font-size: var(--text-lg); line-height: var(--leading-normal); color: var(--body); overflow-wrap: anywhere; }
+
+/* The signature: a rule, then a small round portrait and the name beside it. */
+.s-about-8-sign {
+  display: flex;
+  align-items: center;
+  gap: var(--space-gap);
+  padding-block-start: var(--space-content);
+  border-block-start: var(--border-w) var(--border-style) var(--line-strong);
+}
+.s-about-8-portrait { flex: none; width: 4rem; aspect-ratio: 1 / 1; border-radius: var(--radius-pill); object-position: 50% 30%; }
+.s-about-8-name {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}

@@ -12,8 +12,9 @@
 // The pattern of a type is not tied to the start of the title. Playwright reads a pattern against the path of the spec
 // file followed by the title, so "^hero-1 " matches no test at all.
 //
-// A pull request that changes only files under src/site/sections/<type>/ runs that type's group alone. Anything else,
-// and every push, runs the whole sweep. The unit tests always run whole: they are not decided here.
+// A pull request that changes only files under src/site/sections/<type>/ runs that type's group alone. One that changes
+// nothing the sweep reads runs no group at all (issue #220). Anything else, and every push, runs the whole sweep.
+// The unit tests always run whole: they are not decided here.
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,6 +24,35 @@ const SECTIONS = 'src/site/sections';
 const PLAYWRIGHT = join('node_modules', '@playwright', 'test', 'cli.js');
 /** A file under the folder of one section type: the type, and something under it. */
 const UNDER_A_TYPE = /^src\/site\/sections\/([a-z-]+)\/./;
+/**
+ * What the sweep reads (issue #220). A pull request that changes none of it runs no group of the sweep: a page of the
+ * owner, a test of the builder or the plan cannot change what the sweep measures. This list has to be complete, because
+ * this decision is the one way a run can succeed with the sweep job skipped (a cancelled run never succeeds). It holds
+ * the paths the issue names and what else the sweep and its `tools` group read: every helper and fixture its spec files
+ * import (`vite.ts`, and `page.ts`, which reads `tests/fixtures/pages/`); the specs of `tools` themselves, which no other
+ * job of CI runs; and the whole of `public/`, because `serve.ts` answers any path under it from the folder and the
+ * generator reads `public/placeholders/` and `public/fonts/`. A name without a folder (`package.json`, `vite.config.*`,
+ * `tsconfig*.json`) is read at any depth, so that nothing is left out. `path` is what a report says, and `test` decides.
+ */
+const SWEEP_READS = [
+  { path: 'src/site/**', test: /^src\/site\// },
+  { path: 'src/shared/preview/**', test: /^src\/shared\/preview\// },
+  { path: 'tests/sweep/**', test: /^tests\/sweep\// },
+  { path: 'tests/helpers/**', test: /^tests\/helpers\// },
+  { path: 'tests/fixtures/**', test: /^tests\/fixtures\// },
+  { path: 'tests/tools/**', test: /^tests\/tools\// },
+  { path: 'scripts/sweep-groups.mjs', test: /^scripts\/sweep-groups\.mjs$/ },
+  { path: 'public/**', test: /^public\// },
+  { path: 'package.json', test: /^(?:.*\/)?package\.json$/ },
+  { path: 'package-lock.json', test: /^(?:.*\/)?package-lock\.json$/ },
+  { path: 'vite.config.*', test: /^(?:.*\/)?vite\.config\.[^/]+$/ },
+  { path: 'playwright.config.*', test: /^(?:.*\/)?playwright\.config\.[^/]+$/ },
+  { path: 'tsconfig*.json', test: /^(?:.*\/)?tsconfig[^/]*\.json$/ },
+  { path: '.github/workflows/ci.yml', test: /^\.github\/workflows\/ci\.yml$/ },
+];
+const sweepReads = (file) => SWEEP_READS.some((one) => one.test.test(file));
+/** A list as a sentence gives it: "a, b and c". */
+const listed = (words) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0]);
 
 /** The section types that have a layout, in the order their folders are listed. A folder that is no type's name stops the run. */
 function typesOf() {
@@ -66,13 +96,22 @@ function argsOf(group) {
 
 /**
  * The groups CI runs, and why. `changed` are the paths a pull request differs by, from the root of the repository.
- * A pull request whose every changed file is under the folder of one section type runs that type's group alone.
+ * A pull request whose every changed file is under the folder of one section type runs that type's group alone. One
+ * that changes nothing the sweep reads runs no group. Any other pull request, and a push, runs the whole sweep.
  */
 function decide(event, changed, all) {
   const names = all.map((one) => one.name);
   const whole = (why) => ({ groups: names, why: `${why} CI runs the whole sweep, ${names.length} groups: ${names.join(', ')}.` });
   if (event !== 'pull_request') return whole(`The event is ${event}.`);
   if (changed.length === 0) return whole('No file differs from the branch of the base.');
+  if (!changed.some(sweepReads)) {
+    return {
+      groups: [],
+      why:
+        `None of the ${changed.length} changed files is one the sweep reads (${listed(SWEEP_READS.map((one) => one.path))}). `
+        + 'CI runs no group of the sweep. A push to main runs them all.',
+    };
+  }
   const touched = [...new Set(changed.map((file) => UNDER_A_TYPE.exec(file)?.[1] ?? null))];
   const type = touched.length === 1 ? touched[0] : null;
   if (type === null || !all.some((one) => one.name === type && !one.invert)) {

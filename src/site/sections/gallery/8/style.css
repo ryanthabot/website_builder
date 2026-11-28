@@ -1,0 +1,45 @@
+.s-gallery-8-inner { display: grid; gap: var(--space-content); }
+/* The cards, each turned a little from the one before, the other way by turns. */
+.s-gallery-8-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-gap); padding-inline: 0.5rem; }
+.s-gallery-8-cards > li { min-width: 0; transition: rotate 0.3s var(--ease-out); }
+.s-gallery-8-cards > li:nth-child(odd) { rotate: -2deg; }
+.s-gallery-8-cards > li:nth-child(even) { rotate: 1.5deg; }
+.s-gallery-8-card { margin: 0; }
+.s-gallery-8-card .ui-photo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius-sm); }
+/* The caption stands on the card, under the photo. */
+.s-gallery-8-caption { padding-block-start: var(--pad-item); font-size: var(--text-sm); color: var(--body); text-align: center; }
+
+/* The rest of the cards, behind a box a visitor opens and closes. It works with no script. */
+.s-gallery-8-more { display: grid; justify-items: center; }
+.s-gallery-8-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--tap-min);
+  padding: var(--pad-btn-y) var(--pad-btn-x);
+  border: var(--btn-border-w) var(--border-style) var(--input-border);
+  border-radius: var(--btn-radius);
+  font-weight: var(--btn-weight);
+  text-transform: var(--btn-transform);
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.s-gallery-8-toggle::-webkit-details-marker { display: none; }
+.s-gallery-8-toggle:focus-visible { outline-offset: 3px; }
+.s-gallery-8-more-icon { color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
+.s-gallery-8-more[open] > .s-gallery-8-toggle { margin-block-end: var(--space-content); }
+.s-gallery-8-more[open] > .s-gallery-8-toggle .s-gallery-8-more-icon { rotate: 45deg; }
+
+/* A card straightens under the pointer. */
+@media (hover: hover) {
+  .s-gallery-8-cards > li:hover { rotate: 0deg; }
+}
+
+@media (min-width: 640px) {
+  .s-gallery-8-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+  .s-gallery-8-cards { gap: var(--space-content) var(--space-gap); }
+}

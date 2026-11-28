@@ -659,20 +659,34 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  # One run at a time for one pull request (issue #220). A push to a branch that already has a run cancels it, so two
+  # pushes in a minute leave one workflow running. A push to main has its own group (ci-refs/heads/main), and a run of
+  # it that is going is never cancelled: `cancel-in-progress` is true for a pull request alone. A newer push to main
+  # replaces only a run that is still waiting, so the newest commit always gets its run.
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # What runs (issue #184). `check` runs what `npm run check` runs beside the sweep, in one job. The sweep runs in
   # parallel jobs, one per group: one per section type that has a layout, `rest` (every test of the sweep that names
   # no layout, from any spec file) and `tools` (the gallery and the sheets). Every job must pass.
   #
   # Which groups a pull request runs is decided by scripts/sweep-groups.mjs: the group of one section type alone when
-  # every changed file is under src/site/sections/<type>/, and otherwise every group. A push to main runs every group.
-  # The unit tests always run whole. `npm run check` stays the command that runs everything in sequence on a machine.
+  # every changed file is under src/site/sections/<type>/; no group at all when no changed file is one the sweep reads
+  # (issue #220), and the summary of the `groups` job says why; and otherwise every group. A push to main runs every
+  # group. The unit tests always run whole. `npm run check` stays the command that runs everything in sequence on a
+  # machine.
+  #
+  # No job runs for ever (issue #220). A job that runs one thing after another gets 25 minutes. A job of the sweep gets
+  # 17, twice the longest job of the last ten runs on main (`check`, 8.15 minutes, read on 2026-11-28) and never more
+  # than 25. Read the runs again the day a group needs longer.
   #
   # The comments here are indented on purpose: the plan gives this file as a block, and a line of a block that starts
   # with "# " is read as a heading there.
   groups:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     outputs:
       groups: ${{ steps.groups.outputs.groups }}
     steps:
@@ -688,7 +702,7 @@ jobs:
 
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -715,7 +729,7 @@ jobs:
   sweep:
     needs: groups
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 17
     name: sweep (${{ matrix.group }})
     strategy:
       # Every group runs to its end, so that one failure does not hide what the others found.
@@ -5780,6 +5794,9 @@ git commit -m "Task 2.2: layout <type>-<n>"
 A starting design is a finished design plus the example wording for its marketing lines and interface text. A visitor changes it instead of starting cold.
 
 ```ts
+import type { Content } from '../spec/content';
+import type { Design } from '../spec/design';
+
 export interface Starter {
   id: string;             // "<industry>/<n>", for example "food/1"
   industry: string;
@@ -6048,10 +6065,23 @@ export const testStarter: Starter = {
 `tests/unit/actions.test.ts`:
 
 ```ts
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { InvalidDesign, addSection, applyStarter, moveSection, removeSection, setColours, setLayout, setTheme } from '../../src/builder/state/actions';
 import { blankDesign } from '../../src/builder/blank';
 import { testStarter } from '../fixtures/starter';
+import { LAYOUTS } from '../../src/site/contract/catalog';
+import type { LayoutMeta } from '../../src/site/contract/section';
+
+// No layout of a repeatable type exists until Task 2.2 (Stage 2 runs at the same time), and the actions read the
+// catalog, so it is lent `cta-1` for this file alone, as Task 1.8's test lends one that writes links.
+const lent = 'cta-1';
+const before = LAYOUTS.get(lent);
+const meta: LayoutMeta = { type: 'cta', layout: 1, name: 'Lent for a test', description: 'A layout the catalog is lent, so that a section can be added.', band: 'tint', behaviours: [], slots: [], density: 'many' };
+beforeAll(() => LAYOUTS.set(lent, { default: () => null, meta, css: '' }));
+afterAll(() => {
+  if (before) LAYOUTS.set(lent, before);
+  else LAYOUTS.delete(lent);
+});
 
 const design = blankDesign();
 const ids = (d: typeof design) => d.sections.map((s) => s.id);
@@ -6130,8 +6160,13 @@ export async function stubTurnstile(page: Page) {
 
 ```ts
 import { expect, type Page } from '@playwright/test';
-import { installApiMock, type ApiConfig } from './api';
+import type { ApiConfig } from './api';
+import { library } from './vite';
 import { stubTurnstile } from './turnstile';
+
+// The double needs the library, so it comes through Vite too (K.3). The type is named with `typeof import(...)`, which
+// TypeScript erases.
+const { installApiMock } = await library<typeof import('./api')>('/tests/helpers/api.ts');
 
 /** Opens the builder on a blank design, with the server and the bot check replaced by doubles. */
 export async function openBuilder(page: Page, config: Partial<ApiConfig> = {}, path = '/') {
@@ -6144,15 +6179,19 @@ export async function openBuilder(page: Page, config: Partial<ApiConfig> = {}, p
 
 export const preview = (page: Page) => page.frameLocator('iframe[name="preview"]');
 export const previewHtml = (page: Page) =>
-  page.evaluate(() => document.querySelector('iframe[name="preview"]')!.contentDocument!.querySelector('main')!.innerHTML);
+  page.evaluate(() => document.querySelector<HTMLIFrameElement>('iframe[name="preview"]')!.contentDocument!.querySelector('main')!.innerHTML);
 ```
 
 `tests/e2e/start.spec.ts`:
 
 ```ts
 import { expect, test } from '@playwright/test';
-import { installApiMock } from '../helpers/api';
+import { library } from '../helpers/vite';
 import { stubTurnstile } from '../helpers/turnstile';
+
+// The double needs the library, so it comes through Vite too (K.3). The type is named with `typeof import(...)`, which
+// TypeScript erases.
+const { installApiMock } = await library<typeof import('../helpers/api')>('/tests/helpers/api.ts');
 
 test('a visitor starts from scratch and reaches the design step', async ({ page }) => {
   await stubTurnstile(page);
@@ -6197,6 +6236,7 @@ git commit -m "Task 3.1: app shell, routes, state and local draft"
 
 **Files:**
 - Create: `src/shared/preview/PreviewFrame.tsx`, `src/shared/preview/context.ts`, `src/shared/preview/updates.ts`
+- Modify: `src/builder/app.tsx` (the design step shows the frame: the spec can pass only when the page renders `PreviewFrame`, and the page is Task 3.1's file)
 - Test: `tests/e2e/preview.spec.ts`
 
 **Needs:** Task 3.1.
@@ -6207,16 +6247,21 @@ The frame is an `iframe` with `srcdoc`, which makes it same-origin with the page
 - [ ] **Step 1: Write the failing test**
 
 ```ts
-import { expect, test } from '@playwright/test';
-import { renderBody } from '../../src/site/generator/render';
-import { blankDesign, ruleExamples } from '../../src/builder/blank';
-import { openBuilder, previewHtml } from '../helpers/builder';
+import { expect, test, type Page } from '@playwright/test';
+import { library } from '../helpers/vite';
 
-/** Two writings of the same markup differ only in these, which a browser rewrites when it reads markup. */
+// The library and the helpers that need it come through Vite, because Playwright cannot import them (K.3). The types
+// are named with `typeof import(...)`, which TypeScript erases.
+const { renderBody } = await library<typeof import('../../src/site/generator/render')>('/src/site/generator/render.tsx');
+const { blankDesign, ruleExamples } = await library<typeof import('../../src/builder/blank')>('/src/builder/blank.ts');
+const { openBuilder, previewHtml } = await library<typeof import('../helpers/builder')>('/tests/helpers/builder.ts');
+
+/** Two writings of the same markup differ only in these, which a browser rewrites when it reads markup: an attribute written with no value comes back as `name=""`, a tag closed with a slash comes back without it, and the four attributes below are filled in. */
 const normalise = (html: string): string =>
   html
+    .replaceAll('/>', '>')
     .replace(/ (src|srcset|sizes|style)="[^"]*"/g, '')
-    .replace(/ (required|hidden|open|inert|disabled)(?=[ >])/g, ' $1=""');
+    .replace(/ ([a-z][a-z0-9-]*)(?=[ >])/g, ' $1=""');
 
 test('the preview writes the page a download would write', async ({ page }) => {
   await openBuilder(page);
@@ -6226,8 +6271,49 @@ test('the preview writes the page a download would write', async ({ page }) => {
     design, content, mode: 'export', examples: content,
     ctx: { mode: 'export', href: (target) => target, photoSrc: () => 'x', placeholderSrc: (shape, width) => `images/placeholder-${shape}-${width}.webp` },
   });
-  const inside = exported.replace(/^<main id="main">/, '').replace(/<\/main>$/, '');
+  // What `renderBody` wrote inside <main>: the header stands before it and the footer after it.
+  const open = '<main id="main">';
+  const inside = exported.slice(exported.indexOf(open) + open.length, exported.lastIndexOf('</main>'));
   expect(normalise(await previewHtml(page))).toBe(normalise(inside));
+});
+
+test('a link in the preview does not leave the preview', async ({ page, context }) => {
+  await openBuilder(page);
+  const frame = page.frameLocator('iframe[name="preview"]');
+  // The blank design has no phone number and no link to a social network. Two are typed for it, as the wording step types them (Task 3.4).
+  await page.evaluate(async () => {
+    const path = '/src/builder/state/index.ts';
+    const { content } = (await import(path)) as typeof import('../../src/builder/state/index');
+    content.value = { ...content.value, site: { ...content.value.site, phone: '+1 555 0100', social: [{ label: 'Example', url: 'https://example.com/' }] } };
+  });
+  await expect(frame.getByRole('link', { name: 'Example', exact: true })).toBeAttached();
+  // A mark on the document of the frame: a document that was left and loaded again would not have it.
+  await frame.locator('html').evaluate((html) => { html.dataset.preview = 'first'; });
+  const opened: Page[] = [];
+  context.on('page', (other) => opened.push(other));
+  // What a click or a form must never cause: the frame asking for another document, or asking for one of the addresses below.
+  const left: string[] = [];
+  page.on('request', (request) => {
+    if (request.frame() === page.mainFrame()) return;
+    if (request.isNavigationRequest() || /\/privacy\/|example\.com|\/api\/inquiry|tel:|mailto:/.test(request.url())) left.push(request.url());
+  });
+  const still = async (what: string): Promise<void> => {
+    await expect(frame.locator('html'), what).toHaveAttribute('data-preview', 'first');
+    expect(await frame.locator('html').evaluate((html) => html.ownerDocument.location.href), what).toMatch(/^about:srcdoc/);
+    await expect(frame.locator('main > section'), what).toHaveCount(3);
+  };
+  await frame.getByRole('link', { name: 'Privacy', exact: true }).click();
+  await still('after the Privacy link of the footer');
+  await frame.getByRole('link', { name: '+1 555 0100' }).first().click();
+  await still('after the phone number');
+  await frame.getByRole('link', { name: 'Example', exact: true }).click();
+  await still('after the link to a social network');
+  await frame.getByRole('link', { name: 'Get a quote' }).first().click();
+  await still('after the main button');
+  await frame.locator('form').evaluate((form) => (form as HTMLFormElement).requestSubmit());
+  await still('after the contact form was sent');
+  expect(opened, 'pages opened').toHaveLength(0);
+  expect(left, 'requests the frame made for another address').toEqual([]);
 });
 ```
 
@@ -6244,7 +6330,7 @@ Expected: PASS on the desktop project and on the phone project.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add src/shared/preview tests/e2e/preview.spec.ts
+git add src/shared/preview src/builder/app.tsx tests/e2e/preview.spec.ts
 git commit -m "Task 3.2: the preview frame"
 ```
 
@@ -6253,8 +6339,12 @@ git commit -m "Task 3.2: the preview frame"
 **Files:**
 - Create: `src/builder/pages/DesignStep.tsx`, `src/builder/preview/SectionControls.tsx`, `src/builder/preview/Toolbar.tsx`
 - Create: `src/builder/controls/ThemeMenu.tsx`, `src/builder/controls/ColourPanel.tsx`, `src/builder/controls/DeviceToggle.tsx`, `src/builder/controls/AddSection.tsx`
+- Modify: `src/builder/app.tsx` (the design step shows `DesignStep`: the spec can pass only when the page renders the step, and the page is Task 3.1's file)
 - Modify: `tests/e2e/preview.spec.ts`, `tests/e2e/start.spec.ts`
+- Modify: `src/builder/state/index.ts` (`addSectionWithWording`: a section added is given its wording). (Issue #212.)
 - Test: `tests/e2e/design.spec.ts`
+- Test: `tests/unit/section-added.test.ts`: a section added is drawn by the library's own layout, with the wording the rules give. It also holds the bullet on `AddSection` above to the control. (Issue #212.)
+- Test: `tests/unit/design-step.test.tsx`, with its reader `tests/unit/builder-markup.ts`. It is not given here as a block: it holds the step to what the browser spec looks up, by role, by name and by label, read from the markup in Node, and to the parts of a listbox and of a bar that can be worked out without a page. A browser spec is the gate; this can be run for every change. (Issue #195.)
 
 **Needs:** Task 3.2.
 **Produces:** the components above.
@@ -6263,7 +6353,7 @@ git commit -m "Task 3.2: the preview frame"
 - `ThemeMenu` is a button with `aria-haspopup="listbox"` and a list of options. Arrow keys move, Enter and Space choose, Escape closes. Each option shows the theme's name, "Aa" in its heading font and three of its colour dots.
 - `ColourPanel` shows the presets as buttons with `aria-pressed`, a colour input labelled "Brand colour", an optional "Highlight colour", and the line "Text contrast 7.2:1. Passes." from `resolveColourSet`.
 - `DeviceToggle` sets the frame's width: full, 768px or 390px.
-- `AddSection` lists the section types not on the page, or the repeatable ones, and adds one before the footer.
+- `AddSection` lists the section types not on the page, or the repeatable ones, and adds one before the footer, with its wording: what `ruleExamples` makes for that section, as "Start from scratch" does, kept in `content` and in `examples`, so the preview draws the section at once and a line that still shows its example is marked as one. (Issue #212. A layout is always given the wording of its section: added to the design alone, the section stopped the preview on the library's own `cta-1`. The loan in the spec below lends a layout that reads no wording, so the spec passed while the library had no layout of the type.)
 
 - [ ] **Step 1: Write the failing test**
 
@@ -6274,6 +6364,30 @@ import { expect, test, type Page } from '@playwright/test';
 import { openBuilder, previewHtml } from '../helpers/builder';
 
 const htmlOf = (page: Page) => page.frameLocator('iframe[name="preview"]').locator('html');
+const actionText = (page: Page) => htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
+
+// The preview is brought up to date after a change in an effect of its own, which runs after a paint (Task 3.2). A read
+// of the preview made at once after an action can so come before the change. Read at once, it was too early in 17 of 20
+// rounds for a layout and in 20 of 20 for a section added (issue #195). So every read of the preview that follows an
+// action waits until it holds what the action changed.
+
+/**
+ * Lends the page's catalog `cta-1`, so that a section of a repeatable type can be added. No layout of such a type
+ * exists until Task 2.2, which is built at the same time (issue #195, rule 3). The page has a catalog of its own, in the
+ * browser: the one the test process loads is another. So the loan is made in the page, from the page's own modules, and
+ * only when the page's catalog has none. When Task 2.2 is in, this lends nothing.
+ */
+async function lendCta(page: Page) {
+  await page.evaluate(async () => {
+    const catalog = '/src/site/contract/catalog.ts';
+    const parts = '/src/site/parts/index.tsx';
+    const { LAYOUTS } = (await import(catalog)) as { LAYOUTS: Map<string, unknown> };
+    if (LAYOUTS.has('cta-1')) return;
+    const { Section } = (await import(parts)) as { Section: (props: Record<string, unknown>, ...children: unknown[]) => unknown };
+    const meta = { type: 'cta', layout: 1, name: 'Lent for a test', description: 'A layout the catalog is lent, so that a section can be added.', band: 'tint', behaviours: [], slots: [], density: 'many' };
+    LAYOUTS.set('cta-1', { default: (props: { section: unknown }) => Section({ section: props.section, meta }, 'Lent for a test'), meta, css: '' });
+  });
+}
 
 test('the arrows cycle a section’s layouts and say which is showing', async ({ page }) => {
   await openBuilder(page);
@@ -6281,9 +6395,9 @@ test('the arrows cycle a section’s layouts and say which is showing', async ({
   await expect(faq.getByRole('status')).toHaveText(/Layout 1 of \d+/);
   await faq.getByRole('button', { name: 'Next layout' }).click();
   await expect(faq.getByRole('status')).toHaveText(/Layout 2 of \d+/);
-  expect(await previewHtml(page)).toContain('class="s-faq-2 ');
+  await expect.poll(() => previewHtml(page)).toContain('class="s-faq-2 ');
   await faq.getByRole('button', { name: 'Previous layout' }).click();
-  expect(await previewHtml(page)).toContain('class="s-faq-1 ');
+  await expect.poll(() => previewHtml(page)).toContain('class="s-faq-1 ');
 });
 
 test('the theme menu changes the whole site at once, by mouse and by keyboard', async ({ page }) => {
@@ -6301,34 +6415,47 @@ test('the theme menu changes the whole site at once, by mouse and by keyboard', 
 test('a preset and a custom colour both reach the page', async ({ page }) => {
   await openBuilder(page);
   await page.getByRole('button', { name: 'Colours' }).click();
-  const before = await htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
+  const before = await actionText(page);
   await page.getByRole('button', { name: 'Ocean' }).click();
-  const preset = await htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
-  expect(preset).not.toBe(before);
+  await expect.poll(() => actionText(page)).not.toBe(before);
+  const preset = await actionText(page);
   await page.getByLabel('Brand colour').fill('#c02663');
-  const custom = await htmlOf(page).evaluate((el) => el.style.getPropertyValue('--action-text'));
-  expect(custom).not.toBe(preset);
+  await expect.poll(() => actionText(page)).not.toBe(preset);
   await expect(page.getByText(/Text contrast/)).toContainText('Passes');
 });
 
-test('the preview narrows to a tablet and a phone', async ({ page }) => {
+// The plan's line asked for the frame's computed width, 390px and then 768px (issue #195, CI run 46084855943). On the
+// phone project that cannot hold: the page itself is 393px wide, and the frame takes the page's side padding, 353px,
+// whatever it is set to. A frame of 390px there would make the page scroll sideways. So the test reads the width the
+// frame is SET to, its inline style, which is the same on every project and changes with the choice; and on the desk,
+// where the page is wide enough, the computed width too.
+test('the preview narrows to a tablet and a phone', async ({ page }, testInfo) => {
   await openBuilder(page);
+  const frame = page.locator('iframe[name="preview"]');
+  const setTo = (width: string) => expect(frame).toHaveAttribute('style', new RegExp(`(^|[^-])width:\\s*${width}`));
+  await setTo('100%');
   await page.getByRole('radio', { name: 'Phone' }).check();
-  await expect(page.locator('iframe[name="preview"]')).toHaveCSS('width', '390px');
+  await setTo('390px');
   await page.getByRole('radio', { name: 'Tablet' }).check();
-  await expect(page.locator('iframe[name="preview"]')).toHaveCSS('width', '768px');
+  await setTo('768px');
+  if (testInfo.project.name !== 'e2e') return;
+  await page.getByRole('radio', { name: 'Phone' }).check();
+  await expect(frame).toHaveCSS('width', '390px');
+  await page.getByRole('radio', { name: 'Tablet' }).check();
+  await expect(frame).toHaveCSS('width', '768px');
 });
 
 test('sections can be added, moved and removed, within the rules', async ({ page }) => {
   await openBuilder(page);
+  await lendCta(page);
   await page.getByRole('button', { name: 'Add a section' }).click();
   await page.getByRole('option', { name: 'Call to action' }).click();
-  expect(await previewHtml(page)).toContain('id="cta"');
+  await expect.poll(() => previewHtml(page)).toContain('id="cta"');
   const cta = page.getByRole('group', { name: 'Call to action section' });
   await cta.getByRole('button', { name: 'Move up' }).click();
-  expect(await previewHtml(page)).toMatch(/id="cta"[\s\S]*id="faq"/);
+  await expect.poll(() => previewHtml(page)).toMatch(/id="cta"[\s\S]*id="faq"/);
   await cta.getByRole('button', { name: 'Remove section' }).click();
-  expect(await previewHtml(page)).not.toContain('id="cta"');
+  await expect.poll(() => previewHtml(page)).not.toContain('id="cta"');
   await expect(page.getByRole('group', { name: 'Header section' }).getByRole('button', { name: 'Remove section' })).toHaveCount(0);
 });
 ```
@@ -6336,15 +6463,24 @@ test('sections can be added, moved and removed, within the rules', async ({ page
 Add a second test to `tests/e2e/preview.spec.ts`:
 
 ```ts
+// Two readings of this test, as the plan first gave them, did not hold (issue #195):
+// - The preview is brought up to date after a change in an effect of its own, which runs after a paint. A read made at
+//   once after the click came before the change in 3 of 20 rounds, and a scroll position read then says nothing.
+// - The scroll number itself moves: the new layout of the FAQ is 2.5px taller, and the browser keeps what is in view
+//   where it is by moving the scroll position by 3px (1500 became 1503 in 10 of 10 rounds, while the next section stood
+//   within half a pixel of where it was). So the test holds the view, to the pixel, and not the number.
 test('a layout change replaces that section and keeps the scroll position', async ({ page }) => {
   await openBuilder(page);
   const body = page.frameLocator('iframe[name="preview"]').locator('body');
   await body.evaluate((el) => { el.style.minHeight = '6000px'; });
   await body.evaluate(() => window.scrollTo(0, 1500));
-  const before = await body.evaluate(() => window.scrollY);
+  // Where the next section stands in the frame's viewport, to the pixel: what a visitor sees kept in place.
+  const view = () => body.evaluate(() => Math.round(document.getElementById('contact')!.getBoundingClientRect().top));
+  expect(await body.evaluate(() => window.scrollY)).toBe(1500);
+  const before = await view();
   await page.getByRole('group', { name: 'FAQ section' }).getByRole('button', { name: 'Next layout' }).click();
-  expect(await body.evaluate(() => window.scrollY)).toBe(before);
-  expect(await previewHtml(page)).toContain('class="s-faq-2 ');
+  await expect.poll(() => previewHtml(page)).toContain('class="s-faq-2 ');
+  expect(await view()).toBe(before);
   expect(await previewHtml(page)).toContain('class="s-hero-1 ');
 });
 ```
@@ -6387,8 +6523,10 @@ git commit -m "Task 3.3: the design step"
 
 **Files:**
 - Create: `src/builder/pages/ContentStep.tsx`, `src/builder/content/SectionForm.tsx`, `src/builder/content/FieldEditor.tsx`, `src/builder/content/ListEditor.tsx`, `src/builder/content/PriceEditor.tsx`, `src/builder/content/ButtonEditor.tsx`, `src/builder/content/IconPicker.tsx`
+- Modify: `src/builder/app.tsx` (the wording step shows `ContentStep`: the spec can pass only when the page renders the step, and the page is Task 3.1's file)
 - Modify: `tests/helpers/builder.ts`
 - Test: `tests/e2e/content.spec.ts`
+- Test: `tests/unit/content-step.test.tsx`, with its reader `tests/unit/builder-markup.ts`. It is not given here as a block: it holds the step to what the browser spec looks up, read from the markup in Node, and to what `sectionProgress` says; and to two readings, that a value with a quote and a tag is text in the step and in the preview, and that on the reference layouts only the header and the footer show the business name. (Issue #195.)
 
 **Needs:** Task 3.3.
 **Produces:** `FieldEditor`, which renders one field from its rule. `sectionProgress(content, design)`, which says for each section whether it is finished or what it still needs.
@@ -6436,16 +6574,23 @@ export async function fillRequiredFacts(page: Page) {
 `tests/e2e/content.spec.ts`:
 
 ```ts
-import { expect, test } from '@playwright/test';
-import { fillRequiredFacts, openBuilder, previewHtml } from '../helpers/builder';
+import { expect, test, type Page } from '@playwright/test';
+import { fillRequiredFacts, openBuilder } from '../helpers/builder';
+
+// The first test, as the plan first gave it, read `previewHtml(page)` at once for the business name (issue #195). That
+// cannot hold: `previewHtml` is the inside of <main>, and on the reference layouts only the header and the footer show
+// the business name, which stand outside it. And the preview is brought up to date after a change in an effect of its
+// own, which runs after a paint (Task 3.2), so a read made at once after `fill` can come before the change. So the test
+// reads the whole body of the preview, and waits until it holds what was typed.
+const shown = (page: Page) => page.frameLocator('iframe[name="preview"]').locator('body');
 
 test('wording typed in the form appears in the preview', async ({ page }) => {
   await openBuilder(page);
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await page.getByLabel('Business name').fill('Northside Café');
   await page.getByLabel('Headline', { exact: true }).fill('Coffee the way you like it.');
-  expect(await previewHtml(page)).toContain('Northside Café');
-  expect(await previewHtml(page)).toContain('Coffee the way you like it.');
+  await expect(shown(page)).toContainText('Northside Café');
+  await expect(shown(page)).toContainText('Coffee the way you like it.');
 });
 
 test('a fact starts empty and shows its hint. A marketing line starts with its example.', async ({ page }) => {
@@ -13900,7 +14045,7 @@ Built in Task 1.8 and Task 1.9, exactly like E.4.
 
 | Layout | Band | Behaviours | Slots | What it must contain |
 |---|---|---|---|---|
-| `header-1` "Sticky bar with a pill menu" | `page` | `nav` | none | A sticky bar with the logo, or the business name in the heading font. The navigation links from `NavLinks`, one for every section that has a navigation label. A button to the first `contact` section, or to the phone number when there is none. The toggle and the panel of F.2. Under 880px, without the class `js` no script runs and no button opens the panel, so the list of the panel stands under the bar as the kit's dropdown card does on a phone, and the button stays beside the name: every link can be reached with no script. With the class, the menu is as F.2 says. The announcement line above, when there is one. The root carries `data-nav`, which the layout gives to `Section` |
+| `header-1` "Sticky bar with a pill menu" | `page` | `nav` | none | A sticky bar with the logo, or the business name in the heading font. The navigation links from `NavLinks`, one for every section that has a navigation label. A button to the first `contact` section, or to the phone number when there is none. The toggle and the panel of F.2. Under 880px, without the class `js` no script runs and no button opens the panel, so the list of the panel stands under the bar as the kit's dropdown card does on a phone, and the button stays beside the name: every link can be reached with no script. There the header does not stick: the card takes its own height in the flow, the header scrolls away with the page, and nothing of the page's content is covered. With the class, the menu is as F.2 says, and the header sticks. The announcement line above, when there is one. The root carries `data-nav`, which the layout gives to `Section` |
 | `hero-1` "Text beside a photo" | `page` | `action-bar` | `photo`: `hero-phone` up to 880px at `100vw`, then `hero-tall` at `(min-width: 880px) 45vw` | Two columns from 880px. The small label, the `h1`, the sentence under it, two buttons, up to three figures with their labels |
 | `faq-1` "Single column list" | `page` | `reveal` | none | E.4 |
 | `faq-2` "Two columns, heading stays in view" | `surface` | `reveal` | none | From 900px the heading stays in view on the left while the list scrolls on the right. An FAQ has no small label and no sentence under its heading, so the left column holds the heading alone |
@@ -15409,7 +15554,108 @@ Every route from `GET /api/admin/team` to the end needs a session and a same-sit
 
 `src/shared/api.ts`. Every function throws an `ApiError` with the status and the code, and never shows a server message to a person.
 
+The types the functions take and answer are written from J.1 and Appendix I, and are the block's own first part.
+
 ```ts
+import type { Content } from '../site/spec/content';
+import type { Design } from '../site/spec/design';
+
+/** What `GET /api/config` answers (J.1). */
+export interface ApiConfig {
+  libraryVersion: string;
+  turnstileSiteKey: string;
+  maxPhotos: number;
+}
+
+/** The body of `POST /api/designs` (J.1). `starterId` and `industry` are a text, or left out, or null. */
+export interface NewDesign {
+  design: Design;
+  content: Content;
+  starterId?: string | null;
+  industry?: string | null;
+  turnstileToken: string;
+}
+
+/** A design as `GET /api/designs/:token` names it (J.1), and as the admin's list does (J.2). */
+export interface DesignSummary {
+  id: string;
+  status: string;
+  currentVersion: number;
+  approvedVersion: number | null;
+  approvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  submittedAt: string | null;
+  industry: string | null;
+}
+
+/** One version of a design, as the `versions` table of Appendix I holds it. */
+export interface DesignVersion {
+  number: number;
+  design: Design;
+  content: Content;
+  authorRole: 'client' | 'admin';
+  note: string | null;
+  createdAt: string;
+}
+
+/** One message of a design's conversation (Appendix I). */
+export interface DesignMessage {
+  id: string;
+  authorRole: 'client' | 'admin';
+  sectionId: string | null;
+  versionNumber: number | null;
+  body: string;
+  createdAt: string;
+}
+
+/** A photo the builder keeps for a design (J.1). */
+export interface DesignPhoto {
+  id: string;
+  kind: 'master' | 'thumb';
+  width: number;
+  height: number;
+  bytes: number;
+  createdAt: string;
+}
+
+/** What `GET /api/designs/:token` answers (J.1). `current` is the version that is current. */
+export interface DesignState {
+  ok: true;
+  design: DesignSummary;
+  versions: DesignVersion[];
+  current: DesignVersion;
+  messages: DesignMessage[];
+  photos: DesignPhoto[];
+}
+
+/** The body of `PUT /api/designs/:token` (J.1). */
+export interface SavedDesign {
+  design: Design;
+  content: Content;
+  note?: string | null;
+}
+
+/** The body of `POST /api/designs/:token/submit` (J.1). */
+export interface Submission {
+  contact: { name: string; email: string; phone?: string; businessName?: string; town?: string; about?: string; marketingOptIn?: boolean };
+  agreed: true;
+  turnstileToken: string;
+}
+
+/** The body of `POST /api/designs/:token/messages` (J.1): 1 to 4,000 characters. */
+export interface NewMessage {
+  body: string;
+  sectionId?: string;
+}
+
+/** The body of `POST /api/designs/:token/approve` (J.1). */
+export interface Approval {
+  version: number;
+  confirmFacts: boolean;
+  confirmPhotos: boolean;
+}
+
 export class ApiError extends Error {
   constructor(public status: number, public code: string, public extra: Record<string, unknown> = {}) {
     super(code);
@@ -15659,22 +15905,33 @@ A line of `site.config.js` or of `src/emails.js` is listed when `SAMPLE` stands 
 - A helper of the tests that imports the library (`serve.ts`, `sweep.ts`) keeps its imports. The test loads the helper through `library()` too.
 - `src/site/` does not change for a test. `import.meta.glob` and `?raw` stay where the browser needs them.
 
-Why this way: Vite is what gives the browser its modules, so a test reads the same files through the same transformations, and nothing of the library is copied into a test. The server is started once in each worker, the first time the worker asks for a module, and with the same options as in Task 1.10's helper. So its server opens no hot-reload socket (`ws: false`), for the reason Task 1.10 gives: in middleware mode that socket takes one fixed port, 24678, in each worker, and Vite prints `WebSocket server error: Port 24678 is already in use` on a run that passes.
+Why this way: Vite is what gives the browser its modules, so a test reads the same files through the same transformations, and nothing of the library is copied into a test. The server is started once in each worker, the first time the worker asks for a module, with the options of Task 1.10's helper and two of its own. So its server opens no hot-reload socket (`ws: false`), for the reason Task 1.10 gives: in middleware mode that socket takes one fixed port, 24678, in each worker, and Vite prints `WebSocket server error: Port 24678 is already in use` on a run that passes. Of its own: it is told to look for no dependencies to bundle (`noDiscovery`), because it loads modules through `ssrLoadModule` only, and with nothing telling it where to start it would crawl `index.html` and so the whole builder. And it keeps its cache in a folder made for its process under the system's temp folder, never `node_modules/.vite`: that one is the test server's, and a server in each worker writing into it left the page under test unsettled, on pull request #194.
 
 `tests/helpers/vite.ts`:
 
 ```ts
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer, type ViteDevServer } from 'vite';
 
 let started: Promise<ViteDevServer> | undefined;
 
-/** One Vite server for this process, started as `tests/helpers/page.ts` starts its own. */
+/**
+ * One Vite server for this process, started as `tests/helpers/page.ts` starts its own, and with two options of its own.
+ * It loads modules through `ssrLoadModule` only, so it is told to look for no dependencies to bundle: with nothing
+ * telling it where to start, it would crawl `index.html`, and so the whole builder. And it keeps its cache in a folder
+ * made for this process under the system's temp folder: `node_modules/.vite` is the test server's, and a server in each
+ * worker writing into it left the page under test unsettled (pull request #194).
+ */
 const server = (): Promise<ViteDevServer> =>
   (started ??= createServer({
     root: fileURLToPath(new URL('../../', import.meta.url)),
     configFile: false,
     logLevel: 'error',
+    cacheDir: mkdtempSync(join(tmpdir(), 'website-creator-library-')),
+    optimizeDeps: { noDiscovery: true },
     server: { middlewareMode: true, ws: false },
     appType: 'custom',
   }));
@@ -15879,7 +16136,7 @@ Every row is one arrangement. A layout never shares its skeleton with another la
 | 5 | Centre logo | page | The logo in the middle, with the links split to the left and the right |
 | 6 | Side drawer | page | The name and a "Menu" button. The links slide in from the side |
 | 7 | Bottom tabs | page | A row with the name, and a fixed tab bar at the bottom of a phone with four icons and labels |
-| 8 | Two-tier bar | surface | A first row with the name, the phone and the social links. A second row with the links and the button |
+| 8 | Two-tier bar | surface | A first row with the name, the phone and the social links. A second row with the links and the button. The name, or the logo, is a link to the first section of the page under the header: a page that shows links must offer a way inside the page, which the audit of the sweep reads on a page of the header alone (issue #204) |
 | 9 | Big wordmark | page | A large wordmark on the left and the links with wide spacing. No button |
 | 10 | Announcement bar and minimal bar | page | An announcement line in the highlight colour above a minimal bar with the name and a menu button |
 

@@ -1,0 +1,20 @@
+/* A stack in the middle of the page: the mark, the name and the tagline, then the links, then the copyright line. */
+.s-footer-4-inner { display: grid; gap: var(--space-content); justify-items: center; padding-block: var(--space-section); text-align: center; }
+.s-footer-4-brand { display: grid; gap: var(--space-gap); justify-items: center; min-width: 0; }
+.s-footer-4-mark { width: 3.5rem; height: 3.5rem; border-radius: var(--radius-pill); }
+.s-footer-4-name {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-heading);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.s-footer-4-tagline { max-width: 44ch; color: var(--muted); overflow-wrap: anywhere; }
+
+.s-footer-4 .ui-nav { justify-content: center; gap: var(--space-gap) var(--space-content); }
+.s-footer-4 .ui-nav a { color: var(--body); overflow-wrap: anywhere; }
+.s-footer-4 .ui-nav a:hover { color: var(--action-text); }
+
+.s-footer-4-copy { max-width: 100%; font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }

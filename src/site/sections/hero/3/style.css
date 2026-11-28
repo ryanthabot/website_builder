@@ -1,0 +1,28 @@
+.s-hero-3-inner { display: grid; gap: var(--space-content); }
+.s-hero-3-head { display: grid; gap: var(--space-gap); }
+/* The headline takes the whole width. It is a tenth larger than the largest size of the theme. */
+.s-hero-3-title { max-width: none; font-size: calc(var(--text-3xl) * 1.1); }
+.s-hero-3-lede { max-width: 60ch; font-size: var(--text-lg); color: var(--body); }
+
+/* A ruled bar: the figures at the left, each in its own cell behind a hairline, and the buttons at the end. */
+.s-hero-3-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-content);
+  padding-block: var(--space-content);
+  border-block: var(--border-w) var(--border-style) var(--line-strong);
+}
+/* Each figure takes an equal cell, so a long one wraps inside its own cell and never carries the row past the edge. The labels sit at the foot of every cell, so they line up under values of one line or two. */
+.s-hero-3-facts { display: flex; flex: 1 1 16rem; flex-wrap: wrap; gap: var(--space-gap) 0; }
+.s-hero-3-facts .ui-figure { flex: 1 1 0; min-width: 5rem; padding-inline: var(--pad-item); grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }
+.s-hero-3-facts .ui-figure:first-child { padding-inline-start: 0; }
+.s-hero-3-facts .ui-figure + .ui-figure { border-inline-start: var(--border-w) var(--border-style) var(--line-strong); }
+.s-hero-3-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+
+@media (max-width: 639px) {
+  /* On a phone the figures stand over the buttons, which share the width. */
+  .s-hero-3-bar { flex-direction: column; align-items: stretch; }
+  .s-hero-3-actions .ui-btn { flex: 1 1 auto; }
+}

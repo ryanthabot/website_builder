@@ -1,0 +1,22 @@
+/* A column of words set in from the left, the more so on a wide page: a lot of room around it. */
+.s-hero-9-inner {
+  --s-hero-9-indent: 0rem;
+  display: grid;
+  gap: var(--space-section);
+  padding-inline-start: calc(var(--gutter) + var(--s-hero-9-indent));
+}
+.s-hero-9-text { display: grid; gap: var(--space-gap); max-width: 34rem; }
+.s-hero-9-title { max-width: 22ch; font-size: var(--text-2xl); }
+.s-hero-9-lede { max-width: 38ch; font-size: var(--text-lg); color: var(--body); }
+/* The two buttons are quiet links, each with an arrow that moves on hover. */
+.s-hero-9-actions { display: flex; flex-wrap: wrap; gap: 0 var(--space-gap); margin-block-start: var(--space-gap); }
+.s-hero-9-actions .ui-btn { margin-inline-start: calc(0px - var(--pad-btn-x) / 2); }
+.s-hero-9-arrow { transition: translate 0.3s var(--ease-out); }
+.s-hero-9-actions .ui-btn:hover .s-hero-9-arrow { translate: 0.25rem 0; }
+.s-hero-9-byline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap); }
+.s-hero-9-portrait { width: 5rem; height: 5rem; border-radius: var(--radius-pill); object-fit: cover; }
+.s-hero-9-name { margin: 0; font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-lg); line-height: var(--leading-tight); color: var(--ink); }
+
+@media (min-width: 880px) {
+  .s-hero-9-inner { --s-hero-9-indent: clamp(0rem, 10vw, 9rem); padding-block: calc(var(--space-section) * 1.25); }
+}

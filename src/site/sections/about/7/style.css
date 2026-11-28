@@ -1,0 +1,21 @@
+.s-about-7 { display: grid; gap: var(--space-content); }
+
+/* One person per row on the narrowest phone, two side by side from 340px, three from 640px and four from 1024px. */
+.s-about-7-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-content) var(--space-gap); }
+.s-about-7-person { display: grid; gap: var(--space-gap); align-content: start; min-width: 0; }
+/* The photo is drawn square, as its slot asks for, so what a visitor chose to keep in frame is what the page shows. */
+.s-about-7-photo { aspect-ratio: 1 / 1; border-radius: var(--radius-md); }
+.s-about-7-name { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-about-7-role { font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }
+
+@media (min-width: 340px) {
+  .s-about-7-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 640px) {
+  .s-about-7-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+  .s-about-7-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

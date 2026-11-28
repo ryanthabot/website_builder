@@ -550,6 +550,10 @@ const HIDDEN_WITHOUT_SCRIPT: Record<string, string[]> = {
   'header-1': ['button.s-header-1-toggle "Menu"'],
   // The spam trap of the form is hidden from sight and from assistive technology, script or no script (the kit's baseline). It is no link.
   'contact-1': ['input ""'],
+  // The same trap (E.6), in the contact layouts of Task 2.2.
+  'contact-2': ['input ""'],
+  'contact-3': ['input ""'],
+  'contact-4': ['input ""'],
 };
 
 for (const key of LAYOUTS.keys()) {
@@ -634,6 +638,324 @@ test('header-1 on a site a download writes: with no script every place is reache
   expect(shut.hidden.length - open.hidden.length).toBe(open.places.length);
 });
 
+// ---------- Issue #196: with no script on a phone the header holds its card, and it sticks: so it stands over the page's content while the visitor scrolls ----------
+
+type ProjectFile = import('./sweep').ProjectFile;
+
+/**
+ * Where the header stands against the first section, as the visitor sees the page now: how far the page is scrolled,
+ * and, in pixels from the top of the window, the bottom of the card of the header, the bottom of the header (the box
+ * that covers: its bar, and the card under it) and the top of the first thing the first section holds. The content is
+ * below the card when its top is at or after the card's bottom. Runs in the page.
+ */
+function headerAgainstFirst(): { js: boolean; position: string; scrolled: number; cardBottom: number; headerBottom: number; contentTop: number } {
+  const header = document.querySelector<HTMLElement>('header[data-nav]')!;
+  const card = header.querySelector('[data-nav-panel] .ui-nav')!;
+  const content = document.querySelector('main > section')!.querySelector('.ui-container > *')!;
+  return {
+    js: document.documentElement.classList.contains('js'),
+    position: getComputedStyle(header).position,
+    scrolled: Math.round(window.scrollY),
+    cardBottom: card.getBoundingClientRect().bottom,
+    headerBottom: header.getBoundingClientRect().bottom,
+    contentTop: content.getBoundingClientRect().top,
+  };
+}
+
+/** The page scrolled to `top` at once: the base gives the page a smooth scroll, and a reading waits for no animation. Runs in the page. */
+const scrollTo = (top: number): void => window.scrollTo({ top, behavior: 'instant' });
+
+/** A site a download writes with every rule taken away that gives the header its place in the flow (`position: static`), and how many were taken. */
+function withoutTheHeaderInTheFlow(files: ProjectFile[]): { files: ProjectFile[]; taken: number } {
+  let taken = 0;
+  const out = files.map((file) =>
+    file.path === 'public/styles.css'
+      ? {
+          ...file,
+          data: String(file.data).replace(/[^{}]+\{[^{}]*\}/g, (rule) => {
+            if (!/^[^{}]*\{[^{}]*\bposition:\s*static\b/.test(rule)) return rule;
+            taken += 1;
+            return '';
+          }),
+        }
+      : file,
+  );
+  return { files: out, taken };
+}
+
+/** How far the page is scrolled for the second reading of a header: more than the header is tall with its card, so a header that stuck would stand still there, over the content. */
+const SCROLLED = 400;
+
+/** A site a download writes in a browser that runs no script, read by `headerAgainstFirst` at the top of its page and scrolled by `SCROLLED`. */
+async function readHeaderWithoutScript(browser: import('@playwright/test').Browser, files: ProjectFile[], width: number): Promise<{ top: Awaited<ReturnType<typeof headerAgainstFirst>>; scrolled: Awaited<ReturnType<typeof headerAgainstFirst>> }> {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await serveProject(page, files);
+    await page.goto('http://site.test/');
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await page.evaluate(scrollTo, 0);
+    const top = await page.evaluate(headerAgainstFirst);
+    await page.evaluate(scrollTo, SCROLLED);
+    return { top, scrolled: await page.evaluate(headerAgainstFirst) };
+  } finally {
+    await context.close();
+  }
+}
+
+test('header-1 with no script at 320px, 390px and 767px: the header and its card stand over none of the first section, at the top and scrolled', async ({ browser }) => {
+  const files = await generateProject(projectInput());
+  for (const width of [320, 390, 767]) {
+    const { top, scrolled } = await readHeaderWithoutScript(browser, files, width);
+    // The page is one with no script, the page was scrolled, and nothing of the page moved under the header by itself.
+    expect([top.js, scrolled.js, top.scrolled, scrolled.scrolled], `${width}px: the page and its scroll`).toEqual([false, false, 0, SCROLLED]);
+    for (const [when, read] of [['at the top', top], [`scrolled by ${SCROLLED}px`, scrolled]] as const) {
+      expect(read.cardBottom, `${width}px, ${when}: the bottom of the header's card, which must come before the top of the first section's content at ${read.contentTop}`).toBeLessThanOrEqual(read.contentTop);
+      expect(read.headerBottom, `${width}px, ${when}: the bottom of the header, which must come before the top of the first section's content at ${read.contentTop}`).toBeLessThanOrEqual(read.contentTop);
+    }
+  }
+  // With the script the page has the class "js", and the header sticks as before.
+  const context = await browser.newContext({ viewport: { width: 390, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await serveProject(page, files);
+    await page.goto('http://site.test/');
+    const read = await page.evaluate(headerAgainstFirst);
+    expect([read.js, read.position]).toEqual([true, 'sticky']);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the reading of what the header covers reports header-1 with its rule for a page with no script taken away', async ({ browser }) => {
+  const { files, taken } = withoutTheHeaderInTheFlow(await generateProject(projectInput()));
+  // The rule was in the site's stylesheet, so it was taken.
+  expect(taken).toBeGreaterThan(0);
+  const { top, scrolled } = await readHeaderWithoutScript(browser, files, 390);
+  // Without the rule the header sticks again. At the top its card is in the flow as before, so that reading alone cannot tell the two apart: it is the scrolled page that shows the header standing over the first section's content.
+  expect([top.js, top.position, scrolled.position, scrolled.scrolled]).toEqual([false, 'sticky', 'sticky', SCROLLED]);
+  expect(top.cardBottom).toBeLessThanOrEqual(top.contentTop);
+  expect(scrolled.cardBottom, 'scrolled: the bottom of the header\'s card against the top of the first section\'s content').toBeGreaterThan(scrolled.contentTop);
+  expect(scrolled.headerBottom, 'scrolled: the bottom of the header against the top of the first section\'s content').toBeGreaterThan(scrolled.contentTop);
+});
+
+// ---------- Task 2.2, wave 1, batch C (issue #192): the headers whose menu is a native expand/collapse element, on a phone ----------
+
+type Fixtures = typeof import('../../src/site/spec/fixtures');
+const { buildFixtureContent } = await library<Fixtures>('/src/site/spec/fixtures.ts');
+/** The design a fixture is built for, as the builder of fixtures takes it. */
+type Design = Parameters<typeof buildFixtureContent>[0];
+
+/** The links the menu of the header holds on the site read below. */
+const NINE = 9;
+/** The heights of the window the menu is read at, in pixels: a phone held upright, with the bars of its browser showing. */
+const PHONE_HEIGHTS = [553, 664] as const;
+
+/**
+ * Where the open menu of a header stands against the window and the first section, as the visitor sees the page now:
+ * whether the page runs a script, how the header is positioned and how far the page is scrolled, how tall the window
+ * is, and, in pixels from the top of the window, the bottom of the header, the top and the bottom of its open panel,
+ * the top of the first thing the first section holds, and the top and the bottom of the last link of the panel. With
+ * them, how far the panel can scroll, and how many links to sections it holds. Runs in the page.
+ */
+function menuAgainstPage(): {
+  js: boolean;
+  position: string;
+  scrolled: number;
+  windowHeight: number;
+  headerBottom: number;
+  panelTop: number;
+  panelBottom: number;
+  contentTop: number;
+  lastLinkTop: number;
+  lastLinkBottom: number;
+  panelScrolls: number;
+  links: number;
+} {
+  const header = document.querySelector<HTMLElement>('header[data-nav]')!;
+  const panel = header.querySelector<HTMLElement>('details[open] > div')!;
+  const box = (el: Element): DOMRect => el.getBoundingClientRect();
+  const last = box([...panel.querySelectorAll('a')].at(-1)!);
+  return {
+    js: document.documentElement.classList.contains('js'),
+    position: getComputedStyle(header).position,
+    scrolled: Math.round(window.scrollY),
+    windowHeight: window.innerHeight,
+    headerBottom: box(header).bottom,
+    panelTop: box(panel).top,
+    panelBottom: box(panel).bottom,
+    contentTop: box(document.querySelector('main > section')!.querySelector('.ui-container > *')!).top,
+    lastLinkTop: last.top,
+    lastLinkBottom: last.bottom,
+    panelScrolls: panel.scrollHeight - panel.clientHeight,
+    links: panel.querySelectorAll('.ui-nav a[href^="#"]').length,
+  };
+}
+
+/** Opens the menu of the header, and scrolls its panel to its end when `toEnd`. Runs in the page. */
+function openMenu(toEnd: boolean): void {
+  const menu = document.querySelector<HTMLDetailsElement>('header[data-nav] details')!;
+  const panel = menu.querySelector<HTMLElement>(':scope > div')!;
+  menu.open = true;
+  if (toEnd) panel.scrollTop = panel.scrollHeight;
+}
+
+/** A site a download writes whose header is in the layout given, and lists nine sections in its navigation. */
+async function siteWithNineLinks(layout: number): Promise<ProjectFile[]> {
+  const design: Design = {
+    v: 1,
+    theme: 'sunlit',
+    colours: { preset: 'teal-sun' },
+    sections: [
+      { id: 'header', type: 'header', layout },
+      { id: 'hero', type: 'hero', layout: 1 },
+      { id: 'offers', type: 'offers', layout: 1 },
+      { id: 'about', type: 'about', layout: 1 },
+      { id: 'process', type: 'process', layout: 1 },
+      { id: 'features', type: 'features', layout: 1 },
+      { id: 'gallery', type: 'gallery', layout: 1 },
+      { id: 'pricing', type: 'pricing', layout: 1 },
+      { id: 'reviews', type: 'reviews', layout: 1 },
+      { id: 'faq', type: 'faq', layout: 1 },
+      { id: 'contact', type: 'contact', layout: 1 },
+      { id: 'footer', type: 'footer', layout: 1 },
+    ],
+  };
+  const input = projectInput();
+  input.design = design;
+  input.content = buildFixtureContent(design);
+  input.examples = buildFixtureContent(design);
+  return generateProject(input);
+}
+
+type MenuReading = ReturnType<typeof menuAgainstPage>;
+
+/**
+ * What is wrong with a page read with no script and its menu open, at the top and scrolled: the header must stand in
+ * the flow, and neither it nor its open panel may stand over the first section's content. Empty when all holds.
+ */
+function flowFaults(layout: number, height: number, top: MenuReading, scrolled: MenuReading): string[] {
+  const wrong: string[] = [];
+  const where = `header-${layout} at 390px by ${height}px`;
+  if (top.js || scrolled.js) wrong.push(`${where}, with no script: the page has the class "js"`);
+  if (top.position !== 'static' || scrolled.position !== 'static') wrong.push(`${where}, with no script: the header does not stand in the flow (${top.position} at the top, ${scrolled.position} scrolled)`);
+  if (scrolled.scrolled !== SCROLLED) wrong.push(`${where}, with no script: the page is scrolled by ${scrolled.scrolled}px, not ${SCROLLED}`);
+  if (top.links !== NINE || scrolled.links !== NINE) wrong.push(`${where}: the menu holds ${top.links} links to sections, not ${NINE}`);
+  for (const [when, read] of [['at the top', top], [`scrolled by ${SCROLLED}px`, scrolled]] as const) {
+    if (read.headerBottom > read.contentTop) wrong.push(`${where}, with no script, ${when}: the header stands over the first section's content (its bottom at ${read.headerBottom}px, the content from ${read.contentTop}px)`);
+    if (read.panelBottom > read.contentTop) wrong.push(`${where}, with no script, ${when}: the open panel stands over the first section's content (its bottom at ${read.panelBottom}px, the content from ${read.contentTop}px)`);
+  }
+  return wrong;
+}
+
+/**
+ * What is wrong with a page read with the script and its menu open, at the start of the panel and at its end: the
+ * header must stick, the panel must end inside the window, and its last link must be whole inside it at its end, so
+ * that it can be reached. Empty when all holds.
+ */
+function windowFaults(layout: number, height: number, start: MenuReading, end: MenuReading): string[] {
+  const wrong: string[] = [];
+  const where = `header-${layout} at 390px by ${height}px`;
+  if (!start.js) wrong.push(`${where}, with the script: the page has not the class "js"`);
+  if (start.position !== 'sticky') wrong.push(`${where}, with the script: the header is ${start.position}, and does not stick`);
+  if (start.links !== NINE) wrong.push(`${where}: the menu holds ${start.links} links to sections, not ${NINE}`);
+  if (start.panelBottom > start.windowHeight + 1) wrong.push(`${where}, with the script: the open panel runs past the window (its bottom at ${start.panelBottom}px, the window ${start.windowHeight}px)`);
+  if (end.lastLinkTop < end.panelTop - 1 || end.lastLinkBottom > end.panelBottom + 1) wrong.push(`${where}, with the script: the last link of the menu is not whole inside the panel at its end (the link from ${end.lastLinkTop}px to ${end.lastLinkBottom}px, the panel from ${end.panelTop}px to ${end.panelBottom}px)`);
+  return wrong;
+}
+
+test('header-2 to header-10 with nine links in the menu, on a phone: with no script the header and its open panel stand in the flow over none of the first section, and with the script the panel ends inside the window and scrolls to its last link', async ({ browser }) => {
+  const wrong: string[] = [];
+  for (const layout of [2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+    const files = await siteWithNineLinks(layout);
+    for (const height of PHONE_HEIGHTS) {
+      const withoutScript = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height } });
+      try {
+        const page = await withoutScript.newPage();
+        await serveProject(page, files);
+        await page.goto('http://site.test/');
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        await page.evaluate(openMenu, false);
+        await page.evaluate(scrollTo, 0);
+        const top = await page.evaluate(menuAgainstPage);
+        await page.evaluate(scrollTo, SCROLLED);
+        wrong.push(...flowFaults(layout, height, top, await page.evaluate(menuAgainstPage)));
+      } finally {
+        await withoutScript.close();
+      }
+      const withScript = await browser.newContext({ viewport: { width: 390, height } });
+      try {
+        const page = await withScript.newPage();
+        await serveProject(page, files);
+        await page.goto('http://site.test/');
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        await page.evaluate(openMenu, false);
+        const start = await page.evaluate(menuAgainstPage);
+        await page.evaluate(openMenu, true);
+        wrong.push(...windowFaults(layout, height, start, await page.evaluate(menuAgainstPage)));
+      } finally {
+        await withScript.close();
+      }
+    }
+  }
+  // Every fault is said, so that a failure names all of them.
+  expect(wrong).toEqual([]);
+});
+
+test('the reading of the menu of a header (nine links in the menu, on a phone) reports one that sticks with no script, and one whose open panel runs past the window with the script', async ({ browser }) => {
+  const layout = 3;
+  // No script: with the rules taken away that give the header and its panel their place in the flow, the header sticks and stands over the first section's content once the page is scrolled.
+  const { files, taken } = withoutTheHeaderInTheFlow(await siteWithNineLinks(layout));
+  expect(taken).toBeGreaterThan(0);
+  const withoutScript = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: PHONE_HEIGHTS[0] } });
+  try {
+    const page = await withoutScript.newPage();
+    await serveProject(page, files);
+    await page.goto('http://site.test/');
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await page.evaluate(openMenu, false);
+    await page.evaluate(scrollTo, 0);
+    const top = await page.evaluate(menuAgainstPage);
+    await page.evaluate(scrollTo, SCROLLED);
+    const wrong = flowFaults(layout, PHONE_HEIGHTS[0], top, await page.evaluate(menuAgainstPage));
+    // The header does not stand in the flow; once scrolled, it and its panel stand over the first section's content; and at the top its panel, which now hangs over the page, does too.
+    expect(wrong.filter((one) => one.includes('does not stand in the flow'))).toEqual([expect.stringMatching(/^header-3 at 390px by 553px, with no script: the header does not stand in the flow \(/)]);
+    expect(wrong.filter((one) => one.includes('scrolled by') && one.includes('stands over the first section'))).toEqual([
+      expect.stringMatching(/^header-3 at 390px by 553px, with no script, scrolled by 400px: the header stands over the first section's content /),
+      expect.stringMatching(/^header-3 at 390px by 553px, with no script, scrolled by 400px: the open panel stands over the first section's content /),
+    ]);
+    expect(wrong.filter((one) => one.includes(', at the top:'))).toEqual([expect.stringMatching(/^header-3 at 390px by 553px, with no script, at the top: the open panel stands over the first section's content /)]);
+    // Nothing else is wrong: the page runs no script and holds nine links.
+    expect(wrong).toHaveLength(4);
+  } finally {
+    await withoutScript.close();
+  }
+  // The script: with the rules taken away that bound the height of the panel, it runs past the window.
+  let cut = 0;
+  const unbounded = (await siteWithNineLinks(layout)).map((file) =>
+    file.path === 'public/styles.css'
+      ? { ...file, data: String(file.data).replace(/max-height:\s*calc\(100[a-z]+ - 100%\)/g, () => { cut += 1; return 'max-height: none'; }) }
+      : file,
+  );
+  // The rule was written twice in the stylesheet (for a window of 100vh and one of 100dvh), so two were cut.
+  expect(cut).toBe(2);
+  const withScript = await browser.newContext({ viewport: { width: 390, height: PHONE_HEIGHTS[0] } });
+  try {
+    const page = await withScript.newPage();
+    await serveProject(page, unbounded);
+    await page.goto('http://site.test/');
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await page.evaluate(openMenu, false);
+    const start = await page.evaluate(menuAgainstPage);
+    await page.evaluate(openMenu, true);
+    const wrong = windowFaults(layout, PHONE_HEIGHTS[0], start, await page.evaluate(menuAgainstPage));
+    expect(wrong).toHaveLength(1);
+    expect(wrong[0]).toMatch(/^header-3 at 390px by 553px, with the script: the open panel runs past the window /);
+  } finally {
+    await withScript.close();
+  }
+});
+
 // ---------- Task 1.14, after the plan's text (issue #169): the grid of D.4 behind the text of the page band, which axe reports as incomplete and the audit measures ----------
 
 /** The grid that D.4 gives Bold, as bold.css writes it, drawn whatever the theme is, so that a reading reads the same on a tree that has not Bold yet. */
@@ -677,13 +999,17 @@ for (const theme of OVER_A_GRADIENT) {
   test(`${theme.id}: the text of the layouts on the page band passes over the grid, and the audit says it measured it`, async ({ page }) => {
     await serveGallery(page);
     await page.setViewportSize({ width: 390, height: 800 });
+    // A layout may hold every word of it on a surface of its own, as hero-4 holds its words in its block of tint and a card would. Then no word of it stands over the grid, and there is nothing to measure on that page. So the reading is held to having measured something over the layouts of the page band as a whole, and not over each one.
+    let measuredOverTheGrid = 0;
     for (const key of ON_THE_PAGE) {
       await page.goto(pageOf(key, theme.id));
       const { found, measured } = await audit(page);
       expect(found, `${key} on ${theme.id}`).toEqual([]);
-      expect(measured.length, `${key} on ${theme.id}: the audit measured nothing`).toBeGreaterThan(0);
+      measuredOverTheGrid += measured.length;
       for (const one of measured) expect(one, `${key} on ${theme.id}`).toMatch(/^.+: \d+\.\d\d:1, #[0-9a-f]{6} on #[0-9a-f]{6} \(.+\), the least (?:4\.5|3):1$/);
     }
+    // So that this does not pass on nothing: the layouts on the page band put text over the grid, and the audit measured it.
+    expect(measuredOverTheGrid, `${theme.id}: the audit measured no text of the layouts on the page band over the grid`).toBeGreaterThan(0);
   });
 }
 
