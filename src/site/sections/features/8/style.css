@@ -1,0 +1,39 @@
+.s-features-8 { display: grid; gap: var(--space-content); }
+
+/* A grid of cells that share their rules: the grid draws the top and the left edge, every cell the bottom and the
+   right. One column on a phone, two from 480px and three from 880px. */
+.s-features-8-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-block-start: var(--border-w) var(--border-style) var(--line-strong);
+  border-inline-start: var(--border-w) var(--border-style) var(--line-strong);
+}
+.s-features-8-cell {
+  display: grid;
+  gap: var(--space-gap);
+  align-content: start;
+  min-width: 0;
+  padding: var(--pad-item);
+  border-block-end: var(--border-w) var(--border-style) var(--line-strong);
+  border-inline-end: var(--border-w) var(--border-style) var(--line-strong);
+}
+.s-features-8-number {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-display);
+  line-height: 1;
+  letter-spacing: var(--tracking-heading);
+  color: var(--action-text);
+  font-variant-numeric: tabular-nums;
+}
+.s-features-8-title { font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.s-features-8-text { color: var(--body); overflow-wrap: anywhere; }
+.s-features-8-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+
+@media (min-width: 480px) {
+  .s-features-8-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 880px) {
+  .s-features-8-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
