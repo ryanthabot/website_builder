@@ -1,8 +1,8 @@
 import { useState } from 'preact/hooks';
 import { SECTION_NAMES } from '../../site/contract/section';
 import { REPEATABLE_TYPES, SECTION_TYPES, type Design, type SectionType } from '../../site/spec/design';
-import { design, selectedSectionId } from '../state';
-import { InvalidDesign, addSection } from '../state/actions';
+import { addSectionWithWording, design, selectedSectionId } from '../state';
+import { InvalidDesign } from '../state/actions';
 import { Listbox } from './ThemeMenu';
 
 /** The section types a page can be given: those not on it, and those that may appear more than once. */
@@ -12,18 +12,15 @@ export function addableTypes(design: Design): SectionType[] {
 }
 
 /**
- * Adds a section of a type the page can be given, on its first layout, before the contact section. The new section is
- * brought to the top of the preview, so it is seen. A type whose first layout is not in the library yet is said so,
- * and nothing is added.
+ * Adds a section of a type the page can be given, on its first layout, before the contact section, with its wording
+ * (`addSectionWithWording`), so the preview draws it at once. The new section is brought to the top of the preview, so
+ * it is seen. A type whose first layout is not in the library yet is said so, and nothing is added.
  */
 export function AddSection() {
   const [message, setMessage] = useState('');
   const add = (type: string): void => {
     try {
-      const next = addSection(design.value, type as SectionType);
-      const added = next.sections.find((section) => !design.value.sections.some((one) => one.id === section.id));
-      design.value = next;
-      selectedSectionId.value = added?.id;
+      selectedSectionId.value = addSectionWithWording(type as SectionType).id;
       setMessage('');
     } catch (error) {
       if (!(error instanceof InvalidDesign)) throw error;

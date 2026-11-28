@@ -6321,7 +6321,9 @@ git commit -m "Task 3.2: the preview frame"
 - Create: `src/builder/controls/ThemeMenu.tsx`, `src/builder/controls/ColourPanel.tsx`, `src/builder/controls/DeviceToggle.tsx`, `src/builder/controls/AddSection.tsx`
 - Modify: `src/builder/app.tsx` (the design step shows `DesignStep`: the spec can pass only when the page renders the step, and the page is Task 3.1's file)
 - Modify: `tests/e2e/preview.spec.ts`, `tests/e2e/start.spec.ts`
+- Modify: `src/builder/state/index.ts` (`addSectionWithWording`: a section added is given its wording). (Issue #212.)
 - Test: `tests/e2e/design.spec.ts`
+- Test: `tests/unit/section-added.test.ts`: a section added is drawn by the library's own layout, with the wording the rules give. It also holds the bullet on `AddSection` above to the control. (Issue #212.)
 - Test: `tests/unit/design-step.test.tsx`, with its reader `tests/unit/builder-markup.ts`. It is not given here as a block: it holds the step to what the browser spec looks up, by role, by name and by label, read from the markup in Node, and to the parts of a listbox and of a bar that can be worked out without a page. A browser spec is the gate; this can be run for every change. (Issue #195.)
 
 **Needs:** Task 3.2.
@@ -6331,7 +6333,7 @@ git commit -m "Task 3.2: the preview frame"
 - `ThemeMenu` is a button with `aria-haspopup="listbox"` and a list of options. Arrow keys move, Enter and Space choose, Escape closes. Each option shows the theme's name, "Aa" in its heading font and three of its colour dots.
 - `ColourPanel` shows the presets as buttons with `aria-pressed`, a colour input labelled "Brand colour", an optional "Highlight colour", and the line "Text contrast 7.2:1. Passes." from `resolveColourSet`.
 - `DeviceToggle` sets the frame's width: full, 768px or 390px.
-- `AddSection` lists the section types not on the page, or the repeatable ones, and adds one before the footer.
+- `AddSection` lists the section types not on the page, or the repeatable ones, and adds one before the footer, with its wording: what `ruleExamples` makes for that section, as "Start from scratch" does, kept in `content` and in `examples`, so the preview draws the section at once and a line that still shows its example is marked as one. (Issue #212. A layout is always given the wording of its section: added to the design alone, the section stopped the preview on the library's own `cta-1`. The loan in the spec below lends a layout that reads no wording, so the spec passed while the library had no layout of the type.)
 
 - [ ] **Step 1: Write the failing test**
 
