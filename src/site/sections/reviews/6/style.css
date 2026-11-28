@@ -1,0 +1,33 @@
+.s-reviews-6-inner { display: grid; gap: var(--space-content); }
+.s-reviews-6-side { display: grid; gap: var(--space-content); align-content: start; }
+.s-reviews-6-source { display: grid; gap: var(--space-gap); justify-items: start; }
+.s-reviews-6-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-display);
+  line-height: 1;
+  letter-spacing: var(--tracking-heading);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.s-reviews-6-star { width: 0.8em; height: 0.8em; color: var(--action-text); }
+.s-reviews-6-platform { font-size: var(--text-lg); font-weight: var(--weight-medium); color: var(--ink); overflow-wrap: anywhere; }
+a.s-reviews-6-platform { color: var(--action-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+
+/* Each review stands behind a rule of its own at the start side. */
+.s-reviews-6-list { display: grid; gap: var(--space-content); }
+.s-reviews-6-item { display: grid; gap: var(--space-gap); padding-inline-start: var(--space-content); border-inline-start: var(--border-w) var(--border-style) var(--line-strong); }
+.s-reviews-6-quote { font-size: var(--text-lg); line-height: var(--leading-normal); color: var(--ink); overflow-wrap: anywhere; }
+.s-reviews-6-who { display: grid; gap: 0.15rem; font-size: var(--text-sm); }
+.s-reviews-6-name { font-weight: var(--weight-bold); color: var(--ink); }
+.s-reviews-6-context, .s-reviews-6-date { color: var(--muted); overflow-wrap: anywhere; }
+
+@media (min-width: 900px) {
+  .s-reviews-6-inner { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); column-gap: var(--space-section); align-items: start; }
+  /* From 900px the side stays in view while the reviews scroll beside it. */
+  .s-reviews-6-side { position: sticky; top: 6rem; }
+  .s-reviews-6-list:only-child { grid-column: 1 / -1; }
+}
