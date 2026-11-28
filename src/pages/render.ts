@@ -1,7 +1,6 @@
 import { marked, type Tokens } from 'marked';
 import { consentBanner, type ActiveTool } from '../site/consent/banner';
 import { FONTS } from '../site/fonts';
-import { relativeTo } from '../site/generator/head';
 import { rolesAsStyle } from '../site/generator/styles';
 import { THEMES } from '../site/themes';
 import { resolveColourSet } from '../site/tokens/presets';
@@ -62,11 +61,20 @@ function lookOf(site: Site) {
   return { theme, roles: resolveColourSet(site.colours, theme.base).roles };
 }
 
+/**
+ * An address relative to a page: "" for the home page, "prices/" for a page in a folder, "blog/<slug>/" for a post.
+ * Each folder of the page's own address is one step up, so a post, two folders deep, asks for `../../pages.css`.
+ */
+function relativeToPage(path: string, target: string): string {
+  const up = '../'.repeat(path.split('/').length - 1);
+  return target.startsWith('#') ? `${up}${target}` : `${up}${target.replace(/^\//, '')}`;
+}
+
 /** An address as a page writes it: relative to the page, from the root, or from the root with its anchors too. */
 function addressOfPage(input: Pick<PageInput, 'path' | 'address'>, target: string): string {
   if (input.address === 'absolute') return target.startsWith('#') ? `/${target}` : `/${target.replace(/^\//, '')}`;
   if (input.address === 'root') return target.startsWith('#') ? target : `/${target.replace(/^\//, '')}`;
-  return relativeTo(input.path, target);
+  return relativeToPage(input.path, target);
 }
 
 const links = (items: NavLink[], at: (target: string) => string): string => items.map((item) => `<a href="${at(item.target)}">${esc(item.label)}</a>`).join('');

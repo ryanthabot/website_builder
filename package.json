@@ -17,6 +17,7 @@
     "test:pages": "vitest run tests/pages",
     "check:seo": "npm run build && vitest run tests/pages/seo.test.ts",
     "check:lighthouse": "node scripts/lighthouse.mjs",
+    "blog:image": "node scripts/blog-image.mjs",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run test:pages && npm run test:sweep",
     "gallery": "playwright test --project=tools tests/tools/gallery.spec.ts",
     "sheets": "playwright test --project=tools tests/tools/sheets.spec.ts",

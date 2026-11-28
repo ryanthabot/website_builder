@@ -365,6 +365,8 @@ export default defineConfig({
     port,
     reuseExistingServer: false,
     timeout: 120_000,
+    // Task 3.10: the two example posts of the blog are drafts. The tests need them, and nowhere else is a draft built.
+    env: { BLOG_DRAFTS: '1' },
   },
 });
 ```
@@ -7441,7 +7443,7 @@ git commit -m "Task 3.9: public pages, lazy designer and the search check"
 **Files:**
 - Create: `src/pages/blog.ts`, `src/pages/feed.ts`, `scripts/blog-image.mjs`
 - Create: `content/blog/_template.md`, `content/blog/images/`, and two example posts
-- Modify: `src/pages/build.ts`, `src/pages/render.ts`, `src/pages/seo.ts`, `playwright.config.ts`, `package.json`
+- Modify: `src/pages/build.ts`, `src/pages/render.ts`, `src/pages/seo.ts`, `src/pages/home.ts` (the line `{{posts}}` of the home page becomes the newest posts), `content/home.md` (it gains that line), `playwright.config.ts`, `package.json`
 - Create for the tests: `tests/fixtures/blog/`
 - Test: `tests/pages/blog.test.ts`, `tests/e2e/blog.spec.ts`
 
@@ -7463,11 +7465,36 @@ The blog is how the owner's site answers the questions people type into a search
 `tests/pages/blog.test.ts`:
 
 ```ts
-import { describe, expect, it } from 'vitest';
-import { postUrl, readPosts } from '../../src/pages/blog';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { SITE } from '../../content/site';
+import { postUrl, readPosts, type Post } from '../../src/pages/blog';
+import { blogListPage, pictureOf, postPage, postText, sitemapOf } from '../../src/pages/build';
 import { renderFeed } from '../../src/pages/feed';
+import { checkSeo } from '../../src/pages/seo';
 
 const POSTS = 'tests/fixtures/blog';
+/** The prepared pictures of a post, as `npm run blog:image` writes them. */
+const IMAGES = 'tests/fixtures/blog-images';
+const made: string[] = [];
+afterAll(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+
+/** A post long enough for the rule of the 300 words. */
+const post = (fields: Partial<Post> = {}): Post => ({
+  slug: 'a-post',
+  title: 'A post to be read by a check',
+  description: 'A post written for a test: it has an author, the day it was published and the day it was changed, and enough words to be read.',
+  published: '2026-01-05',
+  updated: '2026-01-07',
+  author: 'A. Person',
+  tags: ['planning'],
+  draft: false,
+  body: `The first paragraph.\n\n## A part\n\n${'word '.repeat(320)}`,
+  folder: POSTS,
+  ...fields,
+});
 
 describe('the blog', () => {
   it('lists published posts newest first, and leaves drafts out', () => {
@@ -7492,6 +7519,86 @@ describe('the blog', () => {
     expect(xml).toContain('<link>https://example.workers.dev/blog/second-post/</link>');
   });
 });
+
+describe('a post\'s page', () => {
+  const others = [post({ slug: 'other', title: 'Another post' }), post({ slug: 'third', title: 'A third post' }), post({ slug: 'fourth', title: 'A fourth post' })];
+  const html = postPage(SITE, post(), others, [], []);
+
+  it('has its title as the h1, and one line with the author and the two dates, shown and carried as data', () => {
+    expect(html).toContain('<title>A post to be read by a check | Website Creator</title>');
+    expect(html).toContain('<h1 id="pg-title">A post to be read by a check</h1>');
+    expect(html).toContain('data-author="A. Person" data-published="2026-01-05" data-updated="2026-01-07"');
+    expect(html).toContain('Published <time datetime="2026-01-05">5 January 2026</time>. Updated <time datetime="2026-01-07">7 January 2026</time>.');
+  });
+
+  it('repeats the author and the dates in its structured data, and leads home by a trail of crumbs', () => {
+    const data = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)![1]!);
+    expect(data['@graph'][0]).toMatchObject({ '@type': 'BlogPosting', headline: 'A post to be read by a check', datePublished: '2026-01-05', dateModified: '2026-01-07', author: { '@type': 'Person', name: 'A. Person' } });
+    expect(data['@graph'][1]['@type']).toBe('BreadcrumbList');
+    expect(html).toContain('Tags: planning');
+  });
+
+  it('writes its files two folders up, because it lives at /blog/<slug>/', () => {
+    expect(html).toContain('<link rel="stylesheet" href="../../pages.css" />');
+    expect(html).toContain('href="../../fonts/fraunces/');
+    expect(html).toContain('<link rel="canonical" href="https://website-creator.example.workers.dev/blog/a-post/" />');
+    expect(html).toContain('<a href="../../blog/">From the blog</a>');
+  });
+
+  it('ends with two other posts and the way to the designer', () => {
+    expect(html).toContain('<a href="../other/">Another post</a>');
+    expect(html).toContain('<a href="../third/">A third post</a>');
+    expect(html).not.toContain('A fourth post');
+    expect(html).toContain('<a class="ui-btn ui-btn-primary" href="../../#designer">Start designing</a>');
+  });
+
+  it('shows a picture of the post in its two widths, holding its size, and stops the build when it was not prepared', () => {
+    const at = (target: string): string => `../../${target}`;
+    const picture = postText(post({ body: 'Before.\n\n![What it shows](images/ready.webp)\n\nAfter.' }), at, IMAGES);
+    expect(picture).toContain('<img src="../../blog/images/ready-800.webp" srcset="../../blog/images/ready-1600.webp 1600w, ../../blog/images/ready-800.webp 800w"');
+    expect(picture).toContain('width="800" height="450" alt="What it shows" loading="lazy" decoding="async"');
+    expect(() => pictureOf('What it shows', 'never-prepared', at, IMAGES)).toThrow(/never-prepared/);
+  });
+});
+
+describe('the blog\'s list', () => {
+  const newest = post({ slug: 'newest', published: '2026-02-01' });
+  const older = post({ slug: 'older', published: '2026-01-01' });
+  const html = blogListPage(SITE, [newest, older], [], []);
+
+  it('is called "From the blog", and lists each post as its title, its dates, its author and its description', () => {
+    expect(html).toContain('<h1 id="pg-title">From the blog</h1>');
+    const first = html.indexOf('<a href="newest/">A post to be read by a check</a>');
+    const second = html.indexOf('<a href="older/">A post to be read by a check</a>');
+    expect(first).toBeGreaterThan(-1);
+    expect(first).toBeLessThan(second);
+    expect(html).toContain('By A. Person. Published <time datetime="2026-02-01">1 February 2026</time>.');
+  });
+});
+
+describe('the search check on the blog', () => {
+  /** The good fixture pages, with the blog's list and one post added, and a sitemap that names every page. */
+  function withBlog(change: (post: string) => string = (one) => one): string {
+    const dir = mkdtempSync(join(tmpdir(), 'wc-blog-'));
+    made.push(dir);
+    cpSync('tests/fixtures/bad/seo/good', dir, { recursive: true });
+    const site = { ...SITE, url: 'https://example.test' };
+    mkdirSync(join(dir, 'blog', 'a-post'), { recursive: true });
+    const written = postPage(site, post({ title: 'A post to be read by a check' }), [], [], []);
+    writeFileSync(join(dir, 'blog', 'a-post', 'index.html'), change(written).replaceAll('https://website-creator.example.workers.dev', 'https://example.test'));
+    writeFileSync(join(dir, 'blog', 'index.html'), blogListPage(site, [post()], [], []).replaceAll('https://website-creator.example.workers.dev', 'https://example.test'));
+    writeFileSync(join(dir, 'sitemap.xml'), sitemapOf(site, [['', '2026-01-05'], ['prices/', '2026-01-05'], ['privacy/', '2026-01-05'], ['blog/', '2026-01-05'], ['blog/a-post/', '2026-01-07']]));
+    return dir;
+  }
+
+  it('passes a post whose author and dates are on the page and in its structured data', () => {
+    expect(checkSeo(withBlog(), { launchReady: false })).toEqual([]);
+  });
+  it('reports a post whose author is not on the page, or not the same in its structured data', () => {
+    expect(checkSeo(withBlog((one) => one.replace(' data-author="A. Person"', '')), { launchReady: false }).map((issue) => issue.rule)).toEqual(['post']);
+    expect(checkSeo(withBlog((one) => one.replace('"dateModified":"2026-01-07"', '"dateModified":"2026-02-01"')), { launchReady: false }).map((issue) => issue.rule)).toEqual(['post']);
+  });
+});
 ```
 
 `tests/e2e/blog.spec.ts`:
@@ -7507,8 +7614,9 @@ test('the blog lists the posts, and a post can be read', async ({ page }) => {
   await expect(page).toHaveURL(/\/blog\/[\w-]+\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByRole('main').getByRole('link', { name: 'Start designing' })).toBeVisible();
-  await page.goto('/feed.xml');
-  expect(await page.textContent('xml')).toContain('<rss');
+  // A browser that shows an XML document makes no <xml> element to read, so the feed is read as the text the server sends.
+  const feed = await (await page.request.get('/feed.xml')).text();
+  expect(feed).toContain('<rss');
 });
 ```
 
@@ -7518,6 +7626,8 @@ Run: `npx vitest run tests/pages/blog.test.ts`
 Expected: FAIL, `Failed to resolve import` for `../../src/pages/blog`.
 
 - [ ] **Step 3: Write the blog**
+
+The spec's last lines read the feed as the text the server sends: a browser that shows an XML document makes no `<xml>` element to read, so `page.textContent('xml')` waited for it until the test ran out of time (the run of issue #231).
 
 Appendix O.8. `playwright.config.ts` passes `env: { BLOG_DRAFTS: '1' }` to the web server, so the two example posts exist in tests and nowhere else. Create `tests/fixtures/bad/blog/short-description/` and `tests/fixtures/bad/blog/no-author/` with one post each. `package.json` gains `"blog:image": "node scripts/blog-image.mjs"`.
 
@@ -17520,7 +17630,6 @@ Sitemap: {{url}}/sitemap.xml
 import { marked, type Tokens } from 'marked';
 import { consentBanner, type ActiveTool } from '../site/consent/banner';
 import { FONTS } from '../site/fonts';
-import { relativeTo } from '../site/generator/head';
 import { rolesAsStyle } from '../site/generator/styles';
 import { THEMES } from '../site/themes';
 import { resolveColourSet } from '../site/tokens/presets';
@@ -17581,11 +17690,20 @@ function lookOf(site: Site) {
   return { theme, roles: resolveColourSet(site.colours, theme.base).roles };
 }
 
+/**
+ * An address relative to a page: "" for the home page, "prices/" for a page in a folder, "blog/<slug>/" for a post.
+ * Each folder of the page's own address is one step up, so a post, two folders deep, asks for `../../pages.css`.
+ */
+function relativeToPage(path: string, target: string): string {
+  const up = '../'.repeat(path.split('/').length - 1);
+  return target.startsWith('#') ? `${up}${target}` : `${up}${target.replace(/^\//, '')}`;
+}
+
 /** An address as a page writes it: relative to the page, from the root, or from the root with its anchors too. */
 function addressOfPage(input: Pick<PageInput, 'path' | 'address'>, target: string): string {
   if (input.address === 'absolute') return target.startsWith('#') ? `/${target}` : `/${target.replace(/^\//, '')}`;
   if (input.address === 'root') return target.startsWith('#') ? target : `/${target.replace(/^\//, '')}`;
-  return relativeTo(input.path, target);
+  return relativeToPage(input.path, target);
 }
 
 const links = (items: NavLink[], at: (target: string) => string): string => items.map((item) => `<a href="${at(item.target)}">${esc(item.label)}</a>`).join('');
@@ -17975,6 +18093,23 @@ export function checkSeo(folder: string, site: { launchReady: boolean }): SeoIss
     const main = /<main\b[^>]*>([\s\S]*?)<\/main>/.exec(html)?.[1] ?? '';
     const words = main.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').split(/\s+/).filter((word) => /[a-z0-9]/i.test(word)).length;
     if (path !== 'blog/' && words < 300) add(file, 'words', `The page has ${words} words. It needs 300, so a search engine has something to read.`);
+
+    // A post (O.8): its author and its two dates are on the page, as data- attributes, and in its structured data, and the two say the same.
+    if (/^blog\/[^/]+\/$/.test(path)) {
+      const shown = { author: attr(html, 'data-author'), published: attr(html, 'data-published'), updated: attr(html, 'data-updated') };
+      const nodes = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap(([, block]) => {
+        try {
+          const parsed = JSON.parse(block!) as { '@graph'?: unknown } | { '@type'?: string };
+          return (Array.isArray((parsed as { '@graph'?: unknown })['@graph']) ? ((parsed as { '@graph': unknown[] })['@graph']) : [parsed]) as { '@type'?: string; author?: { name?: string }; datePublished?: string; dateModified?: string }[];
+        } catch {
+          return [];
+        }
+      });
+      const posting = nodes.find((node) => node['@type'] === 'BlogPosting');
+      const same =
+        shown.author && shown.published && shown.updated && posting?.author?.name === decode(shown.author) && posting.datePublished === shown.published && posting.dateModified === shown.updated;
+      if (!same) add(file, 'post', 'The author or a date of the post is missing from the page or from its structured data, or the two do not say the same.');
+    }
   }
 
   for (const address of addresses) if (!listed.has(expected(address))) add(address || 'index.html', 'sitemap', 'The page is missing from the sitemap.');
@@ -18011,6 +18146,7 @@ The rules, in one list, so the vision and the code say the same thing:
 | `internal-link` | A link that leads nowhere, or to an anchor that is not there on the page it leads to |
 | `image` | A picture without a description, without its width and height, or one that leads to no file |
 | `words` | Fewer than 300 words in the main text, except on the blog's list |
+| `post` | (Task 3.10) A post whose author or dates are missing from its page or from its structured data, or say different things in the two |
 | `sitemap` | A public page the sitemap leaves out, or a sitemap address with no page |
 | `noindex`, `robots` | Before launch: a page that does not ask not to be listed, or a `robots.txt` that does not say `Disallow: /`. After launch: a page still asking not to be listed, or a `robots.txt` that allows nothing |
 
@@ -18152,6 +18288,8 @@ export function renderFeed(posts: Post[], site: Pick<Site, 'name' | 'url'>): str
 Its structured data is a `@graph` of two: `BlogPosting` with `headline`, `description`, `datePublished`, `dateModified`, `author` as a `Person`, `image` when there is a cover, and `mainEntityOfPage`; and a `BreadcrumbList` of the home page, the blog and the post. The author and the dates are the same three values as the `data-` attributes. The search check fails a post where they differ, or where any is missing.
 
 **The list of posts** is `/blog/`. Its `h1` is "From the blog". Each entry is the title as a link, the date, the author and the description.
+
+Three things the build does, which the task's text did not say. The list, the feed and the header's link to the blog are written whether or not a post is published: a tracked file (`public/404.html` carries the header) must not depend on `BLOG_DRAFTS`. A post's page is two folders deep, and the generator's `relativeTo` goes up one folder whatever the page, so `render.ts` has its own `relativeToPage`, one step up for each folder of the page's address. And a post links to two other posts, the newest first, which `postPage` keeps to two whatever it is given. `tests/pages/blog.test.ts` reads each of them, and the `post` rule of the search check with them.
 
 
 ### O.9 Lighthouse

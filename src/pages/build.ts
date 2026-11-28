@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { SITE, type Site } from '../../content/site';
@@ -12,6 +12,9 @@ import { fontFaces } from '../site/themes';
 import base from '../site/themes/styles/base.css?raw';
 import partsCss from '../site/parts/parts.css?raw';
 import { homePage, themeOf, type Faq } from './home';
+import { dayWord as dayWordOfHome } from './home';
+import { postUrl, readPosts, type Post } from './blog';
+import { renderFeed } from './feed';
 import { need, readFolder, readMarkdownFile, type MarkdownFile, type NavLink } from './read';
 import { esc, prose, renderPage } from './render';
 import headersTemplate from './templates/_headers?raw';
@@ -80,16 +83,22 @@ export interface Content {
   legal: MarkdownFile[];
   home: MarkdownFile;
   faq: Faq[];
-  /** The links of the header, and of the footer's "Site" list: every page that says `nav`, in the order of its folder. */
+  /** The links of the header, and of the footer's "Site" list: every page that says `nav`, in the order of its folder, then the blog when it has a post. */
   nav: NavLink[];
   /** The links of the footer's "Legal" list. */
   legalLinks: NavLink[];
+  /** The posts of content/blog: every published one, and the drafts too when BLOG_DRAFTS is 1, as the tests set it. */
+  posts: Post[];
 }
+
+/** The posts of content/blog. A draft is built only when BLOG_DRAFTS is 1: to publish is to change `draft` to false, in the owner's inbox. */
+export const postsOf = (): Post[] => readPosts('content/blog', { drafts: process.env.BLOG_DRAFTS === '1' });
 
 export function content(): Content {
   const pages = readFolder('content/pages');
   const legal = readFolder('content/legal');
   const home = readMarkdownFile('content/home.md');
+  const posts = postsOf();
   const faq = JSON.parse(readFileSync('content/faq.json', 'utf8')) as Faq[];
   for (const one of faq) {
     if (typeof one.question !== 'string' || typeof one.answer !== 'string' || !one.question.trim() || !one.answer.trim()) {
@@ -104,8 +113,10 @@ export function content(): Content {
     legal,
     home,
     faq,
-    nav: named([...pages, ...legal], 'nav').map(link),
+    // The blog follows the pages that say `nav`, as O.4 says, whether or not a post is published yet: so no tracked file depends on which posts are built.
+    nav: [...named([...pages, ...legal], 'nav').map(link), { label: 'Blog', target: 'blog/' }],
     legalLinks: legal.filter((page) => page.meta.footer === 'legal').map(link),
+    posts,
   };
 }
 
@@ -160,6 +171,143 @@ export function notFoundPage(site: Site, nav: NavLink[], legal: NavLink[]): stri
   });
 }
 
+/** A date as a person reads it, as the home page's list of posts reads it too. */
+export const dayWord = dayWordOfHome;
+
+/**
+ * A picture of a post, as O.8 gives it: `![What it shows](images/name.webp)`, prepared once by `npm run blog:image`. The
+ * page names its two widths in a srcset and holds its size, so the page never jumps. A picture without its small file
+ * stops the build. `at` writes an address for the page the picture is on.
+ */
+export function pictureOf(alt: string, name: string, at: (target: string) => string, images = 'content/blog/images'): string {
+  let size: { width: number; height: number };
+  try {
+    size = JSON.parse(readFileSync(join(images, `${name}.json`), 'utf8'));
+  } catch {
+    throw new Error(`A blog post shows "images/${name}.webp", and it was not prepared. Run: npm run blog:image -- <the picture>, and name it ${name}.`);
+  }
+  const narrow = at(`blog/images/${name}-800.webp`);
+  return `<img src="${narrow}" srcset="${at(`blog/images/${name}-1600.webp`)} 1600w, ${narrow} 800w" sizes="(min-width: 48rem) 46rem, 100vw" width="${size.width}" height="${size.height}" alt="${esc(alt)}" loading="lazy" decoding="async" />`;
+}
+
+/** The Markdown of a post with each of its pictures as O.8 gives it. */
+export const postText = (post: Post, at: (target: string) => string, images = 'content/blog/images'): string =>
+  prose(post.body).replace(/<img src="images\/([a-z0-9-]+)\.webp" alt="([^"]*)"(?: title="[^"]*")? ?\/?>/g, (_found, name: string, alt: string) => pictureOf(alt, name, at, images));
+
+/** The line under a post's title, or under a post in a list: who wrote it and when. */
+function metaOf(post: Post, attributes = ''): string {
+  const line = `By ${esc(post.author)}. Published <time datetime="${post.published}">${dayWord(post.published)}</time>. Updated <time datetime="${post.updated}">${dayWord(post.updated)}</time>.`;
+  return attributes ? `<p class="pg-post-meta" data-author="${esc(post.author)}" data-published="${post.published}" data-updated="${post.updated}">${line}</p>` : `<p class="pg-post-meta">${line}</p>`;
+}
+
+/** The list of posts, /blog/: every published post, newest first, each as its title, its dates, its author and its description. */
+export function blogListPage(site: Site, posts: Post[], nav: NavLink[], legal: NavLink[]): string {
+  const entries = posts.map((post) =>
+    ['      <li class="pg-post-item">', `        <h2 class="pg-post-title"><a href="${post.slug}/">${esc(post.title)}</a></h2>`, `        ${metaOf(post)}`, `        <p>${esc(post.description)}</p>`, '      </li>'].join('\n'),
+  );
+  const at = `${site.url}/blog/`;
+  const body = [
+    '  <section class="pg-opening pg-opening-page" aria-labelledby="pg-title">',
+    '    <div class="ui-container">',
+    '      <div class="pg-opening-inner">',
+    '        <h1 id="pg-title">From the blog</h1>',
+    '      </div>',
+    '    </div>',
+    '  </section>',
+    posts.length ? `  <div class="ui-container pg-page"><ul class="pg-posts">\n${entries.join('\n')}\n  </ul></div>` : '  <div class="ui-container pg-page"><p class="pg-prose">No post has been published yet.</p></div>',
+  ].join('\n');
+  return renderPage({
+    site,
+    path: 'blog/',
+    title: 'From the blog',
+    description: 'Guides from Website Creator on what to have ready before someone builds your website, and how the process goes from a first look to a finished site.',
+    body,
+    structuredData: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'From the blog', url: at, hasPart: posts.map((post) => ({ '@id': `${site.url}/${postUrl(post)}` })) },
+    nav,
+    legal,
+  });
+}
+
+/**
+ * A post's page: its title as the h1; one line with the author and the two dates, which also carries them as
+ * `data-author`, `data-published` and `data-updated`; the cover, when there is one; the Markdown; the tags as plain words;
+ * two other posts, and the button "Start designing". Its structured data repeats the author and the dates.
+ */
+export function postPage(site: Site, post: Post, allOthers: Post[], nav: NavLink[], legal: NavLink[]): string {
+  // Two other posts, the newest first.
+  const others = allOthers.slice(0, 2);
+  const path = postUrl(post);
+  const up = '../'.repeat(path.split('/').length - 1);
+  const at = (target: string): string => `${up}${target.replace(/^\//, '')}`;
+  const at_ = `${site.url}/${path}`;
+  const cover = post.cover
+    ? `        <div class="pg-post-cover">${pictureOf(post.coverAlt ?? post.title, post.cover, at)}</div>\n`
+    : '';
+  const body = [
+    '  <article class="pg-post">',
+    '    <section class="pg-opening pg-opening-page" aria-labelledby="pg-title">',
+    '      <div class="ui-container">',
+    '      <div class="pg-opening-inner">',
+    `        <p class="ui-eyebrow"><a href="${at('blog/')}">From the blog</a></p>`,
+    `        <h1 id="pg-title">${esc(post.title)}</h1>`,
+    `        ${metaOf(post, 'shown')}\n${cover}      </div>`,
+    '    </div>',
+    '  </section>',
+    `    <div class="ui-container pg-page pg-prose">${postText(post, at)}${post.tags.length ? `\n<p class="pg-post-tags">Tags: ${post.tags.map(esc).join(', ')}</p>` : ''}</div>`,
+    others.length
+      ? [
+          `    <nav class="ui-container pg-post-more" aria-labelledby="pg-more-heading">`,
+          '      <div class="pg-section-heading">',
+          '        <h2 id="pg-more-heading" class="pg-post-more-heading">Read next</h2>',
+          '      </div>',
+          '      <ul class="pg-posts">',
+          ...others.map((one) =>
+            [`        <li class="pg-post-item">`, `          <h3 class="pg-post-title"><a href="../${one.slug}/">${esc(one.title)}</a></h3>`, `          <p class="pg-post-meta"><time datetime="${one.published}">${dayWord(one.published)}</time></p>`, `        </li>`].join('\n'),
+          ),
+          '      </ul>',
+          `      <p class="pg-post-start"><a class="ui-btn ui-btn-primary" href="${up}#designer">Start designing</a></p>`,
+          '    </nav>',
+        ].join('\n')
+      : `    <div class="ui-container pg-post-more"><p class="pg-post-start"><a class="ui-btn ui-btn-primary" href="${up}#designer">Start designing</a></p></div>`,
+    '  </article>',
+  ].join('\n');
+  return renderPage({
+    site,
+    path,
+    title: post.title,
+    description: post.description,
+    body,
+    structuredData: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'BlogPosting',
+          '@id': `${at_}#article`,
+          headline: post.title,
+          description: post.description,
+          datePublished: post.published,
+          dateModified: post.updated,
+          author: { '@type': 'Person', name: post.author },
+          mainEntityOfPage: { '@id': at_ },
+          ...(post.cover ? { image: `${site.url}/blog/images/${post.cover}-1600.webp` } : {}),
+        },
+        {
+          '@type': 'BreadcrumbList',
+          '@id': `${at_}#breadcrumb`,
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${site.url}/` },
+            { '@type': 'ListItem', position: 2, name: 'From the blog', item: `${site.url}/blog/` },
+            { '@type': 'ListItem', position: 3, name: post.title, item: at_ },
+          ],
+        },
+      ],
+    },
+    ogImage: post.cover ? { path: `blog/images/${post.cover}-1600.webp`, alt: post.coverAlt ?? post.title } : undefined,
+    nav,
+    legal,
+  });
+}
+
 /** robots.txt. While `launchReady` is false nothing is allowed; after it, only the private pages are kept out. */
 export function robotsOf(site: Site): string {
   return ['User-agent: *', ...(site.launchReady ? ['Allow: /', 'Disallow: /d/', 'Disallow: /admin/'] : ['Disallow: /']), '', `Sitemap: ${site.url}/sitemap.xml`, ''].join('\n');
@@ -194,7 +342,7 @@ export function build(): string[] {
   // 2. The tools.
   const tools = activeTools(site);
   // 3. content/.
-  const { pages, legal, home, faq, nav, legalLinks } = content();
+  const { pages, legal, home, faq, nav, legalLinks, posts } = content();
   const everything = [...pages, ...legal];
   for (const page of everything) {
     need(page, 'title');
@@ -205,13 +353,21 @@ export function build(): string[] {
   const written: string[] = [];
   const day = today();
   for (const page of everything) written.push(write(`public/${page.name}/index.html`, pageOf(site, page, nav, legalLinks, tools)));
-  const home_ = homePage(site, home, faq, nav, legalLinks);
+  const home_ = homePage(site, home, faq, posts.slice(0, 3), nav, legalLinks);
+  // The blog (Task 3.10): the list, each post, the feed, and the pictures.
+  written.push(write('public/blog/index.html', blogListPage(site, posts, nav, legalLinks)));
+  for (const post of posts) written.push(write(`public/${postUrl(post)}index.html`, postPage(site, post, posts.filter((one) => one !== post), nav, legalLinks)));
+  written.push(write('public/feed.xml', renderFeed(posts, site)));
+  if (existsSync('content/blog/images')) {
+    cpSync('content/blog/images', 'public/blog/images', { recursive: true });
+    written.push('public/blog/images/');
+  }
   written.push(write('dist-pages/home.json', `${JSON.stringify(home_)}\n`));
   written.push(write('dist-pages/site.json', `${JSON.stringify({ launchReady: site.launchReady })}\n`));
   written.push(write('public/404.html', notFoundPage(site, nav, legalLinks)));
   written.push(write('public/robots.txt', robotsOf(site)));
-  // The home page and a page with no `updated` carry the day of the build.
-  const entries: [string, string][] = [['', day], ...everything.map((page): [string, string] => [`${page.name}/`, page.meta.updated ?? day])];
+  // The home page, the blog's list and a page with no `updated` carry the day of the build; a post carries the day it was last changed.
+  const entries: [string, string][] = [['', day], ...everything.map((page): [string, string] => [`${page.name}/`, page.meta.updated ?? day]), ['blog/', day], ...posts.map((post): [string, string] => [postUrl(post), post.updated])];
   written.push(write('public/sitemap.xml', sitemapOf(site, entries)));
   written.push(write('public/pages.css', `${pagesCss(site)}\n`));
   written.push(write('public/_headers', headersOf(site)));

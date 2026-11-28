@@ -2,6 +2,7 @@ import type { Site } from '../../content/site';
 import { rolesAsStyle } from '../site/generator/styles';
 import { THEMES } from '../site/themes';
 import { resolveColourSet } from '../site/tokens/presets';
+import { postUrl, type Post } from './blog';
 import { esc, footerOf, headOf, headerOf, markdown, type PageInput } from './render';
 import { need, type MarkdownFile, type NavLink } from './read';
 
@@ -10,6 +11,9 @@ export interface Faq {
   question: string;
   answer: string;
 }
+
+/** A date as a person reads it: "12 November 2026". */
+export const dayWord = (day: string): string => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /**
  * What `scripts/home-plugin.ts` puts around the designer, read from dist-pages/home.json. The home page has no head
@@ -65,24 +69,48 @@ function faqSection(faq: Faq[]): string {
   if (faq.length === 0) return '';
   const items = faq.map((one) => [`      <li class="pg-faq-item">`, `        <h3>${esc(one.question)}</h3>`, `        <p>${esc(one.answer)}</p>`, `      </li>`].join('\n'));
   return [
-    '  <section class="pg-section pg-faq-section" aria-labelledby="pg-faq-heading">',
-    '    <div class="ui-container">',
-    '      <div class="ui-section-heading">',
-    '        <h2 id="pg-faq-heading">Questions people ask</h2>',
-    '      </div>',
-    '      <ul class="pg-faq">',
+    '    <section class="pg-section pg-faq-section" aria-labelledby="pg-faq-heading">',
+    '      <div class="ui-container">',
+    '        <div class="ui-section-heading">',
+    '          <h2 id="pg-faq-heading">Questions people ask</h2>',
+    '        </div>',
+    '        <ul class="pg-faq">',
     ...items,
-    '      </ul>',
-    '    </div>',
-    '  </section>',
+    '        </ul>',
+    '      </div>',
+    '    </section>',
+  ].join('\n');
+}
+
+/** The newest posts as a list of links with their dates. Each title is an h3 under the section's h2. */
+function postsSection(posts: Post[]): string {
+  if (posts.length === 0) return '';
+  const items = posts.map((post) =>
+    [`      <li class="pg-post-item">`, `        <h3 class="pg-post-title"><a href="${postUrl(post)}">${esc(post.title)}</a></h3>`, `        <p class="pg-post-meta"><time datetime="${post.published}">${dayWord(post.published)}</time></p>`, `        <p>${esc(post.description)}</p>`, `      </li>`].join('\n'),
+  );
+  return [
+    '    <section class="pg-section pg-posts-section" aria-labelledby="pg-posts-heading">',
+    '      <div class="ui-container">',
+    '        <div class="ui-section-heading">',
+    '          <h2 id="pg-posts-heading">From the blog</h2>',
+    '        </div>',
+    '        <ul class="pg-posts">',
+    ...items,
+    '        </ul>',
+    '      </div>',
+    '    </section>',
   ].join('\n');
 }
 
 /** A part of the home page's text, in the column a person reads. An empty part is nothing. */
 const text = (part: string): string[] => (part.trim() ? [`    <div class="ui-container pg-prose pg-after-text">${markdown(part)}</div>`] : []);
 
-/** The three strings the home page is made of. `home` is content/home.md and `faq` its questions. */
-export function homePage(site: Site, home: MarkdownFile, faq: Faq[], nav: NavLink[], legal: NavLink[]): HomePage {
+/**
+ * The three strings the home page is made of. `home` is content/home.md, `faq` its questions and `posts` the blog's
+ * newest posts. The first paragraph of the file is the sentence under the title; what follows is shown after the
+ * designer, where the line {{faq}} gives way to the questions and the line {{posts}} to the posts.
+ */
+export function homePage(site: Site, home: MarkdownFile, faq: Faq[], posts: Post[], nav: NavLink[], legal: NavLink[]): HomePage {
   const title = need(home, 'title');
   const description = need(home, 'description');
   const theme = themeOf(site);
@@ -90,8 +118,8 @@ export function homePage(site: Site, home: MarkdownFile, faq: Faq[], nav: NavLin
   const cut = home.body.indexOf('\n\n');
   const lede = cut === -1 ? home.body : home.body.slice(0, cut);
   const rest = cut === -1 ? '' : home.body.slice(cut).trim();
-  // The line {{faq}} gives way to the questions; the text before it and the text after it each keep their own column.
-  const [beforeFaq = '', afterFaq = ''] = rest.split(/^{{faq}}$/m);
+  // The text around the two lines, and the two sections they stand for, each keep their own room.
+  const pieces = rest.split(/^{{(faq|posts)}}$/m).flatMap((piece, at) => (at % 2 === 0 ? text(piece) : [piece === 'faq' ? faqSection(faq) : postsSection(posts)]));
   // The home page is also the page of every private link and of every admin page: its links and its files are paths from the root.
   const input: PageInput = { site, path: '', address: 'root', title, description, body: '', structuredData: homeData(site, faq), nav, legal };
   return {
@@ -110,15 +138,13 @@ export function homePage(site: Site, home: MarkdownFile, faq: Faq[], nav: NavLin
       '    <section class="pg-opening" aria-labelledby="pg-title">',
       '      <div class="ui-container">',
       '        <div class="pg-opening-inner">',
-      `        <h1 id="pg-title">${esc(title)}</h1>`,
-      `        <div class="pg-lede">${markdown(lede)}</div>`,
+      `          <h1 id="pg-title">${esc(title)}</h1>`,
+      `          <div class="pg-lede">${markdown(lede)}</div>`,
       '          <div class="pg-opening-actions"><a class="ui-btn ui-btn-primary" href="#designer">Start designing</a></div>',
       '        </div>',
       '      </div>',
       '    </section>',
     ].join('\n'),
-    after: ['    <div class="pg-after">', ...text(beforeFaq), faqSection(faq), ...text(afterFaq), '    </div>', '  </main>', `  ${footerOf(site, '', nav, legal, 'root')}`, '</div>'].join(
-      '\n',
-    ),
+    after: ['    <div class="pg-after">', ...pieces, '    </div>', '  </main>', `  ${footerOf(site, '', nav, legal, 'root')}`, '</div>'].join('\n'),
   };
 }

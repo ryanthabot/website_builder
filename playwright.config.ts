@@ -43,5 +43,7 @@ export default defineConfig({
     port,
     reuseExistingServer: false,
     timeout: 120_000,
+    // Task 3.10: the two example posts of the blog are drafts. The tests need them, and nowhere else is a draft built.
+    env: { BLOG_DRAFTS: '1' },
   },
 });

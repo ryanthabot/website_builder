@@ -147,6 +147,32 @@ html[data-route="home"] .b-start { margin-inline: auto; }
 html[data-route="home"] .b-start h2 { margin: 0; font-size: var(--text-xl); }
 html[data-route="home"] .b-industry h3 { font-size: var(--text-lg); }
 
+/* ---------- Posts: the blog's list, a post, the home page's three newest ---------- */
+.pg-posts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-gap); }
+.pg-post-item {
+  display: grid;
+  align-content: start;
+  gap: var(--space-gap);
+  padding: var(--pad-card);
+  border: var(--border-w) var(--border-style) var(--card-border);
+  border-radius: var(--card-radius);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-card);
+}
+.pg-post-title { font-size: var(--text-lg); line-height: var(--leading-snug); }
+/* A post's title is its link, and it is told apart by its underline, as every link inside a text. */
+.pg-post-title a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 0.08em; text-underline-offset: 0.2em; }
+.pg-post-title a:hover { text-decoration-thickness: 0.14em; }
+.pg-post-meta { font-size: var(--text-sm); color: var(--muted); }
+/* The posts' lists and the lists inside a post carry no marker. */
+.pg-posts, .pg-post-more ul { padding-inline-start: 0; list-style: none; }
+.pg-post-cover { max-inline-size: 46rem; overflow: hidden; border-radius: var(--card-radius); }
+.pg-post-cover img { width: 100%; height: auto; }
+.pg-post-tags { font-size: var(--text-sm); color: var(--muted); }
+.pg-post-more { padding-block: 0 var(--space-section); }
+.pg-post-more-heading { font-size: var(--text-xl); }
+.pg-post-start { padding-block-start: var(--space-content); }
+
 /* ---------- The footer ---------- */
 .pg-footer { padding-block: var(--space-content); background: var(--deeper); color: var(--on-dark-soft); }
 .pg-footer-inner { display: grid; gap: var(--space-gap); }

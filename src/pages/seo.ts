@@ -136,6 +136,23 @@ export function checkSeo(folder: string, site: { launchReady: boolean }): SeoIss
     const main = /<main\b[^>]*>([\s\S]*?)<\/main>/.exec(html)?.[1] ?? '';
     const words = main.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').split(/\s+/).filter((word) => /[a-z0-9]/i.test(word)).length;
     if (path !== 'blog/' && words < 300) add(file, 'words', `The page has ${words} words. It needs 300, so a search engine has something to read.`);
+
+    // A post (O.8): its author and its two dates are on the page, as data- attributes, and in its structured data, and the two say the same.
+    if (/^blog\/[^/]+\/$/.test(path)) {
+      const shown = { author: attr(html, 'data-author'), published: attr(html, 'data-published'), updated: attr(html, 'data-updated') };
+      const nodes = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap(([, block]) => {
+        try {
+          const parsed = JSON.parse(block!) as { '@graph'?: unknown } | { '@type'?: string };
+          return (Array.isArray((parsed as { '@graph'?: unknown })['@graph']) ? ((parsed as { '@graph': unknown[] })['@graph']) : [parsed]) as { '@type'?: string; author?: { name?: string }; datePublished?: string; dateModified?: string }[];
+        } catch {
+          return [];
+        }
+      });
+      const posting = nodes.find((node) => node['@type'] === 'BlogPosting');
+      const same =
+        shown.author && shown.published && shown.updated && posting?.author?.name === decode(shown.author) && posting.datePublished === shown.published && posting.dateModified === shown.updated;
+      if (!same) add(file, 'post', 'The author or a date of the post is missing from the page or from its structured data, or the two do not say the same.');
+    }
   }
 
   for (const address of addresses) if (!listed.has(expected(address))) add(address || 'index.html', 'sitemap', 'The page is missing from the sitemap.');

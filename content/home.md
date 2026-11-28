@@ -14,4 +14,6 @@ Pick a look, change every section, and put in your own words and photos. Then se
 
 Your design goes to the owner of this service as a request. They open it, go back and forth with you until it is confirmed, and the finished site is then put online. [SAMPLE: how long this takes] The [prices page](/prices/) says what a website includes, and [how it works](/how-it-works/) takes you through it step by step.
 
+{{posts}}
+
 {{faq}}

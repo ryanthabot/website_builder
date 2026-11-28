@@ -64,7 +64,18 @@ describe('the Markdown files of content/', () => {
 });
 
 describe('the home page around the designer', () => {
-  const home = homePage(SITE, readMarkdownFile('content/home.md'), [], NAV, LEGAL);
+  const home = homePage(SITE, readMarkdownFile('content/home.md'), [], [], NAV, LEGAL);
+
+  it('lists the newest posts where its Markdown says {{posts}}, each as a link with its date, under their own h2', () => {
+    const posts = [
+      { slug: 'a-post', title: 'A post', description: '', published: '2026-01-05', updated: '2026-01-05', author: 'A', tags: [], draft: false, body: '', folder: '' },
+    ];
+    const withPosts = homePage(SITE, readMarkdownFile('content/home.md'), [], posts, NAV, LEGAL);
+    expect(withPosts.after).toContain('<h2 id="pg-posts-heading">From the blog</h2>');
+    expect(withPosts.after).toContain('<h3 class="pg-post-title"><a href="blog/a-post/">A post</a></h3>');
+    expect(withPosts.after).toContain('<time datetime="2026-01-05">5 January 2026</time>');
+    expect(home.after).not.toContain('pg-posts-heading');
+  });
 
   it('writes its files and its links from the root, because it is also the page of every private link', () => {
     // On /d/<token> a relative file of the home page would be asked for under that address, and the stylesheet that
