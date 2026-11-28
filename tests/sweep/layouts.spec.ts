@@ -995,23 +995,65 @@ test('the audit reports a gradient whose stop gives too little contrast under a 
 // The themes whose stylesheet draws a gradient behind text. Bold is the first: D.4 gives it a grid on the page band.
 const OVER_A_GRADIENT = THEMES.filter((theme) => /gradient\(/.test(theme.css));
 expect(OVER_A_GRADIENT.length, 'no theme draws a gradient behind text, so the reading below reads nothing').toBeGreaterThan(0);
+
+/**
+ * What one layout costs the reading below: its page, and the audit of it. On 2026-11-28 that was about 0.5 s on the
+ * runner of CI, and twice that where several agents share a machine.
+ */
+const GRID_READING_MS_PER_LAYOUT = 1500;
+
+/**
+ * The audit of the layouts given, each on the page band, under one theme: every fault it reports, with the name of the
+ * layout it stands on, and how many texts it measured over the grid. `keys` are the layouts on the page band unless a
+ * reading gives others, as the known-bad below gives one.
+ */
+async function readOnTheGrid(page: import('@playwright/test').Page, themeId: string, keys: readonly string[] = ON_THE_PAGE): Promise<{ faults: string[]; measured: number }> {
+  const faults: string[] = [];
+  let measuredOverTheGrid = 0;
+  for (const key of keys) {
+    await page.goto(pageOf(key, themeId));
+    const { found, measured } = await audit(page);
+    faults.push(...found.map((one) => `${key} on ${themeId}: ${one}`));
+    measuredOverTheGrid += measured.length;
+    for (const one of measured) if (!/^.+: \d+\.\d\d:1, #[0-9a-f]{6} on #[0-9a-f]{6} \(.+\), the least (?:4\.5|3):1$/.test(one)) faults.push(`${key} on ${themeId}: ${one}`);
+  }
+  return { faults, measured: measuredOverTheGrid };
+}
+
 for (const theme of OVER_A_GRADIENT) {
   test(`${theme.id}: the text of the layouts on the page band passes over the grid, and the audit says it measured it`, async ({ page }) => {
+    /*
+     * The test reads every layout on the page band, one page and one audit each, and their number grows with every batch of
+     * Task 2.2: batch H took them from 51 to 60, and the thirty seconds Playwright gives a test ran out on the runner of CI,
+     * before the last layouts were read. So the limit of the test grows with what it reads. The limit hides no layout: the
+     * reading is the same one the known-bad test after this loop gives a sentence that does not pass, and the sweep itself
+     * fails on a fault wherever in the list it stands.
+     */
+    test.setTimeout(ON_THE_PAGE.length * GRID_READING_MS_PER_LAYOUT);
     await serveGallery(page);
     await page.setViewportSize({ width: 390, height: 800 });
+    const { faults, measured } = await readOnTheGrid(page, theme.id);
     // A layout may hold every word of it on a surface of its own, as hero-4 holds its words in its block of tint and a card would. Then no word of it stands over the grid, and there is nothing to measure on that page. So the reading is held to having measured something over the layouts of the page band as a whole, and not over each one.
-    let measuredOverTheGrid = 0;
-    for (const key of ON_THE_PAGE) {
-      await page.goto(pageOf(key, theme.id));
-      const { found, measured } = await audit(page);
-      expect(found, `${key} on ${theme.id}`).toEqual([]);
-      measuredOverTheGrid += measured.length;
-      for (const one of measured) expect(one, `${key} on ${theme.id}`).toMatch(/^.+: \d+\.\d\d:1, #[0-9a-f]{6} on #[0-9a-f]{6} \(.+\), the least (?:4\.5|3):1$/);
-    }
+    expect(faults).toEqual([]);
     // So that this does not pass on nothing: the layouts on the page band put text over the grid, and the audit measured it.
-    expect(measuredOverTheGrid, `${theme.id}: the audit measured no text of the layouts on the page band over the grid`).toBeGreaterThan(0);
+    expect(measured, `${theme.id}: the audit measured no text of the layouts on the page band over the grid`).toBeGreaterThan(0);
   });
 }
+
+test('the reading of the layouts on the page band reports a text that does not pass over the grid, whatever limit the test has', async ({ page }) => {
+  // A limit that grows with the number of layouts must hide none of them: a sentence at 1:1 with a grid line, put first on
+  // the page band of one layout, is reported by the reading the test above is made of, with the name of the layout.
+  const theme = OVER_A_GRADIENT[0]!;
+  const layout = ON_THE_PAGE[0]!;
+  // The colour of a grid line, --line at 15 percent on --bg, as the colour of a text on the band where the grid is drawn.
+  const line = '<p class="s-known-bad" style="margin:0;padding:16px;color:color-mix(in srgb,var(--line) 15%,var(--bg))">A sentence in the colour of a grid line</p>';
+  await serveGallery(page, onTheGrid(line));
+  await page.setViewportSize({ width: 390, height: 800 });
+  const { faults } = await readOnTheGrid(page, theme.id, [layout]);
+  // The sentence is held to 4.5:1 and reads at about 1:1 with what is behind it. The two colours need not be one colour: a
+  // grid line of the theme is a mix, and the lowest ratio may be read a step off the line itself.
+  expect(faults).toEqual([expect.stringMatching(new RegExp(`^${layout} on ${theme.id}: color-contrast: 1 nodes: under what the rule asks, measured: \\.s-known-bad: [01]\\.\\d\\d:1, (#[0-9a-f]{6}) on (#[0-9a-f]{6}) \\(.+\\), the least 4\\.5:1$`))]);
+});
 
 // ---------- The review of PR #168: a text over something the walk never visited was measured against the wrong ground, and passed ----------
 

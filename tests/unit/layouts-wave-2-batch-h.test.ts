@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import postcss, { type Declaration } from 'postcss';
 import { LAYOUTS, layoutCss } from '../../src/site/contract/catalog';
@@ -34,10 +36,17 @@ import { readPlan, section, table, type Plan } from './plan-read';
  *   the opaque card. The content carries no photo for a location section, so none is drawn and no placeholder either;
  *   with one given under `photo`, the photo is drawn and every word is still on the card.
  * - **What stands in for what the content cannot carry**: location-9 draws the one place the content carries, as a row.
+ * - **That no link in the words of a page is shorter than a touch target**: a link that is no button gets the least height
+ *   of one by a rule of its own class.
+ * - **That the sweep reads the layouts on the page band under a limit that grows with their number, and that the plan says
+ *   so** (K.3), and that the reading of it reports a known-bad. Batch H took those layouts from 51 to 60, and the thirty
+ *   seconds of a test ran out.
  *
  * Each reading says every fault it is given, so that a failure names all of them, and each is given a fault it must
  * report. A fault is put into a value in memory, never into a file.
  */
+
+const ROOT = process.cwd();
 
 const BATCH = [
   'reviews-5', 'reviews-6', 'reviews-7', 'reviews-8', 'reviews-9', 'reviews-10',
@@ -497,6 +506,61 @@ function ruleFor(css: string, selector: string): Record<string, string> {
   return out;
 }
 
+/** The declarations of the rules of a stylesheet written on a class, alone or with the tag before it (`a.s-reviews-5-platform`), outside any at-rule, by property. */
+function rulesForClass(css: string, name: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  postcss.parse(css).walkRules((rule) => {
+    if (rule.parent?.type === 'atrule') return;
+    if (!rule.selectors.every((selector) => selector === `.${name}` || selector.endsWith(`.${name}`))) return;
+    for (const node of rule.nodes) if (node.type === 'decl') out[node.prop] = node.value.trim();
+  });
+  return out;
+}
+
+// ---------- The links in the words of a page ----------
+
+/** The classes a page gives to its links that are no button: links in the words of the page, each drawn by a rule of the layout. */
+function textLinkClasses(html: string): string[] {
+  return [
+    ...new Set(read(html).elements.filter((element) => element.tag === 'a' && !element.classes.includes('ui-btn')).flatMap((element) => element.classes.filter((name) => name.startsWith('s-')))),
+  ];
+}
+
+/**
+ * What is wrong with the links in the words of the pages of a layout. A link that is no button is a target of its own, so
+ * the kit's baseline gives it the least height of a touch target: the rule of its class must set it. `css` stands in for
+ * the stylesheet of the layout, as a scratch copy with a fault in it.
+ */
+function linkFaults(key: Key, css = cssOf(key)): string[] {
+  const wrong: string[] = [];
+  for (const size of SIZES) {
+    for (const name of textLinkClasses(pageOf(key, size))) {
+      if (rulesForClass(css, name)['min-height'] !== 'var(--tap-min)') {
+        wrong.push(`${key}, ${size} wording: ".${name}" is a link in the words of the page, and no rule of its class sets min-height to var(--tap-min)`);
+      }
+    }
+  }
+  return wrong;
+}
+
+// ---------- The limit of the reading over the grid ----------
+
+/** What is wrong with the sweep's reading of the layouts on the page band over a grid, and with what the plan says of it. Empty when the limit grows with the number of layouts, the reading is proven on a known-bad, and K.3 says both. */
+function limitFaults(spec: string, k3: string): string[] {
+  const wrong: string[] = [];
+  // A number written by hand is a limit that the next batch outruns.
+  if (!/test\.setTimeout\(ON_THE_PAGE\.length \* GRID_READING_MS_PER_LAYOUT\);/.test(spec)) wrong.push('tests/sweep/layouts.spec.ts: the limit of the test over the grid is not computed from the number of the layouts on the page band');
+  if (!/const GRID_READING_MS_PER_LAYOUT = \d+;/.test(spec)) wrong.push('tests/sweep/layouts.spec.ts: what one layout costs the reading is not named');
+  // The reading is one function, which the test and the known-bad both call.
+  if (!/async function readOnTheGrid\(/.test(spec)) wrong.push('tests/sweep/layouts.spec.ts: the reading over the grid is not one function');
+  const known = spec.match(/test\('(the reading of the layouts on the page band[^']*)', async \(\{ page \}\) => \{[\s\S]*?readOnTheGrid\(/);
+  if (!known) wrong.push('tests/sweep/layouts.spec.ts: no test gives the reading over the grid a text that does not pass');
+  for (const words of ['a limit that grows with their number', 'from 51 to 60', 'The limit hides no layout']) {
+    if (!k3.includes(words)) wrong.push(`plan.md, K.3: it does not say "${words}"`);
+  }
+  return wrong;
+}
+
 // ---------- "Many" ----------
 
 /** What a page holds before its "Show more" box and inside it, counted by what opens an item. */
@@ -817,5 +881,45 @@ describe('the eighteen layouts of wave 2, batch H', () => {
     }
     // The reading says a tile sized in pixels, planted in memory.
     expect(ruleFor(cssOf('cta-9').replace('width: 3.5em;', 'width: 56px;'), '.s-cta-9-tile').width).toBe('56px');
+  });
+
+  it('no link in the words of a page is shorter than a touch target', () => {
+    expect(BATCH.flatMap((key) => linkFaults(key))).toEqual([]);
+    // So that this does not pass by reading nothing: five layouts draw a link in their words, and each was under 44px before the review of pull request #228.
+    const withLinks = BATCH.filter((key) => SIZES.some((size) => textLinkClasses(pageOf(key, size)).length > 0));
+    expect(withLinks).toEqual(['reviews-5', 'reviews-6', 'location-5', 'location-6', 'location-8']);
+    // Known-bad: the rule of each as it was, with no least height, planted in memory.
+    for (const key of withLinks) {
+      const stripped = cssOf(key).replace('min-height: var(--tap-min);', '');
+      expect(stripped, key).not.toBe(cssOf(key));
+      expect(linkFaults(key, stripped).length, key).toBeGreaterThan(0);
+    }
+    // With the long wording: the phone number of the other wordings is not a number, and the renderer writes no link for it there.
+    expect(linkFaults('location-6', cssOf('location-6').replace('min-height: var(--tap-min);', ''))[0]).toBe(
+      'location-6, long wording: ".s-location-6-link" is a link in the words of the page, and no rule of its class sets min-height to var(--tap-min)',
+    );
+  });
+
+  it('the sweep reads the layouts on the page band under a limit that grows with their number, its reading reports a known-bad, and the plan says so', () => {
+    const spec = readFileSync(join(ROOT, 'tests/sweep/layouts.spec.ts'), 'utf8');
+    const k3 = section(PLAN, /^### K\.3 /).lines.join('\n');
+    expect(limitFaults(spec, k3)).toEqual([]);
+    // So that this does not pass by reading nothing: batch H took the layouts on the page band to sixty, and a batch after it only adds.
+    const onPage = [...LAYOUTS.values()].filter((mod) => mod.meta.band === 'page').length;
+    expect(onPage).toBeGreaterThanOrEqual(60);
+    // Known-bad: the sweep as it was until this pull request, a test with the thirty seconds Playwright gives and no limit of its own, planted in memory.
+    const before = spec.replace(/ {4}test\.setTimeout\(ON_THE_PAGE\.length \* GRID_READING_MS_PER_LAYOUT\);\r?\n/, '');
+    expect(before).not.toBe(spec);
+    expect(limitFaults(before, k3)).toEqual(['tests/sweep/layouts.spec.ts: the limit of the test over the grid is not computed from the number of the layouts on the page band']);
+    // Known-bad: a limit written by hand, which the next batch outruns.
+    const byHand = spec.replace('test.setTimeout(ON_THE_PAGE.length * GRID_READING_MS_PER_LAYOUT);', 'test.setTimeout(180_000);');
+    expect(byHand).not.toBe(spec);
+    expect(limitFaults(byHand, k3)[0]).toBe('tests/sweep/layouts.spec.ts: the limit of the test over the grid is not computed from the number of the layouts on the page band');
+    // Known-bad: a plan that says nothing of it.
+    expect(limitFaults(spec, k3.replace('a limit that grows with their number', 'a limit of thirty seconds'))).toEqual(['plan.md, K.3: it does not say "a limit that grows with their number"']);
+    // Known-bad: the test that proves the reading, taken out.
+    const unproven = spec.replace(/test\('the reading of the layouts on the page band reports[^']*'/, "test('another reading'");
+    expect(unproven).not.toBe(spec);
+    expect(limitFaults(unproven, k3)).toEqual(['tests/sweep/layouts.spec.ts: no test gives the reading over the grid a text that does not pass']);
   });
 });
