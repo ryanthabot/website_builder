@@ -49,7 +49,7 @@
   .s-header-2-toggle::-webkit-details-marker { display: none; }
   .s-header-2-icon { color: var(--action-text); transition: rotate 0.3s var(--ease-out); }
   .s-header-2-menu[open] .s-header-2-icon { rotate: 90deg; }
-  /* The panel stands under the bar, over the page, in the surface colour: one the links keep their own colour on. */
+  /* With the script, the open panel hangs under the bar, over the page. It is never taller than the window below the bar, and it scrolls by itself, so its last link can be reached in any window. */
   .s-header-2-panel {
     position: absolute;
     inset-inline: 0;
@@ -61,6 +61,24 @@
     background: var(--surface);
     border-block-end: var(--border-w) var(--border-style) var(--line);
     box-shadow: var(--shadow-lg);
+    max-height: calc(100vh - 100%);
+    max-height: calc(100dvh - 100%);
+    overflow-y: auto;
   }
   .s-header-2-menu-links { flex-direction: column; align-items: flex-start; }
+  /* With no script the header stands in the flow, and its open panel with it, as header-1's card does: so it covers none of the page, however short the window. The nav and the menu make no box of their own, so the button of the menu stays beside the name, and the open panel takes the whole row under the two. */
+  html:not(.js) .s-header-2 { position: static; }
+  html:not(.js) .s-header-2-nav, html:not(.js) .s-header-2-menu { display: contents; }
+  html:not(.js) .s-header-2-panel {
+    position: static;
+    grid-column: 1 / -1;
+    margin-block-end: var(--pad-item);
+    padding: var(--pad-item);
+    background: var(--surface);
+    border: var(--border-w) var(--border-style) var(--line);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    max-height: none;
+    overflow-y: visible;
+  }
 }
