@@ -21,12 +21,20 @@ test('the owner invites an admin, sees the link, and can disable the admin', asy
   await page.goto('/admin/team');
   // The page says who is signed in.
   await expect(page.locator('.a-who')).toHaveText(admin.email);
+  // A button that is switched off is drawn as one, with the usual sign of it: not as on, while the address is still empty (the review of PR #252).
+  const create = page.getByRole('button', { name: 'Create invitation link' });
+  await expect(create).toBeDisabled();
+  await expect(create).toHaveCSS('opacity', '0.55');
+  await expect(create).toHaveCSS('cursor', 'not-allowed');
   await page.getByLabel('Email to invite').fill(address());
   await page.getByRole('button', { name: 'Create invitation link' }).click();
   const link = page.getByLabel('Invitation link');
   await expect(link).toHaveValue(/\/admin\/accept\?token=/);
   await expect(link).toHaveJSProperty('readOnly', true);
   await page.getByLabel('Send the link by email').uncheck();
+  // The field is emptied once the link is made, so the button is off again, and drawn so.
+  await expect(create).toBeDisabled();
+  await expect(create).toHaveCSS('opacity', '0.55');
   // An admin cannot disable themselves, so their own row has no button.
   const row = page.getByRole('row').filter({ hasText: ADMIN.email });
   await expect(row).toBeVisible();

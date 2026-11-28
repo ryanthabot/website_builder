@@ -401,7 +401,8 @@ const DESIGN_CSS = `
 .a-head-top{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem}
 .a-title{flex:1 1 0;min-width:0;margin:0;overflow-wrap:anywhere}
 .a-controls{display:flex;flex-wrap:wrap;align-items:end;gap:.6rem;margin-block-start:.2rem}
-.a-select{flex:0 1 9.5rem}
+/* Each select is as wide as its longest option needs, and no narrower than it was: a fixed width cut "Approved by the client" to "Approved by" (the review of PR #252). It never grows past its column, so on a phone the two stand one under the other. */
+.a-select{flex:0 1 auto;min-width:9.5rem;max-width:100%}
 .a-saved{margin:0;font-size:var(--text-sm);font-weight:var(--weight-medium);color:var(--ink)}
 .a-link{display:block;width:100%;min-height:var(--tap-min);margin-block-start:.35rem;padding:.55rem .6rem;border:var(--border-w) var(--border-style) var(--input-border);border-radius:8px;background:var(--field);color:var(--ink);font-size:var(--text-sm)}
 .a-alert{margin:0;padding:.7rem 1rem;border-inline-start:4px solid var(--error);background:var(--tint);color:var(--ink)}

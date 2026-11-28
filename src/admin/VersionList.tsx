@@ -89,8 +89,7 @@ const VERSIONS_CSS = `
 .a-version-ok::before{content:"";display:inline-block;width:.5rem;height:.5rem;margin-inline-end:.45rem;border-radius:50%;background:var(--action-text);vertical-align:middle}
 .a-download{display:grid;gap:.2rem;margin-block-start:.2rem}
 .a-download > button{justify-self:start}
-/* A download that is being built is drawn as one that cannot be pressed again: quieter, and with the usual sign of a control that is off. */
-.a-versions .ui-btn:disabled{opacity:.55;cursor:not-allowed}
+/* A download that is being built is switched off, and every page of the panel draws a button that is off alike (TOOL_CSS). */
 .a-btn-note,.a-said{margin:0;font-size:var(--text-xs);color:var(--muted);overflow-wrap:anywhere}
 .a-said{font-size:var(--text-sm);color:var(--ink)}
 .a-download .a-alert{margin:0}

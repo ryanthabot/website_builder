@@ -350,8 +350,8 @@ export default defineConfig({
   use: { trace: 'retain-on-failure' },
   projects: [
     { name: 'sweep', testMatch: /tests\/sweep\/.*\.spec\.ts/ },
-    // From Task 4.1 on, tests/e2e/api holds the end-to-end tests. The script `test:e2e` (package.json) carries
-    // --pass-with-no-tests, which Task 4.12 removes once the whole journey is a test.
+    // From Task 4.1 on, tests/e2e/api holds the end-to-end tests. The script `test:e2e` (package.json) carries no
+    // flag for a project with no test: Task 4.12 took `--pass-with-no-tests` off it once the whole journey was a test.
     { name: 'e2e', testMatch: /tests\/e2e\/.*\.spec\.ts/, use: { ...devices['Desktop Chrome']! } },
     { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, use: { ...devices['Pixel 5']! } },
   ],
@@ -7977,7 +7977,7 @@ describe('the files of Task 4.1 are the plan\'s text', () => {
   it('report the plan as it was: no `/admin` for the Worker, a stale comment, and a flag the config never had', () => {
     const asFound = edited(PLAN, [
       { from: RUN_FIRST, to: RUN_FIRST_AS_FOUND },
-      { from: /^ {4}\/\/ From Task 4\.1 on, tests\/e2e\/api/, until: '// --pass-with-no-tests, which Task 4.12 removes once the whole journey is a test.', to: OLD_COMMENT },
+      { from: /^ {4}\/\/ From Task 4\.1 on, tests\/e2e\/api/, until: '// flag for a project with no test: Task 4.12 took `--pass-with-no-tests` off it once the whole journey was a test.', to: OLD_COMMENT },
       { from: /^- Modify: `src\/server\/index\.ts`, `wrangler\.jsonc`/, to: OLD_FILES_LINE },
       { from: /^Add `baseURL` to `use` in `playwright\.config\.ts`/, to: OLD_STEP },
     ]);
@@ -16359,6 +16359,59 @@ test('on a desk that is not tall, the tabs of a design stay usable and their con
   }
 });
 
+test('the Status select shows the whole of its longest option, on a desk and on a phone', async ({ page, context }) => {
+  const request = context.request;
+  const { id, token } = await createDesign(request);
+  await submitDesign(request, token);
+  // The client approves version 1: the option that says so is the longest the Status select holds.
+  const approved = await request.post(`/api/designs/${token}/approve`, { data: { version: 1, confirmFacts: true, confirmPhotos: true }, headers: testKey() });
+  expect(approved.status(), await approved.text()).toBe(200);
+  await adminSession(request);
+  for (const [width, height] of [
+    [1280, 800],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`/admin/designs/${id}`);
+    await expect(page.locator('iframe[name="preview"]')).toBeVisible();
+    // What the select shows, and how much room it has beyond what its widest option needs. The need is read from a select of its own, drawn nowhere, that holds that option's text alone.
+    const read = await page.evaluate(() => {
+      // The page's elements, by the few members this reads. Cast through the page's own shapes: the Worker's types, which this file also sees, shadow the browser's document.
+      interface Drawn {
+        text: string;
+        options: ArrayLike<{ text: string }>;
+        selectedOptions: ArrayLike<{ text: string }>;
+        // The probe is told to be as wide as its content: a field's select is 100% of its box, which here would be the page.
+        style: { position: string; visibility: string; width: string };
+        append(child: unknown): void;
+        after(node: unknown): void;
+        remove(): void;
+        getBoundingClientRect(): { width: number };
+      }
+      const drawn = (one: unknown): Drawn => one as Drawn;
+      const select = drawn(document.querySelector('#a-status'));
+      const need = (text: string): number => {
+        const probe = drawn(document.createElement('select'));
+        const option = drawn(document.createElement('option'));
+        option.text = text;
+        probe.style.position = 'absolute';
+        probe.style.visibility = 'hidden';
+        probe.style.width = 'max-content';
+        probe.append(option);
+        select.after(probe);
+        const width = probe.getBoundingClientRect().width;
+        probe.remove();
+        return width;
+      };
+      // The options of a select are a collection, not an array: read one by one.
+      const widest = Math.max(...Array.from(select.options, (one) => need(one.text)));
+      return { shown: select.selectedOptions[0]!.text, room: select.getBoundingClientRect().width - widest };
+    });
+    expect(read.shown, `${width}x${height}`).toBe('Approved by the client');
+    expect(read.room, `${width}x${height}: the Status select is narrower than its longest option, so it cuts its text`).toBeGreaterThanOrEqual(0);
+  }
+});
+
 test('on a window of 800px the design page is the window: it does not scroll by itself', async ({ page, context }) => {
   const request = context.request;
   const { id } = await createDesign(request);
@@ -16463,6 +16516,7 @@ Three things are read here, each by a test:
 - The masters are read from the public route of J.1, `/api/photos/:photoId/master`, under an id the server listed for the design and of the server's own shape. J.2 names `GET /api/admin/designs/:id/photos/:photoId/master` as well, and no task has built it: the real server answers 404 there.
 - The site's address is not known at a download, so `domain` is left empty and the generator marks it as not set in `site.config.js` and in `HANDOFF.md`. None is invented.
 - The examples are the wording the rules give (`ruleExamples`): the starter a saved design began from is not on the server's answer, as the review page says too. A line that still shows a starting design's own wording is not marked.
+- A Site ID is letters, digits, `-`, `_` and `.`, at most 64 of them, and nothing else. The dot is for Plausible, whose ID is the site's domain: without it one of the two tools the question offers could not be used (the review of PR #252). The generator writes the ID as escaped text in an attribute of its own, so a dot adds nothing to escape. An id of a photo keeps the server's own shape, which has no dot: it is written into a key and a path.
 
 Everything happens in the owner's browser, because the server gets 10 milliseconds per request:
 
@@ -16556,9 +16610,10 @@ describe('the name of the folder and of the file', () => {
 });
 
 describe('a Site ID', () => {
-  it('is letters, digits, a hyphen or an underscore, and at most 64 of them', () => {
-    for (const good of ['abc123', 'A'.repeat(64), 'a-b_C-9', 'x']) expect(siteIdProblem(good), good).toBe('');
-    for (const bad of ['', '  ', 'A'.repeat(65), 'abc.def', 'a b', 'abc"<script>', "it's", 'abc/def', 'id\\x', 'ünïcode', 'abc\n']) {
+  it('is letters, digits, a hyphen, an underscore or a dot, and at most 64 of them', () => {
+    // A dot, because the ID Plausible gives is the site's domain (the review of PR #252).
+    for (const good of ['abc123', 'A'.repeat(64), 'a-b_C-9', 'x', 'northside-cafe.example.com', 'abc.def']) expect(siteIdProblem(good), good).toBe('');
+    for (const bad of ['', '  ', 'A'.repeat(65), 'northside-cafe.example.com'.padEnd(65, 'x'), 'a b', 'abc;def', 'abc(def)', 'abc"<script>', "it's", 'abc/def', 'id\\x', 'ünïcode', 'abc\n']) {
       expect(siteIdProblem(bad), JSON.stringify(bad)).not.toBe('');
     }
   });
@@ -16845,6 +16900,21 @@ test('a Site ID of another shape is refused, and nothing is downloaded', async (
   expect((await (await request.get(`/api/admin/designs/${id}`)).json()).design.downloadCount).toBe(0);
 });
 
+test('a Site ID that is a domain, as Plausible gives, goes into the site', async ({ page, context }) => {
+  const request = context.request;
+  const { id } = await createDesign(request);
+  await adminSession(request);
+  await page.goto(`/admin/designs/${id}`);
+  await page.getByLabel('Statistics').selectOption('plausible');
+  // The review of PR #252: the rule refused the dot, so the one tool whose ID is a domain could not be used.
+  await page.getByLabel('Site ID').fill('northside-cafe.example.com');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download version 1' }).click()]);
+  const home = new TextDecoder().decode((await unzipped(download))[`${SITE}/public/index.html`]);
+  expect(home).toContain('data-consent-tool="plausible"');
+  expect(home).toContain('data-domain="northside-cafe.example.com"');
+});
+
 test('a photo is written as WebP, and nothing its master carried with it is in the download', async ({ page, context }) => {
   const request = context.request;
   const { id, token } = await createDesign(request);
@@ -16904,7 +16974,7 @@ Expected: FAIL. The unit test: `Cannot find module '../../src/admin/download/ren
 
 Run: `npx vitest run tests/unit/renditions.test.ts`
 Run: `npx playwright test tests/e2e/admin-download.spec.ts --no-deps`
-Expected: PASS, 18 tests, and 10 tests (5 in each of the two projects of the browser). Take the zip from the first test, unzip it, and run `node check-site.mjs` in it. Put the output in your report.
+Expected: PASS, 18 tests, and 12 tests (6 in each of the two projects of the browser; the sixth, of a Site ID that is a domain, came with the review of PR #252). Take the zip from the first test, unzip it, and run `node check-site.mjs` in it. Put the output in your report.
 
 - [ ] **Step 4: Commit**
 
@@ -16917,7 +16987,8 @@ git commit -m "Task 4.11: the download"
 
 **Files:**
 - Create: `src/admin/pages/TeamPage.tsx`
-- Modify: `playwright.config.ts` (adds `baseURL` if it is missing: Task 4.1 added it, so the file does not change), `src/builder/app.tsx` (the route `/admin/team`, in the shell that asks who is signed in), `package.json` (takes `--pass-with-no-tests` off the script `test:e2e`, which Task 1.1 and Task 4.2 say this task does), `tests/e2e/admin-dashboard.spec.ts` and `tests/unit/admin-dashboard.test.tsx` (the test with axe that Step 3 asks for, and the number Task 4.9's test holds: its tests keep their count)
+- Modify: `playwright.config.ts` (adds `baseURL` if it is missing: Task 4.1 added it), `src/builder/app.tsx` (the route `/admin/team`, in the shell that asks who is signed in), `package.json` (takes `--pass-with-no-tests` off the script `test:e2e`, which Task 1.1 and Task 4.2 say this task does), `tests/e2e/admin-dashboard.spec.ts` and `tests/unit/admin-dashboard.test.tsx` (the test with axe that Step 3 asks for, and the number Task 4.9's test holds: its tests keep their count)
+- Modify, after the review of PR #252: `playwright.config.ts` (its comment said the script still carries `--pass-with-no-tests`, which is no longer so: the block of Task 1.1 and `tests/unit/server-skeleton.test.ts`, which ends a span at that sentence, follow), `src/admin/pages/DesignPage.tsx` (a select was 9.5rem wide and cut "Approved by the client" to "Approved by": each is now as wide as its longest option), `src/admin/pages/DashboardPage.tsx` (`TOOL_CSS` draws a button that is switched off alike on every page of the panel: before, the team page drew one as on), `tests/e2e/admin-look.spec.ts` (one test reads the width of the Status select), `tests/e2e/api/admin-team.spec.ts` (its first test reads that the button is drawn as off), `tests/e2e/admin-download.spec.ts` (a sixth test, of a Site ID that is a domain)
 - Test: `tests/e2e/api/admin-team.spec.ts` (it speaks to the real server, so it is one of the specs of that folder, in the project `api`: one worker, before the two projects of the browser), `tests/e2e/whole-journey.spec.ts` (in the two projects of the browser, after `api`)
 
 **Needs:** Task 4.11.
@@ -16952,12 +17023,20 @@ test('the owner invites an admin, sees the link, and can disable the admin', asy
   await page.goto('/admin/team');
   // The page says who is signed in.
   await expect(page.locator('.a-who')).toHaveText(admin.email);
+  // A button that is switched off is drawn as one, with the usual sign of it: not as on, while the address is still empty (the review of PR #252).
+  const create = page.getByRole('button', { name: 'Create invitation link' });
+  await expect(create).toBeDisabled();
+  await expect(create).toHaveCSS('opacity', '0.55');
+  await expect(create).toHaveCSS('cursor', 'not-allowed');
   await page.getByLabel('Email to invite').fill(address());
   await page.getByRole('button', { name: 'Create invitation link' }).click();
   const link = page.getByLabel('Invitation link');
   await expect(link).toHaveValue(/\/admin\/accept\?token=/);
   await expect(link).toHaveJSProperty('readOnly', true);
   await page.getByLabel('Send the link by email').uncheck();
+  // The field is emptied once the link is made, so the button is off again, and drawn so.
+  await expect(create).toBeDisabled();
+  await expect(create).toHaveCSS('opacity', '0.55');
   // An admin cannot disable themselves, so their own row has no button.
   const row = page.getByRole('row').filter({ hasText: ADMIN.email });
   await expect(row).toBeVisible();
