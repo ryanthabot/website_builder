@@ -1,0 +1,7 @@
+.s-features-7 { display: grid; gap: var(--space-content); }
+
+/* The chips in rows that wrap. A long title wraps inside its own chip and never carries the row past the edge. */
+.s-features-7-row { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+.s-features-7-chip { max-width: 100%; text-align: start; overflow-wrap: anywhere; }
+.s-features-7-icon { color: var(--action-text); }
+.s-features-7-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
