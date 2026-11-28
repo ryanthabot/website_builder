@@ -1,0 +1,15 @@
+.s-cta-7-inner { display: grid; gap: var(--space-content); justify-items: center; text-align: center; }
+.s-cta-7-heading { max-width: 24ch; overflow-wrap: anywhere; }
+.s-cta-7-text { max-width: 48ch; font-size: var(--text-lg); color: var(--body); overflow-wrap: anywhere; text-wrap: balance; }
+/* Two equal columns across the block: each button as wide as the other, and its words wrap inside it. The second is
+   drawn with an outline of its own, so that the two read as two buttons of one weight under every theme. */
+.s-cta-7-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-gap); width: 100%; max-width: 44rem; }
+.s-cta-7-pair > li { display: grid; min-width: 0; }
+.s-cta-7-pair .ui-btn { width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.s-cta-7-pair .ui-btn-secondary { border: var(--border-w) var(--border-style) var(--input-border); }
+/* With one button it takes the first column, and the block is no wider than that one column need be. */
+.s-cta-7-one { grid-template-columns: minmax(0, 1fr); max-width: 22rem; }
+
+@media (max-width: 479px) {
+  .s-cta-7-pair { grid-template-columns: minmax(0, 1fr); max-width: 22rem; }
+}

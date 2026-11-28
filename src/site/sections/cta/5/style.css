@@ -1,0 +1,11 @@
+.s-cta-5-inner { display: grid; justify-items: center; }
+/* The card in the middle: no wider than its words need to be read well, and centred in the page. */
+.s-cta-5-card { display: grid; gap: var(--space-content); width: 100%; max-width: 44rem; padding: var(--space-section) var(--space-content); text-align: center; }
+.s-cta-5-heading { max-width: 26ch; margin-inline: auto; overflow-wrap: anywhere; }
+.s-cta-5-text { max-width: 46ch; margin-inline: auto; font-size: var(--text-lg); color: var(--body); overflow-wrap: anywhere; text-wrap: balance; }
+/* On a phone each button is as wide as the card. From 560px they stand side by side, in the middle. */
+.s-cta-5-actions { display: grid; gap: var(--space-gap); }
+
+@media (min-width: 560px) {
+  .s-cta-5-actions { display: flex; flex-wrap: wrap; justify-content: center; }
+}

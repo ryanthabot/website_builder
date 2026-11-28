@@ -1,0 +1,19 @@
+.s-location-7-inner { display: grid; gap: var(--space-content); justify-items: start; }
+/* The callout: the heading at the largest size the theme has, as the hero of the section. */
+.s-location-7-heading { max-width: 16ch; font-size: var(--text-3xl); }
+.s-location-7-address {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  max-width: 48ch;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
+  color: var(--ink);
+}
+.s-location-7-pin { width: 1.2em; height: 1.2em; margin-block-start: 0.08em; color: var(--action-text); }
+.s-location-7-text { min-width: 0; overflow-wrap: anywhere; }
+.s-location-7-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); padding-block-start: var(--space-gap); }
+.s-location-7-note { max-width: 52ch; color: var(--body); overflow-wrap: anywhere; }

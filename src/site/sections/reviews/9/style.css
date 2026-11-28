@@ -1,0 +1,22 @@
+.s-reviews-9-inner { display: grid; gap: var(--space-content); }
+.s-reviews-9-cols { display: grid; gap: var(--space-content) var(--space-section); }
+.s-reviews-9-item { display: grid; gap: var(--space-gap); align-content: start; min-width: 0; }
+/* The words of each review are set in the display font: that, and no card, tells this layout from a grid of cards. */
+.s-reviews-9-quote {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.s-reviews-9-who { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; font-size: var(--text-sm); }
+.s-reviews-9-name { font-weight: var(--weight-bold); color: var(--ink); }
+.s-reviews-9-context, .s-reviews-9-date { color: var(--muted); overflow-wrap: anywhere; }
+
+@media (min-width: 760px) {
+  .s-reviews-9-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* In two columns: the second column stands a little lower than the first. */
+  .s-reviews-9-low { margin-block-start: var(--space-content); }
+}

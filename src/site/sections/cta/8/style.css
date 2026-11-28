@@ -1,0 +1,26 @@
+.s-cta-8-inner { display: grid; }
+/* The box: a border and generous padding, with no fill, so the band shows through it. */
+.s-cta-8-box {
+  display: grid;
+  gap: var(--space-content);
+  justify-items: center;
+  padding: 0 var(--space-section) var(--space-section);
+  border: var(--border-w) var(--border-style) var(--line-strong);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  text-align: center;
+}
+/* The head is as wide as the box. The heading takes all but four rem of it, so each rule keeps a least length at every width and grows to meet the box's side. */
+.s-cta-8-head { display: flex; align-items: center; gap: var(--space-gap); width: 100%; }
+.s-cta-8-head::before, .s-cta-8-head::after { content: ""; flex: 1 1 0; min-width: 1.5rem; border-top: var(--border-w) var(--border-style) var(--line-strong); }
+.s-cta-8-heading { max-width: calc(100% - 4rem); padding-block: 0.25em; overflow-wrap: anywhere; }
+.s-cta-8-text { max-width: 46ch; font-size: var(--text-lg); color: var(--body); overflow-wrap: anywhere; text-wrap: balance; }
+.s-cta-8-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-gap); }
+
+/* On a phone the heading is as wide as the box: there the box is closed, and nothing breaks its top edge. */
+@media (max-width: 559px) {
+  .s-cta-8-box { border-top: var(--border-w) var(--border-style) var(--line-strong); border-radius: var(--radius-md); }
+  .s-cta-8-head { padding-block-start: var(--space-content); }
+  .s-cta-8-head::before, .s-cta-8-head::after { display: none; }
+  .s-cta-8-heading { max-width: 100%; }
+}
