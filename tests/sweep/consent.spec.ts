@@ -381,10 +381,21 @@ async function widerThanTheViewport(page: import('@playwright/test').Page): Prom
   });
 }
 
+/** The widths of a phone the Cookie policy page is read at. */
+const PHONE_WIDTHS = [300, 320, 390] as const;
+/**
+ * What one page costs the test below: a download under its theme, the reading of the keyboard and an audit. Playwright
+ * gives a test thirty seconds, and the test reads the page under every theme on the disk at every width of a phone: on
+ * the runner of CI its thirty pages took 19.8 seconds on one run and ran past thirty on a slower one (pull request #238).
+ */
+const COOKIE_PAGE_MS = 2000;
+
 test('the Cookie policy page with a tool on does not scroll sideways on a phone: its table scrolls inside a box the keyboard can reach, and axe finds nothing', async ({ page }) => {
+  // The limit grows with what the test reads, and hides no theme and no width.
+  test.setTimeout(THEMES.length * PHONE_WIDTHS.length * COOKIE_PAGE_MS);
   for (const theme of THEMES) {
     await siteUnderTheme(page, theme);
-    for (const width of [300, 320, 390]) {
+    for (const width of PHONE_WIDTHS) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto('http://site.test/cookies/');
       await page.locator('table.ui-prose-table').waitFor({ state: 'attached' });
