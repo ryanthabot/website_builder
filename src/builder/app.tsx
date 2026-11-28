@@ -5,6 +5,7 @@ import { getConfig } from '../shared/api';
 import { setTurnstileSiteKey } from '../shared/turnstile';
 import { ReviewPage } from '../review/ReviewPage';
 import { AdminShell } from '../admin/AdminShell';
+import { DashboardPage } from '../admin/pages/DashboardPage';
 import { AcceptPage } from '../admin/pages/AcceptPage';
 import { LoginPage } from '../admin/pages/LoginPage';
 import { ResetPage } from '../admin/pages/ResetPage';
@@ -64,6 +65,14 @@ function AdminPages() {
   if (path === '/admin/login') return <LoginPage />;
   if (path === '/admin/accept') return <AcceptPage token={token} />;
   if (path === '/admin/reset') return <ResetPage token={token} />;
+  // Task 4.9: the dashboard and the inbox, in the shell that asks first who is signed in.
+  if (path === '/admin') {
+    return (
+      <AdminShell>
+        <DashboardPage />
+      </AdminShell>
+    );
+  }
   return (
     <AdminShell>
       <h1>{path === '/admin' ? 'Dashboard' : 'Not here yet'}</h1>
