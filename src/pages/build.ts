@@ -15,6 +15,7 @@ import { homePage, themeOf, type Faq } from './home';
 import { dayWord as dayWordOfHome } from './home';
 import { postUrl, readPosts, type Post } from './blog';
 import { renderFeed } from './feed';
+import { checkLegalPages, legalBody, legalInOrder } from './legal';
 import { need, readFolder, readMarkdownFile, type MarkdownFile, type NavLink } from './read';
 import { esc, prose, renderPage, shown } from './render';
 import headersTemplate from './templates/_headers?raw';
@@ -85,7 +86,7 @@ export interface Content {
   faq: Faq[];
   /** The links of the header, and of the footer's "Site" list: every page that says `nav`, in the order of its folder, then the blog when it has a post. */
   nav: NavLink[];
-  /** The links of the footer's "Legal" list. */
+  /** The links of the footer's "Legal" list, in the order of `LEGAL_POINTS` (Task 3.11). */
   legalLinks: NavLink[];
   /** The posts of content/blog: every published one, and the drafts too when BLOG_DRAFTS is 1, as the tests set it. */
   posts: Post[];
@@ -97,6 +98,7 @@ export const postsOf = (): Post[] => readPosts('content/blog', { drafts: process
 export function content(): Content {
   const pages = readFolder('content/pages');
   const legal = readFolder('content/legal');
+  checkLegalPages(legal);
   const home = readMarkdownFile('content/home.md');
   const posts = postsOf();
   const faq = JSON.parse(readFileSync('content/faq.json', 'utf8')) as Faq[];
@@ -115,7 +117,7 @@ export function content(): Content {
     faq,
     // The blog follows the pages that say `nav`, as O.4 says, whether or not a post is published yet: so no tracked file depends on which posts are built.
     nav: [...named([...pages, ...legal], 'nav').map(link), { label: 'Blog', target: 'blog/' }],
-    legalLinks: legal.filter((page) => page.meta.footer === 'legal').map(link),
+    legalLinks: legalInOrder(legal).filter((page) => page.meta.footer === 'legal').map(link),
     posts,
   };
 }
@@ -127,10 +129,9 @@ export function pagesCss(site: Site): string {
   return [fontFaces(theme, 'fonts'), theme.css, alpha, base, partsCss, ownStyles].join('\n');
 }
 
-/** A page of content/pages/ or content/legal/: its title as the page's h1, then its Markdown. */
-export function pageOf(site: Site, page: MarkdownFile, nav: NavLink[], legal: NavLink[], tools: ActiveTool[] = []): string {
-  const title = need(page, 'title');
-  const body = [
+/** The title band of a page of words: the page's title as its h1. A legal page wears it too (Task 3.11): it is one of the owner's pages with longer text. */
+function openingOf(page: MarkdownFile, title: string): string {
+  return [
     '  <section class="pg-opening pg-opening-page" aria-labelledby="pg-title">',
     '    <div class="ui-container">',
     '      <div class="pg-opening-inner">',
@@ -139,8 +140,23 @@ export function pageOf(site: Site, page: MarkdownFile, nav: NavLink[], legal: Na
     '      </div>',
     '    </div>',
     '  </section>',
-    `  <div class="ui-container pg-page pg-prose">${prose(page.body)}</div>`,
   ].join('\n');
+}
+
+/** A page of content/pages/: its title as the page's h1, then its Markdown. */
+export function pageOf(site: Site, page: MarkdownFile, nav: NavLink[], legal: NavLink[], tools: ActiveTool[] = []): string {
+  const title = need(page, 'title');
+  const body = [openingOf(page, title), `  <div class="ui-container pg-page pg-prose">${prose(page.body)}</div>`].join('\n');
+  return renderPage({ site, path: `${page.name}/`, title, description: need(page, 'description'), body, nav, legal, tools });
+}
+
+/**
+ * A legal page of content/legal/: the same page, with its text made by `legalBody` (src/pages/legal.ts). A tool that is
+ * on puts the banner on it, open on the Cookie policy page, as `renderPage` does for every page (O.5).
+ */
+export function legalPageOf(site: Site, page: MarkdownFile, nav: NavLink[], legal: NavLink[], tools: ActiveTool[] = []): string {
+  const title = need(page, 'title');
+  const body = [openingOf(page, title), `  <div class="ui-container pg-page pg-prose">${legalBody(page, site, tools)}</div>`].join('\n');
   return renderPage({ site, path: `${page.name}/`, title, description: need(page, 'description'), body, nav, legal, tools });
 }
 
@@ -201,8 +217,8 @@ function metaOf(post: Post, attributes = ''): string {
   return attributes ? `<p class="pg-post-meta" data-author="${esc(post.author)}" data-published="${post.published}" data-updated="${post.updated}">${line}</p>` : `<p class="pg-post-meta">${line}</p>`;
 }
 
-/** The list of posts, /blog/: every published post, newest first, each as its title, its dates, its author and its description. */
-export function blogListPage(site: Site, posts: Post[], nav: NavLink[], legal: NavLink[]): string {
+/** The list of posts, /blog/: every published post, newest first, each as its title, its dates, its author and its description. `tools`: a tool that is on puts the banner on the page, as on every public page. */
+export function blogListPage(site: Site, posts: Post[], nav: NavLink[], legal: NavLink[], tools: ActiveTool[] = []): string {
   const entries = posts.map((post) =>
     ['      <li class="pg-post-item">', `        <h2 class="pg-post-title"><a href="${post.slug}/">${esc(post.title)}</a></h2>`, `        ${metaOf(post)}`, `        <p>${esc(post.description)}</p>`, '      </li>'].join('\n'),
   );
@@ -226,15 +242,16 @@ export function blogListPage(site: Site, posts: Post[], nav: NavLink[], legal: N
     structuredData: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'From the blog', url: at, hasPart: posts.map((post) => ({ '@id': `${site.url}/${postUrl(post)}` })) },
     nav,
     legal,
+    tools,
   });
 }
 
 /**
  * A post's page: its title as the h1; one line with the author and the two dates, which also carries them as
  * `data-author`, `data-published` and `data-updated`; the cover, when there is one; the Markdown; the tags as plain words;
- * two other posts, and the button "Start designing". Its structured data repeats the author and the dates.
+ * two other posts, and the button "Start designing". Its structured data repeats the author and the dates. `tools`: a tool that is on puts the banner on the page.
  */
-export function postPage(site: Site, post: Post, allOthers: Post[], nav: NavLink[], legal: NavLink[]): string {
+export function postPage(site: Site, post: Post, allOthers: Post[], nav: NavLink[], legal: NavLink[], tools: ActiveTool[] = []): string {
   // Two other posts, the newest first.
   const others = allOthers.slice(0, 2);
   const path = postUrl(post);
@@ -306,6 +323,7 @@ export function postPage(site: Site, post: Post, allOthers: Post[], nav: NavLink
     ogImage: post.cover ? { path: `blog/images/${post.cover}-1600.webp`, alt: post.coverAlt ?? post.title } : undefined,
     nav,
     legal,
+    tools,
   });
 }
 
@@ -386,11 +404,13 @@ export function build(): string[] {
   // 5. Everything is written.
   const written: string[] = [];
   const day = today();
-  for (const page of everything) written.push(write(`public/${page.name}/index.html`, pageOf(site, page, nav, legalLinks, tools)));
+  for (const page of pages) written.push(write(`public/${page.name}/index.html`, pageOf(site, page, nav, legalLinks, tools)));
+  // The legal pages (Task 3.11): filled from content/site.ts, each point a heading, the Cookie policy's table written in.
+  for (const page of legal) written.push(write(`public/${page.name}/index.html`, legalPageOf(site, page, nav, legalLinks, tools)));
   const home_ = homePage(site, home, faq, posts.slice(0, 3), nav, legalLinks);
   // The blog (Task 3.10): the list, each post, the feed, and the pictures.
-  written.push(write('public/blog/index.html', blogListPage(site, posts, nav, legalLinks)));
-  for (const post of posts) written.push(write(`public/${postUrl(post)}index.html`, postPage(site, post, posts.filter((one) => one !== post), nav, legalLinks)));
+  written.push(write('public/blog/index.html', blogListPage(site, posts, nav, legalLinks, tools)));
+  for (const post of posts) written.push(write(`public/${postUrl(post)}index.html`, postPage(site, post, posts.filter((one) => one !== post), nav, legalLinks, tools)));
   written.push(write('public/feed.xml', renderFeed(posts, site)));
   if (existsSync('content/blog/images')) {
     cpSync('content/blog/images', 'public/blog/images', { recursive: true });

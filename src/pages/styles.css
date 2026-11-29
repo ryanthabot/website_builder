@@ -94,6 +94,8 @@ body.pg .pg-page { padding-block: var(--space-content) var(--space-section); }
 .pg-prose code { padding: 0.1em 0.35em; border-radius: var(--radius-sm); background: var(--tint); font-family: var(--font-body); font-size: var(--text-sm); }
 .pg-prose pre { overflow-x: auto; padding: var(--pad-item); border-radius: var(--radius-md); background: var(--tint); }
 .pg-prose img { border-radius: var(--radius-md); }
+/* The first line of a legal page: the day it was last changed (src/pages/legal.ts). */
+.pg-updated { font-size: var(--text-sm); color: var(--muted); }
 /* A blank, [SAMPLE: …], is shown as a highlighted mark, so nobody mistakes it for finished text. */
 .pg-blank {
   padding: 0.05em 0.25em;
