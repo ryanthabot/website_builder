@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ICON_NAMES } from '../../src/site/icons';
 import { INDUSTRIES, STARTERS, type Starter } from '../../src/site/starters';
@@ -12,6 +14,9 @@ import { expand } from '../../src/site/spec/validate';
  * fact: at least seven section types each; sixty different layouts together; the two of one industry in different
  * themes and layouts; no two with the same header, hero and footer; every fact empty; no sentence in more than two
  * designs; no placeholder word; every icon and every link of its own design.
+ *
+ * And what issue #297 asks of them as the cards of the picker (src/builder/starters/StarterPicker.tsx): no two
+ * designs of one row of the picker show the same shape of hero.
  *
  * Each reading is given a known-bad: a copy of the twenty with the fault put back in memory, which it must report.
  */
@@ -106,6 +111,67 @@ const sharing = (starters: Starter[]): string[] => {
     const other = seen.get(key);
     if (other) problems.push(`${starter.id} and ${other} share ${key}`);
     else seen.set(key, starter.id);
+  }
+  return problems;
+};
+
+/** A copy of a design whose hero is given a layout. */
+const withHero = (starter: Starter, layout: number): Starter =>
+  withDesign(starter, (design) => {
+    design.sections.find((section) => section.type === 'hero')!.layout = layout;
+  });
+
+/**
+ * The shape of a hero's first screen as the picture on the card of the picker shows it, which is with no photograph:
+ * a starting design has none, and an empty slot is a quiet tinted panel (issue #235). Read from pictures of the ten
+ * under the default theme (issue #297). Two layouts that put the same things in slightly different places are one
+ * shape: with no photo, hero-2 and hero-6 are both a card on a dark field, and hero-7 and hero-8 both a panel over
+ * the words.
+ */
+const SHAPE_OF: Record<number, string> = {
+  1: 'words at the left and a panel at the right',
+  2: 'a card on a dark field',
+  3: 'giant words and no panel',
+  4: 'a tinted half with the words and a panel half',
+  5: 'words in the middle and a wide panel under',
+  6: 'a card on a dark field',
+  7: 'a panel over the words',
+  8: 'a panel over the words',
+  9: 'a narrow column of words',
+  10: 'a block in the highlight colour at the left',
+};
+const shapeOf = (starter: Starter): string | undefined => SHAPE_OF[layoutOf(starter, 'hero')!];
+
+/**
+ * How many cards stand in a row of the picker at each of its layouts, from the widest window to the narrowest, as its
+ * stylesheet says them (src/builder/starters/starters.css): four on a desk, three where the window narrows, two on a
+ * phone. Nothing is read when the stylesheet no longer says.
+ */
+const PICKER_COLUMNS: number[] = [
+  ...readFileSync(join(process.cwd(), 'src', 'builder', 'starters', 'starters.css'), 'utf8').matchAll(/\.b-pick-grid\s*\{[^}]*?grid-template-columns:\s*repeat\((\d+),/g),
+].map((found) => Number(found[1]));
+/** A number as a report says it. */
+const IN_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+
+/**
+ * Designs that stand in one row of the picker and show the same shape of hero, at every layout of the picker. The
+ * picker shows the designs in the order of `starters` (its industries in order, then by number), so a row is that
+ * many of them in a row. Nothing wrong gives an empty list.
+ */
+const twins = (starters: Starter[]): string[] => {
+  if (PICKER_COLUMNS.length === 0 || starters.some((starter) => shapeOf(starter) === undefined)) return ['the rows of the picker, or the shape of a hero, were not read'];
+  const problems: string[] = [];
+  for (const count of PICKER_COLUMNS) {
+    for (let at = 0; at < starters.length; at += count) {
+      const row = starters.slice(at, at + count);
+      row.forEach((one, here) => {
+        for (const other of row.slice(here + 1)) {
+          if (shapeOf(one) === shapeOf(other)) {
+            problems.push(`${one.id} and ${other.id} stand in one row of the picker, ${IN_WORDS[count] ?? count} in a row, and both show ${shapeOf(one)} (hero-${layoutOf(one, 'hero')} and hero-${layoutOf(other, 'hero')})`);
+          }
+        }
+      });
+    }
   }
   return problems;
 };
@@ -263,6 +329,32 @@ describe('the twenty starting designs are a shop window (issue #236)', () => {
     // Known-bad: the gardener given the plumber's layouts.
     const plumber = one('home-services/1');
     expect(sharing(instead(laidOutLike(one('home-services/2'), plumber)))).toEqual([`home-services/2 and home-services/1 share header-${layoutOf(plumber, 'header')}, hero-${layoutOf(plumber, 'hero')} and footer-${layoutOf(plumber, 'footer')}`]);
+  });
+
+  it('no two designs of one row of the picker show the same shape of hero, at every layout of the picker', () => {
+    // The rows are read from the picker's own stylesheet, so that the reading follows it: four, three and two in a row.
+    expect(PICKER_COLUMNS).toEqual([4, 3, 2]);
+    // Twenty designs make five rows of four, seven of three and ten of two: the reading looks at each.
+    const rows = PICKER_COLUMNS.reduce((sum, count) => sum + Math.ceil(STARTERS.length / count), 0);
+    expect(rows).toBe(22);
+    expect(twins(STARTERS)).toEqual([]);
+    // Known-bad: the hair salon given the florist's hero. They stand in one row of four, and in no row of three or of two.
+    expect(twins(instead(withHero(one('beauty/1'), layoutOf(one('retail/1'), 'hero')!)))).toEqual([
+      'retail/1 and beauty/1 stand in one row of the picker, four in a row, and both show a block in the highlight colour at the left (hero-10 and hero-10)',
+    ]);
+    // Known-bad: the bike shop given the restaurant's hero. They stand in one row of three only (a window between a desk and a phone).
+    expect(twins(instead(withHero(one('retail/2'), layoutOf(one('food/2'), 'hero')!)))).toEqual([
+      'food/2 and retail/2 stand in one row of the picker, three in a row, and both show a card on a dark field (hero-6 and hero-6)',
+    ]);
+    // Known-bad: a shape and not a number. The accountant given hero-2 stands beside the physiotherapy clinic's hero-6, which is another number and the same shape.
+    expect(twins(instead(withHero(one('professional/1'), 2)))).toEqual([
+      'health/1 and professional/1 stand in one row of the picker, four in a row, and both show a card on a dark field (hero-6 and hero-2)',
+    ]);
+    // Known-bad for the reading itself: a hero whose shape is not known is said so, and is never passed over.
+    const unknown = withDesign(one('beauty/2'), (design) => {
+      design.sections.find((section) => section.type === 'hero')!.layout = 11;
+    });
+    expect(twins(instead(unknown))).toEqual(['the rows of the picker, or the shape of a hero, were not read']);
   });
 
   it('every fact is empty: nothing is written where a rule says a fact goes', () => {
