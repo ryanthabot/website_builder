@@ -10,6 +10,7 @@ import { COOKIE_TEXT, cookieTable, cookieTableHtml } from '../../src/pages/cooki
 import { checkLegalPages, fillTokens, legalBody, legalInOrder, LEGAL_POINTS } from '../../src/pages/legal';
 import { type PageInput, renderPage } from '../../src/pages/render';
 import { type MarkdownFile, readMarkdownFile } from '../../src/pages/read';
+import { appShell } from '../../src/pages/shell';
 import { SERVER_COOKIES } from '../../src/shared/cookies';
 import { SITE } from '../../content/site';
 
@@ -183,7 +184,7 @@ describe('what the build makes of them', () => {
     expect(postPage(SITE, post, [], nav, legalLinks, [cloudflare])).toContain('<a href="../../cookies/">Cookie policy</a>');
   });
 
-  it("holds each tool in every page that asks for it, by the library's own path, and never in the home page's shell", () => {
+  it("holds each tool in every page that asks for it, by the library's own path, and never in the shell of the app's pages", () => {
     // The library's script loads a tool only from a held script (M.3): the page holds what `heldScripts` writes, and no copy of it.
     expect(made('privacy', [cloudflare])).toContain(heldScripts([cloudflare]));
     expect(heldScripts([cloudflare])).toContain('type="text/plain" data-consent-tool="cloudflare" src="https://static.cloudflareinsights.com/beacon.min.js"');
@@ -195,12 +196,15 @@ describe('what the build makes of them', () => {
     expect(made('privacy', [cloudflare])).toMatch(new RegExp(`</footer>${heldScripts([cloudflare])}<script defer src="\\.\\./consent\\.js"></script></body>`));
     // With no tool on, nothing is held.
     expect(made('privacy')).not.toContain('data-consent-tool');
-    // The home page's shell is also the page of every private link and of every admin page: it holds no tool, whatever content/site.ts switches on.
-    const home = homePage({ ...SITE, tools: [{ id: 'cloudflare', account: 'abc123' }] }, readMarkdownFile('content/home.md'), [], [], nav, legalLinks);
-    for (const part of [home.head, home.before, home.after]) {
-      expect(part).not.toContain('data-consent-tool');
-      expect(part).not.toContain('data-consent');
-      expect(part).not.toContain('consent.js');
-    }
+    // The home page is a page like the others (issue #298): with a tool on it holds it too, from the root, and with none it holds nothing.
+    const home = readMarkdownFile('content/home.md');
+    const homeWithTool = homePage({ ...SITE, tools: [{ id: 'cloudflare', account: 'abc123' }] }, home, [], [], nav, legalLinks, [cloudflare]);
+    expect(homeWithTool).toContain(heldScripts([cloudflare]));
+    expect(homeWithTool).toMatch(new RegExp(`</footer>${heldScripts([cloudflare])}<script defer src="/consent\\.js"></script></body>`));
+    expect(homePage(SITE, home, [], [], nav, legalLinks)).not.toContain('data-consent-tool');
+    // The shell of the private links and of the admin pages takes no tools: it holds none, whatever content/site.ts switches on.
+    const shell = appShell({ ...SITE, tools: [{ id: 'cloudflare', account: 'abc123' }] });
+    expect(shell).toBe(appShell(SITE));
+    for (const mark of ['data-consent-tool', 'data-consent', 'consent.js']) expect(shell).not.toContain(mark);
   });
 });

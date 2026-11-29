@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -37,6 +37,18 @@ const rules = (dir: string, site: { launchReady: boolean } = AS_BUILT): string[]
 describe('the search check', () => {
   it('passes a good set of pages', () => {
     expect(checkSeo(join(BAD, 'good'), AS_BUILT)).toEqual([]);
+  });
+
+  // Issue #298: the built site holds the shell of the private links and of the admin pages beside its pages, as app.html.
+  // It is answered at /d/* and at /admin/*, never cached and never indexed, and it is no page of the site: a sitemap
+  // lists it nowhere, and it has no title, description or heading of a page. The good set holds it, and nothing is
+  // reported of it above. It is known by its name alone: the same file under another name is a page with every fault.
+  it('reads app.html, the shell of the app’s pages, as no page, and any other .html file as a page', () => {
+    expect(existsSync(join(BAD, 'good', 'app.html'))).toBe(true);
+    const dir = copyOfGood();
+    renameSync(join(dir, 'app.html'), join(dir, 'shell.html'));
+    const found = rules(dir);
+    for (const rule of ['title-length', 'description', 'one-h1', 'canonical', 'share-tags', 'sitemap']) expect(found, rule).toContain(rule);
   });
 
   // Each file is the good home page with one fault, so one rule speaks and no other does.

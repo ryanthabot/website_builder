@@ -1,0 +1,18 @@
+<!doctype html>
+<!--
+  Vite's entry of the shell of the private links (/d/<token>) and of the admin pages (/admin/*). `npm run pages` writes
+  the shell itself to dist-pages/app.html (src/pages/shell.ts), and scripts/home-plugin.ts puts it here, with the
+  designer's code: this file's own content is never served while that plugin is on. The shell carries no tool and no
+  banner. index.html is the same for the home page.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Website Creator</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/builder/boot.tsx"></script>
+  </body>
+</html>

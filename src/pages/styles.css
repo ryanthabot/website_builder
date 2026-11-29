@@ -2,9 +2,6 @@
    (tests/unit/lint.test.ts). Every colour is a pair the library holds: --ink, --body, --muted and --action-text on the
    three light bands, --on-action on --action, and the roles of the dark bands on the footer. */
 
-/* On the app's own pages (a private link, an admin page) the home page's content is hidden. With no script at all, it is not. */
-html[data-route="app"] [data-route="home"] { display: none; }
-
 /* ---------- The header ---------- */
 .pg-header {
   position: sticky;
@@ -171,7 +168,7 @@ body.pg .pg-after-text { padding-block: 0; }
   box-shadow: var(--shadow-lg);
 }
 .pg-noscript { padding: var(--pad-card); text-align: center; font-weight: var(--weight-medium); color: var(--ink); }
-/* On a phone the picture is the phone's own (home-plugin.ts: a <picture> whose source is chosen under 48rem), 780 by 1040.
+/* On a phone the picture is the phone's own (home.ts: a <picture> whose source is chosen under 48rem), 780 by 1040.
    Its box is given that shape before the picture arrives, so nothing moves when it does. */
 @media (max-width: 48rem) {
   .pg-designer-fallback img { aspect-ratio: 780 / 1040; }
