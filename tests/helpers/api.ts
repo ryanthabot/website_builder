@@ -627,23 +627,14 @@ async function adminRoute(route: Route, path: string, url: URL, method: string, 
     design.downloads.push({ version: Number(given.version ?? design.currentVersion), at: now() });
     return reply(route, 200, { ok: true });
   }
+  // (Task 4.13) Everything stored about the design, as the route of J.2 makes the file: `design` as the page of one design names it, the contact details, every version, every message, and each stored size of a photo with its address. The private link is a key, and is not in it.
   if (action === 'export' && method === 'GET') {
     const dump = {
-      id: design.id,
-      token: design.token,
-      status: design.status,
-      paidStatus: design.paidStatus,
-      industry: design.industry,
-      createdAt: design.createdAt,
-      updatedAt: design.updatedAt,
-      submittedAt: design.submittedAt,
-      approvedAt: design.approvedAt,
-      approvedVersion: design.approvedVersion,
+      design: { ...summaryOf(design), paidStatus: design.paidStatus, downloadCount: design.downloads.length, downloadedVersion: design.downloads.at(-1)?.version ?? null, downloadedAt: design.downloads.at(-1)?.at ?? null },
       contact: design.submitted,
       versions: versionsOf(design),
       messages: design.messages,
-      downloads: design.downloads,
-      photos: design.photos.map((photo) => ({ ...photoOf(photo), ...(photo.kind === 'master' ? { url: `/api/admin/designs/${design.id}/photos/${photo.id}/master` } : {}) })),
+      photos: design.photos.map((photo) => ({ ...photoOf(photo), url: `/api/photos/${photo.id}/${photo.kind}` })),
     };
     return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-disposition': `attachment; filename="design-${design.id}.json"`, 'cache-control': 'no-store' }, body: JSON.stringify(dump) });
   }

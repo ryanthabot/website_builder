@@ -1,15 +1,32 @@
 // The tab "Summary" of one design (Task 4.10): who the client is and how to reach them, whether they agreed to the
 // terms and when, whether they asked for news and offers, what they wrote about their business, the design a line a
-// section with the way to change it, the versions, and the two links Task 4.13 gives their action.
+// section with the way to change it, the versions, and the two links Task 4.13 gives their action: the export of
+// everything stored, and the delete, which asks first.
 //
 // Everything is drawn from what the server answered (J.2), as text. An address becomes a link to a mail or a phone
 // program only when it is shaped like one; every other link stays in this tool.
-import { exportUrl } from '../shared/api';
+import { useState } from 'preact/hooks';
+import { ApiError, exportUrl } from '../shared/api';
+import { DeleteDialog } from '../shared/DeleteDialog';
 import { getLayout } from '../site/contract/catalog';
 import { SECTION_NAMES } from '../site/contract/section';
-import type { AdminDesign } from './api';
+import { deleteDesign, type AdminDesign } from './api';
 import { arrived, designPage } from './InboxTable';
+import { signInAgain } from './pages/DashboardPage';
 import { VersionList } from './VersionList';
+
+/** What the question says will be gone, in the panel's own words. */
+export const WHAT_GOES = 'This design, its versions, the conversation and the photos will be deleted for good. This cannot be undone.';
+/** Why an export is read before it is handed over: the team's notes are in it. */
+export const EXPORT_NOTE = 'A note for the team may say what was not meant for the client. Read an export before you hand it over.';
+
+/**
+ * One sentence, which a person understands, for a way the server answered a delete other than well (J.3). The code
+ * decides the words: what a server wrote is never shown.
+ */
+export function deleteRefused(error: unknown): string {
+  return error instanceof ApiError && error.code === 'too-many' ? 'We asked the server too often in a minute, so wait a moment and try again.' : 'We could not delete this design just now. Check your connection and try again.';
+}
 
 /** A text the client typed, or nothing. Anything else a field holds is not shown. */
 const typed = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
@@ -47,6 +64,28 @@ export function SummaryPanel({ state, id, shown, toLookAt, onChoose, client, onD
   // The server keeps an industry as its id ("food"): it is shown as a word, and never given a name the page does not know.
   const industry = state.design.industry ? state.design.industry.charAt(0).toUpperCase() + state.design.industry.slice(1) : '';
   const design = state.versions.find((one) => one.number === shown)?.design ?? state.current.design;
+  // The question of the delete (Task 4.13). Nothing is sent until "Delete" is pressed in it.
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  const remove = async (): Promise<void> => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await deleteDesign(id);
+    } catch (error) {
+      // A design the server no longer holds is gone, which is what was asked for.
+      if (!(error instanceof ApiError && error.status === 404)) {
+        if (!signInAgain(error)) setNotice(deleteRefused(error));
+        return;
+      }
+    } finally {
+      setBusy(false);
+    }
+    // The design is gone. The panel goes back to the inbox, where it is no longer listed.
+    location.assign('/admin');
+  };
   return (
     <>
       <style>{SUMMARY_CSS}</style>
@@ -109,10 +148,25 @@ export function SummaryPanel({ state, id, shown, toLookAt, onChoose, client, onD
           <a class="a-out" href={exportUrl(id)} download>
             Export everything stored
           </a>
-          <a class="a-quiet" href={designPage(id)} aria-disabled="true" tabIndex={-1} title="Deleting a design is not built yet" onClick={(event) => event.preventDefault()}>
+          {/* The owner reads an export before handing it over: a note for the team may say what was not meant for the client. */}
+          <p class="a-hint a-export-note">{EXPORT_NOTE}</p>
+          {/* Task 4.13: the link that did nothing is a button that asks first. */}
+          <button id="a-delete" type="button" class="a-delete ui-btn ui-btn-secondary" disabled={busy} onClick={() => { setNotice(''); setAsking(true); }}>
             Delete this design
-          </a>
+          </button>
         </nav>
+        <DeleteDialog
+          open={asking}
+          what={WHAT_GOES}
+          busy={busy}
+          notice={asking ? notice : ''}
+          atEnd
+          onClose={() => {
+            setAsking(false);
+            setNotice('');
+          }}
+          onConfirm={remove}
+        />
       </div>
     </>
   );
@@ -134,10 +188,11 @@ const SUMMARY_CSS = `
 .a-section-name{font-weight:var(--weight-medium);color:var(--ink)}
 .a-section-layout{margin-inline-start:auto;color:var(--muted);text-align:end}
 .a-change{display:inline-flex;align-items:center;min-height:var(--tap-min);padding-inline:.5rem;color:var(--action-text);font-weight:var(--weight-medium);text-decoration:underline;text-underline-offset:.2em;white-space:nowrap}
-.a-links{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;padding-block-start:.2rem}
-.a-out,.a-quiet{display:inline-flex;align-items:center;min-height:var(--tap-min);color:var(--action-text);font-weight:var(--weight-medium);text-decoration:underline;text-underline-offset:.2em}
-.a-quiet{color:var(--muted);text-decoration-color:var(--line-strong);text-decoration-style:dotted}
-.a-quiet[aria-disabled="true"]{cursor:default}
+/* The export, the note beside it and the delete. The note shares the export's row where there is room, and stands under it where there is not. */
+.a-links{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1.2rem;padding-block-start:.2rem}
+.a-out{display:inline-flex;align-items:center;flex:none;min-height:var(--tap-min);color:var(--action-text);font-weight:var(--weight-medium);text-decoration:underline;text-underline-offset:.2em}
+.a-export-note{flex:1 1 14rem;min-width:0}
+.a-delete{flex:none}
 .a-hint{margin:0;font-size:var(--text-sm);color:var(--muted)}
 .a-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 `;

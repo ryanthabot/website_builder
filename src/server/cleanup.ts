@@ -7,15 +7,17 @@
 // A draft is claimed before anything of it is removed, by one statement that takes its own row only if it is still a
 // draft older than the cutoff. So a send that lands while the cleanup is removing it, or any other change, keeps the
 // design whole, its files with it: a send that read the row a moment before then writes nothing, and one after finds no
-// design. The photo files go next: when the store cannot remove them, the rows that belong to the draft stay without
-// their design, and what is left is tried again the next night. Task 4.13 uses the same way of removing a design when the
-// owner or a client asks for it.
+// design. The removal itself is `eraseDesign` (erase.ts), the one function that the client's delete, the administrator's
+// delete and this cleanup call (Task 4.13): it removes the files, then the rows, and what a store could not remove is
+// found again the next night by the versions it left.
 
-/** Where every file of a design is stored. */
-export const photoPrefix = (designId: string): string => `designs/${designId}/`;
+import { eraseDesign, photoKey, type EraseDb, type EraseStorage } from './erase';
 
-/** The key of one photo file in the photo store (R2). */
-export const photoKey = (designId: string, photoId: string, kind: string): string => `${photoPrefix(designId)}${photoId}/${kind}`;
+/** Where every file of a design is stored, and the key of one photo file: named here as `photos.ts` has always read them. */
+export { photoKey, photoPrefix } from './erase';
+
+/** What the cleanup removes from the photo store. */
+export type CleanupStorage = EraseStorage;
 
 /** How long a draft that was never sent is kept: thirty days, as vision.md says. */
 export const DAYS_KEPT = 30;
@@ -39,13 +41,6 @@ export interface CleanupDb {
   deleteDesign(designId: string): Promise<void>;
   /** Removes the one-time links that expired before `now` and those used before `usedBefore` (seven days ago), and says how many. */
   deleteExpiredLinks(now: string, usedBefore: string): Promise<number>;
-}
-
-/** What the cleanup removes from the photo store. */
-export interface CleanupStorage {
-  removeObjects(keys: string[]): Promise<unknown>;
-  /** Every file stored under a prefix, as the store lists them. A store that cannot list gives nothing. */
-  listObjects?(prefix: string): Promise<string[]>;
 }
 
 export interface CleanupResult {
@@ -84,14 +79,12 @@ export async function runCleanup(db: CleanupDb, storage: CleanupStorage, now: nu
   let designs = 0;
   let objects = 0;
   for (const { id } of expired) {
-    // Claimed first, and only then touched. A send that was stored since the draft was selected keeps the design whole.
-    if (!(await db.claim(id, cutoff))) continue;
-    // Every file of the design: those its rows name, and any a failed upload left that no row names.
-    const keys = [...new Set([...(await db.photoKeys(id)), ...((await storage.listObjects?.(photoPrefix(id))) ?? [])])];
-    if (keys.length > 0) await storage.removeObjects(keys);
-    await db.deleteDesign(id);
+    // Erased by the one function (erase.ts). The claim it is handed is the cleanup's own: a draft is taken only if it is
+    // still a draft older than the cutoff, so a send that was stored since the draft was selected keeps the design whole.
+    const erased = await eraseDesign({ take: (designId) => db.claim(designId, cutoff), photoKeys: (designId) => db.photoKeys(designId), deleteDesign: (designId) => db.deleteDesign(designId) }, storage, id);
+    if (erased === null) continue;
     designs++;
-    objects += keys.length;
+    objects += erased;
   }
   // The one-time links are swept here too, under the same guard as the drafts (Task 4.6): one that expired goes the
   // first night, and one that was used goes seven days after it was used, though it had not expired yet.
@@ -99,8 +92,8 @@ export async function runCleanup(db: CleanupDb, storage: CleanupStorage, now: nu
   return { designs, objects, links };
 }
 
-/** The cleanup on the server's own stores: the database (D1) and the photo store (R2). */
-export function storesOf(env: Env): { db: CleanupDb; storage: CleanupStorage } {
+/** The cleanup on the server's own stores: the database (D1) and the photo store (R2). The database also takes a design unconditionally, for the two routes that erase at somebody's ask (Task 4.13). */
+export function storesOf(env: Env): { db: CleanupDb & EraseDb; storage: CleanupStorage } {
   const database = env.DB;
   return {
     db: {
@@ -118,6 +111,10 @@ export function storesOf(env: Env): { db: CleanupDb; storage: CleanupStorage } {
         // No row gone: either the design is still there, sent or changed since it was selected, or its row went on an earlier night.
         if (gone.meta.changes > 0) return true;
         return (await database.prepare('SELECT 1 FROM designs WHERE id = ?').bind(designId).first()) === null;
+      },
+      async take(designId) {
+        // One statement, and the design's own row alone: everything else of it waits until this has gone.
+        return (await database.prepare('DELETE FROM designs WHERE id = ?').bind(designId).run()).meta.changes > 0;
       },
       async photoKeys(designId) {
         const { results } = await database.prepare('SELECT id, kind FROM photos WHERE design_id = ?').bind(designId).all<{ id: string; kind: string }>();
