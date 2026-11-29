@@ -26,6 +26,12 @@ export interface FieldRule {
   required?: boolean;
   /** The most characters. */
   max?: number;
+  /**
+   * The layouts of the section that draw this field: the photo of a contact section is drawn by contact-7 alone, and
+   * the photo of a footer by footer-9 (issue #303). Left out, every layout may draw it. The photos step asks for such a
+   * field where the section is on one of these layouts, or where the wording already holds a value for it.
+   */
+  layouts?: number[];
 }
 
 export interface ListRule {
@@ -265,6 +271,8 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
       f('successText', 'interface', 'long', 'Message after sending', {
         example: "Thanks. We'll be in touch soon.", max: 200,
       }),
+      // The photograph behind the form, drawn by contact-7 alone (issue #303).
+      f('photo', 'fact', 'photo', 'Photo', { layouts: [7] }),
     ],
   },
   footer: {
@@ -276,6 +284,8 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
       f('copyrightName', 'fact', 'text', 'Name in the copyright line', { hint: 'Trading name, if different', max: 60 }),
       f('legalLinks.*.label', 'interface', 'text', 'Link text', { example: 'Privacy', required: true, max: 30 }),
       f('legalLinks.*.url', 'fact', 'url', 'Where the link goes', { hint: 'https://', required: true, max: 300 }),
+      // The photograph of the strip, drawn by footer-9 alone (issue #303).
+      f('photo', 'fact', 'photo', 'Photo', { layouts: [9] }),
     ],
   },
 };

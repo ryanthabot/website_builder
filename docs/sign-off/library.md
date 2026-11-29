@@ -37,7 +37,6 @@ footer-7 and footer-9 looked alike on the earlier sheets, where footer-9 had no 
 - `The last row of a grid`: a row that cannot be filled: 5 or 7 items in rows of four, and the 8 logo squares.
 - `features-6`: the empty cell beside its third group.
 - `location-2`: the empty space at 1280px.
-- `contact-7`: its sheet shows a photograph in its slot, although the content format cannot carry one for a client's site today: a client's site draws the placeholder there until the format can.
 - `footer-5 and footer-6`: footer-5's column of links from 880px, and footer-6's four columns. The plan's brief in Appendix L keeps them.
 - `pricing-10`: its list, with an empty cell.
 

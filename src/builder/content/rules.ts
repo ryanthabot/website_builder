@@ -52,11 +52,41 @@ export function hasPart(rules: Rules, part: Part): boolean {
   return fields.length > 0 || Object.keys(lists).length > 0;
 }
 
-/** The rules of the form of the business, or of one section of the page. Nothing for a section the page does not hold. */
-export function rulesOf(sectionId: string, design: Design): Rules | undefined {
+/** The value at a path as a rule writes it for one field: "photo". Nothing is there: `undefined`. */
+function valueAt(root: unknown, path: string): unknown {
+  let value = root;
+  for (const key of path.split('.')) {
+    if (typeof value !== 'object' || value === null) return undefined;
+    value = (value as Record<string, unknown>)[key];
+  }
+  return value;
+}
+
+/**
+ * The rules the form of a section draws for the layout the section is on (issue #303). A rule that names the layouts
+ * that draw its field (`layouts`) is kept where the section is on one of them, and where the wording already holds a
+ * value for it, so that the value can be seen to and taken away: the step never lists an answer it offers no way to
+ * give. Every other rule is kept as it is.
+ */
+export function rulesFor(rules: Rules, layout: number | undefined, wording: unknown): Rules {
+  const kept = (rule: FieldRule): boolean => {
+    if (rule.layouts === undefined || layout === undefined || rule.layouts.includes(layout)) return true;
+    const value = valueAt(wording, rule.path);
+    return value !== undefined && value !== null && value !== '';
+  };
+  return { fields: rules.fields.filter(kept), lists: rules.lists };
+}
+
+/**
+ * The rules of the form of the business, or of one section of the page. Nothing for a section the page does not hold.
+ * With the wording of the form, they are the rules its section draws on its layout (`rulesFor`); without it, every
+ * rule of the section, as a message at a field is found by.
+ */
+export function rulesOf(sectionId: string, design: Design, wording?: unknown): Rules | undefined {
   if (sectionId === 'site') return { fields: SITE_RULES, lists: SITE_LISTS };
-  const type = design.sections.find((section) => section.id === sectionId)?.type;
-  return type ? SECTION_RULES[type] : undefined;
+  const section = design.sections.find((section) => section.id === sectionId);
+  if (!section) return undefined;
+  return wording === undefined ? SECTION_RULES[section.type] : rulesFor(SECTION_RULES[section.type], section.layout, wording);
 }
 
 /** The step an issue of the wording's own check belongs to: the photos when the rule at its place is a photo, and the wording for everything else. */
