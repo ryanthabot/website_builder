@@ -1,0 +1,25 @@
+# e2e.log, 889 lines: the lines that matter for issue #326, colours taken off
+
+2026-11-29T19:47:58.524Z pw:webserver Starting WebServer process node scripts/dev-vars.mjs write && npm run dev -- --port 10569 --strictPort...
+[WebServer]     - No environment found in configuration with name "e2e".
+[WebServer] Using secrets defined in .dev.vars.e2e
+[WebServer] POST /api/designs/:token/submit: the lead email was not sent, because RESEND_API_KEY is not set.
+2026-11-29T19:55:09.537Z pw:webserver Terminated the WebServer
+  1) [e2e] › tests\e2e\admin-download.spec.ts:48:1 › the owner downloads a complete project ────────
+  2) [e2e] › tests\e2e\admin-look.spec.ts:201:1 › on a desk that is not tall, the edit page keeps its preview and its save 
+  3) [e2e] › tests\e2e\design.spec.ts:30:1 › the arrows cycle a section’s layouts and say which is showing 
+  4) [e2e] › tests\e2e\optional-fields.spec.ts:23:1 › the wording step edits the optional fields, and asks for none of them while they are empty 
+  5) [e2e] › tests\e2e\phone.spec.ts:34:1 › in a preview narrower than 600px the header's menu is shut until its button opens it, as on a site with the script, and the frame runs no script 
+  6) [e2e] › tests\e2e\preview.spec.ts:156:1 › a change made in place keeps the legal links of the footer, the bar for phones and the title 
+  7) [e2e] › tests\e2e\public.spec.ts:264:1 › on the owner's pages, "Accept" writes the consent cookie for a year and the tool is loaded; a visitor who chose is not asked again 
+  8) [e2e] › tests\e2e\send.spec.ts:99:1 › a save refused for its wording shows each issue at its field, brings the first into view and keeps what was typed 
+  9) [e2e-phone] › tests\e2e\admin-dashboard.spec.ts:31:1 › the admin pages have no accessibility violations 
+  10) [e2e-phone] › tests\e2e\admin-download.spec.ts:108:1 › a Site ID that is a domain, as Plausible gives, goes into the site 
+  11) [e2e-phone] › tests\e2e\content.spec.ts:11:1 › wording typed in the form appears in the preview 
+  12) [e2e-phone] › tests\e2e\content.spec.ts:30:1 › the step lists what is missing, and will not go on until it is filled 
+  13) [e2e-phone] › tests\e2e\content.spec.ts:43:1 › a list grows within its limits ────────────────
+  14) [e2e-phone] › tests\e2e\design.spec.ts:30:1 › the arrows cycle a section’s layouts and say which is showing 
+  15) [e2e-phone] › tests\e2e\design.spec.ts:55:1 › a preset and a custom colour both reach the page 
+  16) [e2e-phone] › tests\e2e\preview.spec.ts:112:1 › after a layout change every section has the band a download gives it 
+  16 failed
+  251 passed (7.2m)

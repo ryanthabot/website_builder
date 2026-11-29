@@ -1,0 +1,101 @@
+2026-11-29T19:47:00.779Z pw:webserver Starting WebServer process node scripts/dev-vars.mjs write && npm run dev -- --port 10569 --strictPort...
+2026-11-29T19:47:00.803Z pw:webserver Process started
+2026-11-29T19:47:00.803Z pw:webserver Waiting for availability...
+2026-11-29T19:47:00.806Z pw:webserver Waiting 100ms
+2026-11-29T19:47:00.922Z pw:webserver Waiting 250ms
+2026-11-29T19:47:01.186Z pw:webserver Waiting 500ms
+[WebServer] 
+[WebServer] > website-creator@0.0.0 dev
+[WebServer] > npm run pages && vite dev --port 10569 --strictPort
+[WebServer] 
+2026-11-29T19:47:01.700Z pw:webserver Waiting 1000ms
+[WebServer] 
+[WebServer] > website-creator@0.0.0 pages
+[WebServer] > vite build --config vite.pages.config.ts && node dist-pages/build.js
+[WebServer] 
+2026-11-29T19:47:02.712Z pw:webserver Waiting 1000ms
+[WebServer] vite v8.3.8 building ssr environment for production...
+[WebServer] transforming...
+[WebServer] ✓ 584 modules transformed.
+[WebServer] rendering chunks...
+[WebServer] computing gzip size...
+[WebServer] dist-pages/build.js  1,024.45 kB │ gzip: 162.07 kB
+[WebServer] 
+[WebServer] ✓ built in 417ms
+[WebServer] wrote public/how-it-works/index.html
+[WebServer] wrote public/prices/index.html
+[WebServer] wrote public/accessibility/index.html
+[WebServer] wrote public/cookies/index.html
+[WebServer] wrote public/privacy/index.html
+[WebServer] wrote public/service-agreement/index.html
+[WebServer] wrote public/terms/index.html
+[WebServer] wrote public/blog/index.html
+[WebServer] wrote public/blog/what-to-have-ready/index.html
+[WebServer] wrote public/blog/how-the-process-goes/index.html
+[WebServer] wrote public/feed.xml
+[WebServer] wrote dist-pages/home.html
+[WebServer] wrote dist-pages/app.html
+[WebServer] wrote dist-pages/site.json
+[WebServer] wrote public/404.html
+[WebServer] wrote public/robots.txt
+[WebServer] wrote public/sitemap.xml
+[WebServer] wrote public/pages.css
+[WebServer] wrote public/_headers
+[WebServer] wrote public/og.jpg
+[WebServer] wrote public/designer.webp
+[WebServer] wrote public/designer-phone.webp
+2026-11-29T19:47:03.722Z pw:webserver Waiting 1000ms
+2026-11-29T19:47:04.734Z pw:webserver Waiting 1000ms
+2026-11-29T19:47:05.746Z pw:webserver Waiting 1000ms
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - import "./scripts/home-plugin" without a file extension (vite.config.ts:4:28). Add the file extension
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+[WebServer] ▲ [WARNING] Processing wrangler.jsonc configuration:
+[WebServer] 
+[WebServer]     - No environment found in configuration with name "e2e".
+[WebServer]       Before using `--env=e2e` there should be an equivalent environment section in the configuration.
+[WebServer]   
+[WebServer]       Consider adding an environment configuration section to the wrangler.jsonc file:
+[WebServer]       ```
+[WebServer]       [env.e2e]
+[WebServer]       ```
+[WebServer]   
+[WebServer] 
+[WebServer] 
+[WebServer] Using secrets defined in .dev.vars.e2e
+2026-11-29T19:47:06.759Z pw:webserver Waiting 1000ms
+2026-11-29T19:47:07.768Z pw:webserver Waiting 1000ms
+2026-11-29T19:47:08.776Z pw:webserver Waiting 1000ms
+[WebServer] 
+[WebServer]   VITE v8.3.8  ready in 5945 ms
+[WebServer] 
+[WebServer]   ➜  Local:   http://localhost:10569/
+[WebServer]   ➜  Network: use --host to expose
+[WebServer]   ➜  Debug:   http://localhost:10569/__debug
+[WebServer] 
+[WebServer] The Cloudflare Vite plugin detected this dev session is running in an AI agent.
+[WebServer] The Local Explorer API is available at http://localhost:10569/cdn-cgi/local/explorer/api
+[WebServer] Useful routes:
+[WebServer]   GET http://localhost:10569/cdn-cgi/local/explorer/api/local/workers - local Workers and bindings
+[WebServer]   POST http://localhost:10569/cdn-cgi/local/explorer/api/local/scheduled?worker=<name> - invoke a Worker's scheduled handler; cron is required (see the OpenAPI schema for the full request)
+[WebServer]   GET http://localhost:10569/cdn-cgi/local/explorer/api/storage/kv/namespaces - KV namespaces
+[WebServer]   GET http://localhost:10569/cdn-cgi/local/explorer/api/d1/database - D1 databases
+[WebServer]   GET http://localhost:10569/cdn-cgi/local/explorer/api/r2/buckets - R2 buckets
+[WebServer]   GET http://localhost:10569/cdn-cgi/local/explorer/api/workers/durable_objects/namespaces - Durable Object namespaces
+[WebServer]   GET http://localhost:10569/cdn-cgi/local/explorer/api/workflows - Workflows
+[WebServer]   POST http://localhost:10569/cdn-cgi/local/explorer/api/local/observability/query - run a read-only SQL query (SELECT/WITH only) over captured request traces and console logs. Tables: spans, logs (read attributes via json(attributes)). Example:
+[WebServer]     curl -X POST http://localhost:10569/cdn-cgi/local/explorer/api/local/observability/query -H 'Content-Type: application/json' -d '{"sql":"SELECT service, name, outcome, duration_ms FROM spans WHERE parent_id IS NULL LIMIT 20"}'
+[WebServer]   POST http://localhost:10569/cdn-cgi/local/explorer/api/local/observability/clear - clear all captured traces and logs
+[WebServer] If the routes above don't cover what you need, fetch the full OpenAPI schema (large - use only as a last resort):
+[WebServer]   GET http://localhost:10569/cdn-cgi/local/explorer/api - OpenAPI schema
+[WebServer] 
+2026-11-29T19:47:09.782Z pw:webserver WebServer available
+
+Running 1 test using 1 worker
+
+[WebServer] POST /api/designs/:token/submit: the lead email was not sent, because RESEND_API_KEY is not set.
+  ok 1 [e2e] › tests\e2e\zz-probe-326.spec.ts:13:1 › probe #326: a design is created and sent through the real routes (810ms)
+2026-11-29T19:47:14.417Z pw:webserver Terminating the WebServer
+2026-11-29T19:47:14.633Z pw:webserver Terminated the WebServer
+
+  1 passed (13.9s)

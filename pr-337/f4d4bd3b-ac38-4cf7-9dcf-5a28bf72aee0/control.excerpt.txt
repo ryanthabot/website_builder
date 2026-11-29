@@ -1,0 +1,3 @@
+# control.log, 67 lines: the lines that matter for issue #326, colours taken off
+
+Using secrets defined in .dev.vars

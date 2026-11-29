@@ -1,0 +1,10 @@
+# e2e-third.log, 468 lines: the lines that matter for issue #326, colours taken off
+
+2026-11-29T19:58:19.575Z pw:webserver Starting WebServer process node scripts/dev-vars.mjs write && npm run dev -- --port 10569 --strictPort...
+[WebServer]     - No environment found in configuration with name "e2e".
+[WebServer] Using secrets defined in .dev.vars.e2e
+[WebServer] POST /api/designs/:token/submit: the lead email was not sent, because RESEND_API_KEY is not set.
+2026-11-29T20:02:52.340Z pw:webserver Terminated the WebServer
+  1) [e2e] › tests\e2e\erase.spec.ts:50:1 › the owner is asked on the page of one design, and keeping it deletes nothing 
+  1 failed
+  266 passed (4.5m)

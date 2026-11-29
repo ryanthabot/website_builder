@@ -1,0 +1,129 @@
+2026-11-29T19:47:27.372Z pw:webserver Starting WebServer process node scripts/dev-vars.mjs write && npm run dev -- --port 10569 --strictPort...
+2026-11-29T19:47:27.403Z pw:webserver Process started
+2026-11-29T19:47:27.404Z pw:webserver Waiting for availability...
+2026-11-29T19:47:27.408Z pw:webserver Waiting 100ms
+2026-11-29T19:47:27.510Z pw:webserver Waiting 250ms
+2026-11-29T19:47:27.774Z pw:webserver Waiting 500ms
+[WebServer] 
+[WebServer] > website-creator@0.0.0 dev
+[WebServer] > npm run pages && vite dev --port 10569 --strictPort
+[WebServer] 
+2026-11-29T19:47:28.288Z pw:webserver Waiting 1000ms
+[WebServer] 
+[WebServer] > website-creator@0.0.0 pages
+[WebServer] > vite build --config vite.pages.config.ts && node dist-pages/build.js
+[WebServer] 
+2026-11-29T19:47:29.299Z pw:webserver Waiting 1000ms
+[WebServer] vite v8.3.8 building ssr environment for production...
+[WebServer] transforming...
+[WebServer] ✓ 584 modules transformed.
+[WebServer] rendering chunks...
+[WebServer] computing gzip size...
+[WebServer] dist-pages/build.js  1,024.45 kB │ gzip: 162.07 kB
+[WebServer] 
+[WebServer] ✓ built in 410ms
+2026-11-29T19:47:30.309Z pw:webserver Waiting 1000ms
+[WebServer] wrote public/how-it-works/index.html
+[WebServer] wrote public/prices/index.html
+[WebServer] wrote public/accessibility/index.html
+[WebServer] wrote public/cookies/index.html
+[WebServer] wrote public/privacy/index.html
+[WebServer] wrote public/service-agreement/index.html
+[WebServer] wrote public/terms/index.html
+[WebServer] wrote public/blog/index.html
+[WebServer] wrote public/blog/what-to-have-ready/index.html
+[WebServer] wrote public/blog/how-the-process-goes/index.html
+[WebServer] wrote public/feed.xml
+[WebServer] wrote dist-pages/home.html
+[WebServer] wrote dist-pages/app.html
+[WebServer] wrote dist-pages/site.json
+[WebServer] wrote public/404.html
+[WebServer] wrote public/robots.txt
+[WebServer] wrote public/sitemap.xml
+[WebServer] wrote public/pages.css
+[WebServer] wrote public/_headers
+[WebServer] wrote public/og.jpg
+[WebServer] wrote public/designer.webp
+[WebServer] wrote public/designer-phone.webp
+2026-11-29T19:47:31.319Z pw:webserver Waiting 1000ms
+2026-11-29T19:47:32.331Z pw:webserver Waiting 1000ms
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - import "./scripts/home-plugin" without a file extension (vite.config.ts:4:28). Add the file extension
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+[WebServer] ▲ [WARNING] Processing wrangler.jsonc configuration:
+[WebServer] 
+[WebServer]     - No environment found in configuration with name "e2e".
+[WebServer]       Before using `--env=e2e` there should be an equivalent environment section in the configuration.
+[WebServer]   
+[WebServer]       Consider adding an environment configuration section to the wrangler.jsonc file:
+[WebServer]       ```
+[WebServer]       [env.e2e]
+[WebServer]       ```
+[WebServer]   
+[WebServer] 
+[WebServer] 
+[WebServer] Using secrets defined in .dev.vars.e2e
+2026-11-29T19:47:33.341Z pw:webserver Waiting 1000ms
+2026-11-29T19:47:34.351Z pw:webserver Waiting 1000ms
+2026-11-29T19:47:35.362Z pw:webserver Waiting 1000ms
+2026-11-29T19:47:36.378Z pw:webserver Waiting 1000ms
+[WebServer] 
+[WebServer]   VITE v8.3.8  ready in 6399 ms
+[WebServer] 
+[WebServer]   ➜  Local:   http://localhost:10569/
+[WebServer]   ➜  Network: use --host to expose
+[WebServer]   ➜  Debug:   http://localhost:10569/__debug
+[WebServer] 
+[WebServer] The Cloudflare Vite plugin detected this dev session is running in an AI agent.
+[WebServer] The Local Explorer API is available at http://localhost:10569/cdn-cgi/local/explorer/api
+[WebServer] Useful routes:
+[WebServer]   GET http://localhost:10569/cdn-cgi/local/explorer/api/local/workers - local Workers and bindings
+[WebServer]   POST http://localhost:10569/cdn-cgi/local/explorer/api/local/scheduled?worker=<name> - invoke a Worker's scheduled handler; cron is required (see the OpenAPI schema for the full request)
+[WebServer]   GET http://localhost:10569/cdn-cgi/local/explorer/api/storage/kv/namespaces - KV namespaces
+[WebServer]   GET http://localhost:10569/cdn-cgi/local/explorer/api/d1/database - D1 databases
+[WebServer]   GET http://localhost:10569/cdn-cgi/local/explorer/api/r2/buckets - R2 buckets
+[WebServer]   GET http://localhost:10569/cdn-cgi/local/explorer/api/workers/durable_objects/namespaces - Durable Object namespaces
+[WebServer]   GET http://localhost:10569/cdn-cgi/local/explorer/api/workflows - Workflows
+[WebServer]   POST http://localhost:10569/cdn-cgi/local/explorer/api/local/observability/query - run a read-only SQL query (SELECT/WITH only) over captured request traces and console logs. Tables: spans, logs (read attributes via json(attributes)). Example:
+[WebServer]     curl -X POST http://localhost:10569/cdn-cgi/local/explorer/api/local/observability/query -H 'Content-Type: application/json' -d '{"sql":"SELECT service, name, outcome, duration_ms FROM spans WHERE parent_id IS NULL LIMIT 20"}'
+[WebServer]   POST http://localhost:10569/cdn-cgi/local/explorer/api/local/observability/clear - clear all captured traces and logs
+[WebServer] If the routes above don't cover what you need, fetch the full OpenAPI schema (large - use only as a last resort):
+[WebServer]   GET http://localhost:10569/cdn-cgi/local/explorer/api - OpenAPI schema
+[WebServer] 
+2026-11-29T19:47:37.386Z pw:webserver WebServer available
+
+Running 1 test using 1 worker
+
+[probe #326] .dev.vars.e2e is there: true; .dev.vars is there: true; the run's file equals the example: true
+  x  1 [e2e] › tests\e2e\zz-probe-326-fail.spec.ts:9:1 › probe #326: the run's file is there while its server is up; this test fails on purpose (11ms)
+2026-11-29T19:47:38.056Z pw:webserver Terminating the WebServer
+2026-11-29T19:47:38.249Z pw:webserver Terminated the WebServer
+
+
+  1) [e2e] › tests\e2e\zz-probe-326-fail.spec.ts:9:1 › probe #326: the run's file is there while its server is up; this test fails on purpose 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 2
+    Received: 1
+
+      11 |   expect(existsSync('.dev.vars.e2e')).toBe(true);
+      12 |   expect(existsSync('.dev.vars')).toBe(true);
+    > 13 |   expect(1).toBe(2);
+         |             ^
+      14 | });
+      15 |
+        at C:\Users\ourde\.codeden\wt\website-builder\f4d4bd3b\tests\e2e\zz-probe-326-fail.spec.ts:13:13
+
+    Error Context: test-results\e2e-zz-probe-326-fail-prob-3554d--this-test-fails-on-purpose-e2e\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\e2e-zz-probe-326-fail-prob-3554d--this-test-fails-on-purpose-e2e\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\e2e-zz-probe-326-fail-prob-3554d--this-test-fails-on-purpose-e2e\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [e2e] › tests\e2e\zz-probe-326-fail.spec.ts:9:1 › probe #326: the run's file is there while its server is up; this test fails on purpose 

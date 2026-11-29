@@ -1,0 +1,4 @@
+# own.log, 78 lines: the lines that matter for issue #326, colours taken off
+
+    - No environment found in configuration with name "e2e".
+Using secrets defined in .dev.vars.e2e

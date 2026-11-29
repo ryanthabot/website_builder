@@ -1,0 +1,11 @@
+# alone.log, 222 lines: the lines that matter for issue #326, colours taken off
+
+2026-11-29T20:03:43.634Z pw:webserver Starting WebServer process node scripts/dev-vars.mjs write && npm run dev -- --port 10569 --strictPort...
+[WebServer]     - No environment found in configuration with name "e2e".
+[WebServer] Using secrets defined in .dev.vars.e2e
+[WebServer] POST /api/designs/:token/submit: the lead email was not sent, because RESEND_API_KEY is not set.
+2026-11-29T20:06:02.226Z pw:webserver Terminated the WebServer
+  1) [api] › tests\e2e\api\admin-team.spec.ts:18:1 › the owner invites an admin, sees the link, and can disable the admin 
+  1 failed
+  126 did not run
+  62 passed (2.3m)
