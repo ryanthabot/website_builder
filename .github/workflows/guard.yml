@@ -1,0 +1,65 @@
+  # The guard of the repository (issue #335): only approved accounts may write here. The workflow runs scripts/gh-guard.mjs on
+  # every new thread, comment and review, and the script decides from the author alone: the login against the approved list.
+  #
+  # The approved accounts are one list, the repository's Actions variable APPROVED_LOGINS (comma-separated logins). When the
+  # variable is not set, the script takes ryanthabot alone. A second account is added there by the owner (Settings, Secrets and
+  # variables, Actions, Variables).
+  #
+  # What the run may do is the least that allows this: to write on issues and on pull requests, and nothing else. It has no
+  # secret: its token is the one GitHub gives the run, and it reads the one variable.
+  #
+  # It checks out nothing and runs no action. The script is fetched from main, whatever branch or ref the event names, so a
+  # pull request cannot change what guards it. Until the pull request that adds the script is on main, main has none: the run
+  # says so and does nothing more.
+  #
+  # A pull request is read on pull_request_target, and never on pull_request: that event gives the run the token this workflow
+  # declares, for a pull request from a fork as for any other, and it takes the workflow file from the base branch, so the pull
+  # request cannot change the guard either. It is right for this workflow alone, because nothing here runs a pull request's code;
+  # a workflow that checks a pull request out, or runs anything from it, must never use it.
+  #
+  # The event reaches the script as a file, at the path GitHub keeps in GITHUB_EVENT_PATH. No line of the event is written into
+  # a command.
+  #
+  # The comments here are indented on purpose: the plan gives this file as a block, and a line of a block that starts with "# "
+  # is read as a heading there.
+name: Guard
+
+on:
+  issues:
+    types: [opened, reopened]
+  pull_request_target:
+    types: [opened, reopened]
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # The token of the run: what signs the call that fetches the script and the calls the script makes.
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - name: Fetch the guard's script from main, and from nowhere else
+        run: |
+          if gh api --header "Accept: application/vnd.github.raw" "repos/$GITHUB_REPOSITORY/contents/scripts/gh-guard.mjs?ref=main" > gh-guard.mjs
+          then
+            echo "Fetched scripts/gh-guard.mjs from main."
+          else
+            rm -f gh-guard.mjs
+            echo "::warning::The guard did not run: scripts/gh-guard.mjs is not on main. The version on main is the one that guards, never the one a pull request adds."
+          fi
+      # The guard itself: the command is node and the script, and nothing else. It runs only when the script was fetched.
+      - run: node gh-guard.mjs
+        if: hashFiles('gh-guard.mjs') != ''
+        env:
+          # The approved accounts, as the owner set them. An empty value makes the script take ryanthabot alone.
+          APPROVED_LOGINS: ${{ vars.APPROVED_LOGINS }}

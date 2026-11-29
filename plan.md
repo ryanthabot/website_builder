@@ -795,6 +795,76 @@ jobs:
           path: test-results/
 ```
 
+`.github/workflows/guard.yml`. The guard of the repository (issue #335): only approved accounts may write here, and nothing from another account stays. The approved accounts are one list, the repository's Actions variable `APPROVED_LOGINS` (Settings, Secrets and variables, Actions, Variables: logins separated by commas, read without their case). It holds one account today, `ryanthabot`, and when it is not set or holds nothing the guard takes `ryanthabot` alone: a second account is added to the variable there. The workflow runs `scripts/gh-guard.mjs` on every issue opened or reopened, on every pull request opened or reopened (read on `pull_request_target`), on every new comment on a thread, on every new review comment and on every review submitted, and the script decides from the author alone (the sender, and the user of the comment or the review): it reads no title, body or text to decide, and it opens, runs and follows nothing in what it removes. A thread opened by an approved account is locked at once with the reason `off-topic`, the API's closest to "only approved accounts may write here" (the API has no note on a lock; the line `LOCKED` of the run's log says so beside each lock): on a locked thread a collaborator can always comment, and every approved account has write access. A thread opened by another account is closed as not planned, with one line first, and locked. A comment, a review comment or a review by another account is deleted, and one line is then written on the thread: the account, the rule and the run, and nothing of what was removed. The text of each removal and of each closure is kept in the run's log, line by line after `REMOVED: `. The workflow has the permissions `issues: write` and `pull-requests: write` and nothing more, no secret, no action and no checkout: it fetches the script from `main` and never the version a pull request adds, it reads the event from the file `github.event_path`, and it never runs on `pull_request`. A pull request is read on `pull_request_target` because that event gives the run the token the workflow declares, for a pull request from a fork as for any other, and takes the workflow file from the base branch: it is right for this workflow alone, because nothing here runs a pull request's code, and wrong for any workflow that does. When the API refuses, the run says so in one line and succeeds.
+
+```yaml
+  # The guard of the repository (issue #335): only approved accounts may write here. The workflow runs scripts/gh-guard.mjs on
+  # every new thread, comment and review, and the script decides from the author alone: the login against the approved list.
+  #
+  # The approved accounts are one list, the repository's Actions variable APPROVED_LOGINS (comma-separated logins). When the
+  # variable is not set, the script takes ryanthabot alone. A second account is added there by the owner (Settings, Secrets and
+  # variables, Actions, Variables).
+  #
+  # What the run may do is the least that allows this: to write on issues and on pull requests, and nothing else. It has no
+  # secret: its token is the one GitHub gives the run, and it reads the one variable.
+  #
+  # It checks out nothing and runs no action. The script is fetched from main, whatever branch or ref the event names, so a
+  # pull request cannot change what guards it. Until the pull request that adds the script is on main, main has none: the run
+  # says so and does nothing more.
+  #
+  # A pull request is read on pull_request_target, and never on pull_request: that event gives the run the token this workflow
+  # declares, for a pull request from a fork as for any other, and it takes the workflow file from the base branch, so the pull
+  # request cannot change the guard either. It is right for this workflow alone, because nothing here runs a pull request's code;
+  # a workflow that checks a pull request out, or runs anything from it, must never use it.
+  #
+  # The event reaches the script as a file, at the path GitHub keeps in GITHUB_EVENT_PATH. No line of the event is written into
+  # a command.
+  #
+  # The comments here are indented on purpose: the plan gives this file as a block, and a line of a block that starts with "# "
+  # is read as a heading there.
+name: Guard
+
+on:
+  issues:
+    types: [opened, reopened]
+  pull_request_target:
+    types: [opened, reopened]
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # The token of the run: what signs the call that fetches the script and the calls the script makes.
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - name: Fetch the guard's script from main, and from nowhere else
+        run: |
+          if gh api --header "Accept: application/vnd.github.raw" "repos/$GITHUB_REPOSITORY/contents/scripts/gh-guard.mjs?ref=main" > gh-guard.mjs
+          then
+            echo "Fetched scripts/gh-guard.mjs from main."
+          else
+            rm -f gh-guard.mjs
+            echo "::warning::The guard did not run: scripts/gh-guard.mjs is not on main. The version on main is the one that guards, never the one a pull request adds."
+          fi
+      # The guard itself: the command is node and the script, and nothing else. It runs only when the script was fetched.
+      - run: node gh-guard.mjs
+        if: hashFiles('gh-guard.mjs') != ''
+        env:
+          # The approved accounts, as the owner set them. An empty value makes the script take ryanthabot alone.
+          APPROVED_LOGINS: ${{ vars.APPROVED_LOGINS }}
+```
+
 - [ ] **Step 10: Run everything**
 
 Run: `npm run check && npm run test:e2e`
