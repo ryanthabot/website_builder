@@ -12,6 +12,8 @@
   background: var(--tint);
 }
 .s-process-10-icon { width: 2.25rem; height: 2.25rem; color: var(--action-text); }
+/* The photograph of a step fills the frame, cropped to its shape: what the client chose to keep in frame stays. */
+.s-process-10-photo { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .s-process-10-body { display: grid; gap: var(--space-gap); }
 .s-process-10-number {
   font-family: var(--font-body);

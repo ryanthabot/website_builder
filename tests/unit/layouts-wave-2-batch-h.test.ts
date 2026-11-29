@@ -5,7 +5,7 @@ import postcss, { type Declaration } from 'postcss';
 import { LAYOUTS, layoutCss } from '../../src/site/contract/catalog';
 import type { LayoutMeta, RenderContext } from '../../src/site/contract/section';
 import { renderSection } from '../../src/site/generator/render';
-import type { Button, Content, PhotoRef } from '../../src/site/spec/content';
+import type { Button, Content, ContentOf, PhotoRef } from '../../src/site/spec/content';
 import type { Design, SectionType } from '../../src/site/spec/design';
 import { buildFixtureContent } from '../../src/site/spec/fixtures';
 import { SECTION_RULES, type FieldRule } from '../../src/site/spec/schema';
@@ -35,7 +35,10 @@ import { readPlan, section, table, type Plan } from './plan-read';
  * - **That no word of location-10 stands on its photograph**: the photo and the veil take no pointer, and every word is on
  *   the opaque card. The content carries no photo for a location section, so none is drawn and no placeholder either;
  *   with one given under `photo`, the photo is drawn and every word is still on the card.
- * - **What stands in for what the content cannot carry**: location-9 draws the one place the content carries, as a row.
+ * - **The places and the photograph of a location section (issue #217)**: location-9 draws the one place of the site as
+ *   a row where the section holds no places, and a row for each place where it does; location-10 draws a photograph only
+ *   where the section carries one. Both ways are read; the fields themselves are held in
+ *   `tests/unit/content-optional-fields.test.ts`.
  * - **That no link in the words of a page is shorter than a touch target**: a link that is no button gets the least height
  *   of one by a rule of its own class.
  * - **That the sweep reads the layouts on the page band under a limit that grows with their number, and that the plan says
@@ -147,6 +150,10 @@ interface Entry {
 }
 
 const ALL_REVIEWS: string[] = ['heading', 'reviews.*.quote', 'reviews.*.name', 'reviews.*.context', 'reviews.*.date'];
+/** The photograph of the place and the places of the section (issue #217): location-9 draws the places and location-10 the photograph, and no other layout of this batch draws either. */
+const NOT_DRAWN = ['photo', 'places.*.name', 'places.*.address', 'places.*.hours.*.days', 'places.*.hours.*.time', 'places.*.directionsUrl'];
+/** The places, each with its hours and the way there. */
+const PLACES = ['places.*.name', 'places.*.address', 'places.*.hours.*.days', 'places.*.hours.*.time', 'places.*.directionsUrl'];
 /** The reviews, and not the source they come from. */
 const REVIEWS: Entry = { draws: ALL_REVIEWS, leaves: ['source.platform', 'source.url', 'source.rating'] };
 /** The reviews and their source. */
@@ -154,9 +161,9 @@ const REVIEWS_WITH_SOURCE: Entry = { draws: [...ALL_REVIEWS, 'source.platform', 
 /** The words and the two buttons of a call to action: no photo, as the rows of 5 to 10 name none. */
 const CTA: Entry = { draws: ['heading', 'text', 'button', 'secondaryButton'], leaves: ['photo'] };
 /** Where and when, as its row names them. */
-const ADDRESS_AND_HOURS: Entry = { draws: ['heading', 'showAddress', 'showHours', 'note'], leaves: ['areas.*', 'directionsUrl'] };
+const ADDRESS_AND_HOURS: Entry = { draws: ['heading', 'showAddress', 'showHours', 'note'], leaves: ['areas.*', 'directionsUrl', ...NOT_DRAWN] };
 /** The way there too. */
-const WITH_DIRECTIONS: Entry = { draws: ['heading', 'showAddress', 'showHours', 'note', 'directionsUrl'], leaves: ['areas.*'] };
+const WITH_DIRECTIONS: Entry = { draws: ['heading', 'showAddress', 'showHours', 'note', 'directionsUrl'], leaves: ['areas.*', ...NOT_DRAWN] };
 
 /**
  * By the path of its rule, what each layout draws of its section and what it leaves out. A rule is on one side or the
@@ -172,10 +179,13 @@ const DRAWS: Record<Key, Entry> = {
   'location-5': ADDRESS_AND_HOURS,
   'location-6': ADDRESS_AND_HOURS,
   // The hours are not drawn: its row names a large heading, the address and two buttons.
-  'location-7': { draws: ['heading', 'showAddress', 'note', 'directionsUrl'], leaves: ['showHours', 'areas.*'] },
+  'location-7': { draws: ['heading', 'showAddress', 'note', 'directionsUrl'], leaves: ['showHours', 'areas.*', ...NOT_DRAWN] },
   'location-8': WITH_DIRECTIONS,
-  'location-9': WITH_DIRECTIONS,
-  'location-10': WITH_DIRECTIONS,
+  // A row for each place (issue #217): its name, its address, its hours and the way there of the place. The way there
+  // of the section itself is drawn only where the section holds no place, which the fixture's wording never does.
+  'location-9': { draws: ['heading', 'showAddress', 'showHours', 'note', ...PLACES], leaves: ['areas.*', 'directionsUrl', 'photo'] },
+  // The photograph of the place behind the card (issue #217). No places.
+  'location-10': { draws: ['heading', 'showAddress', 'showHours', 'note', 'directionsUrl', 'photo'], leaves: ['areas.*', ...PLACES] },
   'cta-5': CTA,
   'cta-6': CTA,
   'cta-7': CTA,
@@ -230,6 +240,15 @@ function switchesRead(html: string, key: Key, type: SectionType, content: Conten
 function drawFaults(key: Key, entry: Entry): string[] {
   const type = metaOf(key).type;
   const content = buildFixtureContent(designOf(key), 'default');
+  // A value of a place (issue #217) is named as no other value is, "placed" and where it is: the fixture gives the
+  // days and the hours of a place the same texts as those of the site, and its way there the same address as the
+  // section's, which a layout draws from the site or the section while it draws no place at all.
+  for (const { path, type: kind } of SECTION_RULES[type].fields.filter((one) => one.path.startsWith('places.'))) {
+    for (const { where } of expand(content.sections[type] ?? {}, path)) {
+      // A way there is a web address, as a link must be one for the renderer to write it.
+      setAt(content.sections[type] as Record<string, unknown>, where, kind === 'url' ? `https://example.com/placed/${where}` : `placed ${where}`);
+    }
+  }
   const html = pageOf(key, 'default', content);
   const ofRule = (path: string): { on: number; of: number } => {
     const rule = SECTION_RULES[type].fields.find((one) => one.path === path);
@@ -789,21 +808,28 @@ describe('the eighteen layouts of wave 2, batch H', () => {
     expect(manyFaults('reviews-1', pageOf('reviews-1', 'many'), '<blockquote', 24)).toEqual([]);
   });
 
-  it('location-10 holds every word on its opaque card, and draws no photograph and no placeholder while the content carries none', () => {
+  it('location-10 holds every word on its opaque card, and draws a photograph only where the section carries one, and never a placeholder', () => {
     const css = cssOf('location-10');
     for (const size of SIZES) {
-      const page = pageOf('location-10', size);
+      // Wording with no photograph for the place (issue #217): nothing is drawn in its place, and no grey placeholder either.
+      const page = pageWith('location-10', size, (own) => {
+        own.photo = undefined;
+      });
       const words = read(page).elements.filter((element) => element.text.trim() !== '');
       // With every wording what is drawn is on the card: with the least wording the town of the address and the way there.
       expect(words.length, `${size} wording`).toBeGreaterThan(0);
       expect(words.filter((element) => !within(element, 's-location-10-card')).map(nameOf), `${size} wording`).toEqual([]);
-      // The content format gives a location section no photo: nothing is drawn in its place, and no grey placeholder either.
       expect(opened(page, 'img'), `${size} wording`).toBe(0);
       expect(page, `${size} wording`).not.toContain('placeholder-');
+      // With the photograph the fixture gives each wording but the least, one photograph, and every word still on the card.
+      const fixture = pageOf('location-10', size);
+      const photo = (buildFixtureContent(designOf('location-10'), size).sections.location as ContentOf<'location'>).photo;
+      expect(opened(fixture, 'img'), `${size} wording: the photograph of the fixture`).toBe(photo ? 1 : 0);
+      expect(read(fixture).elements.filter((element) => element.text.trim() !== '' && !within(element, 's-location-10-card')).map(nameOf), `${size} wording`).toEqual([]);
     }
     // The card is the shared part, opaque, whose fill is the fill of a card.
     expect(pageOf('location-10')).toContain('class="ui-card s-location-10-card"');
-    // With a photo given where the format will carry it, the photo and the veil come before the card, and every word is still on the card.
+    // With a photograph of the place chosen (issue #217), the photo and the veil come before the card, and every word is still on the card.
     const SHOP: PhotoRef = { photoId: 'p-shop', alt: 'A photo of the shop' };
     const withPhoto = pageWith('location-10', 'default', (own) => {
       own.photo = SHOP;
@@ -827,20 +853,31 @@ describe('the eighteen layouts of wave 2, batch H', () => {
     expect(ruleFor(css.replace('pointer-events: none; }', '}'), '.s-location-10-photo')['pointer-events']).toBeUndefined();
   });
 
-  it('location-9 draws the one place the content carries, as a row named with the business name', () => {
+  it('location-9 draws the one place of the site as a row named with the business name where the section holds no places, and a row for each place where it does', () => {
     const business = buildFixtureContent(designOf('location-9')).site.businessName;
-    const page = pageOf('location-9');
+    /** The page of location-9 on wording where the section holds no place (issue #217): what it drew before, and draws still. */
+    const noPlaces = (size: Size = 'default'): string =>
+      pageWith('location-9', size, (own) => {
+        own.places = undefined;
+      });
+    const page = noPlaces();
     const rows = (html: string): number => (html.match(/<div class="s-location-9-row">/g) ?? []).length;
     expect(rows(page)).toBe(1);
     expect(page).toContain(`<p class="s-location-9-name">${escaped(business)}</p>`);
     // With the address and the hours both off there is no place to show, and no row.
     const nothing = pageWith('location-9', 'default', (own) => {
+      own.places = undefined;
       own.showAddress = false;
       own.showHours = false;
     });
     expect(rows(nothing)).toBe(0);
     // The reading says a second row planted in memory.
     expect(rows(page.replace('<div class="s-location-9-cell">', '<div class="s-location-9-row"></div><div class="s-location-9-cell">'))).toBe(2);
+    // Where the section holds places, the fixture gives three at every wording but the least: one row for each.
+    for (const size of SIZES) {
+      const places = (buildFixtureContent(designOf('location-9'), size).sections.location as ContentOf<'location'>).places?.length ?? 0;
+      expect(rows(pageOf('location-9', size)), `${size} wording`).toBe(places > 0 ? places : 1);
+    }
   });
 
   it('location-7 offers two ways on: the way there and the number to call', () => {

@@ -12981,12 +12981,12 @@ git commit -m "Task 4.5: conversation and approve step"
 ### Task 4.6: Admin sign-in
 
 **Files:**
-- Create: `src/server/auth/passwords.ts`, `src/server/auth/sessions.ts`, `src/server/auth/one-time.ts`, `src/server/auth/index.ts`, `src/server/routes/admin-auth.ts`, `src/shared/cookies.ts`
+- Create: `src/server/auth/passwords.ts`, `src/server/auth/sessions.ts`, `src/server/auth/one-time.ts`, `src/server/auth/index.ts`, `src/server/auth/way-in.ts`, `src/server/routes/admin-auth.ts`, `src/shared/cookies.ts`
 - Modify: `src/server/router.ts`, `tests/helpers/server.ts`, `tests/unit/server-local.ts` (the harness of Task 4.3: a context now keeps the cookies an answer sets, a batch runs its statements without a pause, as on D1, `loadSpec` answers `test.skip` and `test.describe.configure`, the loader of a mutated module knows `src/shared/cookies.ts`, and the local settings give the key of the setup)
 - Test: `tests/unit/auth.test.ts`, `tests/e2e/api/admin-auth.spec.ts`, `tests/unit/server-auth.test.ts`
 
 **Needs:** Task 4.5.
-**Produces:** `verifyPassword(storedHash, authKey)`, `createSession(adminId, secret, now = Date.now())`, `readSession(cookie, secret)`, `sessionCookie(cookie)`, `SESSION_COOKIE`, `issueLink(db, kind, email, adminId, now)`, `redeemLink(db, token, now)`; the routes of Appendix J.2.
+**Produces:** `verifyPassword(storedHash, authKey)`, `createSession(adminId, secret, wayIn, now = Date.now())`, `readSession(cookie, secret)`, `sessionCookie(cookie)`, `SESSION_COOKIE`, `issueLink(db, kind, email, adminId, now)`, `redeemLink(db, token, now)`; the routes of Appendix J.2.
 
 How it works:
 
@@ -13016,7 +13016,7 @@ export const SERVER_COOKIES: readonly ServerCookie[] = [
 - **A wrong email and a wrong password give the same answer**, 401 `wrong-credentials`, in the same time: `GET /api/admin/login-params` returns a salt for any email, a real one or one derived from the secret.
 - **The sign-in answers one thing.** A wrong password, an unknown address, a disabled administrator and a body of the wrong shape all answer 401 `wrong-credentials`, after the same work: one read, and one comparison of a hash (`verifyPassword`, in constant time). An address is kept in small letters, so one address is one account. The sign-in carries a bot token (J.2), checked after the rate limit and before anything else is read out of the body.
 - **The hash and its parameters.** The browser derives the key with PBKDF2-SHA256 over the password, 310,000 iterations, mixed with a stain of the email, the salt and the count of iterations, then hashed once more: `authKey` in the helper, and `deriveAuthKey` in Task 4.8. The server stores `SHA-256(authKey)`, 64 hex characters, and nothing else of a password. It stores no count of iterations under 310,000 (`KDF_ITERATIONS`, the page's number) and none over 2,000,000.
-- **The session cookie is** `wc_session=<id>.<expiry>.<signature>; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=43200`, where the signature is the HMAC-SHA256 of the id and the expiry under `SESSION_SECRET`. The server stores nothing for a session, and reads the administrator's row on every route that needs one, so a disabled administrator's session is refused at once. The row also holds `auth_changed_at`, the last moment the administrator's way in changed: the setup, an acceptance, a reset, an enable and a sign-out stamp it. `readSession` gives the moment a session was issued (the expiry less the lifetime, so the cookie keeps its shape), and a session issued before that moment is refused. So a reset and a sign-out end every session issued before them, and an enable ends every session issued before it. A secret under 32 characters is no secret: every admin route then answers 503 `not-configured`, as with none.
+- **The session cookie is** `wc_session=<id>.<expiry>.<wayIn>.<signature>; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=43200`, where the signature is the HMAC-SHA256 of the id, the expiry and `wayIn` under `SESSION_SECRET`. The server stores nothing for a session, and reads the administrator's row on every route that needs one, so a disabled administrator's session is refused at once. The row also holds `auth_changed_at`, the value of the administrator's way in: the setup and an acceptance write the first one, and a reset, an enable and a sign-out write the next one (`src/server/auth/way-in.ts`). `wayIn` is that value as the row held it when the session was issued, in milliseconds from the epoch, and the session is that administrator's only while the row still holds the same value: a check is an equality, never an order between two moments, since two moments of one millisecond cannot be told apart (issue #274). Every change writes a value later than the one the row holds: the moment, or one millisecond after the row's value when the moment is not later, as it is when two changes fall in one millisecond. The value is read before it is written, and the statement writes only where the row still holds the value that was read, so two changes that cross never write one value. So a reset and a sign-out end every session issued before them, an enable ends every session issued before it, and a session issued in the same millisecond as one of them, just before it, is nobody's too. A value that cannot be read holds no session: a sign-in as that administrator is refused as a wrong one, and a cookie of three parts, as before issue #274, is nobody's, so every administrator signs in again once. A secret under 32 characters is no secret: every admin route then answers 503 `not-configured`, as with none.
 - **A link is redeemed in one transaction.** The statement that writes comes first, and writes only where the link is unused and unexpired; the claim comes second, and writes only where the first did. So two redemptions of one link give one success, one after the other or two that cross. The token is `randomToken()`: 32 bytes, stored as `tokenHash(token)`. The link is `<origin>/admin/accept?token=…` for an invitation and `<origin>/admin/reset?token=…` for a reset, on the origin of the request that asked for it. It is in the answer to the administrator who asked: these routes send no mail.
 - **Each route is counted apart** on `LOGIN_LIMITER`, five a minute for an address: `login`, `setup`, `accept`, `reset`, `invite` and `reset-link`, each before anything else is read out of the body. The reads, the sign-out and `PATCH /api/admin/team/:adminId` are not counted. The route that says what a one-time link is for (`link`, Task 4.8) is counted apart too.
 - **The nightly cleanup sweeps the one-time links too** (Task 4.2's file): a link that expired goes the first night, as Task 4.2 says, and a link that was used goes seven days after it was used, though it had not expired yet. That is its own number (`LINK_DAYS_KEPT`), apart from the drafts' days, and it runs under the cleanup's clock guard.
@@ -13033,25 +13033,30 @@ import { createSession, readSession, SESSION_COOKIE, sessionCookie } from '../..
 import { tokenHash } from '../../src/server/security';
 
 describe('sessions', () => {
-  it('round-trips an admin id and the moment the session was issued, and refuses a changed cookie', () => {
+  it('round-trips an admin id and the value of the way in the session was issued under, and refuses a changed cookie', () => {
     const secret = 'session-secret-session-secret-session-secret';
     const now = Date.now();
-    const cookie = createSession('a1', secret, now);
-    expect(readSession(cookie, secret)).toEqual({ adminId: 'a1', issuedAt: now });
+    const wayIn = now - 60_000;
+    const cookie = createSession('a1', secret, wayIn, now);
+    expect(readSession(cookie, secret)).toEqual({ adminId: 'a1', wayIn });
     expect(readSession(cookie, 'another-secret-another-secret-another')).toBeNull();
-    const [id, expiry, sig] = cookie.split('.');
-    expect(readSession(`${id}.${Number(expiry) + 1}.${sig}`, secret)).toBeNull();
+    const [id, expiry, carried, sig] = cookie.split('.');
+    expect(readSession(`${id}.${Number(expiry) + 1}.${carried}.${sig}`, secret)).toBeNull();
+    // The value of the way in is signed with the rest: one changed by hand is nobody's.
+    expect(readSession(`${id}.${expiry}.${Number(carried) + 1}.${sig}`, secret)).toBeNull();
+    // A cookie of three parts, as sessions were written before issue #274, is nobody's.
+    expect(readSession(`${id}.${expiry}.${sig}`, secret)).toBeNull();
   });
 
   it('refuses an expired session and an empty secret', () => {
     const secret = 'session-secret-session-secret-session-secret';
-    const old = createSession('a1', secret, Date.now() - 13 * 3600_000);
+    const old = createSession('a1', secret, 0, Date.now() - 13 * 3600_000);
     expect(readSession(old, secret)).toBeNull();
-    expect(readSession(createSession('a1', secret), '')).toBeNull();
+    expect(readSession(createSession('a1', secret, 0), '')).toBeNull();
   });
 
   it('names the cookie and sets every protective attribute', () => {
-    const header = sessionCookie(createSession('a1', 'session-secret-session-secret-session-secret'));
+    const header = sessionCookie(createSession('a1', 'session-secret-session-secret-session-secret', 0));
     expect(header.startsWith(`${SESSION_COOKIE}=`)).toBe(true);
     for (const part of ['HttpOnly', 'Secure', 'SameSite=Strict', 'Path=/']) expect(header).toContain(part);
   });
@@ -13216,8 +13221,9 @@ import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { seed } from '../fixtures/seed';
 import worker from '../../src/server/index';
+import { createSession } from '../../src/server/auth/sessions';
 import { SECURITY_HEADERS, tokenHash } from '../../src/server/security';
-import { api, type Answer, closeTheNetwork, loadModule, loadSpec, localEnv, mutated, ORIGIN, runSpec, type RequestOfPlaywright, type Routes, type SpecTest } from './server-local';
+import { api, type Answer, closeTheNetwork, loadModule, loadSpec, LOCAL_SESSION_SECRET, localEnv, mutated, ORIGIN, runSpec, type RequestOfPlaywright, type Routes, type SpecTest } from './server-local';
 import { blocks, edited, prose, readPlan, section, table, testsOf, type Block, type Plan } from './plan-read';
 
 /**
@@ -13255,6 +13261,9 @@ const ROUTER_FILE = 'src/server/router.ts';
 const SESSIONS_FILE = 'src/server/auth/sessions.ts';
 const LINKS_FILE = 'src/server/auth/one-time.ts';
 const AUTH_FILE = 'src/server/auth/index.ts';
+const WAY_IN_FILE = 'src/server/auth/way-in.ts';
+/** The stamp's rule, as a test reads it from the real module or from a copy with a part taken out. */
+type WayIn = Pick<typeof import('../../src/server/auth/way-in'), 'restamp' | 'WAY_IN'>;
 /** The routes of Task 4.6, by the name of their handler, as J.2 writes them. */
 const OWN_ROUTES: Routes = {
   loginParams: 'GET /api/admin/login-params?email=',
@@ -13598,17 +13607,73 @@ describe('each refusal of Task 4.6 fails without the check that makes it', () =>
     expect((await call('/api/admin/team/reset', 'POST', { token: 'x' })).status).not.toBe(503);
   });
 
-  it('and it is the moment the way in last changed that refuses a session issued before it', async () => {
+  it('and it is the value of the way in that a session carries which refuses it once the way in has changed', async () => {
     const { env } = await asAdmin();
     const old = valueOf(cookieOf(await loginAs(api(worker.fetch!, env), ADMIN.email, ADMIN.password)));
-    // The administrator's way in changed a moment after that session was issued.
+    // The administrator's way in changed after that session was issued: the row holds another value.
     await env.DB.prepare('UPDATE admins SET auth_changed_at = ? WHERE email = ?').bind(new Date(Date.now() + 1000).toISOString(), ADMIN.email).run();
     const ask = (signedIn: (request: Request, env: Env) => Promise<unknown>): Promise<unknown> => signedIn(new Request(`${ORIGIN}/api/admin/session`, { headers: { cookie: `wc_session=${old}` } }), env);
     const { signedIn } = await import('../../src/server/auth/index');
     expect(await ask(signedIn)).toBeNull();
-    // With the comparison taken out, the session issued before that moment is accepted again.
-    const without = (await mutated(AUTH_FILE, (source) => source.replace("const since = (issuedAt: number, changedAt: unknown): boolean => typeof changedAt === 'string' && issuedAt >= Date.parse(changedAt);", 'const since = (): boolean => true;'))) as unknown as Pick<typeof import('../../src/server/auth/index'), 'signedIn'>;
+    // With the equality taken out, the session issued before that change is accepted again.
+    const without = (await mutated(AUTH_FILE, (source) => source.replace("const sameWayIn = (wayIn: number, changedAt: unknown): boolean => typeof changedAt === 'string' && wayIn === Date.parse(changedAt);", 'const sameWayIn = (): boolean => true;'))) as unknown as Pick<typeof import('../../src/server/auth/index'), 'signedIn'>;
     expect(await ask(without.signedIn)).not.toBeNull();
+  });
+
+  it('and it is the value later than the row\'s that a change writes which ends a session issued in the same millisecond', async () => {
+    /** `rule`, on a store of its own: signs the administrator in, changes their way in twice with it, and reads the row and the two sessions after each change. */
+    const twice = async (rule: WayIn): Promise<{ stamps: number[]; first: number[]; second: number[] }> => {
+      const { env, store, id, fresh, alive } = await stillAdmin();
+      const { restamp, WAY_IN } = rule;
+      const stamps: number[] = [stampOf(store, id)];
+      const first = valueOf(cookieOf(await loginAs(await fresh(), ADMIN.email, ADMIN.password)));
+      await restamp(env.DB, id, WAY_IN);
+      stamps.push(stampOf(store, id));
+      const firstLives = [await alive(first)];
+      const second = valueOf(cookieOf(await loginAs(await fresh(), ADMIN.email, ADMIN.password)));
+      await restamp(env.DB, id, WAY_IN);
+      stamps.push(stampOf(store, id));
+      return { stamps, first: firstLives, second: [await alive(first), await alive(second)] };
+    };
+    const later = 'Math.max(now, was + 1)';
+    const copy = async (edit: (source: string) => string): Promise<WayIn> => (await mutated(WAY_IN_FILE, edit)) as unknown as WayIn;
+    // The real rule: two values after the first, each later than the one before, and each session ended by the change after it, for good.
+    expect(await twice(await import('../../src/server/auth/way-in'))).toEqual({ stamps: [STILL, STILL + 1, STILL + 2], first: [401], second: [401, 401] });
+    // With "later than the row holds" taken out, a change writes the moment, as the plan first had it: the session issued in that millisecond lives on.
+    expect(await twice(await copy((source) => source.replace(later, 'now')))).toEqual({ stamps: [STILL, STILL, STILL], first: [200], second: [200, 200] });
+    // With "one millisecond later" only when the moment is the value the row holds, the second change writes the first value again, and the first session comes back.
+    expect(await twice(await copy((source) => source.replace(later, '(now === was ? was + 1 : now)')))).toEqual({ stamps: [STILL, STILL + 1, STILL], first: [401], second: [200, 401] });
+  });
+
+  it('and it is the guard of the value that was read which keeps two changes that cross from writing one value', async () => {
+    const { env, id, fresh, alive } = await stillAdmin();
+    const real = await import('../../src/server/auth/way-in');
+    /** Two changes that cross, with a sign-in between their writes, and the second under `rule`: it reads the row first and answers its read last. Says whether the session issued between them lives. The first is the real rule's. */
+    const crossed = async (rule: WayIn): Promise<number> => {
+      let release = (): void => {};
+      const read = new Promise<void>((done) => {
+        release = done;
+      });
+      // The store of the second change: its read holds the value it got, and answers only once it is let go.
+      const slow = {
+        prepare: (sql: string) =>
+          sql.startsWith('SELECT auth_changed_at')
+            ? { bind: () => ({ first: async (column?: string) => { const held = await env.DB.prepare(sql).bind(id).first<string>(column ?? 'auth_changed_at'); await read; return held; } }) }
+            : env.DB.prepare(sql),
+      };
+      // The second change runs the rule that is read.
+      const second = rule.restamp(slow as never, id, rule.WAY_IN);
+      await real.restamp(env.DB, id, rule.WAY_IN);
+      const between = valueOf(cookieOf(await loginAs(await fresh(), ADMIN.email, ADMIN.password)));
+      release();
+      await second;
+      return alive(between);
+    };
+    // The second change finds the row moved, reads it again, and writes a value after the first's: the session issued between them is nobody's.
+    expect(await crossed(real)).toBe(401);
+    // With the guard taken out, it writes the value it worked out from the one it read, which the first change wrote already: that session lives on.
+    const blind = (await mutated(WAY_IN_FILE, (source) => source.replace('WHERE id = ? AND auth_changed_at = ?', 'WHERE id = ? AND ? IS NOT NULL'))) as unknown as WayIn;
+    expect(await crossed(blind)).toBe(200);
   });
 
   it('and it is one-time.ts that makes a link single-use and stored as a hash, and sessions.ts that keeps the cookie from the page', async () => {
@@ -13632,7 +13697,7 @@ describe('each refusal of Task 4.6 fails without the check that makes it', () =>
     expect(JSON.stringify(other.sqlite.prepare('SELECT * FROM one_time_links').all())).toContain(inClear.token);
     // With the attribute taken out, the page could read the cookie.
     const page = (await mutated(SESSIONS_FILE, (source) => source.replace('; HttpOnly;', ';'))) as unknown as Pick<typeof import('../../src/server/auth/sessions'), 'sessionCookie'>;
-    expect(page.sessionCookie(createSession('a1', 'session-secret-session-secret-session-secret'))).not.toContain('HttpOnly');
+    expect(page.sessionCookie(createSession('a1', 'session-secret-session-secret-session-secret', 0))).not.toContain('HttpOnly');
     await expect(mutated(SESSIONS_FILE, (source) => source.replace('a line no route holds', 'x'))).rejects.toThrow('The edit changed nothing');
   });
 });
@@ -13655,11 +13720,12 @@ describe('the signature of a session', () => {
     expect(hex(hmacSha256(new Uint8Array(20).fill(0x0b), encoder.encode('Hi There')))).toBe('b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7');
     // RFC 4231, test case 2: the key "Jefe".
     expect(hex(hmacSha256(encoder.encode('Jefe'), encoder.encode('what do ya want for nothing?')))).toBe('5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843');
-    // And the cookie's signature is that HMAC, of the id and the expiry, under the secret.
+    // And the cookie's signature is that HMAC, of the id, the expiry and the value of the way in it carries, under the secret.
     const secret = 'session-secret-session-secret-session-secret';
-    const [id, expiry, signature] = createSession('a1', secret, 1_800_000_000_000).split('.') as [string, string, string];
+    const [id, expiry, wayIn, signature] = createSession('a1', secret, 1_799_570_400_000, 1_800_000_000_000).split('.') as [string, string, string, string];
     expect(expiry).toBe(String(1_800_000_000_000 + 12 * 3600_000));
-    expect(signature).toBe(base64Url(createHmac('sha256', secret).update(`${id}.${expiry}`).digest()));
+    expect(wayIn).toBe('1799570400000');
+    expect(signature).toBe(base64Url(createHmac('sha256', secret).update(`${id}.${expiry}.${wayIn}`).digest()));
     // The digest of sessions.ts is a copy, over bytes, of the one in security.ts that is held to the vectors of FIPS:
     // its round constants and its first hash values are the same, word for word.
     const words = (path: string, name: string): string[] => [...new RegExp(`const ${name} = \\[([\\s\\S]*?)\\];`).exec(file(path))![1]!.matchAll(/0x[0-9a-f]{8}/g)].map((one) => one[0]);
@@ -13680,20 +13746,53 @@ const count = (store: Store, table: string, where = ''): number => Number(store.
 const cookieOf = (res: Answer): string => String(res.headers()['set-cookie'] ?? '');
 const valueOf = (header: string): string => header.slice('wc_session='.length, header.indexOf(';'));
 
+// ---------- The clock held still (issue #274) ----------
+
+/** The moment of the failing run of CI on PR #273: a test holds the clock still on it, so a sign-in and a change share a millisecond. */
+const STILL = Date.UTC(2026, 10, 29, 5, 15);
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+/** Holds the clock still on `STILL`: only `Date` is replaced, so nothing else that waits is touched. */
+const holdTheClock = (): void => {
+  vi.useFakeTimers({ toFake: ['Date'], now: STILL });
+};
+
+/** The moment the administrator's way in last changed, as their row holds it. */
+const stampOf = (store: Store, id: string): number => Date.parse((store.sqlite.prepare('SELECT auth_changed_at FROM admins WHERE id = ?').get(id) as { auth_changed_at: string }).auth_changed_at);
+
+/** A store with the first administrator and a second one, who can disable, enable and reset the first: the clock held still on `STILL`. */
+async function stillAdmin(): Promise<{ env: Env; store: Store; request: RequestOfPlaywright; other: RequestOfPlaywright; id: string; fresh: () => Promise<RequestOfPlaywright>; alive: (cookie: string) => Promise<number> }> {
+  holdTheClock();
+  const { env, request, store } = await asAdmin();
+  const fresh = async (): Promise<RequestOfPlaywright> => api(worker.fetch!, env);
+  const helper = 'helper@example.com';
+  const invited = await tokenOf(await request.post('/api/admin/team/invites', { data: { email: helper }, headers: keyOf('still-invite') }));
+  const other = await fresh();
+  expect((await other.post('/api/admin/team/accept', { data: { token: invited, email: helper, ...credentials(helper, ADMIN.password) }, headers: keyOf('still-accept') })).status()).toBe(200);
+  const id = (store.sqlite.prepare('SELECT id FROM admins WHERE email = ?').get(ADMIN.email) as { id: string }).id;
+  const alive = async (cookie: string): Promise<number> => (await direct(env, 'GET', '/api/admin/session', { cookie: `wc_session=${cookie}` })).status;
+  return { env, store, request, other, id, fresh, alive };
+}
+
 describe('the routes of Task 4.6', () => {
   it('set the cookie the plan gives, and nothing else is in it', async () => {
-    const request = api(worker.fetch!, localEnv().env);
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
     const before = Date.now();
     expect((await setup(request)).status()).toBe(201);
     const res = await loginAs(request, ADMIN.email, ADMIN.password);
     expect(res.status(), await res.text()).toBe(200);
     const header = cookieOf(res);
-    // `wc_session=<id>.<expiry>.<signature>`, with the plan's attributes and the list's twelve hours.
-    expect(header).toMatch(/^wc_session=[\da-f-]{36}\.\d{13}\.[\w-]{43}; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=43200$/);
-    const expiry = Number(valueOf(header).split('.')[1]);
-    expect(expiry - before).toBeGreaterThanOrEqual(12 * 3600_000);
-    expect(expiry - before).toBeLessThan(12 * 3600_000 + 60_000);
-    expect(await res.json()).toMatchObject({ ok: true, admin: { email: ADMIN.email } });
+    // `wc_session=<id>.<expiry>.<wayIn>.<signature>`, with the plan's attributes and the list's twelve hours.
+    expect(header).toMatch(/^wc_session=[\da-f-]{36}\.\d{13}\.\d{13}\.[\w-]{43}; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=43200$/);
+    const [id, expiry, wayIn] = valueOf(header).split('.') as [string, string, string];
+    expect(Number(expiry) - before).toBeGreaterThanOrEqual(12 * 3600_000);
+    expect(Number(expiry) - before).toBeLessThan(12 * 3600_000 + 60_000);
+    // The session carries the value of the way in as the row holds it, in milliseconds from the epoch.
+    expect(Number(wayIn)).toBe(stampOf(store, id));
+    expect(await res.json()).toMatchObject({ ok: true, admin: { id, email: ADMIN.email } });
     // The first administrator is signed in by the setup itself.
     expect(cookieOf(await setup(api(worker.fetch!, localEnv().env), 'first@example.com'))).toMatch(/^wc_session=[\da-f-]{36}\.\d{13}\./);
   });
@@ -13701,16 +13800,22 @@ describe('the routes of Task 4.6', () => {
   it('refuse a cookie that was changed, and one that is too old', async () => {
     const { env, request } = await asAdmin();
     const cookie = valueOf(cookieOf(await loginAs(request, ADMIN.email, ADMIN.password)));
-    const [id, at, signature] = cookie.split('.') as [string, string, string];
+    const [id, at, wayIn, signature] = cookie.split('.') as [string, string, string, string];
     expect((await direct(env, 'GET', '/api/admin/session', { cookie: `wc_session=${cookie}` })).status).toBe(200);
     const changed = [
-      `${id}.${Number(at) + 1}.${signature}`,
-      `${id}.${at}.${signature.slice(0, -1)}${signature.endsWith('A') ? 'B' : 'A'}`,
+      `${id}.${Number(at) + 1}.${wayIn}.${signature}`,
+      `${id}.${at}.${wayIn}.${signature.slice(0, -1)}${signature.endsWith('A') ? 'B' : 'A'}`,
+      // The value of the way in is signed with the rest.
+      `${id}.${at}.${Number(wayIn) + 1}.${signature}`,
+      // As cookies were written before issue #274, of three parts, and one with nothing after its expiry.
+      `${id}.${at}.${signature}`,
       `${id}.${at}`,
       'not-a-session',
-      `${id}.${Number(at) - 12 * 3600_000}.${signature}`,
-      `${id}.${at}.${signature}.extra`,
-      `.${at}.${signature}`,
+      `${id}.${Number(at) - 12 * 3600_000}.${wayIn}.${signature}`,
+      `${id}.${at}.${wayIn}.${signature}.extra`,
+      `.${at}.${wayIn}.${signature}`,
+      // Signed in earnest, and issued thirteen hours ago.
+      createSession(id, LOCAL_SESSION_SECRET, Number(wayIn), Date.now() - 13 * 3600_000),
     ];
     for (const value of changed) {
       const res = await direct(env, 'GET', '/api/admin/session', { cookie: `wc_session=${value}` });
@@ -13720,6 +13825,17 @@ describe('the routes of Task 4.6', () => {
     // The same cookie under another secret is nobody's: it is read as unsigned.
     const elsewhere = { ...env, SESSION_SECRET: 'another-session-secret-of-at-least-32-characters' } as Env;
     expect((await direct(elsewhere, 'GET', '/api/admin/session', { cookie: `wc_session=${cookie}` })).status).toBe(401);
+  });
+
+  it('sign nobody in as an administrator whose way in holds a value that cannot be read, and refuse the sessions issued before', async () => {
+    const { env, request } = await asAdmin();
+    expect((await request.get('/api/admin/session')).status()).toBe(200);
+    await env.DB.prepare("UPDATE admins SET auth_changed_at = 'not a moment'").run();
+    expect((await request.get('/api/admin/session')).status()).toBe(401);
+    const res = await loginAs(api(worker.fetch!, env), ADMIN.email, ADMIN.password);
+    expect(res.status(), await res.text()).toBe(401);
+    expect(await res.json()).toEqual({ ok: false, error: 'wrong-credentials' });
+    expect(cookieOf(res)).toBe('');
   });
 
   it('end every session of an administrator at a reset, at a disable and an enable, and at a sign-out', async () => {
@@ -14332,6 +14448,100 @@ describe('the routes of Task 4.6', () => {
     expect(await res.json()).toEqual({ ok: false, error: 'not-configured' });
     // This test made the one call on purpose; every other test must make none.
     NETWORK.attempts.length = 0;
+  });
+});
+
+// ---------- A session issued in the same millisecond as a change (issue #274) ----------
+
+describe('a session issued in the same millisecond as a change', () => {
+  it('is refused after a reset: the session is nobody\'s on every route that needs one', async () => {
+    const { env, request, store, id, fresh, alive } = await stillAdmin();
+    expect(stampOf(store, id)).toBe(STILL);
+    const beforeReset = valueOf(cookieOf(await loginAs(await fresh(), ADMIN.email, ADMIN.password)));
+    expect(await alive(beforeReset)).toBe(200);
+    const token = await tokenOf(await request.post(`/api/admin/team/${id}/reset-links`, { headers: keyOf('still-reset-link') }));
+    expect((await (await fresh()).post('/api/admin/team/reset', { data: { token, ...credentials(ADMIN.email, 'a new password') }, headers: keyOf('still-reset') })).status()).toBe(200);
+    // The clock never moved: the sign-in and the reset are of one millisecond.
+    expect(Date.now()).toBe(STILL);
+    expect([await alive(beforeReset), (await direct(env, 'GET', '/api/admin/team', { cookie: `wc_session=${beforeReset}` })).status]).toEqual([401, 401]);
+    // The reset stamped a moment of its own: one millisecond later, as now was the value the row held.
+    expect(stampOf(store, id)).toBe(STILL + 1);
+  });
+
+  it('is refused after a sign-out: it ends every session of that administrator', async () => {
+    const { fresh, alive } = await stillAdmin();
+    const elsewhere = await fresh();
+    const beforeSignOut = valueOf(cookieOf(await loginAs(elsewhere, ADMIN.email, ADMIN.password)));
+    expect(await alive(beforeSignOut)).toBe(200);
+    const asking = await fresh();
+    expect((await loginAs(asking, ADMIN.email, ADMIN.password)).status()).toBe(200);
+    expect((await asking.post('/api/admin/logout')).status()).toBe(200);
+    expect(Date.now()).toBe(STILL);
+    expect(await alive(beforeSignOut)).toBe(401);
+    expect((await elsewhere.get('/api/admin/session')).status()).toBe(401);
+  });
+
+  it('is refused after a disable and an enable, for good', async () => {
+    const { other, id, fresh, alive } = await stillAdmin();
+    const beforeDisable = valueOf(cookieOf(await loginAs(await fresh(), ADMIN.email, ADMIN.password)));
+    expect(await alive(beforeDisable)).toBe(200);
+    expect((await other.patch(`/api/admin/team/${id}`, { data: { disabled: true } })).status()).toBe(200);
+    expect(await alive(beforeDisable)).toBe(401);
+    expect((await other.patch(`/api/admin/team/${id}`, { data: { disabled: false } })).status()).toBe(200);
+    expect(Date.now()).toBe(STILL);
+    expect(await alive(beforeDisable)).toBe(401);
+  });
+
+  it('is refused after each of two changes in one millisecond: each ends the sessions issued before it, and stamps a value of its own', async () => {
+    const { store, id, fresh, alive } = await stillAdmin();
+    const signedIn = async (): Promise<string> => valueOf(cookieOf(await loginAs(await fresh(), ADMIN.email, ADMIN.password)));
+    const signOut = async (): Promise<void> => {
+      const asking = await fresh();
+      expect((await loginAs(asking, ADMIN.email, ADMIN.password)).status()).toBe(200);
+      expect((await asking.post('/api/admin/logout')).status()).toBe(200);
+    };
+    const first = await signedIn();
+    const stamps = [stampOf(store, id)];
+    await signOut();
+    stamps.push(stampOf(store, id));
+    expect(await alive(first)).toBe(401);
+    // Issued after the first change and before the second, in the same millisecond as both.
+    const second = await signedIn();
+    expect(await alive(second)).toBe(200);
+    await signOut();
+    stamps.push(stampOf(store, id));
+    expect(Date.now()).toBe(STILL);
+    expect(await alive(second)).toBe(401);
+    expect(await alive(first)).toBe(401);
+    // Three moments of one millisecond that never share a value: the row held each one in turn.
+    expect(stamps).toEqual([STILL, STILL + 1, STILL + 2]);
+    const third = await signedIn();
+    expect(await alive(third)).toBe(200);
+  });
+
+  it('is that administrator\'s when it is issued right after the change: the setup\'s own, an acceptance\'s own, and a sign-in after a reset', async () => {
+    // The setup makes the administrator and signs them in in one millisecond.
+    holdTheClock();
+    const { env, request, store } = await asAdmin();
+    expect(Date.now()).toBe(STILL);
+    const id = (store.sqlite.prepare('SELECT id FROM admins').get() as { id: string }).id;
+    expect(stampOf(store, id)).toBe(STILL);
+    expect((await request.get('/api/admin/session')).status()).toBe(200);
+    // An acceptance makes another and signs them in in that millisecond too.
+    const email = 'accepted@example.com';
+    const token = await tokenOf(await request.post('/api/admin/team/invites', { data: { email }, headers: keyOf('after-invite') }));
+    const accepted = await api(worker.fetch!, env);
+    expect((await accepted.post('/api/admin/team/accept', { data: { token, email, ...credentials(email, ADMIN.password) }, headers: keyOf('after-accept') })).status()).toBe(200);
+    expect((await accepted.get('/api/admin/session')).status()).toBe(200);
+    // A reset, then a sign-in, in one millisecond: that session is the administrator's, and the one before the reset is not.
+    const beforeReset = valueOf(cookieOf(await loginAs(api(worker.fetch!, env), ADMIN.email, ADMIN.password)));
+    const reset = await tokenOf(await request.post(`/api/admin/team/${id}/reset-links`, { headers: keyOf('after-reset-link') }));
+    expect((await (await api(worker.fetch!, env)).post('/api/admin/team/reset', { data: { token: reset, ...credentials(ADMIN.email, 'a new password') }, headers: keyOf('after-reset') })).status()).toBe(200);
+    const afterReset = await loginAs(api(worker.fetch!, env), ADMIN.email, 'a new password');
+    expect(afterReset.status()).toBe(200);
+    const alive = async (cookie: string): Promise<number> => (await direct(env, 'GET', '/api/admin/session', { cookie: `wc_session=${cookie}` })).status;
+    expect([await alive(beforeReset), await alive(valueOf(cookieOf(afterReset)))]).toEqual([401, 200]);
+    expect(Date.now()).toBe(STILL);
   });
 });
 ```
@@ -18389,6 +18599,8 @@ export function nextSectionId(sections: SectionInstance[], type: SectionType): s
 
 `src/site/spec/content.ts`. This file is public API.
 
+Six optional names were added by issue #217, each for a layout whose row of Appendix L asks for it: `dates` (when each moment of the story happened, one date for each paragraph by its number), `ownerName`, `photo` on a step of `process`, `group` on an item of `features`, and `photo` and `places` on `location`. Each is left out or blank when the client gave nothing, and a blank means the layout draws what it drew before the field was there: an undated moment, the business name in place of the owner's signature, the icon of a step, the two halves of the list, the address and the hours of the site, and no photograph.
+
 ```ts
 // The content format: what the client types. This file is public API.
 
@@ -18475,6 +18687,13 @@ export interface OffersContent {
 export interface AboutContent {
   heading: string;
   paragraphs: string[];
+  /**
+   * When each moment of the story happened: one date for each paragraph, by its number, as the client typed it
+   * (`src/site/spec/date.ts` says the forms a date takes). A place left out or blank means the paragraph has no date.
+   */
+  dates?: string[];
+  /** The name the owner signs with (about-8). Left out or blank: the layout signs with the business name. */
+  ownerName?: string;
   photo?: PhotoRef;
   pullQuote?: { text: string; attribution?: string };
   figures?: Figure[];
@@ -18486,14 +18705,16 @@ export interface AboutContent {
 export interface ProcessContent {
   heading: string;
   intro?: string;
-  steps: { title: string; text: string; icon?: string }[];
+  /** A step. Its photo is drawn by a layout that draws one for each step (process-10); where there is none, that layout draws the icon. */
+  steps: { title: string; text: string; icon?: string; photo?: PhotoRef }[];
   cta?: Button;
 }
 
 export interface FeaturesContent {
   heading: string;
   intro?: string;
-  items: { icon: string; title: string; text?: string }[];
+  /** An item. Its group is the name of the group it stands in, for a layout that groups the items (features-6); left out or blank, the layout makes its own groups. */
+  items: { icon: string; title: string; text?: string; group?: string }[];
   cta?: Button;
 }
 
@@ -18515,6 +18736,15 @@ export interface ReviewsContent {
   reviews: { quote: string; name: string; context?: string; date?: string }[];
 }
 
+/** A place of a business with several: its name, its address and its hours, each as the client typed them. A name left out or blank is nothing there. */
+export interface Place {
+  name?: string;
+  /** The whole address on one line, as it is written on an envelope. */
+  address?: string;
+  hours?: { days: string; time: string }[];
+  directionsUrl?: string;
+}
+
 export interface LocationContent {
   heading?: string;
   showAddress?: boolean;
@@ -18522,6 +18752,10 @@ export interface LocationContent {
   areas?: string[];
   note?: string;
   directionsUrl?: string;
+  /** A photo of the place, for a layout that draws one (location-10). Left out: no photograph is drawn. */
+  photo?: PhotoRef;
+  /** Several places in one section (location-9). Left out or empty: the section draws the address and the hours of the site. */
+  places?: Place[];
 }
 
 export interface FaqContent {
@@ -18588,6 +18822,8 @@ export interface Content {
 
 A **fact** has a `hint` and no `example`. A **marketing line** has an `example`. **Interface text** has an `example` when there is a sensible default.
 
+The six optional names of issue #217 (`dates.*`, a field of the type `date`; `ownerName`; `steps.*.photo`; `items.*.group`; and on `location`, `photo`, the fields of `places.*` and of its rows `places.*.hours.*`) are facts with a hint and no example, and none but the two parts of a row of hours is `required`: the wording step asks for none of them, and a blank one is nothing. The list `dates` stands beside `paragraphs`, one date for each paragraph by its number; the wording step draws that date under its paragraph and moves and removes it with the paragraph. The list `places` holds the places of a location section, each with the rows of its hours.
+
 ```ts
 import type { SectionType } from './design';
 
@@ -18597,8 +18833,10 @@ import type { SectionType } from './design';
  * address. It too is written into a link as it is, so only these may pass.
  * An "email" is one email address. A client site sends every enquiry to one, so it must be an address that can be
  * sent to.
+ * A "date" is when something happened, as the client types it: a year, a year and a month, or a full date
+ * (`src/site/spec/date.ts`). It is shown as it was typed until it is one, and a page shows it as its locale does.
  */
-export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean' | 'url' | 'target' | 'email';
+export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean' | 'url' | 'target' | 'email' | 'date';
 
 export interface FieldRule {
   /** From the section's content, or from the site. "*" stands for every item of a list, as in "items.*.name". */
@@ -18720,6 +18958,8 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
   about: {
     lists: {
       paragraphs: { min: 1, max: 3, itemLabel: 'Paragraph' },
+      // One date for each paragraph that has one, by the paragraph's number (issue #217). The wording step draws it under its paragraph.
+      dates: { min: 0, max: 3, itemLabel: 'Date' },
       figures: { min: 0, max: 4, itemLabel: 'Figure' },
       values: { min: 0, max: 4, itemLabel: 'Value' },
       team: { min: 0, max: 8, itemLabel: 'Person' },
@@ -18728,6 +18968,8 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
     fields: [
       heading('Who we are'),
       f('paragraphs.*', 'marketing', 'long', 'Paragraph', { example: 'We started with one van and a promise.', required: true, max: 400 }),
+      f('dates.*', 'fact', 'date', 'Date', { hint: 'Year, month and day', max: 20 }),
+      f('ownerName', 'fact', 'text', "Owner's name", { hint: 'Your name, as the owner signs it', max: 60 }),
       f('photo', 'fact', 'photo', 'Photo'),
       f('pullQuote.text', 'marketing', 'long', 'Quotation', { example: 'We treat every home as if it were our own.', max: 200 }),
       f('pullQuote.attribution', 'fact', 'text', 'Who said it', { hint: 'Name', max: 60 }),
@@ -18750,6 +18992,7 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
       f('steps.*.title', 'marketing', 'text', 'Step title', { example: 'Tell us what you need', required: true, max: 50 }),
       f('steps.*.text', 'marketing', 'long', 'About the step', { example: 'Send a message or call. We answer the same day.', required: true, max: 200 }),
       f('steps.*.icon', 'interface', 'icon', 'Icon', { example: 'phone' }),
+      f('steps.*.photo', 'fact', 'photo', 'Photo'),
       f('cta', 'interface', 'button', 'Button', { example: 'Get a quote' }),
     ],
   },
@@ -18761,6 +19004,7 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
       f('items.*.icon', 'interface', 'icon', 'Icon', { example: 'check' }),
       f('items.*.title', 'fact', 'text', 'Title', { hint: 'One thing that is included', required: true, max: 60 }),
       f('items.*.text', 'fact', 'long', 'About it', { hint: 'A line about it', max: 180 }),
+      f('items.*.group', 'fact', 'text', 'Group', { hint: 'Such as "At your home"', max: 40 }),
       f('cta', 'interface', 'button', 'Button', { example: 'Ask us' }),
     ],
   },
@@ -18797,7 +19041,8 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
     ],
   },
   location: {
-    lists: { areas: { min: 0, max: 16, itemLabel: 'Area' } },
+    // Several places in one section (issue #217): each place, and the rows of its hours.
+    lists: { areas: { min: 0, max: 16, itemLabel: 'Area' }, places: { min: 0, max: 6, itemLabel: 'Place' }, 'places.*.hours': { min: 0, max: 7, itemLabel: 'Row' } },
     fields: [
       heading('Find us', false),
       f('showAddress', 'interface', 'boolean', 'Show the address', { example: 'true' }),
@@ -18805,6 +19050,12 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
       f('areas.*', 'fact', 'text', 'Area', { hint: 'One town or region', required: true, max: 40 }),
       f('note', 'marketing', 'long', 'Note', { example: 'Free parking behind the building.', max: 160 }),
       f('directionsUrl', 'fact', 'url', 'Link for directions', { hint: 'https://', max: 300 }),
+      f('photo', 'fact', 'photo', 'Photo'),
+      f('places.*.name', 'fact', 'text', 'Place name', { hint: 'Town or branch, such as "Bakertown"', max: 60 }),
+      f('places.*.address', 'fact', 'text', 'Place address', { hint: 'Street, town and postal code', max: 160 }),
+      f('places.*.hours.*.days', 'fact', 'text', 'Days', { hint: 'Your opening days', required: true, max: 40 }),
+      f('places.*.hours.*.time', 'fact', 'text', 'Hours', { hint: 'Your opening hours', required: true, max: 40 }),
+      f('places.*.directionsUrl', 'fact', 'url', 'Directions link', { hint: 'https://', max: 300 }),
     ],
   },
   faq: {
@@ -18864,6 +19115,7 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
 ```ts
 import type { Content, Price } from './content';
 import { isBlank, type Design } from './design';
+import { parseDate } from './date';
 import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type ListRule } from './schema';
 
 export type IssueCode = 'REQUIRED' | 'TOO_LONG' | 'TOO_MANY' | 'TOO_FEW' | 'BAD_FORMAT' | 'EXAMPLE_FACT';
@@ -19019,7 +19271,7 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
         break;
 
       default: {
-        // text, long, url, target and email. Trimmed first, so that a value of only spaces counts as nothing. A value
+        // text, long, url, target, email and date. Trimmed first, so that a value of only spaces counts as nothing. A value
         // of only characters a reader cannot see counts as nothing too: isBlank decides. From here on the text is as it
         // was typed, with the spaces around it gone.
         const text = typeof value === 'string' ? value.trim() : value;
@@ -19040,6 +19292,10 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
           out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} can point to a section, a phone number, an email address or a web address.`));
         } else if (rule.type === 'email' && !EMAIL_RE.test(text)) {
           out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is one email address.`));
+        } else if (rule.type === 'date' && !parseDate(text)) {
+          // A date is read as it was typed (date.ts): the wording step shows it as it is until it is a date, and it is
+          // never corrected here. A page draws none until it is one.
+          out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is a year (2012), a year and a month (2012-03) or a full date (2012-03-14).`));
         }
       }
     }
@@ -19078,6 +19334,79 @@ export function validateContent(content: Content, design: Design): ContentIssue[
 
 /** A design can be sent only when nothing is wrong with its wording. */
 export const isBlocking = (issues: ContentIssue[]): boolean => issues.length > 0;
+```
+
+`src/site/spec/date.ts`. The forms a date may take, and how a page shows one (issue #217). The rule of the type `date` reads a value with `parseDate`: a year ("2012"), a year and a month ("2012-03", "March 2012"), or a full date ("2012-03-14", "14 March 2012", "14 Mar 2012"), each a day of the calendar and with a year of four digits; anything else is `BAD_FORMAT`. A value is never corrected: the wording step shows a date as it was typed until it is one. A layout that draws a date shows `formatDate` (the locale of the page, `lang="en"` of Appendix F.4) inside a `<time>` whose `datetime` is `isoDate`, and draws none where the paragraph has no date.
+
+```ts
+// A date the client types, and how a page shows it (issue #217).
+
+/** A date as its parts: the year always, the month from 1 to 12, the day from 1 to the end of its month. */
+export interface DateParts {
+  year: number;
+  month?: number;
+  day?: number;
+}
+
+/** The months by their English names, as the site's one language writes them: the full name and the short one. */
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+const YEAR = '[1-9]\\d{3}';
+
+/**
+ * The forms a date may take. Each one is read the same way everywhere, so no reader has to choose between the day
+ * and the month: the year comes first, or the month is named. A year of four digits, never less: JavaScript's Date
+ * reads a year of two digits as one of the 1900s.
+ */
+const FORMS: { pattern: RegExp; parts: (found: RegExpExecArray) => DateParts }[] = [
+  { pattern: new RegExp(`^(${YEAR})-(\\d{2})-(\\d{2})$`), parts: (found) => ({ year: +found[1]!, month: +found[2]!, day: +found[3]! }) },
+  { pattern: new RegExp(`^(${YEAR})-(\\d{2})$`), parts: (found) => ({ year: +found[1]!, month: +found[2]! }) },
+  { pattern: new RegExp(`^(${YEAR})$`), parts: (found) => ({ year: +found[1]! }) },
+  { pattern: new RegExp(`^(\\d{1,2})\\s+(${MONTH})\\s+(${YEAR})$`, 'i'), parts: (found) => ({ year: +found[3]!, month: monthOf(found[2]!), day: +found[1]! }) },
+  { pattern: new RegExp(`^(${MONTH})\\s+(${YEAR})$`, 'i'), parts: (found) => ({ year: +found[2]!, month: monthOf(found[1]!) }) },
+];
+
+/** The month a name names, from 1 to 12: "march" and "mar" are the same month, as "sept" and "sep" are September. */
+function monthOf(name: string): number {
+  const found = name.toLowerCase();
+  return MONTHS.findIndex((month) => month.startsWith(found) || found.startsWith(month)) + 1;
+}
+
+/** Whether a year is a leap year, as the calendar counts them. */
+const leap = (year: number): boolean => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+/** The days of a month: 28 in February of a common year, 29 in a leap year. */
+const daysIn = (year: number, month: number): number => [31, leap(year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1] ?? 0;
+
+/**
+ * The date a text names, or `undefined` when it names none: a year ("2012"), a year and a month ("2012-03",
+ * "March 2012"), or a full date ("2012-03-14", "14 March 2012", "14 Mar 2012"), each a day of the calendar. The text
+ * is read as it was typed, around its spaces trimmed, and never corrected: what it does not say is not there.
+ */
+export function parseDate(text: string): DateParts | undefined {
+  const found = text.trim();
+  for (const { pattern, parts } of FORMS) {
+    const match = pattern.exec(found);
+    if (!match) continue;
+    const date = parts(match);
+    if (date.month !== undefined && (date.month < 1 || date.month > 12)) return undefined;
+    if (date.day !== undefined && (date.month === undefined || date.day < 1 || date.day > daysIn(date.year, date.month))) return undefined;
+    return date;
+  }
+  return undefined;
+}
+
+/** The date as a machine reads it, in the one form HTML's `datetime` takes: "2012", "2012-03" or "2012-03-14". */
+export const isoDate = (date: DateParts): string => [date.year, date.month, date.day].filter((part) => part !== undefined).map((part) => String(part).padStart(part === date.year ? 4 : 2, '0')).join('-');
+
+/**
+ * The date as the site's locale shows it, the one language the page is written in (`lang="en"`, Appendix F.4): the
+ * month by its name, the year, and the day where there is one. A date is read at UTC, so no time zone moves it to
+ * another day.
+ */
+export function formatDate(date: DateParts): string {
+  const options: Intl.DateTimeFormatOptions = { timeZone: 'UTC', year: 'numeric', month: date.month === undefined ? undefined : 'long', day: date.day === undefined ? undefined : 'numeric' };
+  return new Intl.DateTimeFormat('en', options).format(Date.UTC(date.year, (date.month ?? 1) - 1, date.day ?? 1));
+}
 ```
 
 A section kept in `content.sections` whose id the design does not hold is dropped when a wording is stored, and not refused: the server keeps only the sections the design holds, and nothing of such a section is checked or stored (Task 4.3). `validateContent` itself reads only the sections of the design.
@@ -19121,7 +19450,7 @@ export function sampleMarks(content: Content, examples: Content, design: Design)
 
 ### B.5 Wording for a test or a blank design
 
-`src/site/spec/fixtures.ts`. It fills every field from the rules, so tests, the gallery and the sweep never write content by hand. What it builds has nothing wrong with it in the validation of B.3, in every size, and no size goes past the limit of a rule. The `long` size fills a rule up to its limit: every text field, every address and every list is as long as its rule allows, except the business name, which every size but `special` gives as `Northside Home Services`, so that a test can name it. The `many` size gives each list as many items as it holds, and keeps the wording of the `default` size. The `min` size gives only what is required. Its fifth size, `special`, puts into every text the characters that end a string, a template literal, a script or a tag, as many as the limit of its rule has room for. The email address is not a text: the rule of B.3 holds it to one address, which refuses all of these characters but `${`, so the `special` size gives it the same address as the `default` size. A test that writes what a visitor typed into a file runs on it (Task 1.11): on wording that holds none of these characters, such a test cannot show that a value is written as code.
+`src/site/spec/fixtures.ts`. It fills every field from the rules, so tests, the gallery and the sweep never write content by hand. What it builds has nothing wrong with it in the validation of B.3, in every size, and no size goes past the limit of a rule. The `long` size fills a rule up to its limit: every text field, every address and every list is as long as its rule allows, except the business name, which every size but `special` gives as `Northside Home Services`, so that a test can name it. The `many` size gives each list as many items as it holds, and keeps the wording of the `default` size. The `min` size gives only what is required. Its fifth size, `special`, puts into every text the characters that end a string, a template literal, a script or a tag, as many as the limit of its rule has room for. The email address is not a text: the rule of B.3 holds it to one address, which refuses all of these characters but `${`, so the `special` size gives it the same address as the `default` size. A date is not a text either (issue #217): every size gives one of three dates that pass the rule of B.3. A test that writes what a visitor typed into a file runs on it (Task 1.11): on wording that holds none of these characters, such a test cannot show that a value is written as code.
 
 ```ts
 import type { Content, ContentOf, SiteContent } from './content';
@@ -19156,6 +19485,8 @@ const PRICE_FIXTURES: unknown[] = [
   { kind: 'fixed', amount: '45' }, { kind: 'range', low: '125', high: '175' }, { kind: 'from', amount: '75' }, { kind: 'quote' },
 ];
 const ICON_FIXTURES = ['check', 'star', 'clock', 'phone', 'mail', 'leaf'];
+// Dates the rule of B.3 accepts, in the three forms of date.ts: a year, a year and a month, and a full date.
+const DATE_FIXTURES = ['2012', '2015-03', '2018-06-14'];
 
 function valueFor(rule: FieldRule, size: FixtureSize, index: number): unknown {
   const optional = rule.required !== true;
@@ -19164,6 +19495,11 @@ function valueFor(rule: FieldRule, size: FixtureSize, index: number): unknown {
   switch (rule.type) {
     case 'photo':
       return skip ? undefined : { photoId: `p-${rule.path.replace(/[^a-z0-9]+/g, '-')}-${index}`, alt: `A test photo for ${rule.label.toLowerCase()}` };
+    case 'date':
+      // A date is not a text: the rule of B.3 holds it to the forms of date.ts, which refuse the characters of the special
+      // size. So every size gives a date that passes, the longest one where the long size fills what it can.
+      if (skip) return undefined;
+      return size === 'long' ? DATE_FIXTURES.at(-1) : DATE_FIXTURES[index % DATE_FIXTURES.length];
     case 'boolean':
       return rule.example !== 'false';
     case 'button':
@@ -19223,13 +19559,20 @@ function build(rules: FieldRule[], lists: Record<string, ListRule>, size: Fixtur
       return item;
     });
   }
-  // Lists inside items, such as "items.*.tags".
+  // Lists inside items: "items.*.tags", whose item is one value, and "places.*.hours", whose row holds fields of its own.
   for (const [key, rule] of Object.entries(lists)) {
     if (!key.includes('.*.')) continue;
     const [outer, inner] = key.split('.*.') as [string, string];
+    const off = key.length + 3;
     const itemRule = rules.find((r) => r.path === `${key}.*`);
+    const rowFields = rules.filter((r) => r.path.startsWith(`${key}.*.`) && !r.path.slice(off).includes('.'));
     for (const item of (out[outer] as Record<string, unknown>[] | undefined) ?? []) {
-      if (itemRule) item[inner] = Array.from({ length: howMany(rule, size) }, (_, i) => valueFor(itemRule, size, i));
+      item[inner] = Array.from({ length: howMany(rule, size) }, (_, i) => {
+        if (itemRule) return valueFor(itemRule, size, i);
+        const row: Record<string, unknown> = {};
+        for (const field of rowFields) row[field.path.slice(off)] = valueFor(field, size, i);
+        return row;
+      });
     }
   }
   for (const rule of rules) {
@@ -20604,23 +20947,30 @@ export function LegalLinks({ links, class: extra }: { links: { label: string; ur
 .ui-consent-text a { color: var(--action-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
 .ui-consent-state { margin: 0; font-weight: 600; color: var(--ink); }
 .ui-consent-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
-/* The two choices have the same size. Only the fill differs. Each starts from 8rem, so that the two share one line
+/* The two choices are one control, drawn twice: the same height, the same font size and the same width, on one line
+   from 320px, and only the fill differs (issue #271). "Accept" is filled. "Reject" has the edge of a field and the
+   page's text colour, so it is a control and not a line of text. Each starts from 8rem, so that the two share one line
    from the narrowest width the sweep names, 320px, where the banner over the window is 280px wide inside its padding
    in Sunlit and 288px in Bold. On the Cookie policy page the banner is narrower, and its choices start from less:
-   the rule with data-consent-always below says by how much. */
+   the rule with data-consent-always below says by how much. No choice is smaller than the least target, --tap-min.
+   Two rules stood in the way of "Reject" on every client site. A choice's edge was as wide as a button's, and under
+   Sunlit, Warm, Playful, Nature and Corporate a button has no edge; so each choice has the line's own width of edge.
+   And the edge of "Reject" lost its colour to the rule above it, which makes the edge transparent and, with its
+   element, is the heavier selector; so "Reject" is read under the banner's class, which outweighs it. The edge is
+   --input-border on the banner's fill, --surface, a pair the colour rules hold to 3:1, as they hold a field's. */
 .ui-consent button {
   flex: 1 1 8rem;
-  min-block-size: 44px;
+  min-block-size: var(--tap-min);
   padding: var(--pad-btn-y) var(--pad-btn-x);
   font: inherit;
   font-weight: var(--btn-weight);
   border-radius: var(--btn-radius);
-  border: var(--btn-border-w) var(--border-style) transparent;
+  border: var(--border-w) var(--border-style) transparent;
   cursor: pointer;
 }
 .ui-consent-accept { background: var(--action); color: var(--on-action); }
 .ui-consent-accept:hover { background: var(--action-hover); }
-.ui-consent-reject { background: transparent; color: var(--ink); border-color: var(--input-border); }
+.ui-consent .ui-consent-reject { background: transparent; color: var(--ink); border-color: var(--input-border); }
 .ui-consent-reject:hover { background: var(--ink-08); }
 /* On the Cookie policy page the banner is part of the text, not over the window. */
 .ui-consent[data-consent-always] {
@@ -23157,6 +23507,8 @@ A wrong or unknown token answers 404 `not-found`, the same as a missing route, s
 
 Every route from `GET /api/admin/team` to the end needs a session and a same-site request, whatever its method. Without a session it answers 401, and from another site 403 `cross-origin`, before any handler runs. With no `SESSION_SECRET` set, every admin route answers 503 `not-configured`. A route of this table that reads JSON answers 400 `invalid-json` to a body that is not JSON or not an object, as J.1 says, and never a 500. The private link that `GET /api/admin/designs/:id` answers is read back from `token_sealed` (Appendix I), a copy sealed under `SESSION_SECRET`: a copy of the database without the secret opens nothing.
 
+A session is that administrator's only while the value of their way in that its cookie carries, signed together with the id and the expiry (`wayIn`, Task 4.6), is the value their row holds (`auth_changed_at`). `POST /api/admin/login` writes the row's value into the session it issues. `POST /api/admin/team/reset`, an enable by `PATCH /api/admin/team/:adminId` and `POST /api/admin/logout` each write a value later than the one the row holds, so a session issued before any of them is nobody's, in the same millisecond too: the check of a session is an equality of two values, never an order between two moments (issue #274).
+
 ### J.3 The API client
 
 `src/shared/api.ts`. Every function throws an `ApiError` with the status and the code, and never shows a server message to a person.
@@ -24210,23 +24562,30 @@ These rules stand in `src/site/parts/parts.css` and in the block of D.3 that giv
 .ui-consent-text a { color: var(--action-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
 .ui-consent-state { margin: 0; font-weight: 600; color: var(--ink); }
 .ui-consent-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
-/* The two choices have the same size. Only the fill differs. Each starts from 8rem, so that the two share one line
+/* The two choices are one control, drawn twice: the same height, the same font size and the same width, on one line
+   from 320px, and only the fill differs (issue #271). "Accept" is filled. "Reject" has the edge of a field and the
+   page's text colour, so it is a control and not a line of text. Each starts from 8rem, so that the two share one line
    from the narrowest width the sweep names, 320px, where the banner over the window is 280px wide inside its padding
    in Sunlit and 288px in Bold. On the Cookie policy page the banner is narrower, and its choices start from less:
-   the rule with data-consent-always below says by how much. */
+   the rule with data-consent-always below says by how much. No choice is smaller than the least target, --tap-min.
+   Two rules stood in the way of "Reject" on every client site. A choice's edge was as wide as a button's, and under
+   Sunlit, Warm, Playful, Nature and Corporate a button has no edge; so each choice has the line's own width of edge.
+   And the edge of "Reject" lost its colour to the rule above it, which makes the edge transparent and, with its
+   element, is the heavier selector; so "Reject" is read under the banner's class, which outweighs it. The edge is
+   --input-border on the banner's fill, --surface, a pair the colour rules hold to 3:1, as they hold a field's. */
 .ui-consent button {
   flex: 1 1 8rem;
-  min-block-size: 44px;
+  min-block-size: var(--tap-min);
   padding: var(--pad-btn-y) var(--pad-btn-x);
   font: inherit;
   font-weight: var(--btn-weight);
   border-radius: var(--btn-radius);
-  border: var(--btn-border-w) var(--border-style) transparent;
+  border: var(--border-w) var(--border-style) transparent;
   cursor: pointer;
 }
 .ui-consent-accept { background: var(--action); color: var(--on-action); }
 .ui-consent-accept:hover { background: var(--action-hover); }
-.ui-consent-reject { background: transparent; color: var(--ink); border-color: var(--input-border); }
+.ui-consent .ui-consent-reject { background: transparent; color: var(--ink); border-color: var(--input-border); }
 .ui-consent-reject:hover { background: var(--ink-08); }
 /* On the Cookie policy page the banner is part of the text, not over the window. */
 .ui-consent[data-consent-always] {

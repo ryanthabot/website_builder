@@ -8,6 +8,7 @@
 //
 // Nothing is written to the log: a token is never logged.
 import { randomToken, tokenHash } from '../security';
+import { stampAfter, TRIES } from './way-in';
 
 export type LinkKind = 'invite' | 'reset';
 
@@ -79,21 +80,33 @@ export async function redeemInvite(store: LinkStore, token: string, at: string, 
 }
 
 /**
- * Redeems a reset link: the administrator it was made for gets the password the browser derived, the moment is
- * stamped as the one their way in last changed (so every session issued before it is nobody's), and the link is
- * claimed. Signs nobody in, and gives the administrator's address: the one a key is derived with, and the one the
- * link was sent to. `invalid-link` when the link is not one, was used, has expired, or its administrator is gone.
+ * Redeems a reset link: the administrator it was made for gets the password the browser derived, a value later than
+ * the one the row holds is stamped as their way in (way-in.ts, so every session issued before it is nobody's, in the
+ * same millisecond too), and the link is claimed. Signs nobody in, and gives the administrator's address: the one a key
+ * is derived with, and the one the link was sent to. `invalid-link` when the link is not one, was used, has expired, or
+ * its administrator is gone.
  */
 export async function redeemReset(store: LinkStore, token: string, at: string, password: NewPassword): Promise<{ email: string } | 'invalid-link'> {
-  // The claim writes only where the administrator now holds the new hash, which only the statement before it writes.
-  const both = await redeem(store, token, at, ({ hash }) => [
-    store
-      .prepare(`UPDATE admins SET auth_hash = ?, kdf_salt = ?, kdf_iterations = ?, auth_changed_at = ? WHERE id = (SELECT admin_id FROM one_time_links WHERE ${UNUSED} AND kind = 'reset')`)
-      .bind(password.authHash, password.salt, password.iterations, at, hash, at),
-    store.prepare(`UPDATE one_time_links SET used_at = ? WHERE ${UNUSED} AND kind = 'reset' AND EXISTS (SELECT 1 FROM admins WHERE id = (SELECT admin_id FROM one_time_links WHERE token_hash = ?) AND auth_hash = ?)`).bind(at, hash, at, hash, password.authHash),
-  ]);
-  if (!both) return 'invalid-link';
-  // The address comes with a valid link only: its row names the administrator it was made for.
-  const admin = await store.prepare('SELECT admins.email FROM one_time_links JOIN admins ON admins.id = one_time_links.admin_id WHERE one_time_links.token_hash = ?').bind(tokenHash(token)).first<{ email: string }>();
-  return admin ? { email: admin.email } : 'invalid-link';
+  // The value the administrator's row holds is read before the stamp is written, and the stamp is written only where
+  // the row still holds it. A change of their way in that crossed this redemption moved the row: then nothing was
+  // written, and the row is read again.
+  for (let tries = 0; tries < TRIES; tries++) {
+    const admin = await store.prepare(`SELECT admins.id, admins.email, admins.auth_changed_at FROM one_time_links JOIN admins ON admins.id = one_time_links.admin_id WHERE ${UNUSED} AND kind = 'reset'`).bind(tokenHash(token), at).first<{ id: string; email: string; auth_changed_at: string }>();
+    // No link that may be redeemed, or one for an administrator who is gone.
+    if (!admin) return 'invalid-link';
+    const held = admin.auth_changed_at;
+    // The claim writes only where the administrator now holds the new hash, which only the statement before it writes.
+    const both = await redeem(store, token, at, ({ hash }) => [
+      store
+        .prepare(`UPDATE admins SET auth_hash = ?, kdf_salt = ?, kdf_iterations = ?, auth_changed_at = ? WHERE id = ? AND auth_changed_at = ? AND id = (SELECT admin_id FROM one_time_links WHERE ${UNUSED} AND kind = 'reset')`)
+        .bind(password.authHash, password.salt, password.iterations, stampAfter(held, Date.parse(at)), admin.id, held, hash, at),
+      store.prepare(`UPDATE one_time_links SET used_at = ? WHERE ${UNUSED} AND kind = 'reset' AND EXISTS (SELECT 1 FROM admins WHERE id = ? AND auth_hash = ?)`).bind(at, hash, at, admin.id, password.authHash),
+    ]);
+    if (both) return { email: admin.email };
+    // Nothing was written, and the row is as it was read: the link was spent or ran out between the two, as two
+    // redemptions that cross spend it once. It is refused as every link that may not be redeemed is.
+    const now = await store.prepare('SELECT auth_changed_at FROM admins WHERE id = ?').bind(admin.id).first<string>('auth_changed_at');
+    if (now === held) return 'invalid-link';
+  }
+  throw new Error(`The way in of an administrator changed ${TRIES} times while a reset of their password was written.`);
 }

@@ -1,6 +1,6 @@
 import { Button, Card, Container, Photo, Section, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
-import type { ContentOf, PhotoRef, SiteContent } from '../../../spec/content';
+import type { ContentOf, SiteContent } from '../../../spec/content';
 import { meta } from './meta';
 
 /** The texts that are there: an optional one that is blank counts as missing (E.4). */
@@ -34,11 +34,10 @@ export default function Location10({ section, content, site, ctx }: LayoutProps)
   const hours = location.showHours === false ? [] : (site.hours ?? []);
   const href = directions(location, lines);
   /*
-   * The photograph of the shop. The content format gives a location section no photo (B.1), and its row of Appendix L
-   * asks for one: the photo is read where the format will carry it, under "photo", and until then none is drawn and the
-   * card stands on the band alone. A grey placeholder is never drawn in its place.
+   * The photograph of the shop (issue #217): where the client chose one, it runs from edge to edge under the veil, and
+   * the card stands over it. Where there is none, the card stands on the band alone. A grey placeholder is never drawn.
    */
-  const photo = (location as { photo?: PhotoRef }).photo;
+  const photo = location.photo;
   // With nothing the client gave there is no card: an empty card is drawn for nobody.
   const filled = Boolean(heading) || lines.length > 0 || Boolean(href || phone) || hours.length > 0 || Boolean(note);
   const actions = href || phone;

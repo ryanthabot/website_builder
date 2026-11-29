@@ -107,7 +107,7 @@ export function isAtLimit(rule: Pick<FieldRule, 'max'>, value: unknown): boolean
   return rule.max !== undefined && String(value ?? '').length >= rule.max;
 }
 
-const TYPE_OF: Partial<Record<FieldRule['type'], string>> = { text: 'text', url: 'url', email: 'email' };
+const TYPE_OF: Partial<Record<FieldRule['type'], string>> = { text: 'text', url: 'url', email: 'email', date: 'text' };
 
 /**
  * One field, drawn from its rule. A fact starts empty, with its hint as the placeholder text. A marketing line starts
@@ -162,6 +162,9 @@ export function FieldEditor({ rule, path, value }: FieldEditorProps) {
   switch (rule.type) {
     case 'long':
       return text('text', 'textarea');
+    // A date is typed as text and shown as it was typed, until it is one: the wording's own check then says so
+    // (`validateContent`, B.3), as it does for a wrong address. It is never corrected or re-formatted in the field.
+    case 'date':
     case 'text':
     case 'url':
     case 'email':

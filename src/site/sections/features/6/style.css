@@ -1,6 +1,7 @@
 .s-features-6 { display: grid; gap: var(--space-content); }
 
-/* Two groups, one under the other on a phone and side by side from 760px. Each opens with a rule and its number. */
+/* Two groups, one under the other on a phone and side by side from 760px. Each opens with a rule, and the number of
+   the group or the name the client gave it. */
 .s-features-6-groups { display: grid; gap: var(--space-content); align-items: start; }
 .s-features-6-group {
   display: grid;
@@ -16,6 +17,16 @@
   line-height: var(--leading-tight);
   color: var(--action-text);
   font-variant-numeric: tabular-nums;
+}
+/* The small heading of a group the client named: the same place and the same size as the number of an unnamed one. */
+.s-features-6-heading {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-heading);
+  color: var(--action-text);
+  overflow-wrap: anywhere;
 }
 
 /* A bullet list: the browser draws the bullets, in the colour of an accent. */

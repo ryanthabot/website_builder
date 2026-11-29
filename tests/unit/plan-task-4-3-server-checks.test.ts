@@ -101,6 +101,9 @@ const valueFor = (rule: FieldRule, at: number): unknown => {
       return 'check';
     case 'boolean':
       return true;
+    // A date is no text since issue #217: one of the forms its rule accepts.
+    case 'date':
+      return '2012';
     default:
       return `Test ${at}`;
   }

@@ -133,19 +133,22 @@ interface Entry {
   leaves: string[];
 }
 
+/** What no layout of the four draws of the places a location section may hold since issue #217, nor its photograph: read in tests/unit/content-optional-fields.test.ts for location-9 and location-10. */
+const NO_PLACES = ['photo', 'places.*.name', 'places.*.address', 'places.*.hours.*.days', 'places.*.hours.*.time', 'places.*.directionsUrl'];
+
 /**
  * By the path of its rule, what each layout draws of its section and what it leaves out. A rule is on one side or the
  * other: the reading refuses an entry that names no side for a rule, so a field added later cannot slip by.
  */
 const DRAWS: Record<Key, Entry> = {
   // The address, the way there and the hours: the towns are not named here.
-  'location-1': { draws: ['heading', 'showAddress', 'showHours', 'note', 'directionsUrl'], leaves: ['areas.*'] },
+  'location-1': { draws: ['heading', 'showAddress', 'showHours', 'note', 'directionsUrl'], leaves: ['areas.*', ...NO_PLACES] },
   // The address and the hours in a table: no way there, and the towns are not named here.
-  'location-2': { draws: ['heading', 'showAddress', 'showHours', 'note'], leaves: ['areas.*', 'directionsUrl'] },
+  'location-2': { draws: ['heading', 'showAddress', 'showHours', 'note'], leaves: ['areas.*', 'directionsUrl', ...NO_PLACES] },
   // The towns of the section as pills: no address, no hours and no way there.
-  'location-3': { draws: ['heading', 'areas.*', 'note'], leaves: ['showAddress', 'showHours', 'directionsUrl'] },
+  'location-3': { draws: ['heading', 'areas.*', 'note'], leaves: ['showAddress', 'showHours', 'directionsUrl', ...NO_PLACES] },
   // The address and the hours in two columns: no way there, and the towns are not named here.
-  'location-4': { draws: ['heading', 'showAddress', 'showHours', 'note'], leaves: ['areas.*', 'directionsUrl'] },
+  'location-4': { draws: ['heading', 'showAddress', 'showHours', 'note'], leaves: ['areas.*', 'directionsUrl', ...NO_PLACES] },
   // The block holds the heading, the line and the two buttons: the photo of the section is not drawn.
   'cta-1': { draws: ['heading', 'text', 'button', 'secondaryButton'], leaves: ['photo'] },
   'cta-2': { draws: ['heading', 'text', 'button', 'secondaryButton'], leaves: ['photo'] },
@@ -227,6 +230,12 @@ function drawFaults(key: Key, entry: Entry): string[] {
   const own = content.sections[type] as Record<string, unknown>;
   for (const rule of SECTION_RULES[type].fields.filter((one) => one.type === 'icon')) {
     for (const { where } of expand(own, rule.path)) setAt(own, where, 'truck');
+  }
+  // A value of a place (issue #217) is named as no other value is, "placed" and where it is: the fixture gives the
+  // days and the hours of a place the same texts as those of the site, and its way there the same address as the
+  // section's, which a layout draws from the site or the section while it draws no place at all.
+  for (const rule of SECTION_RULES[type].fields.filter((one) => one.path.startsWith('places.'))) {
+    for (const { where } of expand(own, rule.path)) setAt(own, where, rule.type === 'url' ? `https://example.com/placed/${where}` : `placed ${where}`);
   }
   const html = pageOf(key, 'default', content);
   const wrong: string[] = [];

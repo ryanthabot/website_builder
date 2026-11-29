@@ -105,37 +105,38 @@ function metaFaults(meta: LayoutMeta, brief: Brief | undefined): string[] {
  * other: the reading refuses an entry that names no side for a rule, so a field added later cannot slip by.
  */
 const DRAWS: Record<Key, { draws: string[]; leaves: string[] }> = {
-  // The portrait, the story and the figures: no quotation, values, team or badges.
+  // The portrait, the story and the figures: no quotation, values, team or badges, and since issue #217 neither the
+  // dates of the story's moments nor the name of its owner, which only about-5 and about-8 draw.
   'about-1': {
     draws: ['heading', 'paragraphs.*', 'photo', 'figures.*.value', 'figures.*.label'],
-    leaves: ['pullQuote.text', 'pullQuote.attribution', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo', 'badges.*'],
+    leaves: ['dates.*', 'ownerName', 'pullQuote.text', 'pullQuote.attribution', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo', 'badges.*'],
   },
   // The story and the quotation: no photo, figures, values, team or badges.
   'about-2': {
     draws: ['heading', 'paragraphs.*', 'pullQuote.text', 'pullQuote.attribution'],
-    leaves: ['photo', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo', 'badges.*'],
+    leaves: ['dates.*', 'ownerName', 'photo', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo', 'badges.*'],
   },
   // A small portrait, the story and the badges: every paragraph the client wrote.
   'about-3': {
     draws: ['heading', 'paragraphs.*', 'photo', 'badges.*'],
-    leaves: ['pullQuote.text', 'pullQuote.attribution', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo'],
+    leaves: ['dates.*', 'ownerName', 'pullQuote.text', 'pullQuote.attribution', 'figures.*.value', 'figures.*.label', 'values.*.title', 'values.*.text', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo'],
   },
   // The story and the values, with a tick the layout gives them: no photo.
   'about-4': {
     draws: ['heading', 'paragraphs.*', 'values.*.title', 'values.*.text'],
-    leaves: ['photo', 'pullQuote.text', 'pullQuote.attribution', 'figures.*.value', 'figures.*.label', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo', 'badges.*'],
+    leaves: ['dates.*', 'ownerName', 'photo', 'pullQuote.text', 'pullQuote.attribution', 'figures.*.value', 'figures.*.label', 'team.*.name', 'team.*.role', 'team.*.bio', 'team.*.photo', 'badges.*'],
   },
-  // The steps by their number: the icon a client may choose for a step is not drawn.
-  'process-1': { draws: ['heading', 'intro', 'steps.*.title', 'steps.*.text', 'cta'], leaves: ['steps.*.icon'] },
-  'process-2': { draws: ['heading', 'intro', 'steps.*.title', 'steps.*.text', 'cta'], leaves: ['steps.*.icon'] },
-  'process-3': { draws: ['heading', 'intro', 'steps.*.title', 'steps.*.text', 'cta'], leaves: ['steps.*.icon'] },
-  'process-4': { draws: ['heading', 'intro', 'steps.*.title', 'steps.*.text', 'cta'], leaves: ['steps.*.icon'] },
-  'features-1': { draws: ['heading', 'intro', 'items.*.icon', 'items.*.title', 'items.*.text', 'cta'], leaves: [] },
-  // The ticks are the layout's own: the icon a client may choose for an item is not drawn.
-  'features-2': { draws: ['heading', 'intro', 'items.*.title', 'items.*.text', 'cta'], leaves: ['items.*.icon'] },
-  'features-3': { draws: ['heading', 'intro', 'items.*.title', 'items.*.text', 'cta'], leaves: ['items.*.icon'] },
+  // The steps by their number: the icon and the photograph a client may choose for a step are not drawn (issue #217).
+  'process-1': { draws: ['heading', 'intro', 'steps.*.title', 'steps.*.text', 'cta'], leaves: ['steps.*.icon', 'steps.*.photo'] },
+  'process-2': { draws: ['heading', 'intro', 'steps.*.title', 'steps.*.text', 'cta'], leaves: ['steps.*.icon', 'steps.*.photo'] },
+  'process-3': { draws: ['heading', 'intro', 'steps.*.title', 'steps.*.text', 'cta'], leaves: ['steps.*.icon', 'steps.*.photo'] },
+  'process-4': { draws: ['heading', 'intro', 'steps.*.title', 'steps.*.text', 'cta'], leaves: ['steps.*.icon', 'steps.*.photo'] },
+  'features-1': { draws: ['heading', 'intro', 'items.*.icon', 'items.*.title', 'items.*.text', 'cta'], leaves: ['items.*.group'] },
+  // The ticks are the layout's own: the icon a client may choose for an item is not drawn, nor its group (issue #217).
+  'features-2': { draws: ['heading', 'intro', 'items.*.title', 'items.*.text', 'cta'], leaves: ['items.*.icon', 'items.*.group'] },
+  'features-3': { draws: ['heading', 'intro', 'items.*.title', 'items.*.text', 'cta'], leaves: ['items.*.icon', 'items.*.group'] },
   // A tile is an icon and a title, as its row says: the line about the item is not drawn.
-  'features-4': { draws: ['heading', 'intro', 'items.*.icon', 'items.*.title', 'cta'], leaves: ['items.*.text'] },
+  'features-4': { draws: ['heading', 'intro', 'items.*.icon', 'items.*.title', 'cta'], leaves: ['items.*.text', 'items.*.group'] },
 };
 
 /** A text as the renderer writes it on the page. */
@@ -345,8 +346,8 @@ describe('the twelve layouts of wave 1, batch B', () => {
       'about-1 does not draw values.*.title: 0 of 3 values are on the page',
       'about-1 draws photo, which its entry says it leaves out: 1 of 1 values are on the page',
     ]);
-    // A rule on neither side.
-    expect(drawFaults('features-4', { draws: DRAWS['features-4'].draws, leaves: [] })).toEqual(['features-4: its entry names no side for items.*.text']);
+    // A rule on neither side: the two the entry leaves out are both reported.
+    expect(drawFaults('features-4', { draws: DRAWS['features-4'].draws, leaves: [] })).toEqual(['features-4: its entry names no side for items.*.text', 'features-4: its entry names no side for items.*.group']);
     // A path that is no rule stops the reading, and is never read as a rule.
     expect(() => drawFaults('features-1', { draws: ['heading', 'items.*.colour'], leaves: [] })).toThrow('"items.*.colour" is no rule of the features section.');
   });
