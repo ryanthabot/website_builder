@@ -1,0 +1,55 @@
+{
+  "390": {
+    "spacing": {
+      "width": 390,
+      "underHeader": 52,
+      "emptiest": {
+        "section": "contact",
+        "height": 787,
+        "top": 1363
+      },
+      "afterHeading": {
+        "section": "faq",
+        "height": 85
+      }
+    },
+    "faults": [
+      "at 390px, 52px of nothing stand between the header and the first thing drawn in the first section, and at most 24px may.",
+      "at 390px, 85px of blank stand under a heading in \"#faq\", and at most 48 may."
+    ],
+    "card": {
+      "room": 0,
+      "needed": 39.546875
+    },
+    "cardFaults": [
+      "at 390px, the form card has 0px of room over its first label, which needs 40px: the label is cut by the card's top edge."
+    ]
+  },
+  "1280": {
+    "spacing": {
+      "width": 1280,
+      "underHeader": 102,
+      "emptiest": {
+        "section": "contact",
+        "height": 720,
+        "top": 1349
+      },
+      "afterHeading": {
+        "section": "faq",
+        "height": 151
+      }
+    },
+    "faults": [
+      "at 1280px, 102px of nothing stand between the header and the first thing drawn in the first section, and at most 48px may.",
+      "at 1280px, the emptiest area inside a section is 720px tall in \"#contact\", and at most 160px may be.",
+      "at 1280px, 151px of blank stand under a heading in \"#faq\", and at most 48 may."
+    ],
+    "card": {
+      "room": 0,
+      "needed": 39.546875
+    },
+    "cardFaults": [
+      "at 1280px, the form card has 0px of room over its first label, which needs 40px: the label is cut by the card's top edge."
+    ]
+  }
+}

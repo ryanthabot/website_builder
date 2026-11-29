@@ -1,0 +1,44 @@
+{
+  "390": {
+    "spacing": {
+      "width": 390,
+      "underHeader": 11,
+      "emptiest": {
+        "section": "contact",
+        "height": 40,
+        "top": 1668
+      },
+      "afterHeading": {
+        "section": "hero",
+        "height": 11
+      }
+    },
+    "faults": [],
+    "card": {
+      "room": 39.546875,
+      "needed": 39.546875
+    },
+    "cardFaults": []
+  },
+  "1280": {
+    "spacing": {
+      "width": 1280,
+      "underHeader": 19,
+      "emptiest": {
+        "section": "hero",
+        "height": 121,
+        "top": 630
+      },
+      "afterHeading": {
+        "section": "hero",
+        "height": 19
+      }
+    },
+    "faults": [],
+    "card": {
+      "room": 39.546875,
+      "needed": 39.546875
+    },
+    "cardFaults": []
+  }
+}
