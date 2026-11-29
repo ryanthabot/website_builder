@@ -63,9 +63,11 @@ const FIVE = [
 
 const normal = (text) => text.replace(/\r\n/g, '\n').replace(/\n+$/, '');
 const onDisk = (path) => (existsSync(path) ? normal(readFileSync(path, 'utf8')) : null);
+// The files as main holds them: the `origin/main` this head was fetched against and merged with.
+const MAIN = execFileSync('git', ['rev-parse', 'origin/main'], { encoding: 'utf8' }).trim();
 const onMain = (path) => {
   try {
-    return normal(execFileSync('git', ['show', `2647037:${path}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+    return normal(execFileSync('git', ['show', `${MAIN}:${path}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
   } catch {
     return null;
   }
@@ -99,10 +101,10 @@ const compare = (title, read) => {
 };
 
 const now = compare("The plan's five blocks against their files on this head:", onDisk);
-// Known-bad: the same blocks against the files as main (2647037) holds them. The head changed four of the five, so
-// four must differ there; if the comparison read nothing, it would say "same" for all.
+// Known-bad: the same blocks against the files as main holds them. The head changed four of the five, so four must
+// differ there; if the comparison read nothing, it would say "same" for all.
 let expected = 0;
-console.log('\nKnown-bad: the same blocks against the files as main (2647037) holds them (four are expected to differ):');
+console.log(`\nKnown-bad: the same blocks against the files as main (${MAIN.slice(0, 7)}) holds them (four are expected to differ):`);
 for (const [heading, path] of FIVE) {
   const file = onMain(path);
   const found = candidates(heading, path);
