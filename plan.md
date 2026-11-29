@@ -19601,6 +19601,8 @@ export function nextSectionId(sections: SectionInstance[], type: SectionType): s
 
 Six optional names were added by issue #217, each for a layout whose row of Appendix L asks for it: `dates` (when each moment of the story happened, one date for each paragraph by its number), `ownerName`, `photo` on a step of `process`, `group` on an item of `features`, and `photo` and `places` on `location`. Each is left out or blank when the client gave nothing, and a blank means the layout draws what it drew before the field was there: an undated moment, the business name in place of the owner's signature, the icon of a step, the two halves of the list, the address and the hours of the site, and no photograph.
 
+Two optional names were added by issue #303, for two layouts whose row of Appendix L asks for a photograph and whose section the format gave none: `photo` on a contact section, of the type `PhotoRef`, drawn by contact-7 ("Photo backdrop") alone, and `photo` on a footer section, of the type `PhotoRef`, drawn by footer-9 ("Photo strip") alone. Each is left out or blank when the client gave nothing. A blank means what it means for a slot that is part of the shape of its layout (hero-1, about-1, cta-4): the builder marks the slot "Photo: add yours", and a download carries the plan's grey placeholder until the owner fills it. Before the issue both layouts drew nothing in the slot, in the builder and in every download, and the sheets the owner signs showed a photograph put there by hand.
+
 ```ts
 // The content format: what the client types. This file is public API.
 
@@ -19778,6 +19780,8 @@ export interface ContactContent {
   fields: { phone?: boolean; service?: boolean; date?: boolean; time?: boolean; partySize?: boolean; message: boolean };
   steps?: { title: string; text: string }[];
   successText?: string;
+  /** The photograph behind the form (contact-7). Left out or blank: the builder marks the slot and a download carries the grey placeholder. */
+  photo?: PhotoRef;
 }
 
 export interface FooterContent {
@@ -19786,6 +19790,8 @@ export interface FooterContent {
   links?: { label: string; target: string }[];
   copyrightName?: string;
   legalLinks?: { label: string; url: string }[];
+  /** The photograph of the strip (footer-9). Left out or blank: the builder marks the slot and a download carries the grey placeholder. */
+  photo?: PhotoRef;
 }
 
 export interface ContentShapes {
@@ -19824,6 +19830,8 @@ A **fact** has a `hint` and no `example`. A **marketing line** has an `example`.
 
 The six optional names of issue #217 (`dates.*`, a field of the type `date`; `ownerName`; `steps.*.photo`; `items.*.group`; and on `location`, `photo`, the fields of `places.*` and of its rows `places.*.hours.*`) are facts with a hint and no example, and none but the two parts of a row of hours is `required`: the wording step asks for none of them, and a blank one is nothing. The list `dates` stands beside `paragraphs`, one date for each paragraph by its number; the wording step draws that date under its paragraph and moves and removes it with the paragraph. The list `places` holds the places of a location section, each with the rows of its hours.
 
+The two names of issue #303 (`photo` on `contact`, drawn by contact-7 alone, and `photo` on `footer`, drawn by footer-9 alone) are facts of the type `photo`, never `required` and with no example, and each rule names in `layouts` the one layout that draws it. The photos step asks for a rule that names `layouts` where the section is on one of those layouts, or where the wording already holds a value for it, so that the value can be seen to and taken away: no other layout of the section is offered a photo, which it would take and never draw. A rule without `layouts` is asked for whatever the layout, as every rule was.
+
 ```ts
 import type { SectionType } from './design';
 
@@ -19853,6 +19861,12 @@ export interface FieldRule {
   required?: boolean;
   /** The most characters. */
   max?: number;
+  /**
+   * The layouts of the section that draw this field: the photo of a contact section is drawn by contact-7 alone, and
+   * the photo of a footer by footer-9 (issue #303). Left out, every layout may draw it. The photos step asks for such a
+   * field where the section is on one of these layouts, or where the wording already holds a value for it.
+   */
+  layouts?: number[];
 }
 
 export interface ListRule {
@@ -20092,6 +20106,8 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
       f('successText', 'interface', 'long', 'Message after sending', {
         example: "Thanks. We'll be in touch soon.", max: 200,
       }),
+      // The photograph behind the form, drawn by contact-7 alone (issue #303).
+      f('photo', 'fact', 'photo', 'Photo', { layouts: [7] }),
     ],
   },
   footer: {
@@ -20103,6 +20119,8 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
       f('copyrightName', 'fact', 'text', 'Name in the copyright line', { hint: 'Trading name, if different', max: 60 }),
       f('legalLinks.*.label', 'interface', 'text', 'Link text', { example: 'Privacy', required: true, max: 30 }),
       f('legalLinks.*.url', 'fact', 'url', 'Where the link goes', { hint: 'https://', required: true, max: 300 }),
+      // The photograph of the strip, drawn by footer-9 alone (issue #303).
+      f('photo', 'fact', 'photo', 'Photo', { layouts: [9] }),
     ],
   },
 };
@@ -25073,18 +25091,7 @@ export function layoutDocument(layout: string, themeId: string, size: FixtureSiz
     const at = Number(/(\d+)$/.exec(photoId)?.[1]) % found.length;
     return `${PHOTO_URL}/${found[at]}`;
   };
-  if (look === 'sheet') {
-    content.site.phone = SHEET_PHONE;
-    // Two layouts read a photo that the content format carries for no section of their own (B.1 gives a footer and a contact
-    // section no photo): the photo strip of footer-9 and the photograph of contact-7. The fixture is built from the rules of
-    // the format, so it leaves both undefined. The sheet gives each section's content a photograph, so that the owner sees
-    // what each layout draws with one. The number at the end of the id chooses the photograph.
-    for (const [type, at] of [['footer', 0], ['contact', 3]] as const) {
-      const section = sections.find((one) => one.type === type)!;
-      const words = content.sections[section.id] as Record<string, unknown>;
-      if (words.photo === undefined) words.photo = { photoId: `p-${type}-photo-${at}`, alt: `A test photo for the ${type}'s photo` };
-    }
-  }
+  if (look === 'sheet') content.site.phone = SHEET_PHONE;
   // The section of the layout, as renderBody would place it: a header and a footer stand alone, and the rest inside <main>.
   const drawn = (): string => {
     const section = sections.find((one) => one.type === mod.meta.type)!;
@@ -25472,7 +25479,7 @@ test('sheet tool: every layout that has a photo slot draws a photograph on its s
 });
 ```
 
-From issue #265 a sheet shows each layout whole, as a visitor sees it. `layoutDocument(key, themeId, size, look)` takes a fourth argument. `alone` is the page of the sweep and of the gallery, the page of this part before the issue: it stays as it is, because readings of the sweep were measured on it. `sheet` is for the sheets. There a layout stands on the example page, with every section type in page order, so that a header's menu has its links and its button somewhere to go; its wording is that of the default size, with a phone that is a number (`SHEET_PHONE`), and, for the footer and the contact section, a photograph where the content format carries none for them (footer-9 and contact-7 read one, and B.1 gives their sections no photo: the sheet gives each its photograph, and the number at the end of its id chooses it); and a photograph stands in every photo slot, taken by the slot's number from `artifacts/sheets-photos/`, which `scripts/sheets-photos.mjs` fetches from Unsplash and which is never committed. CI has none: a sheet there shows the quiet placeholder of the builder (issue #235) in each slot instead. The layout is drawn alone by `renderSection`, on its own band. `sheetDocument` gives each layout a frame, `iframe[title="<key>"][data-sheet="<key>"]` whose document carries `data-sheet` on its `<html>`, of 1,400px until a script in the sheet's page has waited, in that frame, for the fonts and for every image: it loads first what waits to come near the screen, asks for every face of the fonts by name, gives the frame the height of the layout, and marks it `data-ready`. `serveGallery` answers `/__photo/<n>.jpg` from that folder, and the gallery copies the photographs to `gallery-out/__photo/`. The tool, `tests/tools/sheets.spec.ts`, waits until two readings that run in the sheet's page are empty: `sheetFaults()` (a frame not ready, or shorter than its layout, or its fonts not loaded, or an image not drawn) and `bareWords()` (the words of a button or the phone standing as bare words, a header's menu without the example links, a call button not drawn). Then it takes the picture and holds the height of the picture to the height of the page. The tests of the tool follow the sheets in the file: `offers-8`, taller than the old frame, whole at 1280px; a frame pinned to 600px, reported as cut; fonts held for three seconds, waited for; header-1, header-4 and header-7 with the ten example links and a button that is a link; footer-7 and footer-10 with their call button; every layout that has a photo slot draws a photograph on its sheet, footer-9 and contact-7 among them, and the stand-in nowhere. `tests/unit/sheets-tool.test.ts` holds the three blocks above equal to their files.
+From issue #265 a sheet shows each layout whole, as a visitor sees it. `layoutDocument(key, themeId, size, look)` takes a fourth argument. `alone` is the page of the sweep and of the gallery, the page of this part before the issue: it stays as it is, because readings of the sweep were measured on it. `sheet` is for the sheets. There a layout stands on the example page, with every section type in page order, so that a header's menu has its links and its button somewhere to go; its wording is that of the default size, with a phone that is a number (`SHEET_PHONE`); and a photograph stands in every photo slot, taken by the slot's number from `artifacts/sheets-photos/`, which `scripts/sheets-photos.mjs` fetches from Unsplash and which is never committed. Until issue #303 the sheet gave the footer and the contact section a photograph by hand, because the content format carried none for them and footer-9 and contact-7 read one: the format holds `photo` on both sections now (B.1), and the sheet draws each from its wording as it draws every other layout. CI has none: a sheet there shows the quiet placeholder of the builder (issue #235) in each slot instead. The layout is drawn alone by `renderSection`, on its own band. `sheetDocument` gives each layout a frame, `iframe[title="<key>"][data-sheet="<key>"]` whose document carries `data-sheet` on its `<html>`, of 1,400px until a script in the sheet's page has waited, in that frame, for the fonts and for every image: it loads first what waits to come near the screen, asks for every face of the fonts by name, gives the frame the height of the layout, and marks it `data-ready`. `serveGallery` answers `/__photo/<n>.jpg` from that folder, and the gallery copies the photographs to `gallery-out/__photo/`. The tool, `tests/tools/sheets.spec.ts`, waits until two readings that run in the sheet's page are empty: `sheetFaults()` (a frame not ready, or shorter than its layout, or its fonts not loaded, or an image not drawn) and `bareWords()` (the words of a button or the phone standing as bare words, a header's menu without the example links, a call button not drawn). Then it takes the picture and holds the height of the picture to the height of the page. The tests of the tool follow the sheets in the file: `offers-8`, taller than the old frame, whole at 1280px; a frame pinned to 600px, reported as cut; fonts held for three seconds, waited for; header-1, header-4 and header-7 with the ten example links and a button that is a link; footer-7 and footer-10 with their call button; every layout that has a photo slot draws a photograph on its sheet, footer-9 and contact-7 among them, and the stand-in nowhere. `tests/unit/sheets-tool.test.ts` holds the three blocks above equal to their files.
 
 The project `tools` in `playwright.config.ts` is `{ name: 'tools', testMatch: /tests\/tools\/.*\.spec\.ts/, workers: 4 }`. It is not part of `npm run check`. The `webServer` of the same file stays as Task 1.1 gives it: the dev server runs on a port of the tree's own, and a run never uses a server that another tree started.
 

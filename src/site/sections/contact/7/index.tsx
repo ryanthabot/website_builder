@@ -1,6 +1,6 @@
 import { Card, Container, Photo, Section, SectionHeading, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
-import type { ContentOf, PhotoRef } from '../../../spec/content';
+import type { ContentOf } from '../../../spec/content';
 import { meta } from './meta';
 
 /** A phone number as a link: only the digits and a leading plus are kept. */
@@ -16,17 +16,16 @@ export default function Contact7({ section, content, site, ctx }: LayoutProps) {
   const email = shown(site.email);
   const successText = shown(contact.successText);
   /*
-   * The photograph behind the form. The content format gives a contact section no photo (B.1), and its row of Appendix
-   * L asks for one: the photo is read where the format will carry it, under "photo", and until then none is drawn and
-   * the card stands on the band alone. A grey placeholder is never drawn in its place.
+   * The photograph behind the form, from edge to edge, with its veil over it. Where the client gave none, the photo
+   * part names the plan's grey placeholder, as it does for every slot that is part of a layout's shape (issue #303):
+   * the builder marks the slot "Photo: add yours", and a download carries the grey photo until the owner fills it.
    */
-  const photo = Reflect.get(contact, 'photo') as PhotoRef | undefined;
   return (
     <Section section={section} meta={meta}>
       {/* The photo runs from edge to edge and the veil lies over it. Both take no pointer, and no word stands on either:
           every word is on the card, which is solid. */}
-      {photo ? <Photo ctx={ctx} photo={photo} slot={meta.slots[0]} class="s-contact-7-photo" /> : null}
-      {photo ? <div class="s-contact-7-veil" aria-hidden="true" /> : null}
+      <Photo ctx={ctx} photo={contact.photo} slot={meta.slots[0]} class="s-contact-7-photo" />
+      <div class="s-contact-7-veil" aria-hidden="true" />
       <Container class="s-contact-7-inner">
         <Card class="s-contact-7-card">
           <SectionHeading id={section.id} section={section} ctx={ctx} heading={contact.heading} intro={contact.intro} />

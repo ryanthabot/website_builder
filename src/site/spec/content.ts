@@ -174,6 +174,8 @@ export interface ContactContent {
   fields: { phone?: boolean; service?: boolean; date?: boolean; time?: boolean; partySize?: boolean; message: boolean };
   steps?: { title: string; text: string }[];
   successText?: string;
+  /** The photograph behind the form (contact-7). Left out or blank: the builder marks the slot and a download carries the grey placeholder. */
+  photo?: PhotoRef;
 }
 
 export interface FooterContent {
@@ -182,6 +184,8 @@ export interface FooterContent {
   links?: { label: string; target: string }[];
   copyrightName?: string;
   legalLinks?: { label: string; url: string }[];
+  /** The photograph of the strip (footer-9). Left out or blank: the builder marks the slot and a download carries the grey placeholder. */
+  photo?: PhotoRef;
 }
 
 export interface ContentShapes {

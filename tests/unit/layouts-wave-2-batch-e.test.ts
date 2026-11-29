@@ -193,10 +193,15 @@ const LISTED = {
   },
 } satisfies Record<Exclude<Key, (typeof CONTACT)[number]>, Entry>;
 
-/** By the path of its rule, what each layout draws of its section and what it leaves out. The six contact layouts draw the ways to make contact and the form, and none of them the steps. */
+/** By the path of its rule, what each layout draws of its section and what it leaves out. The six contact layouts draw the ways to make contact and the form, and none of them the steps; the photograph is contact-7's alone (issue #303). */
 const DRAWS: Record<Key, Entry> = {
   ...LISTED,
-  ...Object.fromEntries(CONTACT.map((key) => [key, { draws: CONTACT_ALL, leaves: ['steps.*.title', 'steps.*.text'] }])) as Record<(typeof CONTACT)[number], Entry>,
+  ...Object.fromEntries(
+    CONTACT.map((key) => [
+      key,
+      key === 'contact-7' ? { draws: [...CONTACT_ALL, 'photo'], leaves: ['steps.*.title', 'steps.*.text'] } : { draws: CONTACT_ALL, leaves: ['steps.*.title', 'steps.*.text', 'photo'] },
+    ]),
+  ) as Record<(typeof CONTACT)[number], Entry>,
 };
 
 /** Whether one value of a rule is on the page. */
@@ -780,18 +785,18 @@ function leadFaults(html: string, wanted: readonly string[]): string[] {
 
 /**
  * What is wrong with the photograph behind the card of contact-7 on a page, where `carries` says whether the content
- * carries one. Empty when a photograph is drawn only then, before the card and with its veil after it, and no grey
- * placeholder ever stands in its place. `html` stands in for a page.
+ * carries one. Empty when a photograph stands before the card with its veil after it, and it is the client's own where
+ * the content carries one and the plan's grey placeholder where it carries none (issue #303). `html` stands in for a page.
  */
 function backdropFaults(html: string, carries: boolean): string[] {
   const wrong: string[] = [];
   const photo = html.search(/<img\b[^>]*class="ui-photo /);
   const veil = html.indexOf('class="s-contact-7-veil"');
   const card = html.indexOf('ui-card s-contact-7-card');
-  if (!carries && photo !== -1) wrong.push('draws a photograph while the content carries none');
-  if (carries && (photo === -1 || veil === -1)) wrong.push('draws no photograph, or no veil over it, while the content carries one');
+  const grey = html.includes('placeholder-');
+  if (photo === -1 || veil === -1) wrong.push('draws no photograph, or no veil over it');
   if (photo !== -1 && !(photo < veil && veil < card)) wrong.push('its photograph, or its veil, does not stand before the card');
-  if (html.includes('placeholder-')) wrong.push('draws a grey placeholder');
+  if (grey === carries) wrong.push(carries ? 'draws a grey placeholder where the content carries a photograph' : 'draws no grey placeholder where the content carries none');
   return wrong;
 }
 
@@ -1128,12 +1133,14 @@ describe('the eighteen layouts of wave 2, batch E', () => {
     expect(leadFaults(pageOf('contact-5'), BOOKING_ASKED)).toEqual(BOOKING_ASKED.map((one) => `"${one}" is asked for by the content and is not on the page`));
   });
 
-  it("contact-7 draws no photograph and no placeholder while the content carries none, and the band when one is given under `photo`", () => {
-    // The content format gives a contact section no photo: nothing is drawn in its place, and no grey placeholder either.
-    for (const size of SIZES) expect(backdropFaults(pageOf('contact-7', size), false), size).toEqual([]);
-    // With a photo given where the format will carry it, the band is drawn from edge to edge, before the card.
+  it("contact-7 draws the client’s photograph where the content carries one, and the plan’s grey placeholder where it carries none, each under its veil and before the card", () => {
+    // The content format carries a photo on a contact section since issue #303. The fixture gives one at every size but the
+    // least; there the grey photo stands in the slot, as in every layout whose slot is part of its shape.
+    for (const size of SIZES) expect(backdropFaults(pageOf('contact-7', size), size !== 'min'), size).toEqual([]);
+    expect(pageOf('contact-7', 'min')).toContain('<img class="ui-photo s-contact-7-photo" src="placeholder-wide-1920.webp"');
+    // With a photo of the client's, the band is drawn from edge to edge, before the card.
     const SHOP: PhotoRef = { photoId: 'p-shop', alt: 'A photo of the shop' };
-    const withPhoto = pageWith('contact-7', 'default', (own) => { own.photo = SHOP; });
+    const withPhoto = pageWith('contact-7', 'min', (own) => { own.photo = SHOP; });
     expect(backdropFaults(withPhoto, true)).toEqual([]);
     expect(withPhoto).toContain('src="p-shop-wide-1920.webp"');
     expect(withPhoto).toContain(`alt="${SHOP.alt}"`);
@@ -1142,16 +1149,15 @@ describe('the eighteen layouts of wave 2, batch E', () => {
     // Both the photo and the veil take no pointer, so what is read at the words of the card passes through them.
     expect(rulesForClass(cssOf('contact-7'), 's-contact-7-photo')).toMatchObject({ position: 'absolute', 'pointer-events': 'none', 'object-fit': 'cover' });
     expect(rulesForClass(cssOf('contact-7'), 's-contact-7-veil')).toMatchObject({ position: 'absolute', 'pointer-events': 'none' });
-    // Known-bad: a slot left empty elsewhere draws the grey placeholder, as the kit asks; read as this page, that is said
-    // three times: a photograph where the content carries none, no veil before the card, and the placeholder.
-    expect(backdropFaults(pageOf('offers-7', 'min'), false)).toEqual(['draws a photograph while the content carries none', 'its photograph, or its veil, does not stand before the card', 'draws a grey placeholder']);
-    // The photograph moved behind the card; drawn where the content carries none; and not drawn where it carries one.
+    // Known-bad: a slot left empty elsewhere draws the grey photo with no veil over it; read as this page, that is said twice.
+    expect(backdropFaults(pageOf('offers-7', 'min'), false)).toEqual(['draws no photograph, or no veil over it', 'its photograph, or its veil, does not stand before the card']);
+    // The photograph moved behind the card; the grey photo read as a photograph; and a photograph read as the grey photo.
     const tag = /<img\b[^>]*class="ui-photo s-contact-7-photo"[^>]*>/.exec(withPhoto)![0];
     const behind = withPhoto.replace(tag, '').replace('</section>', () => `${tag}</section>`);
     expect(behind).not.toBe(withPhoto);
     expect(backdropFaults(behind, true)).toEqual(['its photograph, or its veil, does not stand before the card']);
-    expect(backdropFaults(withPhoto, false)).toEqual(['draws a photograph while the content carries none']);
-    expect(backdropFaults(pageOf('contact-7'), true)).toEqual(['draws no photograph, or no veil over it, while the content carries one']);
+    expect(backdropFaults(pageOf('contact-7', 'min'), true)).toEqual(['draws a grey placeholder where the content carries a photograph']);
+    expect(backdropFaults(withPhoto, false)).toEqual(['draws no grey placeholder where the content carries none']);
   });
 
   it('pricing-6 groups the plans by their period, each group a control that shares one name with the others', () => {
