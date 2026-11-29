@@ -31,6 +31,9 @@ export default defineConfig({
     { name: 'sweep', testMatch: /tests\/sweep\/.*\.spec\.ts/ },
     // From Task 4.1 on, tests/e2e/api holds the end-to-end tests. The script `test:e2e` (package.json) carries no
     // flag for a project with no test: Task 4.12 took `--pass-with-no-tests` off it once the whole journey was a test.
+    // Task 3.9: tests/e2e/public-weight.spec.ts is left out here. It is read on the production build, by the project
+    // `weight` of playwright.weight.config.ts. That is a configuration of its own on purpose: a Playwright run starts
+    // every server its configuration names, and this one must start exactly the dev server it always started.
     // The specs of tests/e2e/api talk to one database, the dev server's, so they cannot run at once: in CI one file
     // made the first administrator while another asked whether any existed, and one counted the designs while
     // another sent one (issue #229). So they have a project of their own, in ONE worker, one file after another in
@@ -40,8 +43,8 @@ export default defineConfig({
     // of the browser leave that folder to it and run after it (`dependencies`), because the admin pages make the
     // first administrator too. A run of one spec of the browser alone may say `--no-deps`.
     { name: 'api', testMatch: /tests\/e2e\/api\/.*\.spec\.ts/, workers: 1, fullyParallel: false, use: { ...devices['Desktop Chrome']! } },
-    { name: 'e2e', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: /tests\/e2e\/api\//, dependencies: ['api'], use: { ...devices['Desktop Chrome']! } },
-    { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: /tests\/e2e\/api\//, dependencies: ['api'], use: { ...devices['Pixel 5']! } },
+    { name: 'e2e', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: [/tests\/e2e\/api\//, /tests\/e2e\/public-weight\.spec\.ts/], dependencies: ['api'], use: { ...devices['Desktop Chrome']! } },
+    { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: [/tests\/e2e\/api\//, /tests\/e2e\/public-weight\.spec\.ts/], dependencies: ['api'], use: { ...devices['Pixel 5']! } },
     { name: 'tools', testMatch: /tests\/tools\/.*\.spec\.ts/, workers: 4 },
   ],
   // `--strictPort`: a taken port stops Vite. It never moves to the next one, which no run would read.
@@ -52,5 +55,7 @@ export default defineConfig({
     port,
     reuseExistingServer: false,
     timeout: 120_000,
+    // Task 3.10: the two example posts of the blog are drafts. The tests need them, and nowhere else is a draft built.
+    env: { BLOG_DRAFTS: '1' },
   },
 });

@@ -2,7 +2,9 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/**', '.wrangler/**', 'Website Redesign Kit/**', 'artifacts/**', 'gallery-out/**'] },
+  // `dist-pages/` is what `vite build --config vite.pages.config.ts` writes: the script of `npm run pages`.
+  // `public/consent.js` is written by `npm run pages` only when a tool is on: it runs in a browser page, and is not source.
+  { ignores: ['dist/**', 'dist-pages/**', 'public/consent.js', '.wrangler/**', 'Website Redesign Kit/**', 'artifacts/**', 'gallery-out/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   // `eslint .` reads every plain script as code, and a flat config assumes no globals. So each script is given the

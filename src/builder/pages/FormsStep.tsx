@@ -35,7 +35,7 @@ export function progressLine(what: string, verb: 'needs' | 'need', missing: numb
   return missing === 0 ? done : `Your ${what} ${verb} ${missing} more ${missing === 1 ? 'answer' : 'answers'}.`;
 }
 
-export function FormsStep({ part, help, status, note, landmark = true }: {
+export function FormsStep({ part, help, status, note, landmark }: {
   part: Part;
   help: string;
   /** The line that says what the step still needs. */

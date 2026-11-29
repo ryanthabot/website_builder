@@ -11,7 +11,8 @@ test('a visitor starts from scratch and reaches the design step', async ({ page 
   await installApiMock(page);
   await page.goto('/');
   await page.getByRole('link', { name: 'Start from scratch' }).click();
-  await expect(page.getByRole('heading', { name: 'Design' })).toBeVisible();
+  // The designer's heading is looked for in the designer's own region: the home page around it has headings with "design" in their names (Task 3.9).
+  await expect(page.getByRole('region', { name: 'The designer' }).getByRole('heading', { name: 'Design' })).toBeVisible();
   await expect(page.locator('iframe[name="preview"]')).toHaveAttribute('title', 'Preview of your website');
 });
 

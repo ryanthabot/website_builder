@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fillRequiredFacts, openBuilder } from '../helpers/builder';
+import { designer, fillRequiredFacts, openBuilder } from '../helpers/builder';
 import { library } from '../helpers/vite';
 
 // The double's state comes through Vite, from the same module `openBuilder` installs the double from (K.3): what a
@@ -47,7 +47,8 @@ test('sending needs the tick for the terms, then adds the contact details and ca
 test('the two legal links lead to their pages in a new tab, and news is not ticked in advance', async ({ page }) => {
   await reachSend(page);
   for (const [name, href] of [['Privacy policy', '/privacy/'], ['Terms of use', '/terms/']]) {
-    const link = page.getByRole('link', { name });
+    // Two links of one name are on the page since the footer links to each legal page (Task 3.11): the designer's own, and the footer's. This reads the designer's.
+    const link = page.getByRole('region', { name: 'The designer' }).getByRole('link', { name });
     await expect(link).toHaveAttribute('href', href!);
     await expect(link).toHaveAttribute('target', '_blank');
   }
@@ -77,7 +78,7 @@ test('a save refused for its design shows each error at its control, brings the 
     ],
   });
   await page.getByRole('button', { name: 'Save and get a link' }).click();
-  await expect(page.getByRole('heading', { name: 'Design' })).toBeVisible();
+  await expect(designer(page).getByRole('heading', { name: 'Design' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveText('We could not save your design. Nothing you typed is lost.');
   const theme = page.getByRole('button', { name: 'Theme: Sunlit' });
   await expect(theme).toHaveAccessibleDescription(/Change this and try again\./);
