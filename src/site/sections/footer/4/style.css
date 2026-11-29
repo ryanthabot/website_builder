@@ -13,8 +13,20 @@
 }
 .s-footer-4-tagline { max-width: 44ch; color: var(--muted); overflow-wrap: anywhere; }
 
-.s-footer-4 .ui-nav { justify-content: center; gap: var(--space-gap) var(--space-content); }
-.s-footer-4 .ui-nav a { color: var(--body); overflow-wrap: anywhere; }
+/* The links flow as the words of a centred sentence do, and the browser balances the rows so that none ends with a
+   single link (issue #267): each list is a block of inline links. Each link keeps its box of the least target. Half a
+   gap on each side of a link makes the room between two links and between two rows, and the nav gives back the half a
+   gap that stands over its first row and under its last; as each row carries the same room at both ends, it stands
+   in the middle. A browser that cannot balance draws rows that wrap, as before. From 560px the links of the page and
+   the legal links flow as one row that wraps, as footer-1 does (issue #235). */
+.s-footer-4-links { margin-block: calc(var(--space-gap) / -2); text-wrap: balance; }
+.s-footer-4 .ui-nav { display: block; text-wrap: balance; }
+.s-footer-4 .ui-nav li { display: inline; }
+.s-footer-4 .ui-nav a { margin: calc(var(--space-gap) / 2); color: var(--body); overflow-wrap: anywhere; }
 .s-footer-4 .ui-nav a:hover { color: var(--action-text); }
+
+@media (min-width: 560px) {
+  .s-footer-4 .ui-nav { display: contents; }
+}
 
 .s-footer-4-copy { max-width: 100%; font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }

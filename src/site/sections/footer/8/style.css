@@ -14,15 +14,29 @@
 }
 .s-footer-8-tagline { max-width: 36ch; color: var(--muted); overflow-wrap: anywhere; }
 
-/* The links in rows that wrap: the links of the page, and the legal links under them. */
-.s-footer-8-links { display: grid; gap: var(--space-gap); min-width: 0; }
-.s-footer-8 .ui-nav { flex-wrap: wrap; gap: var(--space-gap) var(--space-content); }
-.s-footer-8 .ui-nav a { color: var(--body); overflow-wrap: anywhere; }
+/* The links flow as the words of a sentence do, and the browser balances the rows so that they are of a like length
+   and none ends with a single link (issue #267): each list is a block of inline links. Each link keeps its box of the
+   least target; half a gap above and under it makes the room between two rows, and the nav gives back the half a gap
+   that stands over its first row and under its last. The gap between two links stands after a link, where the end of a
+   row takes nothing from the eye: the rows begin at one place. A browser that cannot balance draws rows that wrap, as
+   before. From 560px the links of the page and the legal links flow as one row that wraps, as footer-1 does (issue
+   #235); the two lists stay two lists to a reader. */
+.s-footer-8-links { display: block; min-width: 0; margin-block: calc(var(--space-gap) / -2); text-wrap: balance; }
+.s-footer-8 .ui-nav { display: block; text-wrap: balance; }
+.s-footer-8 .ui-nav li { display: inline; }
+.s-footer-8 .ui-nav a { margin-block: calc(var(--space-gap) / 2); margin-inline-end: var(--space-gap); color: var(--body); overflow-wrap: anywhere; }
 .s-footer-8 .ui-nav a:hover { color: var(--action-text); }
+
+@media (min-width: 560px) {
+  .s-footer-8 .ui-nav { display: contents; }
+}
 
 .s-footer-8-copy { font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }
 
+/* From 880px the brand stands on the left and the links on the right, with their rows ending at the right edge: so
+   the gap between two links stands before a link, and each row ends where the other rows end. */
 @media (min-width: 880px) {
   .s-footer-8-top { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: var(--space-content); }
-  .s-footer-8 .ui-nav { justify-content: flex-end; text-align: end; }
+  .s-footer-8-links { text-align: end; }
+  .s-footer-8 .ui-nav a { margin-inline: var(--space-gap) 0; }
 }

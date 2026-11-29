@@ -11,11 +11,23 @@
 }
 .s-footer-7-line { max-width: 44ch; color: var(--body); overflow-wrap: anywhere; }
 
-.s-footer-7-links { display: grid; gap: var(--space-gap); }
-/* A link in the footer is body text. The shared part gives a link in the header a colour of its own. */
-.s-footer-7 .ui-nav { flex-wrap: wrap; gap: var(--space-gap) var(--space-content); }
-.s-footer-7 .ui-nav a { color: var(--body); overflow-wrap: anywhere; }
+/* The links flow as the words of a sentence do, and the browser balances the rows so that they are of a like length
+   and none ends with a single link (issue #267): each list is a block of inline links. Each link keeps its box of the
+   least target; half a gap above and under it makes the room between two rows, and the nav gives back the half a gap
+   that stands over its first row and under its last. The gap between two links stands after a link, where the end of a
+   row takes nothing from the eye: the rows begin at one place. A browser that cannot balance draws rows that wrap, as
+   before. From 560px the links of the page and the legal links flow as one row that wraps, as the kit's footer does
+   and as footer-1 does (issue #235); the two lists stay two lists to a reader. A link in the footer is body text:
+   the shared part gives a link in the header a colour of its own. */
+.s-footer-7-links { margin-block: calc(var(--space-gap) / -2); text-wrap: balance; }
+.s-footer-7 .ui-nav { display: block; text-wrap: balance; }
+.s-footer-7 .ui-nav li { display: inline; }
+.s-footer-7 .ui-nav a { margin-block: calc(var(--space-gap) / 2); margin-inline-end: var(--space-gap); color: var(--body); overflow-wrap: anywhere; }
 .s-footer-7 .ui-nav a:hover { color: var(--action-text); }
+
+@media (min-width: 560px) {
+  .s-footer-7 .ui-nav { display: contents; }
+}
 
 .s-footer-7-copy {
   padding-block-start: var(--space-gap);

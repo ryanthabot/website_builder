@@ -487,6 +487,97 @@ const KNOWN_BAD_CELLS_TABLET: Numbers = { cells: 3, perRow: [2, 1], widths: [270
 /** What `logosOf` gave on main before the fix, at 1280px with seven logos. */
 const KNOWN_BAD_LOGOS: Numbers = { logos: 7, perRow: [3, 3, 1], first: 115, last: 115, empty: 269, cell: 134.5 };
 
+// ---------- Issue #267: the footer layouts ----------
+
+/**
+ * The links of a footer by row: how many there are, on how many rows, how many on each row, the width of the last one and
+ * the width of the nav they stand in. Runs in the page.
+ */
+export function rowsOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const nav = root.querySelector('nav')!;
+  const links = [...nav.querySelectorAll('a')].map((link) => link.getBoundingClientRect()).filter((box) => box.width > 0);
+  const rows: DOMRect[][] = [];
+  for (const link of links.sort((one, other) => one.top - other.top || one.left - other.left)) {
+    const row = rows.at(-1);
+    if (row && Math.abs(row[0]!.top - link.top) <= 1) row.push(link);
+    else rows.push([link]);
+  }
+  const last = rows.at(-1)?.at(-1);
+  return { links: links.length, rows: rows.length, perRow: rows.map((row) => row.length), lastWidth: last ? round(last.width) : 0, width: round(nav.getBoundingClientRect().width) };
+}
+
+/** What is wrong with the rows of links of a footer: a link alone on the last row, where it is narrow enough to have stood beside another. */
+const rowFaults = ({ links, rows, perRow, lastWidth, width }: Numbers): string[] =>
+  (rows as number) > 1 && (perRow as number[]).at(-1) === 1 && (lastWidth as number) < (width as number) / 2
+    ? [`a link ${lastWidth}px wide stands alone on the last of ${rows} rows (${(perRow as number[]).join(', ')}) in a nav ${width}px wide, with ${links} links`]
+    : [];
+
+/**
+ * The ways to reach the business of footer-5, in the order of the page: the size and the weight each is set in. A way is a
+ * child of the address block: an element, or words the renderer wrote as text because their link goes nowhere, as the
+ * fixture's phone does ("Test phone 0" is not a number). Runs in the page.
+ */
+export function waysTypeOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const styles: CSSStyleDeclaration[] = [];
+  for (const child of root.querySelector('address')!.childNodes) {
+    if (child.nodeType === 3) {
+      if (child.textContent!.trim() === '') continue;
+      styles.push(getComputedStyle(child.parentElement!));
+    } else if (child.nodeType === 1) styles.push(getComputedStyle(child as Element));
+  }
+  return { ways: styles.length, sizes: styles.map((style) => parseFloat(style.fontSize)), weights: styles.map((style) => Number(style.fontWeight)) };
+}
+
+/** What is wrong with the ways to reach the business: not one size, or not one weight. */
+const wayTypeFaults = ({ ways, sizes, weights }: Numbers): string[] => [
+  ...(spread(sizes as number[]) > 0.1 ? [`the ${ways} ways to reach the business are not set in one size: ${list(sizes as number[])}`] : []),
+  ...(spread(weights as number[]) > 0 ? [`the ${ways} ways to reach the business are not set in one weight: ${(weights as number[]).join(', ')}`] : []),
+];
+
+/**
+ * The columns of footer-6 that start at the top of the footer, in the order of the page: the page links, the ways to
+ * reach the business and the legal links. Where the first row of each begins under the top of its column, how tall that
+ * row is, and at what pitch its rows follow one another (0 where the list holds one row). Runs in the page.
+ */
+export function columnRowsOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const columns = ['page', 'contact', 'legal'].map((part) => {
+    const column = root.querySelector(`.s-${layout}-${part}`)!.getBoundingClientRect();
+    const rows = [...root.querySelectorAll(`.s-${layout}-${part} li`)].map((row) => row.getBoundingClientRect()).filter((row) => row.width > 0).sort((one, other) => one.top - other.top);
+    return { top: round(rows[0]!.top - column.top), height: round(rows[0]!.height), pitch: rows.length > 1 ? round(rows[1]!.top - rows[0]!.top) : 0 };
+  });
+  return { tops: columns.map((column) => column.top), heights: columns.map((column) => column.height), pitches: columns.map((column) => column.pitch) };
+}
+
+/** What is wrong with the rows of the columns of footer-6: a first row that begins elsewhere, a row under the least target, rows at more than one pitch. */
+const columnRowFaults = ({ tops, heights, pitches }: Numbers): string[] => [
+  ...(spread(tops as number[]) > 1 ? [`the first rows of the columns do not begin at one place under the top of their column: ${list(tops as number[])}`] : []),
+  ...((heights as number[]).some((height) => height < 44) ? [`a first row of a column is ${Math.min(...(heights as number[]))}px tall, under the least target of 44px`] : []),
+  ...(spread(pitches as number[]) > 1 ? [`the rows of the columns do not follow one another at one pitch: ${list(pitches as number[])}`] : []),
+];
+
+/** The band of the call to action of footer-10: how tall it is, how tall the tallest thing it holds is, and its own side room. Runs in the page. */
+export function bandOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const band = root.querySelector(`.s-${layout}-band`)!;
+  return {
+    band: round(band.getBoundingClientRect().height),
+    held: round(Math.max(0, ...[...band.children].map((child) => child.getBoundingClientRect().height))),
+    side: parseFloat(getComputedStyle(band).paddingLeft),
+  };
+}
+
+/** What is wrong with the band of the call to action: more room above and below what it holds than two times its own side room. */
+const ctaBandFaults = ({ band, held, side }: Numbers): string[] =>
+  (band as number) - (held as number) > 2 * (side as number) + 1
+    ? [`the band is ${band}px tall around what is ${held}px tall: ${Number(band) - Number(held)}px stand above and below it, where its side room is ${side}px`]
+    : [];
+
 export const PROBES: Probe[] = [
   // hero-2, hero-6 and hero-7 kept the room of a section above their photo "so a header that lies over the hero stands on the band": but no header lies over a hero (header-4 stands in the flow above it since issue #192), so the band stood empty.
   ...[2, 6, 7].map((number): Probe => ({
@@ -657,6 +748,53 @@ export const PROBES: Probe[] = [
     layout: 'trust-7', width: 1280, size: 'many', issue: 266, title: 'seven logos stand in four columns: four in the first row, and no more than one cell empty beside the last', probe: logosOf, faults: logoFaults,
     knownBad: { numbers: KNOWN_BAD_LOGOS, faults: 2 },
   },
+
+  // ---------- Issue #267: the footer layouts, each on the gallery's page at the width its note names ----------
+  /*
+   * Decision C of the issue: nothing alone on a row of its own unless the layout means it. Before the fix each list of links
+   * wrapped on its own and left its last link alone wherever the row was one link short: at 1280px in footer-8 (the note of
+   * the issue), at 560px and 1024px, and in every footer but footer-3 with the four legal pages alone on a phone, which is
+   * what a site has when the client typed no legal link of their own. The numbers are what `rowsOf` gave on main before the
+   * fix (commit 3401976, read on 29 November 2026 by artifacts/look-267/pictures.mjs).
+   */
+  ...(['footer-2', 'footer-4', 'footer-7', 'footer-8', 'footer-9', 'footer-10'] as const).map((layout): Probe => ({
+    layout, width: 390, size: 'min', issue: 267, title: 'no link stands alone on the last row of the links', probe: rowsOf, faults: rowFaults,
+    knownBad: { numbers: { links: 4, rows: 2, perRow: [3, 1], lastWidth: 103.5, width: 350 }, faults: 1 },
+  })),
+  {
+    layout: 'footer-3', width: 1024, issue: 267, title: 'no link stands alone on the last row of the links', probe: rowsOf, faults: rowFaults,
+    knownBad: { numbers: { links: 10, rows: 3, perRow: [3, 6, 1], lastWidth: 103.5, width: 539 }, faults: 1 },
+  },
+  {
+    // Under Sunlit at 1280px the legal links broke six over one, and the one stood at the right edge of the page.
+    layout: 'footer-8', width: 1280, issue: 267, title: 'no link stands alone on the last row of the links', probe: rowsOf, faults: rowFaults,
+    knownBad: { numbers: { links: 10, rows: 3, perRow: [3, 6, 1], lastWidth: 103.5, width: 631 }, faults: 1 },
+  },
+  {
+    layout: 'footer-2', width: 560, issue: 267, title: 'no link stands alone on the last row of the links', probe: rowsOf, faults: rowFaults,
+    knownBad: { numbers: { links: 10, rows: 4, perRow: [3, 3, 3, 1], lastWidth: 103.5, width: 322 }, faults: 1 },
+  },
+  {
+    // The type of a way hung on its link, and the renderer writes a phone that is not a number as words without their link.
+    layout: 'footer-5', width: 1280, issue: 267, title: 'the ways to reach the business are set in one size and in one weight, with a link and with their words', probe: waysTypeOf, faults: wayTypeFaults,
+    knownBad: { numbers: { ways: 5, sizes: [28.8, 28.8, 28.8, 17, 28.8], weights: [580, 580, 580, 400, 580] }, faults: 2 },
+  },
+  {
+    // The lists of links took a gap and the lists of details none, and a phone written as words had a row shorter than a target.
+    layout: 'footer-6', width: 1280, issue: 267, title: 'the columns lay their rows at one pitch, and the first row of each is a target', probe: columnRowsOf, faults: columnRowFaults,
+    knownBad: { numbers: { tops: [0, 0, 0], heights: [44, 27, 44], pitches: [63, 27, 63] }, faults: 2 },
+  },
+  {
+    // The band took the room of a section, 104px above and under a line of 36px, for a side room of 48px.
+    layout: 'footer-10', width: 1280, issue: 267, title: 'the band of the call to action stands no taller than what it holds and two times its side room', probe: bandOf, faults: ctaBandFaults,
+    knownBad: { numbers: { band: 241, held: 36, side: 48 }, faults: 1 },
+  },
+  ...([['footer-2', 1280, 'bold'], ['footer-5', 1280, 'creative'], ['footer-5', 1024, 'creative']] as [string, number, string][]).map(([layout, width, theme]): Probe => ({
+    // Under Bold the copyright of footer-2 ended on a lone "0"; under Creative an address line of footer-5 ended on a lone "0" at 1280px, and the address to write to broke a letter short of its line at 1024px.
+    layout: layout!, width: width!, theme: theme!, issue: 267, title: 'no run of text wraps onto a last line of three characters or fewer', probe: orphansOf,
+    faults: ({ orphans }) => ((orphans as number) > 0 ? [`${orphans} runs of text wrap onto a last line of three characters or fewer`] : []),
+    knownBad: { numbers: { orphans: 1 }, faults: 1 },
+  })),
 ];
 
 /** What the reading of one probe gives on the page it names: the page of its layout on the gallery, at its width and with its wording. */

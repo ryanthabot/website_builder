@@ -24,6 +24,8 @@ export default function Footer5({ design, section, content, site, ctx }: LayoutP
   const tagline = shown(footer.tagline);
   const phone = shown(site.phone);
   const email = shown(site.email);
+  // Where the address to write to may break: after its @, between the two halves of the address.
+  const at = email ? email.indexOf('@') + 1 : 0;
   const copyrightName = shown(footer.copyrightName) ?? site.businessName;
   const lines = addressLines(site.address);
   return (
@@ -36,7 +38,9 @@ export default function Footer5({ design, section, content, site, ctx }: LayoutP
               {tagline}
             </p>
           ) : null}
-          {/* The ways to reach the business: where it is, the number to call and the address to write to, in large type. */}
+          {/* The ways to reach the business: where it is, the number to call and the address to write to, in large type.
+              Each one has a box of its own, and the link sits inside it: a phone that is not a number to dial is
+              written as words without its link (B.3), and the words keep the large type of the others (issue #267). */}
           {lines.length > 0 || phone || email ? (
             <address class="s-footer-5-details">
               {lines.map((line, index) => (
@@ -45,14 +49,27 @@ export default function Footer5({ design, section, content, site, ctx }: LayoutP
                 </span>
               ))}
               {phone ? (
-                <a class="s-footer-5-line" href={tel(phone)}>
-                  {phone}
-                </a>
+                <span class="s-footer-5-line">
+                  <a class="s-footer-5-link" href={tel(phone)}>
+                    {phone}
+                  </a>
+                </span>
               ) : null}
               {email ? (
-                <a class="s-footer-5-line" href={'mailto:' + email}>
-                  {email}
-                </a>
+                <span class="s-footer-5-line">
+                  {/* An address is one word to a browser, so a long one broke a letter short of its line: it may break after its @. */}
+                  <a class="s-footer-5-link" href={'mailto:' + email}>
+                    {at > 0 ? (
+                      <>
+                        {email.slice(0, at)}
+                        <wbr />
+                        {email.slice(at)}
+                      </>
+                    ) : (
+                      email
+                    )}
+                  </a>
+                </span>
               ) : null}
             </address>
           ) : null}

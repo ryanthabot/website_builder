@@ -15,9 +15,22 @@
 
 .s-footer-3-row { display: grid; gap: var(--space-content); align-items: start; }
 .s-footer-3-tagline { max-width: 40ch; color: var(--muted); overflow-wrap: anywhere; }
-/* The links of the page in one row that wraps, and the legal links in a row under them. */
-.s-footer-3 .ui-nav a { color: var(--body); overflow-wrap: anywhere; }
+/* The links flow as the words of a sentence do, and the browser balances the rows so that they are of a like length
+   and none ends with a single link (issue #267): each list is a block of inline links. Each link keeps its box of the
+   least target; half a gap above and under it makes the room between two rows, and the nav gives back the half a gap
+   that stands over its first row and under its last. The gap between two links stands after a link, where the end of a
+   row takes nothing from the eye: the rows begin at one place. A browser that cannot balance draws rows that wrap, as
+   before. From 560px the links of the page and the legal links flow as one row that wraps, as the kit's footer does
+   and as footer-1 does (issue #235); the two lists stay two lists to a reader. */
+.s-footer-3-links { margin-block: calc(var(--space-gap) / -2); text-wrap: balance; }
+.s-footer-3 .ui-nav { display: block; text-wrap: balance; }
+.s-footer-3 .ui-nav li { display: inline; }
+.s-footer-3 .ui-nav a { margin-block: calc(var(--space-gap) / 2); margin-inline-end: var(--space-gap); color: var(--body); overflow-wrap: anywhere; }
 .s-footer-3 .ui-nav a:hover { color: var(--action-text); }
+
+@media (min-width: 560px) {
+  .s-footer-3 .ui-nav { display: contents; }
+}
 .s-footer-3-copy {
   padding-block: var(--space-gap) var(--space-section);
   border-block-start: var(--border-w) var(--border-style) var(--line);
