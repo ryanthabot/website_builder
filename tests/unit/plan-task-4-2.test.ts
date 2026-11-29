@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { blocks, prose, readPlan, section, testsOf, type Part, type Plan } from './plan-read';
+import { blocks, edited, prose, readPlan, section, testsOf, type Part, type Plan } from './plan-read';
 
 /**
  * Issue #183, Task 4.2. The test files the plan gives, `.dev.vars.example` and the workflow of CI are the blocks of
@@ -11,6 +11,10 @@ import { blocks, prose, readPlan, section, testsOf, type Part, type Plan } from 
  * CI writes the dev server's `.dev.vars` from the committed example, so that example is held to test values only: a
  * key of the sending service in it would be a key CI holds, and a Turnstile key that is not one of Cloudflare's
  * published test keys would be one of the owner's.
+ *
+ * Issue #313, item 13. The Email bullet says in one sentence what `sendMail` does with a mail that did not go, as
+ * `src/server/mailer.ts` does it since PR #255: the block of the mailer's tests and the code already agreed, and the
+ * bullet did not say it.
  */
 
 const ROOT = process.cwd();
@@ -73,6 +77,18 @@ const stepCount = (plan: Plan): { part: Part; line: number } => {
   return { part, line: found.line };
 };
 
+/** The sentence of the Email bullet on a mail that did not go (issue #313, item 13). */
+const SENTENCE = "After the mail it takes a route's name and a mail's name (`route`, `which`), and a mail that did not go is one line in the log: the route, the mail and why, and never an address, a key or a token.";
+
+const emailBullet = (plan: Plan): { line: number; text: string } | undefined => prose(section(plan, TASK)).find(({ text }) => text.startsWith('- **Email.**'));
+
+/** What the Email bullet of Task 4.2 does not say of `sendMail`, as a report says it. Nothing wrong gives an empty list. */
+function unsaidOfTheMail(plan: Plan): string[] {
+  const bullet = emailBullet(plan);
+  if (!bullet) return ['Task 4.2 has no line that starts with "- **Email.**".'];
+  return bullet.text.includes(SENTENCE) ? [] : [`plan.md line ${bullet.line}: the Email bullet of Task 4.2 does not say: "${SENTENCE}".`];
+}
+
 describe('the files of Task 4.2 are the plan\'s text', () => {
   it('say nothing wrong, read as they are', () => {
     expect(wrongIn(PLAN)).toEqual([]);
@@ -119,5 +135,26 @@ describe('the files of Task 4.2 are the plan\'s text', () => {
     const held = Number(/\d+/.exec(PLAN[line - 1]!)![0]);
     expect(held).toBeGreaterThan(10);
     expect(wrongIn(asFound)).toEqual([`plan.md line ${line}: Step 3 of Task 4.2 expects 10 tests, and the test blocks of Task 4.2 hold ${held}.`]);
+  });
+});
+
+describe('the Email bullet of Task 4.2 says what sendMail does with a mail that did not go', () => {
+  it('in one sentence, which is what the mailer does', () => {
+    expect(unsaidOfTheMail(PLAN)).toEqual([]);
+    // The sentence is in the bullet once.
+    const bullet = emailBullet(PLAN)!;
+    expect(bullet.text.split(SENTENCE)).toHaveLength(2);
+    // And it is what the code does: `sendMail` takes a route and a mail after the mail itself. The log line is read by the block of `tests/unit/mailer.test.ts`, which is the file.
+    const mailer = file('src/server/mailer.ts');
+    const signature = /export async function sendMail\([^{]*\{/.exec(mailer)?.[0] ?? '';
+    expect(signature).toContain('route?: string');
+    expect(signature).toContain("which = 'an email'");
+  });
+
+  it('and reports a copy of the plan where the sentence is left out', () => {
+    const asFound = edited(PLAN, [{ from: /^- \*\*Email\.\*\* /, to: (one) => one.replace(` ${SENTENCE}`, '') }]);
+    // The fault is in the copy of the plan, and nowhere else.
+    expect(asFound).not.toEqual(PLAN);
+    expect(unsaidOfTheMail(asFound)).toEqual([`plan.md line ${emailBullet(PLAN)!.line}: the Email bullet of Task 4.2 does not say: "${SENTENCE}".`]);
   });
 });
