@@ -487,6 +487,8 @@ export { meta };
 
 .s-contact-1-details { display: grid; gap: var(--space-gap); }
 .s-contact-1-details li { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--tap-min); color: var(--body); font-size: var(--text-lg); }
+/* The link itself is the target, as tall as its row: a finger on the row beside the words follows it too (issue #314, item 27 of #245). */
+.s-contact-1-details a { display: inline-flex; align-items: center; min-height: var(--tap-min); }
 .s-contact-1-details a:hover { color: var(--action-text); }
 
 /* A form card on a dark band is a light card, and sets its own text colours. The card's room is inside the card: over its first label stands at least the label's own height and the gap under it, so the label is never cut by the card's top edge (issue #235). From 560px two short fields share a row, as the kit's form does; the message, the button and the note take the whole width. */
@@ -633,9 +635,9 @@ export { meta };
 .s-footer-1 .ui-nav a:hover { color: var(--action-text); }
 
 .s-footer-1-contact { display: grid; gap: var(--space-gap); align-content: start; }
-/* Each detail stands on a line of its own, on a phone as on a desk: three run together on one line read as one address that cannot be tapped. */
+/* Each detail stands on a line of its own, on a phone as on a desk: three run together on one line read as one address that cannot be tapped. The link itself is the target, as tall as its row: a finger on the row beside the words follows it too (issue #314, item 27 of #245). */
 .s-footer-1-details { display: grid; }
-.s-footer-1-details li, .s-footer-1-social a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--tap-min); color: var(--body); overflow-wrap: anywhere; }
+.s-footer-1-details li, .s-footer-1-details a, .s-footer-1-social a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--tap-min); color: var(--body); overflow-wrap: anywhere; }
 .s-footer-1-details a:hover, .s-footer-1-social a:hover { color: var(--action-text); }
 .s-footer-1-copy {
   margin-top: var(--space-gap);
@@ -665,7 +667,7 @@ export { meta };
 .ui-band-dark .s-footer-1-tagline { color: var(--on-dark-soft); }
 .s-footer-1.ui-band-dark .ui-nav a { color: var(--on-dark-soft); }
 .s-footer-1.ui-band-dark .ui-nav a:hover { color: var(--action-light); }
-.ui-band-dark .s-footer-1-details li, .ui-band-dark .s-footer-1-social a { color: var(--on-dark-soft); }
+.ui-band-dark .s-footer-1-details li, .ui-band-dark .s-footer-1-details a, .ui-band-dark .s-footer-1-social a { color: var(--on-dark-soft); }
 .ui-band-dark .s-footer-1-details a:hover, .ui-band-dark .s-footer-1-social a:hover { color: var(--action-light); }
 .ui-band-dark .s-footer-1-copy { border-top-color: var(--on-dark-15); color: var(--on-dark-soft); }
 `,

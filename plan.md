@@ -22154,11 +22154,16 @@ export function LegalLinks({ links, class: extra }: { links: { label: string; ur
 .ui-band-dark .ui-eyebrow { color: var(--action-light); }
 .ui-band-dark .ui-card .ui-eyebrow { color: var(--eyebrow-color); }
 
+/* A button is a target of the least size in width and in height (the kit's own rule, --tap-min). The height was always held; the
+   width was not, and a quiet button with two letters stood 39px wide (issue #269 gave cta-1 and cta-6 a least width of their own;
+   issue #314, item 27 of #245, gives it to every button here, so that no layout has to remember it). tests/sweep/look.ts reads the
+   least width and height of every button and link of the library at 390px. */
 .ui-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5em;
+  min-width: var(--tap-min);
   min-height: var(--tap-min);
   padding: var(--pad-btn-y) var(--pad-btn-x);
   border: var(--btn-border-w) solid transparent;
@@ -22233,6 +22238,10 @@ export function LegalLinks({ links, class: extra }: { links: { label: string; ur
 .ui-photo { width: 100%; height: auto; object-fit: cover; background: var(--tint); }
 .ui-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap); }
 .ui-nav a { display: inline-flex; align-items: center; min-height: var(--tap-min); font-weight: var(--weight-medium); color: var(--header-ink); }
+/* A link of a footer is a target of the least size in width too: under Luxury & Elegant the legal link "Terms" stood 43px wide
+   (issue #314, item 27 of #245). In a header the links stand in a row, where a wider box would part them unevenly, so the rule is
+   the footer's alone: there the words of a link stand at the start of a box that is never narrower than a target. */
+footer .ui-nav a { min-width: var(--tap-min); }
 
 .ui-field { display: grid; gap: 0.4rem; }
 .ui-field label { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--ink); }
@@ -22424,6 +22433,8 @@ The intro and a figure's label are small text on whatever band a section has, in
 A card, a chip and the control of a field are drawn with the edge the theme gives them: `--border-w` wide, in the line style of `--border-style`, in the colour the rules give the edge of that thing. A border takes one width, one line style and one colour, so a stylesheet writes the line style once, as the token, and never again as a word. Written again as the word `solid`, as these rules had it until issue #97, a browser drops the whole declaration and not only the word: the card, the chip or the field then has no border at all. `tests/unit/border-declaration.test.ts` reads every border the stylesheets of a client site declare, with the tokens of each theme put in, and holds that a browser keeps each. It also draws a card, a chip and a field in Chromium from these stylesheets, and holds that each has the edge the theme and these rules mean.
 
 A form card on a dark band is a light card. It sets its own text colours, as the kit learned the hard way: `.s-contact-1 .ui-form-card { background: var(--surface); color: var(--body); }` in the layout that uses it, under the layout's own root class as the stylesheet check of E.2 requires. The ring in it is `--ink`, from the rule above, as in any card.
+
+A button is a target of the least size in width as well as in height (issue #314, item 27 of #245). `.ui-btn` always held `min-height: var(--tap-min)` and held no width: a quiet button (`.ui-btn-ghost`, whose side room is half a button's) with a label of two letters stood 39px wide at 390px in every layout that drew it with so short a label. PR #289 gave cta-1 and cta-6 a least width of their own; D.3 now gives it to every button, and the two layouts need none. A link of a footer is a target in width too (`footer .ui-nav a`): the legal link "Terms" stood 43px wide under Luxury & Elegant in every footer. A link of a header's row is not given a width, because a wider box would part the links of a row unevenly. `targetsWide` in `tests/sweep/look.ts` reads, at 390px under each theme, every button and link of every layout that has a box on its page, and holds the least width and the least height to 44px.
 
 ### D.4 The Bold theme
 
@@ -25347,7 +25358,7 @@ export async function serveProject(page: Page, files: ProjectFile[], transform: 
   });
 }
 
-/** Serves one layout at http://site.test/<layout>/<theme>/<size>.html, a sheet at /__sheet/<theme>/<type>, and the example photographs of the sheets at /__photo/<n>.jpg. */
+/** Serves one layout at http://site.test/<layout>/<theme>/<size>.html, at /<layout>/<theme>/<size>-sheet.html as the builder draws it, a sheet at /__sheet/<theme>/<type>, and the example photographs of the sheets at /__photo/<n>.jpg. */
 export async function serveGallery(page: Page, transform: (html: string) => string = (html) => html): Promise<void> {
   await page.route('http://site.test/**', (route) => {
     const parts = new URL(route.request().url()).pathname.split('/').filter(Boolean);
@@ -25363,7 +25374,9 @@ export async function serveGallery(page: Page, transform: (html: string) => stri
     if (disk) return route.fulfill({ status: 200, contentType: typeOf(parts.at(-1) ?? ''), body: disk });
     if (parts.length === 3 && parts[0] && parts[1] && parts[2] && LAYOUTS.has(parts[0]) && THEMES.some((one) => one.id === parts[1])) {
       const size = parts[2].replace(/\.html$/, '');
-      return route.fulfill({ contentType: MIME.html!, body: transform(layoutDocument(parts[0], parts[1], size as never)) });
+      // The sheet's look of a page (issue #314): "<size>-sheet.html" is the layout as the builder draws it, with the marks of what is empty.
+      const sheet = /-sheet$/.test(size);
+      return route.fulfill({ contentType: MIME.html!, body: transform(layoutDocument(parts[0], parts[1], size.replace(/-sheet$/, '') as never, sheet ? 'sheet' : 'alone')) });
     }
     return route.fulfill({ status: 404, body: 'Not found' });
   });
@@ -25834,6 +25847,8 @@ The project `tools` in `playwright.config.ts` is `{ name: 'tools', testMatch: /t
 The accessibility scan of Task 1.13 reports `bypass` as a violation on no layout page, so the scan keeps its tags and a layout page gets no shell of a page around it. A run on 2026-11-26 with `@axe-core/playwright` 4.14.1, on the six layouts at 390px and at 1280px, found the rule `passes` on `hero-1`, `contact-1` and `footer-1`, `inapplicable` on `faq-1` and `faq-2`, and `incomplete` on `header-1`, whose page holds a header and no `main`. The scan reads the incomplete results of axe too, and fails on any of them as on a violation, each with its rule and its elements: text at 1:1 with its background is one, and it is invisible. One incomplete result is measured before it is read (Task 1.14, issue #169): axe stops at a text with a gradient behind it, as the grid of D.4 is behind the text of the page band, and reports `color-contrast` as incomplete. Only that result is measured: a node whose incomplete result is not about a gradient on the node or on an ancestor is reported as not measured. For each node of the gradient's result the audit reads, in the page, the colour of the text against every colour that can be behind it: each solid background colour of the node and of its ancestors up to the band, each gradient behind it by its colour stops and nine points sampled between two stops, and the same of a `::before` or `::after` of the node or of an ancestor that is positioned. It reads the text too, at its own rects: an element that is neither the node nor an ancestor of it, and that has a background or is an image, stands behind the text. The lowest ratio is the reading, held to what the rule of axe asks of that text: 4.5:1, or 3:1 for large text, which is 14pt bold or 18pt. Under it the node is reported as a violation is, with its ratio and its two colours; at or above it the node passes, and the audit says that it measured the node and what it read. A gradient that is not in srgb, a background image that is no gradient, a colour that is not read, and an element that stands behind the text are reported as not measured, and that fails the audit as an incomplete result does. An incomplete result of any other rule fails as it did. On 2026-11-27, with the two blocks above corrected, a run on the six layouts under Sunlit at 390px and at 1280px found no violation and no incomplete result. On 2026-11-27, under Bold (Task 1.14) and with that measurement in place, the same run passed its 12 audits: axe found no violation and reported `color-contrast` as incomplete on 6 of the 12 pages, those of `header-1`, `hero-1` and `faq-1` at each width, and the audit measured their 30 nodes over the grid, the lowest at 6.21:1.
 
 The test that reads the layouts on the page band under each theme that draws a gradient takes a limit that grows with their number, one and a half seconds for each layout. It reads one page and one audit per layout, and their number grows with every batch of Task 2.2: batch H (pull request #228) took them from 51 to 60, and the thirty seconds Playwright gives a test ran out on the runner of CI before the last layouts were read. The limit hides no layout. The reading of that test is one function, and a test of its own gives it one layout with a sentence at 1:1 with a grid line on the page band: it must report the sentence with the name of the layout, whatever limit the other test has.
+
+From issue #314 the gallery answers one page more: `/<layout>/<theme>/<size>-sheet.html`, the sheet's look of that layout on its own (what `layoutDocument` draws for `look: 'sheet'`), with the marks of what a slot leaves empty and, where `artifacts/sheets-photos/` holds photographs, a photograph in each slot. A reading of `tests/sweep/look.ts` that needs the builder's mark of an empty slot asks for it with `sheet: true` on its probe (`halvesOf`, the empty half of hero-4). The reading of the least size of every button and link of the library (`targetsWide`, item 27 of #245) is one test for each theme that opens the page of every layout in turn at 390px, so it takes the same limit that grows with their number.
 
 ## Appendix L: The briefs for the 150 layouts
 

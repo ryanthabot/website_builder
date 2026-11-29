@@ -1069,8 +1069,8 @@ describe('the eighteen layouts of wave 2, batch E', () => {
       expect(highlightFills(cssOf(key)), key).toHaveLength(metaOf(key).type === 'contact' ? 0 : 1);
       expect(filledPseudos(cssOf(key)), key).toEqual([]);
     }
-    // Known-bad: the row of contact-8 written on the root of the section.
-    const onRoot = cssOf('contact-8').replace('.s-contact-8-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pad-item); }', '.s-contact-8 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }');
+    // Known-bad: columns written on the root of contact-8, in the place of the rule of its inner block (the row of its fields is a flex row since issue #314, and sets no columns).
+    const onRoot = cssOf('contact-8').replace('.s-contact-8-inner { display: grid; gap: var(--space-content); }', '.s-contact-8 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }');
     expect(onRoot).not.toBe(cssOf('contact-8'));
     expect(columnFaults('contact-8', onRoot)).toHaveLength(SIZES.length);
     expect(columnFaults('contact-8', onRoot)[0]).toBe('contact-8, default wording: ".s-contact-8" sets columns and reaches the root of the page');

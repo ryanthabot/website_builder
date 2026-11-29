@@ -21,6 +21,8 @@
 
 .s-contact-1-details { display: grid; gap: var(--space-gap); }
 .s-contact-1-details li { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--tap-min); color: var(--body); font-size: var(--text-lg); }
+/* The link itself is the target, as tall as its row: a finger on the row beside the words follows it too (issue #314, item 27 of #245). */
+.s-contact-1-details a { display: inline-flex; align-items: center; min-height: var(--tap-min); }
 .s-contact-1-details a:hover { color: var(--action-text); }
 
 /* A form card on a dark band is a light card, and sets its own text colours. The card's room is inside the card: over its first label stands at least the label's own height and the gap under it, so the label is never cut by the card's top edge (issue #235). From 560px two short fields share a row, as the kit's form does; the message, the button and the note take the whole width. */

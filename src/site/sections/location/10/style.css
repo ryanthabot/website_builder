@@ -10,6 +10,7 @@
 /* The card: the shared card, opaque, over the photo at the start side. With room above and under it the photo shows. */
 .s-location-10-inner { position: relative; display: grid; }
 .s-location-10-card { display: grid; gap: var(--space-content); width: 100%; max-width: 34rem; padding: var(--space-section) var(--space-content); }
+/* A line of the address never ends on a line of its own that holds one short word, as the digit of an example: under Warm & Inviting and Creative & Artistic at 1280px a line broke before its digit (issue #314, item 20 of #245). The browser that knows `pretty` breaks the line one word sooner; one that does not wraps as before. */
 .s-location-10-lines {
   display: grid;
   gap: 0.2rem;
@@ -20,6 +21,7 @@
   letter-spacing: var(--tracking-heading);
   color: var(--ink);
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 .s-location-10-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
 .s-location-10-hours { display: grid; gap: var(--space-gap); padding-block-start: var(--space-content); border-block-start: var(--border-w) var(--border-style) var(--line); }

@@ -25,7 +25,8 @@
   color: var(--header-ink);
 }
 .s-header-8-logo { width: 2rem; height: 2rem; border-radius: var(--radius-pill); }
-.s-header-8-home { display: inline-flex; align-items: center; gap: 0.6rem; min-width: 0; color: inherit; }
+/* The name, or the logo, goes to the first section of the page under the header: a page that shows links always offers a way inside the page. The link is a target of the least size: with a logo alone it was 32px square, and the logo stands in the middle of it (issue #314, item 27 of #245). */
+.s-header-8-home { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; min-width: var(--tap-min); min-height: var(--tap-min); color: inherit; }
 .s-header-8-info { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-content); min-width: 0; font-size: var(--text-sm); }
 /* The phone: the icon and the number as one link, in a box of their own, so they stand together when the renderer writes a number that may not be dialled as text (B.3), as on the gallery's page (issue #263). */
 .s-header-8-phone { display: inline-flex; align-items: center; gap: 0.45em; min-height: var(--tap-min); font-weight: var(--weight-medium); color: var(--action-text); }
