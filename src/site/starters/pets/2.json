@@ -1,0 +1,77 @@
+{
+  "id": "pets/2",
+  "industry": "pets",
+  "name": "Dog walker and pet sitter",
+  "design": {
+    "v": 1,
+    "theme": "nature",
+    "colours": { "preset": "forest" },
+    "sections": [
+      { "id": "header", "type": "header", "layout": 8 },
+      { "id": "hero", "type": "hero", "layout": 10 },
+      { "id": "about", "type": "about", "layout": 8, "navLabel": "About me" },
+      { "id": "process", "type": "process", "layout": 4 },
+      { "id": "contact", "type": "contact", "layout": 7 },
+      { "id": "cta", "type": "cta", "layout": 2 },
+      { "id": "footer", "type": "footer", "layout": 4 }
+    ]
+  },
+  "examples": {
+    "site": { "businessName": "" },
+    "sections": {
+      "header": {
+        "announcement": "Covering the whole neighbourhood on foot",
+        "button": { "label": "Meet for a walk", "target": "#contact" },
+        "showPhone": false
+      },
+      "hero": {
+        "eyebrow": "Dog walking and pet sitting",
+        "headline": "Out all day? We will take the dog out.",
+        "subheadline": "Daily walks, home visits and overnight stays with someone your pet already knows. Updates and photos with every visit.",
+        "primaryButton": { "label": "Meet for a walk", "target": "#contact" },
+        "secondaryButton": { "label": "How it works", "target": "#process" }
+      },
+      "about": {
+        "heading": "A note from your dog's new best friend",
+        "paragraphs": [
+          "I look after cats, dogs and the occasional rabbit as if they were my own. That means real walks, not a turn round the block, and plenty of time for a fuss.",
+          "You will get a note and a photo after every visit, because I know how nice it is to see them happy while you are away."
+        ],
+        "pullQuote": { "text": "Every animal deserves someone who is pleased to see them." },
+        "values": [
+          { "title": "Their own routine", "text": "Same times, same routes and the same familiar face." },
+          { "title": "A photo every visit", "text": "So you can see them happy while you are out." },
+          { "title": "Cats too", "text": "Feeding, litter and a lap for every kind of pet." }
+        ]
+      },
+      "process": {
+        "heading": "How it works",
+        "intro": "Simple, and built around your pet's routine.",
+        "steps": [
+          { "title": "We meet first", "text": "A first visit so your pet can get to know me at home.", "icon": "heart" },
+          { "title": "We agree a plan", "text": "Walks, visits or overnight stays, on the days you need.", "icon": "calendar" },
+          { "title": "I keep you posted", "text": "A photo and a short note after every single visit.", "icon": "camera" }
+        ],
+        "cta": { "label": "Meet for a walk", "target": "#contact" }
+      },
+      "contact": {
+        "heading": "Meet for a walk",
+        "intro": "Tell me about your pet and what you need. I will come and say hello.",
+        "fields": { "phone": true, "service": false, "date": false, "time": false, "partySize": false, "message": true },
+        "steps": [
+          { "title": "Your pet", "text": "Who they are, what they like and what they fear." },
+          { "title": "What you need", "text": "Walks, drop-ins or someone to stay the night." },
+          { "title": "Anything else", "text": "The vet, the food and where the leads live." }
+        ],
+        "successText": "Lovely to hear from you. I have your message and will be in touch to arrange a meeting."
+      },
+      "cta": {
+        "heading": "Off out? Leave the worry to me.",
+        "text": "Tell me about your pet and I will take it from there.",
+        "button": { "label": "Meet for a walk", "target": "#contact" },
+        "secondaryButton": { "label": "More about me", "target": "#about" }
+      },
+      "footer": { "tagline": "Walks, cuddles and photos while you are away." }
+    }
+  }
+}

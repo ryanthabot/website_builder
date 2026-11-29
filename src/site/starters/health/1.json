@@ -1,0 +1,77 @@
+{
+  "id": "health/1",
+  "industry": "health",
+  "name": "Physiotherapy clinic",
+  "design": {
+    "v": 1,
+    "theme": "corporate",
+    "colours": { "preset": "slate-clay" },
+    "sections": [
+      { "id": "header", "type": "header", "layout": 4 },
+      { "id": "hero", "type": "hero", "layout": 3 },
+      { "id": "process", "type": "process", "layout": 1, "navLabel": "First visit" },
+      { "id": "cta", "type": "cta", "layout": 3 },
+      { "id": "about", "type": "about", "layout": 6 },
+      { "id": "contact", "type": "contact", "layout": 10, "navLabel": "Book" },
+      { "id": "footer", "type": "footer", "layout": 10 }
+    ]
+  },
+  "examples": {
+    "site": { "businessName": "" },
+    "sections": {
+      "header": {
+        "announcement": "One-to-one care, every visit",
+        "button": { "label": "Book an assessment", "target": "#contact" },
+        "showPhone": false
+      },
+      "hero": {
+        "eyebrow": "Physiotherapy and rehabilitation",
+        "headline": "Move better. Feel stronger. Get back to it.",
+        "subheadline": "One-to-one assessment and treatment for aches, injuries and stiff joints, with a plan you can follow at home.",
+        "primaryButton": { "label": "Book an assessment", "target": "#contact" },
+        "secondaryButton": { "label": "Your first visit", "target": "#process" }
+      },
+      "process": {
+        "heading": "Your first visit",
+        "intro": "Three steps to a plan made for your body.",
+        "steps": [
+          { "title": "We listen", "text": "Your story, your pain and what you want to get back to.", "icon": "heart" },
+          { "title": "We assess", "text": "A hands-on look at how you move and where it hurts.", "icon": "stethoscope" },
+          { "title": "We plan together", "text": "Treatment, exercises and a clear idea of what comes next.", "icon": "check" }
+        ],
+        "cta": { "label": "Book an assessment", "target": "#contact" }
+      },
+      "cta": {
+        "heading": "In pain? Let us take a look.",
+        "text": "You do not need to wait for it to get worse.",
+        "button": { "label": "Book an assessment", "target": "#contact" },
+        "secondaryButton": { "label": "Who we are", "target": "#about" }
+      },
+      "about": {
+        "heading": "A clinic built around your recovery",
+        "paragraphs": [
+          "We are a small team of physiotherapists who would rather fix the cause than patch the symptom. That means proper time in your appointment, not a quick rub and a printed sheet.",
+          "We work with everyone from desk workers with stiff necks to people getting back on the sports field, and we explain every step of what we do and why."
+        ],
+        "pullQuote": { "text": "The best exercise is the one you will actually keep doing." },
+        "values": [
+          { "title": "Proper time", "text": "A full appointment, never a rushed one." },
+          { "title": "Hands-on and explained", "text": "You will understand what we are doing and why." },
+          { "title": "A plan for home", "text": "Simple exercises that fit into your day." }
+        ]
+      },
+      "contact": {
+        "heading": "Book an assessment",
+        "intro": "Tell us what is troubling you and we will find you a time.",
+        "fields": { "phone": true, "service": false, "date": true, "time": true, "partySize": false, "message": true },
+        "steps": [
+          { "title": "Your details", "text": "Tell us who you are and how to reach you." },
+          { "title": "Your problem", "text": "A few words about where it hurts and how it started." },
+          { "title": "Your message", "text": "Anything else we should know before you arrive." }
+        ],
+        "successText": "Received. We have your request and will contact you to arrange your appointment."
+      },
+      "footer": { "tagline": "Physiotherapy that gets you back to it." }
+    }
+  }
+}

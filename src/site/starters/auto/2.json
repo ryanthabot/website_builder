@@ -1,0 +1,72 @@
+{
+  "id": "auto/2",
+  "industry": "auto",
+  "name": "Mobile car detailing",
+  "design": {
+    "v": 1,
+    "theme": "clean-modern",
+    "colours": { "preset": "ocean" },
+    "sections": [
+      { "id": "header", "type": "header", "layout": 9 },
+      { "id": "hero", "type": "hero", "layout": 3 },
+      { "id": "about", "type": "about", "layout": 3, "navLabel": "About us" },
+      { "id": "cta", "type": "cta", "layout": 4 },
+      { "id": "process", "type": "process", "layout": 8, "navLabel": "How it works" },
+      { "id": "contact", "type": "contact", "layout": 3 },
+      { "id": "footer", "type": "footer", "layout": 8 }
+    ]
+  },
+  "examples": {
+    "site": { "businessName": "" },
+    "sections": {
+      "header": {
+        "announcement": "We come to your home or workplace",
+        "button": { "label": "Get a quote", "target": "#contact" },
+        "showPhone": false
+      },
+      "hero": {
+        "eyebrow": "Mobile car detailing",
+        "headline": "A showroom shine in your own drive.",
+        "subheadline": "We bring the water, the power and the patience. Interior deep cleans, paint correction and ceramic protection at your door.",
+        "primaryButton": { "label": "Get a quote", "target": "#contact" },
+        "secondaryButton": { "label": "How a booking goes", "target": "#process" }
+      },
+      "about": {
+        "heading": "Why we come to you",
+        "paragraphs": [
+          "We started with a van, a pressure washer and a hatred of queues. Now we detail cars wherever they are parked, so you get your Saturday back.",
+          "We treat every car as if we were handing it back to our own mother, which is to say we check our work twice."
+        ],
+        "pullQuote": { "text": "A clean car is not a luxury. It is a good start to the week." },
+        "values": [
+          { "title": "At your door", "text": "Home, work or the gym car park, wherever it is parked." },
+          { "title": "Our own water", "text": "Nothing needed from you but the keys." },
+          { "title": "Checked twice", "text": "A walk round the car with you before we leave." }
+        ]
+      },
+      "cta": {
+        "heading": "Your car, without leaving home.",
+        "text": "Send us the details and we will give you a price and a time.",
+        "button": { "label": "Get a quote", "target": "#contact" },
+        "secondaryButton": { "label": "About us", "target": "#about" }
+      },
+      "process": {
+        "heading": "How a booking goes",
+        "intro": "Booked in minutes, done while you get on with your day.",
+        "steps": [
+          { "title": "Tell us your car", "text": "The make, the model and what kind of clean you are after.", "icon": "car" },
+          { "title": "We come to you", "text": "We arrive with everything we need, including water.", "icon": "truck" },
+          { "title": "We hand back the keys", "text": "Walk round the car with you, inside and out.", "icon": "sparkles" }
+        ],
+        "cta": { "label": "Get a quote", "target": "#contact" }
+      },
+      "contact": {
+        "heading": "Get a quote",
+        "intro": "Tell us about your car and where it is parked.",
+        "fields": { "phone": true, "service": false, "date": false, "time": false, "partySize": false, "message": true },
+        "successText": "Brilliant. We have your details and will send you a price shortly."
+      },
+      "footer": { "tagline": "A showroom shine in your own drive." }
+    }
+  }
+}

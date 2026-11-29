@@ -7,6 +7,7 @@ import { loadLatestDraft, type LocalDraft } from '../state/draft';
 import { Icon, Sprite } from '../shell/Icon';
 import { STEPS } from '../shell/steps';
 import { Main } from '../shell/StepView';
+import { StarterPicker } from '../starters/StarterPicker';
 
 /** The icon of each of the three steps on the start screen, and one line on what the step is. */
 const START_NAMES: string[] = ['Design', 'Wording', 'Photos'];
@@ -44,8 +45,8 @@ const again = (draft: LocalDraft) => (): void => {
 /**
  * The start screen (its look is issue #234's): a heading, one sentence and one primary button, and under them the three
  * steps in one row, each with a small icon. The block is centred in the window and is at most 60rem wide. The starting
- * designs are listed when there are any (Task 2.3), and always "Start from scratch". When the browser holds a draft, the
- * newest is offered back as a status line with a link.
+ * designs are shown by the picker when there are any (Task 2.3, `StarterPicker`), and always "Start from scratch". When
+ * the browser holds a draft, the newest is offered back as a status line with a link.
  */
 export function StartPage() {
   // The level of the headings depends on the route (Task 3.9), as it does for a step (StepShell): on the home page the
@@ -87,20 +88,8 @@ export function StartPage() {
               </li>
             ))}
           </ul>
-          <ul class="b-industries">
-            {groups.map((group) => (
-              <li class="b-industry" key={group.id}>
-                {h(level === 'h2' ? 'h3' : 'h2', null, group.name)}
-                <ul>
-                  {group.starters.map((starter) => (
-                    <li key={starter.id}>
-                      <a class="b-btn" href="#design" onClick={begin(() => startFromStarter(starter))}>{starter.name}</a>
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ul>
+          {/* The starting designs (Task 2.3), as the shop window: their own component, which draws nothing until there are any. */}
+          <StarterPicker groups={groups} onChoose={startFromStarter} />
         </div>
       </div>
     </Main>

@@ -1,0 +1,77 @@
+{
+  "id": "creative-events/1",
+  "industry": "creative-events",
+  "name": "Photographer",
+  "design": {
+    "v": 1,
+    "theme": "creative",
+    "colours": { "preset": "plum" },
+    "sections": [
+      { "id": "header", "type": "header", "layout": 6 },
+      { "id": "hero", "type": "hero", "layout": 2 },
+      { "id": "about", "type": "about", "layout": 10, "navLabel": "About me" },
+      { "id": "cta", "type": "cta", "layout": 3 },
+      { "id": "process", "type": "process", "layout": 6, "navLabel": "A shoot" },
+      { "id": "contact", "type": "contact", "layout": 10 },
+      { "id": "footer", "type": "footer", "layout": 9 }
+    ]
+  },
+  "examples": {
+    "site": { "businessName": "" },
+    "sections": {
+      "header": {
+        "announcement": "Now booking autumn family sessions",
+        "button": { "label": "Check a date", "target": "#contact" },
+        "showPhone": false
+      },
+      "hero": {
+        "eyebrow": "Portraits, weddings and brand",
+        "headline": "Photos you will be proud to hang.",
+        "subheadline": "Natural light, real moments and a relaxed hour in front of the camera. No stiff poses and no awkward smiles.",
+        "primaryButton": { "label": "Check a date", "target": "#contact" },
+        "secondaryButton": { "label": "How a shoot works", "target": "#process" }
+      },
+      "about": {
+        "heading": "Behind the camera",
+        "paragraphs": [
+          "I have photographed weddings in barns, families on beaches and bakers covered in flour. What they have in common is that nobody felt like they were being photographed.",
+          "My job is to make the hour go quickly, so that you forget the camera and I catch you as you really are."
+        ],
+        "pullQuote": { "text": "The best photograph is the one where you forgot I was there." },
+        "values": [
+          { "title": "Natural light", "text": "Outdoors or by a window, wherever you look most yourself." },
+          { "title": "Unposed", "text": "I direct the day, never your face." },
+          { "title": "Ready to print", "text": "Edited images delivered in sizes for frames and albums." }
+        ]
+      },
+      "cta": {
+        "heading": "Let us make something together.",
+        "text": "Tell me about your day and I will tell you how I would photograph it.",
+        "button": { "label": "Check a date", "target": "#contact" },
+        "secondaryButton": { "label": "About me", "target": "#about" }
+      },
+      "process": {
+        "heading": "How a shoot works",
+        "intro": "Simple from start to finish.",
+        "steps": [
+          { "title": "We chat", "text": "A short call about what you want from the photographs.", "icon": "phone" },
+          { "title": "We shoot", "text": "A relaxed hour or two, at a place that means something to you.", "icon": "camera" },
+          { "title": "You get the pictures", "text": "A curated gallery of edited images, ready to print and share.", "icon": "sparkles" }
+        ],
+        "cta": { "label": "Check a date", "target": "#contact" }
+      },
+      "contact": {
+        "heading": "Check a date",
+        "intro": "Tell me about your shoot and the date you have in mind.",
+        "fields": { "phone": true, "service": false, "date": true, "time": false, "partySize": false, "message": true },
+        "steps": [
+          { "title": "Who you are", "text": "Your name and how to reach you." },
+          { "title": "Your day", "text": "A wedding, a family, a business and the date." },
+          { "title": "Anything more", "text": "The place, the people and what matters to you." }
+        ],
+        "successText": "Thank you for writing. Your message is on its way to my inbox and I will reply soon."
+      },
+      "footer": { "tagline": "Photographs you will want on the wall." }
+    }
+  }
+}
