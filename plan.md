@@ -21245,6 +21245,7 @@ export default {
 import { createContext, h, type ComponentChildren, type HTMLAttributes } from 'preact';
 import { useContext } from 'preact/hooks';
 import { DEFAULT_NAV_LABELS, PHOTO_SHAPES, type LayoutMeta, type PhotoShape, type RenderContext, type SlotSpec } from '../contract/section';
+import { ICON_NAMES } from '../icons';
 import type { Content, PhotoRef } from '../spec/content';
 import { isBlank, type SectionInstance } from '../spec/design';
 
@@ -21381,10 +21382,19 @@ export function Figure({ value, label, class: extra, ...attributes }: { value: s
   );
 }
 
+/**
+ * An icon of the library, pointing at the symbol the page holds for it. The set a page carries is read from what is drawn
+ * here, so the part names none but an icon the library holds: a name it does not hold would point at no symbol, and the card
+ * that draws it would stand with nothing where the icon is (issue #299). Where the client chose the icon, a name the library
+ * does not hold stands as the tick, as each such layout does where the client chose none. A name with spaces around it is the
+ * icon it names. tests/unit/icon-symbol-on-its-page.test.ts reads it in Chromium.
+ */
 export function Icon({ name, class: extra }: { name: string; class?: string }) {
+  const wanted = name.trim();
+  const held = ICON_NAMES.includes(wanted) ? wanted : 'check';
   return (
     <svg class={`ui-icon${extra ? ` ${extra}` : ''}`} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <use href={`#i-${name}`} />
+      <use href={`#i-${held}`} />
     </svg>
   );
 }
