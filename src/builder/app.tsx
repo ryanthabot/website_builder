@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { effect } from '@preact/signals';
 import { getConfig } from '../shared/api';
@@ -63,14 +63,20 @@ function textOfAddress(part: string): string {
 }
 
 /**
- * The admin panel (Part 4), picked from the path as the builder's pages are. The token of a one-time link (an
- * invitation, a reset) is in the query of its page's address: it is given to that page alone, which gives it to the
- * plan's client, and is written nowhere else on this side. Every other page of the panel sits in the shell that asks
- * who is signed in first.
+ * The token of a one-time link (an invitation, a reset) is in the query of its page's address: it is read once for a
+ * page and given to that page alone, which gives it to the plan's client, and is written nowhere else on this side.
+ * The page takes it out of the address as soon as it has read it (issue #310), so a later draw of this picker must not
+ * read the address again: from then on the token lives in the picker's state alone.
+ */
+const oneTimeToken = (): string => new URLSearchParams(location.search).get('token') ?? '';
+
+/**
+ * The admin panel (Part 4), picked from the path as the builder's pages are. Every other page of the panel sits in the
+ * shell that asks who is signed in first.
  */
 function AdminPages() {
   const path = location.pathname;
-  const token = new URLSearchParams(location.search).get('token') ?? '';
+  const [token] = useState(oneTimeToken);
   if (path === '/admin/setup') return <SetupPage />;
   if (path === '/admin/login') return <LoginPage />;
   if (path === '/admin/accept') return <AcceptPage token={token} />;

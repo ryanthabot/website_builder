@@ -13,10 +13,14 @@
  * inline script by its hash: the single line the home page and the shell run to say which page it is, before anything
  * is drawn (`ROUTE_SCRIPT` in `scripts/home-plugin.ts`). That line and no other runs: no `'unsafe-inline'` is given to scripts.
  * When the line changes, run `npm run pages`, and change the hash here with it, as that test then asks.
+ *
+ * `Referrer-Policy` is `same-origin` since issue #310 (item 7 of #245): the address of a private link, and of the page of
+ * a one-time link (`/admin/accept?token=…`), holds a token, and no link on such a page sends a referrer to another site.
+ * A request to the builder's own site still carries the address, where the token is sent in the body of its own call.
  */
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Referrer-Policy': 'same-origin',
   'X-Frame-Options': 'DENY',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'Content-Security-Policy':

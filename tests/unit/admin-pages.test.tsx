@@ -114,12 +114,12 @@ describe("the files of Task 4.8 are the plan's text", () => {
       `${SPEC} does not take /tests/helpers/server.ts through \`library()\`.`,
     ]);
     const task = section(PLAN, TASK);
-    const at = task.at + task.lines.indexOf('Expected: PASS, 4 tests.');
+    const at = task.at + task.lines.indexOf('Expected: PASS, 5 tests.');
     expect(at).toBeGreaterThan(0);
     const more = PLAN.slice();
-    more[at] = 'Expected: PASS, 5 tests.';
+    more[at] = 'Expected: PASS, 6 tests.';
     expect(more).not.toEqual(PLAN);
-    expect(wrongIn(more)).toEqual([expect.stringContaining('Step 3 of Task 4.8 expects 5 tests')]);
+    expect(wrongIn(more)).toEqual([expect.stringContaining('Step 3 of Task 4.8 expects 6 tests')]);
     const noLink = edited(PLAN, [{ from: /^\| `POST \/api\/admin\/team\/link` \|/, to: '' }]);
     expect(wrongIn(noLink)).toEqual([expect.stringContaining('J.2 has no row for POST /api/admin/team/link.')]);
   });

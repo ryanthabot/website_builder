@@ -8612,7 +8612,7 @@ Three rules hold for the whole server:
 **Produces:** `route(method, path, handler)`, `handle(request, env, ctx)`, `json(data, status?, headers?)`, `error(status, code, extra?)`, `readJson(request, maxBytes)`, `sameOrigin(request)`, `clientIp(request)`, `timingSafeEqual(a, b)`, `randomToken()`, `tokenHash(token)`, `appPage(request, env)`.
 
 - `router.ts` matches `:name` segments. A path that exists with another method answers 405, with `Allow`. An unknown `/api/` path answers 404 as JSON. For every method that changes something, `handle` checks two things before any handler runs, in the order of Part 4: a body that the request declares over its route's limit (`route` takes `{ maxBytes }`) answers 413 `too-large`, then a request from another site answers 403 `cross-origin`. A route that declares no limit takes no body. `readJson` counts the bytes as the handler reads, so a body that declares nothing is refused too. A refusal a handler throws (a `Refusal`, as `readJson` does) becomes its answer, and any other failure becomes 500 `server-error`, which tells the visitor nothing. HEAD is answered as the GET of the path, without a body and with every header. No answer leaves while a request's body is still arriving: a refusal drains the body first, up to 8 MiB and for two seconds at the most, and then cancels it, because the local dev runtime otherwise answers with its own error instead. A failure is logged with the route's pattern and the status, never the path: a private link's path holds its token. `GET /api/config` comes from `routes/config.ts`. `POST /api/designs` is registered from this task on, with a stand-in that answers 501 `not-implemented` and stores nothing: this task's own test reads 405, 403 and 413 on that path. Task 4.3 gives the route its handler.
-- `security.ts`: `json` always adds `Cache-Control: no-store`, `X-Robots-Tag: noindex` and the five security headers of the rule for every path in `public/_headers`: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy` and `Content-Security-Policy` (issue #8, and `vision.md`: "Security headers are present on every page and file"). Cloudflare applies `_headers` to the files it serves and never to what the Worker answers, so `secured` puts the same five on every answer that leaves the Worker, and a test holds the list to that rule. `readJson` counts the bytes as it reads and throws a 413 over the limit. `sameOrigin` refuses a request whose `Sec-Fetch-Site` is set to anything but `same-origin` or `none`, or whose `Origin` is set to another host, or to something that is not a web address, such as `null`, or that is empty. A request that carries neither header did not come from a browser page, so it is allowed.
+- `security.ts`: `json` always adds `Cache-Control: no-store`, `X-Robots-Tag: noindex` and the five security headers of the rule for every path in `public/_headers`: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy` and `Content-Security-Policy` (issue #8, and `vision.md`: "Security headers are present on every page and file"). Cloudflare applies `_headers` to the files it serves and never to what the Worker answers, so `secured` puts the same five on every answer that leaves the Worker, and a test holds the list to that rule. From issue #310 (item 7 of #245) the rule's `Referrer-Policy` is `same-origin`, where it was `strict-origin-when-cross-origin`: the address of a private link, and of the page of a one-time link (`/admin/accept?token=…`), holds a token, and no page of the builder sends a referrer to another site, so a link on such a page sends the token to nobody. The header is set in two places, which change together: `public/_headers`, which the pages build writes from `src/pages/templates/_headers` for the files the asset layer serves, and `SECURITY_HEADERS` for every answer of the Worker, the app page of `/d/*` and `/admin/*` included (`_headers` never reaches those paths: they are `run_worker_first`). `no-referrer` was not chosen: a request to the builder's own site keeps the address, where the token is sent in the body of its own call anyway, so a statistics tool that is switched on can still tell where a visitor came from. `readJson` counts the bytes as it reads and throws a 413 over the limit. `sameOrigin` refuses a request whose `Sec-Fetch-Site` is set to anything but `same-origin` or `none`, or whose `Origin` is set to another host, or to something that is not a web address, such as `null`, or that is empty. A request that carries neither header did not come from a browser page, so it is allowed.
 - `db.ts` wraps `env.DB` with `one(sql, ...params)` and `all(sql, ...params)`. `tokenHash` is SHA-256 in hex, so the database never holds a usable private link.
 - The migration is Appendix I. Apply it locally with `npm run db:migrate:local`.
 - **Three kinds of path.** `/api/*` goes to the router. `/d/*` and `/admin/*` are the app's own pages: `appPage` sends the shell of the app's pages (`app.html`, since issue #298; before it, the page of `/index.html`) for them, never cached and with `X-Robots-Tag: noindex`. So a private link or an admin page is kept out of search engines even if its address leaks. Everything else is a file or a page in `public/`, which the asset layer answers. An address that matches nothing is the Worker's own answer: 404 with `public/404.html`, read through the binding at `/404.html` (one redirect is followed, to the same origin only), and a few lines of the same meaning if the page cannot be read.
@@ -9184,6 +9184,25 @@ describe('the security headers', () => {
     const dropped = file(HEADERS).replace(/^ {2}Referrer-Policy:.*\n/m, '');
     expect(dropped).not.toBe(file(HEADERS));
     expect(Object.entries(SECURITY_HEADERS)).not.toEqual(ruleForEveryPath(dropped));
+  });
+
+  // Issue #310, item 7 of #245. The address of the page of a one-time link holds its token, and so does a private link's.
+  // No page of the builder sends a referrer to another site, so a link on such a page sends the token to nobody. The rule
+  // says `same-origin`, and not `no-referrer`: a request to the builder's own site keeps the address, where the token is
+  // sent in the body of its own call anyway, and a statistics tool that is switched on can still tell where a visitor
+  // came from.
+  it('let no page send a referrer to another site: a file the asset layer serves, and every answer for the pages that hold a token', async () => {
+    expect(SECURITY_HEADERS['Referrer-Policy']).toBe('same-origin');
+    expect(headersFor('/index.html').get('referrer-policy')).toBe('same-origin');
+    for (const path of ['/admin/accept?token=s3cret-token-of-a-one-time-link', '/admin/reset?token=s3cret', '/admin/login', '/d/tok_en']) {
+      const res = await worker.fetch!(at(path), environment(), ctx as never);
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get('referrer-policy'), path).toBe('same-origin');
+    }
+    // The file as it was until then, which sent the builder's origin to another site, is told apart.
+    const asFound = file(HEADERS).replace('Referrer-Policy: same-origin', 'Referrer-Policy: strict-origin-when-cross-origin');
+    expect(asFound).not.toBe(file(HEADERS));
+    expect(Object.fromEntries(ruleForEveryPath(asFound))['Referrer-Policy']).toBe('strict-origin-when-cross-origin');
   });
 
   it('are put on any answer that lacks them, with noindex, and no-store unless the answer says how to cache', () => {
@@ -16320,7 +16339,7 @@ The three lines `playwright.config.ts` holds for the last bullet above the steps
 
 - **The spec, as the plan first wrote it, could not pass; the block is corrected with the file.** (1) The sign-in carries a bot token (J.2), and the spec installed no stub of the bot check, so the page could not be given one without the network: it now installs `stubTurnstile`. (2) The plan says the first administrator comes from `adminSession`, which only its fourth test called, so the second and the third signed in to an account that was never made on a fresh database: they call it first now. (3) The fourth test invited one address, and the two end-to-end projects share one database, so the second found 409 `already-admin`: the address is drawn by chance, under `example.com`. (4) `getByLabel('Password')` finds two fields on the accept page, "Password" and "Password again", since a label is matched as a part of its text, and stops on two: the spec asks for the whole label (`{ exact: true }`). (5) The helper was imported directly, which a test in Playwright cannot (K.3): it comes through `library()`.
 - **A page learns the address of a one-time link from the route.** A key is derived with an address, and only the server knows which address a link was made for. So `POST /api/admin/team/link` says what a link is for: the token in its body, never in an address a log keeps; `{ ok, kind, email, expiresAt }` for a link that is still open; 400 `invalid-link` for any other, whatever was sent with it. It spends nothing (the link is redeemed by its own route) and is counted on the limiter of the sign-in, apart, as `link`. The accept and reset pages ask it first and derive with the address it answers. The security review of PR #227 made the reset route take no address and answer the administrator's own.
-- **Where a password and a token go.** A password is kept in the fields of its form for the submit alone: they are emptied as the submit leaves, refused or not. It is derived in the browser (`deriveAuthKey`, WebCrypto) and sent as the key alone: it is written to no log, to no store of the browser and to no address. The token of a one-time link is read from the address of the page by the route picker in `src/builder/app.tsx` and given to the plan's client (`src/admin/api.ts`) alone; it leaves the address once the link is spent or refused (`history.replaceState`), and no page sends it to another host.
+- **Where a password and a token go.** A password is kept in the fields of its form for the submit alone: they are emptied as the submit leaves, refused or not. It is derived in the browser (`deriveAuthKey`, WebCrypto) and sent as the key alone: it is written to no log, to no store of the browser and to no address. The token of a one-time link is in the query of its page's address, and is read from it by the route picker in `src/builder/app.tsx` once for a page (`useState`: a later draw never reads the address again) and given to the plan's client (`src/admin/api.ts`) alone. It leaves the address as soon as the page has read it (`history.replaceState`, issue #310, item 1 of #245): the first thing the page's effect does, before the server is asked, and from then on the token lives in memory alone, in no history entry and no bookmark. The page says what a reload does (`RELOAD`), and a page whose address holds no token, as one that was reloaded, shows `NoLink`: it says to open the link again from the mail, or to sign in once the password is set, asks for no field and asks the server for nothing. The token leaves the address too once the link is spent or refused, and no page sends it to another host.
 - **"Working…"** is a status (role `status`) shown while PBKDF2 runs, off the thread of the page: the page stays usable, and a second submit is ignored meanwhile. When the derivation fails (a page that is no secure context has no WebCrypto) the page says so in one sentence of its own and asks for nothing.
 - **The sign-in page gives one answer** for an unknown address and for a wrong password, "That email and password do not match.": the server answers both 401 `wrong-credentials`, and the page's words come from the code, never from what a server wrote.
 - **A new password** has at least 12 characters, typed twice the same. The page draws a salt of 16 bytes by chance and sends `{ salt, iterations: KDF_ITERATIONS, authKey }`. The setup page sends the setup key as it was typed (the server compares it) and the password never.
@@ -16487,12 +16506,29 @@ test('an invitation link sets a password and signs the new admin in', async ({ p
   // The two end-to-end projects share one database: an address drawn by chance has no account the second time round.
   const email = `new-admin-${randomBytes(6).toString('hex')}@example.com`;
   const invite = await request.post('/api/admin/team/invites', { data: { email } });
-  await page.goto((await invite.json()).url);
+  const answer = await page.goto((await invite.json()).url);
+  // Issue #310, item 7: the page's address holds a token, so it sends no referrer to another site.
+  expect(answer?.headers()['referrer-policy']).toBe('same-origin');
+  // Issue #310, item 1: the page takes the token out of the address as soon as it has read it, and goes on from memory alone.
+  await expect(page).toHaveURL(/\/admin\/accept$/);
+  expect(await page.evaluate(() => history.state)).toBeNull();
   // Two fields are labelled with the word, so the first is looked for by its whole label.
   await page.getByLabel('Password', { exact: true }).fill('a long password for a new admin');
   await page.getByLabel('Password again').fill('a long password for a new admin');
   await page.getByRole('button', { name: 'Create my password' }).click();
   await expect(page).toHaveURL(/\/admin$/);
+});
+
+test('a page of a one-time link that is reloaded says to open the link again from the mail', async ({ page, request }) => {
+  await adminSession(request);
+  const email = `new-admin-${randomBytes(6).toString('hex')}@example.com`;
+  const invite = await request.post('/api/admin/team/invites', { data: { email } });
+  await page.goto((await invite.json()).url);
+  await expect(page).toHaveURL(/\/admin\/accept$/);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Open your link again from the mail');
+  await expect(page.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/admin/login');
+  await expect(page.getByLabel('Password', { exact: true })).toHaveCount(0);
 });
 ```
 
@@ -16619,12 +16655,12 @@ describe("the files of Task 4.8 are the plan's text", () => {
       `${SPEC} does not take /tests/helpers/server.ts through \`library()\`.`,
     ]);
     const task = section(PLAN, TASK);
-    const at = task.at + task.lines.indexOf('Expected: PASS, 4 tests.');
+    const at = task.at + task.lines.indexOf('Expected: PASS, 5 tests.');
     expect(at).toBeGreaterThan(0);
     const more = PLAN.slice();
-    more[at] = 'Expected: PASS, 5 tests.';
+    more[at] = 'Expected: PASS, 6 tests.';
     expect(more).not.toEqual(PLAN);
-    expect(wrongIn(more)).toEqual([expect.stringContaining('Step 3 of Task 4.8 expects 5 tests')]);
+    expect(wrongIn(more)).toEqual([expect.stringContaining('Step 3 of Task 4.8 expects 6 tests')]);
     const noLink = edited(PLAN, [{ from: /^\| `POST \/api\/admin\/team\/link` \|/, to: '' }]);
     expect(wrongIn(noLink)).toEqual([expect.stringContaining('J.2 has no row for POST /api/admin/team/link.')]);
   });
@@ -16998,7 +17034,7 @@ Expected: FAIL, the pages do not exist.
 - [ ] **Step 3: Write the pages, then run again**
 
 Run: `npm run test:e2e -- tests/e2e/admin-pages.spec.ts`
-Expected: PASS, 4 tests.
+Expected: PASS, 5 tests.
 
 - [ ] **Step 4: Commit**
 
