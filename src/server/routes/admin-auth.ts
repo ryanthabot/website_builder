@@ -15,7 +15,7 @@
 // Nothing is written to the log here but the one line of an invitation's email that did not go. A key a browser derived,
 // a token of a link, a cookie and the key of the setup are never logged.
 import { db } from '../db';
-import { clearedCookie, createSession, derivedSalt, issueLink, iterationsOk, KDF_ITERATIONS, linkUrl, passwordHash, redeemInvite, redeemReset, sessionCookie, sessionSecret, signedIn, stampWayIn, verifyPassword, type NewPassword } from '../auth';
+import { clearedCookie, createSession, derivedSalt, issueLink, iterationsOk, KDF_ITERATIONS, linkUrl, passwordHash, redeemInvite, redeemReset, restamp, sessionCookie, sessionSecret, signedIn, stampWayIn, verifyPassword, type NewPassword } from '../auth';
 import { checkRate, rateKey } from '../ratelimit';
 import type { Params } from '../router';
 import { Refusal, clientIp, error, json, readJson, timingSafeEqual, tokenHash } from '../security';
@@ -110,7 +110,9 @@ export async function loginParams(request: Request, env: Env): Promise<Response>
 
 /**
  * `POST /api/admin/login`: checks the key a browser derived and signs the administrator in. One read and one comparison
- * of a hash, whatever the body holds, and one answer for everything that is not a sign-in.
+ * of a hash, whatever the body holds, and one answer for everything that is not a sign-in. The session carries the
+ * value of the administrator's way in as the row holds it (auth/way-in.ts); a value that cannot be read is none, and
+ * nobody is signed in as that administrator.
  */
 export async function login(request: Request, env: Env): Promise<Response> {
   const body = await readObject(request);
@@ -120,15 +122,16 @@ export async function login(request: Request, env: Env): Promise<Response> {
   // was wrong, and whether an account exists.
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 254) : '';
   const key = typeof body.authKey === 'string' ? body.authKey : '';
-  const admin = email ? await db(env).one('SELECT id, email, auth_hash, disabled_at FROM admins WHERE email = ?', email) : null;
+  const admin = email ? await db(env).one('SELECT id, email, auth_hash, disabled_at, auth_changed_at FROM admins WHERE email = ?', email) : null;
   const ok = verifyPassword(admin?.auth_hash ?? NOBODY, key);
-  if (!admin || !ok || admin.disabled_at !== null) return error(401, 'wrong-credentials');
-  return json({ ok: true, admin: { id: admin.id, email: admin.email } }, 200, { 'Set-Cookie': sessionCookie(createSession(admin.id as string, secretOf(env))) });
+  const wayIn = typeof admin?.auth_changed_at === 'string' ? Date.parse(admin.auth_changed_at) : NaN;
+  if (!admin || !ok || admin.disabled_at !== null || !Number.isFinite(wayIn)) return error(401, 'wrong-credentials');
+  return json({ ok: true, admin: { id: admin.id, email: admin.email } }, 200, { 'Set-Cookie': sessionCookie(createSession(admin.id as string, secretOf(env), wayIn)) });
 }
 
 /**
- * `POST /api/admin/logout`: clears the cookie, and ends every session of the administrator who asked, by stamping the
- * moment their way in last changed. For nobody signed in it is no error, and a cookie that is gone stays gone.
+ * `POST /api/admin/logout`: clears the cookie, and ends every session of the administrator who asked, by writing a new
+ * value of the way in. For nobody signed in it is no error, and a cookie that is gone stays gone.
  */
 export async function logout(request: Request, env: Env): Promise<Response> {
   const me = await signedIn(request, env);
@@ -171,7 +174,8 @@ export async function setup(request: Request, env: Env): Promise<Response> {
     .run();
   // Nothing was written: a setup that crossed this one made the first administrator a moment ago.
   if (written.meta.changes === 0) throw closed();
-  return json({ ok: true, admin: { id, email } }, 201, { 'Set-Cookie': sessionCookie(createSession(id, secretOf(env))) });
+  // The session carries the value just stamped: no other change of this administrator's way in came before it.
+  return json({ ok: true, admin: { id, email } }, 201, { 'Set-Cookie': sessionCookie(createSession(id, secretOf(env), Date.parse(at))) });
 }
 
 // ---------- The team ----------
@@ -243,7 +247,8 @@ export async function acceptInvite(request: Request, env: Env): Promise<Response
   const outcome = await redeemInvite(env.DB, token, at, password);
   if (outcome === 'invalid-link') throw new Refusal(400, 'invalid-link');
   if (outcome === 'already-admin') throw new Refusal(409, 'already-admin');
-  return json({ ok: true, admin: { id: outcome.id, email } }, 200, { 'Set-Cookie': sessionCookie(createSession(outcome.id, secretOf(env))) });
+  // The session carries the value the new administrator's row was made with.
+  return json({ ok: true, admin: { id: outcome.id, email } }, 200, { 'Set-Cookie': sessionCookie(createSession(outcome.id, secretOf(env), Date.parse(at))) });
 }
 
 /** `POST /api/admin/team/:adminId/reset-links`: a link that lasts 15 minutes and sets a new password for that administrator. The link is in the answer, to the administrator who asked. */
@@ -274,8 +279,9 @@ export async function resetPassword(request: Request, env: Env): Promise<Respons
 
 /**
  * `PATCH /api/admin/team/:adminId`: disables an administrator or enables them again. An administrator cannot disable
- * themselves (400 `not-self`). An enable stamps the moment their way in last changed, so every session they were
- * issued before it is nobody's; while they are disabled, their sessions are refused as they are.
+ * themselves (400 `not-self`). While they are disabled, their sessions are refused as they are. An enable writes a new
+ * value of the way in, as a sign-out does (auth/way-in.ts), so every session they were issued before is nobody's for
+ * good.
  */
 export async function setDisabled(request: Request, env: Env, _ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
   const body = await readObject(request);
@@ -283,9 +289,17 @@ export async function setDisabled(request: Request, env: Env, _ctx: ExecutionCon
   if (!me) throw new Refusal(401, 'unauthorized');
   if (typeof body.disabled !== 'boolean') throw new Refusal(400, 'invalid-json');
   if (params.adminId === me.id) throw new Refusal(400, 'not-self');
-  // A disable leaves the stamp as it is (`COALESCE`): it is not a moment the way in changed.
-  const written = await env.DB.prepare('UPDATE admins SET disabled_at = ?, auth_changed_at = COALESCE(?, auth_changed_at) WHERE id = ?').bind(body.disabled ? now() : null, body.disabled ? null : now(), params.adminId).run();
+  // A disable leaves the stamp of the way in as it is: it is not a moment the way in changed.
+  if (body.disabled) {
+    const written = await env.DB.prepare('UPDATE admins SET disabled_at = ? WHERE id = ?').bind(now(), params.adminId).run();
+    // No row was matched: there is no administrator by that id.
+    if (written.meta.changes === 0) throw new Refusal(404, 'not-found');
+    return json({ ok: true });
+  }
+  // An enable writes a later value, as a sign-out does, in the statement that enables, and only where the row still
+  // holds the value that was read (way-in.ts).
+  const enabled = await restamp(env.DB, params.adminId ?? '', { set: 'disabled_at = NULL, auth_changed_at = ?', values: (stamp) => [stamp] });
   // No row was matched: there is no administrator by that id.
-  if (written.meta.changes === 0) throw new Refusal(404, 'not-found');
+  if (!enabled) throw new Refusal(404, 'not-found');
   return json({ ok: true });
 }

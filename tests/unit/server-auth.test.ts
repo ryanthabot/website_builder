@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { seed } from '../fixtures/seed';
 import worker from '../../src/server/index';
+import { createSession } from '../../src/server/auth/sessions';
 import { SECURITY_HEADERS, tokenHash } from '../../src/server/security';
-import { api, type Answer, closeTheNetwork, loadModule, loadSpec, localEnv, mutated, ORIGIN, runSpec, type RequestOfPlaywright, type Routes, type SpecTest } from './server-local';
+import { api, type Answer, closeTheNetwork, loadModule, loadSpec, LOCAL_SESSION_SECRET, localEnv, mutated, ORIGIN, runSpec, type RequestOfPlaywright, type Routes, type SpecTest } from './server-local';
 import { blocks, edited, prose, readPlan, section, table, testsOf, type Block, type Plan } from './plan-read';
 
 /**
@@ -43,6 +44,9 @@ const ROUTER_FILE = 'src/server/router.ts';
 const SESSIONS_FILE = 'src/server/auth/sessions.ts';
 const LINKS_FILE = 'src/server/auth/one-time.ts';
 const AUTH_FILE = 'src/server/auth/index.ts';
+const WAY_IN_FILE = 'src/server/auth/way-in.ts';
+/** The stamp's rule, as a test reads it from the real module or from a copy with a part taken out. */
+type WayIn = Pick<typeof import('../../src/server/auth/way-in'), 'restamp' | 'WAY_IN'>;
 /** The routes of Task 4.6, by the name of their handler, as J.2 writes them. */
 const OWN_ROUTES: Routes = {
   loginParams: 'GET /api/admin/login-params?email=',
@@ -386,17 +390,73 @@ describe('each refusal of Task 4.6 fails without the check that makes it', () =>
     expect((await call('/api/admin/team/reset', 'POST', { token: 'x' })).status).not.toBe(503);
   });
 
-  it('and it is the moment the way in last changed that refuses a session issued before it', async () => {
+  it('and it is the value of the way in that a session carries which refuses it once the way in has changed', async () => {
     const { env } = await asAdmin();
     const old = valueOf(cookieOf(await loginAs(api(worker.fetch!, env), ADMIN.email, ADMIN.password)));
-    // The administrator's way in changed a moment after that session was issued.
+    // The administrator's way in changed after that session was issued: the row holds another value.
     await env.DB.prepare('UPDATE admins SET auth_changed_at = ? WHERE email = ?').bind(new Date(Date.now() + 1000).toISOString(), ADMIN.email).run();
     const ask = (signedIn: (request: Request, env: Env) => Promise<unknown>): Promise<unknown> => signedIn(new Request(`${ORIGIN}/api/admin/session`, { headers: { cookie: `wc_session=${old}` } }), env);
     const { signedIn } = await import('../../src/server/auth/index');
     expect(await ask(signedIn)).toBeNull();
-    // With the comparison taken out, the session issued before that moment is accepted again.
-    const without = (await mutated(AUTH_FILE, (source) => source.replace("const since = (issuedAt: number, changedAt: unknown): boolean => typeof changedAt === 'string' && issuedAt >= Date.parse(changedAt);", 'const since = (): boolean => true;'))) as unknown as Pick<typeof import('../../src/server/auth/index'), 'signedIn'>;
+    // With the equality taken out, the session issued before that change is accepted again.
+    const without = (await mutated(AUTH_FILE, (source) => source.replace("const sameWayIn = (wayIn: number, changedAt: unknown): boolean => typeof changedAt === 'string' && wayIn === Date.parse(changedAt);", 'const sameWayIn = (): boolean => true;'))) as unknown as Pick<typeof import('../../src/server/auth/index'), 'signedIn'>;
     expect(await ask(without.signedIn)).not.toBeNull();
+  });
+
+  it('and it is the value later than the row\'s that a change writes which ends a session issued in the same millisecond', async () => {
+    /** `rule`, on a store of its own: signs the administrator in, changes their way in twice with it, and reads the row and the two sessions after each change. */
+    const twice = async (rule: WayIn): Promise<{ stamps: number[]; first: number[]; second: number[] }> => {
+      const { env, store, id, fresh, alive } = await stillAdmin();
+      const { restamp, WAY_IN } = rule;
+      const stamps: number[] = [stampOf(store, id)];
+      const first = valueOf(cookieOf(await loginAs(await fresh(), ADMIN.email, ADMIN.password)));
+      await restamp(env.DB, id, WAY_IN);
+      stamps.push(stampOf(store, id));
+      const firstLives = [await alive(first)];
+      const second = valueOf(cookieOf(await loginAs(await fresh(), ADMIN.email, ADMIN.password)));
+      await restamp(env.DB, id, WAY_IN);
+      stamps.push(stampOf(store, id));
+      return { stamps, first: firstLives, second: [await alive(first), await alive(second)] };
+    };
+    const later = 'Math.max(now, was + 1)';
+    const copy = async (edit: (source: string) => string): Promise<WayIn> => (await mutated(WAY_IN_FILE, edit)) as unknown as WayIn;
+    // The real rule: two values after the first, each later than the one before, and each session ended by the change after it, for good.
+    expect(await twice(await import('../../src/server/auth/way-in'))).toEqual({ stamps: [STILL, STILL + 1, STILL + 2], first: [401], second: [401, 401] });
+    // With "later than the row holds" taken out, a change writes the moment, as the plan first had it: the session issued in that millisecond lives on.
+    expect(await twice(await copy((source) => source.replace(later, 'now')))).toEqual({ stamps: [STILL, STILL, STILL], first: [200], second: [200, 200] });
+    // With "one millisecond later" only when the moment is the value the row holds, the second change writes the first value again, and the first session comes back.
+    expect(await twice(await copy((source) => source.replace(later, '(now === was ? was + 1 : now)')))).toEqual({ stamps: [STILL, STILL + 1, STILL], first: [401], second: [200, 401] });
+  });
+
+  it('and it is the guard of the value that was read which keeps two changes that cross from writing one value', async () => {
+    const { env, id, fresh, alive } = await stillAdmin();
+    const real = await import('../../src/server/auth/way-in');
+    /** Two changes that cross, with a sign-in between their writes, and the second under `rule`: it reads the row first and answers its read last. Says whether the session issued between them lives. The first is the real rule's. */
+    const crossed = async (rule: WayIn): Promise<number> => {
+      let release = (): void => {};
+      const read = new Promise<void>((done) => {
+        release = done;
+      });
+      // The store of the second change: its read holds the value it got, and answers only once it is let go.
+      const slow = {
+        prepare: (sql: string) =>
+          sql.startsWith('SELECT auth_changed_at')
+            ? { bind: () => ({ first: async (column?: string) => { const held = await env.DB.prepare(sql).bind(id).first<string>(column ?? 'auth_changed_at'); await read; return held; } }) }
+            : env.DB.prepare(sql),
+      };
+      // The second change runs the rule that is read.
+      const second = rule.restamp(slow as never, id, rule.WAY_IN);
+      await real.restamp(env.DB, id, rule.WAY_IN);
+      const between = valueOf(cookieOf(await loginAs(await fresh(), ADMIN.email, ADMIN.password)));
+      release();
+      await second;
+      return alive(between);
+    };
+    // The second change finds the row moved, reads it again, and writes a value after the first's: the session issued between them is nobody's.
+    expect(await crossed(real)).toBe(401);
+    // With the guard taken out, it writes the value it worked out from the one it read, which the first change wrote already: that session lives on.
+    const blind = (await mutated(WAY_IN_FILE, (source) => source.replace('WHERE id = ? AND auth_changed_at = ?', 'WHERE id = ? AND ? IS NOT NULL'))) as unknown as WayIn;
+    expect(await crossed(blind)).toBe(200);
   });
 
   it('and it is one-time.ts that makes a link single-use and stored as a hash, and sessions.ts that keeps the cookie from the page', async () => {
@@ -420,7 +480,7 @@ describe('each refusal of Task 4.6 fails without the check that makes it', () =>
     expect(JSON.stringify(other.sqlite.prepare('SELECT * FROM one_time_links').all())).toContain(inClear.token);
     // With the attribute taken out, the page could read the cookie.
     const page = (await mutated(SESSIONS_FILE, (source) => source.replace('; HttpOnly;', ';'))) as unknown as Pick<typeof import('../../src/server/auth/sessions'), 'sessionCookie'>;
-    expect(page.sessionCookie(createSession('a1', 'session-secret-session-secret-session-secret'))).not.toContain('HttpOnly');
+    expect(page.sessionCookie(createSession('a1', 'session-secret-session-secret-session-secret', 0))).not.toContain('HttpOnly');
     await expect(mutated(SESSIONS_FILE, (source) => source.replace('a line no route holds', 'x'))).rejects.toThrow('The edit changed nothing');
   });
 });
@@ -443,11 +503,12 @@ describe('the signature of a session', () => {
     expect(hex(hmacSha256(new Uint8Array(20).fill(0x0b), encoder.encode('Hi There')))).toBe('b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7');
     // RFC 4231, test case 2: the key "Jefe".
     expect(hex(hmacSha256(encoder.encode('Jefe'), encoder.encode('what do ya want for nothing?')))).toBe('5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843');
-    // And the cookie's signature is that HMAC, of the id and the expiry, under the secret.
+    // And the cookie's signature is that HMAC, of the id, the expiry and the value of the way in it carries, under the secret.
     const secret = 'session-secret-session-secret-session-secret';
-    const [id, expiry, signature] = createSession('a1', secret, 1_800_000_000_000).split('.') as [string, string, string];
+    const [id, expiry, wayIn, signature] = createSession('a1', secret, 1_799_570_400_000, 1_800_000_000_000).split('.') as [string, string, string, string];
     expect(expiry).toBe(String(1_800_000_000_000 + 12 * 3600_000));
-    expect(signature).toBe(base64Url(createHmac('sha256', secret).update(`${id}.${expiry}`).digest()));
+    expect(wayIn).toBe('1799570400000');
+    expect(signature).toBe(base64Url(createHmac('sha256', secret).update(`${id}.${expiry}.${wayIn}`).digest()));
     // The digest of sessions.ts is a copy, over bytes, of the one in security.ts that is held to the vectors of FIPS:
     // its round constants and its first hash values are the same, word for word.
     const words = (path: string, name: string): string[] => [...new RegExp(`const ${name} = \\[([\\s\\S]*?)\\];`).exec(file(path))![1]!.matchAll(/0x[0-9a-f]{8}/g)].map((one) => one[0]);
@@ -468,20 +529,53 @@ const count = (store: Store, table: string, where = ''): number => Number(store.
 const cookieOf = (res: Answer): string => String(res.headers()['set-cookie'] ?? '');
 const valueOf = (header: string): string => header.slice('wc_session='.length, header.indexOf(';'));
 
+// ---------- The clock held still (issue #274) ----------
+
+/** The moment of the failing run of CI on PR #273: a test holds the clock still on it, so a sign-in and a change share a millisecond. */
+const STILL = Date.UTC(2026, 10, 29, 5, 15);
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+/** Holds the clock still on `STILL`: only `Date` is replaced, so nothing else that waits is touched. */
+const holdTheClock = (): void => {
+  vi.useFakeTimers({ toFake: ['Date'], now: STILL });
+};
+
+/** The moment the administrator's way in last changed, as their row holds it. */
+const stampOf = (store: Store, id: string): number => Date.parse((store.sqlite.prepare('SELECT auth_changed_at FROM admins WHERE id = ?').get(id) as { auth_changed_at: string }).auth_changed_at);
+
+/** A store with the first administrator and a second one, who can disable, enable and reset the first: the clock held still on `STILL`. */
+async function stillAdmin(): Promise<{ env: Env; store: Store; request: RequestOfPlaywright; other: RequestOfPlaywright; id: string; fresh: () => Promise<RequestOfPlaywright>; alive: (cookie: string) => Promise<number> }> {
+  holdTheClock();
+  const { env, request, store } = await asAdmin();
+  const fresh = async (): Promise<RequestOfPlaywright> => api(worker.fetch!, env);
+  const helper = 'helper@example.com';
+  const invited = await tokenOf(await request.post('/api/admin/team/invites', { data: { email: helper }, headers: keyOf('still-invite') }));
+  const other = await fresh();
+  expect((await other.post('/api/admin/team/accept', { data: { token: invited, email: helper, ...credentials(helper, ADMIN.password) }, headers: keyOf('still-accept') })).status()).toBe(200);
+  const id = (store.sqlite.prepare('SELECT id FROM admins WHERE email = ?').get(ADMIN.email) as { id: string }).id;
+  const alive = async (cookie: string): Promise<number> => (await direct(env, 'GET', '/api/admin/session', { cookie: `wc_session=${cookie}` })).status;
+  return { env, store, request, other, id, fresh, alive };
+}
+
 describe('the routes of Task 4.6', () => {
   it('set the cookie the plan gives, and nothing else is in it', async () => {
-    const request = api(worker.fetch!, localEnv().env);
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
     const before = Date.now();
     expect((await setup(request)).status()).toBe(201);
     const res = await loginAs(request, ADMIN.email, ADMIN.password);
     expect(res.status(), await res.text()).toBe(200);
     const header = cookieOf(res);
-    // `wc_session=<id>.<expiry>.<signature>`, with the plan's attributes and the list's twelve hours.
-    expect(header).toMatch(/^wc_session=[\da-f-]{36}\.\d{13}\.[\w-]{43}; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=43200$/);
-    const expiry = Number(valueOf(header).split('.')[1]);
-    expect(expiry - before).toBeGreaterThanOrEqual(12 * 3600_000);
-    expect(expiry - before).toBeLessThan(12 * 3600_000 + 60_000);
-    expect(await res.json()).toMatchObject({ ok: true, admin: { email: ADMIN.email } });
+    // `wc_session=<id>.<expiry>.<wayIn>.<signature>`, with the plan's attributes and the list's twelve hours.
+    expect(header).toMatch(/^wc_session=[\da-f-]{36}\.\d{13}\.\d{13}\.[\w-]{43}; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=43200$/);
+    const [id, expiry, wayIn] = valueOf(header).split('.') as [string, string, string];
+    expect(Number(expiry) - before).toBeGreaterThanOrEqual(12 * 3600_000);
+    expect(Number(expiry) - before).toBeLessThan(12 * 3600_000 + 60_000);
+    // The session carries the value of the way in as the row holds it, in milliseconds from the epoch.
+    expect(Number(wayIn)).toBe(stampOf(store, id));
+    expect(await res.json()).toMatchObject({ ok: true, admin: { id, email: ADMIN.email } });
     // The first administrator is signed in by the setup itself.
     expect(cookieOf(await setup(api(worker.fetch!, localEnv().env), 'first@example.com'))).toMatch(/^wc_session=[\da-f-]{36}\.\d{13}\./);
   });
@@ -489,16 +583,22 @@ describe('the routes of Task 4.6', () => {
   it('refuse a cookie that was changed, and one that is too old', async () => {
     const { env, request } = await asAdmin();
     const cookie = valueOf(cookieOf(await loginAs(request, ADMIN.email, ADMIN.password)));
-    const [id, at, signature] = cookie.split('.') as [string, string, string];
+    const [id, at, wayIn, signature] = cookie.split('.') as [string, string, string, string];
     expect((await direct(env, 'GET', '/api/admin/session', { cookie: `wc_session=${cookie}` })).status).toBe(200);
     const changed = [
-      `${id}.${Number(at) + 1}.${signature}`,
-      `${id}.${at}.${signature.slice(0, -1)}${signature.endsWith('A') ? 'B' : 'A'}`,
+      `${id}.${Number(at) + 1}.${wayIn}.${signature}`,
+      `${id}.${at}.${wayIn}.${signature.slice(0, -1)}${signature.endsWith('A') ? 'B' : 'A'}`,
+      // The value of the way in is signed with the rest.
+      `${id}.${at}.${Number(wayIn) + 1}.${signature}`,
+      // As cookies were written before issue #274, of three parts, and one with nothing after its expiry.
+      `${id}.${at}.${signature}`,
       `${id}.${at}`,
       'not-a-session',
-      `${id}.${Number(at) - 12 * 3600_000}.${signature}`,
-      `${id}.${at}.${signature}.extra`,
-      `.${at}.${signature}`,
+      `${id}.${Number(at) - 12 * 3600_000}.${wayIn}.${signature}`,
+      `${id}.${at}.${wayIn}.${signature}.extra`,
+      `.${at}.${wayIn}.${signature}`,
+      // Signed in earnest, and issued thirteen hours ago.
+      createSession(id, LOCAL_SESSION_SECRET, Number(wayIn), Date.now() - 13 * 3600_000),
     ];
     for (const value of changed) {
       const res = await direct(env, 'GET', '/api/admin/session', { cookie: `wc_session=${value}` });
@@ -508,6 +608,17 @@ describe('the routes of Task 4.6', () => {
     // The same cookie under another secret is nobody's: it is read as unsigned.
     const elsewhere = { ...env, SESSION_SECRET: 'another-session-secret-of-at-least-32-characters' } as Env;
     expect((await direct(elsewhere, 'GET', '/api/admin/session', { cookie: `wc_session=${cookie}` })).status).toBe(401);
+  });
+
+  it('sign nobody in as an administrator whose way in holds a value that cannot be read, and refuse the sessions issued before', async () => {
+    const { env, request } = await asAdmin();
+    expect((await request.get('/api/admin/session')).status()).toBe(200);
+    await env.DB.prepare("UPDATE admins SET auth_changed_at = 'not a moment'").run();
+    expect((await request.get('/api/admin/session')).status()).toBe(401);
+    const res = await loginAs(api(worker.fetch!, env), ADMIN.email, ADMIN.password);
+    expect(res.status(), await res.text()).toBe(401);
+    expect(await res.json()).toEqual({ ok: false, error: 'wrong-credentials' });
+    expect(cookieOf(res)).toBe('');
   });
 
   it('end every session of an administrator at a reset, at a disable and an enable, and at a sign-out', async () => {
@@ -1120,5 +1231,99 @@ describe('the routes of Task 4.6', () => {
     expect(await res.json()).toEqual({ ok: false, error: 'not-configured' });
     // This test made the one call on purpose; every other test must make none.
     NETWORK.attempts.length = 0;
+  });
+});
+
+// ---------- A session issued in the same millisecond as a change (issue #274) ----------
+
+describe('a session issued in the same millisecond as a change', () => {
+  it('is refused after a reset: the session is nobody\'s on every route that needs one', async () => {
+    const { env, request, store, id, fresh, alive } = await stillAdmin();
+    expect(stampOf(store, id)).toBe(STILL);
+    const beforeReset = valueOf(cookieOf(await loginAs(await fresh(), ADMIN.email, ADMIN.password)));
+    expect(await alive(beforeReset)).toBe(200);
+    const token = await tokenOf(await request.post(`/api/admin/team/${id}/reset-links`, { headers: keyOf('still-reset-link') }));
+    expect((await (await fresh()).post('/api/admin/team/reset', { data: { token, ...credentials(ADMIN.email, 'a new password') }, headers: keyOf('still-reset') })).status()).toBe(200);
+    // The clock never moved: the sign-in and the reset are of one millisecond.
+    expect(Date.now()).toBe(STILL);
+    expect([await alive(beforeReset), (await direct(env, 'GET', '/api/admin/team', { cookie: `wc_session=${beforeReset}` })).status]).toEqual([401, 401]);
+    // The reset stamped a moment of its own: one millisecond later, as now was the value the row held.
+    expect(stampOf(store, id)).toBe(STILL + 1);
+  });
+
+  it('is refused after a sign-out: it ends every session of that administrator', async () => {
+    const { fresh, alive } = await stillAdmin();
+    const elsewhere = await fresh();
+    const beforeSignOut = valueOf(cookieOf(await loginAs(elsewhere, ADMIN.email, ADMIN.password)));
+    expect(await alive(beforeSignOut)).toBe(200);
+    const asking = await fresh();
+    expect((await loginAs(asking, ADMIN.email, ADMIN.password)).status()).toBe(200);
+    expect((await asking.post('/api/admin/logout')).status()).toBe(200);
+    expect(Date.now()).toBe(STILL);
+    expect(await alive(beforeSignOut)).toBe(401);
+    expect((await elsewhere.get('/api/admin/session')).status()).toBe(401);
+  });
+
+  it('is refused after a disable and an enable, for good', async () => {
+    const { other, id, fresh, alive } = await stillAdmin();
+    const beforeDisable = valueOf(cookieOf(await loginAs(await fresh(), ADMIN.email, ADMIN.password)));
+    expect(await alive(beforeDisable)).toBe(200);
+    expect((await other.patch(`/api/admin/team/${id}`, { data: { disabled: true } })).status()).toBe(200);
+    expect(await alive(beforeDisable)).toBe(401);
+    expect((await other.patch(`/api/admin/team/${id}`, { data: { disabled: false } })).status()).toBe(200);
+    expect(Date.now()).toBe(STILL);
+    expect(await alive(beforeDisable)).toBe(401);
+  });
+
+  it('is refused after each of two changes in one millisecond: each ends the sessions issued before it, and stamps a value of its own', async () => {
+    const { store, id, fresh, alive } = await stillAdmin();
+    const signedIn = async (): Promise<string> => valueOf(cookieOf(await loginAs(await fresh(), ADMIN.email, ADMIN.password)));
+    const signOut = async (): Promise<void> => {
+      const asking = await fresh();
+      expect((await loginAs(asking, ADMIN.email, ADMIN.password)).status()).toBe(200);
+      expect((await asking.post('/api/admin/logout')).status()).toBe(200);
+    };
+    const first = await signedIn();
+    const stamps = [stampOf(store, id)];
+    await signOut();
+    stamps.push(stampOf(store, id));
+    expect(await alive(first)).toBe(401);
+    // Issued after the first change and before the second, in the same millisecond as both.
+    const second = await signedIn();
+    expect(await alive(second)).toBe(200);
+    await signOut();
+    stamps.push(stampOf(store, id));
+    expect(Date.now()).toBe(STILL);
+    expect(await alive(second)).toBe(401);
+    expect(await alive(first)).toBe(401);
+    // Three moments of one millisecond that never share a value: the row held each one in turn.
+    expect(stamps).toEqual([STILL, STILL + 1, STILL + 2]);
+    const third = await signedIn();
+    expect(await alive(third)).toBe(200);
+  });
+
+  it('is that administrator\'s when it is issued right after the change: the setup\'s own, an acceptance\'s own, and a sign-in after a reset', async () => {
+    // The setup makes the administrator and signs them in in one millisecond.
+    holdTheClock();
+    const { env, request, store } = await asAdmin();
+    expect(Date.now()).toBe(STILL);
+    const id = (store.sqlite.prepare('SELECT id FROM admins').get() as { id: string }).id;
+    expect(stampOf(store, id)).toBe(STILL);
+    expect((await request.get('/api/admin/session')).status()).toBe(200);
+    // An acceptance makes another and signs them in in that millisecond too.
+    const email = 'accepted@example.com';
+    const token = await tokenOf(await request.post('/api/admin/team/invites', { data: { email }, headers: keyOf('after-invite') }));
+    const accepted = await api(worker.fetch!, env);
+    expect((await accepted.post('/api/admin/team/accept', { data: { token, email, ...credentials(email, ADMIN.password) }, headers: keyOf('after-accept') })).status()).toBe(200);
+    expect((await accepted.get('/api/admin/session')).status()).toBe(200);
+    // A reset, then a sign-in, in one millisecond: that session is the administrator's, and the one before the reset is not.
+    const beforeReset = valueOf(cookieOf(await loginAs(api(worker.fetch!, env), ADMIN.email, ADMIN.password)));
+    const reset = await tokenOf(await request.post(`/api/admin/team/${id}/reset-links`, { headers: keyOf('after-reset-link') }));
+    expect((await (await api(worker.fetch!, env)).post('/api/admin/team/reset', { data: { token: reset, ...credentials(ADMIN.email, 'a new password') }, headers: keyOf('after-reset') })).status()).toBe(200);
+    const afterReset = await loginAs(api(worker.fetch!, env), ADMIN.email, 'a new password');
+    expect(afterReset.status()).toBe(200);
+    const alive = async (cookie: string): Promise<number> => (await direct(env, 'GET', '/api/admin/session', { cookie: `wc_session=${cookie}` })).status;
+    expect([await alive(beforeReset), await alive(valueOf(cookieOf(afterReset)))]).toEqual([401, 200]);
+    expect(Date.now()).toBe(STILL);
   });
 });
