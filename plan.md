@@ -4769,7 +4769,7 @@ Expected: FAIL, `Cannot find module '<root>\tests\helpers\vite' imported from <r
 
 - [ ] **Step 3: Write the harness and the gallery**
 
-The harness is in Appendix K.3. It begins with `tests/helpers/vite.ts`: `library(path)`, which loads a module of the project through Vite, as `tests/helpers/page.ts` of Task 1.10 does, because the loader of Playwright cannot read `import.meta.glob` or `?raw`. `npm run gallery` writes one page per layout and theme to `gallery-out/`, plus an index page a person can open. `npm run sheets` screenshots one sheet per theme and section type, at 390px and at 1280px, into `artifacts/sheets/<theme>/<type>-<width>.png`. Each sheet shows every layout of that type in a column. A section type that has no layout yet is skipped with a reason, as `THEME` and `LAYOUT` narrow it. `THEME=bold npm run sheets` and `LAYOUT=offers-3 npm run sheets` narrow it to one theme or one layout.
+The harness is in Appendix K.3. It begins with `tests/helpers/vite.ts`: `library(path)`, which loads a module of the project through Vite, as `tests/helpers/page.ts` of Task 1.10 does, because the loader of Playwright cannot read `import.meta.glob` or `?raw`. `npm run gallery` writes one page per layout and theme to `gallery-out/`, plus an index page a person can open. `npm run sheets` screenshots one sheet per theme and section type, at 390px and at 1280px, into `artifacts/sheets/<theme>/<type>-<width>.png`. Each sheet shows every layout of that type in a column, each in a frame as tall as the layout, on the example page, with a photograph in every photo slot where `artifacts/sheets-photos/` holds one, and the tool waits for the fonts and for every image before it takes a picture (issue #265, K.3). A section type that has no layout yet is skipped with a reason, as `THEME` and `LAYOUT` narrow it. `THEME=bold npm run sheets` and `LAYOUT=offers-3 npm run sheets` narrow it to one theme or one layout.
 
 - [ ] **Step 4: Run and see it pass**
 
@@ -24720,7 +24720,9 @@ const fromDisk = (path: string): Buffer | null => {
 export async function serveProject(page: Page, files: ProjectFile[], transform: (html: string) => string = (html) => html): Promise<void> {
   const table = new Map(files.map((file) => [file.path.replace(/^public\//, ''), file.data]));
   await page.route('http://site.test/**', (route) => {
-    const path = new URL(route.request().url()).pathname.replace(/^\//, '') || 'index.html';
+    const asked = new URL(route.request().url()).pathname.replace(/^\//, '');
+    // A path that ends in "/" is a page (Task 1.15): "/privacy/" is served as "privacy/index.html".
+    const path = asked === '' || asked.endsWith('/') ? `${asked}index.html` : asked;
     const data = table.get(path) ?? fromDisk(join('public', path));
     if (data === undefined || data === null) return route.fulfill({ status: 404, body: 'Not found' });
     const body = typeof data === 'string' ? (path.endsWith('.html') ? transform(data) : data) : Buffer.from(data);
@@ -24728,12 +24730,17 @@ export async function serveProject(page: Page, files: ProjectFile[], transform: 
   });
 }
 
-/** Serves one layout at http://site.test/<layout>/<theme>/<size>.html, and a sheet at /__sheet/<theme>/<type>. */
+/** Serves one layout at http://site.test/<layout>/<theme>/<size>.html, a sheet at /__sheet/<theme>/<type>, and the example photographs of the sheets at /__photo/<n>.jpg. */
 export async function serveGallery(page: Page, transform: (html: string) => string = (html) => html): Promise<void> {
   await page.route('http://site.test/**', (route) => {
     const parts = new URL(route.request().url()).pathname.split('/').filter(Boolean);
     if (parts[0] === '__sheet' && parts[1] && parts[2]) {
       return route.fulfill({ contentType: MIME.html!, body: transform(sheetDocument(parts[1], parts[2])) });
+    }
+    // The example photographs of the sheets, under artifacts/ and never committed (issue #265).
+    if (parts[0] === '__photo' && parts.length === 2 && /^\d+\.jpg$/.test(parts[1]!)) {
+      const photo = fromDisk(join('artifacts', 'sheets-photos', parts[1]!));
+      return photo ? route.fulfill({ status: 200, contentType: MIME.jpg!, body: photo }) : route.fulfill({ status: 404, body: 'Not found' });
     }
     const disk = fromDisk(join('public', ...parts));
     if (disk) return route.fulfill({ status: 200, contentType: typeOf(parts.at(-1) ?? ''), body: disk });
@@ -24749,60 +24756,246 @@ export async function serveGallery(page: Page, transform: (html: string) => stri
 `tests/sweep/sweep.ts`:
 
 ```ts
+import { existsSync, readdirSync } from 'node:fs';
+import { WORDS } from '../../src/builder/marks';
 import { iconSymbols } from '../../src/site/icons';
 import { LAYOUTS } from '../../src/site/contract/catalog';
 import { buildFixtureContent, type FixtureSize } from '../../src/site/spec/fixtures';
 import { buildPreviewStyles, rolesAsStyle } from '../../src/site/generator/styles';
-import { renderBody } from '../../src/site/generator/render';
+import { renderBody, renderSection } from '../../src/site/generator/render';
 import { resolveColourSet } from '../../src/site/tokens/presets';
 import { SECTION_NAMES } from '../../src/site/contract/section';
 import { getTheme, THEMES } from '../../src/site/themes';
+import { SECTION_TYPES, type Design } from '../../src/site/spec/design';
+import { MARKS_CSS } from '../../src/site/spec/marks';
 
 export { type ProjectFile } from '../../src/site/generator/project';
 
 export const WIDTHS = [320, 340, 360, 375, 390, 414, 480, 600, 768, 1024, 1280, 1440, 1920];
 export { LAYOUTS, THEMES, SECTION_NAMES, type FixtureSize };
 
+/**
+ * The phone of the wording a sheet shows (issue #265): a number, so that what stands as a link on a real page is a link
+ * on the sheet, as the call button of footer-7 and of footer-10. 555 0100 to 555 0199 are reserved for fiction, so no
+ * business is called by it. The fixture of the sweep keeps "Test phone 0", which a test of main holds it to.
+ */
+export const SHEET_PHONE = '+1 416 555 0134';
+
 /** A stand-in photo the browser can draw, so a sweep needs no photo file. */
 const STAND_IN = (width: number): string =>
   'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${width}"><rect width="100%" height="100%" fill="#7a8a99"/></svg>`);
 
-export function layoutDocument(layout: string, themeId: string, size: FixtureSize): string {
+/** Where the example photographs of the sheets are, and how a frame of a sheet names one: a page of the gallery and a sheet served by `serveGallery` both answer it. */
+const PHOTOGRAPHS = 'artifacts/sheets-photos';
+const PHOTO_URL = '../../__photo';
+/** The example photographs by their number, 1, 2, ...: `scripts/sheets-photos.mjs` fetches them under artifacts/, which is never committed. None on CI. */
+const photographs = (): string[] => (existsSync(PHOTOGRAPHS) ? readdirSync(PHOTOGRAPHS).filter((file) => /^\d+\.jpg$/.test(file)).sort((one, other) => Number(one) - Number(other)) : []);
+
+/**
+ * The page of one layout. `look` is how it stands:
+ *
+ * - `alone`, the page of the sweep and of the gallery: the layout is the one section of its design, and a flat square
+ *   stands in every photo slot, so a sweep needs no photo file. A reading of the sweep was measured on this page.
+ * - `sheet`, for the sheets the owner signs (issue #265): the layout stands where it stands on the example page, with
+ *   every section type in page order, so that a header's menu has its links and its button somewhere to go; its phone is
+ *   a number; and a photograph stands in every photo slot, taken by the slot's number from the example photographs.
+ *   Where there is none, the page's own quiet placeholder is drawn, as a visitor sees it in the builder (issue #235).
+ *   The layout is drawn alone, on its own band.
+ */
+export function layoutDocument(layout: string, themeId: string, size: FixtureSize, look: 'alone' | 'sheet' = 'alone'): string {
   const mod = LAYOUTS.get(layout)!;
   const theme = getTheme(themeId)!;
+  const sections: Design['sections'] =
+    look === 'alone'
+      ? [{ id: mod.meta.type, type: mod.meta.type, layout: mod.meta.layout }]
+      : SECTION_TYPES.map((type) => ({ id: type, type, layout: type === mod.meta.type ? mod.meta.layout : 1 }));
   const design = {
     v: 1 as const,
     theme: themeId,
     colours: { preset: theme.colours.preset } as const,
-    sections: [{ id: mod.meta.type, type: mod.meta.type, layout: mod.meta.layout }],
+    sections,
   };
-  const body = renderBody({
-    design,
-    content: buildFixtureContent(design, size),
-    mode: 'preview',
-    ctx: { mode: 'preview', href: (target: string) => target, photoSrc: (_id, shape, width) => STAND_IN(width), placeholderSrc: (shape, width) => STAND_IN(width) },
-  });
+  const content = buildFixtureContent(design, size);
+  const found = photographs();
+  const placeholder = (shape: string, width: number): string => `/placeholders/placeholder-${shape}-${width}.webp`;
+  const photograph = (photoId: string): string => {
+    const at = Number(/(\d+)$/.exec(photoId)?.[1]) % found.length;
+    return `${PHOTO_URL}/${found[at]}`;
+  };
+  if (look === 'sheet') {
+    content.site.phone = SHEET_PHONE;
+    // Two layouts read a photo that the content format carries for no section of their own (B.1 gives a footer and a contact
+    // section no photo): the photo strip of footer-9 and the photograph of contact-7. The fixture is built from the rules of
+    // the format, so it leaves both undefined. The sheet gives each section's content a photograph, so that the owner sees
+    // what each layout draws with one. The number at the end of the id chooses the photograph.
+    for (const [type, at] of [['footer', 0], ['contact', 3]] as const) {
+      const section = sections.find((one) => one.type === type)!;
+      const words = content.sections[section.id] as Record<string, unknown>;
+      if (words.photo === undefined) words.photo = { photoId: `p-${type}-photo-${at}`, alt: `A test photo for the ${type}'s photo` };
+    }
+  }
+  // The section of the layout, as renderBody would place it: a header and a footer stand alone, and the rest inside <main>.
+  const drawn = (): string => {
+    const section = sections.find((one) => one.type === mod.meta.type)!;
+    const html = renderSection(
+      {
+        design,
+        content,
+        mode: 'preview',
+        ctx: {
+          mode: 'preview',
+          href: (target: string) => target,
+          photoSrc: (id: string, shape: string, width: number) => (found.length > 0 ? photograph(id) : placeholder(shape, width)),
+          placeholderSrc: placeholder,
+          // No slot of the fixture's wording is empty, so the marks hold no wording: only the words of a photo slot, which a slot without a photograph shows.
+          marks: { photo: WORDS.photo, wording: { site: { businessName: '' }, sections: {} } },
+        },
+      },
+      section,
+    );
+    return section.type === 'header' || section.type === 'footer' ? html : `<main id="main">${html}</main>`;
+  };
+  const body =
+    look === 'alone'
+      ? renderBody({
+          design,
+          content,
+          mode: 'preview',
+          ctx: { mode: 'preview', href: (target: string) => target, photoSrc: (_id, shape, width) => STAND_IN(width), placeholderSrc: (shape, width) => STAND_IN(width) },
+        })
+      : drawn();
   const icons = [...new Set([...body.matchAll(/<use href="#i-([a-z0-9-]+)"/g)].map((m) => m[1]!))];
   const roles = rolesAsStyle(resolveColourSet(design.colours, theme.base).roles);
+  // A sheet draws what the builder draws for what is empty (issue #235), and its page runs no script: nothing in it waits to be revealed.
+  const styles = look === 'alone' ? buildPreviewStyles().join('\n') : `${buildPreviewStyles().join('\n')}\n${MARKS_CSS}\n.js [data-reveal]{opacity:1;translate:none}`;
   return [
     '<!doctype html>',
-    `<html lang="en" data-theme="${themeId}" style="${roles}">`,
+    `<html lang="en" data-theme="${themeId}"${look === 'sheet' ? ' data-sheet' : ''} style="${roles}">`,
     '<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />',
-    `<title>${layout} on ${themeId}</title><style>${buildPreviewStyles().join('\n')}</style></head>`,
+    `<title>${layout} on ${themeId}</title><style>${styles}</style></head>`,
     `<body><svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">${iconSymbols(icons)}</svg>`,
     body,
     '</body></html>',
   ].join('\n');
 }
 
-/** One page that stacks every layout of a section type, with its name above it. */
+/**
+ * The script of a sheet's page (issue #265). It gives each frame the height of its layout, and only once the fonts and
+ * every image of the frame are drawn: an image that waits to come near the screen is loaded first, as a frame far down a
+ * sheet never comes near it, and every face of the fonts is asked for by name, as a frame that was never on the screen
+ * asks for none. Then the frame is marked `data-ready`, which the tool that takes the picture waits for. It does the
+ * same again when the width of a frame changes. A frame is 1,400px tall until then, and scrolls on its own.
+ */
+const SHEET_SCRIPT = `
+for (const frame of document.querySelectorAll('iframe[title]')) {
+  // A frame is never shorter than its own height, so it is made short first and the layout is measured then.
+  const size = () => {
+    const doc = frame.contentDocument;
+    if (!doc) return;
+    frame.style.height = '1px';
+    frame.style.height = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight) + 'px';
+  };
+  const draw = () => {
+    const doc = frame.contentDocument;
+    const win = frame.contentWindow;
+    // A frame whose layout is not in its frame yet is drawn when it has loaded.
+    if (!doc || !win || !doc.documentElement || !doc.documentElement.hasAttribute('data-sheet')) return;
+    // The faces of the fonts are made when a frame is first laid out, and a frame far down a sheet is not laid out until it is asked.
+    void doc.documentElement.offsetHeight;
+    for (const img of doc.images) img.loading = 'eager';
+    Promise.all([
+      doc.fonts.ready,
+      ...[...doc.fonts].map((face) => face.load().catch(() => undefined)),
+      ...[...doc.images].map((img) => img.decode().then(() => undefined, () => undefined)),
+    ]).then(() => {
+      size();
+      frame.setAttribute('data-ready', '');
+    });
+    win.addEventListener('resize', size);
+    new win.ResizeObserver(size).observe(doc.documentElement);
+  };
+  frame.addEventListener('load', draw);
+  draw();
+}
+`;
+
+/** One page that stacks every layout of a section type, with its name above it, each in a frame as tall as the layout. */
 export function sheetDocument(themeId: string, type: string): string {
   const layouts = [...LAYOUTS.keys()].filter((key) => key.startsWith(`${type}-`));
   const blocks = layouts.map((key) => {
-    const page = layoutDocument(key, themeId, 'default').replace(/"/g, '&quot;');
-    return `<section style="padding:24px 0"><h2 style="font:600 18px system-ui;padding:0 16px 8px">${key}: ${LAYOUTS.get(key)!.meta.name}</h2><iframe title="${key}" srcdoc="${page}" style="width:100%;height:1400px;border:1px solid #ccc"></iframe></section>`;
+    const page = layoutDocument(key, themeId, 'default', 'sheet').replace(/"/g, '&quot;');
+    return `<section style="padding:24px 0"><h2 style="font:600 18px system-ui;padding:0 16px 8px">${key}: ${LAYOUTS.get(key)!.meta.name}</h2><iframe title="${key}" data-sheet="${key}" srcdoc="${page}" style="width:100%;height:1400px;border:1px solid #ccc"></iframe></section>`;
   });
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>${themeId} ${type}</title></head><body style="margin:0;background:#fff">${blocks.join('\n')}</body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>${themeId} ${type}</title></head><body style="margin:0;background:#fff">${blocks.join('\n')}<script>${SHEET_SCRIPT}</script></body></html>`;
+}
+
+/**
+ * What is wrong with a sheet as its page shows it, one line per fault. Runs in the sheet page, which holds each of its
+ * layouts in a frame of its own origin. Empty when every layout is whole, and drawn after the sheet waited for the
+ * fonts and for every image (issue #265).
+ */
+export function sheetFaults(): string[] {
+  const faults: string[] = [];
+  const frames = [...document.querySelectorAll<HTMLIFrameElement>('iframe[title]')];
+  if (frames.length === 0) return ['the sheet holds no layout'];
+  for (const frame of frames) {
+    const key = frame.title;
+    const doc = frame.contentDocument;
+    if (!doc) {
+      faults.push(`${key}: its frame holds no document`);
+      continue;
+    }
+    if (!frame.hasAttribute('data-ready')) faults.push(`${key}: the sheet did not wait for its fonts and its images`);
+    if (doc.fonts.status !== 'loaded') faults.push(`${key}: its fonts are ${doc.fonts.status}`);
+    for (const img of doc.images) {
+      if (!img.complete || img.naturalWidth === 0) faults.push(`${key}: an image is not drawn: ${img.getAttribute('src')}`);
+    }
+    const content = Math.ceil(Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight));
+    if (frame.clientHeight < content) faults.push(`${key}: the frame is ${frame.clientHeight}px tall and the layout ${content}px, so its bottom is cut off`);
+  }
+  return faults;
+}
+
+/** What `bareWords` is given: the example links of a menu, the digits of the phone, the words of a header's button, and the layouts whose call button stands only with a number. */
+export interface SheetWords {
+  links: string[];
+  phone: string;
+  button: string;
+  call: string[];
+}
+
+/**
+ * What stands as bare words on a sheet where a link stands on a real page (issue #265): one line per fault, empty when
+ * all is right. Runs in the sheet page. A header's menu lists the example links of `links`, in page order; a button is
+ * a `<button>` or a link with its `href`; the phone is a link that dials it; and each layout of `call` holds its button.
+ */
+export function bareWords(given: SheetWords): string[] {
+  const faults: string[] = [];
+  const digits = (text: string): string => text.replace(/\D/g, '');
+  for (const frame of [...document.querySelectorAll<HTMLIFrameElement>('iframe[title]')]) {
+    const key = frame.title;
+    const doc = frame.contentDocument;
+    if (!doc) continue;
+    for (const el of doc.querySelectorAll('.ui-btn')) {
+      if (el.tagName !== 'BUTTON' && !(el.tagName === 'A' && el.getAttribute('href'))) faults.push(`${key}: a button is neither a button nor a link`);
+    }
+    if (!doc.querySelector('.ui-btn') && (doc.body.textContent ?? '').includes(given.button)) faults.push(`${key}: the words of its button stand as bare words`);
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.nodeValue ?? '';
+      if (digits(text).includes(given.phone) && !(node.parentElement?.closest('a[href^="tel:"]'))) faults.push(`${key}: its phone number stands as bare words`);
+    }
+    // The lists of the menu, and not the button a phone's menu holds among them.
+    if (key.startsWith('header-')) {
+      const nav = doc.querySelector('nav[aria-label="Primary"]');
+      if (nav) {
+        const labels = [...new Set([...nav.querySelectorAll('.ui-nav a')].map((a) => (a.textContent ?? '').trim()))];
+        if (labels.join('|') !== given.links.join('|')) faults.push(`${key}: its menu lists ${labels.length} links (${labels.join(', ')}), and not the ${given.links.length} example links`);
+      }
+    }
+    if (given.call.includes(key) && !doc.querySelector('.ui-btn')) faults.push(`${key}: its call button is not drawn`);
+  }
+  return faults;
 }
 
 /** How far the page scrolls sideways, and what sticks out. Runs in the page. */
@@ -24828,19 +25021,38 @@ export function measure(): { overflow: number; offenders: string[] } {
 `tests/tools/gallery.spec.ts` writes every layout page and every sheet page to `gallery-out/`, and an `index.html` that links to them. Both it and `tests/tools/sheets.spec.ts` get the library through `library()`, the way the start of K.3 gives, as every test in Playwright does. `tests/tools/sheets.spec.ts` screenshots the sheets. A section type that has no layout yet has no sheet, so its test is skipped with a reason instead of waiting for an `iframe` that is not there:
 
 ```ts
-import { mkdirSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
 import { library } from '../helpers/vite';
 
 type Catalog = typeof import('../../src/site/contract/catalog');
 type Themes = typeof import('../../src/site/themes');
 type Design = typeof import('../../src/site/spec/design');
+type Section = typeof import('../../src/site/contract/section');
+type Schema = typeof import('../../src/site/spec/schema');
 type Serve = typeof import('../helpers/serve');
+type Sweep = typeof import('../sweep/sweep');
 
 const { LAYOUTS } = await library<Catalog>('/src/site/contract/catalog.ts');
 const { THEMES } = await library<Themes>('/src/site/themes/index.ts');
 const { SECTION_TYPES } = await library<Design>('/src/site/spec/design.ts');
+const { DEFAULT_NAV_LABELS } = await library<Section>('/src/site/contract/section.ts');
+const { SECTION_RULES } = await library<Schema>('/src/site/spec/schema.ts');
 const { serveGallery } = await library<Serve>('/tests/helpers/serve.ts');
+const { SHEET_PHONE, bareWords, sheetFaults } = await library<Sweep>('/tests/sweep/sweep.ts');
+
+/**
+ * What `bareWords` reads a sheet against (issue #265): the example links of a menu, in page order; the digits of the
+ * phone the sheet shows; the words of a header's button; and the layouts whose call button stands only with a number.
+ */
+const WORDS = {
+  links: SECTION_TYPES.flatMap((type) => DEFAULT_NAV_LABELS[type] ?? []),
+  phone: SHEET_PHONE.replace(/\D/g, '').slice(-10),
+  button: (SECTION_RULES.header.fields.find((rule) => rule.path === 'button') as { example?: string }).example ?? '',
+  call: ['footer-7', 'footer-10'],
+};
+/** The example photographs of the sheets, which `node scripts/sheets-photos.mjs` puts under artifacts/. None on CI. */
+const PHOTOGRAPHS = existsSync('artifacts/sheets-photos') ? readdirSync('artifacts/sheets-photos').filter((file) => file.endsWith('.jpg')).length : 0;
 
 for (const theme of THEMES) {
   for (const type of SECTION_TYPES) {
@@ -24852,14 +25064,164 @@ for (const theme of THEMES) {
       for (const width of [390, 1280]) {
         await page.setViewportSize({ width, height: 800 });
         await page.goto(`http://site.test/__sheet/${theme.id}/${type}`);
-        await expect(page.locator('iframe').first()).toBeVisible();
+        await drawn(page);
         mkdirSync(`artifacts/sheets/${theme.id}`, { recursive: true });
-        await page.screenshot({ path: `artifacts/sheets/${theme.id}/${type}-${width}.png`, fullPage: true });
+        const file = `artifacts/sheets/${theme.id}/${type}-${width}.png`;
+        await page.screenshot({ path: file, fullPage: true });
+        // The picture is as tall as its sheet: what a browser could not draw of a taller sheet would be lost with no word.
+        const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+        expect(pngHeight(readFileSync(file)), `${file} is shorter than its sheet`).toBe(tall);
       }
     });
   }
 }
+
+/** The height of a PNG in pixels, read from its IHDR chunk: -1 when the bytes are no PNG. */
+const pngHeight = (png: Buffer): number => (png.length > 24 && png.toString('latin1', 1, 4) === 'PNG' ? png.readUInt32BE(20) : -1);
+
+// ---------- The tool itself (issue #265) ----------
+
+const first = THEMES[0]!;
+/** The address of the sheet of one section type under the first theme. */
+const sheetOf = (type: string): string => `http://site.test/__sheet/${first.id}/${type}`;
+
+/** What is wrong with the sheet as its page shows it: every layout whole and drawn, and nothing standing as bare words. */
+const read = async (page: Page): Promise<string[]> => [...(await page.evaluate(sheetFaults)), ...(await page.evaluate(bareWords, WORDS))];
+
+/**
+ * Waits, as the tool does before it takes a picture, until the sheet shows every layout whole, after the fonts and every
+ * image of each. A fault that stays fails the test and names it.
+ */
+const drawn = (page: Page): Promise<void> =>
+  expect.poll(async () => (await read(page)).join('; '), { timeout: 30_000 }).toBe('');
+
+/** Waits until the sheet says every layout is drawn, without reading what it shows: for a sheet known to be wrong. */
+const waited = (page: Page): Promise<void> =>
+  expect
+    .poll(() => page.evaluate(() => [...document.querySelectorAll<HTMLIFrameElement>('iframe[title]')].every((frame) => frame.hasAttribute('data-ready'))), { timeout: 30_000 })
+    .toBe(true);
+
+test('sheet tool: a layout taller than the old frame is whole on its sheet, after the sheet waited for its fonts and its images', async ({ page }) => {
+  await serveGallery(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(sheetOf('offers'));
+  await drawn(page);
+  // The reading reads a layout that is taller than the 1,400px frame a sheet once gave every layout, so it can tell.
+  const heights = await page.evaluate(() => [...document.querySelectorAll<HTMLIFrameElement>('iframe[title]')].map((frame) => [frame.title, frame.clientHeight] as const));
+  expect(heights.find(([key]) => key === 'offers-8')?.[1]).toBeGreaterThan(1400);
+});
+
+test('sheet tool: the reading reports a layout whose frame is cut, and names the layout', async ({ page }) => {
+  await serveGallery(page, (html) => html.replace('</head>', '<style>iframe[title]{height:600px !important}</style></head>'));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(sheetOf('offers'));
+  await waited(page);
+  const faults = await page.evaluate(sheetFaults);
+  expect(faults).toEqual(expect.arrayContaining([expect.stringMatching(/^offers-8: the frame is 600px tall and the layout \d+px, so its bottom is cut off$/)]));
+});
+
+test('sheet tool: a sheet is not ready while its fonts are on their way, and is when they are drawn', async ({ page }) => {
+  await serveGallery(page);
+  // The fonts answer after three seconds.
+  await page.route('**/fonts/**', async (route) => {
+    await new Promise((done) => setTimeout(done, 3000));
+    await route.fallback();
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(sheetOf('header'));
+  await page.waitForLoadState('load');
+  await page.waitForTimeout(300);
+  // A frame that was on the screen may have asked for its fonts while the page was still being read, so what is held here is only that no sheet is ready while fonts are on their way.
+  const waiting = await page.evaluate(() => [...document.querySelectorAll('iframe[title]')].filter((frame) => !frame.hasAttribute('data-ready')).length);
+  expect(waiting).toBeGreaterThan(0);
+  await drawn(page);
+});
+
+test('sheet tool: a header on a sheet lists the example links, with a button that is a link', async ({ page }) => {
+  await serveGallery(page);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(sheetOf('header'));
+    await drawn(page);
+    const menus = await page.evaluate(() =>
+      ['header-1', 'header-4', 'header-7'].map((key) => {
+        const doc = document.querySelector<HTMLIFrameElement>(`iframe[title="${key}"]`)!.contentDocument!;
+        return [key, [...doc.querySelectorAll('nav[aria-label="Primary"] .ui-nav a')].map((a) => (a.textContent ?? '').trim())] as const;
+      }),
+    );
+    for (const [key, labels] of menus) {
+      expect([...new Set(labels)], `${key} at ${width}px`).toEqual(WORDS.links);
+    }
+    const button = await page.evaluate(() => {
+      const el = document.querySelector<HTMLIFrameElement>('iframe[title="header-1"]')!.contentDocument!.querySelector('.ui-btn');
+      return el ? [el.tagName, el.getAttribute('href')] : null;
+    });
+    expect(button, `header-1 at ${width}px`).toEqual(['A', '#contact']);
+  }
+});
+
+test('sheet tool: footer-7 and footer-10 have their call button, because the sheet shows a phone that is a number', async ({ page }) => {
+  await serveGallery(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(sheetOf('footer'));
+  await drawn(page);
+  // footer-7 calls the number. footer-10 goes to the contact section when the page has one, as the example page has, and calls the number only when it has none.
+  const calls = await page.evaluate(() =>
+    ['footer-7', 'footer-10'].map((key) => {
+      const doc = document.querySelector<HTMLIFrameElement>(`iframe[title="${key}"]`)!.contentDocument!;
+      const button = doc.querySelector('.ui-btn');
+      return [key, doc.querySelectorAll('a[href^="tel:"]').length, button ? `${button.tagName} ${button.getAttribute('href')}` : 'no button'] as const;
+    }),
+  );
+  expect(calls[0]?.[1], 'footer-7').toBeGreaterThan(0);
+  expect(calls.map(([key, , button]) => [key, button])).toEqual([
+    ['footer-7', 'A tel:+14165550134'],
+    ['footer-10', 'A #contact'],
+  ]);
+});
+
+test('sheet tool: every layout that has a photo slot draws a photograph on its sheet, and the stand-in of the tool nowhere', async ({ page }) => {
+  test.skip(PHOTOGRAPHS === 0, 'no photograph is under artifacts/sheets-photos: run node scripts/sheets-photos.mjs');
+  // Every sheet of a section type that has a layout with a slot, one after another.
+  test.setTimeout(180_000);
+  await serveGallery(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  // A layout whose slot is read from a photo that the content format carries for no section of its own (footer-9, contact-7) drew nothing before the sheet gave it one: this is what caught it.
+  const types = SECTION_TYPES.filter((type) => [...LAYOUTS].some(([key, mod]) => key.startsWith(`${type}-`) && mod.meta.slots.length > 0));
+  expect(types).toEqual(expect.arrayContaining(['footer', 'contact']));
+  const read = new Map<string, { photographs: string[]; quiet: boolean }>();
+  for (const type of types) {
+    await page.goto(sheetOf(type));
+    await drawn(page);
+    for (const [key, seen] of await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLIFrameElement>('iframe[title]')].map((frame) => {
+        const doc = frame.contentDocument!;
+        // A photograph is an <img> of its own or the <img> inside a <picture> of two shapes.
+        const photographs = [...doc.querySelectorAll('.ui-photo')]
+          .map((slot) => (slot.tagName === 'IMG' ? slot : slot.querySelector('img')))
+          .filter((img): img is HTMLImageElement => img !== null)
+          .map((img) => img.getAttribute('src') ?? '');
+        return [frame.title, { photographs, quiet: doc.querySelector('.ui-photo-placeholder') !== null }] as const;
+      }),
+    )) {
+      read.set(key, seen);
+    }
+  }
+  expect([...read.keys()]).toEqual(expect.arrayContaining(['footer-9', 'contact-7']));
+  let withSlot = 0;
+  for (const [key, mod] of LAYOUTS) {
+    if (mod.meta.slots.length === 0 || !read.has(key)) continue;
+    withSlot += 1;
+    const seen = read.get(key)!;
+    expect(seen.photographs.length, `${key} has ${mod.meta.slots.length} slot(s) and draws ${seen.photographs.length} photograph(s)`).toBeGreaterThan(0);
+    for (const src of seen.photographs) expect(src, key).toMatch(/^(\.\.\/)*__photo\/\d+\.jpg$/);
+    expect(seen.quiet, `${key}: a slot that shows no photograph`).toBe(false);
+  }
+  expect(withSlot).toBeGreaterThan(20);
+});
 ```
+
+From issue #265 a sheet shows each layout whole, as a visitor sees it. `layoutDocument(key, themeId, size, look)` takes a fourth argument. `alone` is the page of the sweep and of the gallery, the page of this part before the issue: it stays as it is, because readings of the sweep were measured on it. `sheet` is for the sheets. There a layout stands on the example page, with every section type in page order, so that a header's menu has its links and its button somewhere to go; its wording is that of the default size, with a phone that is a number (`SHEET_PHONE`), and, for the footer and the contact section, a photograph where the content format carries none for them (footer-9 and contact-7 read one, and B.1 gives their sections no photo: the sheet gives each its photograph, and the number at the end of its id chooses it); and a photograph stands in every photo slot, taken by the slot's number from `artifacts/sheets-photos/`, which `scripts/sheets-photos.mjs` fetches from Unsplash and which is never committed. CI has none: a sheet there shows the quiet placeholder of the builder (issue #235) in each slot instead. The layout is drawn alone by `renderSection`, on its own band. `sheetDocument` gives each layout a frame, `iframe[title="<key>"][data-sheet="<key>"]` whose document carries `data-sheet` on its `<html>`, of 1,400px until a script in the sheet's page has waited, in that frame, for the fonts and for every image: it loads first what waits to come near the screen, asks for every face of the fonts by name, gives the frame the height of the layout, and marks it `data-ready`. `serveGallery` answers `/__photo/<n>.jpg` from that folder, and the gallery copies the photographs to `gallery-out/__photo/`. The tool, `tests/tools/sheets.spec.ts`, waits until two readings that run in the sheet's page are empty: `sheetFaults()` (a frame not ready, or shorter than its layout, or its fonts not loaded, or an image not drawn) and `bareWords()` (the words of a button or the phone standing as bare words, a header's menu without the example links, a call button not drawn). Then it takes the picture and holds the height of the picture to the height of the page. The tests of the tool follow the sheets in the file: `offers-8`, taller than the old frame, whole at 1280px; a frame pinned to 600px, reported as cut; fonts held for three seconds, waited for; header-1, header-4 and header-7 with the ten example links and a button that is a link; footer-7 and footer-10 with their call button; every layout that has a photo slot draws a photograph on its sheet, footer-9 and contact-7 among them, and the stand-in nowhere. `tests/unit/sheets-tool.test.ts` holds the three blocks above equal to their files.
 
 The project `tools` in `playwright.config.ts` is `{ name: 'tools', testMatch: /tests\/tools\/.*\.spec\.ts/, workers: 4 }`. It is not part of `npm run check`. The `webServer` of the same file stays as Task 1.1 gives it: the dev server runs on a port of the tree's own, and a run never uses a server that another tree started.
 
