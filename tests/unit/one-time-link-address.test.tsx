@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,16 +29,19 @@ const NO_LINK = 'Open your link again from the mail';
 const SHELL = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Link</title></head><body><div id="app"></div><script type="module" src="/tests/helpers/one-time-link.tsx"></script></body></html>';
 
 let server: ViteDevServer | undefined;
+/** The server's cache folder, removed with the server (issue #312, item 9). */
+let cache = '';
 let origin = '';
 let browser: Browser;
 
 beforeAll(async () => {
+  cache = mkdtempSync(join(tmpdir(), 'website-creator-one-time-link-'));
   server = await createServer({
     root: fileURLToPath(new URL('../../', import.meta.url)),
     configFile: false,
     plugins: [preact()],
     logLevel: 'error',
-    cacheDir: mkdtempSync(join(tmpdir(), 'website-creator-one-time-link-')),
+    cacheDir: cache,
     // The page loads preact alone. Told to look for nothing, the server never crawls the builder (tests/helpers/vite.ts).
     optimizeDeps: { noDiscovery: true, include: ['preact', 'preact/hooks'] },
     server: { host: '127.0.0.1', port: 0, hmr: false },
@@ -53,6 +56,9 @@ beforeAll(async () => {
 afterAll(async () => {
   await browser?.close();
   await server?.close();
+  // Vitest ends this process with a signal, which runs no handler of `exit`: the cache folder of the server goes here.
+  // Before, every run of this file left one under the machine's temp folder.
+  if (cache) rmSync(cache, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 /** A call the page made to the server: its path and the body it sent. */

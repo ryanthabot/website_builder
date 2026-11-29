@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { generateProject, type ProjectFile } from '../../src/site/generator/project';
 import { projectInput } from '../fixtures/input';
-import { loadWorker, textOf, type Worker } from '../helpers/project';
+import { loadWorker, removeLoadedWorkers, textOf, type Worker } from '../helpers/project';
 
 type Send = { url: string; body: { to: string[]; reply_to: string; from: string; subject: string; html: string; text: string }; status: number };
 const SITE = 'http://site.test';
@@ -89,6 +89,13 @@ function spyLog(): { lines: () => string[]; restore: () => void } {
   const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
   return { lines: () => log.mock.calls.map((call) => call.join(' ')), restore: () => log.mockRestore() };
 }
+
+// Issue #312, item 9. Each Worker is loaded from a folder of its own under the machine's temp folder. Vitest ends the
+// process a file ran in with a signal, which runs no handler of `exit`, so the folders go when the file's tests have run,
+// and none is left.
+afterAll(() => {
+  expect(removeLoadedWorkers()).toEqual([]);
+});
 
 beforeEach(async () => {
   files = await generateProject(projectInput());

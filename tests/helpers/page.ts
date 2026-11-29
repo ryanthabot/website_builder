@@ -1,10 +1,10 @@
-import { mkdtempSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import type { Behaviour } from '../../src/site/contract/section';
 import { createServer } from 'vite';
+import { tempFolder } from './scratch';
 
 /**
  * The plan's own script builder. `scripts.ts` reads each interaction with `?raw`, which only Vite resolves, and the
@@ -13,8 +13,9 @@ import { createServer } from 'vite';
  * The server is the one `tests/helpers/vite.ts` starts, its two options of its own included (issue #239). It gives no
  * page to a browser and loads this module through `ssrLoadModule` alone, so it is told to look for no dependencies to
  * bundle: told nothing, it crawled `index.html`, and so the whole builder, and printed a failed dependency scan at the
- * start of every sweep job. And it keeps its cache in a folder made for this process under the system's temp folder,
- * and so never writes into `node_modules/.vite`, the cache of the dev server of the run (pull request #194).
+ * start of every sweep job. And it keeps its cache in a folder made for this process under the system's temp folder
+ * (`tempFolder`, removed when the process ends: issue #312, item 9), and so never writes into `node_modules/.vite`, the
+ * cache of the dev server of the run (pull request #194).
  */
 let loading: Promise<typeof import('../../src/site/generator/scripts')> | undefined;
 const builder = (): Promise<typeof import('../../src/site/generator/scripts')> =>
@@ -22,7 +23,7 @@ const builder = (): Promise<typeof import('../../src/site/generator/scripts')> =
     root: fileURLToPath(new URL('../../', import.meta.url)),
     configFile: false,
     logLevel: 'error',
-    cacheDir: mkdtempSync(join(tmpdir(), 'website-creator-library-')),
+    cacheDir: tempFolder('website-creator-library-'),
     optimizeDeps: { noDiscovery: true },
     server: { middlewareMode: true, ws: false },
     appType: 'custom',
