@@ -24,6 +24,11 @@ export default tseslint.config(
     files: ['scripts/lighthouse.mjs'],
     languageOptions: { globals: { fetch: 'readonly', URL: 'readonly' } },
   },
+  // The guard of the repository calls the API of GitHub with fetch, and bounds each call with AbortSignal (scripts/gh-guard.mjs).
+  {
+    files: ['scripts/gh-guard.mjs'],
+    languageOptions: { globals: { fetch: 'readonly', AbortSignal: 'readonly' } },
+  },
   // The port of the kit's form endpoint runs on a Worker, and puts a line on its console when the sending service
   // refuses a send (Appendix H, row 5).
   {
