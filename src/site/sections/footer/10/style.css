@@ -30,11 +30,22 @@
   color: var(--ink);
   overflow-wrap: anywhere;
 }
-/* The links in rows that wrap: the links of the page, and the legal links under them. */
-.s-footer-10-links { display: grid; gap: var(--space-gap); }
-.s-footer-10 .ui-nav { flex-wrap: wrap; gap: var(--space-gap) var(--space-content); }
-.s-footer-10 .ui-nav a { color: var(--body); overflow-wrap: anywhere; }
+/* The links flow as the words of a sentence do, and the browser balances the rows so that they are of a like length
+   and none ends with a single link (issue #267): each list is a block of inline links. Each link keeps its box of the
+   least target; half a gap above and under it makes the room between two rows, and the nav gives back the half a gap
+   that stands over its first row and under its last. The gap between two links stands after a link, where the end of a
+   row takes nothing from the eye: the rows begin at one place. A browser that cannot balance draws rows that wrap, as
+   before. From 560px the links of the page and the legal links flow as one row that wraps, as the kit's footer does
+   and as footer-1 does (issue #235); the two lists stay two lists to a reader. */
+.s-footer-10-links { margin-block: calc(var(--space-gap) / -2); text-wrap: balance; }
+.s-footer-10 .ui-nav { display: block; text-wrap: balance; }
+.s-footer-10 .ui-nav li { display: inline; }
+.s-footer-10 .ui-nav a { margin-block: calc(var(--space-gap) / 2); margin-inline-end: var(--space-gap); color: var(--body); overflow-wrap: anywhere; }
 .s-footer-10 .ui-nav a:hover { color: var(--action-text); }
+
+@media (min-width: 560px) {
+  .s-footer-10 .ui-nav { display: contents; }
+}
 
 .s-footer-10-copy {
   padding-block-start: var(--space-gap);
@@ -44,7 +55,9 @@
   overflow-wrap: anywhere;
 }
 
-/* From 760px the line stands on the left of its band with the button beside it on the right. */
+/* From 760px the line stands on the left of its band with the button beside it on the right. The band is a strip of
+   the footer, not a section of the page: it takes one gap of content above and under what it holds, and no more, so
+   that one line does not swim in it (issue #267). */
 @media (min-width: 760px) {
-  .s-footer-10-band { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-section); padding: var(--space-section) var(--space-content); }
+  .s-footer-10-band { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-section); padding: var(--space-content); }
 }

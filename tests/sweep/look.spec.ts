@@ -8,16 +8,17 @@ type Look = typeof import('./look');
 // A test in Playwright gets the library through Vite, never by importing it (K.3).
 const { serveGallery } = await library<Serve>('/tests/helpers/serve.ts');
 const { THEMES } = await library<Themes>('/src/site/themes/index.ts');
-// The readings of the look of the header and hero layouts (issue #263), of the location and contact layouts (issue #268), of the gallery, pricing and reviews layouts (issue #264), of the trust, offers and features layouts (issue #266), of the rows that close by a count (issue #283, the review of the carry of PR #280) and of the about, process, FAQ and call to action layouts (issue #269), each inside the root of its layout alone.
+// The readings of the look of the header and hero layouts (issue #263), of the location and contact layouts (issue #268), of the gallery, pricing and reviews layouts (issue #264), of the trust, offers and features layouts (issue #266), of the rows that close by a count (issue #283, the review of the carry of PR #280), of the about, process, FAQ and call to action layouts (issue #269) and of the footer layouts (issue #267), each inside the root of its layout alone.
 const { PROBES, read, settle } = await library<Look>('/tests/sweep/look.ts');
 
 /*
  * Issue #263: the look of the library, the header and the hero; issue #268: the location and the contact; issue #264: the
  * gallery, the pricing and the reviews; issue #266: the trust, the offers and the features; issue #283: the rows of the gallery
  * and the pricing that close by a count, read with one or two items; issue #269: the about, the process, the FAQ and the call to
- * action. Each reading is taken on the gallery's page (K.3), at the width its note names, under the default theme or under the one
- * its note names, with the default wording or with the one its note names. Each is given first the numbers it gave on main before the
- * fix, and must report its fault: so a reading that reads nothing cannot pass. Then the page as it is must stand right.
+ * action; issue #267: the footers, after every other. Each reading is taken on the gallery's page (K.3), at the width its note
+ * names, under the default theme or under the one its note names, with the default wording or with the one its note names. Each is
+ * given first the numbers it gave on main before the fix, and must report its fault: so a reading that reads nothing cannot pass.
+ * Then the page as it is must stand right.
  * A test runs in the group of its layout's section type: its title names the layout (scripts/sweep-groups.mjs).
  */
 for (const probe of PROBES) {
