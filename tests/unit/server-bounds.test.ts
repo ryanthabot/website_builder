@@ -719,12 +719,14 @@ describe('after the security review of #218', () => {
     expect((await upload(request, token, 'two')).status()).toBe(201);
   });
 
-  it('has the header of the routes of a design back: the order of checks, and that nothing is written to the log', () => {
+  it('has the header of the routes of a design back: the order of checks, and what is written to the log', () => {
     const head = file('src/server/routes/designs.ts').split('\n').slice(0, 20).join('\n');
     for (const line of [
       '// The routes that create, read, save and send a design (Task 4.3, J.1).',
       '// The order of checks is the one of Part 4, on every route:',
-      '// Nothing is written to the log here. A private link\'s path holds its token, and the database holds the hash of it.',
+      // One line, and that alone, since issue #253: an email that did not go, with the route and never a path.
+      '// Nothing is written to the log here but the one line of an email that did not go (`tellOfASend`). It names the route',
+      '// and never a path: a private link\'s path holds its token, and the database holds the hash of it.',
     ]) {
       expect(head).toContain(line);
     }
