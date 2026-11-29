@@ -433,6 +433,25 @@ describe('the security headers', () => {
     expect(Object.entries(SECURITY_HEADERS)).not.toEqual(ruleForEveryPath(dropped));
   });
 
+  // Issue #310, item 7 of #245. The address of the page of a one-time link holds its token, and so does a private link's.
+  // No page of the builder sends a referrer to another site, so a link on such a page sends the token to nobody. The rule
+  // says `same-origin`, and not `no-referrer`: a request to the builder's own site keeps the address, where the token is
+  // sent in the body of its own call anyway, and a statistics tool that is switched on can still tell where a visitor
+  // came from.
+  it('let no page send a referrer to another site: a file the asset layer serves, and every answer for the pages that hold a token', async () => {
+    expect(SECURITY_HEADERS['Referrer-Policy']).toBe('same-origin');
+    expect(headersFor('/index.html').get('referrer-policy')).toBe('same-origin');
+    for (const path of ['/admin/accept?token=s3cret-token-of-a-one-time-link', '/admin/reset?token=s3cret', '/admin/login', '/d/tok_en']) {
+      const res = await worker.fetch!(at(path), environment(), ctx as never);
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get('referrer-policy'), path).toBe('same-origin');
+    }
+    // The file as it was until then, which sent the builder's origin to another site, is told apart.
+    const asFound = file(HEADERS).replace('Referrer-Policy: same-origin', 'Referrer-Policy: strict-origin-when-cross-origin');
+    expect(asFound).not.toBe(file(HEADERS));
+    expect(Object.fromEntries(ruleForEveryPath(asFound))['Referrer-Policy']).toBe('strict-origin-when-cross-origin');
+  });
+
   it('are put on any answer that lacks them, with noindex, and no-store unless the answer says how to cache', () => {
     const bare = secured(new Response('bytes', { headers: { 'content-type': 'image/webp' } }));
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(bare.headers.get(name.toLowerCase()), name).toBe(value);
