@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { library } from '../helpers/vite';
@@ -37,6 +37,8 @@ test('gallery: every layout page and every sheet page, and an index that links t
   mkdirSync(OUT, { recursive: true });
   // A page asks for the fonts of its theme at /fonts/<id>/<file>. They are put here, so that a server on this folder answers.
   cpSync(join('public', 'fonts'), join(OUT, 'fonts'), { recursive: true });
+  // A sheet's page names the example photographs of the sheets at __photo/<n>.jpg, beside its own folder (issue #265). They are under artifacts/, and never committed.
+  if (existsSync('artifacts/sheets-photos')) cpSync('artifacts/sheets-photos', join(OUT, '__photo'), { recursive: true });
 
   for (const key of LAYOUTS.keys()) {
     for (const theme of THEMES) {
@@ -75,7 +77,7 @@ test('gallery: every layout page and every sheet page, and an index that links t
       '<h1>Gallery</h1>',
       `<p>${LAYOUTS.size} layouts, each on ${THEMES.length} themes and with ${SIZES.length} wordings (${SIZES.join(', ')}).</p>`,
       '<p>These are the pages the layout sweep measures. A page asks for the fonts of its theme, which are in this folder under <code>fonts/</code>: a browser opened on the folder directly does not load them. Serve the folder and open the address it gives.</p>',
-      `<h2>Sheets</h2><p>One page per theme and section type, with every layout of the type in a column, at the width of the window.</p><ul>${sheets.map((file) => link(file, file.replace('__sheet/', '').replace('.html', ''))).join('')}</ul>`,
+      `<h2>Sheets</h2><p>One page per theme and section type, with every layout of the type in a column, each in a frame as tall as the layout, at the width of the window. Each layout stands on the example page, with a photograph in every photo slot where the folder holds one.</p><ul>${sheets.map((file) => link(file, file.replace('__sheet/', '').replace('.html', ''))).join('')}</ul>`,
       `<h2>Layouts</h2><ul>${[...LAYOUTS.keys()].map((key) => `<li>${key}: ${LAYOUTS.get(key)!.meta.name}<ul>${ofTheme(key)}</ul></li>`).join('')}</ul>`,
       '</body></html>',
     ].join('\n'),
