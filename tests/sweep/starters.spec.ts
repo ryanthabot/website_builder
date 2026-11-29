@@ -25,6 +25,8 @@ type ProjectFile = import('./sweep').ProjectFile;
  * The sweep of the starting designs (Task 2.4): every one of the twenty, as a whole page that a download would write
  * from its design and its example wording, on the 13 widths, and under the audit at 390px and 1280px. Each is swept in
  * its own theme, and under the default theme too when that is another one: a visitor may switch to it with one control.
+ * Its accessibility audit reads each page as a visitor who has asked for less motion gets it, so that a slideshow never
+ * cross-fades while it is read (plan.md, Task 2.4; the reason is written where the audit is made, in `foundAt`).
  * A test's title names no layout ("hero-3"), so each belongs to the group `rest` of the sweep (scripts/sweep-groups.mjs).
  */
 

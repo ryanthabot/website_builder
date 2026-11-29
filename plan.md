@@ -5944,7 +5944,7 @@ describe('the library', () => {
 });
 ```
 
-`tests/sweep/starters.spec.ts` sweeps every starting design as a whole page at the 13 widths, with its example wording. Build it on `generateProject`, `serveProject`, `WIDTHS` and `measure` from Stage 1.
+`tests/sweep/starters.spec.ts` sweeps every starting design as a whole page at the 13 widths, with its example wording. Build it on `generateProject`, `serveProject`, `WIDTHS` and `measure` from Stage 1. Its accessibility audit reads each page as a visitor who has asked for less motion gets it, so that a slideshow never cross-fades while it is read (issue #236).
 
 - [ ] **Step 2: Run**
 
