@@ -162,3 +162,70 @@ export function cardRoom(): { room: number; needed: number } {
 export function cardRoomFault(room: { room: number; needed: number }, width: number): string[] {
   return room.room + 0.5 >= room.needed ? [] : [`at ${width}px, the form card has ${Math.round(room.room)}px of room over its first label, which needs ${Math.round(room.needed)}px: the label is cut by the card's top edge.`];
 }
+
+/** What a page gave of its marked lines: how many are drawn, which have no line under them, and which have one too pale to see. */
+export interface MarksSeen {
+  marked: number;
+  bare: string[];
+  pale: string[];
+}
+
+/**
+ * The lines of a page marked as examples (`data-sample`): a marketing line that still shows its example, or the mark of
+ * what is empty. The builder alone draws a dotted line under each, in the muted colour of its band (issue #235). A line
+ * is read as seen when its element has an underline and the colour of the line stands at 3:1 at least from the first
+ * fill behind it that nothing shows through, which is the least for a mark that is not words (WCAG 1.4.11). A line that
+ * is not drawn at all is not read: the answer of a question that is shut. Runs in the page, and stands alone.
+ */
+export function marksSeen(): MarksSeen {
+  const numbers = (value: string): number[] | null => {
+    const found = /^rgba?\(([^)]+)\)$/.exec(value.trim());
+    return found ? found[1]!.split(/[\s,/]+/).filter(Boolean).map(Number) : null;
+  };
+  const light = (rgb: number[]): number => {
+    const [r, g, b] = rgb.slice(0, 3).map((value) => {
+      const c = value / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const ratio = (one: number[], other: number[]): number => (Math.max(light(one), light(other)) + 0.05) / (Math.min(light(one), light(other)) + 0.05);
+  const name = (el: Element): string => `${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').split(' ').filter(Boolean).join('.')} "${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 30)}"`;
+  const out: MarksSeen = { marked: 0, bare: [], pale: [] };
+  for (const el of document.querySelectorAll<HTMLElement>('[data-sample]')) {
+    const box = el.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) continue;
+    out.marked += 1;
+    const style = getComputedStyle(el);
+    const line = numbers(style.textDecorationColor);
+    // Words that stand in a row or a grid with no element of their own get no line: a browser draws the line of a box under the words of the elements inside it, and under no others.
+    const unowned = /flex|grid/.test(style.display) && [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.nodeValue!.trim() !== '');
+    if (style.textDecorationLine === 'none' || !line || unowned) {
+      out.bare.push(name(el));
+      continue;
+    }
+    let fill: number[] | null = null;
+    for (let at: Element | null = el; at; at = at.parentElement) {
+      const rgb = numbers(getComputedStyle(at).backgroundColor);
+      // A fill that lets what is behind it show through is no ground to read a colour against: the one behind it is.
+      if (!rgb || (rgb[3] ?? 1) === 0 || (rgb[3] ?? 1) < 1) continue;
+      fill = rgb;
+      break;
+    }
+    if (!fill) {
+      out.bare.push(`${name(el)}: no fill behind it to read the line against`);
+      continue;
+    }
+    if (ratio(line, fill) < 3) out.pale.push(`${name(el)}: ${ratio(line, fill).toFixed(2)}:1`);
+  }
+  return out;
+}
+
+/** What is wrong with the marked lines of a page under a theme at a width, when something is. Nothing wrong gives an empty list. */
+export function marksFaults(seen: MarksSeen, theme: string, width: number): string[] {
+  if (seen.marked === 0) return [`under "${theme}" at ${width}px, no line of the page is marked, so nothing was read.`];
+  return [
+    ...seen.bare.map((one) => `under "${theme}" at ${width}px, a line marked as an example has no dotted line under it: ${one}.`),
+    ...seen.pale.map((one) => `under "${theme}" at ${width}px, the dotted line under a line marked as an example is too pale to see, under 3:1: ${one}.`),
+  ];
+}

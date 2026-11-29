@@ -9,6 +9,8 @@ import type { Content, ContentOf } from '../../src/site/spec/content';
 import type { Design } from '../../src/site/spec/design';
 import { buildFixtureContent } from '../../src/site/spec/fixtures';
 import { projectInput } from '../fixtures/input';
+import { setLayout } from '../../src/builder/state/actions';
+import { addSectionWithWording, design, emptyMarks, startBlank } from '../../src/builder/state';
 
 /**
  * Issue #235, decisions A, B and C. The builder shows a marked wording for what a visitor left empty, and a download
@@ -85,10 +87,13 @@ describe('the marks of what is empty', () => {
   it('show an empty list as its examples, each marked as an example on the element that holds it', () => {
     const { design, content } = blank();
     const page = shown(design, content, content);
-    const faq = page.slice(page.indexOf('id="faq"'), page.indexOf('</main>'));
+    const faq = page.slice(page.indexOf('id="faq"'), page.indexOf('id="contact"'));
     expect(faq.match(/<details class="s-faq-1-item"/g)).toHaveLength(3);
     expect(faq.match(/<span data-sample="">A question customers often ask<\/span>/g)).toHaveLength(3);
-    expect(faq.match(/<p data-sample="">Your answer<\/p>/g)).toHaveLength(3);
+    expect(faq.match(/<p><span data-sample="">Your answer<\/span><\/p>/g)).toHaveLength(3);
+    // Each mark is a span of its own, so the dotted line of a mark is drawn under words that stand in a row beside an icon as under any others.
+    expect(faq.match(/<span data-sample="">/g)).toHaveLength(6);
+    expect(page).not.toMatch(/<(?:p|li|h[1-6]|summary|a)[^>]*data-sample=""/);
     // Nothing a reader cannot see is left on the page.
     expect(page).not.toContain(MARK_ON);
     expect(page).not.toContain('\uE001');
@@ -98,9 +103,10 @@ describe('the marks of what is empty', () => {
     const { design, content } = blank();
     const page = shown(design, content, content);
     // The wordmark of the header and of the footer, and the name in the copyright line.
-    expect(page.match(/<p class="s-header-1-brand" data-sample="">Your business name<\/p>/g)).toHaveLength(1);
-    expect(page.match(/<p class="s-footer-1-name" data-sample="">Your business name<\/p>/g)).toHaveLength(1);
-    expect(page).toContain('<p class="s-footer-1-copy" data-sample="">© 2026 Your business name</p>');
+    expect(page.match(/<p class="s-header-1-brand"><span data-sample="">Your business name<\/span><\/p>/g)).toHaveLength(1);
+    expect(page.match(/<p class="s-footer-1-name"><span data-sample="">Your business name<\/span><\/p>/g)).toHaveLength(1);
+    // A line that holds a mark among other words is marked as a whole: the year is not the mark, but the line is one still showing an example.
+    expect(page).toContain('<p class="s-footer-1-copy"><span data-sample="">© 2026 Your business name</span></p>');
     // The hours the contact section lists: each field of the row is marked where the layout writes it.
     expect(page).toContain('<span data-sample="">Days: Hours</span>');
     // The download of the same page leaves every one of them out: the list of details stands empty, and the name is not there.
@@ -190,20 +196,39 @@ describe('quietPlaceholders', () => {
   });
 });
 
+describe('the marks the builder holds of a design', () => {
+  it('stay the same object while the sections are the same, so that a change of layout draws that section alone', () => {
+    startBlank();
+    const marks = emptyMarks.value;
+    // A layout, a theme: the outline is the same, and so are the marks. A new object is read by the preview as a change every section is drawn again for.
+    design.value = setLayout(design.value, 'faq', 2);
+    expect(emptyMarks.value).toBe(marks);
+    design.value = { ...design.value, theme: 'bold' };
+    expect(emptyMarks.value).toBe(marks);
+    // A section added changes the outline, and the marks with it.
+    addSectionWithWording('cta');
+    expect(emptyMarks.value).not.toBe(marks);
+    expect(Object.keys(emptyMarks.value.wording.sections).sort()).toEqual(['contact', 'cta', 'faq', 'footer', 'header', 'hero']);
+    // And they are the marks worked out from the design itself.
+    expect(emptyMarks.value).toEqual(builderMarks(design.value));
+  });
+});
+
 describe('markInHtml', () => {
-  it('marks the element that holds a marked text, and takes the two characters out', () => {
-    expect(markInHtml('<p>' + marked('Price') + '</p>')).toBe('<p data-sample="">Price</p>');
-    expect(markInHtml('<span>From ' + marked('Price') + ' a month</span>')).toBe('<span data-sample="">From Price a month</span>');
-    // Two marked texts in one element mark it once.
-    expect(markInHtml('<li>' + marked('Days') + ': ' + marked('Hours') + '</li>')).toBe('<li data-sample="">Days: Hours</li>');
-    // A text after a child of its element: the element is found past the child that closes.
-    expect(markInHtml('<p><strong>Open</strong> ' + marked('Days') + '</p>')).toBe('<p data-sample=""><strong>Open</strong> Days</p>');
-    expect(markInHtml('<p><b><i>x</i>y</b><br>' + marked('Days') + '</p>')).toBe('<p data-sample=""><b><i>x</i>y</b><br>Days</p>');
+  const span = (words: string): string => `<span data-sample="">${words}</span>`;
+
+  it('wraps each marked text in a span of its own that carries the mark, and takes the two characters out', () => {
+    // The words and what stands with them on one line: the whole run is wrapped, whatever else is on it.
+    expect(markInHtml('<p>' + marked('Price') + '</p>')).toBe('<p>' + span('Price') + '</p>');
+    expect(markInHtml('<span>From ' + marked('Price') + ' a month</span>')).toBe('<span>' + span('From Price a month') + '</span>');
+    expect(markInHtml('<li><svg></svg>' + marked('Your phone number') + '</li>')).toBe('<li><svg></svg>' + span('Your phone number') + '</li>');
+    expect(markInHtml('<li>' + marked('Days') + ': ' + marked('Hours') + '</li>')).toBe('<li>' + span('Days: Hours') + '</li>');
+    expect(markInHtml('<p><strong>Open</strong> ' + marked('Days') + '</p>')).toBe('<p><strong>Open</strong>' + span(' Days') + '</p>');
+    expect(markInHtml('<p>\n  ' + marked('Days') + '\n</p>')).toBe('<p>' + span('\n  Days\n') + '</p>');
   });
 
-  it('unmarks a text that no one element holds alone, and a text in an attribute, and marks nothing there', () => {
-    expect(markInHtml(marked('Days'))).toBe('Days');
-    expect(markInHtml('<a href="' + marked('#x') + '">' + marked('Services') + '</a>')).toBe('<a href="#x" data-sample="">Services</a>');
+  it('unmarks a text in an attribute, and marks nothing there', () => {
+    expect(markInHtml('<a href="' + marked('#x') + '">' + marked('Services') + '</a>')).toBe('<a href="#x">' + span('Services') + '</a>');
   });
 
   it('gives back a page with nothing marked as it was', () => {

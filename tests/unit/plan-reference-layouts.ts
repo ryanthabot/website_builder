@@ -101,7 +101,6 @@ export { meta };
   border-radius: var(--btn-radius);
   font-weight: var(--btn-weight);
 }
-.js .s-header-1-toggle { display: inline-flex; }
 .s-header-1-panel[hidden] { display: none; }
 
 @media (min-width: 880px) {
@@ -109,6 +108,8 @@ export { meta };
 }
 
 @media (max-width: 879px) {
+  /* With the script the button opens the panel on a phone alone: from 880px the links stand in the bar, and a button that opens a shut panel beside them said "Menu" for a menu that was already there (issue #235). */
+  .js .s-header-1-toggle { display: inline-flex; }
   .s-header-1-nav, .s-header-1 .ui-btn { display: none; }
   /* With no script no button opens the panel, and nothing is hidden unless JavaScript is running: the list stands under the bar as the kit's dropdown card does on a phone, and the button stays beside the name. The header does not stick then: the card takes its own height, the header scrolls away with the page, and nothing of the page's content is covered (issue #196). */
   html:not(.js) .s-header-1 { position: static; }
@@ -210,7 +211,9 @@ export default function Hero1({ section, content, ctx }: LayoutProps) {
 export { meta };
 `,
 
-  'src/site/sections/hero/1/style.css': String.raw`.s-hero-1-grid { display: grid; gap: var(--space-content); align-items: center; }
+  'src/site/sections/hero/1/style.css': String.raw`/* The hero stands close under the header, as the kit's own hero does (01-design-system.md, section 5): a section's room above is for the sections that follow, and under the header it read as nothing before the page began (issue #235). */
+.s-hero-1 { padding-block: var(--space-gap) var(--space-content); }
+.s-hero-1-grid { display: grid; gap: var(--space-content); align-items: center; }
 .s-hero-1-text { display: grid; gap: var(--space-gap); justify-items: start; }
 .s-hero-1-title { max-width: 18ch; }
 .s-hero-1-lede { max-width: 55ch; font-size: var(--text-lg); color: var(--body); }
@@ -524,7 +527,7 @@ export const meta: LayoutMeta = {
 };
 `,
 
-  'src/site/sections/footer/1/index.tsx': String.raw`import { Container, Icon, NavLinks, Section, isSample, shown } from '../../../parts';
+  'src/site/sections/footer/1/index.tsx': String.raw`import { Container, Icon, LegalLinks, NavLinks, Section, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { ContentOf } from '../../../spec/content';
 import { meta } from './meta';
@@ -564,6 +567,7 @@ export default function Footer1({ design, section, content, site, ctx }: LayoutP
           ) : (
             <NavLinks design={design.sections} ctx={ctx} class="s-footer-1-list" />
           )}
+          {footer.legalLinks && footer.legalLinks.length > 0 ? <LegalLinks links={footer.legalLinks} class="s-footer-1-list" /> : null}
         </nav>
         <div class="s-footer-1-contact">
           <ul class="s-footer-1-details">
@@ -631,9 +635,13 @@ export { meta };
   color: var(--body);
 }
 
-/* From 560px the links stand in a row that wraps, as the kit's footer does: a column of five links under a name is a list, not a footer (issue #235). */
+/* From 560px the links of the page and the legal links flow as one row that wraps, as the kit's footer does: a column
+   of five links under a name is a list, not a footer, and two lists each wrapped on their own broke them one over four
+   (issue #235). The two lists stay two lists to a reader; only their items share the row, close enough together to
+   break three over two on a desk. */
 @media (min-width: 560px) {
-  .s-footer-1 .ui-nav { flex-direction: row; flex-wrap: wrap; column-gap: var(--space-content); }
+  .s-footer-1-links { display: flex; flex-wrap: wrap; column-gap: var(--space-gap); }
+  .s-footer-1 .ui-nav { display: contents; }
 }
 
 @media (min-width: 880px) {

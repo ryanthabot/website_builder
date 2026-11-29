@@ -22,9 +22,13 @@
   color: var(--body);
 }
 
-/* From 560px the links stand in a row that wraps, as the kit's footer does: a column of five links under a name is a list, not a footer (issue #235). */
+/* From 560px the links of the page and the legal links flow as one row that wraps, as the kit's footer does: a column
+   of five links under a name is a list, not a footer, and two lists each wrapped on their own broke them one over four
+   (issue #235). The two lists stay two lists to a reader; only their items share the row, close enough together to
+   break three over two on a desk. */
 @media (min-width: 560px) {
-  .s-footer-1 .ui-nav { flex-direction: row; flex-wrap: wrap; column-gap: var(--space-content); }
+  .s-footer-1-links { display: flex; flex-wrap: wrap; column-gap: var(--space-gap); }
+  .s-footer-1 .ui-nav { display: contents; }
 }
 
 @media (min-width: 880px) {

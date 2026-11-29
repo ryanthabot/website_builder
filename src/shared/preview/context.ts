@@ -2,7 +2,7 @@ import notice from '../../site/icons/LICENSE?raw';
 import type { Marks, RenderContext } from '../../site/contract/section';
 import { renderBody, renderDocument, type PageSpec } from '../../site/generator/render';
 import { buildPreviewStyles } from '../../site/generator/styles';
-import { PLACEHOLDER_CSS } from '../../site/spec/marks';
+import { MARKS_CSS } from '../../site/spec/marks';
 import type { Content } from '../../site/spec/content';
 import type { Design } from '../../site/spec/design';
 import { resolveColourSet } from '../../site/tokens/presets';
@@ -69,6 +69,6 @@ export function previewDocument(input: PreviewInput): string {
   };
   const at = renderDocument(render, page).indexOf('</head>');
   const document = renderDocument(render, page);
-  const head = document.slice(0, at) + `<style>${previewStyles()}\n${input.marks ? PLACEHOLDER_CSS : ''}.js [data-reveal]{opacity:1;translate:none}</style>`;
+  const head = document.slice(0, at) + `<style>${previewStyles()}\n${input.marks ? MARKS_CSS : ''}.js [data-reveal]{opacity:1;translate:none}</style>`;
   return (head + document.slice(at)).replace(/\n {2}<script><\/script>/, '');
 }

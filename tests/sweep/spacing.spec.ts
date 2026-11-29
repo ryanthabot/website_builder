@@ -16,19 +16,23 @@ const { previewDocument } = await library<Context>('/src/shared/preview/context.
 const { asWithScript } = await library<Updates>('/src/shared/preview/updates.ts');
 const { THEMES } = await library<Themes>('/src/site/themes/index.ts');
 const { serveProject } = await library<Serve>('/tests/helpers/serve.ts');
-const { spacingReadings, spacingFaults, SPACING_LIMITS, cardRoom, cardRoomFault } = await library<Spacing>('/tests/sweep/spacing.ts');
+const { spacingReadings, spacingFaults, SPACING_LIMITS, cardRoom, cardRoomFault, marksSeen, marksFaults } = await library<Spacing>('/tests/sweep/spacing.ts');
 
 /**
- * The spacing of the reference page (issue #235, decision D and F). The page is the one a visitor sees first: the blank
+ * The reference page of a blank design (issue #235, decision D and F). The page is the one a visitor sees first: the blank
  * design, as the builder's own frame draws it, with the marks of what is empty. Its gaps are read from the boxes at
- * 1280px and at 390px under the default theme, and held to three numbers; and the room over the first label of its form
- * card is read under every theme. Each reading is given a page known to be reported.
+ * 1280px and at 390px under the default theme, and held to three numbers; the room over the first label of its form
+ * card is read under every theme; and every line it marks as an example is read under the default theme and under the
+ * themes on a dark base, for the dotted line the builder draws under it. Each reading is given a page known to be
+ * reported.
  *
  * A test's title names no layout ("hero-1"), so each belongs to the group `rest` of the sweep (scripts/sweep-groups.mjs).
  */
 
 const WIDTHS = [1280, 390] as const;
 const SITE = 'http://site.test/index.html';
+/** The themes the marked lines are read under: the default one, and every one that stands on a dark base. */
+const MARK_THEMES = ['sunlit', ...THEMES.filter((one) => one.base === 'dark').map((one) => one.id)];
 
 /** The reference page of a blank design in a theme, as the builder's frame writes it before its script would run. */
 function pageOf(theme: string = 'sunlit'): string {
@@ -72,7 +76,47 @@ test('the form card of the reference page has room over its first label under ev
   expect(wrong).toEqual([]);
 });
 
+test('every line marked as an example, and every mark of what is empty, has a dotted line under it that can be seen, under the default theme and under the themes on a dark base, at 1280px and 390px', async ({ page }) => {
+  const wrong: string[] = [];
+  for (const theme of MARK_THEMES) {
+    // A page of its own for each theme, served in the place of the one before.
+    await serveProject(page, [{ path: 'public/index.html', data: pageOf(theme) }]);
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(SITE);
+      await settled(page);
+      wrong.push(...marksFaults(await page.evaluate(marksSeen), theme, width));
+    }
+  }
+  expect(wrong).toEqual([]);
+});
+
 // The readings can fail. Each is given a page known to be reported, by the same reading.
+
+test('the reading of the marks reports a page whose marked lines have no line under them', async ({ page }) => {
+  await serveProject(page, [{ path: 'public/index.html', data: pageOf() }], (html) => html.replace('</head>', '<style>[data-sample] { text-decoration-line: none !important; }</style></head>'));
+  await page.setViewportSize({ width: WIDTHS[0], height: 900 });
+  await page.goto(SITE);
+  await settled(page);
+  const seen = await page.evaluate(marksSeen);
+  // Every line that is marked was read, and every one of them is reported by name.
+  expect(seen.marked).toBeGreaterThan(10);
+  expect(marksFaults(seen, 'sunlit', WIDTHS[0])).toEqual(seen.bare.map(() => expect.stringMatching(/^under "sunlit" at 1280px, a line marked as an example has no dotted line under it: /)));
+  expect(seen.bare).toHaveLength(seen.marked);
+});
+
+test('the reading of the marks reports a page whose marked lines have a line too pale to see, and a page with nothing marked', async ({ page }) => {
+  await serveProject(page, [{ path: 'public/index.html', data: pageOf() }], (html) => html.replace('</head>', '<style>[data-sample] { text-decoration-color: var(--line) !important; }</style></head>'));
+  await page.setViewportSize({ width: WIDTHS[0], height: 900 });
+  await page.goto(SITE);
+  await settled(page);
+  const seen = await page.evaluate(marksSeen);
+  expect(seen.bare).toEqual([]);
+  expect(seen.pale.length).toBeGreaterThan(0);
+  expect(marksFaults(seen, 'sunlit', WIDTHS[0])).toEqual(seen.pale.map(() => expect.stringMatching(/^under "sunlit" at 1280px, the dotted line under a line marked as an example is too pale to see, under 3:1: /)));
+  // And a page where nothing is marked is not a pass: it was not read.
+  expect(marksFaults({ marked: 0, bare: [], pale: [] }, 'sunlit', WIDTHS[0])).toEqual(['under "sunlit" at 1280px, no line of the page is marked, so nothing was read.']);
+});
 
 test('the reading of the header reports a page whose first section stands far under the header, at both widths', async ({ page }) => {
   await serveProject(page, [{ path: 'public/index.html', data: pageOf() }], (html) => html.replace('</head>', '<style>main > section:first-of-type { padding-block-start: 9rem !important; }</style></head>'));
@@ -106,7 +150,8 @@ test('the reading of the heading reports 120px of blank under a heading, at both
     await page.goto(SITE);
     await settled(page);
     const faults = spacingFaults(await page.evaluate(spacingReadings), SPACING_LIMITS[width]);
-    expect(faults.filter((one) => one.includes('under a heading')), `${width}px`).toEqual([expect.stringMatching(new RegExp(`^at ${width}px, 1[2-9]\\dpx of blank stand under a heading in "#faq", and at most 48 may\\.$`))]);
+    // The spacer stands between two gaps of the list: 120px more at 390px, and 168px more at 1280px, where the kit's gap is 48px.
+    expect(faults.filter((one) => one.includes('under a heading')), `${width}px`).toEqual([expect.stringMatching(new RegExp(`^at ${width}px, [12]\\d\\dpx of blank stand under a heading in "#faq", and at most 48 may\\.$`))]);
   }
 });
 

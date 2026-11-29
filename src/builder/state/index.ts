@@ -20,8 +20,21 @@ export const design = signal<Design>(blankDesign());
 export const content = signal<Content>({ site: { businessName: '' }, sections: {} });
 /** The example wording the design started from, to mark a marketing line that still shows it. */
 export const examples = signal<Content | undefined>(undefined);
-/** The marks of what the design leaves empty, which the preview shows in the empty slots (issue #235). Read from the design alone. */
-export const emptyMarks = computed(() => builderMarks(design.value));
+/** The outline of a design: its sections by id and type, and nothing else about them. */
+const outline = computed(() => design.value.sections.map((section) => `${section.id}:${section.type}`).join(' '));
+/**
+ * The marks of what the design leaves empty, which the preview shows in the empty slots (issue #235). They are worked
+ * out from the outline alone, and stay the same object while the outline does: a change of layout or of wording keeps
+ * them, so the preview draws again the one section that changed and no other (a new object is a change every section
+ * is drawn again for). What the marks say of a section needs nothing of it but its id and its type.
+ */
+export const emptyMarks = computed(() => {
+  const sections = outline.value.split(' ').filter(Boolean).map((one) => {
+    const [id, type] = one.split(':') as [string, SectionType];
+    return { id, type, layout: 1 };
+  });
+  return builderMarks({ ...blankDesign(), sections });
+});
 export const starterId = signal<string | undefined>(undefined);
 /** The industry group of the starting design, which the server keeps with the design (J.1). */
 export const industry = signal<string | undefined>(undefined);
