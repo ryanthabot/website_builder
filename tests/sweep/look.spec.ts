@@ -18,7 +18,7 @@ const { PROBES, read, settle } = await library<Look>('/tests/sweep/look.ts');
  * main before the fix, and must report its fault: so a reading that reads nothing cannot pass. Then the page as it is must stand right.
  */
 for (const probe of PROBES) {
-  test(`${probe.layout} at ${probe.width}px: ${probe.title} (issue #${probe.issue ?? 263})`, async ({ page }) => {
+  test(`${probe.layout} at ${probe.width}px${probe.size ? ` with the ${probe.size} wording` : ''}: ${probe.title} (issue #${probe.issue ?? 263})`, async ({ page }) => {
     // The reading reports the fault it was written for, from the numbers measured before the fix.
     const planted = probe.faults(probe.knownBad.numbers);
     expect(planted, `${probe.layout}: the reading does not report the numbers measured before the fix`).toHaveLength(probe.knownBad.faults);

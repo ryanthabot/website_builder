@@ -280,9 +280,9 @@ export function targetsOf(layout: string): Numbers {
 // ---------- Issue #266: the trust, the offers and the features layouts ----------
 
 /**
- * The rows of the grid a layout lays its items in, and what each holds: how many cells, the width of the cells of each
- * row, and how far each row ends short of the grid's right edge. The grid is the one the layout is named for below, and
- * its cells are its element children. Runs in the page.
+ * The rows of the grid a layout lays its items in, and what each holds: how many cells, the width of each cell in the order of the
+ * page, and how far each row ends short of the grid's right edge. The grid is the one the layout is named for below, and its cells
+ * are its element children. Runs in the page.
  */
 export function cellsOf(layout: string): Numbers {
   // The last word of the class of the grid: ".s-trust-7-figures" is "figures".
@@ -301,7 +301,8 @@ export function cellsOf(layout: string): Numbers {
   return {
     cells: cells.length,
     perRow: rows.map((row) => row.length),
-    widths: rows.map((row) => row.map((cell) => round(cell.width))),
+    // The widths of the cells in the order of the page: the rows are known by `perRow`.
+    widths: rows.flat().map((cell) => round(cell.width)),
     short: rows.map((row) => round(edge - Math.max(...row.map((cell) => cell.right)))),
   };
 }
@@ -311,16 +312,24 @@ const cellFaults =
   (alike: boolean) =>
   ({ cells, perRow, widths, short }: Numbers): string[] => {
     const wrong: string[] = [];
-    (short as number[]).forEach((gap, at) => {
-      if (gap > 1) wrong.push(`row ${at + 1} ends ${gap}px short of the grid\u2019s right edge: an empty cell stands there (${cells} items on the page, in rows of ${(perRow as number[]).join(', ')})`);
+    const counts = perRow as number[];
+    // The widths of the cells of each row, cut out of the flat list by the count of its row.
+    let from = 0;
+    const rows = counts.map((count) => {
+      const row = (widths as number[]).slice(from, from + count);
+      from += count;
+      return row;
     });
-    (widths as number[][]).forEach((row, at) => {
+    (short as number[]).forEach((gap, at) => {
+      if (gap > 1) wrong.push(`row ${at + 1} ends ${gap}px short of the grid\u2019s right edge: an empty cell stands there (${cells} items on the page, in rows of ${counts.join(', ')})`);
+    });
+    rows.forEach((row, at) => {
       if (spread(row) > 1) wrong.push(`the cells of row ${at + 1} are not of one width: ${list(row)}`);
     });
     if (!alike) return wrong;
-    if (new Set(perRow as number[]).size > 1) wrong.push(`the rows do not hold the same number of cells: ${(perRow as number[]).join(', ')}`);
-    (widths as number[][]).slice(1).forEach((row, at) => {
-      if (Math.abs(row[0]! - (widths as number[][])[0]![0]!) > 1) wrong.push(`the cells of row ${at + 2} are ${row[0]}px wide where the first row\u2019s are ${(widths as number[][])[0]![0]}px`);
+    if (new Set(counts).size > 1) wrong.push(`the rows do not hold the same number of cells: ${counts.join(', ')}`);
+    rows.slice(1).forEach((row, at) => {
+      if (Math.abs(row[0]! - rows[0]![0]!) > 1) wrong.push(`the cells of row ${at + 2} are ${row[0]}px wide where the first row\u2019s are ${rows[0]![0]}px`);
     });
     return wrong;
   };
@@ -420,20 +429,20 @@ const besideFaults = ({ cardHeight, rows, listHeight, underList }: Numbers): str
 
 /** What `cellsOf` gave on main before the fix of issue #266 (commit 55469b8, read on 29 November 2026), at 1280px. */
 const KNOWN_BAD_CELLS: Record<string, Numbers> = {
-  'trust-7': { cells: 3, perRow: [2, 1], widths: [[289.5, 289.5], [289.5]], short: [0, 309] },
-  'trust-9': { cells: 3, perRow: [3], widths: [[260.5, 260.5, 260.5]], short: [280] },
-  'features-1': { cells: 3, perRow: [3], widths: [[260.5, 260.5, 260.5]], short: [280] },
-  'features-4': { cells: 3, perRow: [3], widths: [[260.5, 260.5, 260.5]], short: [280] },
-  'features-5': { cells: 3, perRow: [2, 1], widths: [[550, 550], [1100]], short: [0, 0] },
-  'features-10': { cells: 3, perRow: [2, 1], widths: [[499, 499], [499]], short: [0, 601] },
+  'trust-7': { cells: 3, perRow: [2, 1], widths: [289.5, 289.5, 289.5], short: [0, 309] },
+  'trust-9': { cells: 3, perRow: [3], widths: [260.5, 260.5, 260.5], short: [280] },
+  'features-1': { cells: 3, perRow: [3], widths: [260.5, 260.5, 260.5], short: [280] },
+  'features-4': { cells: 3, perRow: [3], widths: [260.5, 260.5, 260.5], short: [280] },
+  'features-5': { cells: 3, perRow: [2, 1], widths: [550, 550, 1100], short: [0, 0] },
+  'features-10': { cells: 3, perRow: [2, 1], widths: [499, 499, 499], short: [0, 601] },
 };
 /** How many faults `cellFaults(true)` says of each. */
 const KNOWN_BAD_CELL_FAULTS: Record<string, number> = { 'trust-7': 2, 'trust-9': 1, 'features-1': 1, 'features-4': 1, 'features-5': 2, 'features-10': 2 };
 /** The same at 390px, where the third item stood alone in a row of two cells. */
 const KNOWN_BAD_CELLS_PHONE: Record<string, Numbers> = {
-  'trust-7': { cells: 3, perRow: [2, 1], widths: [[169.5, 169.5], [169.5]], short: [0, 180.5] },
-  'trust-9': { cells: 3, perRow: [2, 1], widths: [[169.5, 169.5], [169.5]], short: [0, 180.5] },
-  'features-4': { cells: 3, perRow: [2, 1], widths: [[169.5, 169.5], [169.5]], short: [0, 180.5] },
+  'trust-7': { cells: 3, perRow: [2, 1], widths: [169.5, 169.5, 169.5], short: [0, 180.5] },
+  'trust-9': { cells: 3, perRow: [2, 1], widths: [169.5, 169.5, 169.5], short: [0, 180.5] },
+  'features-4': { cells: 3, perRow: [2, 1], widths: [169.5, 169.5, 169.5], short: [0, 180.5] },
 };
 /** What `columnsOf` gave for offers-3 on main before the fix, at 1280px: with the default wording, and with one category alone. */
 const KNOWN_BAD_COLUMNS: Record<string, Numbers> = { default: { columns: 2, held: 2, height: 332.5, empty: [0, 190] }, min: { columns: 2, held: 1, height: 27, empty: [0] } };
