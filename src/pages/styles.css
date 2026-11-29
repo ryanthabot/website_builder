@@ -120,6 +120,9 @@ body.pg .pg-page { padding-block: var(--space-content) var(--space-section); }
 @media (max-width: 35rem) {
   .pg-table-stacked, .pg-table-stacked tbody, .pg-table-stacked tr, .pg-table-stacked td { display: block; }
   .pg-table-stacked thead { display: none; }
+  /* The caption is a line of its own above the rows, whole: left as the table's caption inside a table made a block, it
+     took a narrow box of its own, one word a line, and its first word was cut by the card. */
+  .pg-table-stacked caption { display: block; padding: var(--pad-item) var(--pad-item) 0; text-align: start; }
   .pg-table-stacked tbody tr { padding: var(--pad-item); border-block-end: var(--border-w) var(--border-style) var(--line); }
   .pg-table-stacked tbody tr:last-child { border-block-end: 0; }
   .pg-table-stacked td { padding: 0; border: 0; }

@@ -1,14 +1,15 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BANNER_TEXT } from '../../src/site/consent/banner';
+import { BANNER_TEXT, heldScripts } from '../../src/site/consent/banner';
 import { CONSENT_TOOLS } from '../../src/site/consent/tools';
 import { type Post } from '../../src/pages/blog';
 import { blogListPage, content, legalPageOf, pageOf, postPage } from '../../src/pages/build';
+import { homePage } from '../../src/pages/home';
 import { COOKIE_TEXT, cookieTable, cookieTableHtml } from '../../src/pages/cookies';
 import { checkLegalPages, fillTokens, legalBody, legalInOrder, LEGAL_POINTS } from '../../src/pages/legal';
 import { type PageInput, renderPage } from '../../src/pages/render';
-import { type MarkdownFile } from '../../src/pages/read';
+import { type MarkdownFile, readMarkdownFile } from '../../src/pages/read';
 import { SERVER_COOKIES } from '../../src/shared/cookies';
 import { SITE } from '../../content/site';
 
@@ -77,6 +78,8 @@ describe('what the build makes of them', () => {
   /** A page of content/ as the build writes it: a legal page through `legalPageOf`, and any other through `pageOf`. */
   const htmlOf = (page: MarkdownFile, tools: PageInput['tools'] = []): string =>
     page.name in LEGAL_POINTS ? legalPageOf(SITE, page, nav, legalLinks, tools) : pageOf(SITE, page, nav, legalLinks, tools);
+  /** A post, for the pages the blog makes of one. */
+  const post: Post = { slug: 'a-post', title: 'A post', description: '', published: '2026-01-05', updated: '2026-01-05', author: 'A', tags: [], draft: false, body: '', folder: '' };
   const cookieNames = (html: string): string[] => [...html.matchAll(/<code>([^<]+)<\/code>/g)].map((match) => match[1]!);
   const headings = (html: string): string[] => [...html.matchAll(/<h2 id="([^"]+)">/g)].map((match) => match[1]!);
 
@@ -167,7 +170,6 @@ describe('what the build makes of them', () => {
   });
 
   it('puts the banner on every page the build writes when a tool is on, and on none when no tool is', () => {
-    const post: Post = { slug: 'a-post', title: 'A post', description: '', published: '2026-01-05', updated: '2026-01-05', author: 'A', tags: [], draft: false, body: '', folder: '' };
     const every = (tools: PageInput['tools']): string[] => [
       ...[...pages, ...onDisk].map((page) => htmlOf(page, tools)),
       blogListPage(SITE, [], nav, legalLinks, tools),
@@ -179,5 +181,26 @@ describe('what the build makes of them', () => {
       expect(html).toMatch(/consent\.js"><\/script>/);
     }
     expect(postPage(SITE, post, [], nav, legalLinks, [cloudflare])).toContain('<a href="../../cookies/">Cookie policy</a>');
+  });
+
+  it("holds each tool in every page that asks for it, by the library's own path, and never in the home page's shell", () => {
+    // The library's script loads a tool only from a held script (M.3): the page holds what `heldScripts` writes, and no copy of it.
+    expect(made('privacy', [cloudflare])).toContain(heldScripts([cloudflare]));
+    expect(heldScripts([cloudflare])).toContain('type="text/plain" data-consent-tool="cloudflare" src="https://static.cloudflareinsights.com/beacon.min.js"');
+    expect(heldScripts([cloudflare])).toContain('data-cf-beacon="{&quot;token&quot;: &quot;abc123&quot;}"');
+    for (const html of [pageOf(SITE, pages[0]!, nav, legalLinks, [cloudflare]), blogListPage(SITE, [], nav, legalLinks, [cloudflare]), postPage(SITE, post, [], nav, legalLinks, [cloudflare])]) {
+      expect(html).toContain(heldScripts([cloudflare]));
+    }
+    // Held last in the body, after the footer and before the consent script, as a client site's generator puts it (F.4).
+    expect(made('privacy', [cloudflare])).toMatch(new RegExp(`</footer>${heldScripts([cloudflare])}<script defer src="\\.\\./consent\\.js"></script></body>`));
+    // With no tool on, nothing is held.
+    expect(made('privacy')).not.toContain('data-consent-tool');
+    // The home page's shell is also the page of every private link and of every admin page: it holds no tool, whatever content/site.ts switches on.
+    const home = homePage({ ...SITE, tools: [{ id: 'cloudflare', account: 'abc123' }] }, readMarkdownFile('content/home.md'), [], [], nav, legalLinks);
+    for (const part of [home.head, home.before, home.after]) {
+      expect(part).not.toContain('data-consent-tool');
+      expect(part).not.toContain('data-consent');
+      expect(part).not.toContain('consent.js');
+    }
   });
 });

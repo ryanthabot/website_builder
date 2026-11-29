@@ -1,5 +1,5 @@
 import { marked, type Tokens } from 'marked';
-import { consentBanner, type ActiveTool } from '../site/consent/banner';
+import { consentBanner, heldScripts, type ActiveTool } from '../site/consent/banner';
 import { FONTS } from '../site/fonts';
 import { rolesAsStyle } from '../site/generator/styles';
 import { THEMES } from '../site/themes';
@@ -155,6 +155,12 @@ export function renderPage(input: PageInput): string {
   const waiting = tools.length && !isPolicy ? consentBanner(tools, { policyUrl: at('cookies/') }) : '';
   const open = tools.length && isPolicy ? consentBanner(tools, { open: true }) : '';
   const script = tools.length ? `<script defer src="${at('consent.js')}"></script>` : '';
+  // Each tool, held: a script the browser will not run until "Accept" turns it into a real one (M.3). Without it
+  // "Accept" writes the choice and nothing is ever loaded. It is the library's own path, the one a client site takes
+  // (N.2), so the tool's script and its account are written as the generator writes them. It goes at the end of the
+  // body, where the generator puts it (F.4), and only on a page this function writes: the home page's shell, which is
+  // also the page of every private link and of every admin page, is made by scripts/home-plugin.ts and gets none.
+  const held = tools.length ? heldScripts(tools) : '';
   return [
     '<!doctype html>',
     `<html lang="en" data-theme="${theme.id}" style="${rolesAsStyle(roles)}">`,
@@ -164,7 +170,7 @@ export function renderPage(input: PageInput): string {
     `<title>${esc(title)}</title>`,
     headOf(input),
     '</head>',
-    `<body class="pg">${waiting}<a class="ui-skip-link" href="#main">Skip to content</a>${headerOf(site, path, nav, input.address)}<main id="main">${input.body}${open}</main>${footerOf(site, path, nav, legal, input.address)}${script}</body>`,
+    `<body class="pg">${waiting}<a class="ui-skip-link" href="#main">Skip to content</a>${headerOf(site, path, nav, input.address)}<main id="main">${input.body}${open}</main>${footerOf(site, path, nav, legal, input.address)}${held}${script}</body>`,
     '</html>',
   ].join('\n');
 }

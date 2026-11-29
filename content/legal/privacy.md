@@ -47,7 +47,7 @@ The builder sets no cookie for you as a visitor. It sets one only to keep an adm
 We use two companies to store and carry what we collect.
 
 - **Cloudflare.** The builder runs on Cloudflare. Your design and its wording are stored in its database (D1), and your photographs in its file store (R2). The bot check on the send step is Cloudflare's as well (Turnstile).
-- **Resend.** It sends the emails that come from the builder: ours, to say a design has arrived; yours, to say we received it; and an invitation to a member of our team. It receives the addresses and the words of each email.
+- **Resend.** It sends the emails that come from the builder: ours, to say a design has arrived; yours, to say we received it; an invitation to a member of our team; and the link with which one of them sets a new password. It receives the addresses and the words of each email.
 
 [SAMPLE: confirm this list with the owner, and add where each service keeps its data]
 
