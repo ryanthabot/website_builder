@@ -26,16 +26,14 @@ export default function Cta1({ section, content, ctx }: LayoutProps) {
           ) : null}
           <div class="s-cta-1-actions">
             <Button href={address(ctx, cta.button.target)}>{cta.button.label}</Button>
+            {/* The second way to go is a quiet link beside the first, inside the block: a button belongs to its block (issue #269, decision B). */}
+            {cta.secondaryButton ? (
+              <Button variant="ghost" href={address(ctx, cta.secondaryButton.target)}>
+                {cta.secondaryButton.label}
+              </Button>
+            ) : null}
           </div>
         </div>
-        {cta.secondaryButton ? (
-          // The second way to go is a quiet link under the block, on the page itself.
-          <div class="s-cta-1-more">
-            <Button variant="ghost" href={address(ctx, cta.secondaryButton.target)}>
-              {cta.secondaryButton.label}
-            </Button>
-          </div>
-        ) : null}
       </Container>
     </Section>
   );

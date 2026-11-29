@@ -316,6 +316,155 @@ const KNOWN_BAD_WAYS: Record<string, Numbers> = {
   'contact-8': { ways: 5, lines: 2, perLine: [4, 1], lefts: [90, 90, 244, 499, 751], centres: [143, 191.5, 347.5, 601, 849.5] },
 };
 
+// ---------- Issue #269: the about, the process, the FAQ and the call to action layouts ----------
+
+/**
+ * The rows of the grid a layout lays its items in: how many cells each row holds, how wide each cell is, and how far each row begins
+ * short of the grid's left edge and ends short of its right edge. The grid is the one the layout is named for below, and its cells are
+ * its element children. A row that ends short and begins at the edge leaves an empty cell; one that begins and ends equally short
+ * holds a lone item in the middle of the row, as the last person of a team stands on a phone. Runs in the page.
+ */
+export function rowsOf(layout: string): Numbers {
+  // The last word of the class of the grid: ".s-about-4-values" is "values".
+  const grids: Record<string, string> = { 'about-4': 'values', 'about-7': 'grid', 'faq-4': 'groups' };
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const grid = root.querySelector(`.s-${layout}-${grids[layout]}`)!;
+  const box = grid.getBoundingClientRect();
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const cells = [...grid.children].map((cell) => cell.getBoundingClientRect());
+  // From the top: a cell stands on the row before it when its top is the top of that row's first cell.
+  const rows: DOMRect[][] = [];
+  for (const cell of cells) {
+    const row = rows.at(-1);
+    if (row && Math.abs(cell.top - row[0]!.top) <= 1) row.push(cell);
+    else rows.push([cell]);
+  }
+  return {
+    items: cells.length,
+    perRow: rows.map((row) => row.length),
+    widths: rows.flat().map((cell) => round(cell.width)),
+    before: rows.map((row) => round(Math.min(...row.map((cell) => cell.left)) - box.left)),
+    after: rows.map((row) => round(box.right - Math.max(...row.map((cell) => cell.right)))),
+  };
+}
+
+/** Each step of process-4: how far its number stands from the words of its own title and text. Runs in the page. */
+export function stepsOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const gaps: number[] = [];
+  for (const step of root.querySelectorAll(`.s-${layout}-step`)) {
+    const number = step.querySelector(`.s-${layout}-number`)!.getBoundingClientRect();
+    // The words, not the box: the box of a text is as wide as its column, and says nothing of where its lines end.
+    const walker = document.createTreeWalker(step.querySelector(`.s-${layout}-body`)!, NodeFilter.SHOW_TEXT);
+    const words = document.createRange();
+    let left = Infinity;
+    let right = -Infinity;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.textContent!.trim() === '') continue;
+      words.selectNodeContents(node);
+      const rect = words.getBoundingClientRect();
+      left = Math.min(left, rect.left);
+      right = Math.max(right, rect.right);
+    }
+    // The room between the number and its words: from the edge of one nearest to the other.
+    gaps.push(round(number.right < left ? left - number.right : number.left - right));
+  }
+  return { gaps };
+}
+
+/** Each button of a call to action against the block that holds its words (the block, the box or the card of the layout): how many stand inside it, and how far under it the first of the others stands. Runs in the page. */
+export function buttonsOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const block = root.querySelector(`.s-${layout}-block, .s-${layout}-box, .ui-card`)!.getBoundingClientRect();
+  const within = (box: DOMRect): boolean => box.left >= block.left - 0.5 && box.right <= block.right + 0.5 && box.top >= block.top - 0.5 && box.bottom <= block.bottom + 0.5;
+  const buttons = [...root.querySelectorAll('.ui-btn')].map((button) => button.getBoundingClientRect());
+  const outside = buttons.filter((box) => !within(box));
+  return { buttons: buttons.length, inside: buttons.length - outside.length, under: outside.length > 0 ? round(Math.min(...outside.map((box) => box.top)) - block.bottom) : 0 };
+}
+
+/** The second way to go of cta-6 against the large button: whether the two stand on one row, how far under the first the second stands, and the gap of the layout. Runs in the page. */
+export function secondWay(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const first = root.querySelector('.ui-btn-primary')!.getBoundingClientRect();
+  const second = root.querySelector('.ui-btn-secondary, .ui-btn-ghost')!.getBoundingClientRect();
+  const centre = second.top + second.height / 2;
+  const gap = parseFloat(getComputedStyle(root.querySelector(`.s-${layout}-inner`)!).rowGap);
+  return { sameRow: centre >= first.top && centre <= first.bottom ? 1 : 0, under: round(second.top - first.bottom), gap };
+}
+
+/** The box of cta-8: the gap that parts the things in it, and the room it keeps under the last of them. Runs in the page. */
+export function boxRoom(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const box = root.querySelector(`.s-${layout}-box`)!;
+  const style = getComputedStyle(box);
+  return { gap: parseFloat(style.rowGap), under: round(box.getBoundingClientRect().bottom - parseFloat(style.borderBottomWidth) - box.lastElementChild!.getBoundingClientRect().bottom) };
+}
+
+/** The veil of cta-4 against the photo it stands over: the photograph that shows unveiled over the veil and under it. Runs in the page. */
+export function veilOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const photo = root.querySelector(`.s-${layout}-photo`)!.getBoundingClientRect();
+  const veil = root.querySelector(`.s-${layout}-veil`)!.getBoundingClientRect();
+  return { above: round(veil.top - photo.top), below: round(photo.bottom - veil.bottom) };
+}
+
+/** What is wrong with the rows of a grid: a row that leaves an empty cell at one of its ends, and does not hold its lone item in the middle. */
+const rowFaults =
+  ({ items, perRow, before, after }: Numbers): string[] => {
+    const wrong: string[] = [];
+    (after as number[]).forEach((short, at) => {
+      const from = (before as number[])[at]!;
+      if (short - from > 1) wrong.push(`row ${at + 1} ends ${short}px short of the grid\u2019s right edge and begins ${from}px from its left: an empty cell stands there (${items} items on the page, in rows of ${(perRow as number[]).join(', ')})`);
+      else if (from - short > 1) wrong.push(`row ${at + 1} begins ${from}px short of the grid\u2019s left edge and ends ${short}px from its right: an empty cell stands there (${items} items on the page, in rows of ${(perRow as number[]).join(', ')})`);
+    });
+    return wrong;
+  };
+
+/** What is wrong with the steps of process-4: a number that stands further from the words of its step than the nearest number stands from its own. */
+const stepFaults =
+  ({ gaps }: Numbers): string[] => {
+    const least = Math.min(...(gaps as number[]));
+    return (gaps as number[]).flatMap((gap, at) => (gap > least + 8 ? [`step ${at + 1}\u2019s number stands ${gap}px from the words of its step, where the nearest stands ${least}px`] : []));
+  };
+
+/** What is wrong with the buttons of a call to action: one that stands outside the block that holds the words. */
+const buttonFaults =
+  ({ buttons, inside, under }: Numbers): string[] =>
+    (inside as number) < (buttons as number) ? [`${Number(buttons) - Number(inside)} of ${buttons} buttons stand outside the block, the first ${under}px under it`] : [];
+
+/** What is wrong with the second way to go of cta-6: standing under the large button, further from it than the gap of the layout. */
+const secondWayFaults =
+  ({ sameRow, under, gap }: Numbers): string[] =>
+    (sameRow as number) === 0 && (under as number) > (gap as number) + 1 ? [`the second way to go stands ${under}px under the large button, where the gap of the layout is ${gap}px`] : [];
+
+/** What is wrong with the room of the box of cta-8: more room under its last thing than the room that parts the things in it. */
+const roomFaults =
+  ({ gap, under }: Numbers): string[] =>
+    (under as number) > (gap as number) + 1 ? [`the box keeps ${under}px of room under its last thing, where ${gap}px parts the things in it`] : [];
+
+/** What is wrong with the veil of cta-4: a photograph that shows unveiled over it or under it. */
+const veilFaults = ({ above, below }: Numbers): string[] => [
+  ...((above as number) > 1 ? [`${above}px of the photograph stands unveiled over the veil`] : []),
+  ...((below as number) > 1 ? [`${below}px of the photograph stands unveiled under the veil`] : []),
+];
+
+/** What `rowsOf` gave on main before the fix of issue #269 (commit ea1a82b, read on 29 November 2026). */
+const KNOWN_BAD_ROWS: Record<string, Numbers> = {
+  'about-4 at 1280': { items: 3, perRow: [2, 1], widths: [240, 240, 240], before: [0, 0], after: [0, 259] },
+  'about-7 at 1280': { items: 3, perRow: [3], widths: [260.5, 260.5, 260.5], before: [0], after: [280] },
+  'about-7 at 390': { items: 3, perRow: [2, 1], widths: [169.5, 169.5, 169.5], before: [0, 0], after: [0, 180.5] },
+  'faq-4 at 1280': { items: 1, perRow: [1], widths: [526], before: [0], after: [574] },
+};
+/** The same for `buttonsOf` on cta-1: the quiet link stood under the block. */
+const KNOWN_BAD_BUTTONS: Record<number, Numbers> = { 1280: { buttons: 2, inside: 1, under: 19 }, 390: { buttons: 2, inside: 1, under: 11 } };
+/** The same for `secondWay` on cta-6: the quiet link stood under the large button, a room of its own under it. */
+const KNOWN_BAD_WAY: Record<number, Numbers> = { 1280: { sameRow: 0, under: 38.5, gap: 19.2 }, 390: { sameRow: 0, under: 22.5, gap: 11.2 } };
+
 export const PROBES: Probe[] = [
   // hero-2, hero-6 and hero-7 kept the room of a section above their photo "so a header that lies over the hero stands on the band": but no header lies over a hero (header-4 stands in the flow above it since issue #192), so the band stood empty.
   ...[2, 6, 7].map((number): Probe => ({
@@ -442,6 +591,50 @@ export const PROBES: Probe[] = [
     ],
     // This reading held nothing to fix: its known-bad is planted, a link 19.5px tall and one field with its label inside.
     knownBad: { numbers: { targets: 9, shortest: 19.5, inside: 1 }, faults: 2 },
+  })),
+
+  // ---------- Issue #269: the about, the process, the FAQ and the call to action layouts, each on the gallery's page at the width its note names ----------
+
+  /*
+   * Decision A of the issue: a layout closes around what it is given, so no cell, quarter or half is left empty. Before the fix each grid
+   * kept its widest row with fewer items: the third of three values stood alone beside an empty cell (about-4), three people stood in
+   * a row of four (about-7), and one group of questions took the left half of the page (faq-4). The numbers are what `rowsOf` gave on
+   * main before the fix (commit ea1a82b, read on 29 November 2026 by artifacts/look-269/readings.mjs).
+   */
+  ...([['about-4', 1280], ['about-7', 1280], ['about-7', 390], ['faq-4', 1280]] as [string, number][]).map(([layout, width]): Probe => ({
+    layout, width, issue: 269, title: 'the items close around what the layout is given: no row leaves an empty cell at one of its ends', probe: rowsOf, faults: rowFaults,
+    knownBad: { numbers: KNOWN_BAD_ROWS[`${layout} at ${width}`]!, faults: 1 },
+  })),
+  ...([1280, 390] as const).map((width): Probe => ({
+    layout: 'process-4', width, issue: 269, title: 'the number of each step stands as near to the words of its step as the nearest number does', probe: stepsOf, faults: stepFaults,
+    // Before the fix the number of each even step stood in a column at the far end of the row from its words: at 1280px across the line, 156px from them where the
+    // first number stood 16px; on a phone 44.5px from them, where they stop short of their column.
+    knownBad: { numbers: width === 1280 ? { gaps: [16, 156, 16] } : { gaps: [16, 44.5, 16] }, faults: 1 },
+  })),
+  ...([1280, 390] as const).map((width): Probe => ({
+    // Before the fix the second way to go, a quiet link, stood under the block in the highlight colour, on the page itself.
+    layout: 'cta-1', width, issue: 269, title: 'each button stands inside the block that holds the words', probe: buttonsOf, faults: buttonFaults,
+    knownBad: { numbers: KNOWN_BAD_BUTTONS[width]!, faults: 1 },
+  })),
+  ...([1280, 390] as const).map((width): Probe => ({
+    // Before the fix the second way to go stood under the large button, a room of its own under it.
+    layout: 'cta-6', width, issue: 269, title: 'the second way to go stands beside the large button, or on a phone no further under it than the layout\u2019s own gap', probe: secondWay, faults: secondWayFaults,
+    knownBad: { numbers: KNOWN_BAD_WAY[width]!, faults: 1 },
+  })),
+  {
+    // Before the fix the box kept the room of a whole section (102px) under its buttons, where 48px parted the things in it.
+    layout: 'cta-8', width: 1280, issue: 269, title: 'the box keeps no more room under its last thing than the room that parts the things in it', probe: boxRoom, faults: roomFaults,
+    knownBad: { numbers: { gap: 48, under: 102.5 }, faults: 1 },
+  },
+  /*
+   * The photo of cta-4 fills the section, but the veil stood over the content of the section alone: the room the band keeps above and under
+   * its content showed the photograph as it is, 102px of it at 1280px and 52px on a phone. The flat stand-in of the sweep is one grey, so no
+   * sweep saw it; it was seen with a photograph in the slot. The numbers are what `veilOf` gave on main before the fix (commit ea1a82b, read
+   * on 29 November 2026).
+   */
+  ...([1280, 390] as const).map((width): Probe => ({
+    layout: 'cta-4', width, issue: 269, title: 'the veil covers the photo from edge to edge: none of the photograph stands unveiled over or under it', probe: veilOf, faults: veilFaults,
+    knownBad: { numbers: width === 1280 ? { above: 102.5, below: 102.5 } : { above: 52, below: 52 }, faults: 2 },
   })),
 ];
 

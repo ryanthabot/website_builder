@@ -1,6 +1,11 @@
 .s-about-7 { display: grid; gap: var(--space-content); }
 
-/* One person per row on the narrowest phone, two side by side from 340px, three from 640px and four from 1024px. */
+/*
+ * One person per row on the narrowest phone, two side by side from 340px, three from 640px and four from 1024px. The grid closes
+ * around the people it is given (issue #269, decision A): a track is never wider than the share of a full row, so three people share
+ * a row of four between them instead of leaving its fourth empty. Where two stand side by side and a last one is left alone under them,
+ * that one stands in the middle of the row, as wide as the others: a photograph that took the whole row would be twice theirs.
+ */
 .s-about-7-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-content) var(--space-gap); }
 .s-about-7-person { display: grid; gap: var(--space-gap); align-content: start; min-width: 0; }
 /* The photo is drawn square, as its slot asks for, so what a visitor chose to keep in frame is what the page shows. */
@@ -9,13 +14,30 @@
 .s-about-7-role { font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }
 
 @media (min-width: 340px) {
-  .s-about-7-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-about-7-grid { grid-template-columns: repeat(auto-fit, minmax(calc((100% - var(--space-gap)) / 2 - 1px), 1fr)); }
+}
+
+@media (min-width: 340px) and (max-width: 639px) {
+  .s-about-7-person:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc((100% - var(--space-gap)) / 2); }
 }
 
 @media (min-width: 640px) {
-  .s-about-7-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .s-about-7-grid { grid-template-columns: repeat(auto-fit, minmax(calc((100% - 2 * var(--space-gap)) / 3 - 1px), 1fr)); }
 }
 
 @media (min-width: 1024px) {
-  .s-about-7-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .s-about-7-grid { grid-template-columns: repeat(auto-fit, minmax(calc((100% - 3 * var(--space-gap)) / 4 - 1px), 1fr)); }
+}
+
+/*
+ * One person alone, and two on a wide page, close into tracks no wider than the share of a row of four, and stand in the middle of
+ * the page: closed into the whole width, one photograph would be 1100px square. The rules that count them need `:has()`, so they
+ * stand where a browser that cannot read `:has()` does not draw them: such a browser draws the grid as it was.
+ */
+@supports selector(:has(*)) {
+  .s-about-7-grid:has(> :only-child) { grid-template-columns: minmax(0, 22rem); justify-content: center; }
+
+  @media (min-width: 1024px) {
+    .s-about-7-grid:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 22rem)); justify-content: center; }
+  }
 }

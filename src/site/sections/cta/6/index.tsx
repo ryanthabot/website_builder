@@ -20,7 +20,7 @@ export default function Cta6({ section, content, ctx }: LayoutProps) {
   return (
     <Section section={section} meta={meta}>
       <Container class="s-cta-6-inner">
-        {/* The largest type the theme has, and one button to match. The second way to go is a quiet link under it. */}
+        {/* The largest type the theme has, and one button to match. The second way to go is a quiet link beside it, or under it on a phone. */}
         <h2 id={`${section.id}-heading`} class="ui-heading s-cta-6-heading" {...isSample(ctx, section.id, 'heading', cta.heading)}>
           {cta.heading}
         </h2>
@@ -33,14 +33,13 @@ export default function Cta6({ section, content, ctx }: LayoutProps) {
           <Button class="s-cta-6-big" href={address(ctx, cta.button.target)}>
             {cta.button.label}
           </Button>
-        </div>
-        {second ? (
-          <p class="s-cta-6-more">
+          {/* The second way to go is a quiet link beside the large button, or under it on a phone, where the button is as wide as the page. */}
+          {second ? (
             <Button variant="ghost" href={address(ctx, second.target)}>
               {second.label}
             </Button>
-          </p>
-        ) : null}
+          ) : null}
+        </div>
       </Container>
     </Section>
   );

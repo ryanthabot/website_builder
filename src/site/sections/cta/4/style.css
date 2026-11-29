@@ -2,9 +2,11 @@
    check can read, and the kit asks for a hand check of any text over one. So the words stand on a solid plate over the
    veil, whose ground is one colour on every band: the rhythm of E.2 may give this section the page band, and the band
    still shows nowhere. So the layout writes one set of colours, with no band in any selector. */
-.s-cta-4 { position: relative; }
+.s-cta-4 { position: relative; padding-block: 0; }
 .s-cta-4-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.s-cta-4-veil { position: relative; background: var(--scrim-50); }
+/* The veil covers the photo from edge to edge, so no stretch of the photograph stands unveiled over it or under it: it takes the
+   room the band keeps above and under its content (the section keeps none), and gives the same room to what stands on it. */
+.s-cta-4-veil { position: relative; padding-block: var(--space-section); background: var(--scrim-50); }
 
 .s-cta-4-plate {
   display: grid;
