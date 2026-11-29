@@ -17,8 +17,10 @@
   font-variant-numeric: tabular-nums;
 }
 /* The one thing the highlight colour marks in this layout: the price of the plan in the spotlight. The mark follows the
-   words when they wrap, and has room above and below the words, which stand taller than their line under a display font. */
+   words when they wrap, and has room above and below the words, which stand taller than their line under a display font.
+   It is the largest price of the layout, larger than the prices of the other plans under it (issue #264). */
 .s-pricing-10-amount {
+  font-size: var(--text-2xl);
   padding-block: 0.3em;
   padding-inline: 0.4rem;
   margin-inline: -0.4rem;

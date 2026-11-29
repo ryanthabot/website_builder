@@ -7,10 +7,9 @@
 .s-reviews-4-who { display: grid; gap: 0.15rem; margin-block-start: auto; font-size: var(--text-sm); }
 .s-reviews-4-name { font-weight: var(--weight-bold); color: var(--ink); }
 .s-reviews-4-context, .s-reviews-4-date { color: var(--muted); }
-/* A tall card has more room and the larger words. A short one is compact, without the mark. */
+/* A tall card has more room and the larger words. A short one is compact; its mark is the same mark as the others (issue #264). */
 .s-reviews-4-tall { padding-block: var(--space-content) var(--pad-card); }
 .s-reviews-4-short .s-reviews-4-quote { font-size: var(--text-base); }
-.s-reviews-4-short .s-reviews-4-mark { width: 1.1rem; height: 1.1rem; color: var(--muted); }
 
 @media (min-width: 640px) {
   .s-reviews-4-cols { columns: 2; }

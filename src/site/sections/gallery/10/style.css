@@ -1,20 +1,22 @@
-/* Small square thumbnails, flush: four on a phone, then six, eight and ten. */
-.s-gallery-10-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--border-w); }
+/* Small square thumbnails, flush: four on a phone, then six, eight and ten. The columns close around the photos there
+   are: with fewer photos than columns, none stands empty (issue #264). Each least width is the share of one column of
+   that row, so a row never holds more columns than before. */
+.s-gallery-10-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24%), 1fr)); gap: var(--border-w); }
 .s-gallery-10-grid li { min-width: 0; }
 .s-gallery-10-grid .ui-photo { display: block; aspect-ratio: 1 / 1; object-fit: cover; }
 .s-gallery-10-inner { display: grid; gap: var(--space-content); }
 
 @media (min-width: 640px) {
-  .s-gallery-10-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .s-gallery-10-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16%), 1fr)); }
 }
 
 @media (min-width: 880px) {
   /* From 880px the heading stands in a column at the side and stays in view while the thumbnails pass. Without a heading the thumbnails take the whole width. */
   .s-gallery-10-inner:has(> .s-gallery-10-head) { grid-template-columns: minmax(0, 16rem) minmax(0, 1fr); gap: var(--space-content); align-items: start; }
   .s-gallery-10-head { position: sticky; top: 6rem; }
-  .s-gallery-10-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .s-gallery-10-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12%), 1fr)); }
 }
 
 @media (min-width: 1280px) {
-  .s-gallery-10-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .s-gallery-10-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5%), 1fr)); }
 }

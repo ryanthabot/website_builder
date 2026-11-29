@@ -27,32 +27,6 @@ function markedPlan(plans: Plan[]): number {
   return asked === -1 ? Math.floor((plans.length - 1) / 2) : asked;
 }
 
-/**
- * The price of a plan as a scale. A range is its two figures with "to" on a rule between them, and a "from" price is its
- * figure with a rule running on, as the kit writes it: a range always runs from the lowest to the highest with "to", and
- * a starting price says "From". A fixed price and one priced by quote are one figure, as `priceText` writes them.
- */
-function Scale({ price }: { price: Price }) {
-  if (price.kind === 'range') {
-    return (
-      <>
-        <span class="s-pricing-9-figure">{price.low}</span>
-        <span class="s-pricing-9-between">to</span>
-        <span class="s-pricing-9-figure">{price.high}</span>
-      </>
-    );
-  }
-  if (price.kind === 'from') {
-    return (
-      <>
-        <span class="s-pricing-9-figure s-pricing-9-from">From {price.amount}</span>
-        <span class="s-pricing-9-between s-pricing-9-onward" aria-hidden="true"></span>
-      </>
-    );
-  }
-  return <span class="s-pricing-9-figure">{priceText(price)}</span>;
-}
-
 export default function Pricing9({ section, content, ctx }: LayoutProps) {
   const pricing = content as ContentOf<'pricing'>;
   const plans = pricing.plans ?? [];
@@ -63,7 +37,8 @@ export default function Pricing9({ section, content, ctx }: LayoutProps) {
     <Section section={section} meta={meta}>
       <Container class="s-pricing-9-inner">
         <SectionHeading id={section.id} section={section} ctx={ctx} heading={pricing.heading} intro={pricing.intro} />
-        <ul class="s-pricing-9-grid">
+        {/* With fewer plans than columns, the row has as many columns as plans (issue #264). */}
+        <ul class={`s-pricing-9-grid${plans.length > 0 && plans.length < 4 ? ` s-pricing-9-few-${plans.length}` : ''}`}>
           {plans.map((plan, index) => {
             const marked = index === mark;
             const text = shown(plan.text);
@@ -77,7 +52,8 @@ export default function Pricing9({ section, content, ctx }: LayoutProps) {
                     <span class="s-pricing-9-word">{plan.name}</span>
                   </h3>
                   <p class="s-pricing-9-price">
-                    <Scale price={plan.price} />
+                    {/* One text, never set in pieces: the price is a fact the client typed (issue #264). */}
+                    <span class="s-pricing-9-figure">{priceText(plan.price)}</span>
                     {period ? <span class="s-pricing-9-period">{period}</span> : null}
                   </p>
                   {text ? (
