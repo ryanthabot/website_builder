@@ -17,12 +17,6 @@ export interface PickerGroup {
 }
 
 /**
- * Whether this is the owner's home page, where the tool is one part of the page under its own heading (Task 3.9, the
- * route that `scripts/home-plugin.ts` writes). The start screen's title is an h2 there, under the page's h1.
- */
-const onHomePage = (): boolean => typeof document !== 'undefined' && document.documentElement.dataset.route === 'home';
-
-/**
  * The picker of the starting designs (issue #236): the shop window of the start screen. Every design is one card in a
  * single grid, four in a row on a desk, three where the window narrows and two on a phone, and the whole card is one
  * link that starts its design: a picture of the top of the design, the business it is for, and the group it belongs
@@ -30,20 +24,22 @@ const onHomePage = (): boolean => typeof document !== 'undefined' && document.do
  * start screen is the same as before the library had any.
  *
  * The picker takes only the tool's own tokens (src/builder/tool/tokens.css): no colour of a site and no font of a
- * theme, because a control must never be mistaken for the site it edits. Its heading stands under the start screen's
- * title: an h2 where the tool is the page, and an h3 on the home page.
+ * theme, because a control must never be mistaken for the site it edits. Its title stands at the second level on every
+ * page (issue #302): where the tool is the page, under the start screen's title, which is the h1; on the home page
+ * under the page's own h1, because the start screen's title is not shown there (`src/pages/styles.css`), so a screen
+ * reader meets the page's h1 and then this title. As an h3 there it skipped a level, and Lighthouse's audit
+ * `heading-order` put accessibility under its floor.
  */
 export function StarterPicker({ groups, onChoose }: { groups: PickerGroup[]; onChoose: (starter: Starter) => void }) {
   const designs = groups.flatMap((group) => group.starters.map((starter) => ({ group, starter })));
   if (designs.length === 0) return null;
-  const Title: 'h2' | 'h3' = onHomePage() ? 'h3' : 'h2';
   const choose = (starter: Starter) => (event: MouseEvent) => {
     event.preventDefault();
     onChoose(starter);
   };
   return (
     <div class="b-pick">
-      <Title class="b-pick-title">Or start from one of these</Title>
+      <h2 class="b-pick-title">Or start from one of these</h2>
       <ul class="b-pick-grid" aria-label="Starting designs">
         {designs.map(({ group, starter }) => {
           const picture = pictureOf(starter);

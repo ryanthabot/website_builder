@@ -7698,7 +7698,7 @@ The checks a person does by hand are in Stage 5 (5.4). An agent may do them firs
 - Modify: `index.html`, `vite.config.ts`, `package.json`, `.gitignore`, `eslint.config.js`, `tsconfig.json` (it takes `content` in, so `site.ts` is type-checked), `vitest.config.ts`, `playwright.config.ts`, `src/builder/main.tsx`, `src/builder/pages/StartPage.tsx`, `tests/helpers/builder.ts`, `tests/e2e/start.spec.ts`, `tests/e2e/send.spec.ts` (the designer's headings are looked up in its region) (the level of its headings follows the route, as `StepShell`'s already does), `src/server/security.ts` (its `SECURITY_HEADERS` carries the policy the build writes, the hash of the inline line included), `.github/workflows/ci.yml` (the block of Task 1.1: `build` and `test:pages` are run once, and the pages are written before the sweep), `tests/unit/lint.test.ts` (it reads `src/pages/styles.css`)
 - Written again by `npm run pages`, and kept in the tree tracked: `public/_headers` and `public/404.html`. The tree holds what the build wrote (`tests/pages/written.test.ts` reads it), so a fresh checkout's `npm run test` needs no build before it (issue #242).
 - Create for the tests: `tests/fixtures/bad/seo/`
-- Test: `tests/pages/seo.test.ts`, `tests/pages/written.test.ts`, `tests/pages/render.test.ts`, `tests/unit/start-page-heading.test.tsx`, `tests/e2e/public.spec.ts`, `tests/e2e/public-weight.spec.ts`
+- Test: `tests/pages/seo.test.ts`, `tests/pages/written.test.ts`, `tests/pages/render.test.ts`, `tests/unit/start-page-heading.test.tsx`, `tests/e2e/public.spec.ts`, `tests/e2e/public-weight.spec.ts`, `tests/unit/lighthouse.test.ts` (issue #302)
 
 **Needs:** Task 3.6 and Task 4.1. **Protected:** `content/site.ts`.
 **Produces:** `SITE`, `markdown()`, `readFolder()`, `readMarkdownFile()`, `need()`, `headOf()`, `headerOf()`, `footerOf()`, `renderPage(input)`, `homePage()`, `checkSeo(folder, site)`, `addressOf(file)`, `homePlugin()`, the scripts `pages`, `test:pages`, `check:seo` and `check:lighthouse`.
@@ -27327,33 +27327,143 @@ Three things the build does, which the task's text did not say. The list, the fe
 `scripts/lighthouse.mjs`:
 
 ```js
-// Runs Lighthouse, on a phone and a slow connection, on three public pages. It fails under the scores the vision sets.
+// Runs Lighthouse, on a phone and a slow connection, on three public pages: the home page, a blog post and a legal page
+// (the vision, "Search and speed"). It fails under the scores the vision sets (issue #302).
 // Start `npm run preview` first, then run:   npm run check:lighthouse
 // Or give a live address:                     npm run check:lighthouse -- https://example.workers.dev
-import { chromeLaunch } from 'chrome-launcher';
-import lighthouse from 'lighthouse';
+// The browser is one already on the machine, given as --chrome=<path> or in CHROME_PATH: the one that
+// `npx playwright install chromium` installed is enough, and nothing else is downloaded. Without it, an installed Chrome is looked for.
+//
+// For tests/unit/lighthouse.test.ts, which runs this script as a tool and runs no Lighthouse:
+//   node scripts/lighthouse.mjs pages    reads the site's sitemap on its input, prints the pages a run would read, as JSON
+//   node scripts/lighthouse.mjs floors   prints the four floors, as JSON
+//   node scripts/lighthouse.mjs judge    reads on its input what a run read, as JSON; prints the report, and ends as a run ends
 
-const base = (process.argv[2] ?? 'http://localhost:8788').replace(/\/$/, '');
-const pages = ['/', '/blog/', '/privacy/'];
-const floors = { performance: 95, accessibility: 100, 'best-practices': 100, seo: 100 };
+/** Where the script reads when no address is given: the port `npm run preview` answers on. (O.9 said 8788.) */
+const PREVIEW = 'http://localhost:4173';
 
-const chrome = await chromeLaunch({ chromeFlags: ['--headless=new'] });
-let failed = false;
-try {
-  for (const path of pages) {
-    const result = await lighthouse(base + path, { output: 'json', onlyCategories: Object.keys(floors), port: chrome.port });
-    const scores = Object.fromEntries(Object.keys(floors).map((key) => [key, Math.round(result.lhr.categories[key].score * 100)]));
-    const line = Object.entries(scores).map(([key, score]) => `${key} ${score}`).join(', ');
-    console.log(`${path}: ${line}`);
-    for (const [key, score] of Object.entries(scores)) if (score < floors[key]) failed = true;
-  }
-} finally {
-  await chrome.kill();
+/** The floors the vision sets: performance 95 or higher, and 100 for the other three. */
+const FLOORS = { performance: 95, accessibility: 100, 'best-practices': 100, seo: 100 };
+
+/** The blog posts of a sitemap, in its order: every address under /blog/ but the list itself. */
+const postsIn = (sitemap) =>
+  [...sitemap.matchAll(/<loc>\s*([^<]*?)\s*<\/loc>/g)].map((one) => new URL(one[1]).pathname).filter((path) => path.startsWith('/blog/') && path !== '/blog/');
+
+/**
+ * The pages a run reads for a sitemap, and what it cannot. The blog post is the first the site's sitemap lists, so a run needs no
+ * build of its own and reads a live address the same way. The two example posts are drafts, and a draft is built only with
+ * BLOG_DRAFTS=1: a preview of a build without it has no post, and that is reported as not run, never as passed.
+ */
+function plan(sitemap) {
+  const post = postsIn(sitemap)[0];
+  return {
+    pages: ['/', ...(post ? [post] : []), '/privacy/'],
+    notRun: post ? [] : ['no post is in the sitemap, so no blog post was read. The two example posts are drafts, and a draft is built only with BLOG_DRAFTS=1.'],
+  };
 }
-process.exit(failed ? 1 : 0);
+
+/**
+ * The line under a page's own for a score under its floor, or nothing when the score is on its floor. It names the audits that keep
+ * the score there. One of them is no fault while the site is not launched: `is-crawlable` fails on every public page until
+ * `launchReady` is true in content/site.ts (plan.md 5.5), which is by design, so the owner is not sent looking for a fault that is none.
+ */
+function under(read, category) {
+  if (!(read.scores[category] < FLOORS[category])) return undefined;
+  const failed = read.failed?.[category] ?? [];
+  const audits = failed.length === 0 ? '' : failed.length === 1 ? `: the audit that fails is ${failed[0]}` : `: the audits that fail are ${failed.join(', ')}`;
+  const byDesign =
+    category === 'seo' && failed.length === 1 && failed[0] === 'is-crawlable'
+      ? '. That is by design while launchReady is false in content/site.ts (plan.md 5.5): every public page asks not to be listed until it is true. It is no fault while that is so; once it is true, it is one'
+      : '';
+  return `  ${read.path}: ${category} ${read.scores[category]} is under its floor of ${FLOORS[category]}${audits}${byDesign}.`;
+}
+
+/** Prints what a run read: one line per page, and one under it for each score under its floor. Returns whether anything is under a floor or was not read. */
+function report(read) {
+  let failed = false;
+  for (const one of read) {
+    if (one.notRun) {
+      console.log(`${one.path}: NOT RUN: ${one.notRun}`);
+      failed = true;
+      continue;
+    }
+    const scores = Object.fromEntries(Object.keys(FLOORS).map((key) => [key, Math.round(one.scores[key])]));
+    console.log(`${one.path}: ${Object.entries(scores).map(([key, score]) => `${key} ${score}`).join(', ')}`);
+    for (const category of Object.keys(FLOORS)) {
+      const line = under({ ...one, scores }, category);
+      if (line) console.log(line);
+      failed = failed || line !== undefined;
+    }
+  }
+  return failed;
+}
+
+/** What the script was given on its input, read whole. */
+const stdin = async () => {
+  let text = '';
+  for await (const chunk of process.stdin) text += chunk;
+  return text;
+};
+
+/** The run itself: Lighthouse on each page, in the browser given, then the report. */
+async function run(base, chromePath) {
+  const sitemap = await fetch(`${base}/sitemap.xml`);
+  if (!sitemap.ok) throw new Error(`The sitemap was not read at ${base}/sitemap.xml (it answered ${sitemap.status}). Start \`npm run preview\` first, or give a live address.`);
+  const { pages, notRun } = plan(await sitemap.text());
+  // Both are loaded here and not at the top, so the three commands for the test load neither.
+  const { default: lighthouse } = await import('lighthouse');
+  // The installed chrome-launcher (1.2.3) names it `launch`, as its README does; O.9 wrote `chromeLaunch`.
+  const { launch: chromeLaunch } = await import('chrome-launcher');
+  const chrome = await chromeLaunch({ chromePath, chromeFlags: ['--headless=new'] });
+  const read = [];
+  try {
+    for (const path of pages) {
+      const result = await lighthouse(base + path, { output: 'json', onlyCategories: Object.keys(FLOORS), port: chrome.port });
+      const { categories, audits } = result.lhr;
+      read.push({
+        path,
+        scores: Object.fromEntries(Object.keys(FLOORS).map((key) => [key, Math.round(categories[key].score * 100)])),
+        // The audits that keep each score under 100: those of the category that count for it (their weight is over 0) and that fail.
+        failed: Object.fromEntries(
+          Object.keys(FLOORS).map((key) => [
+            key,
+            (categories[key].auditRefs ?? []).filter((ref) => ref.weight > 0 && audits[ref.id]?.score !== null && audits[ref.id].score < 1).map((ref) => ref.id),
+          ]),
+        ),
+      });
+    }
+  } finally {
+    await chrome.kill();
+  }
+  read.push(...notRun.map((why) => ({ path: 'the blog post', notRun: why })));
+  return read;
+}
+
+const args = process.argv.slice(2);
+const command = args[0] && !/^(https?:\/\/|--)/.test(args[0]) ? args[0] : undefined;
+const base = (args.find((one) => /^https?:\/\//.test(one)) ?? PREVIEW).replace(/\/$/, '');
+const chromePath = args.find((one) => one.startsWith('--chrome='))?.slice('--chrome='.length) || process.env.CHROME_PATH || undefined;
+
+if (command === 'floors') {
+  console.log(JSON.stringify(FLOORS));
+} else if (command === 'pages') {
+  console.log(JSON.stringify(plan(await stdin())));
+} else if (command === 'judge') {
+  process.exitCode = report(JSON.parse(await stdin())) ? 1 : 0;
+} else if (command === undefined) {
+  try {
+    process.exitCode = report(await run(base, chromePath)) ? 1 : 0;
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  }
+} else {
+  console.error(`"${command}" is not a command of this script. Its commands are pages, floors and judge, or an address to read.`);
+  process.exitCode = 2;
+}
 ```
 
-If the installed `chrome-launcher` names its function differently, use the name its own README gives and list it in the report. Scores move by a point or two from one run to the next, so run it three times before writing a number down (the kit says the same).
+The installed `chrome-launcher` (1.2.3) names its function `launch`, not `chromeLaunch`, and the script uses the name the package gives. It takes a browser that is already on the machine, `--chrome=<path>` or `CHROME_PATH`: the one `npx playwright install chromium` installed is enough, and nothing else is downloaded. `npm run preview` answers on port 4173, where the script reads when no address is given (the first draft of this block said 8788). The blog post is the first one the site's sitemap lists, so a preview of the build is read with `BLOG_DRAFTS=1`, which builds the two draft posts, and a live address is read the same way; a build without them has no post, and the script reports the blog post as not run. While `launchReady` is false, SEO is under its floor on every page for one audit, `is-crawlable`, which is by design (5.5), and the script says so. `tests/unit/lighthouse.test.ts` holds this block to the script, line for line, and reads its pages and its floors with the script run as a tool; Lighthouse itself runs in no test. Scores move by a point or two from one run to the next, so run it three times before writing a number down (the kit says the same).
 
 ### O.10 The two pictures and the blank check
 

@@ -50,7 +50,8 @@ const again = (draft: LocalDraft) => (): void => {
  */
 export function StartPage() {
   // The level of the headings depends on the route (Task 3.9), as it does for the name of a step in the bar (ToolBar): on
-  // the home page the page's own h1 stands above the designer, so its title is an h2 and a group's is an h3.
+  // the home page the page's own h1 stands above the designer, so its title is an h2 there; and the title of the picker
+  // is an h2 on every page (issue #302, `StarterPicker`).
   const level = document.documentElement.dataset.route === 'home' ? 'h2' : 'h1';
   // `undefined` while the browser is still being asked for a draft.
   const [draft, setDraft] = useState<LocalDraft | null | undefined>(undefined);

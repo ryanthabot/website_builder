@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 interface FirstScreen {
@@ -5,11 +6,16 @@ interface FirstScreen {
   bytes: number;
 }
 
+// Issue #302: the blog too, as the vision asks the same of each of the builder's public pages. Its pages are the blog's list and every post
+// the build wrote: the sitemap the build wrote lists them, and it was written before this project's server started its preview. The two posts
+// are drafts, and a draft is built only with BLOG_DRAFTS=1, which the server is given (playwright.weight.config.ts), as the dev server is.
+const BLOG = [...readFileSync('public/sitemap.xml', 'utf8').matchAll(/<loc>([^<]*)<\/loc>/g)].map((one) => new URL(one[1]!).pathname).filter((path) => path.startsWith('/blog/'));
+
 // It runs in the project `weight`, which has a configuration of its own (playwright.weight.config.ts), against a preview
 // of the production build: the first screen is measured where a visitor gets the page. The dev server adds its own client
 // and its unbundled modules, which no visitor downloads. Each path's numbers are printed, for a report.
 // Task 3.11 adds the five legal pages. The limits are the same for them.
-for (const path of ['/', '/prices/', '/how-it-works/', '/privacy/', '/terms/', '/service-agreement/', '/cookies/', '/accessibility/']) {
+for (const path of ['/', '/prices/', '/how-it-works/', '/privacy/', '/terms/', '/service-agreement/', '/cookies/', '/accessibility/', ...BLOG]) {
   test(`${path}: the first screen is at most 300 KB in 15 requests`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(path, { waitUntil: 'load' });
@@ -37,3 +43,9 @@ for (const path of ['/', '/prices/', '/how-it-works/', '/privacy/', '/terms/', '
     expect(first.bytes, path).toBeLessThanOrEqual(300 * 1024);
   });
 }
+
+// Without BLOG_DRAFTS=1 no post is built, so none would be read above, and nothing would say so.
+test('the blog is read: its list and at least one post', async () => {
+  expect(BLOG).toContain('/blog/');
+  expect(BLOG.length).toBeGreaterThan(1);
+});

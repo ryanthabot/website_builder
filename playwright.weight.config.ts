@@ -38,5 +38,8 @@ export default defineConfig({
     port: previewPort,
     reuseExistingServer: false,
     timeout: 120_000,
+    // Issue #302: the two example posts of the blog are drafts, and the weight reading reads every post the build wrote
+    // (tests/e2e/public-weight.spec.ts). The dev server is given the same (playwright.config.ts).
+    env: { BLOG_DRAFTS: '1' },
   },
 });
