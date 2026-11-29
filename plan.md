@@ -12352,8 +12352,8 @@ describe('the plan says what the server does with its emails', () => {
     const noRow = edited(PLAN, [{ from: /^\| `POST \/api\/designs\/:token\/submit` \|/, to: (one) => one.replace('sends two emails', 'sends nothing') }]);
     expect(noRow).not.toEqual(PLAN);
     expect(unsaidIn(noRow)).toEqual([`J.1: the row of ${SUBMIT} does not say that the route sends two emails.`]);
-    // The row of J.2 without `sent` in its answer: the reading of J.2 speaks, and no other.
-    const noAnswer = edited(PLAN, [{ from: /^\| `POST \/api\/admin\/team\/invites` \|/, to: (one) => one.replace('`{ ok, url, sent }`', '`{ ok, url }`') }]);
+    // The row of J.2 without `sent` in its answer: the reading of J.2 speaks, and no other. (Since issue #309 the row also says `expiresAt`, which stays.)
+    const noAnswer = edited(PLAN, [{ from: /^\| `POST \/api\/admin\/team\/invites` \|/, to: (one) => one.replace('`{ ok, url, expiresAt, sent }`', '`{ ok, url, expiresAt }`') }]);
     expect(noAnswer).not.toEqual(PLAN);
     expect(unsaidIn(noAnswer)).toEqual([`J.2: the row of ${INVITES} does not say that the answer says \`sent\`.`]);
     // Task 4.12 without what the page does with the box: its three readings speak, and no other.
