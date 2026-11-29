@@ -56,18 +56,23 @@ export function settle(): Promise<void> {
     .then(() => undefined);
 }
 
-/** The figures of hero-3: the width of each cell, and how far each label stands under the last line of its value. Runs in the page. */
+/**
+ * The figures of hero-3: the width of each cell, the line that stands at the start of each, and how far each label stands under the last line of
+ * its value. Runs in the page.
+ */
 export function figuresOf(layout: string): Numbers {
   const root = document.querySelector(`[class^="s-${layout} "]`)!;
   const cells: number[] = [];
+  const lines: number[] = [];
   const gaps: number[] = [];
   for (const figure of root.querySelectorAll('li.ui-figure')) {
     cells.push(Math.round(figure.getBoundingClientRect().width * 2) / 2);
+    lines.push(Math.round(parseFloat(getComputedStyle(figure).borderInlineStartWidth) * 2) / 2);
     const range = document.createRange();
     range.selectNodeContents(figure.querySelector('.ui-figure-value')!);
     gaps.push(Math.round((figure.querySelector('.ui-figure-label')!.getBoundingClientRect().top - range.getBoundingClientRect().bottom) * 2) / 2);
   }
-  return { cells, gaps };
+  return { cells, lines, gaps };
 }
 
 /** The two outer zones of header-5 against its brand: the centre of each, and the height of the bar. Runs in the page. */
@@ -418,24 +423,47 @@ export function besideOf(layout: string): Numbers {
 
 /**
  * The photo that opens hero-2, hero-6 or hero-7 against the top of its section, and the last thing drawn in the section
- * against its end: the band of the section standing empty over the one and under the other. Runs in the page.
+ * against its end: the band of the section standing over the one and under the other, and the border the theme draws at
+ * the top and at the end of the band. Runs in the page.
  */
 export function photoAtTheTop(layout: string): Numbers {
   const root = document.querySelector(`[class^="s-${layout} "]`)!;
   const section = root.getBoundingClientRect();
+  const style = getComputedStyle(root);
   const round = (value: number): number => Math.round(value * 2) / 2;
   const first = root.querySelector('img')!.getBoundingClientRect();
   const last = Math.max(...[...root.querySelectorAll('img, .ui-card, [class$="-bar"]')].map((el) => el.getBoundingClientRect().bottom));
-  return { above: round(first.top - section.top), below: round(section.bottom - last) };
+  return { above: round(first.top - section.top), below: round(section.bottom - last), borderTop: parseFloat(style.borderTopWidth), borderBottom: parseFloat(style.borderBottomWidth) };
 }
 
 const list = (values: number[]): string => values.map((value) => `${value}px`).join(', ');
 const spread = (values: number[]): number => Math.max(...values) - Math.min(...values);
 
-const bandFaults = ({ above, below }: Numbers): string[] => [
-  ...((above as number) > 1 ? [`an empty band of the section stands ${above}px over the photo that opens it`] : []),
-  ...((below as number) > 1 ? [`an empty band of the section stands ${below}px under the last thing drawn in it`] : []),
-];
+/*
+ * Issue #304: what a theme itself draws is let through, and nothing else. The line between two cells of hero-3 is a border at the start of the
+ * second cell, as wide as the theme's own line (`--border-w`: 1px under six themes, 2px under Bold & Edgy, Playful & Fun, Retro & Nostalgic and
+ * Creative & Artistic). It stands inside the box of every cell but the first, so under the four themes the boxes of the cells differ by 2px, as
+ * they differ by 1px under Sunlit, where the rule let that through. A visitor sees none of it: the figures stand at one pitch and each text
+ * column is as wide as the next (96.66px each under Bold at 390px, 102.66px under Sunlit). So a cell is read without its line. Cells that differ
+ * by more than their lines are still not of one width.
+ */
+const withoutLines = (cells: number[], lines: number[] | undefined): number[] => cells.map((cell, at) => Math.round((cell - (lines?.[at] ?? 0)) * 2) / 2);
+
+/*
+ * Issue #304: what the theme itself draws at the edge of a band is let through, and nothing else. Retro & Nostalgic gives every band a border
+ * above and below (`src/site/themes/styles/retro.css`, `--border-w`: 2px). The photo of these heroes stands directly under that border and the
+ * last thing drawn directly over it: what the reading gave on main under Retro, 2px over the photo and 2px under the last thing, was the border
+ * and not an empty band. So `above` is read from under the band's top border and `below` to over its bottom one, each the border as the theme's
+ * token draws it on the band. A band with no border is read as before.
+ */
+const bandFaults = ({ above, below, borderTop, borderBottom }: Numbers): string[] => {
+  const over = (above as number) - Number(borderTop ?? 0);
+  const under = (below as number) - Number(borderBottom ?? 0);
+  return [
+    ...(over > 1 ? [`an empty band of the section stands ${over}px over the photo that opens it`] : []),
+    ...(under > 1 ? [`an empty band of the section stands ${under}px under the last thing drawn in it`] : []),
+  ];
+};
 
 /** The ways to make contact that do not stand one under another: on more lines than there are ways, or not across one line (`centres` or `lefts`). */
 const wayFaults =
@@ -811,9 +839,10 @@ export const PROBES: Probe[] = [
   })),
   {
     layout: 'hero-3', width: 390, title: 'each figure\u2019s label stands under its value, and the cells are of one width', probe: figuresOf,
-    faults: ({ cells, gaps }) => [
+    faults: ({ cells, lines, gaps }) => [
       ...(gaps as number[]).flatMap((gap, at) => (gap > 8 ? [`the label of figure ${at + 1} stands ${gap}px under the last line of its value`] : [])),
-      ...(spread(cells as number[]) > 1 ? [`the cells of the figures are not of one width: ${list(cells as number[])}`] : []),
+      // Each cell without the theme's line at its start (`withoutLines`).
+      ...(spread(withoutLines(cells as number[], lines as number[] | undefined)) > 1 ? [`the cells of the figures are not of one width: ${list(cells as number[])}`] : []),
     ],
     knownBad: [
       { numbers: { cells: [105.5, 122.5, 122.5], gaps: [142, 174, 142] }, faults: 4 },
