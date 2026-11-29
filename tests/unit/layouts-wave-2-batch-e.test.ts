@@ -1161,17 +1161,19 @@ describe('the eighteen layouts of wave 2, batch E', () => {
         plans: opened(part.split('</details>')[0]!, 'h3'),
         open: /^ name="[^"]+" open>/.test(part),
       }));
-    // As the wording comes, every plan has a period of its own: three controls, one plan each, every one written open,
-    // and all under one name, which is what makes a browser open one at a time.
-    expect(controls(pageOf('pricing-6'))).toEqual([{ period: 'Test per 0', plans: 1, open: true }, { period: 'Test per 1', plans: 1, open: true }, { period: 'Test per 2', plans: 1, open: true }]);
+    // As the wording comes, every plan has a period of its own: three controls, one plan each, all under one name, which is
+    // what makes a browser open one at a time. One control is written open, the one that holds the marked plan: with no plan
+    // asked for, the plan in the middle (issue #299). Before, every control was written open, and Chromium kept the first only.
+    expect(controls(pageOf('pricing-6'))).toEqual([{ period: 'Test per 0', plans: 1, open: false }, { period: 'Test per 1', plans: 1, open: true }, { period: 'Test per 2', plans: 1, open: false }]);
     expect(new Set([...pageOf('pricing-6').matchAll(/<details class="s-pricing-6-view" name="([^"]+)"/g)].map((found) => found[1])).size).toBe(1);
     // Two periods shared by the three plans of the wording, as a site has them: two controls, two plans and one, in the order the periods first come.
     expect(controls(pageWith('pricing-6', 'default', (own) => {
       for (const [at, plan] of (own.plans as { period?: string }[]).entries()) plan.period = at < 2 ? 'Monthly' : 'One-time';
-    }))).toEqual([{ period: 'Monthly', plans: 2, open: true }, { period: 'One-time', plans: 1, open: true }]);
-    // A plan whose period is blank counts as no period: it leaves its control, and the blank is on no control.
+    }))).toEqual([{ period: 'Monthly', plans: 2, open: true }, { period: 'One-time', plans: 1, open: false }]);
+    // A plan whose period is blank counts as no period: it leaves its control, and the blank is on no control. The marked plan
+    // has no period then, so the first period is the one written open.
     const blank = pageWith('pricing-6', 'default', (own) => { (own.plans as { period?: string }[])[0]!.period = '   '; });
-    expect(controls(blank)).toEqual([{ period: 'Test per 1', plans: 1, open: true }, { period: 'Test per 2', plans: 1, open: true }]);
+    expect(controls(blank)).toEqual([{ period: 'Test per 1', plans: 1, open: true }, { period: 'Test per 2', plans: 1, open: false }]);
     expect(blank).toContain('s-pricing-6-loose');
     // With no period at all there is no control, and every plan stands in one list.
     const none = pageOf('pricing-6', 'min');
