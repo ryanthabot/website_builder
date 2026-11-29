@@ -138,3 +138,49 @@ test('a save refused for its wording shows each issue at its field, brings the f
   await page.getByRole('button', { name: 'Save and get a link' }).click();
   await expect(page.getByLabel('Your private link')).toHaveValue(/\/d\/[\w-]+$/);
 });
+
+/** A 640 by 480 PNG, made in the page so no binary file lives in the repository (as tests/e2e/photos.spec.ts makes one). */
+async function png(page: Page): Promise<Buffer> {
+  const bytes = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 480;
+    const g = canvas.getContext('2d')!;
+    g.fillStyle = '#2ec4b6';
+    g.fillRect(0, 0, 640, 480);
+    return Array.from(Uint8Array.from(atob(canvas.toDataURL('image/png').split(',')[1]!), (c) => c.charCodeAt(0)));
+  });
+  return Buffer.from(bytes);
+}
+
+// Issue #258, item 5. The photos are a step of their own since issue #234, and a refusal whose first issue is at a photo
+// lands there (`refuse`, src/builder/state/index.ts): a wording step has no control for it. No test read that it does.
+// Not read here, because main does not do it: the description is not brought into view and nothing is given the focus.
+// The step's effect (FormsStep.tsx) runs on the step's first commit, when a photo field is still the stand-in its picker
+// replaces once it has loaded (PhotoField, FieldEditor.tsx): it finds no control to focus, and never runs again.
+test('a save refused for a photo lands on the photos step, shows the issue at its description and keeps what was typed', async ({ page }) => {
+  const { lastApiState, refuseNextSave } = await double;
+  await openBuilder(page);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await fillRequiredFacts(page);
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
+  await page.getByLabel('Add a photo').setInputFiles({ name: 'kitchen.png', mimeType: 'image/png', buffer: await png(page) });
+  const typed = 'A bright kitchen';
+  await page.getByLabel('Photo description').fill(typed);
+  await page.getByRole('button', { name: 'Next: review and send' }).click();
+  // The server refuses the photo: its issue is at the photo (`photo` of the hero), and the page's own check says nothing
+  // of a description that is typed. The double answers the next save with it, whatever it holds.
+  refuseNextSave({ error: 'invalid-content', issues: [{ sectionId: 'hero', path: 'photo', code: 'BAD_FORMAT', message: 'The server wrote this.' }] });
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  // The photos step, and not the wording step.
+  await expect(designer(page).getByRole('heading', { name: 'Your photos' })).toBeVisible();
+  await expect(designer(page).getByRole('heading', { name: 'Your wording' })).toHaveCount(0);
+  await expect(page.getByRole('alert')).toHaveText('We could not save your design. Nothing you typed is lost.');
+  // The issue is at the description of the photo, in the page's own words, and the description is there as it was typed.
+  const description = page.getByLabel('Photo description');
+  await expect(description).toHaveAttribute('aria-invalid', 'true');
+  await expect(description).toHaveAccessibleDescription(/Change this and try again\./);
+  await expect(description).toHaveValue(typed);
+  await expect(page.getByText('The server wrote this.')).toHaveCount(0);
+  expect(lastApiState().designs).toHaveLength(0);
+});
