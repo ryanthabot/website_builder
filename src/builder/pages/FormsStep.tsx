@@ -5,7 +5,7 @@ import { SECTION_NAMES } from '../../site/contract/section';
 import type { Content, SiteContent } from '../../site/spec/content';
 import { PreviewFrame } from '../../shared/preview/PreviewFrame';
 import { DEVICE_WIDTHS, DeviceToggle } from '../controls/DeviceToggle';
-import { fieldId, writeAt, type FieldFault } from '../content/FieldEditor';
+import { fieldId, pickerLoaded, writeAt, type FieldFault } from '../content/FieldEditor';
 import { formRules, issuesOfPart, SectionForm, sectionProgress } from '../content/SectionForm';
 import { hasPart, rulesOf, stepOfIssue, type Part } from '../content/rules';
 import { addressOf } from '../photos/store';
@@ -35,6 +35,20 @@ export function progressLine(what: string, verb: 'needs' | 'need', missing: numb
   return missing === 0 ? done : `Your ${what} ${verb} ${missing} more ${missing === 1 ? 'answer' : 'answers'}.`;
 }
 
+/** The controls of a field: what can be given the focus. */
+const CONTROL = 'input, select, textarea, button, [tabindex]';
+
+/**
+ * The control of a field that is given the focus after a refusal (Task 3.6): the one the message is at, which is
+ * marked as not valid (`faultProps`, FieldEditor.tsx), and otherwise the first control of the field. A photo's is its
+ * description, and not one of the two sliders that stand before it (issue #315). Nothing while the field holds no
+ * control: a photo field is a stand-in until its picker is loaded.
+ */
+export function landingControl(field: HTMLElement): HTMLElement | undefined {
+  const controls = [...(field.matches(CONTROL) ? [field] : []), ...field.querySelectorAll<HTMLElement>(CONTROL)];
+  return controls.find((one) => one.getAttribute('aria-invalid') === 'true') ?? controls[0];
+}
+
 export function FormsStep({ part, help, status, note, landmark }: {
   part: Part;
   help: string;
@@ -53,17 +67,22 @@ export function FormsStep({ part, help, status, note, landmark }: {
   // The issues of a refusal this step is responsible for: one line at the top, and a message at each of their fields.
   const mine = (fault?.issues ?? []).filter((issue) => stepOfIssue(issue, formRules(issue.sectionId, page, issue.sectionId === 'site' ? current.site : current.sections[issue.sectionId])) === part);
 
-  // After the step is drawn: the first issue of a refusal is brought into view, and the control of its field is given the focus (Task 3.6).
+  // After the step is drawn: the first issue of a refusal is brought into view, and the control of its field is given
+  // the focus (Task 3.6): the one the message is at (`landingControl` below). A photo field is a stand-in without a
+  // control until its picker is loaded (PhotoField, FieldEditor.tsx), so a refusal that lands here before that finds
+  // nothing, and the landing is made when the picker is there. It is made once: the effect runs again when
+  // `pickerLoaded` changes, and that changes once (issue #315).
   useEffect(() => {
     const refused = saveFault.value;
     if (!refused || refused.first.kind !== 'content') return;
     const { sectionId, path } = refused.first;
     const field = document.querySelector<HTMLElement>(`#form-${sectionId} [data-field="${path}"]`);
     if (!field) return;
-    const control = field.matches('input, select, textarea, button') ? field : field.querySelector<HTMLElement>('input, select, textarea, button, [tabindex]');
+    const control = landingControl(field);
+    if (!control) return;
     field.scrollIntoView({ block: 'center' });
-    (control ?? field).focus({ preventScroll: true });
-  }, [saveFault.value]);
+    control.focus({ preventScroll: true });
+  }, [saveFault.value, pickerLoaded.value]);
 
   // On the home page, where the tool's bar sticks at the top of the window, a text area that receives the focus is
   // brought under the bar (issue #258, item 1). The browser brings a text area to the line of its caret, a box inside

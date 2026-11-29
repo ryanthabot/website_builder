@@ -1,5 +1,6 @@
 import { createContext, type ComponentType } from 'preact';
 import type { VNode } from 'preact';
+import { signal } from '@preact/signals';
 import { useContext, useEffect, useState } from 'preact/hooks';
 import type { Button, PhotoRef, SiteContent } from '../../site/spec/content';
 import type { Design } from '../../site/spec/design';
@@ -90,6 +91,16 @@ export interface PhotoPickerProps {
 // The picker is Task 3.5's, which is built after this step: loaded only when the file is there, as the start page loads
 // the starting designs of Task 2.3.
 const pickers = import.meta.glob<{ default: ComponentType<PhotoPickerProps> }>('./PhotoPicker.tsx');
+
+/** The picker, once it has been loaded in this page: a photo field drawn again starts with it, and not with the stand-in. */
+let loadedPicker: ComponentType<PhotoPickerProps> | undefined;
+
+/**
+ * Whether the photo picker is loaded. It changes once, when the first photo field has loaded the picker. Until then a
+ * photo field is a stand-in without a control, so a refusal that lands on a step before that finds nothing to give the
+ * focus to: its landing is made again when this changes (FormsStep.tsx; issue #315).
+ */
+export const pickerLoaded = signal(false);
 
 export interface FieldEditorProps {
   rule: FieldRule;
@@ -197,10 +208,18 @@ export function FieldEditor({ rule, path, value }: FieldEditorProps) {
 
 /** A photo: the picker of Task 3.5 when the library of the builder holds it, and a line that says so when it does not. */
 function PhotoField({ id, rule, value, path, fault, onPatch }: { id: string; rule: FieldRule; value: PhotoRef | undefined; path: string; fault: FieldFault | undefined; onPatch(photo: PhotoRef | undefined): void }) {
-  const [Picker, setPicker] = useState<ComponentType<PhotoPickerProps> | undefined>(undefined);
+  // The picker of this page, once it has been loaded: the state starts with it, and not with the stand-in.
+  const [Picker, setPicker] = useState<ComponentType<PhotoPickerProps> | undefined>(() => loadedPicker);
   useEffect(() => {
-    const load = Object.values(pickers)[0];
-    load?.().then((mod) => setPicker(() => mod.default), () => undefined);
+    if (Picker) return;
+    Object.values(pickers)[0]?.().then(
+      (mod) => {
+        loadedPicker = mod.default;
+        setPicker(() => mod.default);
+        pickerLoaded.value = true;
+      },
+      () => undefined,
+    );
   }, []);
   if (Picker) return <Picker label={rule.label} value={value} onChange={onPatch} path={path} fault={fault} />;
   return (

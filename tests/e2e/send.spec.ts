@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { Refusal } from '../helpers/api';
 import { designer, fillRequiredFacts, openBuilder } from '../helpers/builder';
 import { library } from '../helpers/vite';
 
@@ -153,13 +154,8 @@ async function png(page: Page): Promise<Buffer> {
   return Buffer.from(bytes);
 }
 
-// Issue #258, item 5. The photos are a step of their own since issue #234, and a refusal whose first issue is at a photo
-// lands there (`refuse`, src/builder/state/index.ts): a wording step has no control for it. No test read that it does.
-// Not read here, because main does not do it: the description is not brought into view and nothing is given the focus.
-// The step's effect (FormsStep.tsx) runs on the step's first commit, when a photo field is still the stand-in its picker
-// replaces once it has loaded (PhotoField, FieldEditor.tsx): it finds no control to focus, and never runs again.
-test('a save refused for a photo lands on the photos step, shows the issue at its description and keeps what was typed', async ({ page }) => {
-  const { lastApiState, refuseNextSave } = await double;
+/** The photos step with a photo of the hero and its description, then the review step: what is typed is given back. */
+async function reachReviewWithAPhoto(page: Page): Promise<string> {
   await openBuilder(page);
   await page.getByRole('button', { name: 'Next: your wording' }).click();
   await fillRequiredFacts(page);
@@ -168,9 +164,25 @@ test('a save refused for a photo lands on the photos step, shows the issue at it
   const typed = 'A bright kitchen';
   await page.getByLabel('Photo description').fill(typed);
   await page.getByRole('button', { name: 'Next: review and send' }).click();
-  // The server refuses the photo: its issue is at the photo (`photo` of the hero), and the page's own check says nothing
-  // of a description that is typed. The double answers the next save with it, whatever it holds.
-  refuseNextSave({ error: 'invalid-content', issues: [{ sectionId: 'hero', path: 'photo', code: 'BAD_FORMAT', message: 'The server wrote this.' }] });
+  return typed;
+}
+
+/** What a refusal of the hero's photo says: its issue is at the photo (`photo` of the hero), and the page's own check says nothing of a description that is typed. The double answers the next save with it, whatever it holds. */
+const PHOTO_REFUSAL: Refusal = { error: 'invalid-content', issues: [{ sectionId: 'hero', path: 'photo', code: 'BAD_FORMAT', message: 'The server wrote this.' }] };
+
+// Issue #258, item 5. The photos are a step of their own since issue #234, and a refusal whose first issue is at a photo
+// lands there (`refuse`, src/builder/state/index.ts): a wording step has no control for it. No test read that it does.
+// Issue #315 (item 35 of #245): the description was neither brought into view nor given the focus. The step's effect
+// (FormsStep.tsx) ran on the step's first commit only, when a photo field is still the stand-in its picker replaces
+// once it has loaded (PhotoField, FieldEditor.tsx): it found no control to focus, and never ran again. Now the landing
+// is made again once the control is there: the description, and not one of the photo's two sliders, has the focus, and
+// stands whole in the window and under the tool's bar.
+test('a save refused for a photo lands on the photos step, shows the issue at its description and keeps what was typed', async ({ page }) => {
+  const { lastApiState, refuseNextSave } = await double;
+  // The landing scrolls the page smoothly; its place is read where the scroll ends, as for a visitor who asked for less motion.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const typed = await reachReviewWithAPhoto(page);
+  refuseNextSave(PHOTO_REFUSAL);
   await page.getByRole('button', { name: 'Save and get a link' }).click();
   // The photos step, and not the wording step.
   await expect(designer(page).getByRole('heading', { name: 'Your photos' })).toBeVisible();
@@ -183,4 +195,38 @@ test('a save refused for a photo lands on the photos step, shows the issue at it
   await expect(description).toHaveValue(typed);
   await expect(page.getByText('The server wrote this.')).toHaveCount(0);
   expect(lastApiState().designs).toHaveLength(0);
+  // Its place after the landing: whole in the window (not only the first lines of it), and under the bar, not beneath it.
+  await expect(description).toBeFocused();
+  await expect(description).toBeInViewport({ ratio: 1 });
+  const place = await description.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, bar: document.querySelector('.b-bar')!.getBoundingClientRect().bottom, foot: innerHeight };
+  });
+  expect(place.top, 'the description under the bar').toBeGreaterThanOrEqual(place.bar);
+  expect(place.bottom, 'the description above the foot of the window').toBeLessThanOrEqual(place.foot);
+});
+
+// Issue #315, the other way in. A visit that comes back to its kept draft opens on the step it left (the start screen's
+// "Keep working on it"), so the photos step is not drawn until a refusal lands on it: the picker was never loaded in
+// this page, and the photo field is the stand-in on the step's first commit. The landing waits for the picker, and is
+// made once, when it is there.
+test('a save refused for a photo lands on the description when the photos step was not drawn before in this page', async ({ page }) => {
+  const { refuseNextSave } = await double;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const typed = await reachReviewWithAPhoto(page);
+  // The draft is kept in the browser as soon as the step changes. It is read until the review step is in it, then the
+  // page is opened again, and the builder with it.
+  const path = '/src/builder/state/draft.ts';
+  await expect.poll(() => page.evaluate(async (module) => ((await (await import(module)).loadLatestDraft())?.step ?? ''), path)).toBe('review');
+  await page.reload();
+  await designer(page).getByRole('link', { name: 'Keep working on it' }).click();
+  await expect(designer(page).getByRole('heading', { name: 'Review and send' })).toBeVisible();
+  refuseNextSave(PHOTO_REFUSAL);
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  await expect(designer(page).getByRole('heading', { name: 'Your photos' })).toBeVisible();
+  const description = page.getByLabel('Photo description');
+  await expect(description).toBeFocused();
+  await expect(description).toBeInViewport({ ratio: 1 });
+  await expect(description).toHaveValue(typed);
+  await expect(description).toHaveAttribute('aria-invalid', 'true');
 });
