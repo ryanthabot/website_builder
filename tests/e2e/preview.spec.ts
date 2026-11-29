@@ -86,6 +86,10 @@ test('a link in the preview does not leave the preview', async ({ page, context 
 //   browser keeps what is in view where it is by moving the scroll position 3px (1500 became 1503, read on 2026-11-28 at
 //   1280px); on a phone the two layouts are as tall, and the number stays (1500 at 390px). So the test holds the view,
 //   to the pixel, and not the number.
+// - Since issue #235 the blank design's FAQ shows the marks of its empty list, and the two layouts are no longer as tall
+//   on a desk: the single column stacks the heading over the list, and the two columns stand the heading beside it. So
+//   the section under the FAQ stands higher by exactly what the FAQ lost, by the height the new layout took away and by
+//   nothing else: the scroll is where it was.
 test('a layout change replaces that section and keeps the scroll position', async ({ page }) => {
   await openBuilder(page);
   const body = page.frameLocator('iframe[name="preview"]').locator('body');
@@ -93,12 +97,15 @@ test('a layout change replaces that section and keeps the scroll position', asyn
   await body.evaluate(() => window.scrollTo(0, 1500));
   // On a phone one bar stands, for the section nearest the top of the frame (issue #234): the preview is brought to the FAQ first, as a visitor scrolls it there.
   await bringSection(page, 'faq');
-  // Where the next section stands in the frame's viewport, to the pixel: what a visitor sees kept in place.
-  const view = () => body.evaluate(() => Math.round(document.getElementById('contact')!.getBoundingClientRect().top));
+  // Where the next section stands in the frame's viewport: what a visitor sees kept in place; and how tall the FAQ is.
+  const view = () => body.evaluate(() => document.getElementById('contact')!.getBoundingClientRect().top);
+  const tall = () => body.evaluate(() => document.getElementById('faq')!.getBoundingClientRect().height);
   expect(await body.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   const before = await view();
+  const beforeTall = await tall();
   await page.getByRole('group', { name: 'FAQ section' }).getByRole('button', { name: 'Next layout' }).click();
   await expect.poll(() => previewHtml(page)).toContain('class="s-faq-2 ');
-  expect(await view()).toBe(before);
+  // To a pixel: each layout rounds its own heights.
+  expect(Math.abs((await view()) - (before - (beforeTall - (await tall()))))).toBeLessThanOrEqual(1);
   expect(await previewHtml(page)).toContain('class="s-hero-1 ');
 });

@@ -96,6 +96,8 @@ test('sections can be added, moved and removed, within the rules', async ({ page
   const cta = page.getByRole('group', { name: 'Call to action section' });
   await cta.getByRole('button', { name: 'Move up' }).click();
   await expect.poll(() => previewHtml(page)).toMatch(/id="cta"[\s\S]*id="faq"/);
+  // Moved up over the questions of the FAQ, it is all the further from the top of the frame on a phone (issue #235).
+  await bringSection(page, 'cta');
   await cta.getByRole('button', { name: 'Remove section' }).click();
   await expect.poll(() => previewHtml(page)).not.toContain('id="cta"');
   await expect(page.getByRole('group', { name: 'Header section' }).getByRole('button', { name: 'Remove section' })).toHaveCount(0);
