@@ -47,15 +47,24 @@ export default defineConfig({
     { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: [/tests\/e2e\/api\//, /tests\/e2e\/public-weight\.spec\.ts/], dependencies: ['api'], use: { ...devices['Pixel 5']! } },
     { name: 'tools', testMatch: /tests\/tools\/.*\.spec\.ts/, workers: 4 },
   ],
+  // Issue #326: the dev server of a run reads `.dev.vars.e2e` and never a developer's `.dev.vars`, where a real sending
+  // key may be. `scripts/dev-vars.mjs` is both the first step of the command below, which writes that file from the
+  // committed example before the server starts, and this teardown, which removes it when the run is over.
+  globalTeardown: 'scripts/dev-vars.mjs',
   // `--strictPort`: a taken port stops Vite. It never moves to the next one, which no run would read.
   // `reuseExistingServer: false`: a taken port stops the run, with the port in its message. A run never tests a server
   // it did not start.
   webServer: {
-    command: `npm run dev -- --port ${port} --strictPort`,
+    // The first step writes the run's own settings file. It runs before the server starts, as `globalSetup` would not:
+    // Playwright starts the server first.
+    command: `node scripts/dev-vars.mjs write && npm run dev -- --port ${port} --strictPort`,
     port,
     reuseExistingServer: false,
     timeout: 120_000,
     // Task 3.10: the two example posts of the blog are drafts. The tests need them, and nowhere else is a draft built.
-    env: { BLOG_DRAFTS: '1' },
+    // Issue #326: `CLOUDFLARE_ENV` is the environment the server runs under. With a name, the plugin's loader reads
+    // `.dev.vars.<name>` first and that file alone when it exists. It goes in `env`, which is the same on Windows and on
+    // Linux; a prefix in the command would not be.
+    env: { BLOG_DRAFTS: '1', CLOUDFLARE_ENV: 'e2e' },
   },
 });

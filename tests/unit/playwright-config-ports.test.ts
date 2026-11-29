@@ -1,8 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { afterAll, describe, expect, it } from 'vitest';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import config, { portOf } from '../../playwright.config';
 import weight from '../../playwright.weight.config';
 import { blocks, edited, prose, readPlan, section, type Block, type Plan } from './plan-read';
@@ -485,7 +485,7 @@ function editedIn(plan: Plan, heading: RegExp, named: string, from: string, to: 
   return out;
 }
 
-const GOOD_COMMAND = '    command: `npm run dev -- --port ${port} --strictPort`,';
+const GOOD_COMMAND = '    command: `node scripts/dev-vars.mjs write && npm run dev -- --port ${port} --strictPort`,';
 const OLD_COMMAND = "    command: 'npm run dev -- --port 5199',";
 const GOOD_SOCKET = '    server: { middlewareMode: true, ws: false },';
 const OLD_SOCKET = '    server: { middlewareMode: true },';
@@ -504,7 +504,7 @@ describe('the same readings, with each fault of issue #143 put back', () => {
     const other = file(CONFIG).replace('--port ${port} --strictPort', '--port 5199 --strictPort');
     expect(wrongInPlaywrightConfig(other, CONFIG)).toEqual([
       FIXED_PORT(CONFIG, 'after `--port` in the command of the dev server'),
-      `${CONFIG} starts the dev server on another port than the one the run waits for: \`port\` is port, and the command is \`npm run dev -- --port 5199 --strictPort\`.`,
+      `${CONFIG} starts the dev server on another port than the one the run waits for: \`port\` is port, and the command is \`${OWN_STEP}npm run dev -- --port 5199 --strictPort\`.`,
     ]);
   });
 
@@ -704,5 +704,245 @@ describe('the specs of tests/e2e/api run one after another, in a project of thei
     expect(wrongInIsolation(before, blockOfTask(PLAN))).toEqual([WITHOUT_API, WITHOUT_ORDER]);
     // With them taken out, nothing else is said of the block of Task 1.1.
     expect(wrongInPlan(PLAN)).toEqual([]);
+  });
+});
+
+// ---------- The dev server of a run reads a file of the run's own (issue #326) ----------
+
+/**
+ * Issue #326. The dev server that `webServer` starts read a developer's own settings file from the root of the tree, and
+ * on a machine where that file holds a real sending key, `npm run test:e2e` would send real mail from the specs that
+ * send a design. The run now starts its server under an environment name of its own, `e2e`, so that the plugin's loader
+ * reads `.dev.vars.e2e` and that file alone: with a name it tries `.dev.vars.<name>` first and reads it alone when it
+ * exists, and falls back to a developer's file only when it is missing (wrangler 4.168.0, `loadDotDevDotVars`). So the
+ * file must be there before the server starts, and it can hold test values only: it is the committed example, copied.
+ *
+ * Playwright's own order (1.65.1, `lib/runner/index.js`: `createGlobalSetupTasks` and the loop of `TaskRunner`) decides
+ * where each is done. The server is started before any `globalSetup` runs. A teardown hook runs before the server is
+ * stopped, and a server that is alive when its file goes restarts on a developer's file. And a task's teardown is queued
+ * only when its turn comes, so a run whose server fails to start runs no teardown hook at all. So the first step of the
+ * `webServer` command writes the file, and `globalTeardown` removes it in a handler of the runner's `exit`, which runs
+ * after the server is stopped. A run whose server failed to start leaves the file: test values only, ignored by git, and
+ * written again by the next run.
+ *
+ * `scripts/dev-vars.mjs` is both, the step and the teardown. It is plain JavaScript because the command runs it with
+ * Node, not through Vite. It was measured before the change (Windows, Node 24.21.0), with the dev server started as the
+ * `webServer` starts it and a made-up key in a developer's file: with no environment name the server said "Using secrets
+ * defined in .dev.vars"; with `CLOUDFLARE_ENV=e2e` and the run's file from the example it said "Using secrets defined
+ * in .dev.vars.e2e", and answered `GET /api/config` with 200.
+ *
+ * The name of a developer's file is built here from its parts, so that the reading below does not find it in this file.
+ */
+
+const DEVELOPERS_FILE = ['.dev', 'vars'].join('.');
+const EXAMPLE = ['.dev', 'vars', 'example'].join('.');
+const SCRIPT = 'scripts/dev-vars.mjs';
+const OWN_FILE = ['.dev', 'vars', 'e2e'].join('.');
+/** The environment of a run, as the `env` of `webServer` gives it. */
+const OWN_ENVIRONMENT = "CLOUDFLARE_ENV: 'e2e'";
+/** The first step of the command of the dev server. */
+const OWN_STEP = 'node scripts/dev-vars.mjs write && ';
+/** The teardown of the run, as the config names it. */
+const OWN_TEARDOWN = "globalTeardown: 'scripts/dev-vars.mjs',";
+
+/** What is wrong with the text of a `playwright.config.ts` as to the file of the run, as a report says it. Nothing wrong gives an empty list. */
+function wrongInOwnDevVars(source: string, where: string): string[] {
+  const wrong: string[] = [];
+  const command = /^\s*command: (.+),$/m.exec(source)?.[1] ?? '';
+  if (!command.includes(`${OWN_STEP}npm run dev --`)) {
+    wrong.push(`${where} does not write ${OWN_FILE} from the committed example as the first step of the \`webServer\` command. The server would start before the file is there, and read a developer's ${DEVELOPERS_FILE}.`);
+  }
+  const env = /^\s*env: \{(.*)\},?$/m.exec(source)?.[1];
+  if (!env?.includes(OWN_ENVIRONMENT)) {
+    wrong.push(`${where} starts the dev server under no environment of its own (\`${OWN_ENVIRONMENT}\` in the \`env\` of \`webServer\`), so the loader reads a developer's ${DEVELOPERS_FILE}.`);
+  }
+  if (!source.includes(OWN_TEARDOWN)) {
+    wrong.push(`${where} names no teardown that removes ${OWN_FILE} when the run ends: \`globalTeardown\` must be \`${SCRIPT}\`.`);
+  }
+  return wrong;
+}
+
+/** Every file under a folder, at any depth. */
+function filesUnder(folder: string): string[] {
+  return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? filesUnder(join(folder, entry.name)) : [join(folder, entry.name)]));
+}
+
+/**
+ * The files under tests/ that read a developer's settings file by name, as a report says them. Nothing wrong gives an
+ * empty list. Two ways are read: a call on the file system whose arguments name the file, and a constant that holds its
+ * name. A sentence that only mentions the file is not a read.
+ */
+function developersFileIn(files: { path: string; text: string }[]): string[] {
+  const name = DEVELOPERS_FILE.replaceAll('.', String.raw`\.`);
+  const quoted = `(['"\`])${name}\\1`;
+  const onTheFileSystem = new RegExp(`\\b(?:readFileSync|readFile|existsSync|statSync|copyFileSync|copyFile|writeFileSync|appendFileSync|createReadStream|rmSync|readdirSync)\\([^);]*?${quoted}`);
+  const held = new RegExp(`(?:=|:)\\s*${quoted}`);
+  return files
+    .filter((one) => onTheFileSystem.test(one.text) || held.test(one.text))
+    .map((one) => `${one.path} names a developer's ${DEVELOPERS_FILE} by name. A test reads the settings it needs from elsewhere, never from that file.`);
+}
+
+/** A scratch folder that holds a copy of an example of settings, as the root of a tree does, where the step of the run can write. */
+function treeWith(example: string): string {
+  mkdirSync(join(ROOT, 'artifacts'), { recursive: true });
+  const folder = mkdtempSync(join(ROOT, 'artifacts', 'dev-vars-'));
+  FOLDERS.push(folder);
+  writeFileSync(join(folder, '.dev.vars.example'), example);
+  return folder;
+}
+
+/** The first step of the command, run in `folder` by Node as the command runs it. */
+const step = (folder: string) => spawnSync(process.execPath, [join(ROOT, SCRIPT), 'write'], { cwd: folder, encoding: 'utf8', timeout: 60_000 });
+
+type Step = { OWN_ENVIRONMENT: string; OWN_FILE: string; removeAtExit: (folder: string) => () => void; default: (config: { configFile?: string; rootDir?: string }) => void };
+
+/** The step and the teardown as a module, loaded as Playwright loads the teardown. */
+const script = async (): Promise<Step> => (await import(pathToFileURL(join(ROOT, SCRIPT)).href)) as Step;
+
+/** What Section 0.7 says of the end-to-end run and a developer's file, as a report says it. Nothing wrong gives an empty list. */
+function wrongInCommands(plan: Plan): string[] {
+  const row = section(plan, headingOfPart('0.7')).lines.find((line) => line.startsWith('| `npm run test:e2e` |'));
+  if (!row) return ['plan.md: Section 0.7 has no row for `npm run test:e2e`.'];
+  // The two sentences of PR #327 on a second run stay in the row.
+  const said = ['on a settings file of its own', `\`${OWN_FILE}\``, 'never a developer'];
+  return said.filter((words) => !row.includes(words)).map((words) => `plan.md: the row of \`npm run test:e2e\` in Section 0.7 does not say "${words}". It must say that the run starts its server on a settings file of its own and so never reads a developer's ${DEVELOPERS_FILE}.`);
+}
+
+describe('the dev server of a run reads a file of its own, never a developer\'s (issue #326)', () => {
+  it('the config gives the server an environment of its own, writes the file first, and removes it when the run ends', () => {
+    expect(wrongInOwnDevVars(file(CONFIG), CONFIG)).toEqual([]);
+    // As a run reads the config: the environment goes to the command in the `env` of `webServer`, the same on Windows and on Linux.
+    expect(webServer.command.startsWith(OWN_STEP)).toBe(true);
+    expect(webServer.command.endsWith('npm run dev -- --port ' + String(webServer.port) + ' --strictPort')).toBe(true);
+    expect(webServer.env?.CLOUDFLARE_ENV).toBe('e2e');
+    expect(config.globalTeardown).toBe(SCRIPT);
+  });
+
+  it('and the step and the config name the same environment and the same file', async () => {
+    const { OWN_ENVIRONMENT, OWN_FILE } = await script();
+    expect(OWN_ENVIRONMENT).toBe(webServer.env?.CLOUDFLARE_ENV);
+    expect(OWN_FILE).toBe('.dev.vars.e2e');
+  });
+
+  it('report a config that starts the server under no environment of its own, or before the file is written, or that never removes it', () => {
+    const asMain = file(CONFIG).replace(OWN_STEP, '').replace(`, ${OWN_ENVIRONMENT}`, '');
+    // The fault is in the copy, and nowhere else.
+    expect(asMain).not.toBe(file(CONFIG));
+    expect(wrongInOwnDevVars(asMain, CONFIG)).toEqual([
+      `${CONFIG} does not write ${OWN_FILE} from the committed example as the first step of the \`webServer\` command. The server would start before the file is there, and read a developer's ${DEVELOPERS_FILE}.`,
+      `${CONFIG} starts the dev server under no environment of its own (\`CLOUDFLARE_ENV: 'e2e'\` in the \`env\` of \`webServer\`), so the loader reads a developer's ${DEVELOPERS_FILE}.`,
+    ]);
+    const silent = file(CONFIG).replace(`${OWN_TEARDOWN}\n`, '');
+    expect(silent).not.toBe(file(CONFIG));
+    expect(wrongInOwnDevVars(silent, CONFIG)).toEqual([`${CONFIG} names no teardown that removes ${OWN_FILE} when the run ends: \`globalTeardown\` must be \`${SCRIPT}\`.`]);
+    // Only the environment gone: the server would read a developer's file although the step wrote the run's.
+    expect(wrongInOwnDevVars(file(CONFIG).replace(`, ${OWN_ENVIRONMENT}`, ''), CONFIG)).toEqual([
+      `${CONFIG} starts the dev server under no environment of its own (\`CLOUDFLARE_ENV: 'e2e'\` in the \`env\` of \`webServer\`), so the loader reads a developer's ${DEVELOPERS_FILE}.`,
+    ]);
+  });
+
+  it('nothing under tests/ reads a developer\'s settings file by name', () => {
+    const files = filesUnder(join(ROOT, 'tests')).map((path) => ({ path: relative(ROOT, path).replaceAll('\\', '/'), text: readFileSync(path, 'utf8') }));
+    expect(files.length).toBeGreaterThan(50);
+    expect(developersFileIn(files)).toEqual([]);
+    // Known-bad: a helper that reads the file for the run, and a constant that holds its name. Both are built from the parts of the name, as this file may not hold it.
+    const sentence = `It reads \`${DEVELOPERS_FILE}\` itself.`;
+    const planted = [
+      { path: 'tests/helpers/one.ts', text: `const key = readFileSync('${DEVELOPERS_FILE}', 'utf8');` },
+      { path: 'tests/unit/two.test.ts', text: `const developers = '${DEVELOPERS_FILE}';` },
+    ];
+    // A sentence that only mentions the file is not a read.
+    expect(developersFileIn([{ path: 'tests/unit/three.test.ts', text: sentence }])).toEqual([]);
+    expect(developersFileIn(planted)).toEqual([
+      `tests/helpers/one.ts names a developer's ${DEVELOPERS_FILE} by name. A test reads the settings it needs from elsewhere, never from that file.`,
+      `tests/unit/two.test.ts names a developer's ${DEVELOPERS_FILE} by name. A test reads the settings it needs from elsewhere, never from that file.`,
+    ]);
+  });
+
+  it('the step writes the committed example under the name of the run, and writes it once', () => {
+    const example = file(EXAMPLE);
+    const folder = treeWith(example);
+    // A hand-written key in the run's file cannot survive into a run: the step writes the example over it.
+    writeFileSync(join(folder, OWN_FILE), example.replace('RESEND_API_KEY=', 'RESEND_API_KEY=re_abcdefghijklmnop'));
+    const first = step(folder);
+    expect(first.status, first.stderr).toBe(0);
+    expect(readFileSync(join(folder, OWN_FILE), 'utf8')).toBe(example);
+    // A file that already holds the example is left alone: a second run in the same tree does not make the first run's
+    // server restart by touching the file.
+    const past = new Date('2020-01-01T00:00:00Z');
+    utimesSync(join(folder, OWN_FILE), past, past);
+    expect(step(folder).status).toBe(0);
+    expect(Math.round(statSync(join(folder, OWN_FILE)).mtimeMs)).toBe(past.getTime());
+  });
+
+  it('the step refuses an example that holds a sending key, and writes nothing then', () => {
+    const withKey = file(EXAMPLE).replace('RESEND_API_KEY=', 'RESEND_API_KEY=re_abcdefghijklmnop');
+    expect(withKey).not.toBe(file(EXAMPLE));
+    const folder = treeWith(withKey);
+    const ran = step(folder);
+    expect(ran.status).not.toBe(0);
+    expect(ran.stderr).toContain('RESEND_API_KEY');
+    expect(existsSync(join(folder, OWN_FILE))).toBe(false);
+  });
+
+  it('the teardown removes the file in a handler of the runner\'s exit, which runs after the server is stopped', async () => {
+    const folder = treeWith(file(EXAMPLE));
+    expect(step(folder).status).toBe(0);
+    expect(existsSync(join(folder, OWN_FILE))).toBe(true);
+    const on = vi.spyOn(process, 'on').mockImplementation((() => process) as never);
+    const handlers = (): (() => void)[] => on.mock.calls.filter(([name]) => name === 'exit').map(([, atExit]) => atExit as () => void);
+    try {
+      // The folder is the one of the configuration file, where the step wrote the file. `rootDir` is read by no hook
+      // that removes anything: in a hook of a real run (Playwright 1.65.1) it was `tests/`, and the file stayed.
+      (await script()).default({ rootDir: folder });
+      expect(handlers()).toEqual([]);
+      on.mockClear();
+      (await script()).default({ configFile: join(folder, 'playwright.config.ts') });
+    } finally {
+      const [atExit, ...more] = handlers();
+      on.mockRestore();
+      expect(more).toEqual([]);
+      expect(atExit).toBeDefined();
+      // Nothing is removed before the handler runs: the hook itself leaves the file, as the server is alive then.
+      expect(existsSync(join(folder, OWN_FILE))).toBe(true);
+      atExit!();
+      expect(existsSync(join(folder, OWN_FILE))).toBe(false);
+    }
+    // The same function removes the file of the tree it is given, and of no other.
+    const other = treeWith(file(EXAMPLE));
+    expect(step(other).status).toBe(0);
+    expect(step(folder).status).toBe(0);
+    (await script()).removeAtExit(other)();
+    expect(existsSync(join(other, OWN_FILE))).toBe(false);
+    expect(existsSync(join(folder, OWN_FILE))).toBe(true);
+  });
+
+  it('git ignores the file of the run and keeps the example', () => {
+    const ignored = (path: string): boolean => {
+      const ran = spawnSync('git', ['check-ignore', '-q', path], { cwd: ROOT, encoding: 'utf8', timeout: 60_000 });
+      if (ran.error) throw ran.error;
+      return ran.status === 0;
+    };
+    expect(ignored(OWN_FILE)).toBe(true);
+    expect(ignored(EXAMPLE)).toBe(false);
+    expect(ignored(DEVELOPERS_FILE)).toBe(true);
+  });
+
+  it('and Section 0.7 says that the end-to-end run never reads a developer\'s file', () => {
+    expect(wrongInCommands(PLAN)).toEqual([]);
+    const row = PLAN.findIndex((line) => line.startsWith('| `npm run test:e2e` |'));
+    expect(row).toBeGreaterThan(-1);
+    // What PR #327 added stays in the row: the sentence is added after it, as the last of the cell.
+    expect(PLAN[row]).toContain('A second run on a tree that was run before needs an empty local database first');
+    const asBefore = [...PLAN];
+    asBefore[row!] = asBefore[row!]!.replace(/ The run starts its server on a settings file of its own.*?(?= \|$)/, '');
+    // The fault is in the copy of the plan, and nowhere else.
+    expect(asBefore).not.toEqual(PLAN);
+    expect(asBefore[row]).not.toContain('settings file of its own');
+    expect(wrongInCommands(asBefore)).toEqual([
+      `plan.md: the row of \`npm run test:e2e\` in Section 0.7 does not say "on a settings file of its own". It must say that the run starts its server on a settings file of its own and so never reads a developer's ${DEVELOPERS_FILE}.`,
+      `plan.md: the row of \`npm run test:e2e\` in Section 0.7 does not say "\`${OWN_FILE}\`". It must say that the run starts its server on a settings file of its own and so never reads a developer's ${DEVELOPERS_FILE}.`,
+      `plan.md: the row of \`npm run test:e2e\` in Section 0.7 does not say "never a developer". It must say that the run starts its server on a settings file of its own and so never reads a developer's ${DEVELOPERS_FILE}.`,
+    ]);
   });
 });
