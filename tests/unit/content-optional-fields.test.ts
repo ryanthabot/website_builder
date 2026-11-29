@@ -6,7 +6,7 @@ import worker from '../../src/server/index';
 import { LAYOUTS } from '../../src/site/contract/catalog';
 import type { RenderContext } from '../../src/site/contract/section';
 import { renderSection } from '../../src/site/generator/render';
-import type { Content } from '../../src/site/spec/content';
+import type { Content, ContentOf } from '../../src/site/spec/content';
 import type { Design, SectionType } from '../../src/site/spec/design';
 import { formatDate, isoDate, parseDate } from '../../src/site/spec/date';
 import { buildFixtureContent } from '../../src/site/spec/fixtures';
@@ -502,7 +502,7 @@ describe('the layouts take the field where it is there, and draw what they drew 
 
 // ---------- The server ----------
 
-type Sent = { turnstileToken?: string; design: Record<string, unknown>; content: unknown; [name: string]: unknown };
+type Sent = { turnstileToken?: string; design: unknown; content: unknown; [name: string]: unknown };
 /** A key of its own for a request, so that no test is refused by the minute of another. */
 const key = (): Record<string, string> => ({ 'x-test-rate-key': randomBytes(8).toString('hex') });
 const DUMMY = 'XXXX.DUMMY.TOKEN.XXXX';
