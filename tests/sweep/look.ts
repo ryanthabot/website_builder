@@ -33,6 +33,8 @@ export interface Probe {
   issue?: number;
   /** The theme the page is read under, when the fault shows under one that is not the default (issue #268, D: a page reads the same under all ten). */
   theme?: string;
+  /** The row is read with one, two or three items (issue #283). Two is the page of the minimum; one is kept from it. */
+  items?: 1 | 2 | 3;
 }
 
 /** Waits for the fonts and the images of the page. Runs in the page. */
@@ -699,13 +701,96 @@ const LOOK_264: Probe[] = [
   },
 ];
 
-/** Every reading of the look of the library: those of issue #263 and of issue #268 above, in that order, then those of issue #264. */
+/** Every reading of the look of the library: those of issue #263 and of issue #268 above, in that order, then those of issue #264, then those of issue #283. */
 PROBES.push(...LOOK_264);
+
+/**
+ * Issue #283, the review of the carry of PR #280: a row that closes by a count class keeps as many columns as it has
+ * items at every width, and one item is never narrower than a column of its row. A count class written before the base
+ * rule of a wider screen lost to it there. The rules ask for two photos and two plans at the least, so the page of the
+ * minimum holds two: a reading of one keeps the first item and gives the row the class its layout gives one, which is
+ * what the layout draws for one. `knownBad` is what each reading gave on 3bef2db, the head of PR #280, read by
+ * `artifacts/look-283/counts.mjs`.
+ */
+
+/** Keeps the first item of the row of a layout that closes around its items, and gives the row the class its layout gives one. The table is written inside, as the page runs the function alone. Runs in the page. */
+export function keepFirst(layout: string): void {
+  const counted: Record<string, [string, string, string]> = {
+    'gallery-1': ['grid', '', ''], 'gallery-2': ['cols', 'few-1', 'few-2'], 'gallery-6': ['sets', '', ''], 'gallery-10': ['grid', '', ''],
+    'pricing-9': ['grid', 'few-1', 'few-2'], 'reviews-10': ['rest', '', ''],
+  };
+  const [part, one, two] = counted[layout]!;
+  const row = document.querySelector(`[class^="s-${layout} "] .s-${layout}-${part}`)!;
+  [...row.children].slice(1).forEach((child) => child.remove());
+  if (two) row.classList.remove(`s-${layout}-${two}`);
+  if (one) row.classList.add(`s-${layout}-${one}`);
+}
+
+/** A row that closes by a count: its items, the columns it keeps with a width, the share of the row its first item takes, the share of one column of the row when it is full, and how much of the row stands empty. Runs in the page. */
+export function countOf(layout: string): Numbers {
+  const part = { 'gallery-1': 'grid', 'gallery-2': 'cols', 'gallery-6': 'sets', 'gallery-10': 'grid', 'pricing-9': 'grid', 'reviews-10': 'rest' }[layout]!;
+  // The columns the row keeps when it has enough items, from each width it changes at: the widest first.
+  const full = ({ 'gallery-2': [[1024, 4], [640, 3], [0, 2]], 'pricing-9': [[1240, 4], [880, 3], [560, 2], [0, 1]] } as Record<string, [number, number][]>)[layout] ?? [[0, 1]];
+  const row = document.querySelector(`[class^="s-${layout} "] .s-${layout}-${part}`)!;
+  const style = getComputedStyle(row);
+  // A grid lists the tracks it collapsed too: only a track with a width is a column.
+  const columns = style.display === 'grid' ? style.gridTemplateColumns.split(' ').filter((track) => parseFloat(track) > 0).length : parseInt(style.columnCount, 10);
+  const width = row.getBoundingClientRect().width;
+  const gap = parseFloat(style.columnGap) || 0;
+  const items = row.children.length;
+  const enough = full.find(([from]) => window.innerWidth >= from)![1];
+  const share = (px: number): number => Math.round((px / width) * 1000) / 10;
+  return {
+    items,
+    columns,
+    share: share(row.firstElementChild!.getBoundingClientRect().width),
+    column: share((width - gap * (enough - 1)) / enough),
+    // The share of the row that stands empty: its columns that hold no item.
+    free: columns > items ? Math.round((1 - items / columns) * 1000) / 10 : 0,
+  };
+}
+
+const countFaults =
+  (what: string): Probe['faults'] =>
+  ({ items, columns, share, column, free }: Numbers): string[] => {
+    const wrong: string[] = [];
+    if ((columns as number) > (items as number)) wrong.push(`the row keeps ${columns} columns for ${items} ${what}, so ${free}% of it stands empty`);
+    if ((items as number) === 1 && (share as number) < (column as number) - 1) wrong.push(`the one ${what.replace(/s$/, '')} takes ${share}% of its row, and a column of the row ${column}%`);
+    return wrong;
+  };
+
+/** What each reading of issue #283 gave on 3bef2db, the head of PR #280, and how many faults `faults` must say of it. */
+const KNOWN_BAD_283: Record<string, Probe['knownBad']> = {
+  'gallery-2-one-1280': { numbers: { items: 1, columns: 4, share: 4.6, column: 23.7, free: 75 }, faults: 2 },
+  'gallery-2-one-700': { numbers: { items: 1, columns: 3, share: 15.2, column: 32.2, free: 66.7 }, faults: 2 },
+  'pricing-9-one-1280': { numbers: { items: 1, columns: 4, share: 23.7, column: 23.7, free: 75 }, faults: 1 },
+  'pricing-9-one-900': { numbers: { items: 1, columns: 3, share: 32.2, column: 32.2, free: 66.7 }, faults: 1 },
+  'gallery-2-two-1280': { numbers: { items: 2, columns: 4, share: 23.7, column: 23.7, free: 50 }, faults: 1 },
+};
+
+const LOOK_283: Probe[] = [
+  ...[1280, 700].map((width): Probe => ({
+    layout: 'gallery-2', width, items: 1, issue: 283, title: 'with one photo, the row keeps one column, and the photo is as wide as a column of its row', probe: countOf,
+    faults: countFaults('photos'), knownBad: KNOWN_BAD_283[`gallery-2-one-${width}`]!,
+  })),
+  // From 880px the row of pricing-9 keeps three columns and then four; under that, one plan already took the row.
+  ...[1280, 900].map((width): Probe => ({
+    layout: 'pricing-9', width, items: 1, issue: 283, title: 'with one plan, the row closes around it, and no quarter of it stands empty', probe: countOf,
+    faults: countFaults('plans'), knownBad: KNOWN_BAD_283[`pricing-9-one-${width}`]!,
+  })),
+  {
+    layout: 'gallery-2', width: 1280, items: 2, issue: 283, title: 'with two photos, the row closes around them, and no half of it stands empty', probe: countOf,
+    faults: countFaults('photos'), knownBad: KNOWN_BAD_283['gallery-2-two-1280']!,
+  },
+];
+PROBES.push(...LOOK_283);
 
 /** What the reading of one probe gives on the page it names: the page of its layout on the gallery, at its width. */
 export async function read(page: Page, probe: Probe, theme: string): Promise<Reading> {
   await page.setViewportSize({ width: probe.width, height: 800 });
-  await page.goto(`http://site.test/${probe.layout}/${theme}/default.html`);
+  // The page of the default wording, or of the minimum when the reading names how many items it reads.
+  await page.goto(`http://site.test/${probe.layout}/${theme}/${probe.items && probe.items < 3 ? 'min' : 'default'}.html`);
+  if (probe.items === 1) await page.evaluate(keepFirst, probe.layout);
   await page.evaluate(settle);
   const numbers = (await page.evaluate(probe.probe, probe.layout)) as Numbers;
   return { numbers, faults: probe.faults(numbers) };

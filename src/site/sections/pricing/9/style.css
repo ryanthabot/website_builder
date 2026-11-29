@@ -47,6 +47,8 @@
 
 .s-pricing-9-note { font-size: var(--text-sm); color: var(--muted); text-align: center; }
 
+/* A class of the count is written after the rule of the row of its own block, so that it wins there: a class written
+   in one block alone lost to the rule of a wider screen (issue #283). */
 @media (min-width: 560px) {
   .s-pricing-9-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .s-pricing-9-few-1 { grid-template-columns: minmax(0, 1fr); }
@@ -54,11 +56,13 @@
 
 @media (min-width: 880px) {
   .s-pricing-9-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .s-pricing-9-few-1 { grid-template-columns: minmax(0, 1fr); }
   .s-pricing-9-few-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (min-width: 1240px) {
   .s-pricing-9-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .s-pricing-9-few-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .s-pricing-9-few-1 { grid-template-columns: minmax(0, 1fr); }
   .s-pricing-9-few-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-pricing-9-few-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
