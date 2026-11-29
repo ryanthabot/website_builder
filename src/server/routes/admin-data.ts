@@ -15,7 +15,9 @@
 import type { Design } from '../../site/spec/design';
 import { signedIn, sessionSecret, type AdminRow } from '../auth';
 import { unseal } from '../auth/sealing';
+import { storesOf } from '../cleanup';
 import { db, type Row } from '../db';
+import { eraseDesign } from '../erase';
 import type { Params } from '../router';
 import { BODY_LIMIT, Refusal, json, readJson, sameOrigin } from '../security';
 import { MAX_DESIGN_BYTES, MAX_VERSIONS } from './config';
@@ -395,5 +397,47 @@ export async function recordDownload(request: Request, env: Env, _ctx: Execution
   if ((await db(env).one('SELECT 1 FROM versions WHERE design_id = ? AND number = ?', row.id, version)) === null) throw invalid();
   const written = await env.DB.prepare('UPDATE designs SET download_count = download_count + 1, downloaded_version = ?, downloaded_at = ? WHERE id = ?').bind(version, now(), row.id).run();
   if (written.meta.changes === 0) throw new Refusal(404, 'not-found');
+  return json({ ok: true });
+}
+
+/**
+ * `GET /api/admin/designs/:id/export` (Task 4.13, J.2): everything stored about a design, as one file of JSON the server
+ * makes. "The design" is what `GET /api/admin/designs/:id` names so; the contact details are as the send stored them,
+ * with the time the client agreed; then every version; every message, the team's notes included; and every stored size
+ * of a photo with its address on this server. The private link is a key, and is never in the file.
+ *
+ * The name of the file is the server's own: the design's id as its row holds it, never as the request wrote it. The
+ * answer is never cached and never indexed, as every answer of JSON is (`json` in security.ts).
+ */
+export async function exportDesign(request: Request, env: Env, _ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
+  await guard(request, env);
+  const row = await byId(env, params.id ?? '');
+  const database = db(env);
+  const versions = (await database.all('SELECT number, design_json, content_json, author_role, note, created_at FROM versions WHERE design_id = ? ORDER BY number', row.id)).map((one) => versionOfRow(one as VersionRow));
+  const messages = await database.all('SELECT id, author_role, visibility, section_id, version_number, body, created_at FROM messages WHERE design_id = ? ORDER BY created_at, rowid', row.id);
+  const photos = await database.all('SELECT id, kind, width, height, bytes, created_at FROM photos WHERE design_id = ? AND removed_at IS NULL ORDER BY created_at, id, kind', row.id);
+  return json(
+    {
+      design: { ...summaryOf(row), paidStatus: row.paid_status, downloadCount: Number(row.download_count), downloadedVersion: numberOf(row.downloaded_version), downloadedAt: row.downloaded_at ?? null },
+      contact: row.contact_json ? JSON.parse(row.contact_json) : null,
+      versions,
+      messages: messages.map((one) => messageOf(one as MessageRow)),
+      photos: photos.map((one) => ({ id: one.id, kind: one.kind, width: Number(one.width), height: Number(one.height), bytes: Number(one.bytes), createdAt: one.created_at, url: `/api/photos/${one.id}/${one.kind}` })),
+    },
+    200,
+    { 'Content-Disposition': `attachment; filename="design-${row.id}.json"` },
+  );
+}
+
+/**
+ * `DELETE /api/admin/designs/:id` (Task 4.13, J.2): an administrator deletes any design, sent or not. It is removed by
+ * the one function that the client's delete and the nightly cleanup call too (`eraseDesign` in erase.ts), so the same
+ * nothing is left. A wrong or unknown id answers 404 `not-found`, as a missing route does.
+ */
+export async function deleteAnyDesign(request: Request, env: Env, _ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
+  await guard(request, env);
+  const row = await byId(env, params.id ?? '');
+  const { db: erase, storage } = storesOf(env);
+  if ((await eraseDesign(erase, storage, row.id)) === null) throw new Refusal(404, 'not-found');
   return json({ ok: true });
 }
