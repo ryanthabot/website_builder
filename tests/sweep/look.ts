@@ -1292,7 +1292,7 @@ const LOOK_264: Probe[] = [
   },
 ];
 
-/** Every reading of the look of the library, in the order of its issue: those of issue #263 and of issue #268 in the list above, then those of issue #264, of issue #266 and of issue #283, then those of issue #269. */
+/** Every reading of the look of the library, in the order of its issue: those of issue #263 and of issue #268 in the list above, then those of issue #264, of issue #266 and of issue #283, then those of issue #269, of the footer layouts (issue #267) and of hero-1's crop (issue #287). */
 PROBES.push(...LOOK_264);
 PROBES.push(...LOOK_266);
 
@@ -1522,6 +1522,26 @@ const LOOK_267: Probe[] = [
   })),
 ];
 PROBES.push(...LOOK_267);
+
+/**
+ * Issue #287: hero-1, the hero of a blank design. Its photo comes at two shapes (`hero-phone` under 880px, `hero-tall` from 880px), so it is a
+ * picture that holds the image, and the layout set its crop on the picture: `aspect-ratio` and `border-radius` on `.ui-photo`. A browser crops
+ * an image through those on the image itself; on the picture they only sized and rounded the box around it. So no photograph was cropped: a
+ * wide one stood whole at the top of the box with a blank band under it, a tall one stood whole and stretched the box (the picture is a grid
+ * item, so its least height is its image), the corners of the photograph stayed square, and the two sliders of the photo picker, which set
+ * `object-position` on the image, moved nothing. The reading is `cropOf`, as it reads gallery-6 and gallery-7 (issue #264, decision B): with
+ * the harness's square stand-in the photograph stands a quarter of the box's width off the box's foot. The numbers are what `cropOf` gave on
+ * main before the fix (commit 472d6f9). It stands last, so that it runs after every reading of main's.
+ */
+/** What `cropOf` gave for hero-1 on main before the fix, at each width: the photograph stands a quarter of the box's width off its foot. */
+const KNOWN_BAD_287: Record<number, Probe['knownBad']> = { 1280: { numbers: { photos: 1, off: [124] }, faults: 1 }, 390: { numbers: { photos: 1, off: [87.5] }, faults: 1 } };
+const LOOK_287: Probe[] = [
+  ...[1280, 390].map((width): Probe => ({
+    layout: 'hero-1', width, issue: 287, title: 'the photograph fills the box of its slot, so the crop reaches the photo', probe: cropOf, faults: cropFaults,
+    knownBad: KNOWN_BAD_287[width]!,
+  })),
+];
+PROBES.push(...LOOK_287);
 
 /** What the reading of one probe gives on the page it names: the page of its layout on the gallery, at its width and with its wording. */
 export async function read(page: Page, probe: Probe, theme: string): Promise<Reading> {
