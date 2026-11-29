@@ -6,10 +6,20 @@
 // work is one hash. Nothing is written to the log: a key a browser derived is never logged, as a password is not.
 import { sha256, timingSafeEqual } from '../security';
 
-/** The count of iterations the browser's PBKDF2 runs, and the least the server stores: a smaller count would keep a weaker hash. Task 4.8 gives the page the same number. */
-export const KDF_ITERATIONS = 310_000;
+/**
+ * The count of iterations the browser's PBKDF2 runs for a new password, and the least the server stores for one: a
+ * smaller count would keep a weaker hash. Task 4.8 gives the page the same number. It was raised from 310,000 (issue
+ * #309): a row made before holds that count and signs in as before, since the sign-in derives with the count the row holds.
+ */
+export const KDF_ITERATIONS = 600_000;
 /** The most the server stores: a count is kept for the life of the account, and a number no page sends is not one. */
 export const MAX_ITERATIONS = 2_000_000;
+/**
+ * The counts rows hold: the page's count before issue #309, and today's. An address with no administrator is answered
+ * one of them, by the address (`drawnParams` in sessions.ts), so the answer of the sign-in's parameters never says
+ * whether there is an administrator.
+ */
+export const KDF_COUNTS: readonly number[] = [310_000, KDF_ITERATIONS];
 
 /** Whether a count of iterations is one the server stores. */
 export const iterationsOk = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= KDF_ITERATIONS && value <= MAX_ITERATIONS;

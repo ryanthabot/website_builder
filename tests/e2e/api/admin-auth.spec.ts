@@ -11,7 +11,7 @@ test.skip(({ isMobile }) => isMobile === true, 'One database has one first admin
 test.describe.configure({ mode: 'serial' });
 
 const loginParams = async (request: import('@playwright/test').APIRequestContext, email: string) =>
-  (await (await request.get(`/api/admin/login-params?email=${encodeURIComponent(email)}`)).json()) as { salt: string; iterations: number };
+  (await (await request.get(`/api/admin/login-params?email=${encodeURIComponent(email)}`, { headers: testKey() })).json()) as { salt: string; iterations: number };
 async function login(request: import('@playwright/test').APIRequestContext, email: string, password: string) {
   const { salt, iterations } = await loginParams(request, email);
   return request.post('/api/admin/login', {
