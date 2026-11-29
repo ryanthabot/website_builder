@@ -202,7 +202,7 @@ html[data-route="home"] .b-main:has(> .b-start-wrap) {
   box-shadow: var(--shadow-card);
 }
 /* The tool's bar carries the steps and each step's action, so it stays on the home page, and shows no name a second time:
-   the page's own header carries the name. The designer's headings sit one level under the page's own h1 (StepShell and
+   the page's own header carries the name. The designer's headings sit one level under the page's own h1 (the bar and
    StartPage place them by the route). */
 html[data-route="home"] .b-bar .b-brand { display: none; }
 /* While a design is open on the home page (the tool says so on <html>, `data-design="open"`: src/builder/app.tsx), the
