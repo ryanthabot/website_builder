@@ -2,9 +2,10 @@ import { h } from 'preact';
 import { render as toHtml } from 'preact-render-to-string';
 import { resolveBands } from '../contract/bands';
 import { getLayout } from '../contract/catalog';
-import type { Band, LayoutProps, RenderContext } from '../contract/section';
+import { PHOTO_SHAPES, type Band, type LayoutProps, type RenderContext } from '../contract/section';
 import type { Content } from '../spec/content';
 import type { Design, SectionInstance } from '../spec/design';
+import { markInHtml, quietPlaceholders, withMarks } from '../spec/marks';
 import { BandContext } from '../parts';
 import { iconSymbols } from '../icons';
 import { FONTS } from '../fonts';
@@ -87,14 +88,29 @@ function withoutLinksNotGiven(html: string, input: RenderInput): string {
   return out + html.slice(at);
 }
 
-/** One section as HTML. `band` overrides the layout's own band, after the rhythm rule. */
+/**
+ * One section as HTML. `band` overrides the layout's own band, after the rhythm rule.
+ *
+ * The builder alone gives marks for what is empty (issue #235): the wording of its slots is put in where the visitor's
+ * is empty, and each text of it is marked `data-sample` on the element that holds it. A download is written with none.
+ */
 export function renderSection(input: RenderInput, section: SectionInstance, band?: Band): string {
   const mod = moduleFor(section);
   const ctx: RenderContext = { ...input.ctx, mode: input.mode, examples: input.examples };
+  let content = input.content.sections[section.id];
+  let site = input.content.site;
+  if (ctx.marks) {
+    const marked = withMarks(input.content, input.design, ctx.marks.wording);
+    content = marked.sections[section.id];
+    site = marked.site;
+  }
   // A layout is given the whole design, so a header can list the other sections.
-  const props = { design: input.design, section, content: input.content.sections[section.id], site: input.content.site, ctx } as LayoutProps;
+  const props = { design: input.design, section, content, site, ctx } as LayoutProps;
   const html = toHtml(<BandContext.Provider value={band ?? mod.meta.band}>{h(mod.default, props)}</BandContext.Provider>);
-  return withoutLinksNotGiven(html, input);
+  const linked = withoutLinksNotGiven(html, input);
+  if (!ctx.marks) return linked;
+  const files = new Set(Object.values(PHOTO_SHAPES).flatMap((shape) => shape.srcset.map((width) => ctx.placeholderSrc!(shape.id, width))));
+  return markInHtml(quietPlaceholders(linked, (file) => files.has(file), ctx.marks.photo));
 }
 
 /**

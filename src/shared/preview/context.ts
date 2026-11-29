@@ -1,17 +1,20 @@
 import notice from '../../site/icons/LICENSE?raw';
-import type { RenderContext } from '../../site/contract/section';
+import type { Marks, RenderContext } from '../../site/contract/section';
 import { renderBody, renderDocument, type PageSpec } from '../../site/generator/render';
 import { buildPreviewStyles } from '../../site/generator/styles';
+import { PLACEHOLDER_CSS } from '../../site/spec/marks';
 import type { Content } from '../../site/spec/content';
 import type { Design } from '../../site/spec/design';
 import { resolveColourSet } from '../../site/tokens/presets';
 import { getTheme } from '../../site/themes';
 
-/** What the preview shows: the design, its wording, the examples it is marked against, and where a photo is read from. */
+/** What the preview shows: the design, its wording, the examples it is marked against, the marks of what it leaves empty, and where a photo is read from. */
 export interface PreviewInput {
   design: Design;
   content: Content;
   examples?: Content;
+  /** The marks of what the design leaves empty (issue #235), which the builder's own steps give and a demo or a review does not. */
+  marks?: Marks;
   photoUrl?(photoId: string): string;
 }
 
@@ -26,6 +29,7 @@ export function previewContext(input: PreviewInput): RenderContext {
     href: (target) => target,
     photoSrc: (photoId) => (input.photoUrl ? input.photoUrl(photoId) : `/api/photos/${photoId}/master`),
     placeholderSrc: (shapeId, width) => `/placeholders/placeholder-${shapeId}-${width}.webp`,
+    marks: input.marks,
   };
 }
 
@@ -65,6 +69,6 @@ export function previewDocument(input: PreviewInput): string {
   };
   const at = renderDocument(render, page).indexOf('</head>');
   const document = renderDocument(render, page);
-  const head = document.slice(0, at) + `<style>${previewStyles()}\n.js [data-reveal]{opacity:1;translate:none}</style>`;
+  const head = document.slice(0, at) + `<style>${previewStyles()}\n${input.marks ? PLACEHOLDER_CSS : ''}.js [data-reveal]{opacity:1;translate:none}</style>`;
   return (head + document.slice(at)).replace(/\n {2}<script><\/script>/, '');
 }

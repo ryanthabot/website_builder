@@ -1,4 +1,4 @@
-import { signal } from '@preact/signals';
+import { computed, signal } from '@preact/signals';
 import { catalog } from '../../site/contract/catalog';
 import type { Content } from '../../site/spec/content';
 import { validateDesign, type Design, type DesignError, type SectionInstance, type SectionType } from '../../site/spec/design';
@@ -6,6 +6,7 @@ import { validateContent, type ContentIssue } from '../../site/spec/validate';
 import type { Starter } from '../../site/starters/types';
 import type { ApiConfig } from '../../shared/api';
 import { blankDesign, ruleExamples } from '../blank';
+import { builderMarks } from '../marks';
 import { rulesOf, stepOfIssue } from '../content/rules';
 import { addSection, applyStarter } from './actions';
 
@@ -19,6 +20,8 @@ export const design = signal<Design>(blankDesign());
 export const content = signal<Content>({ site: { businessName: '' }, sections: {} });
 /** The example wording the design started from, to mark a marketing line that still shows it. */
 export const examples = signal<Content | undefined>(undefined);
+/** The marks of what the design leaves empty, which the preview shows in the empty slots (issue #235). Read from the design alone. */
+export const emptyMarks = computed(() => builderMarks(design.value));
 export const starterId = signal<string | undefined>(undefined);
 /** The industry group of the starting design, which the server keeps with the design (J.1). */
 export const industry = signal<string | undefined>(undefined);

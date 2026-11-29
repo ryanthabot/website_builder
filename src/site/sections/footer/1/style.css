@@ -3,12 +3,15 @@
 .s-footer-1-name { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-xl); color: var(--ink); }
 .s-footer-1-tagline { color: var(--body); }
 
-/* A link in the footer is body text. The shared part gives a link in the header a colour of its own. */
+/* A link in the footer is body text. The shared part gives a link in the header a colour of its own. On a phone the
+   links stand one under the other. */
 .s-footer-1 .ui-nav { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
 .s-footer-1 .ui-nav a { color: var(--body); }
 .s-footer-1 .ui-nav a:hover { color: var(--action-text); }
 
 .s-footer-1-contact { display: grid; gap: var(--space-gap); align-content: start; }
+/* Each detail stands on a line of its own, on a phone as on a desk: three run together on one line read as one address that cannot be tapped. */
+.s-footer-1-details { display: grid; }
 .s-footer-1-details li, .s-footer-1-social a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--tap-min); color: var(--body); overflow-wrap: anywhere; }
 .s-footer-1-details a:hover, .s-footer-1-social a:hover { color: var(--action-text); }
 .s-footer-1-copy {
@@ -17,6 +20,11 @@
   border-top: var(--border-w) var(--border-style) var(--line);
   font-size: var(--text-sm);
   color: var(--body);
+}
+
+/* From 560px the links stand in a row that wraps, as the kit's footer does: a column of five links under a name is a list, not a footer (issue #235). */
+@media (min-width: 560px) {
+  .s-footer-1 .ui-nav { flex-direction: row; flex-wrap: wrap; column-gap: var(--space-content); }
 }
 
 @media (min-width: 880px) {

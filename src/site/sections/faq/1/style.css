@@ -1,4 +1,5 @@
-.s-faq-1-inner { display: grid; gap: var(--space-content); }
+/* The list stands near its heading: a heading followed by more blank than a line of words is tall reads as a section with nothing in it (issue #235). */
+.s-faq-1-inner { display: grid; gap: var(--space-gap); }
 .s-faq-1-list { border-top: var(--border-w) var(--border-style) var(--line); }
 .s-faq-1-item { border-bottom: var(--border-w) var(--border-style) var(--line); }
 .s-faq-1-question {

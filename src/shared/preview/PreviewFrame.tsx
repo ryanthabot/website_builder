@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks';
+import type { Marks } from '../../site/contract/section';
 import type { Content } from '../../site/spec/content';
 import type { Design } from '../../site/spec/design';
 import { previewDocument, type PreviewInput } from './context';
@@ -18,6 +19,8 @@ export interface PreviewFrameProps {
   design: Design;
   content: Content;
   examples?: Content;
+  /** The marks of what the design leaves empty (issue #235): given by the builder's steps, and by no demo and no review. */
+  marks?: Marks;
   /** `edit` when the page's controls reach into the preview, `view` when it only shows the site (Task 3.3, Task 3.7). */
   mode: 'edit' | 'view';
   /** The frame's width in pixels, or the whole of what holds it. */
@@ -36,9 +39,9 @@ export interface PreviewFrameProps {
  * A link or a form in the preview goes nowhere: there is nowhere to go (E.1), and a click that moved the frame would
  * lose its document.
  */
-export function PreviewFrame({ design, content, examples, mode, width = 'full', photoUrl, onReady }: PreviewFrameProps) {
+export function PreviewFrame({ design, content, examples, marks, mode, width = 'full', photoUrl, onReady }: PreviewFrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
-  const first = useRef<PreviewInput>({ design, content, examples, photoUrl });
+  const first = useRef<PreviewInput>({ design, content, examples, marks, photoUrl });
   const shown = useRef<PreviewInput>(first.current);
   const loaded = useRef(false);
   const pending = useRef<PreviewInput | null>(null);
@@ -135,13 +138,13 @@ export function PreviewFrame({ design, content, examples, mode, width = 'full', 
   }, []);
 
   useEffect(() => {
-    const input = { design, content, examples, photoUrl };
+    const input = { design, content, examples, marks, photoUrl };
     if (!loaded.current) {
       pending.current = input;
       return;
     }
     apply(input, shown.current);
-  }, [design, content, examples, photoUrl]);
+  }, [design, content, examples, marks, photoUrl]);
 
   const handle = (): PreviewHandle => ({
     sectionRects() {

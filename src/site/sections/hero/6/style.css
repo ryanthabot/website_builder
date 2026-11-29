@@ -26,3 +26,6 @@
   /* From 880px the card stands in the middle of the height of the photo, with the photo showing at its right. */
   .s-hero-6-wrap { align-items: center; min-height: 30rem; padding-block: var(--space-content); }
 }
+
+/* A veil and what stands on it lie over the photo: the line of a slot left empty would be covered, so the builder shows the slot without it (issue #235). */
+.s-hero-6-photo.ui-photo-placeholder::after { content: none; }

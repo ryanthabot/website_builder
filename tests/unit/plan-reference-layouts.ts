@@ -453,7 +453,8 @@ export { meta };
 `,
 
   'src/site/sections/contact/1/style.css': String.raw`.s-contact-1-grid { display: grid; gap: var(--space-content); align-items: start; }
-.s-contact-1-side { display: grid; gap: var(--space-content); }
+/* The column of text is as tall as the card beside it, and what it holds is spread from its heading to its details: a short column beside a tall card is a void (issue #235). When the column is the taller one, it stands as it is. */
+.s-contact-1-side { display: grid; gap: var(--space-content); align-self: stretch; align-content: space-between; }
 
 .s-contact-1-steps { display: grid; gap: var(--pad-item); }
 .s-contact-1-step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--pad-item); align-items: start; }
@@ -469,16 +470,15 @@ export { meta };
   font-weight: var(--weight-bold);
 }
 .s-contact-1-step > div { display: grid; gap: 0.25rem; }
-.s-contact-1-step-title { color: var(--ink); font-weight: var(--weight-bold); }
+.s-contact-1-step-title { color: var(--ink); font-size: var(--text-lg); font-weight: var(--weight-bold); }
 .s-contact-1-step-text { color: var(--body); }
 
 .s-contact-1-details { display: grid; gap: var(--space-gap); }
-.s-contact-1-details li { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--tap-min); color: var(--body); }
+.s-contact-1-details li { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--tap-min); color: var(--body); font-size: var(--text-lg); }
 .s-contact-1-details a:hover { color: var(--action-text); }
 
-/* A form card on a dark band is a light card, and sets its own text colours. */
-.s-contact-1-card { padding: var(--pad-card); }
-.s-contact-1 .ui-form-card { display: grid; gap: var(--pad-item); background: var(--surface); color: var(--body); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+/* A form card on a dark band is a light card, and sets its own text colours. The card's room is inside the card: over its first label stands at least the label's own height and the gap under it, so the label is never cut by the card's top edge (issue #235). From 560px two short fields share a row, as the kit's form does; the message, the button and the note take the whole width. */
+.s-contact-1 .ui-form-card { display: grid; gap: var(--pad-item); padding: max(var(--pad-card), calc(var(--text-sm) * var(--leading-normal) + var(--pad-item))); background: var(--surface); color: var(--body); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
 .s-contact-1 select, .s-contact-1 textarea {
   width: 100%;
   padding: var(--field-pad);
@@ -491,8 +491,14 @@ export { meta };
 .s-contact-1 textarea { resize: vertical; }
 .s-contact-1 .ui-form-note { min-height: 1.5em; font-size: var(--text-sm); color: var(--body); }
 
+@media (min-width: 560px) {
+  .s-contact-1 .ui-form-card { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-contact-1 .ui-form-card > .ui-field:last-of-type, .s-contact-1 .ui-form-card > .ui-btn, .s-contact-1 .ui-form-note { grid-column: 1 / -1; }
+}
+
 @media (min-width: 880px) {
-  .s-contact-1-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  /* The card takes a little more than its half: the form is what the band is for. */
+  .s-contact-1-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
 }
 
 /* The section asks for the dark band, and the rhythm gives it the page band when the section above is dark (E.2). So
@@ -606,12 +612,15 @@ export { meta };
 .s-footer-1-name { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-xl); color: var(--ink); }
 .s-footer-1-tagline { color: var(--body); }
 
-/* A link in the footer is body text. The shared part gives a link in the header a colour of its own. */
+/* A link in the footer is body text. The shared part gives a link in the header a colour of its own. On a phone the
+   links stand one under the other. */
 .s-footer-1 .ui-nav { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
 .s-footer-1 .ui-nav a { color: var(--body); }
 .s-footer-1 .ui-nav a:hover { color: var(--action-text); }
 
 .s-footer-1-contact { display: grid; gap: var(--space-gap); align-content: start; }
+/* Each detail stands on a line of its own, on a phone as on a desk: three run together on one line read as one address that cannot be tapped. */
+.s-footer-1-details { display: grid; }
 .s-footer-1-details li, .s-footer-1-social a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--tap-min); color: var(--body); overflow-wrap: anywhere; }
 .s-footer-1-details a:hover, .s-footer-1-social a:hover { color: var(--action-text); }
 .s-footer-1-copy {
@@ -620,6 +629,11 @@ export { meta };
   border-top: var(--border-w) var(--border-style) var(--line);
   font-size: var(--text-sm);
   color: var(--body);
+}
+
+/* From 560px the links stand in a row that wraps, as the kit's footer does: a column of five links under a name is a list, not a footer (issue #235). */
+@media (min-width: 560px) {
+  .s-footer-1 .ui-nav { flex-direction: row; flex-wrap: wrap; column-gap: var(--space-content); }
 }
 
 @media (min-width: 880px) {

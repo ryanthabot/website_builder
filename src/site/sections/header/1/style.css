@@ -25,7 +25,6 @@
   border-radius: var(--btn-radius);
   font-weight: var(--btn-weight);
 }
-.js .s-header-1-toggle { display: inline-flex; }
 .s-header-1-panel[hidden] { display: none; }
 
 @media (min-width: 880px) {
@@ -33,6 +32,8 @@
 }
 
 @media (max-width: 879px) {
+  /* With the script the button opens the panel on a phone alone: from 880px the links stand in the bar, and a button that opens a shut panel beside them said "Menu" for a menu that was already there (issue #235). */
+  .js .s-header-1-toggle { display: inline-flex; }
   .s-header-1-nav, .s-header-1 .ui-btn { display: none; }
   /* With no script no button opens the panel, and nothing is hidden unless JavaScript is running: the list stands under the bar as the kit's dropdown card does on a phone, and the button stays beside the name. The header does not stick then: the card takes its own height, the header scrolls away with the page, and nothing of the page's content is covered (issue #196). */
   html:not(.js) .s-header-1 { position: static; }
