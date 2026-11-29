@@ -1,0 +1,77 @@
+{
+  "id": "professional/1",
+  "industry": "professional",
+  "name": "Accountant",
+  "design": {
+    "v": 1,
+    "theme": "corporate",
+    "colours": { "preset": "slate-clay" },
+    "sections": [
+      { "id": "header", "type": "header", "layout": 2 },
+      { "id": "hero", "type": "hero", "layout": 10 },
+      { "id": "cta", "type": "cta", "layout": 8 },
+      { "id": "about", "type": "about", "layout": 9, "navLabel": "The practice" },
+      { "id": "process", "type": "process", "layout": 5 },
+      { "id": "contact", "type": "contact", "layout": 9 },
+      { "id": "footer", "type": "footer", "layout": 3 }
+    ]
+  },
+  "examples": {
+    "site": { "businessName": "" },
+    "sections": {
+      "header": {
+        "announcement": "Year-end appointments now available",
+        "button": { "label": "Book a call", "target": "#contact" },
+        "showPhone": false
+      },
+      "hero": {
+        "eyebrow": "Accounting and tax for small business",
+        "headline": "Your numbers, made sense of.",
+        "subheadline": "Bookkeeping, payroll, tax returns and plain advice for small businesses and the people who run them.",
+        "primaryButton": { "label": "Book a call", "target": "#contact" },
+        "secondaryButton": { "label": "Working with us", "target": "#process" }
+      },
+      "cta": {
+        "heading": "Dreading the tax deadline?",
+        "text": "Let us take it off your desk.",
+        "button": { "label": "Book a call", "target": "#contact" },
+        "secondaryButton": { "label": "About the practice", "target": "#about" }
+      },
+      "about": {
+        "heading": "A practice that speaks plainly",
+        "paragraphs": [
+          "We are a small accounting practice that has helped shops, trades, studios and start-ups make sense of their figures. Most of our clients came to us confused by their last accountant and stayed because we answered the phone.",
+          "We believe you should understand your own business, so we take the time to explain what the numbers mean and what to do about them."
+        ],
+        "pullQuote": { "text": "Good accounts are not about the past. They are about what you do next." },
+        "values": [
+          { "title": "Plain language", "text": "We explain your figures without a glossary." },
+          { "title": "A real person", "text": "The same accountant answers when you call." },
+          { "title": "No surprises", "text": "You know what we do and what it costs." }
+        ]
+      },
+      "process": {
+        "heading": "Working with us",
+        "intro": "Clear steps, clear fees, no jargon.",
+        "steps": [
+          { "title": "We meet and listen", "text": "A first conversation about your business and what you need.", "icon": "phone" },
+          { "title": "We sort the paperwork", "text": "You send us what you have, in whatever state it is in.", "icon": "briefcase" },
+          { "title": "You get answers", "text": "Clear accounts, timely filings and advice you can act on.", "icon": "check" }
+        ],
+        "cta": { "label": "Book a call", "target": "#contact" }
+      },
+      "contact": {
+        "heading": "Book a call",
+        "intro": "Tell us a little about your business and we will set up a time to talk.",
+        "fields": { "phone": true, "service": false, "date": false, "time": false, "partySize": false, "message": true },
+        "steps": [
+          { "title": "Send a note", "text": "A few lines about your business." },
+          { "title": "We call back", "text": "At a time that suits you, to talk it through." },
+          { "title": "We make a plan", "text": "What we will do, and what it will cost." }
+        ],
+        "successText": "Noted. We have your message and will be in touch to arrange a call."
+      },
+      "footer": { "tagline": "Your numbers, made sense of." }
+    }
+  }
+}

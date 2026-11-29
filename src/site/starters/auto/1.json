@@ -1,0 +1,79 @@
+{
+  "id": "auto/1",
+  "industry": "auto",
+  "name": "Car repair garage",
+  "design": {
+    "v": 1,
+    "theme": "bold",
+    "colours": { "preset": "ember" },
+    "sections": [
+      { "id": "header", "type": "header", "layout": 3 },
+      { "id": "hero", "type": "hero", "layout": 4 },
+      { "id": "cta-2", "type": "cta", "layout": 7 },
+      { "id": "process", "type": "process", "layout": 9, "navLabel": "How a repair happens" },
+      { "id": "about", "type": "about", "layout": 2, "navLabel": "The garage" },
+      { "id": "cta", "type": "cta", "layout": 10 },
+      { "id": "contact", "type": "contact", "layout": 8 },
+      { "id": "footer", "type": "footer", "layout": 7 }
+    ]
+  },
+  "examples": {
+    "site": { "businessName": "" },
+    "sections": {
+      "header": {
+        "announcement": "Book your safety check today",
+        "button": { "label": "Book a repair", "target": "#contact" },
+        "showPhone": false
+      },
+      "hero": {
+        "eyebrow": "Servicing, repairs and tyres",
+        "headline": "Your car, fixed and back on the road.",
+        "subheadline": "An honest garage that shows you the worn part, explains the fix and charges what it quoted. All makes and ages welcome.",
+        "primaryButton": { "label": "Book a repair", "target": "#contact" },
+        "secondaryButton": { "label": "How a repair happens", "target": "#process" }
+      },
+      "cta-2": {
+        "heading": "Wondering what that rattle is?",
+        "text": "Read how we find out before we touch a spanner.",
+        "button": { "label": "How a repair happens", "target": "#process" },
+        "secondaryButton": { "label": "Meet the garage", "target": "#about" }
+      },
+      "process": {
+        "heading": "How a repair happens",
+        "intro": "Straight talking, from the first phone call.",
+        "steps": [
+          { "title": "Tell us the symptom", "text": "A noise, a warning light or a rattle you cannot place.", "icon": "wrench" },
+          { "title": "We diagnose", "text": "A proper look, and a call to you before any work starts.", "icon": "check" },
+          { "title": "We repair and test", "text": "The work is done, road tested and the old parts kept for you.", "icon": "car" }
+        ],
+        "cta": { "label": "Book a repair", "target": "#contact" }
+      },
+      "about": {
+        "heading": "The garage on the high street",
+        "paragraphs": [
+          "We have been fixing cars here long enough to see the same families come back with their children's cars. That only happens when people trust you, so we work hard to keep that trust.",
+          "We service and repair all makes, fit tyres, and are happy to look over a car before you buy it. If a repair is not worth doing, we will tell you so."
+        ],
+        "pullQuote": { "text": "If it is not safe, it does not leave the workshop." },
+        "values": [
+          { "title": "Shown the problem", "text": "The worn part is on the counter before we quote." },
+          { "title": "Quoted before work", "text": "And called first if anything changes." },
+          { "title": "Tested on the road", "text": "Every repair is driven before you get the keys." }
+        ]
+      },
+      "cta": {
+        "heading": "That noise will not go away on its own.",
+        "text": "Bring it in and let us take a proper look.",
+        "button": { "label": "Book a repair", "target": "#contact" },
+        "secondaryButton": { "label": "About the garage", "target": "#about" }
+      },
+      "contact": {
+        "heading": "Book a repair",
+        "intro": "Tell us what the car is doing and we will find you a slot.",
+        "fields": { "phone": true, "service": false, "date": false, "time": false, "partySize": false, "message": true },
+        "successText": "Noted. The workshop has your request and we will call you back shortly."
+      },
+      "footer": { "tagline": "Back on the road, without the runaround." }
+    }
+  }
+}

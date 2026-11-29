@@ -1,0 +1,77 @@
+{
+  "id": "creative-events/2",
+  "industry": "creative-events",
+  "name": "Event planner",
+  "design": {
+    "v": 1,
+    "theme": "warm",
+    "colours": { "preset": "berry" },
+    "sections": [
+      { "id": "header", "type": "header", "layout": 7 },
+      { "id": "hero", "type": "hero", "layout": 10 },
+      { "id": "process", "type": "process", "layout": 10, "navLabel": "How it works" },
+      { "id": "about", "type": "about", "layout": 5, "navLabel": "About us" },
+      { "id": "cta", "type": "cta", "layout": 1 },
+      { "id": "contact", "type": "contact", "layout": 4 },
+      { "id": "footer", "type": "footer", "layout": 10 }
+    ]
+  },
+  "examples": {
+    "site": { "businessName": "" },
+    "sections": {
+      "header": {
+        "announcement": "Let us plan your next celebration",
+        "button": { "label": "Start planning", "target": "#contact" },
+        "showPhone": false
+      },
+      "hero": {
+        "eyebrow": "Weddings, parties and gatherings",
+        "headline": "A beautiful day, without the stress.",
+        "subheadline": "We plan and style events from the first idea to the last dance, so that you can be a guest at your own party.",
+        "primaryButton": { "label": "Start planning", "target": "#contact" },
+        "secondaryButton": { "label": "First call to last dance", "target": "#process" }
+      },
+      "process": {
+        "heading": "From first call to last dance",
+        "intro": "We look after every detail, so you do not have to.",
+        "steps": [
+          { "title": "We dream it up", "text": "An informal chat about what you have in mind and your budget.", "icon": "sparkles" },
+          { "title": "We plan it out", "text": "Venues, suppliers, timings and a plan you can read in one page.", "icon": "briefcase" },
+          { "title": "We run the day", "text": "We are there from the first delivery to the last song.", "icon": "heart" }
+        ],
+        "cta": { "label": "Start planning", "target": "#contact" }
+      },
+      "about": {
+        "heading": "How we came to plan parties",
+        "paragraphs": [
+          "We began by organising a friend's wedding in a field, with a marquee that nearly blew away. We were hooked, and we have been arranging celebrations ever since.",
+          "We are calm in a crisis, obsessive about timings and firm with suppliers on your behalf. Most of all, we love watching people enjoy a day we have quietly built around them."
+        ],
+        "pullQuote": { "text": "A great party looks effortless. That is the hard part." },
+        "values": [
+          { "title": "Calm under pressure", "text": "Whatever happens, you will be the last to know." },
+          { "title": "Every detail", "text": "From the place names to the last taxi home." },
+          { "title": "Your day, your way", "text": "We plan around the things that matter to you." }
+        ]
+      },
+      "cta": {
+        "heading": "Let us start with a coffee.",
+        "text": "Tell us what you are celebrating and when. The rest is our job.",
+        "button": { "label": "Start planning", "target": "#contact" },
+        "secondaryButton": { "label": "About us", "target": "#about" }
+      },
+      "contact": {
+        "heading": "Start planning",
+        "intro": "Tell us about your event and we will arrange a chat.",
+        "fields": { "phone": true, "service": false, "date": true, "time": false, "partySize": true, "message": true },
+        "steps": [
+          { "title": "Your occasion", "text": "A wedding, a birthday or something else entirely." },
+          { "title": "The details", "text": "The date, the numbers and the feel you are after." },
+          { "title": "We reply", "text": "With ideas, and a time to meet for a proper chat." }
+        ],
+        "successText": "Wonderful. We love a new celebration and will be in touch very soon."
+      },
+      "footer": { "tagline": "A beautiful day, without the stress." }
+    }
+  }
+}
