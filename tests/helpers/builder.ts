@@ -35,12 +35,33 @@ export const previewHtml = (page: Page) =>
 /**
  * Scrolls the preview so that a section stands at the top of the frame, as a visitor does on a phone, where one bar
  * stands for the section nearest the top of the frame (issue #234). Before a section's bar is used, on any project.
+ *
+ * The pointer is then rested on the section itself. A floating bar is shown while the pointer is over its section or
+ * over the bar, and a bar that is not shown takes no pointer (issue #279): Playwright looks for what a press will hit
+ * before the pointer moves, and finds the frame under a bar that is not shown, so the bar must be shown before a press
+ * on it begins. The pointer is put on the first point of the section a visitor could touch: a header that sticks to the
+ * top of the frame covers the top of the section the frame was just brought to.
  */
-export const bringSection = (page: Page, id: string) =>
-  page.frameLocator('iframe[name="preview"]').locator(`#${id}`).evaluate((el) => {
+export async function bringSection(page: Page, id: string): Promise<void> {
+  await page.frameLocator('iframe[name="preview"]').locator(`#${id}`).evaluate((el) => {
     // At once: the frame scrolls smoothly by its own stylesheet, and a place read right after the call must be the one asked for.
     el.ownerDocument.defaultView!.scrollTo({ top: el.getBoundingClientRect().top + el.ownerDocument.defaultView!.scrollY, behavior: 'instant' });
   });
+  const rest = await page.evaluate((wanted) => {
+    const element = document.querySelector<HTMLIFrameElement>('iframe[name="preview"]')!;
+    const inner = element.contentWindow;
+    if (!inner) return null;
+    const box = element.getBoundingClientRect();
+    const x = inner.innerWidth / 2;
+    for (let y = 0; y < inner.innerHeight; y += 8) {
+      const under = inner.document.elementFromPoint(x, y);
+      if (under?.closest('[data-section]')?.id === wanted) return { x: box.left + x, y: box.top + y };
+    }
+    return null;
+  }, id);
+  if (!rest) throw new Error(`The section "${id}" is under no point of the preview frame.`);
+  await page.mouse.move(rest.x, rest.y);
+}
 
 /** Fills the facts a blank design needs before it can be sent: the business name and three questions. */
 export async function fillRequiredFacts(page: Page) {
