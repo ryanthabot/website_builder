@@ -1,0 +1,40 @@
+`npm run preview` answered on http://localhost:4173.
+=== run 1 of 3 ===
+/: performance 98, accessibility 100, best-practices 100, seo 69
+  /: seo 69 is under its floor of 100: the audit that fails is is-crawlable. That is by design while launchReady is false in content/site.ts (plan.md 5.5): every public page asks not to be listed until it is true. It is no fault while that is so; once it is true, it is one.
+/blog/what-to-have-ready/: performance 100, accessibility 100, best-practices 100, seo 66
+  /blog/what-to-have-ready/: seo 66 is under its floor of 100: the audit that fails is is-crawlable. That is by design while launchReady is false in content/site.ts (plan.md 5.5): every public page asks not to be listed until it is true. It is no fault while that is so; once it is true, it is one.
+/privacy/: performance 100, accessibility 100, best-practices 100, seo 66
+  /privacy/: seo 66 is under its floor of 100: the audit that fails is is-crawlable. That is by design while launchReady is false in content/site.ts (plan.md 5.5): every public page asks not to be listed until it is true. It is no fault while that is so; once it is true, it is one.
+
+=== run 2 of 3 ===
+/: performance 100, accessibility 100, best-practices 100, seo 69
+  /: seo 69 is under its floor of 100: the audit that fails is is-crawlable. That is by design while launchReady is false in content/site.ts (plan.md 5.5): every public page asks not to be listed until it is true. It is no fault while that is so; once it is true, it is one.
+/blog/what-to-have-ready/: performance 100, accessibility 100, best-practices 100, seo 66
+  /blog/what-to-have-ready/: seo 66 is under its floor of 100: the audit that fails is is-crawlable. That is by design while launchReady is false in content/site.ts (plan.md 5.5): every public page asks not to be listed until it is true. It is no fault while that is so; once it is true, it is one.
+/privacy/: performance 100, accessibility 100, best-practices 100, seo 66
+  /privacy/: seo 66 is under its floor of 100: the audit that fails is is-crawlable. That is by design while launchReady is false in content/site.ts (plan.md 5.5): every public page asks not to be listed until it is true. It is no fault while that is so; once it is true, it is one.
+
+=== run 3 of 3 ===
+/: performance 99, accessibility 100, best-practices 100, seo 69
+  /: seo 69 is under its floor of 100: the audit that fails is is-crawlable. That is by design while launchReady is false in content/site.ts (plan.md 5.5): every public page asks not to be listed until it is true. It is no fault while that is so; once it is true, it is one.
+/blog/what-to-have-ready/: performance 100, accessibility 100, best-practices 100, seo 66
+  /blog/what-to-have-ready/: seo 66 is under its floor of 100: the audit that fails is is-crawlable. That is by design while launchReady is false in content/site.ts (plan.md 5.5): every public page asks not to be listed until it is true. It is no fault while that is so; once it is true, it is one.
+/privacy/: performance 100, accessibility 100, best-practices 100, seo 66
+  /privacy/: seo 66 is under its floor of 100: the audit that fails is is-crawlable. That is by design while launchReady is false in content/site.ts (plan.md 5.5): every public page asks not to be listed until it is true. It is no fault while that is so; once it is true, it is one.
+
+=== the home page's metrics, eight readings ===
+home, reading 1: performance 100 | first-contentful-paint 1.1 s [0.99] | largest-contentful-paint 1.1 s [1] | speed-index 1.1 s [1] | total-blocking-time 50 ms [1] | cumulative-layout-shift 0.001 [1] | the largest element: not read
+home, reading 2: performance 99 | first-contentful-paint 1.1 s [0.99] | largest-contentful-paint 2.0 s [0.97] | speed-index 2.1 s [0.99] | total-blocking-time 50 ms [1] | cumulative-layout-shift 0 [1] | the largest element: not read
+home, reading 3: performance 99 | first-contentful-paint 1.1 s [0.99] | largest-contentful-paint 2.0 s [0.97] | speed-index 2.2 s [0.99] | total-blocking-time 50 ms [1] | cumulative-layout-shift 0.001 [1] | the largest element: not read
+home, reading 4: performance 99 | first-contentful-paint 1.1 s [0.99] | largest-contentful-paint 2.0 s [0.97] | speed-index 2.1 s [0.99] | total-blocking-time 50 ms [1] | cumulative-layout-shift 0.001 [1] | the largest element: not read
+home, reading 5: performance 99 | first-contentful-paint 1.1 s [0.99] | largest-contentful-paint 2.0 s [0.97] | speed-index 2.4 s [0.98] | total-blocking-time 50 ms [1] | cumulative-layout-shift 0.001 [1] | the largest element: not read
+home, reading 6: performance 99 | first-contentful-paint 1.1 s [0.99] | largest-contentful-paint 2.0 s [0.97] | speed-index 1.6 s [1] | total-blocking-time 40 ms [1] | cumulative-layout-shift 0.001 [1] | the largest element: not read
+home, reading 7: performance 99 | first-contentful-paint 1.1 s [0.99] | largest-contentful-paint 2.0 s [0.97] | speed-index 2.1 s [0.99] | total-blocking-time 50 ms [1] | cumulative-layout-shift 0.001 [1] | the largest element: not read
+home, reading 8: performance 99 | first-contentful-paint 1.1 s [0.99] | largest-contentful-paint 2.0 s [0.97] | speed-index 2.3 s [0.99] | total-blocking-time 50 ms [1] | cumulative-layout-shift 0.001 [1] | the largest element: not read
+
+=== the home page's metrics, 4 readings, with 8 of 16 processors kept busy ===
+home, reading 1: performance 99 | first-contentful-paint 1.1 s [0.99] | largest-contentful-paint 1.1 s [1] | speed-index 1.1 s [1] | total-blocking-time 90 ms [0.98] | cumulative-layout-shift 0.001 [1] | the largest element: not read
+home, reading 2: performance 99 | first-contentful-paint 1.1 s [0.99] | largest-contentful-paint 2.0 s [0.97] | speed-index 1.7 s [1] | total-blocking-time 80 ms [0.99] | cumulative-layout-shift 0.001 [1] | the largest element: not read
+home, reading 3: performance 99 | first-contentful-paint 1.1 s [0.99] | largest-contentful-paint 2.0 s [0.97] | speed-index 1.8 s [1] | total-blocking-time 90 ms [0.98] | cumulative-layout-shift 0.001 [1] | the largest element: not read
+home, reading 4: performance 99 | first-contentful-paint 1.1 s [0.99] | largest-contentful-paint 2.0 s [0.97] | speed-index 1.7 s [1] | total-blocking-time 80 ms [0.99] | cumulative-layout-shift 0.001 [1] | the largest element: not read

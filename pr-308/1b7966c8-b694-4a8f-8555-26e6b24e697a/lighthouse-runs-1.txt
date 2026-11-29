@@ -1,0 +1,25 @@
+`npm run preview` answered on http://localhost:4173.
+=== run 1 of 3 ===
+/: performance 98, accessibility 100, best-practices 100, seo 69
+  /: seo 69 is under its floor of 100: the audit that fails is is-crawlable. That is by design while launchReady is false in content/site.ts (plan.md 5.5): every public page asks not to be listed until it is true. It is no fault while that is so; once it is true, it is one.
+/blog/what-to-have-ready/: performance 100, accessibility 100, best-practices 100, seo 66
+  /blog/what-to-have-ready/: seo 66 is under its floor of 100: the audit that fails is is-crawlable. That is by design while launchReady is false in content/site.ts (plan.md 5.5): every public page asks not to be listed until it is true. It is no fault while that is so; once it is true, it is one.
+/privacy/: performance 100, accessibility 100, best-practices 100, seo 66
+  /privacy/: seo 66 is under its floor of 100: the audit that fails is is-crawlable. That is by design while launchReady is false in content/site.ts (plan.md 5.5): every public page asks not to be listed until it is true. It is no fault while that is so; once it is true, it is one.
+
+=== run 2 of 3 ===
+/: performance 63, accessibility 100, best-practices 100, seo 69
+  /: performance 63 is under its floor of 95: the audits that fail are first-contentful-paint, largest-contentful-paint, speed-index.
+  /: seo 69 is under its floor of 100: the audit that fails is is-crawlable. That is by design while launchReady is false in content/site.ts (plan.md 5.5): every public page asks not to be listed until it is true. It is no fault while that is so; once it is true, it is one.
+/blog/what-to-have-ready/: performance 100, accessibility 100, best-practices 100, seo 66
+  /blog/what-to-have-ready/: seo 66 is under its floor of 100: the audit that fails is is-crawlable. That is by design while launchReady is false in content/site.ts (plan.md 5.5): every public page asks not to be listed until it is true. It is no fault while that is so; once it is true, it is one.
+/privacy/: performance 100, accessibility 100, best-practices 100, seo 66
+  /privacy/: seo 66 is under its floor of 100: the audit that fails is is-crawlable. That is by design while launchReady is false in content/site.ts (plan.md 5.5): every public page asks not to be listed until it is true. It is no fault while that is so; once it is true, it is one.
+
+=== run 3 of 3 ===
+/: performance 100, accessibility 100, best-practices 100, seo 69
+  /: seo 69 is under its floor of 100: the audit that fails is is-crawlable. That is by design while launchReady is false in content/site.ts (plan.md 5.5): every public page asks not to be listed until it is true. It is no fault while that is so; once it is true, it is one.
+/blog/what-to-have-ready/: performance 100, accessibility 100, best-practices 100, seo 66
+  /blog/what-to-have-ready/: seo 66 is under its floor of 100: the audit that fails is is-crawlable. That is by design while launchReady is false in content/site.ts (plan.md 5.5): every public page asks not to be listed until it is true. It is no fault while that is so; once it is true, it is one.
+/privacy/: performance 100, accessibility 100, best-practices 100, seo 66
+  /privacy/: seo 66 is under its floor of 100: the audit that fails is is-crawlable. That is by design while launchReady is false in content/site.ts (plan.md 5.5): every public page asks not to be listed until it is true. It is no fault while that is so; once it is true, it is one.
