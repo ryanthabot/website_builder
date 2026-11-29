@@ -64,6 +64,7 @@ describe('the Markdown files of content/', () => {
 });
 
 describe('the home page around the designer', () => {
+  // Issue #298: the home page is one whole page that `renderPage` writes, with the designer's place in its main.
   const home = homePage(SITE, readMarkdownFile('content/home.md'), [], [], NAV, LEGAL);
 
   it('lists the newest posts where its Markdown says {{posts}}, each as a link with its date, under their own h2', () => {
@@ -71,46 +72,31 @@ describe('the home page around the designer', () => {
       { slug: 'a-post', title: 'A post', description: '', published: '2026-01-05', updated: '2026-01-05', author: 'A', tags: [], draft: false, body: '', folder: '' },
     ];
     const withPosts = homePage(SITE, readMarkdownFile('content/home.md'), [], posts, NAV, LEGAL);
-    expect(withPosts.after).toContain('<h2 id="pg-posts-heading">From the blog</h2>');
-    expect(withPosts.after).toContain('<h3 class="pg-post-title"><a href="blog/a-post/">A post</a></h3>');
-    expect(withPosts.after).toContain('<time datetime="2026-01-05">5 January 2026</time>');
-    expect(home.after).not.toContain('pg-posts-heading');
+    expect(withPosts).toContain('<h2 id="pg-posts-heading">From the blog</h2>');
+    expect(withPosts).toContain('<h3 class="pg-post-title"><a href="blog/a-post/">A post</a></h3>');
+    expect(withPosts).toContain('<time datetime="2026-01-05">5 January 2026</time>');
+    expect(home).not.toContain('pg-posts-heading');
   });
 
-  it('writes its files and its links from the root, because it is also the page of every private link', () => {
-    // On /d/<token> a relative file of the home page would be asked for under that address, and the stylesheet that
-    // hides the home content there would never arrive.
-    expect(home.head).toContain('<link rel="stylesheet" href="/pages.css" />');
-    expect(home.head).toContain('href="/fonts/fraunces/');
-    expect(home.head).toContain(`<link rel="canonical" href="${AT}/" />`);
-    expect(home.before).toContain('<a class="pg-wordmark" href="/">Website Creator</a>');
-    expect(home.before).toContain('<a href="/prices/">Prices</a>');
-    expect(home.before).toContain('<a class="ui-btn ui-btn-primary" href="#designer">Start designing</a>');
+  it('writes its files and its links from the root, as the designer’s code on this page asks for its own files', () => {
+    expect(home).toContain('<link rel="stylesheet" href="/pages.css" />');
+    expect(home).toContain('href="/fonts/fraunces/');
+    expect(home).toContain(`<link rel="canonical" href="${AT}/" />`);
+    expect(home).toContain('<a class="pg-wordmark" href="/">Website Creator</a>');
+    expect(home).toContain('<a href="/prices/">Prices</a>');
+    expect(home).toContain('<a class="ui-btn ui-btn-primary" href="#designer">Start designing</a>');
   });
 
-  it('keeps every wrapper of the home page closed inside its own half, so that the designer between the halves is outside what a private link hides', () => {
-    const opens = (text: string, tag: string): number => text.split(`<${tag}`).length - 1;
-    const closes = (text: string, tag: string): number => text.split(`</${tag}>`).length - 1;
-    expect(home.before.startsWith('<main id="content" class="pg-home">')).toBe(true);
-    // The page's main opens in the first half and closes in the second, after the last wrapper of home content.
-    expect(opens(home.before, 'main ')).toBe(1);
-    expect(closes(home.before, 'main')).toBe(0);
-    expect(opens(home.after, 'main')).toBe(0);
-    expect(closes(home.after, 'main')).toBe(1);
-    expect(home.after).toMatch(/<\/main>\n {2}<div data-route="home"><footer[\s\S]*<\/footer><\/div>$/);
-    // Every div a half opens, it closes: nothing is left open for the other half, where the plugin puts the designer.
-    for (const [name, half] of [['before', home.before], ['after', home.after]] as const) {
-      expect(closes(half, 'div'), name).toBe(opens(half, 'div'));
-      expect(opens(half, 'div data-route="home"'), name).toBeGreaterThan(0);
+  it('is one whole page: the skip link, the header, then one main that holds the opening, the designer’s place and the rest, then the footer, and every element closed', () => {
+    expect(home.startsWith('<!doctype html>\n<html lang="en" data-theme="sunlit"')).toBe(true);
+    expect(home.endsWith('</html>')).toBe(true);
+    const order = ['class="ui-skip-link"', 'class="pg-header"', '<main id="main">', '<section class="pg-opening"', '<section class="pg-designer" id="designer"', '<div id="app"></div>', 'class="pg-after"', '</main>', 'class="pg-footer"'].map((mark) => home.indexOf(mark));
+    expect(order.every((at) => at > -1)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    const opens = (text: string, tag: string): number => (text.match(new RegExp(`<${tag}\\b`, 'g')) ?? []).length;
+    for (const tag of ['html', 'head', 'body', 'main', 'header', 'footer', 'section', 'div']) {
+      expect(opens(home, tag), `<${tag}`).toBe(home.split(`</${tag}>`).length - 1);
     }
-    // The page as the plugin makes it: a private link hides everything marked as the home page's content. The designer's
-    // section must not be inside any of it, or the app itself is hidden on /d/<token> and on /admin/*.
-    const page = `${home.before}\n<section class="pg-designer" id="designer"><div id="app"></div></section>\n${home.after}`;
-    const until = page.slice(0, page.indexOf('<section class="pg-designer"'));
-    expect((until.match(/<div\b/g) ?? []).length).toBe((until.match(/<\/div>/g) ?? []).length);
-    expect((page.match(/<div\b/g) ?? []).length).toBe((page.match(/<\/div>/g) ?? []).length);
-    expect((page.match(/<main\b/g) ?? []).length).toBe(1);
-    expect((page.match(/<\/main>/g) ?? []).length).toBe(1);
   });
 });
 

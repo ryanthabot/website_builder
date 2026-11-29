@@ -69,10 +69,12 @@ describe('the picker of the starting designs', () => {
     expect(total).toBeLessThanOrEqual(500 * 1024);
   });
 
-  it('stands under the title of the start screen: an h3 on the home page, where that title is an h2, and an h2 anywhere else', () => {
-    vi.stubGlobal('document', { documentElement: { dataset: { route: 'home' } } });
-    expect(page()).toMatch(/^<div class="b-pick"><h3 class="b-pick-title">Or start from one of these<\/h3>/);
-    for (const route of ['app', undefined]) {
+  it('has its title at the second level on every page: on the home page under the page\'s h1, and anywhere else under the start screen\'s h1', () => {
+    // Issue #302. On the home page the start screen's own title is `display: none` (src/pages/styles.css), so a screen reader meets the
+    // page's h1 and then the picker's title: as an h3 there, it skipped a level, and Lighthouse's audit `heading-order` put accessibility
+    // under its floor. On any other page the start screen's title is the h1, and the picker's stands under it. What a browser reads once the
+    // designer has loaded is held by tests/e2e/look.spec.ts.
+    for (const route of ['home', 'app', undefined]) {
       vi.stubGlobal('document', { documentElement: { dataset: route ? { route } : {} } });
       expect(page(), String(route)).toMatch(/^<div class="b-pick"><h2 class="b-pick-title">Or start from one of these<\/h2>/);
     }

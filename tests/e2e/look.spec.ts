@@ -387,6 +387,71 @@ for (const width of KEYBOARD_WIDTHS) {
   });
 }
 
+/** The widths the order of the headings is read at: a desk, and a phone (as the test of the toolbar above makes its own context). */
+const HEADING_WIDTHS = [
+  { width: 1280, height: 720, mobile: false },
+  { width: 390, height: 844, mobile: true },
+];
+
+/**
+ * The headings a screen reader meets on the page, in the order it meets them, each with its level and its words: as
+ * Lighthouse's audit `heading-order` reads them, which is axe's rule of that name. A heading hidden by a stylesheet
+ * (`display: none`) is not met, and is not in the list: the lookup is by role, which leaves out what is hidden from the
+ * accessibility tree. Runs in the page.
+ */
+const headingsMet = (page: Page): Promise<{ level: number; words: string }[]> =>
+  page.getByRole('heading').evaluateAll((all) =>
+    all.map((one) => {
+      const aria = Number(one.getAttribute('aria-level'));
+      return { level: Number.isInteger(aria) && aria > 0 ? aria : Number(one.tagName[1]), words: (one.textContent ?? '').replace(/\s+/g, ' ').trim() };
+    }),
+  );
+
+/** The headings that skip a level, as the audit reports one: a heading more than one level under the heading before it. Nothing wrong gives an empty list. */
+const skippedLevels = (met: { level: number; words: string }[]): string[] =>
+  met.flatMap((one, at) => (at > 0 && one.level > met[at - 1]!.level + 1 ? [`an h${one.level} ("${one.words}") follows an h${met[at - 1]!.level} ("${met[at - 1]!.words}")`] : []));
+
+// Issue #302. Lighthouse reads the home page once its script has run, and its audit `heading-order` put accessibility at
+// 98 on main (the floor is 100): the page's h1 was followed by an h3, the title of the picker ("Or start from one of
+// these"). Between them stands the title of the start screen, an h2, and on the home page it is `display: none`
+// (src/pages/styles.css), so a screen reader does not meet it: it meets an h1 and then an h3. The audit is axe's rule
+// `heading-order`, whose tag is best-practice, so the scans of the WCAG tags in this folder never read it; and the search
+// check reads the page before any script runs, when its headings are in order. So the order is read here, on the page as
+// the designer leaves it, at a desk's width and at a phone's: the order itself, and the audit as Lighthouse runs it.
+for (const width of HEADING_WIDTHS) {
+  test(`once the designer has loaded, no heading of the home page skips a level, at ${width.width}px`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: width.width, height: width.height }, hasTouch: width.mobile, isMobile: width.mobile });
+    const page = await context.newPage();
+    try {
+      await stubTurnstile(page);
+      await installApiMock(page);
+      await page.goto('/');
+      // The designer has loaded, and its picker has drawn its title: it is drawn only when there are designs to show.
+      await expect(page.locator('.b-pick-title')).toBeVisible();
+      const met = await headingsMet(page);
+      console.log(`the headings of the home page, once the designer has loaded, at ${width.width}px: ${met.map((one) => `h${one.level}`).join(' ')}`);
+      // The reading met the page's own h1 first, and the picker's title: otherwise there was nothing there to hold.
+      expect(met[0]?.level).toBe(1);
+      expect(met.some((one) => one.words === 'Or start from one of these')).toBe(true);
+      expect(skippedLevels(met)).toEqual([]);
+      const audit = (): Promise<string[]> => new AxeBuilder({ page }).withRules(['heading-order']).analyze().then((found) => found.violations.map((one) => `${one.id}: ${one.nodes.length} nodes`));
+      expect(await audit()).toEqual([]);
+      // Known-bad for the reading: the picker's title is drawn as an h4, and the reading and the audit both say so.
+      await page.evaluate(() => {
+        const title = document.querySelector('.b-pick-title')!;
+        const demoted = document.createElement('h4');
+        demoted.className = title.className;
+        demoted.textContent = title.textContent;
+        title.replaceWith(demoted);
+      });
+      expect(skippedLevels(await headingsMet(page))).toEqual([expect.stringMatching(/^an h4 \("Or start from one of these"\) follows an h1 \(/)]);
+      expect(await audit()).toEqual(['heading-order: 1 nodes']);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 /** Every target of the designer that is not whole: cut by an edge of the window, or by a box of the tool that hides what runs past it. A target that is not shown is not read. */
 const cutTargets = (page: Page): Promise<string[]> =>
   page.evaluate(() => {

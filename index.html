@@ -1,4 +1,10 @@
 <!doctype html>
+<!--
+  Vite's entry of the home page. `npm run pages` writes the page itself from content/ to dist-pages/home.html
+  (src/pages/home.ts), and scripts/home-plugin.ts puts it here, with the designer's code: this file's own content is
+  never served while that plugin is on. It stays the designer's page on its own, so that a Vite server started without
+  the plugin (the sweep's helpers) still finds the builder from here.
+-->
 <html lang="en">
   <head>
     <meta charset="utf-8" />

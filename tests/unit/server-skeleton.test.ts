@@ -3,6 +3,8 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
+import { SITE } from '../../content/site';
+import { appShell } from '../../src/pages/shell';
 import worker from '../../src/server/index';
 import { db } from '../../src/server/db';
 import { handle, route } from '../../src/server/router';
@@ -32,6 +34,8 @@ import { block, blocks, edited, prose, readPlan, section, type Plan } from './pl
  * factory does not run Playwright locally (four agents share one machine), and CI runs that spec against the real dev
  * server. Here the asset layer of Cloudflare is stood in for, as its documentation describes it:
  *   - `/` is the page of `index.html`, and a request for `/index.html` is answered `307 to /` (`html_handling`);
+ *   - `/app.html` is the shell of the app's pages (issue #298): a private link and an admin page are answered with it,
+ *     as `npm run pages` writes it, and never with the home page;
  *   - a path that matches no file answers 404 with nothing, as it does where `not_found_handling` is not set. The
  *     Worker then answers the not-found page itself;
  *   - the rule for every path of `public/_headers` is put on each file. Cloudflare never applies that file to what the
@@ -196,6 +200,8 @@ function assetLayer(): { asked: string[]; fetch: (given: Request | string) => Pr
       const { pathname } = new URL(given instanceof Request ? given.url : given, ORIGIN);
       asked.push(pathname);
       if (pathname === '/index.html') return new Response(null, { status: 307, headers: { location: '/' } });
+      // The shell of the app's pages, as the build writes it (issue #298).
+      if (pathname === '/app.html') return new Response(appShell(SITE), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', ...Object.fromEntries(headersFor(pathname)) } });
       const onDisk = pathname === '/' ? join(ROOT, 'index.html') : join(ROOT, 'public', pathname);
       // A path that matches no file: 404 and nothing, as the asset layer answers where `not_found_handling` is not set.
       if (!existsSync(onDisk) || !statSync(onDisk).isFile()) return new Response(null, { status: 404 });
@@ -444,15 +450,45 @@ describe('the security headers', () => {
     expect(secured(new Response('{}', { headers: cookies })).headers.getSetCookie()).toEqual(['one=1; Path=/', 'two=2; Path=/']);
   });
 
-  it('are on the app page, which asks the asset layer for `/` and never for `/index.html`, which it redirects', async () => {
+  it('are on the app page, which asks the asset layer for `/app.html`, the shell, and never for `/`, the home page', async () => {
     const layer = assetLayer();
     const res = await appPage(at('/admin/designs/abc'), { ASSETS: layer } as unknown as Env);
-    expect(layer.asked).toEqual(['/']);
+    expect(layer.asked).toEqual(['/app.html']);
     expect(res.status).toBe(200);
-    expect(await res.text()).toContain('<div id="app"></div>');
+    expect(await res.text()).toBe(appShell(SITE));
     expect(res.headers.get('x-robots-tag')).toBe('noindex');
     expect(res.headers.get('cache-control')).toBe('no-store');
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(res.headers.get(name.toLowerCase()), name).toBe(value);
+  });
+
+  // Issue #298. Until the shell was a file of its own, a private link and an admin page were answered with the home page
+  // itself, its own content hidden by a script. With a statistics tool switched on, that page carries the banner and
+  // the tool held: both would have reached a private link, and the tool would have counted a visit nobody agreed to.
+  it('never send a private link or an admin page the home page: a banner on the home page reaches neither', async () => {
+    const withBanner = '<!doctype html>\n<html lang="en">\n<body class="pg">\n<div class="ui-consent" data-consent>banner</div>\n<div id="app"></div>\n</body>\n</html>\n';
+    expect(withBanner).toContain('ui-consent');
+    const asked: string[] = [];
+    const layer = {
+      asked,
+      fetch: async (given: Request | string): Promise<Response> => {
+        const { pathname } = new URL(given instanceof Request ? given.url : given, ORIGIN);
+        asked.push(pathname);
+        return new Response(pathname === '/app.html' ? appShell(SITE) : withBanner, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+      },
+    };
+    for (const path of ['/d/tok_en', '/admin', '/admin/designs/abc']) {
+      const res = await appPage(at(path), { ASSETS: layer } as unknown as Env);
+      const served = await res.text();
+      expect(served, path).toContain('<div id="app"></div>');
+      expect(served, path).not.toContain('ui-consent');
+      expect(served, path).not.toContain('data-consent');
+    }
+    expect(asked).toEqual(['/app.html', '/app.html', '/app.html']);
+    // The same through the Worker's own routing.
+    asked.length = 0;
+    const env = environment({ ASSETS: layer });
+    for (const path of ['/d/anything', '/admin']) expect(await (await worker.fetch!(at(path), env, ctx as never)).text(), path).not.toContain('ui-consent');
+    expect(asked).toEqual(['/app.html', '/app.html']);
   });
 });
 
@@ -605,7 +641,7 @@ describe('the Worker', () => {
       expect(res.status, path).toBe(200);
       expect(res.headers.get('x-robots-tag'), path).toBe('noindex');
     }
-    expect(layer.asked).toEqual(appPages.map(() => '/'));
+    expect(layer.asked).toEqual(appPages.map(() => '/app.html'));
     layer.asked.length = 0;
     const found = await worker.fetch!(at('/fonts/inter/LICENSE'), env, ctx as never);
     expect(found.status).toBe(200);

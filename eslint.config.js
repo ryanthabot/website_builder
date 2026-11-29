@@ -19,6 +19,11 @@ export default tseslint.config(
     files: ['scripts/make-placeholders.mjs'],
     languageOptions: { globals: { document: 'readonly', Image: 'readonly' } },
   },
+  // Lighthouse's check reads the site's sitemap with fetch, and takes the path of each address with URL (scripts/lighthouse.mjs).
+  {
+    files: ['scripts/lighthouse.mjs'],
+    languageOptions: { globals: { fetch: 'readonly', URL: 'readonly' } },
+  },
   // The port of the kit's form endpoint runs on a Worker, and puts a line on its console when the sending service
   // refuses a send (Appendix H, row 5).
   {

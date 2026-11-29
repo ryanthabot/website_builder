@@ -299,8 +299,12 @@ import { homePlugin } from './scripts/home-plugin';
 export default defineConfig({
   // `inspectorPort: 0` gives the Worker's inspector any free port. Four sweeps may start a dev server on one machine at
   // once. Each would else look for 9229 first, two find it free together, and one fails on `EADDRINUSE 127.0.0.1:9229`.
-  // `homePlugin()` puts the owner's home page around the designer (Task 3.9). It reads what `npm run pages` wrote.
+  // `homePlugin()` serves each HTML entry as the page `npm run pages` wrote for it (Task 3.9, issue #298): index.html is
+  // the owner's home page around the designer, and app.html the shell of the private links and of the admin pages.
   plugins: [preact(), cloudflare({ inspectorPort: 0 }), homePlugin()],
+  // Both entries are built, into dist/client. The inputs are the client's alone: given at the top level they would be
+  // the Worker's too, and a Worker cannot bundle an HTML page.
+  environments: { client: { build: { rollupOptions: { input: { index: 'index.html', app: 'app.html' } } } } },
 });
 ```
 
@@ -491,6 +495,12 @@ TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
 
 ```html
 <!doctype html>
+<!--
+  Vite's entry of the home page. `npm run pages` writes the page itself from content/ to dist-pages/home.html
+  (src/pages/home.ts), and scripts/home-plugin.ts puts it here, with the designer's code: this file's own content is
+  never served while that plugin is on. It stays the designer's page on its own, so that a Vite server started without
+  the plugin (the sweep's helpers) still finds the builder from here.
+-->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -7698,7 +7708,7 @@ The checks a person does by hand are in Stage 5 (5.4). An agent may do them firs
 - Modify: `index.html`, `vite.config.ts`, `package.json`, `.gitignore`, `eslint.config.js`, `tsconfig.json` (it takes `content` in, so `site.ts` is type-checked), `vitest.config.ts`, `playwright.config.ts`, `src/builder/main.tsx`, `src/builder/pages/StartPage.tsx`, `tests/helpers/builder.ts`, `tests/e2e/start.spec.ts`, `tests/e2e/send.spec.ts` (the designer's headings are looked up in its region) (the level of its headings follows the route, as `StepShell`'s already does), `src/server/security.ts` (its `SECURITY_HEADERS` carries the policy the build writes, the hash of the inline line included), `.github/workflows/ci.yml` (the block of Task 1.1: `build` and `test:pages` are run once, and the pages are written before the sweep), `tests/unit/lint.test.ts` (it reads `src/pages/styles.css`)
 - Written again by `npm run pages`, and kept in the tree tracked: `public/_headers` and `public/404.html`. The tree holds what the build wrote (`tests/pages/written.test.ts` reads it), so a fresh checkout's `npm run test` needs no build before it (issue #242).
 - Create for the tests: `tests/fixtures/bad/seo/`
-- Test: `tests/pages/seo.test.ts`, `tests/pages/written.test.ts`, `tests/pages/render.test.ts`, `tests/unit/start-page-heading.test.tsx`, `tests/e2e/public.spec.ts`, `tests/e2e/public-weight.spec.ts`
+- Test: `tests/pages/seo.test.ts`, `tests/pages/written.test.ts`, `tests/pages/render.test.ts`, `tests/unit/start-page-heading.test.tsx`, `tests/e2e/public.spec.ts`, `tests/e2e/public-weight.spec.ts`, `tests/unit/lighthouse.test.ts` (issue #302)
 
 **Needs:** Task 3.6 and Task 4.1. **Protected:** `content/site.ts`.
 **Produces:** `SITE`, `markdown()`, `readFolder()`, `readMarkdownFile()`, `need()`, `headOf()`, `headerOf()`, `footerOf()`, `renderPage(input)`, `homePage()`, `checkSeo(folder, site)`, `addressOf(file)`, `homePlugin()`, the scripts `pages`, `test:pages`, `check:seo` and `check:lighthouse`.
@@ -7755,12 +7765,15 @@ test('the designer appears once the page has loaded, and works', async ({ page }
   await expect(page.getByRole('heading', { name: 'Design', level: 2 })).toBeVisible();
 });
 
-test('a private link page hides the home content, and the step headings are its own h1', async ({ page }) => {
+test('a private link page is the shell alone, with nothing of the home page and no banner, and the step headings are its own h1', async ({ page }) => {
   await stubTurnstile(page);
   await installApiMock(page);
   await page.goto('/d/nope');
   await expect(page.locator('html')).toHaveAttribute('data-route', 'app');
-  await expect(page.locator('[data-route="home"]').first()).toBeHidden();
+  // The shell of the private links and of the admin pages is a file of its own (issue #298): it holds none of the home
+  // page, which used to be hidden here by a script, and no banner, whatever is switched on.
+  await expect(page.locator('[data-route="home"]')).toHaveCount(0);
+  await expect(page.locator('.pg-header, .pg-footer, .pg-designer, [data-consent]')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'This link does not work', level: 1 })).toBeVisible();
 });
 
@@ -8602,7 +8615,7 @@ Three rules hold for the whole server:
 - `security.ts`: `json` always adds `Cache-Control: no-store`, `X-Robots-Tag: noindex` and the five security headers of the rule for every path in `public/_headers`: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy` and `Content-Security-Policy` (issue #8, and `vision.md`: "Security headers are present on every page and file"). Cloudflare applies `_headers` to the files it serves and never to what the Worker answers, so `secured` puts the same five on every answer that leaves the Worker, and a test holds the list to that rule. `readJson` counts the bytes as it reads and throws a 413 over the limit. `sameOrigin` refuses a request whose `Sec-Fetch-Site` is set to anything but `same-origin` or `none`, or whose `Origin` is set to another host, or to something that is not a web address, such as `null`, or that is empty. A request that carries neither header did not come from a browser page, so it is allowed.
 - `db.ts` wraps `env.DB` with `one(sql, ...params)` and `all(sql, ...params)`. `tokenHash` is SHA-256 in hex, so the database never holds a usable private link.
 - The migration is Appendix I. Apply it locally with `npm run db:migrate:local`.
-- **Three kinds of path.** `/api/*` goes to the router. `/d/*` and `/admin/*` are the app's own pages: `appPage` sends the page of `/index.html` for them, never cached and with `X-Robots-Tag: noindex`. So a private link or an admin page is kept out of search engines even if its address leaks. Everything else is a file or a page in `public/`, which the asset layer answers. An address that matches nothing is the Worker's own answer: 404 with `public/404.html`, read through the binding at `/404.html` (one redirect is followed, to the same origin only), and a few lines of the same meaning if the page cannot be read.
+- **Three kinds of path.** `/api/*` goes to the router. `/d/*` and `/admin/*` are the app's own pages: `appPage` sends the shell of the app's pages (`app.html`, since issue #298; before it, the page of `/index.html`) for them, never cached and with `X-Robots-Tag: noindex`. So a private link or an admin page is kept out of search engines even if its address leaks. Everything else is a file or a page in `public/`, which the asset layer answers. An address that matches nothing is the Worker's own answer: 404 with `public/404.html`, read through the binding at `/404.html` (one redirect is followed, to the same origin only), and a few lines of the same meaning if the page cannot be read.
 
 The `assets` block of `wrangler.jsonc` becomes:
 
@@ -8619,7 +8632,7 @@ The `assets` block of `wrangler.jsonc` becomes:
 
 `public/404.html` is short here: the heading "Page not found", one line, and the link "Go to the home page". Task 3.9 writes it again with the owner's own pages and the owner's look: from then on the pages build writes it (`npm run pages`, O.4), the file stays tracked, and it keeps its heading and its link. From then on too, `SECURITY_HEADERS` in `src/server/security.ts` carries the same policy as the written `_headers`, the hash of the home page's one inline line included, and this task's `tests/unit/server-skeleton.test.ts` is the guard that the two cannot disagree.
 
-`appPage` asks the `ASSETS` binding for `/`, which is the page of `/index.html`. Asked for `/index.html` itself the binding answers a redirect to `/`, as Cloudflare's `html_handling` says, so the app page would never arrive.
+`appPage` asks the `ASSETS` binding for `/app.html`, the shell of the app's pages (issue #298: until then it asked for `/`, the home page, whose content was hidden there by a script), and follows one redirect to the same origin, as `notFoundPage` does: asked for by its name, the binding of Cloudflare may answer a redirect, as Cloudflare's `html_handling` says, where the local dev runtime serves the file. It never asks for the home page, so no tool and no banner ever reach a private link or an admin page, whatever is switched on in `content/site.ts`.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -8743,6 +8756,8 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
+import { SITE } from '../../content/site';
+import { appShell } from '../../src/pages/shell';
 import worker from '../../src/server/index';
 import { db } from '../../src/server/db';
 import { handle, route } from '../../src/server/router';
@@ -8772,6 +8787,8 @@ import { block, blocks, edited, prose, readPlan, section, type Plan } from './pl
  * factory does not run Playwright locally (four agents share one machine), and CI runs that spec against the real dev
  * server. Here the asset layer of Cloudflare is stood in for, as its documentation describes it:
  *   - `/` is the page of `index.html`, and a request for `/index.html` is answered `307 to /` (`html_handling`);
+ *   - `/app.html` is the shell of the app's pages (issue #298): a private link and an admin page are answered with it,
+ *     as `npm run pages` writes it, and never with the home page;
  *   - a path that matches no file answers 404 with nothing, as it does where `not_found_handling` is not set. The
  *     Worker then answers the not-found page itself;
  *   - the rule for every path of `public/_headers` is put on each file. Cloudflare never applies that file to what the
@@ -8936,6 +8953,8 @@ function assetLayer(): { asked: string[]; fetch: (given: Request | string) => Pr
       const { pathname } = new URL(given instanceof Request ? given.url : given, ORIGIN);
       asked.push(pathname);
       if (pathname === '/index.html') return new Response(null, { status: 307, headers: { location: '/' } });
+      // The shell of the app's pages, as the build writes it (issue #298).
+      if (pathname === '/app.html') return new Response(appShell(SITE), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', ...Object.fromEntries(headersFor(pathname)) } });
       const onDisk = pathname === '/' ? join(ROOT, 'index.html') : join(ROOT, 'public', pathname);
       // A path that matches no file: 404 and nothing, as the asset layer answers where `not_found_handling` is not set.
       if (!existsSync(onDisk) || !statSync(onDisk).isFile()) return new Response(null, { status: 404 });
@@ -9184,15 +9203,45 @@ describe('the security headers', () => {
     expect(secured(new Response('{}', { headers: cookies })).headers.getSetCookie()).toEqual(['one=1; Path=/', 'two=2; Path=/']);
   });
 
-  it('are on the app page, which asks the asset layer for `/` and never for `/index.html`, which it redirects', async () => {
+  it('are on the app page, which asks the asset layer for `/app.html`, the shell, and never for `/`, the home page', async () => {
     const layer = assetLayer();
     const res = await appPage(at('/admin/designs/abc'), { ASSETS: layer } as unknown as Env);
-    expect(layer.asked).toEqual(['/']);
+    expect(layer.asked).toEqual(['/app.html']);
     expect(res.status).toBe(200);
-    expect(await res.text()).toContain('<div id="app"></div>');
+    expect(await res.text()).toBe(appShell(SITE));
     expect(res.headers.get('x-robots-tag')).toBe('noindex');
     expect(res.headers.get('cache-control')).toBe('no-store');
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(res.headers.get(name.toLowerCase()), name).toBe(value);
+  });
+
+  // Issue #298. Until the shell was a file of its own, a private link and an admin page were answered with the home page
+  // itself, its own content hidden by a script. With a statistics tool switched on, that page carries the banner and
+  // the tool held: both would have reached a private link, and the tool would have counted a visit nobody agreed to.
+  it('never send a private link or an admin page the home page: a banner on the home page reaches neither', async () => {
+    const withBanner = '<!doctype html>\n<html lang="en">\n<body class="pg">\n<div class="ui-consent" data-consent>banner</div>\n<div id="app"></div>\n</body>\n</html>\n';
+    expect(withBanner).toContain('ui-consent');
+    const asked: string[] = [];
+    const layer = {
+      asked,
+      fetch: async (given: Request | string): Promise<Response> => {
+        const { pathname } = new URL(given instanceof Request ? given.url : given, ORIGIN);
+        asked.push(pathname);
+        return new Response(pathname === '/app.html' ? appShell(SITE) : withBanner, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+      },
+    };
+    for (const path of ['/d/tok_en', '/admin', '/admin/designs/abc']) {
+      const res = await appPage(at(path), { ASSETS: layer } as unknown as Env);
+      const served = await res.text();
+      expect(served, path).toContain('<div id="app"></div>');
+      expect(served, path).not.toContain('ui-consent');
+      expect(served, path).not.toContain('data-consent');
+    }
+    expect(asked).toEqual(['/app.html', '/app.html', '/app.html']);
+    // The same through the Worker's own routing.
+    asked.length = 0;
+    const env = environment({ ASSETS: layer });
+    for (const path of ['/d/anything', '/admin']) expect(await (await worker.fetch!(at(path), env, ctx as never)).text(), path).not.toContain('ui-consent');
+    expect(asked).toEqual(['/app.html', '/app.html']);
   });
 });
 
@@ -9345,7 +9394,7 @@ describe('the Worker', () => {
       expect(res.status, path).toBe(200);
       expect(res.headers.get('x-robots-tag'), path).toBe('noindex');
     }
-    expect(layer.asked).toEqual(appPages.map(() => '/'));
+    expect(layer.asked).toEqual(appPages.map(() => '/app.html'));
     layer.asked.length = 0;
     const found = await worker.fetch!(at('/fonts/inter/LICENSE'), env, ctx as never);
     expect(found.status).toBe(200);
@@ -26437,7 +26486,8 @@ src/pages/
   build.ts             the entry of `npm run pages`
   read.ts              reads content/, and parses the first lines of a Markdown file
   render.ts            the head, the header, the footer and a whole page
-  home.ts              the home page, around the designer
+  home.ts              the home page: a page `renderPage` writes, with the designer's place in its main (issue #298)
+  shell.ts             the shell of the private links and of the admin pages, which carries no tool and no banner (issue #298)
   legal.ts             LEGAL_POINTS (Task 3.11)
   cookies.ts           the cookie table of the Cookie policy page (Task 3.11)
   blog.ts  feed.ts     the blog (Task 3.10)
@@ -26445,13 +26495,14 @@ src/pages/
   styles.css           .pg-… styles, tokens only
   templates/_headers   the security policy of the builder
 scripts/
-  home-plugin.ts       the Vite plugin that puts the home page around the designer
+  home-plugin.ts       the Vite plugin that serves each HTML entry (index.html, app.html) as the page `npm run pages` wrote for it
   make-pictures.mjs    draws og.jpg and the designer's picture once
   blog-image.mjs       prepares a picture for a blog post (Task 3.10)
   check-blanks.mjs     lists every blank left in the legal pages (Task 3.11)
   lighthouse.mjs       runs Lighthouse on three public pages
 vite.pages.config.ts   the build of the pages: a server-side build, so `?raw` imports work
-src/builder/boot.tsx   what index.html loads: it brings in the designer when it is needed
+index.html  app.html   Vite's entries of the home page and of the shell: placeholders, whose own content is never served
+src/builder/boot.tsx   what the home page and the shell load: it brings in the designer when it is needed
 ```
 
 ### O.2 `content/site.ts`
@@ -26591,7 +26642,8 @@ export default defineConfig({
 
 | File | What it is |
 |---|---|
-| `dist-pages/home.json` | The home page's title, its head, its theme and its colour roles (which the plugin writes on `<html>`, before any script runs), and the two halves that go around the designer. `scripts/home-plugin.ts` reads it |
+| `dist-pages/home.html` | The home page, whole: a page `renderPage` writes, with the banner and the consent behaviour when a tool is on, and the designer's place in its main. `scripts/home-plugin.ts` serves it as `index.html` (issue #298) |
+| `dist-pages/app.html` | The shell of the private links and of the admin pages, which carries no tool and no banner ever. `scripts/home-plugin.ts` serves it as `app.html`, and the Worker answers `/d/*` and `/admin/*` with that file (issue #298) |
 | `dist-pages/site.json` | `{ "launchReady": … }`, for the search check |
 | `public/<name>/index.html` | One page for each Markdown file in `content/pages/` and `content/legal/` |
 | `public/blog/index.html`, `public/blog/<slug>/index.html` | The blog (Task 3.10) |
@@ -26696,9 +26748,9 @@ export interface PageInput {
   tools?: ActiveTool[];
   /**
    * How the page writes its links and its files. `relative` (the default) to its own folder. `root` as paths from the
-   * root: the home page is also the page of every private link and of every admin page, answered at another address,
-   * so a relative file of its own would be asked for under that address. `absolute` for the not-found page, which the
-   * Worker answers at any address and which has no canonical address of its own: `path` only says where its file lives.
+   * root: the home page writes its files as the designer's code on it asks for its own (src/builder/main.tsx), and
+   * neither is served under another address. `absolute` for the not-found page, which the Worker answers at any
+   * address and which has no canonical address of its own: `path` only says where its file lives.
    * A link to a place on the same page (`#designer`) stays a bare anchor under `root`.
    */
   address?: 'relative' | 'root' | 'absolute';
@@ -26802,8 +26854,8 @@ export function renderPage(input: PageInput): string {
   // Each tool, held: a script the browser will not run until "Accept" turns it into a real one (M.3). Without it
   // "Accept" writes the choice and nothing is ever loaded. It is the library's own path, the one a client site takes
   // (N.2), so the tool's script and its account are written as the generator writes them. It goes at the end of the
-  // body, where the generator puts it (F.4), and only on a page this function writes: the home page's shell, which is
-  // also the page of every private link and of every admin page, is made by scripts/home-plugin.ts and gets none.
+  // body, where the generator puts it (F.4), on every page this function writes, the home page among them (issue #298).
+  // The shell of the private links and of the admin pages is another file (`appShell`, src/pages/shell.ts) and gets none.
   const held = tools.length ? heldScripts(tools) : '';
   return [
     '<!doctype html>',
@@ -26822,20 +26874,27 @@ export function renderPage(input: PageInput): string {
 
 The order inside `<body>`: the waiting banner, the skip link, the header, the main text, the footer, then each tool held (`heldScripts`, what a client site's generator writes too, N.2: without it "Accept" stores the choice and nothing is ever loaded), then `consent.js`.
 
-`src/pages/home.ts` makes three strings for `index.html`:
+`src/pages/home.ts` makes the home page, whole, through `renderPage` (issue #298: it used to make three strings for `index.html`):
 
-- `head`: `headOf` for the home page, with the structured data: `Organization` (the name, the address, the email), `WebSite`, and `FAQPage` with every question and answer from `faq.json`. All three in one `@graph`.
-- `before`: the header, then the opening from `home.md`. The title is the page's `h1`, the first paragraph the sentence under it, and the button "Start designing" leads to `#designer`.
-- `after`: the rest of `home.md`, with `{{faq}}` and `{{posts}}` filled in, then the footer.
+- its head is `headOf`'s, with the structured data: `Organization` (the name, the address, the email), `WebSite`, and `FAQPage` with every question and answer from `faq.json`. All three in one `@graph`.
+- its main holds the opening from `home.md` (the title is the page's `h1`, the first paragraph the sentence under it, and the button "Start designing" leads to `#designer`), then the designer's place (`<section class="pg-designer" id="designer">`: the picture that stands in for the designer until its code arrives, and `<div id="app">`), then the rest of `home.md` with `{{faq}}` and `{{posts}}` filled in.
+
+Its links and its files are paths from the root (`address: 'root'`), as the designer's code on the page asks for its own. A tool that is on puts the banner on it and holds the tool until a choice is made, as on every page. The shell of the private links and of the admin pages is another file, `appShell` in `src/pages/shell.ts`: `<html>` with the theme and the colours, a head that asks not to be listed, and `<div id="app">` alone in the body. It takes no tools, so it carries none.
 
 The questions are a list. Each question is an `h3` inside the section's `h2`, so no heading level is skipped. The three newest posts are a list of links with their dates.
 
 ### O.6 The home page around the designer
 
-`index.html` after Task 3.9:
+`index.html` since issue #298 (it is Vite's entry of the home page; `app.html` is the entry of the shell, with the same content and its own comment):
 
 ```html
 <!doctype html>
+<!--
+  Vite's entry of the home page. `npm run pages` writes the page itself from content/ to dist-pages/home.html
+  (src/pages/home.ts), and scripts/home-plugin.ts puts it here, with the designer's code: this file's own content is
+  never served while that plugin is on. It stays the designer's page on its own, so that a Vite server started without
+  the plugin (the sweep's helpers) still finds the builder from here.
+-->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -26849,6 +26908,68 @@ The questions are a list. Each question is an `h3` inside the section's `h2`, so
 </html>
 ```
 
+`app.html` (issue #298), the entry of the shell of the private links and of the admin pages:
+
+```html
+<!doctype html>
+<!--
+  Vite's entry of the shell of the private links (/d/<token>) and of the admin pages (/admin/*). `npm run pages` writes
+  the shell itself to dist-pages/app.html (src/pages/shell.ts), and scripts/home-plugin.ts puts it here, with the
+  designer's code: this file's own content is never served while that plugin is on. The shell carries no tool and no
+  banner. index.html is the same for the home page.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Website Creator</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/builder/boot.tsx"></script>
+  </body>
+</html>
+```
+
+`src/pages/shell.ts` is what `npm run pages` writes to `dist-pages/app.html`:
+
+```ts
+import type { Site } from '../../content/site';
+import { rolesAsStyle } from '../site/generator/styles';
+import { resolveColourSet } from '../site/tokens/presets';
+import { themeOf } from './home';
+import { esc } from './render';
+
+/**
+ * The shell of the app's own pages: a private link (`/d/<token>`) and every admin page (`/admin/*`). The Worker answers
+ * those addresses with this file, never cached and never indexed (`appPage` in src/server/security.ts), and the designer
+ * draws the rest. It asks not to be listed itself.
+ *
+ * It carries no tool and no banner, whatever is switched on in content/site.ts: it takes no tools, and nothing of the
+ * owner's home page is in it (issue #298). The home page is a page of its own, `homePage` beside it.
+ *
+ * `scripts/home-plugin.ts` adds the line that says which page this is and the designer's code, as it does on the home page.
+ */
+export function appShell(site: Site): string {
+  const theme = themeOf(site);
+  return [
+    '<!doctype html>',
+    // The theme's tokens are declared under its [data-theme], and the colour roles on <html>, as on every page: before any script runs.
+    `<html lang="en" data-theme="${theme.id}" style="${rolesAsStyle(resolveColourSet(site.colours, theme.base).roles)}">`,
+    '<head>',
+    '<meta charset="utf-8" />',
+    '<meta name="viewport" content="width=device-width, initial-scale=1" />',
+    '<meta name="robots" content="noindex" />',
+    `<title>${esc(site.name)}</title>`,
+    '</head>',
+    '<body class="pg">',
+    '<div id="app"></div>',
+    '</body>',
+    '</html>',
+  ].join('\n');
+}
+```
+
 `scripts/home-plugin.ts` is added to `vite.config.ts`:
 
 ```ts
@@ -26856,103 +26977,73 @@ import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
 
 /**
- * The one line of script the home page runs before anything is drawn. It says which page this is, so the stylesheet
- * can hide the home page's content on a private link or an admin page. `src/pages/build.ts` hashes this very text for
- * the Content-Security-Policy of `public/_headers`, which lets this line run and no other.
+ * The one line of script the home page and the shell run before anything is drawn. It says which page this is, so the
+ * stylesheet and the designer can tell the home page from a private link or an admin page. `src/pages/build.ts` hashes
+ * this very text for the Content-Security-Policy of `public/_headers`, which lets this line run and no other.
  */
 export const ROUTE_SCRIPT = "document.documentElement.dataset.route=location.pathname==='/'?'home':'app'";
 
-interface Home {
-  title: string;
-  noindex: boolean;
-  theme: string;
-  roles: string;
-  head: string;
-  before: string;
-  after: string;
-}
+/** The designer's code, as a module: Vite bundles it, on the home page and on the shell alike. */
+export const DESIGNER_SCRIPT = '<script type="module" src="/src/builder/boot.tsx"></script>';
+
+/**
+ * Each HTML entry of Vite stands for a page `npm run pages` wrote (issue #298): `index.html` for the home page, a page
+ * `renderPage` writes with the banner and the consent behaviour when a tool is on (`homePage`, src/pages/home.ts), and
+ * `app.html` for the shell of the private links and of the admin pages, which carries no tool and no banner ever
+ * (`appShell`, src/pages/shell.ts). The Worker answers /d/* and /admin/* with that shell (`appPage`).
+ */
+const PAGES = { 'index.html': 'dist-pages/home.html', 'app.html': 'dist-pages/app.html' } as const;
 
 /** `html` with `from` changed to `to`. It stops when `from` is not there once, so a page is never served half-made. */
 function swap(html: string, from: string, to: string, what: string): string {
-  if (html.split(from).length !== 2) throw new Error(`index.html no longer holds ${from} exactly once, so ${what} cannot be put on the home page.`);
+  if (html.split(from).length !== 2) throw new Error(`The page holds ${from} ${html.split(from).length - 1} times, not once, so ${what} cannot be put on it.`);
   // A replacement is passed as a function, so that nothing in the home page's own text is read as a special pattern.
   return html.replace(from, () => to);
 }
 
-/** The home page's body: the page around the designer. Each half comes from `npm run pages`, and each is whole in itself. */
-function bodyOf(home: Home): string {
-  return [
-    // One wrapper, opened in the first half and closed in the second, with the designer's balanced section in between:
-    // so the page's <main>, opened in the first half, holds the opening, the designer's place and the rest of the page.
-    home.before,
-    // The designer's place. Until its code arrives, the visitor sees a picture of it: one for a desk, and on a phone its own,
-    // the designer at the width of a phone, whose writing can be read there.
-    '<section class="pg-designer" id="designer" aria-label="The designer">',
-    '  <div class="pg-designer-fallback" id="designer-fallback" data-route="home">',
-    '    <picture>',
-    // The pictures are asked for from the root: this page is also the page of every private link.
-    '      <source media="(max-width: 48rem)" srcset="/designer-phone.webp" width="780" height="1040" />',
-    '      <img src="/designer.webp" alt="A website being designed: a page with arrows beside each section to change its look" width="1280" height="800" decoding="async" />',
-    '    </picture>',
-    '    <noscript><p class="pg-noscript">The designer needs JavaScript. Everything else on this page can be read without it.</p></noscript>',
-    '  </div>',
-    '  <div id="app"></div>',
-    '</section>',
-    home.after,
-  ].join('\n');
+/**
+ * A page as Vite serves it: the page `npm run pages` wrote, with the line that says which page this is right after the
+ * title (before the stylesheet, so before anything is drawn), and the designer's code at the end of the body.
+ */
+export function served(page: string): string {
+  return swap(
+    swap(page, '</title>', `</title>\n<script>${ROUTE_SCRIPT}</script>`, 'the line that says which page this is'),
+    '</body>',
+    `${DESIGNER_SCRIPT}\n</body>`,
+    "the designer's code",
+  );
 }
 
-/** Puts the owner's home page around the designer. Its content comes from `npm run pages`. */
+/**
+ * Puts each page where Vite looks for it. The home page around the designer, and the shell of the app's own pages,
+ * come from `npm run pages`.
+ */
 export function homePlugin(): Plugin {
   return {
     name: 'website-creator:home',
     transformIndexHtml: {
       order: 'pre',
-      handler(html) {
-        let home: Home;
+      handler(_html, ctx) {
+        // The entry is known by its name on disk, and the path separators of neither Windows nor POSIX are assumed.
+        const entry = Object.keys(PAGES).find((name) => ctx.filename.replaceAll('\\', '/').endsWith(`/${name}`));
+        const path = entry ? PAGES[entry as keyof typeof PAGES] : PAGES['index.html'];
+        const what = entry === 'app.html' ? 'The shell of the app pages' : 'The home page';
         try {
-          home = JSON.parse(readFileSync('dist-pages/home.json', 'utf8')) as Home;
+          return served(readFileSync(path, 'utf8'));
         } catch {
-          throw new Error('The home page content is missing. Run `npm run pages` first.');
+          throw new Error(`${what} is missing. Run \`npm run pages\` first.`);
         }
-        return swap(
-          swap(
-            swap(
-              swap(
-                html,
-                '<title>Website Creator</title>',
-                `<title>${home.title}</title>\n${home.noindex ? '<meta name="robots" content="noindex" />\n' : ''}<script>${ROUTE_SCRIPT}</script>\n${home.head}`,
-                'the title, the head and the line that says which page this is',
-              ),
-              '<html lang="en">',
-              // The theme's tokens are declared under its [data-theme], and the home page has no head of the library's own.
-              `<html lang="en" data-theme="${home.theme}" style="${home.roles}">`,
-              'the theme and the colours',
-            ),
-            '<body>',
-            '<body class="pg">',
-            'the class of a public page',
-          ),
-          '<div id="app"></div>',
-          bodyOf(home),
-          'the home page around the designer',
-        );
       },
     },
   };
 }
 ```
 
-The page's `<main>` opens in the first half, before its first wrapper, and closes in the second, after its last. Three wrappers are marked as the home page's content (`data-route="home"`): the header and the opening, the rest of the page, and the footer. Each opens and closes inside one half. The designer's section, which the plugin puts between the halves, is inside the `<main>` and outside every wrapper, so a private link and an admin page, which hide the wrappers, show the designer alone. The first build put that section inside a wrapper, and hid the app itself on every private link and admin page (CI run 46146348000; `tests/pages/render.test.ts` reads it now). The home page is also the page of every private link and of every admin page, so its links and its files are paths from the root (`address: 'root'` in O.5), and a bare anchor stays a bare anchor. The measure of a page of words is the plan's own for one (D.3, `.ui-prose`): one column, 42rem wide (68ch at the size of the body), in the middle. A page's title stands in a box of the same 42rem, in the same place, so it stands exactly over its text; its lead is kept to 36em, as the kit keeps a section's lead (the starter's `styles.css`, line 181), and a hero's copy to 40rem (line 492). A list of pages (the blog's) and a post's "Read next" keep the same width. The box of a text is wider than its text by the gutter on each side (`calc(42rem + 2 * var(--gutter))`), because `.ui-container` pads it by the gutter: with the box at 42rem the text stood one gutter (40px at 1280) to the right of the title (the review of PR #248, third round). "Read next" has the same box. **A rule of the page that meets a rule of the library's base is written under `body.pg`:** on the home page the designer's code loads the base again, after the page's stylesheet, and `.ui-container` there sets the width of the same element; written with one class alone the page's rule lost to it by order (the text after the designer ran as wide as the page). Under `body.pg` the page wins whatever the order.
+Since issue #298 the home page is one whole page that `renderPage` writes, and the shell of the private links and of the admin pages is a file of its own (`app.html`, `appShell` in `src/pages/shell.ts`), which the Worker answers at `/d/*` and at `/admin/*` (`appPage` in `src/server/security.ts`). So nothing of the home page is hidden anywhere: the shell holds none of it, and no tool and no banner ever, while the home page carries the banner and the consent behaviour of every page when a tool is on. (Until then the shell was the home page itself, its content hidden by the route line and a rule of the stylesheet, and three wrappers marked `data-route="home"`; the first build put the designer's section inside a wrapper and hid the app itself on every private link and admin page, CI run 46146348000. The home page writes its links and its files as paths from the root still (`address: 'root'` in O.5), as the designer's code on it asks for its own, and a bare anchor stays a bare anchor. The measure of a page of words is the plan's own for one (D.3, `.ui-prose`): one column, 42rem wide (68ch at the size of the body), in the middle. A page's title stands in a box of the same 42rem, in the same place, so it stands exactly over its text; its lead is kept to 36em, as the kit keeps a section's lead (the starter's `styles.css`, line 181), and a hero's copy to 40rem (line 492). A list of pages (the blog's) and a post's "Read next" keep the same width. The box of a text is wider than its text by the gutter on each side (`calc(42rem + 2 * var(--gutter))`), because `.ui-container` pads it by the gutter: with the box at 42rem the text stood one gutter (40px at 1280) to the right of the title (the review of PR #248, third round). "Read next" has the same box. **A rule of the page that meets a rule of the library's base is written under `body.pg`:** on the home page the designer's code loads the base again, after the page's stylesheet, and `.ui-container` there sets the width of the same element; written with one class alone the page's rule lost to it by order (the text after the designer ran as wide as the page). Under `body.pg` the page wins whatever the order.
 
 With the builder's own look (issue #234) the tool's bar carries the steps and each step's action. On the home page the bar stays and shows no name a second time. **While a design is open there, the tool's bar is the one bar that sticks at the top of the window, with the step's action always at hand** (issue #234, target 1: the wording step is more than 5000px tall, and its one "Next" stood at the top only, out of reach at the foot). For the same time the page's own header is neither sticky nor carries "Start designing" (the page showed it twice, there and in the hero): the tool's bar carries the action. On the start screen, with no design open, the header is as it is, and the bar is not drawn. The tool says which it is on `<html>` (`data-design="open"`, `src/builder/app.tsx`), and on each step it brings itself to the top of the window, on the home page alone (issue #258, item 3: `stepChanged` in `src/builder/shell/StepView.tsx`; where the tool is the whole page it starts at its top, and there is nothing to bring): on the home page a step began under the page's opening, and on a phone three buttons of the page stood above a sliver of the canvas. And each control of the tool under the bar keeps the height of the bar, and 8px more, above itself when it is scrolled into view by the keyboard's focus (`scroll-margin-top` on the controls of `.b-main`, in `src/builder/tool/tool.css`, from the tool's own token `--b-bar`; issue #258, item 1): going back up the wording step with the keyboard, the browser brought each control it focused to the top edge of the window, under the bar, at 15 stops at 1280px and 14 at 390px. A text area is brought under the bar by the step when it receives the focus (`src/builder/pages/FormsStep.tsx`, on the home page alone): the browser brings a text area to the line of its caret, a box inside the control, which the room a control keeps does not reach. The room is not kept by the page (`scroll-padding-top` stays 0 there, as below): room kept by the page reached into the preview, and a click inside the frame scrolled the page until the frame stood under the bar (`tests/e2e/phone.spec.ts`). The bar sticks by the tool's own rule alone (`.b-bar` in `tool.css`): the page's stylesheet restated the rule until issue #258 (item 2), and two copies of one rule can drift apart. The design step keeps the window's height, its bar inside it, as the tool made it: nothing stands over it now, and the canvas ends at the foot of the window (before, the page's sticky header stood over it, and the canvas's last 87px on a desk and 141px on a phone were below the fold). (The fifth round of the review of PR #248.) the start screen is the card, with its sentence and its button centred; the tool's start screen does not ask for the window's height there; and the start screen's own title is not shown, whatever its level. While the start screen shows, and until the designer arrives, the designer's place is the page's column, the room a `.ui-container` leaves its content, and the card and the picture that stands in its place are as wide as that column: their edge is where the hero's title and the wordmark begin. (In the third round of the review of PR #248 the place had the gutter alone and the card was held to 72rem and centred; a card with automatic side margins is only as wide as its content, so on a desk it stood 13px inside the column.) From the first step on the tool has the whole width, as it had before. (In that round the gutter went round the steps too: the preview was then 80px narrower at 1280, and `tests/e2e/preview.spec.ts`, which reads a scroll position to the pixel, read the view one pixel off.) On the start screen the bar has nothing to carry there (no step, no action, and no name), so it is not drawn until a step is chosen.
 
-One rule in `src/pages/styles.css` decides what is seen:
-
-```css
-/* On the app's own pages (a private link, an admin page) the home page's content is hidden. With no script at all, it is not. */
-html[data-route="app"] [data-route="home"] { display: none; }
-```
+No rule of `src/pages/styles.css` hides anything any more: until issue #298 one did (`html[data-route="app"] [data-route="home"] { display: none; }`), and with no script at all the home page's content was shown on a private link. The shell has none of it now.
 
 `src/builder/boot.tsx`:
 
@@ -27023,7 +27114,10 @@ export function checkSeo(folder: string, site: { launchReady: boolean }): SeoIss
   const add = (path: string, rule: string, detail: string) => issues.push({ path, rule, detail });
   const files = filesUnder(folder);
   const onDisk = new Set(files);
-  const pages = files.filter((file) => file.endsWith('.html') && file !== '404.html');
+  // Every .html file is a public page but two: the not-found page, and the shell of the private links and of the admin
+  // pages (issue #298), which the Worker answers at /d/* and at /admin/* and which is no page of the site. Both are
+  // known by their names: any other .html file is read as a page, whatever it holds.
+  const pages = files.filter((file) => file.endsWith('.html') && file !== '404.html' && file !== 'app.html');
   const addresses = new Set(pages.map(addressOf));
   const text = (file: string): string => readFileSync(join(folder, file), 'utf8');
 
@@ -27334,33 +27428,143 @@ Three things the build does, which the task's text did not say. The list, the fe
 `scripts/lighthouse.mjs`:
 
 ```js
-// Runs Lighthouse, on a phone and a slow connection, on three public pages. It fails under the scores the vision sets.
+// Runs Lighthouse, on a phone and a slow connection, on three public pages: the home page, a blog post and a legal page
+// (the vision, "Search and speed"). It fails under the scores the vision sets (issue #302).
 // Start `npm run preview` first, then run:   npm run check:lighthouse
 // Or give a live address:                     npm run check:lighthouse -- https://example.workers.dev
-import { chromeLaunch } from 'chrome-launcher';
-import lighthouse from 'lighthouse';
+// The browser is one already on the machine, given as --chrome=<path> or in CHROME_PATH: the one that
+// `npx playwright install chromium` installed is enough, and nothing else is downloaded. Without it, an installed Chrome is looked for.
+//
+// For tests/unit/lighthouse.test.ts, which runs this script as a tool and runs no Lighthouse:
+//   node scripts/lighthouse.mjs pages    reads the site's sitemap on its input, prints the pages a run would read, as JSON
+//   node scripts/lighthouse.mjs floors   prints the four floors, as JSON
+//   node scripts/lighthouse.mjs judge    reads on its input what a run read, as JSON; prints the report, and ends as a run ends
 
-const base = (process.argv[2] ?? 'http://localhost:8788').replace(/\/$/, '');
-const pages = ['/', '/blog/', '/privacy/'];
-const floors = { performance: 95, accessibility: 100, 'best-practices': 100, seo: 100 };
+/** Where the script reads when no address is given: the port `npm run preview` answers on. (O.9 said 8788.) */
+const PREVIEW = 'http://localhost:4173';
 
-const chrome = await chromeLaunch({ chromeFlags: ['--headless=new'] });
-let failed = false;
-try {
-  for (const path of pages) {
-    const result = await lighthouse(base + path, { output: 'json', onlyCategories: Object.keys(floors), port: chrome.port });
-    const scores = Object.fromEntries(Object.keys(floors).map((key) => [key, Math.round(result.lhr.categories[key].score * 100)]));
-    const line = Object.entries(scores).map(([key, score]) => `${key} ${score}`).join(', ');
-    console.log(`${path}: ${line}`);
-    for (const [key, score] of Object.entries(scores)) if (score < floors[key]) failed = true;
-  }
-} finally {
-  await chrome.kill();
+/** The floors the vision sets: performance 95 or higher, and 100 for the other three. */
+const FLOORS = { performance: 95, accessibility: 100, 'best-practices': 100, seo: 100 };
+
+/** The blog posts of a sitemap, in its order: every address under /blog/ but the list itself. */
+const postsIn = (sitemap) =>
+  [...sitemap.matchAll(/<loc>\s*([^<]*?)\s*<\/loc>/g)].map((one) => new URL(one[1]).pathname).filter((path) => path.startsWith('/blog/') && path !== '/blog/');
+
+/**
+ * The pages a run reads for a sitemap, and what it cannot. The blog post is the first the site's sitemap lists, so a run needs no
+ * build of its own and reads a live address the same way. The two example posts are drafts, and a draft is built only with
+ * BLOG_DRAFTS=1: a preview of a build without it has no post, and that is reported as not run, never as passed.
+ */
+function plan(sitemap) {
+  const post = postsIn(sitemap)[0];
+  return {
+    pages: ['/', ...(post ? [post] : []), '/privacy/'],
+    notRun: post ? [] : ['no post is in the sitemap, so no blog post was read. The two example posts are drafts, and a draft is built only with BLOG_DRAFTS=1.'],
+  };
 }
-process.exit(failed ? 1 : 0);
+
+/**
+ * The line under a page's own for a score under its floor, or nothing when the score is on its floor. It names the audits that keep
+ * the score there. One of them is no fault while the site is not launched: `is-crawlable` fails on every public page until
+ * `launchReady` is true in content/site.ts (plan.md 5.5), which is by design, so the owner is not sent looking for a fault that is none.
+ */
+function under(read, category) {
+  if (!(read.scores[category] < FLOORS[category])) return undefined;
+  const failed = read.failed?.[category] ?? [];
+  const audits = failed.length === 0 ? '' : failed.length === 1 ? `: the audit that fails is ${failed[0]}` : `: the audits that fail are ${failed.join(', ')}`;
+  const byDesign =
+    category === 'seo' && failed.length === 1 && failed[0] === 'is-crawlable'
+      ? '. That is by design while launchReady is false in content/site.ts (plan.md 5.5): every public page asks not to be listed until it is true. It is no fault while that is so; once it is true, it is one'
+      : '';
+  return `  ${read.path}: ${category} ${read.scores[category]} is under its floor of ${FLOORS[category]}${audits}${byDesign}.`;
+}
+
+/** Prints what a run read: one line per page, and one under it for each score under its floor. Returns whether anything is under a floor or was not read. */
+function report(read) {
+  let failed = false;
+  for (const one of read) {
+    if (one.notRun) {
+      console.log(`${one.path}: NOT RUN: ${one.notRun}`);
+      failed = true;
+      continue;
+    }
+    const scores = Object.fromEntries(Object.keys(FLOORS).map((key) => [key, Math.round(one.scores[key])]));
+    console.log(`${one.path}: ${Object.entries(scores).map(([key, score]) => `${key} ${score}`).join(', ')}`);
+    for (const category of Object.keys(FLOORS)) {
+      const line = under({ ...one, scores }, category);
+      if (line) console.log(line);
+      failed = failed || line !== undefined;
+    }
+  }
+  return failed;
+}
+
+/** What the script was given on its input, read whole. */
+const stdin = async () => {
+  let text = '';
+  for await (const chunk of process.stdin) text += chunk;
+  return text;
+};
+
+/** The run itself: Lighthouse on each page, in the browser given, then the report. */
+async function run(base, chromePath) {
+  const sitemap = await fetch(`${base}/sitemap.xml`);
+  if (!sitemap.ok) throw new Error(`The sitemap was not read at ${base}/sitemap.xml (it answered ${sitemap.status}). Start \`npm run preview\` first, or give a live address.`);
+  const { pages, notRun } = plan(await sitemap.text());
+  // Both are loaded here and not at the top, so the three commands for the test load neither.
+  const { default: lighthouse } = await import('lighthouse');
+  // The installed chrome-launcher (1.2.3) names it `launch`, as its README does; O.9 wrote `chromeLaunch`.
+  const { launch: chromeLaunch } = await import('chrome-launcher');
+  const chrome = await chromeLaunch({ chromePath, chromeFlags: ['--headless=new'] });
+  const read = [];
+  try {
+    for (const path of pages) {
+      const result = await lighthouse(base + path, { output: 'json', onlyCategories: Object.keys(FLOORS), port: chrome.port });
+      const { categories, audits } = result.lhr;
+      read.push({
+        path,
+        scores: Object.fromEntries(Object.keys(FLOORS).map((key) => [key, Math.round(categories[key].score * 100)])),
+        // The audits that keep each score under 100: those of the category that count for it (their weight is over 0) and that fail.
+        failed: Object.fromEntries(
+          Object.keys(FLOORS).map((key) => [
+            key,
+            (categories[key].auditRefs ?? []).filter((ref) => ref.weight > 0 && audits[ref.id]?.score !== null && audits[ref.id].score < 1).map((ref) => ref.id),
+          ]),
+        ),
+      });
+    }
+  } finally {
+    await chrome.kill();
+  }
+  read.push(...notRun.map((why) => ({ path: 'the blog post', notRun: why })));
+  return read;
+}
+
+const args = process.argv.slice(2);
+const command = args[0] && !/^(https?:\/\/|--)/.test(args[0]) ? args[0] : undefined;
+const base = (args.find((one) => /^https?:\/\//.test(one)) ?? PREVIEW).replace(/\/$/, '');
+const chromePath = args.find((one) => one.startsWith('--chrome='))?.slice('--chrome='.length) || process.env.CHROME_PATH || undefined;
+
+if (command === 'floors') {
+  console.log(JSON.stringify(FLOORS));
+} else if (command === 'pages') {
+  console.log(JSON.stringify(plan(await stdin())));
+} else if (command === 'judge') {
+  process.exitCode = report(JSON.parse(await stdin())) ? 1 : 0;
+} else if (command === undefined) {
+  try {
+    process.exitCode = report(await run(base, chromePath)) ? 1 : 0;
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  }
+} else {
+  console.error(`"${command}" is not a command of this script. Its commands are pages, floors and judge, or an address to read.`);
+  process.exitCode = 2;
+}
 ```
 
-If the installed `chrome-launcher` names its function differently, use the name its own README gives and list it in the report. Scores move by a point or two from one run to the next, so run it three times before writing a number down (the kit says the same).
+The installed `chrome-launcher` (1.2.3) names its function `launch`, not `chromeLaunch`, and the script uses the name the package gives. It takes a browser that is already on the machine, `--chrome=<path>` or `CHROME_PATH`: the one `npx playwright install chromium` installed is enough, and nothing else is downloaded. `npm run preview` answers on port 4173, where the script reads when no address is given (the first draft of this block said 8788). The blog post is the first one the site's sitemap lists, so a preview of the build is read with `BLOG_DRAFTS=1`, which builds the two draft posts, and a live address is read the same way; a build without them has no post, and the script reports the blog post as not run. While `launchReady` is false, SEO is under its floor on every page for one audit, `is-crawlable`, which is by design (5.5), and the script says so. `tests/unit/lighthouse.test.ts` holds this block to the script, line for line, and reads its pages and its floors with the script run as a tool; Lighthouse itself runs in no test. Scores move by a point or two from one run to the next, so run it three times before writing a number down (the kit says the same).
 
 ### O.10 The two pictures and the blank check
 
