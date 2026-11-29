@@ -14,9 +14,11 @@
 }
 .s-cta-1-heading { max-width: 24ch; color: var(--on-highlight); overflow-wrap: anywhere; }
 .s-cta-1-text { max-width: 48ch; font-size: var(--text-lg); color: var(--on-highlight); overflow-wrap: anywhere; }
-.s-cta-1-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-gap); }
+/* Both ways to go stand in the block, side by side (issue #269, decision B: a button belongs to its block). */
+.s-cta-1-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-gap); }
 
-/* The kit's offer band: a button in the deep colour on the highlight colour. */
+/* The kit's offer band: a button in the deep colour on the highlight colour. The quiet link beside it takes the one colour the verifier holds on the
+   highlight, and is a target of the kit's least size in width as in height: with two letters it was 39px wide. */
 .s-cta-1 .ui-btn-primary { background: var(--dark); color: var(--on-dark); }
 .s-cta-1 .ui-btn-primary:hover { background: var(--deeper); }
-.s-cta-1-more { display: flex; justify-content: center; }
+.s-cta-1 .ui-btn-ghost { color: var(--on-highlight); min-width: var(--tap-min); }

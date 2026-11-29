@@ -4,7 +4,8 @@
    so that the audit of a page reads each number as a text on one colour. */
 .s-process-4-line { display: none; }
 
-/* On a phone each step is a row: its number, then its title and text. Every second row puts the number on the right. */
+/* On a phone each step is a row: its number, then its title and text. Every number stands in a column at the left, beside its
+   words: with every second number in a column at the far right, the words of that step stopped short of it (issue #269). */
 .s-process-4-step {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -13,8 +14,6 @@
   padding-block: var(--space-gap);
 }
 .s-process-4-step:not(:last-child) { border-bottom: var(--border-w) var(--border-style) var(--line-strong); }
-.s-process-4-step:nth-child(even) { grid-template-columns: minmax(0, 1fr) auto; }
-.s-process-4-step:nth-child(even) .s-process-4-number { order: 2; }
 .s-process-4-number {
   font-family: var(--font-display);
   font-size: var(--text-2xl);
@@ -43,6 +42,9 @@
   .s-process-4-step,
   .s-process-4-step:nth-child(even) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-block: var(--space-content); }
   .s-process-4-step:not(:last-child) { border-bottom: 0; }
+  /* Each number stands beside the line, and the words of its step beside the number, on the other side of the line: an odd step has its
+     number on the left and an even one on the right. The words of an even step end at the line, as those of an odd step begin there. */
   .s-process-4-number { justify-self: end; font-size: var(--text-3xl); }
-  .s-process-4-step:nth-child(even) .s-process-4-number { justify-self: start; }
+  .s-process-4-step:nth-child(even) .s-process-4-number { order: 2; justify-self: start; }
+  .s-process-4-step:nth-child(even) .s-process-4-body { justify-self: end; }
 }

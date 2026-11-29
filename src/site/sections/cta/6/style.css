@@ -1,17 +1,26 @@
 .s-cta-6-inner { display: grid; gap: var(--space-gap); justify-items: start; }
 .s-cta-6-heading { max-width: 18ch; font-size: var(--text-3xl); overflow-wrap: anywhere; }
 .s-cta-6-text { max-width: 52ch; font-size: var(--text-lg); color: var(--body); overflow-wrap: anywhere; }
-/* The one button, large: a step up from a button of the theme in its words, its room and its height. */
-.s-cta-6-action { padding-block-start: var(--space-gap); width: 100%; }
+/*
+ * The one button, large: a step up from a button of the theme in its words, its room and its height. The second way to go, a quiet
+ * link, stands beside it; on a phone the large button is as wide as the page, and the link stands in the middle under it, the
+ * layout's own gap above it (issue #269, decision B: a button is never detached below another).
+ */
+.s-cta-6-action { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-gap); padding-block-start: var(--space-gap); width: 100%; }
 .s-cta-6-big {
   min-height: calc(var(--tap-min) * 1.5);
   padding: 1.25em 2em;
   font-size: var(--text-lg);
   line-height: var(--leading-normal);
 }
-.s-cta-6-more { padding-block-start: var(--space-gap); }
+/* The quiet link is a target of the kit's least size in width as in height: with two letters it was 39px wide. */
+.s-cta-6 .ui-btn-ghost { min-width: var(--tap-min); }
 
-/* On a phone the large button is as wide as the page; from 560px it keeps to its words. */
+/* On a phone the large button is as wide as the page; from 560px it keeps to its words, and the two ways to go stand on one row. */
 @media (max-width: 559px) {
   .s-cta-6-big { width: 100%; }
+}
+
+@media (min-width: 560px) {
+  .s-cta-6-action { justify-content: flex-start; }
 }

@@ -8,14 +8,15 @@ type Look = typeof import('./look');
 // A test in Playwright gets the library through Vite, never by importing it (K.3).
 const { serveGallery } = await library<Serve>('/tests/helpers/serve.ts');
 const { THEMES } = await library<Themes>('/src/site/themes/index.ts');
-// The readings of the look of the header and hero layouts (issue #263), of the location and contact layouts (issue #268) and of the trust, offers and features layouts (issue #266), each inside the root of its layout alone.
+// The readings of the look of the header and hero layouts (issue #263), of the location and contact layouts (issue #268), of the trust, offers and features layouts (issue #266) and of the about, process, FAQ and call to action layouts (issue #269), each inside the root of its layout alone.
 const { PROBES, read, settle } = await library<Look>('/tests/sweep/look.ts');
 
 /*
  * Issue #263: the look of the library, the header and the hero; issue #268: the location and the contact; issue #266: the trust, the
- * offers and the features. Each reading is taken on the gallery's page (K.3), at the width its note names, under the default theme or
- * under the one its note names, with the default wording or with the one its note names. Each is given first the numbers it gave on
- * main before the fix, and must report its fault: so a reading that reads nothing cannot pass. Then the page as it is must stand right.
+ * offers and the features; issue #269: the about, the process, the FAQ and the call to action. Each reading is taken on the gallery's
+ * page (K.3), at the width its note names, under the default theme or under the one its note names, with the default wording or with
+ * the one its note names. Each is given first the numbers it gave on main before the fix, and must report its fault: so a reading
+ * that reads nothing cannot pass. Then the page as it is must stand right.
  */
 for (const probe of PROBES) {
   test(`${probe.layout} at ${probe.width}px${probe.size ? ` with the ${probe.size} wording` : ''}: ${probe.title} (issue #${probe.issue ?? 263})`, async ({ page }) => {
