@@ -156,8 +156,8 @@ function theWords(source: string): string[] {
 const BUTTON_MAX = 24;
 /** The one text B.5 fills at no limit: every size but `special` gives the business name as this, so that a test can name it. */
 const BUSINESS_NAME = 'Northside Home Services';
-/** The kinds of rule whose length these readings do not judge: issue #138 is not about them. */
-const NOT_JUDGED: readonly FieldType[] = ['photo', 'boolean', 'price', 'icon', 'url', 'target', 'email'];
+/** The kinds of rule whose length these readings do not judge: issue #138 is not about them. A date is one since issue #217: it holds a form, not a length. */
+const NOT_JUDGED: readonly FieldType[] = ['photo', 'boolean', 'price', 'icon', 'url', 'target', 'email', 'date'];
 
 /**
  * Every rule of the site and of every section type, read from the schema and never from a list written by hand: the
@@ -321,8 +321,9 @@ describe('the same readings on copies of B.5 with the lines of before #138', () 
       expect.stringMatching(/^words\(n\) gives a character that is not .* for 91 of the 700 lengths, n = 67, 74, 81, 88, 95, 102, …, 683, 690, 698 \(91 numbers\)\. /),
     ]);
     const { wrong } = theLongSize(copy);
-    // 19 texts are one character short and 6 end with a space. A button is words(24) at this size, so each has 23.
-    expect(ofEachKind(wrong)).toEqual([19, 6, 9]);
+    // 21 texts are one character short and 6 end with a space: the 19 of the issue, and since issue #217 the owner's
+    // name and the name of a place, two texts of 60 characters. A button is words(24) at this size, so each has 23.
+    expect(ofEachKind(wrong)).toEqual([21, 6, 9]);
     expect(wrong).toContain('site:address.city at size long is 59 characters, "word0 word1 word2 word3 word4 word5 word6 word7 word8 word9", where 60 are allowed.');
     expect(wrong).toContain('header:button at size long is a button labelled "word0 word1 word2 word3", 23 characters, where a label may be 24.');
   });
@@ -346,8 +347,9 @@ describe('the same readings on copies of B.5 with the lines of before #138', () 
   it('with both: report the 34 rules of the issue at once, and the validation of B.3 still reports nothing', () => {
     const copy = asBefore({ words: true, button: true });
     const { wrong } = theLongSize(copy);
-    expect(wrong).toHaveLength(34);
-    expect(ofEachKind(wrong)).toEqual([19, 6, 9]);
+    // The 34 rules of the issue, and the two texts of 60 characters that issue #217 added.
+    expect(wrong).toHaveLength(36);
+    expect(ofEachKind(wrong)).toEqual([21, 6, 9]);
     // The wording of before was valid. The issue is not one that the validation of B.3 can see.
     expect(theValidation(copy)).toEqual([]);
   });

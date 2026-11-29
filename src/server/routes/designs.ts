@@ -94,8 +94,8 @@ function readList(root: unknown, key: string, fields: FieldRule[], say: Say): vo
 /**
  * What a wording may hold, from the rules of its section (B.2): for each place, the names that place may have. The
  * places are the wording itself, each name a rule reads a field through (`address`, `pullQuote`), the items of each
- * list whose rule reads a field inside them (`hours.*`), and the inside of a button, a price and a photo (B.1), which
- * the rules name as one value.
+ * list whose rule reads a field inside them (`hours.*`, and `places.*.hours.*` inside an item), and the inside of a
+ * button, a price and a photo (B.1), which the rules name as one value.
  */
 type Shape = { path: string; names: Set<string> };
 
@@ -114,21 +114,28 @@ const shapesOf = (fields: FieldRule[], lists: Record<string, ListRule>): Shape[]
   const under = (name: string, child: string): void => {
     beneath.set(name, new Set([...(beneath.get(name) ?? []), child]));
   };
-  /** The first part of a path, and the next one that is a name and not `*`: what may be under it. */
+  /**
+   * The first part of a path, and each name the path reads a field through: `address` holds `line1`, the items of
+   * `items` hold `name`, and a row of `places.*.hours` holds `days` (issue #217: one name deep became every name).
+   */
   const read = (path: string): void => {
     const parts = path.split('.');
     const first = parts[0];
     if (!first) return;
     roots.add(first);
-    const child = parts.slice(1).find((part) => part !== '*');
-    if (child && parts.length > 1) under(first, child);
+    for (let at = 1; at < parts.length; at++) {
+      if (parts[at] === '*') continue;
+      // The place a name is read through: the names before it, with a trailing `*` left out, as "items" is the place
+      // of the fields of each of its items.
+      const place = parts.slice(0, at).join('.').replace(/\.\*$/, '');
+      under(place, parts[at]!);
+    }
   };
   for (const rule of fields) read(rule.path);
   for (const key of Object.keys(lists)) read(key);
-  // A list on the section itself holds items, and each item may hold what its rules read inside it.
-  const items = new Set(Object.keys(lists).filter((key) => !key.includes('*')));
+  // A place that is a list holds the names in each of its items: the section's own lists, and a list inside an item.
   const shapes: Shape[] = [{ path: '', names: roots }];
-  for (const [name, names] of beneath) shapes.push({ path: items.has(name) ? `${name}.*` : name, names });
+  for (const [name, names] of beneath) shapes.push({ path: name in lists ? `${name}.*` : name, names });
   for (const rule of fields) {
     const inside = INSIDE[rule.type];
     if (!inside) continue;

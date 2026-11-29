@@ -18599,6 +18599,8 @@ export function nextSectionId(sections: SectionInstance[], type: SectionType): s
 
 `src/site/spec/content.ts`. This file is public API.
 
+Six optional names were added by issue #217, each for a layout whose row of Appendix L asks for it: `dates` (when each moment of the story happened, one date for each paragraph by its number), `ownerName`, `photo` on a step of `process`, `group` on an item of `features`, and `photo` and `places` on `location`. Each is left out or blank when the client gave nothing, and a blank means the layout draws what it drew before the field was there: an undated moment, the business name in place of the owner's signature, the icon of a step, the two halves of the list, the address and the hours of the site, and no photograph.
+
 ```ts
 // The content format: what the client types. This file is public API.
 
@@ -18685,6 +18687,13 @@ export interface OffersContent {
 export interface AboutContent {
   heading: string;
   paragraphs: string[];
+  /**
+   * When each moment of the story happened: one date for each paragraph, by its number, as the client typed it
+   * (`src/site/spec/date.ts` says the forms a date takes). A place left out or blank means the paragraph has no date.
+   */
+  dates?: string[];
+  /** The name the owner signs with (about-8). Left out or blank: the layout signs with the business name. */
+  ownerName?: string;
   photo?: PhotoRef;
   pullQuote?: { text: string; attribution?: string };
   figures?: Figure[];
@@ -18696,14 +18705,16 @@ export interface AboutContent {
 export interface ProcessContent {
   heading: string;
   intro?: string;
-  steps: { title: string; text: string; icon?: string }[];
+  /** A step. Its photo is drawn by a layout that draws one for each step (process-10); where there is none, that layout draws the icon. */
+  steps: { title: string; text: string; icon?: string; photo?: PhotoRef }[];
   cta?: Button;
 }
 
 export interface FeaturesContent {
   heading: string;
   intro?: string;
-  items: { icon: string; title: string; text?: string }[];
+  /** An item. Its group is the name of the group it stands in, for a layout that groups the items (features-6); left out or blank, the layout makes its own groups. */
+  items: { icon: string; title: string; text?: string; group?: string }[];
   cta?: Button;
 }
 
@@ -18725,6 +18736,15 @@ export interface ReviewsContent {
   reviews: { quote: string; name: string; context?: string; date?: string }[];
 }
 
+/** A place of a business with several: its name, its address and its hours, each as the client typed them. A name left out or blank is nothing there. */
+export interface Place {
+  name?: string;
+  /** The whole address on one line, as it is written on an envelope. */
+  address?: string;
+  hours?: { days: string; time: string }[];
+  directionsUrl?: string;
+}
+
 export interface LocationContent {
   heading?: string;
   showAddress?: boolean;
@@ -18732,6 +18752,10 @@ export interface LocationContent {
   areas?: string[];
   note?: string;
   directionsUrl?: string;
+  /** A photo of the place, for a layout that draws one (location-10). Left out: no photograph is drawn. */
+  photo?: PhotoRef;
+  /** Several places in one section (location-9). Left out or empty: the section draws the address and the hours of the site. */
+  places?: Place[];
 }
 
 export interface FaqContent {
@@ -18798,6 +18822,8 @@ export interface Content {
 
 A **fact** has a `hint` and no `example`. A **marketing line** has an `example`. **Interface text** has an `example` when there is a sensible default.
 
+The six optional names of issue #217 (`dates.*`, a field of the type `date`; `ownerName`; `steps.*.photo`; `items.*.group`; and on `location`, `photo`, the fields of `places.*` and of its rows `places.*.hours.*`) are facts with a hint and no example, and none but the two parts of a row of hours is `required`: the wording step asks for none of them, and a blank one is nothing. The list `dates` stands beside `paragraphs`, one date for each paragraph by its number; the wording step draws that date under its paragraph and moves and removes it with the paragraph. The list `places` holds the places of a location section, each with the rows of its hours.
+
 ```ts
 import type { SectionType } from './design';
 
@@ -18807,8 +18833,10 @@ import type { SectionType } from './design';
  * address. It too is written into a link as it is, so only these may pass.
  * An "email" is one email address. A client site sends every enquiry to one, so it must be an address that can be
  * sent to.
+ * A "date" is when something happened, as the client types it: a year, a year and a month, or a full date
+ * (`src/site/spec/date.ts`). It is shown as it was typed until it is one, and a page shows it as its locale does.
  */
-export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean' | 'url' | 'target' | 'email';
+export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean' | 'url' | 'target' | 'email' | 'date';
 
 export interface FieldRule {
   /** From the section's content, or from the site. "*" stands for every item of a list, as in "items.*.name". */
@@ -18930,6 +18958,8 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
   about: {
     lists: {
       paragraphs: { min: 1, max: 3, itemLabel: 'Paragraph' },
+      // One date for each paragraph that has one, by the paragraph's number (issue #217). The wording step draws it under its paragraph.
+      dates: { min: 0, max: 3, itemLabel: 'Date' },
       figures: { min: 0, max: 4, itemLabel: 'Figure' },
       values: { min: 0, max: 4, itemLabel: 'Value' },
       team: { min: 0, max: 8, itemLabel: 'Person' },
@@ -18938,6 +18968,8 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
     fields: [
       heading('Who we are'),
       f('paragraphs.*', 'marketing', 'long', 'Paragraph', { example: 'We started with one van and a promise.', required: true, max: 400 }),
+      f('dates.*', 'fact', 'date', 'Date', { hint: 'Year, month and day', max: 20 }),
+      f('ownerName', 'fact', 'text', "Owner's name", { hint: 'Your name, as the owner signs it', max: 60 }),
       f('photo', 'fact', 'photo', 'Photo'),
       f('pullQuote.text', 'marketing', 'long', 'Quotation', { example: 'We treat every home as if it were our own.', max: 200 }),
       f('pullQuote.attribution', 'fact', 'text', 'Who said it', { hint: 'Name', max: 60 }),
@@ -18960,6 +18992,7 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
       f('steps.*.title', 'marketing', 'text', 'Step title', { example: 'Tell us what you need', required: true, max: 50 }),
       f('steps.*.text', 'marketing', 'long', 'About the step', { example: 'Send a message or call. We answer the same day.', required: true, max: 200 }),
       f('steps.*.icon', 'interface', 'icon', 'Icon', { example: 'phone' }),
+      f('steps.*.photo', 'fact', 'photo', 'Photo'),
       f('cta', 'interface', 'button', 'Button', { example: 'Get a quote' }),
     ],
   },
@@ -18971,6 +19004,7 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
       f('items.*.icon', 'interface', 'icon', 'Icon', { example: 'check' }),
       f('items.*.title', 'fact', 'text', 'Title', { hint: 'One thing that is included', required: true, max: 60 }),
       f('items.*.text', 'fact', 'long', 'About it', { hint: 'A line about it', max: 180 }),
+      f('items.*.group', 'fact', 'text', 'Group', { hint: 'Such as "At your home"', max: 40 }),
       f('cta', 'interface', 'button', 'Button', { example: 'Ask us' }),
     ],
   },
@@ -19007,7 +19041,8 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
     ],
   },
   location: {
-    lists: { areas: { min: 0, max: 16, itemLabel: 'Area' } },
+    // Several places in one section (issue #217): each place, and the rows of its hours.
+    lists: { areas: { min: 0, max: 16, itemLabel: 'Area' }, places: { min: 0, max: 6, itemLabel: 'Place' }, 'places.*.hours': { min: 0, max: 7, itemLabel: 'Row' } },
     fields: [
       heading('Find us', false),
       f('showAddress', 'interface', 'boolean', 'Show the address', { example: 'true' }),
@@ -19015,6 +19050,12 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
       f('areas.*', 'fact', 'text', 'Area', { hint: 'One town or region', required: true, max: 40 }),
       f('note', 'marketing', 'long', 'Note', { example: 'Free parking behind the building.', max: 160 }),
       f('directionsUrl', 'fact', 'url', 'Link for directions', { hint: 'https://', max: 300 }),
+      f('photo', 'fact', 'photo', 'Photo'),
+      f('places.*.name', 'fact', 'text', 'Place name', { hint: 'Town or branch, such as "Bakertown"', max: 60 }),
+      f('places.*.address', 'fact', 'text', 'Place address', { hint: 'Street, town and postal code', max: 160 }),
+      f('places.*.hours.*.days', 'fact', 'text', 'Days', { hint: 'Your opening days', required: true, max: 40 }),
+      f('places.*.hours.*.time', 'fact', 'text', 'Hours', { hint: 'Your opening hours', required: true, max: 40 }),
+      f('places.*.directionsUrl', 'fact', 'url', 'Directions link', { hint: 'https://', max: 300 }),
     ],
   },
   faq: {
@@ -19074,6 +19115,7 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
 ```ts
 import type { Content, Price } from './content';
 import { isBlank, type Design } from './design';
+import { parseDate } from './date';
 import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type ListRule } from './schema';
 
 export type IssueCode = 'REQUIRED' | 'TOO_LONG' | 'TOO_MANY' | 'TOO_FEW' | 'BAD_FORMAT' | 'EXAMPLE_FACT';
@@ -19229,7 +19271,7 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
         break;
 
       default: {
-        // text, long, url, target and email. Trimmed first, so that a value of only spaces counts as nothing. A value
+        // text, long, url, target, email and date. Trimmed first, so that a value of only spaces counts as nothing. A value
         // of only characters a reader cannot see counts as nothing too: isBlank decides. From here on the text is as it
         // was typed, with the spaces around it gone.
         const text = typeof value === 'string' ? value.trim() : value;
@@ -19250,6 +19292,10 @@ function checkField(sectionId: string, root: unknown, rule: FieldRule, out: Cont
           out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} can point to a section, a phone number, an email address or a web address.`));
         } else if (rule.type === 'email' && !EMAIL_RE.test(text)) {
           out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is one email address.`));
+        } else if (rule.type === 'date' && !parseDate(text)) {
+          // A date is read as it was typed (date.ts): the wording step shows it as it is until it is a date, and it is
+          // never corrected here. A page draws none until it is one.
+          out.push(issue(sectionId, where, 'BAD_FORMAT', `${label} is a year (2012), a year and a month (2012-03) or a full date (2012-03-14).`));
         }
       }
     }
@@ -19288,6 +19334,79 @@ export function validateContent(content: Content, design: Design): ContentIssue[
 
 /** A design can be sent only when nothing is wrong with its wording. */
 export const isBlocking = (issues: ContentIssue[]): boolean => issues.length > 0;
+```
+
+`src/site/spec/date.ts`. The forms a date may take, and how a page shows one (issue #217). The rule of the type `date` reads a value with `parseDate`: a year ("2012"), a year and a month ("2012-03", "March 2012"), or a full date ("2012-03-14", "14 March 2012", "14 Mar 2012"), each a day of the calendar and with a year of four digits; anything else is `BAD_FORMAT`. A value is never corrected: the wording step shows a date as it was typed until it is one. A layout that draws a date shows `formatDate` (the locale of the page, `lang="en"` of Appendix F.4) inside a `<time>` whose `datetime` is `isoDate`, and draws none where the paragraph has no date.
+
+```ts
+// A date the client types, and how a page shows it (issue #217).
+
+/** A date as its parts: the year always, the month from 1 to 12, the day from 1 to the end of its month. */
+export interface DateParts {
+  year: number;
+  month?: number;
+  day?: number;
+}
+
+/** The months by their English names, as the site's one language writes them: the full name and the short one. */
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+const YEAR = '[1-9]\\d{3}';
+
+/**
+ * The forms a date may take. Each one is read the same way everywhere, so no reader has to choose between the day
+ * and the month: the year comes first, or the month is named. A year of four digits, never less: JavaScript's Date
+ * reads a year of two digits as one of the 1900s.
+ */
+const FORMS: { pattern: RegExp; parts: (found: RegExpExecArray) => DateParts }[] = [
+  { pattern: new RegExp(`^(${YEAR})-(\\d{2})-(\\d{2})$`), parts: (found) => ({ year: +found[1]!, month: +found[2]!, day: +found[3]! }) },
+  { pattern: new RegExp(`^(${YEAR})-(\\d{2})$`), parts: (found) => ({ year: +found[1]!, month: +found[2]! }) },
+  { pattern: new RegExp(`^(${YEAR})$`), parts: (found) => ({ year: +found[1]! }) },
+  { pattern: new RegExp(`^(\\d{1,2})\\s+(${MONTH})\\s+(${YEAR})$`, 'i'), parts: (found) => ({ year: +found[3]!, month: monthOf(found[2]!), day: +found[1]! }) },
+  { pattern: new RegExp(`^(${MONTH})\\s+(${YEAR})$`, 'i'), parts: (found) => ({ year: +found[2]!, month: monthOf(found[1]!) }) },
+];
+
+/** The month a name names, from 1 to 12: "march" and "mar" are the same month, as "sept" and "sep" are September. */
+function monthOf(name: string): number {
+  const found = name.toLowerCase();
+  return MONTHS.findIndex((month) => month.startsWith(found) || found.startsWith(month)) + 1;
+}
+
+/** Whether a year is a leap year, as the calendar counts them. */
+const leap = (year: number): boolean => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+/** The days of a month: 28 in February of a common year, 29 in a leap year. */
+const daysIn = (year: number, month: number): number => [31, leap(year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1] ?? 0;
+
+/**
+ * The date a text names, or `undefined` when it names none: a year ("2012"), a year and a month ("2012-03",
+ * "March 2012"), or a full date ("2012-03-14", "14 March 2012", "14 Mar 2012"), each a day of the calendar. The text
+ * is read as it was typed, around its spaces trimmed, and never corrected: what it does not say is not there.
+ */
+export function parseDate(text: string): DateParts | undefined {
+  const found = text.trim();
+  for (const { pattern, parts } of FORMS) {
+    const match = pattern.exec(found);
+    if (!match) continue;
+    const date = parts(match);
+    if (date.month !== undefined && (date.month < 1 || date.month > 12)) return undefined;
+    if (date.day !== undefined && (date.month === undefined || date.day < 1 || date.day > daysIn(date.year, date.month))) return undefined;
+    return date;
+  }
+  return undefined;
+}
+
+/** The date as a machine reads it, in the one form HTML's `datetime` takes: "2012", "2012-03" or "2012-03-14". */
+export const isoDate = (date: DateParts): string => [date.year, date.month, date.day].filter((part) => part !== undefined).map((part) => String(part).padStart(part === date.year ? 4 : 2, '0')).join('-');
+
+/**
+ * The date as the site's locale shows it, the one language the page is written in (`lang="en"`, Appendix F.4): the
+ * month by its name, the year, and the day where there is one. A date is read at UTC, so no time zone moves it to
+ * another day.
+ */
+export function formatDate(date: DateParts): string {
+  const options: Intl.DateTimeFormatOptions = { timeZone: 'UTC', year: 'numeric', month: date.month === undefined ? undefined : 'long', day: date.day === undefined ? undefined : 'numeric' };
+  return new Intl.DateTimeFormat('en', options).format(Date.UTC(date.year, (date.month ?? 1) - 1, date.day ?? 1));
+}
 ```
 
 A section kept in `content.sections` whose id the design does not hold is dropped when a wording is stored, and not refused: the server keeps only the sections the design holds, and nothing of such a section is checked or stored (Task 4.3). `validateContent` itself reads only the sections of the design.
@@ -19331,7 +19450,7 @@ export function sampleMarks(content: Content, examples: Content, design: Design)
 
 ### B.5 Wording for a test or a blank design
 
-`src/site/spec/fixtures.ts`. It fills every field from the rules, so tests, the gallery and the sweep never write content by hand. What it builds has nothing wrong with it in the validation of B.3, in every size, and no size goes past the limit of a rule. The `long` size fills a rule up to its limit: every text field, every address and every list is as long as its rule allows, except the business name, which every size but `special` gives as `Northside Home Services`, so that a test can name it. The `many` size gives each list as many items as it holds, and keeps the wording of the `default` size. The `min` size gives only what is required. Its fifth size, `special`, puts into every text the characters that end a string, a template literal, a script or a tag, as many as the limit of its rule has room for. The email address is not a text: the rule of B.3 holds it to one address, which refuses all of these characters but `${`, so the `special` size gives it the same address as the `default` size. A test that writes what a visitor typed into a file runs on it (Task 1.11): on wording that holds none of these characters, such a test cannot show that a value is written as code.
+`src/site/spec/fixtures.ts`. It fills every field from the rules, so tests, the gallery and the sweep never write content by hand. What it builds has nothing wrong with it in the validation of B.3, in every size, and no size goes past the limit of a rule. The `long` size fills a rule up to its limit: every text field, every address and every list is as long as its rule allows, except the business name, which every size but `special` gives as `Northside Home Services`, so that a test can name it. The `many` size gives each list as many items as it holds, and keeps the wording of the `default` size. The `min` size gives only what is required. Its fifth size, `special`, puts into every text the characters that end a string, a template literal, a script or a tag, as many as the limit of its rule has room for. The email address is not a text: the rule of B.3 holds it to one address, which refuses all of these characters but `${`, so the `special` size gives it the same address as the `default` size. A date is not a text either (issue #217): every size gives one of three dates that pass the rule of B.3. A test that writes what a visitor typed into a file runs on it (Task 1.11): on wording that holds none of these characters, such a test cannot show that a value is written as code.
 
 ```ts
 import type { Content, ContentOf, SiteContent } from './content';
@@ -19366,6 +19485,8 @@ const PRICE_FIXTURES: unknown[] = [
   { kind: 'fixed', amount: '45' }, { kind: 'range', low: '125', high: '175' }, { kind: 'from', amount: '75' }, { kind: 'quote' },
 ];
 const ICON_FIXTURES = ['check', 'star', 'clock', 'phone', 'mail', 'leaf'];
+// Dates the rule of B.3 accepts, in the three forms of date.ts: a year, a year and a month, and a full date.
+const DATE_FIXTURES = ['2012', '2015-03', '2018-06-14'];
 
 function valueFor(rule: FieldRule, size: FixtureSize, index: number): unknown {
   const optional = rule.required !== true;
@@ -19374,6 +19495,11 @@ function valueFor(rule: FieldRule, size: FixtureSize, index: number): unknown {
   switch (rule.type) {
     case 'photo':
       return skip ? undefined : { photoId: `p-${rule.path.replace(/[^a-z0-9]+/g, '-')}-${index}`, alt: `A test photo for ${rule.label.toLowerCase()}` };
+    case 'date':
+      // A date is not a text: the rule of B.3 holds it to the forms of date.ts, which refuse the characters of the special
+      // size. So every size gives a date that passes, the longest one where the long size fills what it can.
+      if (skip) return undefined;
+      return size === 'long' ? DATE_FIXTURES.at(-1) : DATE_FIXTURES[index % DATE_FIXTURES.length];
     case 'boolean':
       return rule.example !== 'false';
     case 'button':
@@ -19433,13 +19559,20 @@ function build(rules: FieldRule[], lists: Record<string, ListRule>, size: Fixtur
       return item;
     });
   }
-  // Lists inside items, such as "items.*.tags".
+  // Lists inside items: "items.*.tags", whose item is one value, and "places.*.hours", whose row holds fields of its own.
   for (const [key, rule] of Object.entries(lists)) {
     if (!key.includes('.*.')) continue;
     const [outer, inner] = key.split('.*.') as [string, string];
+    const off = key.length + 3;
     const itemRule = rules.find((r) => r.path === `${key}.*`);
+    const rowFields = rules.filter((r) => r.path.startsWith(`${key}.*.`) && !r.path.slice(off).includes('.'));
     for (const item of (out[outer] as Record<string, unknown>[] | undefined) ?? []) {
-      if (itemRule) item[inner] = Array.from({ length: howMany(rule, size) }, (_, i) => valueFor(itemRule, size, i));
+      item[inner] = Array.from({ length: howMany(rule, size) }, (_, i) => {
+        if (itemRule) return valueFor(itemRule, size, i);
+        const row: Record<string, unknown> = {};
+        for (const field of rowFields) row[field.path.slice(off)] = valueFor(field, size, i);
+        return row;
+      });
     }
   }
   for (const rule of rules) {

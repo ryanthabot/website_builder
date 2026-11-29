@@ -1,6 +1,8 @@
 .s-location-9-inner { display: grid; gap: var(--space-content); }
 /* A place as a wide row between two rules: its name, then what the client gave, each in a cell of its own. */
 .s-location-9-row { display: grid; gap: var(--space-content); padding-block: var(--space-content); border-block: var(--border-w) var(--border-style) var(--line-strong); }
+/* Several places (issue #217): one rule between two rows, and the room of one, as the rows are one list. */
+.s-location-9-row + .s-location-9-row { padding-block-start: 0; border-block-start: 0; }
 .s-location-9-name {
   font-family: var(--font-display);
   font-size: var(--text-xl);
