@@ -1,4 +1,4 @@
-import { Button, Container, Icon, Section, SectionHeading, isSample, shown } from '../../../parts';
+import { Button, Container, Icon, Photo, Section, SectionHeading, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { ContentOf } from '../../../spec/content';
 import { meta } from './meta';
@@ -27,10 +27,10 @@ export default function Process10({ section, content, ctx }: LayoutProps) {
             const icon = step.icon !== undefined && step.icon.trim() !== '' ? step.icon : 'check';
             return (
               <li class="ui-card s-process-10-card" key={index} data-reveal={index < REVEALED ? '' : undefined}>
-                {/* A step carries no photograph of its own in the content, so the frame above the words holds the icon
-                    of the step, where a picture would stand. */}
+                {/* The photograph of the step fills the frame above the words where the client chose one (issue #217); where
+                    there is none, the frame holds the icon of the step, where a picture would stand. */}
                 <div class="s-process-10-frame">
-                  <Icon name={icon} class="s-process-10-icon" />
+                  {step.photo ? <Photo ctx={ctx} photo={step.photo} slot={meta.slots[0]} class="s-process-10-photo" /> : <Icon name={icon} class="s-process-10-icon" />}
                 </div>
                 <div class="s-process-10-body">
                   {/* The number of the step. It is drawn, and says nothing: the list gives the order. */}

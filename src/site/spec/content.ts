@@ -83,6 +83,13 @@ export interface OffersContent {
 export interface AboutContent {
   heading: string;
   paragraphs: string[];
+  /**
+   * When each moment of the story happened: one date for each paragraph, by its number, as the client typed it
+   * (`src/site/spec/date.ts` says the forms a date takes). A place left out or blank means the paragraph has no date.
+   */
+  dates?: string[];
+  /** The name the owner signs with (about-8). Left out or blank: the layout signs with the business name. */
+  ownerName?: string;
   photo?: PhotoRef;
   pullQuote?: { text: string; attribution?: string };
   figures?: Figure[];
@@ -94,14 +101,16 @@ export interface AboutContent {
 export interface ProcessContent {
   heading: string;
   intro?: string;
-  steps: { title: string; text: string; icon?: string }[];
+  /** A step. Its photo is drawn by a layout that draws one for each step (process-10); where there is none, that layout draws the icon. */
+  steps: { title: string; text: string; icon?: string; photo?: PhotoRef }[];
   cta?: Button;
 }
 
 export interface FeaturesContent {
   heading: string;
   intro?: string;
-  items: { icon: string; title: string; text?: string }[];
+  /** An item. Its group is the name of the group it stands in, for a layout that groups the items (features-6); left out or blank, the layout makes its own groups. */
+  items: { icon: string; title: string; text?: string; group?: string }[];
   cta?: Button;
 }
 
@@ -123,6 +132,15 @@ export interface ReviewsContent {
   reviews: { quote: string; name: string; context?: string; date?: string }[];
 }
 
+/** A place of a business with several: its name, its address and its hours, each as the client typed them. A name left out or blank is nothing there. */
+export interface Place {
+  name?: string;
+  /** The whole address on one line, as it is written on an envelope. */
+  address?: string;
+  hours?: { days: string; time: string }[];
+  directionsUrl?: string;
+}
+
 export interface LocationContent {
   heading?: string;
   showAddress?: boolean;
@@ -130,6 +148,10 @@ export interface LocationContent {
   areas?: string[];
   note?: string;
   directionsUrl?: string;
+  /** A photo of the place, for a layout that draws one (location-10). Left out: no photograph is drawn. */
+  photo?: PhotoRef;
+  /** Several places in one section (location-9). Left out or empty: the section draws the address and the hours of the site. */
+  places?: Place[];
 }
 
 export interface FaqContent {

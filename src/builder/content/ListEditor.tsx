@@ -14,6 +14,45 @@ export const itemFieldsOf = (fields: FieldRule[], rulePath: string): FieldRule[]
 export const innerListsOf = (lists: Record<string, ListRule>, rulePath: string): [string, ListRule][] =>
   Object.entries(lists).filter(([key]) => key.startsWith(`${rulePath}.*.`));
 
+/**
+ * The lists whose items stand beside the items of another list, one for one by their number, each with the list they
+ * stand beside (issue #217): the dates of the story's paragraphs. The field of such a list is drawn under the item it
+ * belongs to, by the list it stands beside, and it is moved and removed with that item, so a date never passes to
+ * another paragraph. Such a list is never drawn as a list of its own.
+ */
+export const BESIDE_A_LIST: Readonly<Record<string, string>> = { dates: 'paragraphs' };
+export const isBeside = (key: string): boolean => key in BESIDE_A_LIST;
+
+/** What a list has beside it, where a list stands beside it: the name of that list, and its items as the wording holds them. */
+export interface Beside {
+  name: string;
+  items: unknown[];
+}
+
+/** The list beside the list at `rulePath`, where one stands beside it, read from the wording of the form. */
+export function besideOf(rulePath: string, lists: Record<string, ListRule>, wording: unknown): Beside | undefined {
+  const name = Object.keys(BESIDE_A_LIST).find((one) => BESIDE_A_LIST[one] === rulePath && one in lists);
+  if (!name) return undefined;
+  const items = readAt(wording, name);
+  return { name, items: Array.isArray(items) ? items : [] };
+}
+
+/** A change made to a list: an item moved up or down, removed, or one added at the end. */
+export type Change = 'up' | 'down' | 'remove' | 'add';
+
+/**
+ * The list beside another after a change in that other, so each value stays with its item: the same move or removal
+ * at the same place, and nothing after the end of the other. A place with no value of its own is an empty text, which
+ * is nothing to the page and to the check alike, and never `undefined`: a list that held one would be stored with
+ * `null` in its place. Nothing of the list given is changed.
+ */
+export function besideAfter(beside: readonly unknown[], count: number, at: number, change: Change): unknown[] {
+  const aligned = Array.from({ length: count }, (_, i): unknown => (beside[i] === undefined || beside[i] === null ? '' : beside[i]));
+  const changed = change === 'add' ? aligned : change === 'remove' ? removeItem(aligned, at) : moveItem(aligned, at, change === 'up' ? -1 : 1);
+  const last = changed.findLastIndex((value) => value !== '');
+  return last === -1 ? [] : changed.slice(0, last + 1);
+}
+
 /** The part of a rule's path that is inside one item: "name" for "items.*.name". */
 const inside = (rulePath: string, path: string): string => path.slice(rulePath.length + 3);
 
@@ -48,6 +87,8 @@ export interface ListEditorProps {
   /** Where the list is, as the form knows it: "items", or "items.0.tags". */
   path: string;
   value: unknown;
+  /** The list beside this one, where one stands beside it: the dates of the paragraphs. */
+  beside?: Beside;
 }
 
 /** The list with the item at `at` swapped with the one `step` places away (-1 up, 1 down), as the page moves one place at a time. The list itself when either place is not one. The list given is never changed. */
@@ -77,18 +118,29 @@ export const removeAllowed = (count: number, least: number): boolean => count > 
  * least keeps what it has. A list that starts under its least, as one of facts does, may lose what was added, since
  * what is still needed is said by the progress of the step.
  */
-export function ListEditor({ rulePath, rule, fields, lists, path, value }: ListEditorProps) {
+export function ListEditor({ rulePath, rule, fields, lists, path, value, beside }: ListEditorProps) {
   const scope = useContext(FormContext)!;
   const items: unknown[] = Array.isArray(value) ? value : [];
   const itemRule = itemRuleOf(fields, rulePath);
+  // The rule of one value of the list beside this one, as "dates.*" is of the dates of the paragraphs.
+  const besideRule = beside ? itemRuleOf(fields, beside.name) : undefined;
   const name = rule.itemLabel ?? 'Item';
   const lower = name.toLowerCase();
-  const set = (next: unknown[]): void => scope.onPatch(path, next);
+  /** The list with `next` in the place of this one, and the list beside it changed the same way, at the same place. */
+  const set = (next: unknown[], at = items.length, change: Change = 'add'): void => {
+    scope.onPatch(path, next);
+    if (!beside) return;
+    const after = besideAfter(beside.items, items.length, at, change);
+    // Where nothing stood beside the list and nothing does now, the wording is left as it is.
+    if (after.length > 0 || beside.items.length > 0) scope.onPatch(beside.name, after);
+  };
   const mayRemove = (): boolean => removeAllowed(items.length, rule.min);
-  const move = (at: number, step: number): void => set(moveItem(items, at, step));
+  const move = (at: number, step: number): void => set(moveItem(items, at, step), at, step === -1 ? 'up' : 'down');
   const item = (one: unknown, at: number) => (
     <li key={at} class="b-item">
       {itemRule ? <FieldEditor rule={itemRule} path={`${path}.${at}`} value={one} /> : null}
+      {/* The date of this paragraph, under it: a field of the list beside this one. */}
+      {beside && besideRule ? <FieldEditor rule={besideRule} path={`${beside.name}.${at}`} value={beside.items[at] ?? ''} /> : null}
       {itemFieldsOf(fields, rulePath).map((rule_) => (
         <FieldEditor key={rule_.path} rule={rule_} path={`${path}.${at}.${inside(rulePath, rule_.path)}`} value={readAt(one, inside(rulePath, rule_.path))} />
       ))}
@@ -116,7 +168,7 @@ export function ListEditor({ rulePath, rule, fields, lists, path, value }: ListE
           class="b-btn b-btn-quiet"
           aria-label="Remove this one"
           disabled={!mayRemove()}
-          onClick={() => set(removeItem(items, at))}
+          onClick={() => set(removeItem(items, at), at, 'remove')}
         >
           Remove
         </button>

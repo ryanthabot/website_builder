@@ -6,8 +6,10 @@ import type { SectionType } from './design';
  * address. It too is written into a link as it is, so only these may pass.
  * An "email" is one email address. A client site sends every enquiry to one, so it must be an address that can be
  * sent to.
+ * A "date" is when something happened, as the client types it: a year, a year and a month, or a full date
+ * (`src/site/spec/date.ts`). It is shown as it was typed until it is one, and a page shows it as its locale does.
  */
-export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean' | 'url' | 'target' | 'email';
+export type FieldType = 'text' | 'long' | 'photo' | 'price' | 'button' | 'icon' | 'boolean' | 'url' | 'target' | 'email' | 'date';
 
 export interface FieldRule {
   /** From the section's content, or from the site. "*" stands for every item of a list, as in "items.*.name". */
@@ -129,6 +131,8 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
   about: {
     lists: {
       paragraphs: { min: 1, max: 3, itemLabel: 'Paragraph' },
+      // One date for each paragraph that has one, by the paragraph's number (issue #217). The wording step draws it under its paragraph.
+      dates: { min: 0, max: 3, itemLabel: 'Date' },
       figures: { min: 0, max: 4, itemLabel: 'Figure' },
       values: { min: 0, max: 4, itemLabel: 'Value' },
       team: { min: 0, max: 8, itemLabel: 'Person' },
@@ -137,6 +141,8 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
     fields: [
       heading('Who we are'),
       f('paragraphs.*', 'marketing', 'long', 'Paragraph', { example: 'We started with one van and a promise.', required: true, max: 400 }),
+      f('dates.*', 'fact', 'date', 'Date', { hint: 'Year, month and day', max: 20 }),
+      f('ownerName', 'fact', 'text', "Owner's name", { hint: 'Your name, as the owner signs it', max: 60 }),
       f('photo', 'fact', 'photo', 'Photo'),
       f('pullQuote.text', 'marketing', 'long', 'Quotation', { example: 'We treat every home as if it were our own.', max: 200 }),
       f('pullQuote.attribution', 'fact', 'text', 'Who said it', { hint: 'Name', max: 60 }),
@@ -159,6 +165,7 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
       f('steps.*.title', 'marketing', 'text', 'Step title', { example: 'Tell us what you need', required: true, max: 50 }),
       f('steps.*.text', 'marketing', 'long', 'About the step', { example: 'Send a message or call. We answer the same day.', required: true, max: 200 }),
       f('steps.*.icon', 'interface', 'icon', 'Icon', { example: 'phone' }),
+      f('steps.*.photo', 'fact', 'photo', 'Photo'),
       f('cta', 'interface', 'button', 'Button', { example: 'Get a quote' }),
     ],
   },
@@ -170,6 +177,7 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
       f('items.*.icon', 'interface', 'icon', 'Icon', { example: 'check' }),
       f('items.*.title', 'fact', 'text', 'Title', { hint: 'One thing that is included', required: true, max: 60 }),
       f('items.*.text', 'fact', 'long', 'About it', { hint: 'A line about it', max: 180 }),
+      f('items.*.group', 'fact', 'text', 'Group', { hint: 'Such as "At your home"', max: 40 }),
       f('cta', 'interface', 'button', 'Button', { example: 'Ask us' }),
     ],
   },
@@ -206,7 +214,8 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
     ],
   },
   location: {
-    lists: { areas: { min: 0, max: 16, itemLabel: 'Area' } },
+    // Several places in one section (issue #217): each place, and the rows of its hours.
+    lists: { areas: { min: 0, max: 16, itemLabel: 'Area' }, places: { min: 0, max: 6, itemLabel: 'Place' }, 'places.*.hours': { min: 0, max: 7, itemLabel: 'Row' } },
     fields: [
       heading('Find us', false),
       f('showAddress', 'interface', 'boolean', 'Show the address', { example: 'true' }),
@@ -214,6 +223,12 @@ export const SECTION_RULES: Record<SectionType, SectionRules> = {
       f('areas.*', 'fact', 'text', 'Area', { hint: 'One town or region', required: true, max: 40 }),
       f('note', 'marketing', 'long', 'Note', { example: 'Free parking behind the building.', max: 160 }),
       f('directionsUrl', 'fact', 'url', 'Link for directions', { hint: 'https://', max: 300 }),
+      f('photo', 'fact', 'photo', 'Photo'),
+      f('places.*.name', 'fact', 'text', 'Place name', { hint: 'Town or branch, such as "Bakertown"', max: 60 }),
+      f('places.*.address', 'fact', 'text', 'Place address', { hint: 'Street, town and postal code', max: 160 }),
+      f('places.*.hours.*.days', 'fact', 'text', 'Days', { hint: 'Your opening days', required: true, max: 40 }),
+      f('places.*.hours.*.time', 'fact', 'text', 'Hours', { hint: 'Your opening hours', required: true, max: 40 }),
+      f('places.*.directionsUrl', 'fact', 'url', 'Directions link', { hint: 'https://', max: 300 }),
     ],
   },
   faq: {
