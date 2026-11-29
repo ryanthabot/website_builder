@@ -934,18 +934,76 @@ PROBES.push(...LOOK_266);
  * `artifacts/look-283/counts.mjs`; two readings held nothing to fix at their width, and theirs is planted.
  */
 
-/** Keeps the first item of the row of a layout that closes around its items, and gives the row the class its layout gives one. The table is written inside, as the page runs the function alone. Runs in the page. */
+/** Keeps the first item of the row of a layout that closes around its items, and gives the row, or the item, the class its layout gives one. The tables are written inside, as the page runs the function alone. Runs in the page. */
 export function keepFirst(layout: string): void {
+  const root = (part: string): Element => document.querySelector(`[class^="s-${layout} "] .s-${layout}-${part}`)!;
+  // gallery-4 holds pairs: with one photo the second photo of the first pair goes, and the pair is a pair with no after, alone on its row.
+  if (layout === 'gallery-4') {
+    const pair = root('pairs').querySelector('.s-gallery-4-pair')!;
+    pair.querySelectorAll('.s-gallery-4-shot')[1]!.remove();
+    pair.classList.add('s-gallery-4-single', 's-gallery-4-lone');
+    return;
+  }
   const counted: Record<string, [string, string, string]> = {
     'gallery-1': ['grid', '', ''], 'gallery-2': ['cols', 'few-1', 'few-2'], 'gallery-6': ['sets', '', ''], 'gallery-10': ['grid', '', ''],
-    'pricing-9': ['grid', 'few-1', 'few-2'], 'reviews-10': ['rest', '', ''],
+    'pricing-3': ['grid', 'wide', ''], 'pricing-6': ['plans', 'one', ''], 'pricing-9': ['grid', 'few-1', 'few-2'], 'reviews-10': ['rest', '', ''],
   };
   const [part, one, two] = counted[layout]!;
-  const row = document.querySelector(`[class^="s-${layout} "] .s-${layout}-${part}`)!;
+  const row = root(part);
   [...row.children].slice(1).forEach((child) => child.remove());
   if (two) row.classList.remove(`s-${layout}-${two}`);
-  if (one) row.classList.add(`s-${layout}-${one}`);
+  // pricing-3 gives the class to the card that stands alone; the others give it to the row.
+  if (one) (layout === 'pricing-3' ? row.firstElementChild! : row).classList.add(`s-${layout}-${one}`);
 }
+
+/** Writes the last plan of the list of pricing-6 once more, so that the list holds three plans with no period. Runs in the page. */
+export function writeAgain(): void {
+  const list = document.querySelector('[class^="s-pricing-6 "] .s-pricing-6-plans')!;
+  list.appendChild(list.lastElementChild!.cloneNode(true));
+}
+
+/**
+ * The lists of a layout (pricing-3, pricing-6, gallery-4) and what each of their rows leaves empty: the share of the row that no item covers, and whether what is left empty stands round one item in the middle of the row, as a lone pair does by design. Runs in the page.
+ */
+export function listsOf(layout: string): Numbers {
+  const part = { 'pricing-3': 'grid', 'pricing-6': 'plans', 'gallery-4': 'pairs' }[layout]!;
+  const lists = [...document.querySelectorAll(`[class^="s-${layout} "] .s-${layout}-${part}`)];
+  const items: number[] = [];
+  const empty: number[] = [];
+  const middle: number[] = [];
+  for (const list of lists) {
+    const box = list.getBoundingClientRect();
+    // What the list holds is read inside its own padding.
+    const style = getComputedStyle(list);
+    const edge = { left: box.left + parseFloat(style.paddingLeft), right: box.right - parseFloat(style.paddingRight) };
+    const rows: DOMRect[][] = [];
+    for (const item of [...list.querySelectorAll(':scope > li')].map((one) => one.getBoundingClientRect()).filter((one) => one.width > 0).sort((a, b) => a.top - b.top)) {
+      const row = rows.at(-1);
+      if (row && item.top < Math.max(...row.map((one) => one.bottom)) - 1) row.push(item);
+      else rows.push([item]);
+    }
+    let most = 0;
+    let round = 1;
+    for (const row of rows) {
+      const left = Math.min(...row.map((one) => one.left)) - edge.left;
+      const right = edge.right - Math.max(...row.map((one) => one.right));
+      const room = Math.round(((left + right) / (edge.right - edge.left)) * 1000) / 10;
+      most = Math.max(most, room);
+      if (room > 2 && !(row.length === 1 && Math.abs(left - right) <= 1)) round = 0;
+    }
+    items.push(rows.reduce((sum, row) => sum + row.length, 0));
+    empty.push(most);
+    middle.push(round);
+  }
+  return { lists: lists.length, items, empty, middle };
+}
+
+const listFaults =
+  (what: string): Probe['faults'] =>
+  ({ lists, items, empty, middle }: Numbers): string[] => {
+    if ((lists as number) === 0) return [`no list of ${what} was found in the layout (0 read)`];
+    return (empty as number[]).flatMap((room, at) => (room > 2 && (middle as number[])[at] === 0 ? [`a row of list ${at + 1}, which holds ${(items as number[])[at]} ${what}, leaves ${room}% of its width empty beside what it holds`] : []));
+  };
 
 /** A row that closes by a count: its items, the columns it keeps with a width, the share of the row its first item takes, the share of one column of the row when it is full, and how much of the row stands empty. Runs in the page. */
 export function countOf(layout: string): Numbers {
@@ -993,6 +1051,14 @@ const KNOWN_BAD_283: Record<string, Probe['knownBad']> = {
   'pricing-9-two-1280': { numbers: { items: 2, columns: 4, share: 23.7, column: 23.7, free: 50 }, faults: 1 },
 };
 
+/** What the readings of gallery-4, pricing-3 and pricing-6 gave on 3bef2db's layouts where they held a fault. Elsewhere these rows stood right, and theirs is planted. */
+const KNOWN_BAD_LISTS: Record<string, Probe['knownBad']> = {
+  'gallery-4-1-1280': { numbers: { lists: 1, items: [1], empty: 50.9, middle: 0 }, faults: 1 },
+  'gallery-4-2-1280': { numbers: { lists: 1, items: [1], empty: 50.9, middle: 0 }, faults: 1 },
+  'pricing-6-3-1280': { numbers: { lists: 1, items: [3], empty: 51.4, middle: 0 }, faults: 1 },
+  'pricing-6-3-768': { numbers: { lists: 1, items: [3], empty: 50.9, middle: 0 }, faults: 1 },
+};
+
 const LOOK_283: Probe[] = [
   ...[1280, 700].map((width): Probe => ({
     layout: 'gallery-2', width, items: 1, issue: 283, title: 'with one photo, the row keeps one column, and the photo is as wide as a column of its row', probe: countOf,
@@ -1016,15 +1082,30 @@ const LOOK_283: Probe[] = [
     layout: 'gallery-2', width: 1280, items: 2, issue: 283, title: 'with two photos, the row closes around them, and no half of it stands empty', probe: countOf,
     faults: countFaults('photos'), knownBad: KNOWN_BAD_283['gallery-2-two-1280']!,
   },
+  // The three layouts that close by a compound or positional selector, where a count cannot lose the cascade: read with one, two and three items at 1280px and at 768px.
+  // Where the row stood right before the fix, the known-bad is planted: a row that leaves half its width empty beside one item.
+  ...(['gallery-4', 'pricing-3', 'pricing-6'] as const).flatMap((layout): Probe[] =>
+    [1280, 768].flatMap((width): Probe[] =>
+      ([1, 2, 3] as const).map((items): Probe => ({
+        layout, width, items, issue: 283,
+        title: `with ${['one', 'two', 'three'][items - 1]} ${layout === 'gallery-4' ? 'photos' : layout === 'pricing-6' ? 'plans and no period' : 'plans'}, no row leaves a cell empty: one item alone stands in the middle or takes the row`,
+        probe: listsOf, faults: listFaults(layout === 'gallery-4' ? 'photos' : 'plans'),
+        knownBad: KNOWN_BAD_LISTS[`${layout}-${items}-${width}`] ?? { numbers: { lists: 1, items: [items], empty: 50.7, middle: [0] }, faults: 1 },
+      })),
+    ),
+  ),
 ];
 PROBES.push(...LOOK_283);
 
 /** What the reading of one probe gives on the page it names: the page of its layout on the gallery, at its width and with its wording. */
 export async function read(page: Page, probe: Probe, theme: string): Promise<Reading> {
   await page.setViewportSize({ width: probe.width, height: 800 });
-  // The page of the wording the reading names, the default one otherwise; the page of the minimum when it names how many items it reads.
-  await page.goto(`http://site.test/${probe.layout}/${theme}/${probe.items && probe.items < 3 ? 'min' : (probe.size ?? 'default')}.html`);
+  // The page of the wording the reading names, the default one otherwise; the page of the minimum when it names one or two items. Three
+  // plans of pricing-6 with no period are read on the page of the minimum too, with its last plan written once more.
+  const least = probe.items === 1 || probe.items === 2 || (probe.items === 3 && probe.layout === 'pricing-6');
+  await page.goto(`http://site.test/${probe.layout}/${theme}/${least ? 'min' : (probe.size ?? 'default')}.html`);
   if (probe.items === 1) await page.evaluate(keepFirst, probe.layout);
+  if (probe.layout === 'pricing-6' && probe.items === 3) await page.evaluate(writeAgain);
   await page.evaluate(settle);
   const numbers = (await page.evaluate(probe.probe, probe.layout)) as Numbers;
   return { numbers, faults: probe.faults(numbers) };

@@ -70,19 +70,23 @@
   .s-pricing-6-plans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* A period with one plan: the plan takes the whole width of the panel, so no half of it stands empty (issue #264). */
   .s-pricing-6-plans.s-pricing-6-one { grid-template-columns: minmax(0, 1fr); }
+  /* A plan that stands alone on the last row of a list, as the third of three does: it takes the whole row too, so no half of it
+     stands empty (issue #283). The plan is told by its place in the list, which no rule of the row undoes. */
+  .s-pricing-6-plans > .s-pricing-6-plan:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
 @media (min-width: 760px) {
   /* And what the plan includes stands beside its name, its price and its button, so the panel is filled across. */
-  .s-pricing-6-one .s-pricing-6-plan {
+  .s-pricing-6-one .s-pricing-6-plan,
+  .s-pricing-6-plans > .s-pricing-6-plan:last-child:nth-child(odd) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
     grid-template-areas: "name list" "price list" "text list" "btn list";
     align-content: start;
     column-gap: var(--space-content);
   }
-  .s-pricing-6-one .s-pricing-6-name { grid-area: name; }
-  .s-pricing-6-one .s-pricing-6-price { grid-area: price; }
-  .s-pricing-6-one .s-pricing-6-line { grid-area: text; }
-  .s-pricing-6-one .s-pricing-6-list { grid-area: list; }
-  .s-pricing-6-one .s-pricing-6-btn { grid-area: btn; }
+  .s-pricing-6-one .s-pricing-6-name, .s-pricing-6-plans > .s-pricing-6-plan:last-child:nth-child(odd) .s-pricing-6-name { grid-area: name; }
+  .s-pricing-6-one .s-pricing-6-price, .s-pricing-6-plans > .s-pricing-6-plan:last-child:nth-child(odd) .s-pricing-6-price { grid-area: price; }
+  .s-pricing-6-one .s-pricing-6-line, .s-pricing-6-plans > .s-pricing-6-plan:last-child:nth-child(odd) .s-pricing-6-line { grid-area: text; }
+  .s-pricing-6-one .s-pricing-6-list, .s-pricing-6-plans > .s-pricing-6-plan:last-child:nth-child(odd) .s-pricing-6-list { grid-area: list; }
+  .s-pricing-6-one .s-pricing-6-btn, .s-pricing-6-plans > .s-pricing-6-plan:last-child:nth-child(odd) .s-pricing-6-btn { grid-area: btn; }
 }
