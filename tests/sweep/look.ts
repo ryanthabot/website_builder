@@ -1053,10 +1053,10 @@ const KNOWN_BAD_283: Record<string, Probe['knownBad']> = {
 
 /** What the readings of gallery-4, pricing-3 and pricing-6 gave on 3bef2db's layouts where they held a fault. Elsewhere these rows stood right, and theirs is planted. */
 const KNOWN_BAD_LISTS: Record<string, Probe['knownBad']> = {
-  'gallery-4-1-1280': { numbers: { lists: 1, items: [1], empty: 50.9, middle: 0 }, faults: 1 },
-  'gallery-4-2-1280': { numbers: { lists: 1, items: [1], empty: 50.9, middle: 0 }, faults: 1 },
-  'pricing-6-3-1280': { numbers: { lists: 1, items: [3], empty: 51.4, middle: 0 }, faults: 1 },
-  'pricing-6-3-768': { numbers: { lists: 1, items: [3], empty: 50.9, middle: 0 }, faults: 1 },
+  'gallery-4-1-1280': { numbers: { lists: 1, items: [1], empty: [50.9], middle: [0] }, faults: 1 },
+  'gallery-4-2-1280': { numbers: { lists: 1, items: [1], empty: [50.9], middle: [0] }, faults: 1 },
+  'pricing-6-3-1280': { numbers: { lists: 1, items: [3], empty: [51.4], middle: [0] }, faults: 1 },
+  'pricing-6-3-768': { numbers: { lists: 1, items: [3], empty: [50.9], middle: [0] }, faults: 1 },
 };
 
 const LOOK_283: Probe[] = [
@@ -1088,9 +1088,9 @@ const LOOK_283: Probe[] = [
     [1280, 768].flatMap((width): Probe[] =>
       ([1, 2, 3] as const).map((items): Probe => ({
         layout, width, items, issue: 283,
-        title: `with ${['one', 'two', 'three'][items - 1]} ${layout === 'gallery-4' ? 'photos' : layout === 'pricing-6' ? 'plans and no period' : 'plans'}, no row leaves a cell empty: one item alone stands in the middle or takes the row`,
+        title: `with ${['one', 'two', 'three'][items - 1]} ${layout === 'gallery-4' ? (items === 1 ? 'photo' : 'photos') : `${items === 1 ? 'plan' : 'plans'}${layout === 'pricing-6' ? ' and no period' : ''}`}, no row leaves a cell empty: one item alone stands in the middle or takes the row`,
         probe: listsOf, faults: listFaults(layout === 'gallery-4' ? 'photos' : 'plans'),
-        knownBad: KNOWN_BAD_LISTS[`${layout}-${items}-${width}`] ?? { numbers: { lists: 1, items: [items], empty: 50.7, middle: [0] }, faults: 1 },
+        knownBad: KNOWN_BAD_LISTS[`${layout}-${items}-${width}`] ?? { numbers: { lists: 1, items: [items], empty: [50.7], middle: [0] }, faults: 1 },
       })),
     ),
   ),
