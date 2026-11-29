@@ -205,7 +205,7 @@ export const PROBES: Probe[] = [
   ...[['header-3'], ['header-6'], ['header-8']].map(([layout]): Probe => ({
     layout: layout!, width: 1280, title: 'the icon of the phone stands beside its words', probe: phoneOf,
     faults: ({ missing, iconRight, wordsLeft, iconCentre, wordsCentre, em }) => {
-      if (missing) return ['the phone has no box of its own around its icon and its words, so its icon stands loose when its link is written as text'];
+      if (missing) return ['the phone has no box of its own around its icon and its words (0 found), so its icon stands loose when its link is written as text'];
       const wrong: string[] = [];
       if ((wordsLeft as number) - (iconRight as number) > (em as number)) wrong.push(`the words of the phone stand ${wordsLeft as number - (iconRight as number)}px right of its icon (1em is ${em}px)`);
       if (Math.abs((iconCentre as number) - (wordsCentre as number)) > 4) wrong.push(`the icon of the phone stands ${Math.abs((iconCentre as number) - (wordsCentre as number))}px above or under the line of its words`);
