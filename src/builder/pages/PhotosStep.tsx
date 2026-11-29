@@ -17,7 +17,7 @@ export const readyToReview = (words: typeof content.value = content.value, page:
  *
  * It is mounted on its own, by any page that lets a design be changed: the builder and the review page.
  */
-export function PhotosStep({ landmark = true }: { landmark?: boolean }) {
+export function PhotosStep({ landmark }: { landmark?: boolean }) {
   const words = content.value;
   const page = design.value;
   const missing = missingOf(sectionProgress(words, page, 'photos'));

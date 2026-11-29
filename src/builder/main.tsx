@@ -21,4 +21,7 @@ const faces = document.createElement('style');
 faces.textContent = fontFaces(theme, '/fonts');
 document.head.appendChild(faces);
 
+// On the home page the designer takes the place of the picture of it (Task 3.9). On any other page there is no picture.
+document.getElementById('designer-fallback')?.remove();
+
 render(<App />, document.getElementById('app')!);

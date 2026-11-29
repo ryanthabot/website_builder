@@ -35,5 +35,7 @@
   }
   .s-contact-9-grid > .ui-section-heading { grid-area: head; }
   .s-contact-9-card { grid-area: card; justify-self: end; align-self: start; margin-inline: 0; }
-  .s-contact-9-details { grid-area: details; }
+  /* The rows keep the height of their own target and stand under the heading, as contact-2 does: stretched to the height
+     of the card beside them, each held 64.5px to 71.5px of blank under its words (issue #268). */
+  .s-contact-9-details { grid-area: details; align-content: start; }
 }

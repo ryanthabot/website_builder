@@ -376,14 +376,15 @@ const sheet = (css: string, theme = false): string[] => lintSheetCss(css, theme)
 type OnDisk = { file: string; css: string; theme: boolean };
 
 /**
- * Every `.css` under the two folders that hold what no layout writes, read from the disk. A stylesheet is a theme's
- * when a theme has its name: `sunlit.css` is Sunlit's, and `base.css` is no theme's.
+ * Every `.css` under the three folders that hold what no layout writes, read from the disk. A stylesheet is a theme's
+ * when a theme has its name: `sunlit.css` is Sunlit's, and `base.css` is no theme's. The owner's own pages are the third
+ * folder (Task 3.9): their stylesheet uses the tokens and nothing else, as a layout's does.
  */
 function onDisk(): OnDisk[] {
   const themes = new Set(THEMES.map((theme) => theme.id));
   const found = (folder: string): string[] =>
     readdirSync(folder, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? found(join(folder, entry.name)) : [join(folder, entry.name)]));
-  return ['src/site/themes/styles', 'src/site/parts']
+  return ['src/site/themes/styles', 'src/site/parts', 'src/pages']
     .flatMap(found)
     .filter((path) => path.endsWith('.css'))
     .sort()
@@ -450,11 +451,11 @@ describe('lintSheetCss', () => {
     rmSync(COPIES, { recursive: true, force: true });
   });
 
-  it('reads every stylesheet under the themes and the parts from the disk, and reports nothing', () => {
+  it('reads every stylesheet under the themes, the parts and the owner\'s pages from the disk, and reports nothing', () => {
     const found = onDisk();
-    // The premise: the three the task names were read, so the check cannot pass on an empty folder. Sunlit's is a theme's.
+    // The premise: the four the tasks name were read, so the check cannot pass on an empty folder. Sunlit's is a theme's.
     expect(found.map((one) => one.file)).toEqual(
-      expect.arrayContaining(['src/site/themes/styles/base.css', 'src/site/themes/styles/sunlit.css', 'src/site/parts/parts.css']),
+      expect.arrayContaining(['src/site/themes/styles/base.css', 'src/site/themes/styles/sunlit.css', 'src/site/parts/parts.css', 'src/pages/styles.css']),
     );
     expect(found.find((one) => one.file === 'src/site/themes/styles/sunlit.css')?.theme).toBe(true);
     for (const { file, css, theme } of found) expect(lintSheetCss(css, theme), file).toEqual([]);

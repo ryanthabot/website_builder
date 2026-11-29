@@ -1,9 +1,12 @@
 .s-location-4-inner { display: grid; gap: var(--space-content); }
 
-/* Two things side by side: where to go, and when. On a phone one stands under the other, with a line between. */
+/* Two things side by side: where to go, and when. On a phone one stands under the other, with a line between. The room
+   over the line and under it is the padding of the columns; the first column takes none over its label and the last none
+   under its rows, so the gap of the section is not doubled there (issue #268). */
 .s-location-4-grid { display: grid; }
-.s-location-4-col { display: grid; gap: var(--space-gap); align-content: start; min-width: 0; padding-block: var(--space-content); }
-.s-location-4-col + .s-location-4-col { border-block-start: var(--border-w) var(--border-style) var(--line-strong); }
+.s-location-4-col { display: grid; gap: var(--space-gap); align-content: start; min-width: 0; padding-block-end: var(--space-content); }
+.s-location-4-col:last-child { padding-block-end: 0; }
+.s-location-4-col + .s-location-4-col { border-block-start: var(--border-w) var(--border-style) var(--line-strong); padding-block-start: var(--space-content); }
 .s-location-4-label { display: inline-flex; align-items: center; gap: 0.5rem; }
 .s-location-4-icon { width: 1.1rem; height: 1.1rem; }
 
@@ -30,9 +33,11 @@
 @media (min-width: 760px) {
   .s-location-4-grid { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); column-gap: var(--space-section); }
   .s-location-4-col { padding-block: var(--space-gap); }
+  .s-location-4-col:last-child { padding-block-end: var(--space-gap); }
   .s-location-4-col + .s-location-4-col {
     border-block-start: 0;
     border-inline-start: var(--border-w) var(--border-style) var(--line-strong);
     padding-inline-start: var(--space-section);
+    padding-block-start: var(--space-gap);
   }
 }

@@ -15,7 +15,7 @@ export { patchContent };
  * It is mounted on its own, by any page that lets a design be changed: the builder and the review page. It draws the
  * main region (`landmark` left out where the page already has one), its toolbar row and its help line.
  */
-export function ContentStep({ landmark = true }: { landmark?: boolean }) {
+export function ContentStep({ landmark }: { landmark?: boolean }) {
   useStepAction({ label: 'Next: your photos', run: () => (step.value = 'photos') });
   const missing = missingOf(sectionProgress(content.value, design.value, 'words'));
   return (

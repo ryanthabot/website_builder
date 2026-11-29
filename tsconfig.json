@@ -15,5 +15,5 @@
     "noEmit": true,
     "types": ["node", "@cloudflare/workers-types", "vite/client"]
   },
-  "include": ["src", "tests", "scripts", "*.ts"]
+  "include": ["src", "tests", "scripts", "content", "*.ts"]
 }

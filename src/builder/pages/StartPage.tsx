@@ -1,3 +1,4 @@
+import { h } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { Starter } from '../../site/starters/types';
 import { restorePhotos } from '../photos/store';
@@ -5,6 +6,7 @@ import { restore, startBlank, startFromStarter } from '../state';
 import { loadLatestDraft, type LocalDraft } from '../state/draft';
 import { Icon, Sprite } from '../shell/Icon';
 import { STEPS } from '../shell/steps';
+import { Main } from '../shell/StepView';
 import { StarterPicker } from '../starters/StarterPicker';
 
 /** The icon of each of the three steps on the start screen, and one line on what the step is. */
@@ -47,6 +49,9 @@ const again = (draft: LocalDraft) => (): void => {
  * the browser holds a draft, the newest is offered back as a status line with a link.
  */
 export function StartPage() {
+  // The level of the headings depends on the route (Task 3.9), as it does for a step (StepShell): on the home page the
+  // page's own h1 stands above the designer, so its title is an h2 and a group's is an h3.
+  const level = document.documentElement.dataset.route === 'home' ? 'h2' : 'h1';
   // `undefined` while the browser is still being asked for a draft.
   const [draft, setDraft] = useState<LocalDraft | null | undefined>(undefined);
   const [groups, setGroups] = useState<Group[]>([]);
@@ -55,14 +60,13 @@ export function StartPage() {
     startingDesigns().then(setGroups, () => undefined);
   }, []);
   return (
-    <main id="main" class="b-main">
+    // The root is the step's own (`Main`): the page's `main` where the tool is the page, and a plain container on the home page.
+    <Main>
       <div class="b-start-wrap">
         <div class="b-start">
           <Sprite names={START_ICONS} />
           {/* The heading wraps as a whole: "one-page" is never broken at its hyphen. */}
-          <h1>
-            Design your <span class="b-nowrap">one-page</span> website
-          </h1>
+          {h(level, null, 'Design your ', h('span', { class: 'b-nowrap' }, 'one-page'), ' website')}
           <p class="b-start-lede">Pick a starting design, or begin with a blank page. You can change everything later.</p>
           <a class="b-btn b-btn-primary" href="#design" onClick={begin(startBlank)}>
             Start from scratch
@@ -88,6 +92,6 @@ export function StartPage() {
           <StarterPicker groups={groups} onChoose={startFromStarter} />
         </div>
       </div>
-    </main>
+    </Main>
   );
 }

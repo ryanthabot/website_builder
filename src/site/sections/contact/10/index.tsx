@@ -118,26 +118,30 @@ export default function Contact10({ section, content, site, ctx }: LayoutProps) 
                 ) : null}
               </div>
             </div>
-            {/* The message, and the button that sends the request. */}
-            <div class="s-contact-10-part">
-              <h3 class="s-contact-10-title">
-                <span class="s-contact-10-number" aria-hidden="true">
-                  {number()}
-                </span>
-                Your message
-              </h3>
-              <div class="s-contact-10-message">
-                {fields.message ? (
+            {/* The message, when the content asks for it: the part is left out with its field. */}
+            {fields.message ? (
+              <div class="s-contact-10-part">
+                <h3 class="s-contact-10-title">
+                  <span class="s-contact-10-number" aria-hidden="true">
+                    {number()}
+                  </span>
+                  Your message
+                </h3>
+                <div class="s-contact-10-message">
                   <div class="ui-field">
                     <label for={id('message')}>Message</label>
                     <textarea id={id('message')} name="message" rows={3} maxlength={2000}></textarea>
                   </div>
-                ) : null}
-                <button type="submit" class="ui-btn ui-btn-primary s-contact-10-send">
-                  Send request
-                </button>
-                <p class="ui-form-note" data-form-note="" role="alert"></p>
+                </div>
               </div>
+            ) : null}
+            {/* The button that sends the request, and the note of the form: under the last field of the form at every width.
+                They stood in the part of the message, beside the request (issue #268, decision B). */}
+            <div class="s-contact-10-actions">
+              <button type="submit" class="ui-btn ui-btn-primary s-contact-10-send">
+                Send request
+              </button>
+              <p class="ui-form-note" data-form-note="" role="alert"></p>
             </div>
           </form>
         </div>
