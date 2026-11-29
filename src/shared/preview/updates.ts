@@ -41,7 +41,9 @@ export function asWithScript(doc: Document): void {
  * never opened again, so where it is scrolled to stays, and its address stays `about:srcdoc`.
  *
  * A theme or colour change sets `data-theme` and the CSS variables on `<html>`. A layout or wording change re-renders
- * that one section and swaps its outer HTML. Adding, removing and moving changes the children of `<main>`. What stands
+ * that one section and swaps its outer HTML, and with it every section whose band that change moves: a band is worked
+ * out from a section's own layout and the band of the section before it (`resolveBands`), so it is not the section's
+ * own (issue #286). Adding, removing and moving changes the children of `<main>`. What stands
  * outside the sections, the drawing of every icon and the bar for phones, is taken from a whole rendering when it may
  * have changed, and put in the place of the old one. `before` left out draws everything again.
  */
@@ -69,7 +71,8 @@ export function updateDocument(doc: Document, before: PreviewInput | undefined, 
   const render: RenderInput = { design: after.design, content: appendLegalLinks(after.design, after.content, ctx.href), examples: after.examples, mode: 'preview', ctx };
   const bands = resolveBands(after.design.sections.map((section) => getLayout(section.type, section.layout)?.meta.band ?? 'page'));
 
-  // The roots of the sections as they are after the change, by id. One is drawn again only when what it shows changed.
+  // The roots of the sections as they are after the change, by id. One is drawn again only when what it shows changed,
+  // the band it stands on included.
   const roots = new Map<string, Element>();
   let heroChanged = false;
   after.design.sections.forEach((section, at) => {
@@ -77,7 +80,11 @@ export function updateDocument(doc: Document, before: PreviewInput | undefined, 
     const was = before?.design.sections.find((one) => one.id === section.id);
     const changed = !old || !was || outlineChanged || siteChanged || sharedChanged
       || was.layout !== section.layout || was.type !== section.type || was.navLabel !== section.navLabel
-      || before?.content.sections[section.id] !== after.content.sections[section.id];
+      || before?.content.sections[section.id] !== after.content.sections[section.id]
+      // A section's band is not its own: two neighbours never share one, and the second gives way (`resolveBands`). So
+      // the band it should have is worked out from its own layout and the one before it, and a change of layout in the
+      // section before it moves it to another band. It is drawn again with the band it has now (issue #286).
+      || old.dataset.band !== bands[at];
     if (!changed) {
       roots.set(section.id, old);
       return;
