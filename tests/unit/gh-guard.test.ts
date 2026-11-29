@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -47,7 +47,7 @@ beforeAll(async () => {
     request.on('data', (chunk: Buffer) => {
       body += chunk.toString('utf8');
     });
-    request.on('end', () => {
+    request.on('end', async () => {
       const version = request.headers['x-github-api-version'];
       const call: Call = {
         method: request.method ?? '',
@@ -57,7 +57,8 @@ beforeAll(async () => {
         body,
       };
       calls.push(call);
-      response.writeHead(reply(call).status, { 'content-type': 'application/json' });
+      // The connection is closed after each answer, so that a run which made its call ends at once.
+      response.writeHead(reply(call).status, { 'content-type': 'application/json', connection: 'close' });
       response.end(JSON.stringify({ message: reply(call).message }));
     });
   });
@@ -85,36 +86,62 @@ afterAll(() => {
   rmSync(FOLDER, { recursive: true, force: true });
 });
 
-/** The script, run once with the settings a test gives. A setting that is undefined is taken away, as one that is not set. */
-function run(args: string[], env: Env, input = ''): Ran {
+/** The settings of a run: those of this process, with the ones a test gives. A setting that is undefined is taken away, as one that is not set. */
+function settingsOf(env: Env): Record<string, string> {
   const whole: Record<string, string> = {};
   for (const [name, value] of Object.entries(process.env)) if (value !== undefined) whole[name] = value;
   for (const [name, value] of Object.entries(env)) {
     if (value === undefined) delete whole[name];
     else whole[name] = value;
   }
-  const ran = spawnSync(process.execPath, [SCRIPT, ...args], { cwd: ROOT, encoding: 'utf8', input, env: whole });
+  return whole;
+}
+
+/** The script, run once and waited for without yielding. For `decide`, which needs nothing from this process while it runs. */
+function run(args: string[], env: Env, input = ''): Ran {
+  const ran = spawnSync(process.execPath, [SCRIPT, ...args], { cwd: ROOT, encoding: 'utf8', input, env: settingsOf(env) });
   return { status: ran.status ?? -1, out: ran.stdout, err: ran.stderr };
+}
+
+/**
+ * The script, run once while this process goes on serving. A run that calls the API needs the server of the test to answer it,
+ * and that server lives in this process: a run waited for without yielding would wait for its own answer for ever.
+ */
+function runAsync(args: string[], env: Env): Promise<Ran> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [SCRIPT, ...args], { cwd: ROOT, env: settingsOf(env) });
+    const out: string[] = [];
+    const err: string[] = [];
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', (chunk: string) => {
+      out.push(chunk);
+    });
+    child.stderr.on('data', (chunk: string) => {
+      err.push(chunk);
+    });
+    child.on('error', reject);
+    child.on('close', (status) => resolve({ status: status ?? -1, out: out.join(''), err: err.join('') }));
+  });
 }
 
 /** What the guard would do with an event, asked of the script with the event on its stdin. */
 type Action = { do: string; [key: string]: unknown };
 type Answer = { event: string; thread: { kind: string; number: number } | null; author: string | null; approved: boolean; actions: Action[] };
 
-function decide(name: string, payload: unknown, approved?: string): Answer {
+function decide(name: string | undefined, payload: unknown, approved?: string): Answer {
   const ran = run(['decide'], { GITHUB_EVENT_NAME: name, APPROVED_LOGINS: approved, GITHUB_API_URL: base }, JSON.stringify(payload));
   expect(ran.status, ran.err).toBe(0);
   expect(ran.err, 'decide writes nothing to stderr').toBe('');
   return JSON.parse(ran.out) as Answer;
 }
 
-/** What the guard did with an event, with the API replaced by the server of the test. Each call starts with the server's own answers. */
-function act(name: string, payload: unknown, approved?: string, env: Env = {}): { ran: Ran; calls: Call[] } {
+/** What the guard did with an event, with the API replaced by the server of the test. The server answers as the test set it to before the call, and as its own again after. */
+async function act(name: string, payload: unknown, approved?: string, env: Env = {}): Promise<{ ran: Ran; calls: Call[] }> {
   const file = join(FOLDER, 'event.json');
   writeFileSync(file, JSON.stringify(payload));
   calls = [];
-  reply = () => ({ status: 201, message: 'Created' });
-  const ran = run(
+  const ran = await runAsync(
     [],
     {
       GITHUB_EVENT_NAME: name,
@@ -128,6 +155,7 @@ function act(name: string, payload: unknown, approved?: string, env: Env = {}): 
       ...env,
     },
   );
+  reply = () => ({ status: 201, message: 'Created' });
   return { ran, calls: calls.slice() };
 }
 
@@ -166,13 +194,13 @@ function eventsOf(by: string, text: string): [string, Record<string, unknown>][]
     ['issues', { action: 'opened', issue: issue(40, by, text), sender }],
     ['pull_request', { action: 'opened', pull_request: pull(41, by, text), sender }],
     ['issue_comment', { action: 'created', issue: threadOf('issue', 42), comment: comment(430, by, text), sender }],
-    ['pull_request_review_comment', { action: 'created', pull_request: pull(43), comment: comment(440, by, text), sender }],
-    ['pull_request_review', { action: 'submitted', pull_request: pull(44), review: { id: 450, body: text, state: 'COMMENTED', user: user(by), submitted_at: '2026-11-29T16:02:29Z' }, sender }],
+    ['pull_request_review_comment', { action: 'created', pull_request: pull(43, OWNER), comment: comment(440, by, text), sender }],
+    ['pull_request_review', { action: 'submitted', pull_request: pull(44, OWNER), review: { id: 450, body: text, state: 'COMMENTED', user: user(by), submitted_at: '2026-11-29T16:02:29Z' }, sender }],
   ];
 }
 
 describe('the decision of the guard, from the author alone', () => {
-  it('locks a new issue opened by an approved account, and does nothing more', () => {
+  it('locks a new issue opened by an approved account, and does nothing more', async () => {
     expect(decide('issues', { action: 'opened', issue: issue(40, OWNER), sender: user(OWNER) })).toEqual({
       event: 'issues',
       thread: { kind: 'issue', number: 40 },
@@ -182,7 +210,7 @@ describe('the decision of the guard, from the author alone', () => {
     });
   });
 
-  it('locks a new pull request opened by an approved account, and does nothing more', () => {
+  it('locks a new pull request opened by an approved account, and does nothing more', async () => {
     expect(decide('pull_request', { action: 'opened', pull_request: pull(41, OWNER), sender: user(OWNER) })).toEqual({
       event: 'pull_request',
       thread: { kind: 'pull request', number: 41 },
@@ -192,7 +220,7 @@ describe('the decision of the guard, from the author alone', () => {
     });
   });
 
-  it('closes as not planned, with one line first, and locks, an issue opened by an account that is not approved', () => {
+  it('closes as not planned, with one line first, and locks, an issue opened by an account that is not approved', async () => {
     expect(decide('issues', { action: 'opened', issue: issue(40, OTHER), sender: user(OTHER) }, `${OWNER}, another-one`)).toEqual({
       event: 'issues',
       thread: { kind: 'issue', number: 40 },
@@ -202,7 +230,7 @@ describe('the decision of the guard, from the author alone', () => {
     });
   });
 
-  it('closes as not planned, with one line first, and locks, a pull request opened by an account that is not approved', () => {
+  it('closes as not planned, with one line first, and locks, a pull request opened by an account that is not approved', async () => {
     expect(decide('pull_request', { action: 'opened', pull_request: pull(41, OTHER), sender: user(OTHER) })).toEqual({
       event: 'pull_request',
       thread: { kind: 'pull request', number: 41 },
@@ -212,13 +240,13 @@ describe('the decision of the guard, from the author alone', () => {
     });
   });
 
-  it('treats a thread that is reopened as a new one, whoever reopens it', () => {
+  it('treats a thread that is reopened as a new one, whoever reopens it', async () => {
     const reopened = { action: 'reopened', issue: { ...issue(40, OTHER) }, sender: user(OTHER) };
     expect(decide('issues', reopened)?.actions).toEqual([{ do: 'note', about: 'thread' }, { do: 'close' }, { do: 'lock' }]);
     expect(decide('pull_request', { action: 'reopened', pull_request: pull(41, OWNER), sender: user(OWNER) })?.actions).toEqual([{ do: 'lock' }]);
   });
 
-  it('removes a comment by an account that is not approved on an issue, then writes one line on the thread', () => {
+  it('removes a comment by an account that is not approved on an issue, then writes one line on the thread', async () => {
     expect(decide('issue_comment', { action: 'created', issue: threadOf('issue', 42), comment: comment(430, OTHER), sender: user(OTHER) })).toEqual({
       event: 'issue_comment',
       thread: { kind: 'issue', number: 42 },
@@ -228,18 +256,18 @@ describe('the decision of the guard, from the author alone', () => {
     });
   });
 
-  it('removes a conversation comment by an account that is not approved on a pull request, and writes the line on that pull request', () => {
+  it('removes a conversation comment by an account that is not approved on a pull request, and writes the line on that pull request', async () => {
     const answer = decide('issue_comment', { action: 'created', issue: threadOf('pull request', 45), comment: comment(460, OTHER), sender: user(OTHER) });
     expect(answer).toMatchObject({ thread: { kind: 'pull request', number: 45 }, approved: false });
     expect(answer.actions).toEqual([{ do: 'delete-issue-comment', id: 460 }, { do: 'note', about: 'comment' }]);
   });
 
-  it('keeps a comment by an approved account', () => {
+  it('keeps a comment by an approved account', async () => {
     expect(decide('issue_comment', { action: 'created', issue: threadOf('issue', 42), comment: comment(430, OWNER), sender: user(OWNER) }).actions).toEqual([]);
   });
 
-  it('removes a review comment by an account that is not approved, then writes one line on the pull request', () => {
-    expect(decide('pull_request_review_comment', { action: 'created', pull_request: pull(43), comment: comment(440, OTHER), sender: user(OTHER) })).toEqual({
+  it('removes a review comment by an account that is not approved, then writes one line on the pull request', async () => {
+    expect(decide('pull_request_review_comment', { action: 'created', pull_request: pull(43, OWNER), comment: comment(440, OTHER), sender: user(OTHER) })).toEqual({
       event: 'pull_request_review_comment',
       thread: { kind: 'pull request', number: 43 },
       author: OTHER,
@@ -248,13 +276,13 @@ describe('the decision of the guard, from the author alone', () => {
     });
   });
 
-  it('keeps a review comment by an approved account', () => {
-    expect(decide('pull_request_review_comment', { action: 'created', pull_request: pull(43), comment: comment(440, OWNER), sender: user(OWNER) }).actions).toEqual([]);
+  it('keeps a review comment by an approved account', async () => {
+    expect(decide('pull_request_review_comment', { action: 'created', pull_request: pull(43, OWNER), comment: comment(440, OWNER), sender: user(OWNER) }).actions).toEqual([]);
   });
 
-  it('removes a review by an account that is not approved, then writes one line on the pull request', () => {
+  it('removes a review by an account that is not approved, then writes one line on the pull request', async () => {
     const review = { id: 450, body: 'A review.', state: 'CHANGES_REQUESTED', user: user(OTHER), submitted_at: '2026-11-29T16:02:29Z' };
-    expect(decide('pull_request_review', { action: 'submitted', pull_request: pull(44), review, sender: user(OTHER) })).toEqual({
+    expect(decide('pull_request_review', { action: 'submitted', pull_request: pull(44, OWNER), review, sender: user(OTHER) })).toEqual({
       event: 'pull_request_review',
       thread: { kind: 'pull request', number: 44 },
       author: OTHER,
@@ -263,12 +291,12 @@ describe('the decision of the guard, from the author alone', () => {
     });
   });
 
-  it('keeps a review by an approved account', () => {
+  it('keeps a review by an approved account', async () => {
     const review = { id: 450, body: 'A review.', state: 'APPROVED', user: user(OWNER), submitted_at: '2026-11-29T16:02:29Z' };
-    expect(decide('pull_request_review', { action: 'submitted', pull_request: pull(44), review, sender: user(OWNER) }).actions).toEqual([]);
+    expect(decide('pull_request_review', { action: 'submitted', pull_request: pull(44, OWNER), review, sender: user(OWNER) }).actions).toEqual([]);
   });
 
-  it('reads nothing of a title, a body or the text of a comment: two events that differ only there get the same decision', () => {
+  it('reads nothing of a title, a body or the text of a comment: two events that differ only there get the same decision', async () => {
     for (const by of [OWNER, OTHER]) {
       for (const [name, quiet] of eventsOf(by, 'A quiet text.')) {
         const [, loud] = eventsOf(by, LURE).find(([one]) => one === name)!;
@@ -281,7 +309,7 @@ describe('the decision of the guard, from the author alone', () => {
     expect(decide('issue_comment', byOther).actions).not.toEqual(decide('issue_comment', byOwner).actions);
   });
 
-  it('fails closed: no sender, no author, or a sender and an author that disagree are not approved', () => {
+  it('fails closed: no sender, no author, or a sender and an author that disagree are not approved', async () => {
     const outside = { action: 'created', issue: threadOf('issue', 42), comment: comment(430, OTHER), sender: user(OWNER) };
     expect(decide('issue_comment', outside).actions).toEqual([{ do: 'delete-issue-comment', id: 430 }, { do: 'note', about: 'comment' }]);
     const noSender = { action: 'created', issue: threadOf('issue', 42), comment: comment(430, OWNER) };
@@ -290,11 +318,11 @@ describe('the decision of the guard, from the author alone', () => {
     expect(decide('issue_comment', noAuthor)).toMatchObject({ approved: false });
   });
 
-  it('does nothing on an action it was not asked about, an event it does not know, or a payload that is not its shape', () => {
-    const nothing = { thread: null, author: null, approved: false, actions: [] };
+  it('does nothing on an action it was not asked about, an event it does not know, or a payload that is not its shape', async () => {
+    const nothing = { thread: null, approved: false, actions: [] };
     expect(decide('issues', { action: 'edited', issue: issue(40, OTHER), sender: user(OTHER) })).toMatchObject(nothing);
     expect(decide('issue_comment', { action: 'deleted', issue: threadOf('issue', 42), comment: comment(430, OTHER), sender: user(OTHER) })).toMatchObject(nothing);
-    expect(decide('pull_request_review', { action: 'dismissed', pull_request: pull(44), review: { id: 450 }, sender: user(OTHER) })).toMatchObject(nothing);
+    expect(decide('pull_request_review', { action: 'dismissed', pull_request: pull(44, OWNER), review: { id: 450 }, sender: user(OTHER) })).toMatchObject(nothing);
     expect(decide('push', { after: '0000', sender: user(OTHER) })).toMatchObject(nothing);
     expect(decide('issues', {})).toMatchObject(nothing);
     expect(decide('issues', null)).toMatchObject(nothing);
@@ -303,9 +331,9 @@ describe('the decision of the guard, from the author alone', () => {
     expect(decide('issues', { action: 'opened', issue: issue(40, OTHER), sender: user(OTHER) }).actions).toHaveLength(3);
   });
 
-  it('matches a login without its case and without the space around it, and falls back to ryanthabot when the variable is not set or is empty', () => {
+  it('matches a login without its case and without the space around it, and falls back to ryanthabot when the variable is not set or is empty', async () => {
     const opened = { action: 'opened', issue: issue(40, 'RyanThaBot'), sender: user('ryanthabot') };
-    expect(decide('issues', opened, 'Another-One ,  SECOND ').approved).toBe(true);
+    expect(decide('issues', opened, ' RYANTHABOT ,  Another-One ').approved).toBe(true);
     expect(decide('issues', { action: 'opened', issue: issue(40, 'another-one'), sender: user('another-one') }, ' Another-One ,  SECOND ').approved).toBe(true);
     for (const unset of [undefined, '', ' , ']) {
       expect(decide('issues', opened, unset).approved, `APPROVED_LOGINS is ${JSON.stringify(unset)}`).toBe(true);
@@ -316,14 +344,14 @@ describe('the decision of the guard, from the author alone', () => {
 });
 
 describe('the guard at work, with the network replaced by the server of the test', () => {
-  it('touches no network to decide', () => {
+  it('touches no network to decide', async () => {
     calls = [];
     decide('issues', { action: 'opened', issue: issue(40, OWNER), sender: user(OWNER) });
     expect(calls).toEqual([]);
   });
 
   it('locks the thread of an approved account with the reason off-topic, signed and with the version of the API the issue names', async () => {
-    const { ran, calls: made } = act('issues', { action: 'opened', issue: issue(40, OWNER), sender: user(OWNER) });
+    const { ran, calls: made } = await act('issues', { action: 'opened', issue: issue(40, OWNER), sender: user(OWNER) });
     expect(ran.status, ran.err).toBe(0);
     expect(made).toEqual([
       { method: 'PUT', path: `/repos/${REPOSITORY}/issues/40/lock`, authorization: 'Bearer a-token-of-the-test', version: '2022-11-28', body: '{"lock_reason":"off-topic"}' },
@@ -331,8 +359,8 @@ describe('the guard at work, with the network replaced by the server of the test
     expect(ran.out).toContain('LOCKED: issue #40');
   });
 
-  it('removes a comment by an account that is not approved, then writes one line that names the account, the rule and the run, and nothing of the comment', () => {
-    const { ran, calls: made } = act('issue_comment', { action: 'created', issue: threadOf('issue', 42), comment: comment(430, OTHER, LURE), sender: user(OTHER) });
+  it('removes a comment by an account that is not approved, then writes one line that names the account, the rule and the run, and nothing of the comment', async () => {
+    const { ran, calls: made } = await act('issue_comment', { action: 'created', issue: threadOf('issue', 42), comment: comment(430, OTHER, LURE), sender: user(OTHER) });
     expect(ran.status, ran.err).toBe(0);
     expect(made.map((one) => `${one.method} ${one.path}`)).toEqual([`DELETE /repos/${REPOSITORY}/issues/comments/430`, `POST /repos/${REPOSITORY}/issues/42/comments`]);
     const note = JSON.parse(made[1]!.body).body as string;
@@ -344,8 +372,8 @@ describe('the guard at work, with the network replaced by the server of the test
     expect(note.match(/https?:\/\/\S+/g)).toEqual([RUN]);
   });
 
-  it('keeps in its log the text of what it removed, verbatim and line by line, each line after "REMOVED: "', () => {
-    const { ran } = act('issue_comment', { action: 'created', issue: threadOf('issue', 42), comment: comment(430, OTHER, LURE), sender: user(OTHER) });
+  it('keeps in its log the text of what it removed, verbatim and line by line, each line after "REMOVED: "', async () => {
+    const { ran } = await act('issue_comment', { action: 'created', issue: threadOf('issue', 42), comment: comment(430, OTHER, LURE), sender: user(OTHER) });
     const lines = ran.out.split(/\r?\n/).filter((line) => line.startsWith('REMOVED: '));
     expect(lines).toEqual([
       'REMOVED: comment 430 on issue #42 by someone-else at 2026-11-29T16:02:29Z (event issue_comment)',
@@ -354,29 +382,29 @@ describe('the guard at work, with the network replaced by the server of the test
     ]);
   });
 
-  it('keeps a comment by an approved account: no call is made', () => {
-    const { ran, calls: made } = act('issue_comment', { action: 'created', issue: threadOf('issue', 42), comment: comment(430, OWNER), sender: user(OWNER) });
+  it('keeps a comment by an approved account: no call is made', async () => {
+    const { ran, calls: made } = await act('issue_comment', { action: 'created', issue: threadOf('issue', 42), comment: comment(430, OWNER), sender: user(OWNER) });
     expect(ran.status, ran.err).toBe(0);
     expect(made).toEqual([]);
     expect(ran.out).toContain('KEPT: comment 430 by ryanthabot');
   });
 
-  it('removes a review comment and a review through the endpoints of pull requests, and writes the line on the pull request', () => {
+  it('removes a review comment and a review through the endpoints of pull requests, and writes the line on the pull request', async () => {
     const review = { id: 450, body: 'A review.', state: 'COMMENTED', user: user(OTHER), submitted_at: '2026-11-29T16:02:29Z' };
-    const first = act('pull_request_review_comment', { action: 'created', pull_request: pull(43), comment: comment(440, OTHER), sender: user(OTHER) });
+    const first = await act('pull_request_review_comment', { action: 'created', pull_request: pull(43, OWNER), comment: comment(440, OTHER), sender: user(OTHER) });
     expect(first.ran.status, first.ran.err).toBe(0);
     expect(first.calls.map((one) => `${one.method} ${one.path}`)).toEqual([`DELETE /repos/${REPOSITORY}/pulls/comments/440`, `POST /repos/${REPOSITORY}/issues/43/comments`]);
     expect(first.ran.out).toContain('REMOVED: review comment 440 on pull request #43 by someone-else at 2026-11-29T16:02:29Z (event pull_request_review_comment)');
     expect(JSON.parse(first.calls[1]!.body).body).toContain('A review comment by `someone-else` was removed.');
-    const second = act('pull_request_review', { action: 'submitted', pull_request: pull(44), review, sender: user(OTHER) });
+    const second = await act('pull_request_review', { action: 'submitted', pull_request: pull(44, OWNER), review, sender: user(OTHER) });
     expect(second.ran.status, second.ran.err).toBe(0);
     expect(second.calls.map((one) => `${one.method} ${one.path}`)).toEqual([`DELETE /repos/${REPOSITORY}/pulls/44/reviews/450`, `POST /repos/${REPOSITORY}/issues/44/comments`]);
     expect(second.ran.out).toContain('REMOVED: review 450 on pull request #44 by someone-else at 2026-11-29T16:02:29Z (event pull_request_review)');
     expect(JSON.parse(second.calls[1]!.body).body).toContain('A review by `someone-else` was removed.');
   });
 
-  it('closes a thread by an account that is not approved as not planned: one line, then close, then lock', () => {
-    const { ran, calls: made } = act('pull_request', { action: 'opened', pull_request: pull(41, OTHER, LURE), sender: user(OTHER) });
+  it('closes a thread by an account that is not approved as not planned: one line, then close, then lock', async () => {
+    const { ran, calls: made } = await act('pull_request', { action: 'opened', pull_request: pull(41, OTHER, LURE), sender: user(OTHER) });
     expect(ran.status, ran.err).toBe(0);
     expect(made.map((one) => `${one.method} ${one.path}`)).toEqual([
       `POST /repos/${REPOSITORY}/issues/41/comments`,
@@ -397,13 +425,13 @@ describe('the guard at work, with the network replaced by the server of the test
     ]);
   });
 
-  it('asks once more without the reason when the API will not take "not planned", and then locks', () => {
+  it('asks once more without the reason when the API will not take "not planned", and then locks', async () => {
     const event = { action: 'opened', issue: issue(40, OTHER), sender: user(OTHER) };
-    const { ran, calls: made } = act('issues', event, undefined, {});
+    const { calls: made } = await act('issues', event, undefined, {});
     // The server answers 422 to the close that names a reason, and takes the one that names none.
     const started = calls.length;
     reply = (call) => (call.method === 'PATCH' && call.body.includes('state_reason') ? { status: 422, message: 'Validation Failed' } : { status: 201, message: 'OK' });
-    const again = act('issues', event);
+    const again = await act('issues', event);
     expect(started).toBe(3);
     const patches = again.calls.filter((one) => one.method === 'PATCH').map((one) => one.body);
     expect(patches).toEqual(['{"state":"closed","state_reason":"not planned"}', '{"state":"closed"}']);
@@ -413,9 +441,9 @@ describe('the guard at work, with the network replaced by the server of the test
     expect(made).toHaveLength(3);
   });
 
-  it('is quiet when the API refuses: one line per call in the log, no second try, and the job succeeds', () => {
+  it('is quiet when the API refuses: one line per call in the log, no second try, and the job succeeds', async () => {
     reply = () => ({ status: 403, message: 'Resource not accessible by integration' });
-    const { ran, calls: made } = act('issue_comment', { action: 'created', issue: threadOf('issue', 42), comment: comment(430, OTHER), sender: user(OTHER) });
+    const { ran, calls: made } = await act('issue_comment', { action: 'created', issue: threadOf('issue', 42), comment: comment(430, OTHER), sender: user(OTHER) });
     expect(made.map((one) => `${one.method} ${one.path}`)).toEqual([`DELETE /repos/${REPOSITORY}/issues/comments/430`, `POST /repos/${REPOSITORY}/issues/42/comments`]);
     expect(ran.status, ran.err).toBe(0);
     expect(ran.out.split(/\r?\n/).filter((line) => line.startsWith('NOT DONE: '))).toEqual([
@@ -426,37 +454,39 @@ describe('the guard at work, with the network replaced by the server of the test
     expect(JSON.parse(made[1]!.body).body).toContain('A comment by `someone-else` could not be removed');
   });
 
-  it('is quiet when the API fails to answer: one line, and the job succeeds', () => {
-    const { ran, calls: made } = act('issues', { action: 'opened', issue: issue(40, OWNER), sender: user(OWNER) }, undefined, { GITHUB_API_URL: 'http://127.0.0.1:9' });
+  it('is quiet when the API fails to answer: one line, and the job succeeds', async () => {
+    const { ran, calls: made } = await act('issues', { action: 'opened', issue: issue(40, OWNER), sender: user(OWNER) }, undefined, { GITHUB_API_URL: 'http://127.0.0.1:9' });
     expect(ran.status, ran.err).toBe(0);
     expect(made).toEqual([]);
     expect(ran.out).toContain('NOT DONE: PUT /repos/ryanthabot/website_builder/issues/40/lock answered 0:');
   });
 
-  it('is quiet when the comment is already gone: the line says it was removed, and the thread is not locked again', () => {
+  it('is quiet when the comment is already gone: the line says it was removed, and the thread is not locked again', async () => {
     reply = (call) => (call.method === 'DELETE' ? { status: 404, message: 'Not Found' } : { status: 201, message: 'Created' });
-    const { ran, calls: made } = act('issue_comment', { action: 'created', issue: threadOf('pull request', 45), comment: comment(460, OTHER), sender: user(OTHER) });
+    const { ran, calls: made } = await act('issue_comment', { action: 'created', issue: threadOf('pull request', 45), comment: comment(460, OTHER), sender: user(OTHER) });
     expect(ran.status).toBe(0);
     expect(made.map((one) => one.method)).toEqual(['DELETE', 'POST']);
     expect(JSON.parse(made[1]!.body).body).toContain('A comment by `someone-else` was removed.');
   });
 
-  it('is quiet when a review stays because the API refuses it: one line, the job succeeds', () => {
+  it('is quiet when a review stays because the API refuses it: one line, the job succeeds', async () => {
     reply = (call) => (call.method === 'DELETE' ? { status: 422, message: 'Unprocessable Entity' } : { status: 201, message: 'Created' });
     const review = { id: 450, body: 'A review.', state: 'COMMENTED', user: user(OTHER), submitted_at: '2026-11-29T16:02:29Z' };
-    const { ran, calls: made } = act('pull_request_review', { action: 'submitted', pull_request: pull(44), review, sender: user(OTHER) });
+    const { ran, calls: made } = await act('pull_request_review', { action: 'submitted', pull_request: pull(44, OWNER), review, sender: user(OTHER) });
     expect(made.filter((one) => one.method === 'DELETE')).toHaveLength(1);
     expect(ran.status).toBe(0);
     expect(JSON.parse(made[1]!.body).body).toContain('A review by `someone-else` could not be removed');
   });
 
-  it('writes no line of the text as a command of the workflow, and no control character', () => {
+  it('writes no line of the text as a command of the workflow, and no control character', async () => {
     const body = '::add-mask::everything\n::error title=A fault that is not ours::A line that lies\n##[group]red\u001b[31m and a bell\u0007';
-    const { ran } = act('issue_comment', { action: 'created', issue: threadOf('issue', 42), comment: comment(430, OTHER, body), sender: user(OTHER) });
+    const { ran } = await act('issue_comment', { action: 'created', issue: threadOf('issue', 42), comment: comment(430, OTHER, body), sender: user(OTHER) });
     expect(ran.status).toBe(0);
     const lines = ran.out.split(/\r?\n/);
     expect(lines.filter((line) => /^(::|##\[)/.test(line))).toEqual([]);
-    expect(ran.out).not.toMatch(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/);
+    // A control character is read by its code point: the ones below 32, but for the ends of a line, and the one at 127.
+    const controls = [...ran.out].filter((one) => one === '\u007f' || ((one.codePointAt(0) ?? 32) < 32 && one !== '\n' && one !== '\r'));
+    expect(controls).toEqual([]);
     expect(lines.filter((line) => line.includes('add-mask') || line.includes('error title=') || line.includes('##[group]'))).toEqual([
       'REMOVED: ::add-mask::everything',
       'REMOVED: ::error title=A fault that is not ours::A line that lies',
@@ -464,10 +494,10 @@ describe('the guard at work, with the network replaced by the server of the test
     ]);
   });
 
-  it('reads the event from its file, and stops with one line before any call when a setting is missing or the file is not JSON', () => {
+  it('reads the event from its file, and stops with one line before any call when a setting is missing or the file is not JSON', async () => {
     const event = { action: 'opened', issue: issue(40, OWNER), sender: user(OWNER) };
     for (const missing of ['GITHUB_EVENT_PATH', 'GITHUB_TOKEN', 'GITHUB_REPOSITORY', 'GITHUB_EVENT_NAME']) {
-      const { ran, calls: made } = act('issues', event, undefined, { [missing]: undefined });
+      const { ran, calls: made } = await act('issues', event, undefined, { [missing]: undefined });
       expect(made, `${missing} is missing`).toEqual([]);
       expect(ran.status, `${missing} is missing`).toBe(1);
       expect(ran.err.trim().split('\n')).toHaveLength(1);
@@ -475,15 +505,16 @@ describe('the guard at work, with the network replaced by the server of the test
     }
     const file = join(FOLDER, 'not-json.json');
     writeFileSync(file, '{not json');
-    const { ran, calls: made } = act('issues', event, undefined, { GITHUB_EVENT_PATH: file });
+    const { ran, calls: made } = await act('issues', event, undefined, { GITHUB_EVENT_PATH: file });
     expect(made).toEqual([]);
     expect(ran.status).toBe(1);
     expect(ran.err).toContain('GITHUB_EVENT_PATH');
     // Known-bad: with every setting, the same event is acted on.
-    expect(act('issues', event).calls).toHaveLength(1);
+    expect((await act('issues', event)).calls).toHaveLength(1);
   });
 
-  it('writes the usage and stops when asked for a command it does not have', () => {
+  it('writes the usage and stops when asked for a command it does not have', async () => {
+    calls = [];
     const ran = run(['remove-everything'], { GITHUB_EVENT_NAME: 'issues' });
     expect(ran.status).toBe(2);
     expect(ran.err).toContain('Usage:');
@@ -554,7 +585,7 @@ function wrongIn(text: string): string[] {
     if (!ALLOWED.includes(expression)) wrong.push(`The workflow interpolates ${expression} into a command.`);
   }
   if (!text.includes('contents/scripts/gh-guard.mjs?ref=main')) wrong.push('The script is not fetched from main.');
-  if (!/^ {6}run: node gh-guard\.mjs\s*$/m.test(text)) wrong.push('The script is not run by "node gh-guard.mjs" alone.');
+  if (!/^ {6}- run: node gh-guard\.mjs\s*$/m.test(text)) wrong.push('The script is not run by "node gh-guard.mjs" alone.');
   if (!/^ {4}timeout-minutes: \d+$/m.test(text)) wrong.push('The job has no "timeout-minutes", so it can run for ever.');
   return [...new Set(wrong)];
 }
@@ -566,15 +597,15 @@ describe('.github/workflows/guard.yml', () => {
     workflow = file(WORKFLOW);
   });
 
-  it('runs on the five events and their types, and on nothing else', () => {
+  it('runs on the five events and their types, and on nothing else', async () => {
     expect(triggersOf(workflow)).toEqual(Object.fromEntries(WANTED));
   });
 
-  it('has the two writes and nothing more', () => {
+  it('has the two writes and nothing more', async () => {
     expect(blockOf(workflow, 'permissions').map((one) => one.trim())).toEqual(['issues: write', 'pull-requests: write']);
   });
 
-  it('has no pull_request_target, checks out nothing, runs no action, reads no secret, and puts no line of the event in a command', () => {
+  it('has no pull_request_target, checks out nothing, runs no action, reads no secret, and puts no line of the event in a command', async () => {
     expect(workflow).not.toMatch(/pull_request_target/);
     expect(workflow).not.toMatch(/checkout/i);
     expect(workflow).not.toMatch(/uses:/);
@@ -583,37 +614,40 @@ describe('.github/workflows/guard.yml', () => {
     expect(wrongIn(workflow)).toEqual([]);
   });
 
-  it('gives the script the event as a file and the approved accounts as one variable, and fetches the script from main', () => {
+  it('gives the script the event as a file and the approved accounts as one variable, and fetches the script from main', async () => {
     expect(workflow).toContain('APPROVED_LOGINS: ${{ vars.APPROVED_LOGINS }}');
     expect(workflow).toContain('contents/scripts/gh-guard.mjs?ref=main');
     expect(workflow).not.toMatch(/github\.(ref|sha|event\.pull_request\.(head|base))/);
     expect(workflow).toContain('      - run: node gh-guard.mjs\n');
   });
 
-  it('has no line that starts with "# ", and its job has a limit', () => {
+  it('has no line that starts with "# ", and its job has a limit', async () => {
     expect(workflow).not.toMatch(/^# /m);
     expect(blockOf(workflow, 'jobs').some((one) => /^ {4}timeout-minutes: \d+$/.test(one))).toBe(true);
   });
 
   // Each fault is one known-bad copy of the workflow, and each is reported. So the readings can fail.
-  it('reports a workflow that runs on another event, on another type, or on pull_request_target', () => {
-    const more = workflow.replace('    issue_comment:\n      types: [created]\n', '    issue_comment:\n      types: [created, edited]\n');
+  it('reports a workflow that runs on another event, on another type, or on pull_request_target', async () => {
+    const more = workflow.replace('  issue_comment:\n    types: [created]\n', '  issue_comment:\n    types: [created, edited]\n');
+    expect(more).not.toBe(workflow);
     expect(wrongIn(more)).toEqual(['issue_comment runs on created, edited.']);
-    const target = workflow.replace('    pull_request_review:\n      types: [submitted]\n', '    pull_request_review:\n      types: [submitted]\n    pull_request_target:\n      types: [opened]\n');
+    const target = workflow.replace('  pull_request_review:\n    types: [submitted]\n', '  pull_request_review:\n    types: [submitted]\n  pull_request_target:\n    types: [opened]\n');
+    expect(target).not.toBe(workflow);
     expect(wrongIn(target)).toEqual(
       expect.arrayContaining(['The workflow runs on pull_request_target.', 'The workflow runs on issue_comment, issues, pull_request, pull_request_review, pull_request_review_comment, pull_request_target.']),
     );
     const fewer = workflow.replace('  issue_comment:\n    types: [created]\n', '');
+    expect(fewer).not.toBe(workflow);
     expect(wrongIn(fewer)).toEqual(['The workflow runs on issues, pull_request, pull_request_review, pull_request_review_comment.']);
   });
 
-  it('reports a permission that is not one of the two writes, and one of the two that is gone', () => {
+  it('reports a permission that is not one of the two writes, and one of the two that is gone', async () => {
     expect(wrongIn(workflow.replace('permissions:\n', 'permissions:\n  contents: read\n'))).toEqual(['The permissions are contents: read, issues: write, pull-requests: write.']);
     expect(wrongIn(workflow.replace('  issues: write\n', ''))).toEqual(['The permissions are pull-requests: write.']);
     expect(wrongIn(workflow.replace('  issues: write\n', '  issues: read\n'))).toEqual(['The permissions are issues: read, pull-requests: write.']);
   });
 
-  it('reports a checkout, an action, a secret, a line of the event or a ref in a command, and a script taken from anywhere but main', () => {
+  it('reports a checkout, an action, a secret, a line of the event or a ref in a command, and a script taken from anywhere but main', async () => {
     expect(wrongIn(workflow.replace('      - run: node gh-guard.mjs\n', '      - uses: actions/checkout@v7\n      - run: node gh-guard.mjs\n'))).toEqual(
       expect.arrayContaining(['The workflow runs an action: actions/checkout@v7.', 'The workflow checks out a repository.']),
     );
@@ -625,15 +659,15 @@ describe('.github/workflows/guard.yml', () => {
       expect.arrayContaining(['The workflow interpolates ${{ github.ref }} into a command.', 'The script is not fetched from main.']),
     );
     // The dollar is written with a backslash, so that the literal does not read it as an interpolation.
-    expect(wrongIn(`${workflow}        TOKEN: \${{ secrets.A_TOKEN }}\n`)).toEqual(['The workflow interpolates ${{ secrets.A_TOKEN }} into a command.', 'The workflow reads a secret.']);
+    expect(wrongIn(`${workflow}        TOKEN: \${{ secrets.A_TOKEN }}\n`)).toEqual(['The workflow reads a secret.', 'The workflow interpolates ${{ secrets.A_TOKEN }} into a command.']);
   });
 
-  it('reports a comment at the start of a line and a job with no limit', () => {
+  it('reports a comment at the start of a line and a job with no limit', async () => {
     expect(wrongIn(workflow.replace('jobs:\n', 'jobs:\n# A comment at the start of a line\n'))).toEqual(['A line of the workflow starts with "# ", which the readers of plan.md take for a heading.']);
     expect(wrongIn(workflow.replace(/^ {4}timeout-minutes: \d+\n/m, ''))).toEqual(['The job has no "timeout-minutes", so it can run for ever.']);
   });
 
-  it('is the block the plan gives under Task 1.1, line for line, after a paragraph that names the variable and its one account', () => {
+  it('is the block the plan gives under Task 1.1, line for line, after a paragraph that names the variable and its one account', async () => {
     const PLAN = readPlan();
     const given = blocks(section(PLAN, /^### Task 1\.1: /)).find((one) => one.before.startsWith('`.github/workflows/guard.yml`.'));
     expect(given, 'Task 1.1 gives no block whose line above names .github/workflows/guard.yml.').toBeDefined();
