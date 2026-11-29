@@ -5,7 +5,7 @@
 // bytes of a body as a handler reads it, so a body that lies about its size is refused too.
 
 /**
- * The five headers of the rule for every path in `public/_headers`. Cloudflare applies that file to the files it
+ * The six headers of the rule for every path in `public/_headers`. Cloudflare applies that file to the files it
  * serves, and never to what the Worker answers, so every answer built here carries them (Appendix H, row 7, says the
  * same of a client site's Worker). tests/unit/server-skeleton.test.ts holds this list to that rule.
  *
@@ -17,17 +17,23 @@
  * `Referrer-Policy` is `same-origin` since issue #310 (item 7 of #245): the address of a private link, and of the page of
  * a one-time link (`/admin/accept?token=…`), holds a token, and no link on such a page sends a referrer to another site.
  * A request to the builder's own site still carries the address, where the token is sent in the body of its own call.
+ *
+ * `Strict-Transport-Security` is `max-age=31536000` since issue #318: a browser that has come over HTTPS keeps to it for
+ * a year. Without `includeSubDomains`, because the owner's domain may have other hosts, and no preload. A browser reads
+ * it from an answer over HTTPS alone (RFC 6797, 8.1.1), so the dev runtime and the browser tests, which stay on local
+ * HTTP, are not held to it. The Worker's entry sends a request over HTTP to HTTPS itself (`src/server/index.ts`).
  */
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
   'X-Frame-Options': 'DENY',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Strict-Transport-Security': 'max-age=31536000',
   'Content-Security-Policy':
     "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-HKmiFGGnRqNicei73NwoOrmUzigf6zGmbJzE02X+zqE=' https://challenges.cloudflare.com; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
 };
 
-/** The five, and never cached and never indexed: what an answer of JSON, and the app page, always carry. */
+/** The six, and never cached and never indexed: what an answer of JSON, and the app page, always carry. */
 const NEVER: Readonly<Record<string, string>> = { ...SECURITY_HEADERS, 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
 
 /** The most bytes the body of a route that reads JSON may have (J.1: under 512 KB). A photo has its own, larger limit. */
