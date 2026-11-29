@@ -10,6 +10,8 @@ export const MAX_PHOTOS = 30;
 export const MAX_VERSIONS = 20;
 /** The most all the versions of one design may hold, in bytes: 2 MB. */
 export const MAX_DESIGN_BYTES = 2 * 1024 * 1024;
+/** The most messages one design holds (J.1: the 201st is refused with 429 `too-many`). The admin's route of J.2 takes the same cap, as does the message a save adds, by an administrator or by a client with a note. */
+export const MESSAGE_CAP = 200;
 
 /** The most bytes a thumb may have: 300 KB. A thumb is shown small, so it is kept small; a master keeps 4 MB (`PHOTO_LIMIT`). */
 export const THUMB_LIMIT = 300 * 1024;
