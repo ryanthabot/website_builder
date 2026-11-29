@@ -20,7 +20,9 @@
   padding: 0;
   list-style: none;
 }
+/* A grid of one cell, so that the link fills the card's whole height: a grid stretches each card to its row, and the two cards of a row on a phone, where a name may wrap, end level. */
 .b-pick-card {
+  display: grid;
   margin: 0;
   padding: 0;
 }

@@ -24,9 +24,10 @@ const onHomePage = (): boolean => typeof document !== 'undefined' && document.do
 
 /**
  * The picker of the starting designs (issue #236): the shop window of the start screen. Every design is one card in a
- * single grid, four in a row on a desk and two on a phone, and the whole card is one link that starts its design: a
- * picture of the top of the design, the business it is for, and the group it belongs to. Nothing is drawn until there
- * are designs to show, so the start screen is the same as before the library had any.
+ * single grid, four in a row on a desk, three where the window narrows and two on a phone, and the whole card is one
+ * link that starts its design: a picture of the top of the design, the business it is for, and the group it belongs
+ * to. The cards of a row end level, where a name wraps. Nothing is drawn until there are designs to show, so the
+ * start screen is the same as before the library had any.
  *
  * The picker takes only the tool's own tokens (src/builder/tool/tokens.css): no colour of a site and no font of a
  * theme, because a control must never be mistaken for the site it edits. Its heading stands under the start screen's

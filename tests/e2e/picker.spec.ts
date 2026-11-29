@@ -9,9 +9,10 @@ const { installApiMock } = await library<typeof import('../helpers/api')>('/test
 
 /**
  * The picker of the starting designs (issue #236), for what only a browser shows: the grid of the twenty cards on the
- * start screen, four in a row on a desk and two on a phone; every card one target of 44px at least, with a picture that
- * has its size; nothing scrolling sideways; no accessibility violation once the cards are drawn; and the choice of a
- * card starting that design on the design step. What the markup holds is read in Node (tests/unit/starter-picker.test.tsx).
+ * start screen, four in a row on a desk and two on a phone, with the cards of a row ending level; every card one
+ * target of 44px at least, with a picture that has its size; nothing scrolling sideways; no accessibility violation
+ * once the cards are drawn; and the choice of a card starting that design on the design step. What the markup holds
+ * is read in Node (tests/unit/starter-picker.test.tsx).
  */
 
 /** The cards of the picker, in the order a visitor reads them. */
@@ -23,6 +24,29 @@ function rows(): { rows: number; first: number; least: number } {
   const all = [...document.querySelectorAll<HTMLElement>('.b-pick-card')];
   const tops = all.map((one) => Math.round(one.getBoundingClientRect().top));
   return { rows: new Set(tops).size, first: tops.filter((top) => top === tops[0]).length, least: Math.round(Math.min(...all.map((one) => one.getBoundingClientRect().height))) };
+}
+
+/**
+ * The cards that do not end level with their row, when nothing is wrong with that: nothing gives an empty list. A
+ * grid stretches each card to its row, and the link that is the card must fill it, so that a row where one name
+ * wraps ends on one line. Runs in the page.
+ */
+function unevenRows(): string[] {
+  const out: string[] = [];
+  const byTop = new Map<number, HTMLElement[]>();
+  for (const link of document.querySelectorAll<HTMLElement>('.b-pick-card a')) {
+    const top = Math.round(link.getBoundingClientRect().top);
+    byTop.set(top, [...(byTop.get(top) ?? []), link]);
+  }
+  for (const row of byTop.values()) {
+    const bottoms = row.map((one) => one.getBoundingClientRect().bottom);
+    const lowest = Math.max(...bottoms);
+    row.forEach((link, at) => {
+      const short = Math.round(lowest - bottoms[at]!);
+      if (short > 1) out.push(`"${(link.textContent ?? '').replace(/\s+/g, ' ').trim()}": its card ends ${short}px above its row`);
+    });
+  }
+  return out;
 }
 
 /**
@@ -81,6 +105,16 @@ test('the start screen shows the twenty starting designs as cards: four in a row
   expect(faults).toHaveLength(2);
   expect(faults[0]).toMatch(/^".*": its target is \d+ by 20px$/);
   expect(faults[1]).toMatch(/^".*": its picture has no size$/);
+});
+
+test('the cards of a row end level, where a name wraps on a phone, and the reading says so of a card made shorter than its row', async ({ page }, testInfo) => {
+  await openStart(page);
+  expect(await page.evaluate(unevenRows), `on ${testInfo.project.name}`).toEqual([]);
+  // Known-bad for the reading: the first card is made shorter than the row it stands in.
+  await page.evaluate(() => {
+    (document.querySelector<HTMLElement>('.b-pick-card a')!).style.height = '20px';
+  });
+  expect(await page.evaluate(unevenRows)).toEqual([expect.stringMatching(/^".*": its card ends \d+px above its row$/)]);
 });
 
 test('the start screen has no accessibility violation once its cards are drawn, and the audit says so of a picture without a description', async ({ page }) => {
