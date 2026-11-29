@@ -27,7 +27,7 @@ import { checkRate, rateKey, type Limiter } from '../ratelimit';
 import { BODY_LIMIT, Refusal, clientIp, json, randomToken, readJson, tokenHash } from '../security';
 import { verifyTurnstile } from '../turnstile';
 import { clientReceiptEmail, leadEmail, ownerAddress, sendMail, type Lead } from '../mailer';
-import { LIBRARY_VERSION, MAX_DESIGN_BYTES, MAX_VERSIONS } from './config';
+import { LIBRARY_VERSION, MAX_DESIGN_BYTES, MAX_VERSIONS, MESSAGE_CAP } from './config';
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 /** Whether a value is there: left out and null both read as nothing. */
@@ -330,25 +330,46 @@ const MESSAGE_OF_A_CHANGE =
 /** The bytes of a text as it is stored, in UTF-8. */
 const bytesOf = (text: string): number => new TextEncoder().encode(text).byteLength;
 
+/** A condition that every statement of a save's batch carries, and the values it binds after the statement's own. */
+type Condition = { text: string; values: unknown[] };
+
+/**
+ * The room a save with a note must find for the messages it makes (J.1, issue #322), as an administrator's change does:
+ * with them, the design holds no more than `MESSAGE_CAP` messages. `messages` are the ids of the two a save can make,
+ * drawn before the batch and left out of the count, and `makes` says how many this one makes. So nothing the batch
+ * writes changes what the condition says: it reads the same before the note's own statement and after it. `designs` is
+ * the table the statement writes or reads.
+ */
+function messageRoom(messages: string[], makes: number): Condition {
+  return {
+    text: ' AND (SELECT COUNT(*) FROM messages WHERE design_id = designs.id AND id NOT IN (?, ?)) + ? <= ?',
+    values: [...messages, makes, MESSAGE_CAP],
+  };
+}
+/** A save with no note makes no message this cap counts, and carries none of it. */
+const NO_MESSAGE: Condition = { text: '', values: [] };
+
 /**
  * The room a save that adds a version must find, read in the write itself (issue #213): the design was sent, it holds
  * fewer than `MAX_VERSIONS` versions, and they hold `MAX_DESIGN_BYTES` in all with the new one. `designs` is the table
  * the statement writes or reads, so the same text serves an `UPDATE` of it and a `SELECT` from it. Nothing a save's own
  * batch writes changes what it says: a design that was sent stays sent, and its versions are counted before the new one.
  */
-function room(size: number): { text: string; values: unknown[] } {
+function room(size: number, messages: Condition): Condition {
   return {
-    text: "status <> 'draft' AND (SELECT COUNT(*) FROM versions WHERE design_id = designs.id) < ? AND (SELECT COALESCE(SUM(length(CAST(design_json AS BLOB)) + length(CAST(content_json AS BLOB)) + length(CAST(COALESCE(note, '') AS BLOB))), 0) FROM versions WHERE design_id = designs.id) + ? <= ?",
-    values: [MAX_VERSIONS, size, MAX_DESIGN_BYTES],
+    text: "status <> 'draft' AND (SELECT COUNT(*) FROM versions WHERE design_id = designs.id) < ? AND (SELECT COALESCE(SUM(length(CAST(design_json AS BLOB)) + length(CAST(content_json AS BLOB)) + length(CAST(COALESCE(note, '') AS BLOB))), 0) FROM versions WHERE design_id = designs.id) + ? <= ?" + messages.text,
+    values: [MAX_VERSIONS, size, MAX_DESIGN_BYTES, ...messages.values],
   };
 }
 /** What a draft's save must find in the write: the design is still a draft. A send that was stored first makes it false. */
-const STILL_A_DRAFT = { text: "status = 'draft'", values: [] };
+const stillADraft = (messages: Condition): Condition => ({ text: "status = 'draft'" + messages.text, values: messages.values });
 
 /**
- * Stores a save. On a draft it changes version 1 in place, and never meets a cap. On a sent design it makes the next
- * version, by `client`, and after an approval it sets the status to `changes_requested`; that save is refused with
- * 429 `too-many` when the design holds 20 versions or its versions hold 2 MB in all with the new one.
+ * Stores a save. On a draft it changes version 1 in place, and never meets a cap of versions or of bytes. On a sent
+ * design it makes the next version, by `client`, and after an approval it sets the status to `changes_requested`; that
+ * save is refused with 429 `too-many` when the design holds 20 versions or its versions hold 2 MB in all with the new
+ * one. A save with a note is refused the same way, on a draft as on a sent design, when the design holds 200 messages
+ * with those the save makes (issue #322). A save with no note meets no cap of messages.
  *
  * The status and the caps are read in the write itself: every statement of the batch carries the same condition, which
  * the batch's own writes do not change, and the batch is one transaction. So either the version, the design's count and
@@ -360,7 +381,12 @@ async function store(env: Env, id: string, status: unknown, design: Design, cont
   const designJson = JSON.stringify(design);
   const contentJson = JSON.stringify(content);
   const draft = status === 'draft';
-  const guard = draft ? STILL_A_DRAFT : room(bytesOf(designJson) + bytesOf(contentJson) + bytesOf(note ?? ''));
+  // The ids of the messages a save makes are drawn here, before the batch (issue #322): the note's, and after an approval
+  // the change's (Task 4.5), which the batch writes before the note's own. A save with a note finds room for both.
+  const changeId = crypto.randomUUID();
+  const noteId = crypto.randomUUID();
+  const messages = note ? messageRoom([changeId, noteId], !draft && status === 'approved' ? 2 : 1) : NO_MESSAGE;
+  const guard = draft ? stillADraft(messages) : room(bytesOf(designJson) + bytesOf(contentJson) + bytesOf(note ?? ''), messages);
   const tail = ` WHERE id = ? AND ${guard.text}`;
   const statements: D1PreparedStatement[] = [];
   /** Where the statement that changes the design's own row is among them: its count says whether anything was written. */
@@ -373,7 +399,7 @@ async function store(env: Env, id: string, status: unknown, design: Design, cont
     statements.push(env.DB.prepare(`UPDATE designs SET updated_at = ?${tail}`).bind(at, id, ...guard.values));
   } else {
     // The message of a change after an approval comes first, while the status still says `approved` (Task 4.5).
-    statements.push(env.DB.prepare(`${MESSAGE_OF_A_CHANGE}${guard.text}`).bind(crypto.randomUUID(), at, id, ...guard.values));
+    statements.push(env.DB.prepare(`${MESSAGE_OF_A_CHANGE}${guard.text}`).bind(changeId, at, id, ...guard.values));
     changed = statements.length;
     statements.push(
       env.DB.prepare(`UPDATE designs SET current_version = current_version + 1, updated_at = ?, status = CASE WHEN status = 'approved' THEN 'changes_requested' ELSE status END${tail}`).bind(at, id, ...guard.values),
@@ -381,7 +407,7 @@ async function store(env: Env, id: string, status: unknown, design: Design, cont
   }
   // The note's message is tied to the current version, which the statement that changes the design above has just
   // made. It comes before the version is written, so that it finds the same room the version will.
-  if (note) statements.push(env.DB.prepare(`${MESSAGE_OF_A_NOTE}${guard.text}`).bind(crypto.randomUUID(), note, at, id, ...guard.values));
+  if (note) statements.push(env.DB.prepare(`${MESSAGE_OF_A_NOTE}${guard.text}`).bind(noteId, note, at, id, ...guard.values));
   if (!draft) {
     statements.push(
       env.DB.prepare(`INSERT INTO versions (design_id, number, design_json, content_json, author_role, note, created_at) SELECT id, current_version, ?, ?, 'client', ?, ? FROM designs${tail}`).bind(designJson, contentJson, note, at, id, ...guard.values),
@@ -390,8 +416,11 @@ async function store(env: Env, id: string, status: unknown, design: Design, cont
   const written = await env.DB.batch(statements);
   if (!(Number(written[changed]?.meta.changes) > 0)) {
     // Nothing was written. A design that is gone, as the cleanup takes a draft a moment after it was read, is nobody's.
-    if ((await db(env).one('SELECT 1 FROM designs WHERE id = ?', id)) === null) throw new Refusal(404, 'not-found');
-    throw draft ? new Refusal(409, 'not-draft') : new Refusal(429, 'too-many');
+    const again = await db(env).one('SELECT status FROM designs WHERE id = ?', id);
+    if (!again) throw new Refusal(404, 'not-found');
+    // A draft's save that finds the design sent answers 409 `not-draft`; a save that finds no room answers 429.
+    if (draft && again.status !== 'draft') throw new Refusal(409, 'not-draft');
+    throw new Refusal(429, 'too-many');
   }
   const row = await db(env).one('SELECT current_version FROM designs WHERE id = ?', id);
   return Number(row?.current_version);
@@ -465,7 +494,9 @@ export async function getDesign(_request: Request, env: Env, _ctx: ExecutionCont
 /**
  * `PUT /api/designs/:token`: saves a design and its wording after the page's own checks, and makes a note a message.
  * On a draft it changes version 1 in place. On a sent design it makes the next version, within the caps of J.1 (429
- * `too-many`). A save that began before a send and finds the design sent answers 409 `not-draft`, and stores nothing.
+ * `too-many`). A note's message meets the cap of 200 messages on a draft as on a sent design (issue #322); a save with
+ * no note meets no cap of messages. A save that began before a send and finds the design sent answers 409 `not-draft`,
+ * and stores nothing.
  */
 export async function saveDesign(request: Request, env: Env, _ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
   const body = await readObject(request);

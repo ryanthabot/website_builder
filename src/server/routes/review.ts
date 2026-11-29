@@ -14,6 +14,7 @@ import type { Design } from '../../site/spec/design';
 import { db, type Row } from '../db';
 import type { Params } from '../router';
 import { BODY_LIMIT, Refusal, json, readJson, tokenHash } from '../security';
+import { MESSAGE_CAP } from './config';
 import { limited } from './designs';
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -21,8 +22,8 @@ const now = (): string => new Date().toISOString();
 
 /** The most characters a message holds (J.1: 1 to 4,000). */
 export const MESSAGE_LIMIT = 4000;
-/** The most messages one design holds (J.1: the 201st is refused with 429 `too-many`). The admin's route of J.2 takes the same cap. */
-export const MESSAGE_CAP = 200;
+/** The most messages one design holds (J.1): `config.ts` keeps the number, beside the other caps, as the routes of a save read it too. */
+export { MESSAGE_CAP };
 
 /** The body as both routes read it: one JSON object, or 400 `invalid-json`. */
 async function readObject(request: Request): Promise<Record<string, unknown>> {

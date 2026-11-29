@@ -7,7 +7,7 @@ import { seed } from '../fixtures/seed';
 import worker from '../../src/server/index';
 import { DAYS_KEPT, runCleanup, storesOf } from '../../src/server/cleanup';
 import { SECURITY_HEADERS } from '../../src/server/security';
-import { DAILY_PHOTO_BYTES, MAX_DESIGN_BYTES, MAX_PHOTOS, MAX_UPLOADS, MAX_VERSIONS, THUMB_LIMIT, UPLOAD_LIMIT } from '../../src/server/routes/config';
+import { DAILY_PHOTO_BYTES, MAX_DESIGN_BYTES, MAX_PHOTOS, MAX_UPLOADS, MAX_VERSIONS, MESSAGE_CAP, THUMB_LIMIT, UPLOAD_LIMIT } from '../../src/server/routes/config';
 import { api, closeTheNetwork, loadModule, localEnv, mutated, ORIGIN, type Answer, type RequestOfPlaywright } from './server-local';
 import { edited, prose, readPlan, section, type Plan } from './plan-read';
 
@@ -16,7 +16,8 @@ import { edited, prose, readPlan, section, type Plan } from './plan-read';
  * Node, with the stores in memory and `fetch` replaced by a guard that throws (`tests/unit/server-photos.test.ts` says
  * how). A design's size, a thumb's size, the photo store's day, a save that races a send, a design that is sent again,
  * a photo's address, and how many uploads one address and one design may make. How soon a draft goes is proven in
- * `tests/unit/cleanup.test.ts`, through the cleanup's own stores.
+ * `tests/unit/cleanup.test.ts`, through the cleanup's own stores. And that a save with a note keeps the cap of 200
+ * messages, on a draft as on a sent design, where a save with no note meets none of it (issue #322).
  *
  * The files Task 4.2 to 4.4 give are held to the plan elsewhere. This file is not: it reads the plan for the numbers
  * the code keeps, and proves each reading on a copy of the plan.
@@ -520,6 +521,105 @@ describe('the new answers', () => {
   });
 });
 
+// ---------- A save with a note keeps the cap of 200 messages (issue #322) ----------
+
+/** How many messages a design holds. */
+const messagesOf = (store: Store, id: string): number => (store.sqlite.prepare('SELECT COUNT(*) AS n FROM messages WHERE design_id = ?').get(id) as { n: number }).n;
+/** Messages by the client, written as the routes write them, until the design holds `total` in all. */
+function messagesUpTo(store: Store, id: string, total: number): void {
+  const insert = store.sqlite.prepare("INSERT INTO messages (id, design_id, author_role, visibility, body, created_at) VALUES (?, ?, 'client', 'client', ?, ?)");
+  for (let at = messagesOf(store, id); at < total; at++) insert.run(`m-${at}`, id, `Message ${at}`, '2026-11-01T10:00:00.000Z');
+}
+/** A save with a note, as the page makes one. */
+const saveWithNote = (request: RequestOfPlaywright, token: string, note: string, body: Sent = helpers.sentDesign()): Promise<Answer> =>
+  request.put(`/api/designs/${token}`, { data: { design: body.design, content: body.content, note }, headers: key() });
+/** An approval, as the page makes one: the current version and both confirmations. */
+const approve = (request: RequestOfPlaywright, token: string): Promise<Answer> =>
+  request.post(`/api/designs/${token}/approve`, { data: { version: 1, confirmFacts: true, confirmPhotos: true }, headers: key() });
+/** What the database holds of a design: its versions, its messages, its current version, its status and the time of its last change. */
+const held = (store: Store, id: string): unknown =>
+  store.sqlite.prepare('SELECT (SELECT COUNT(*) FROM versions WHERE design_id = ?) AS versions, (SELECT COUNT(*) FROM messages WHERE design_id = ?) AS messages, current_version, status, updated_at FROM designs WHERE id = ?').get(id, id, id);
+/** One version as it is stored. */
+const versionRow = (store: Store, id: string, number: number): unknown => store.sqlite.prepare('SELECT design_json, content_json, note FROM versions WHERE design_id = ? AND number = ?').get(id, number);
+
+describe('a save with a note keeps the cap of 200 messages (issue #322)', () => {
+  it('a draft’s save makes a message of each note, and at 200 the save answers 429 too-many: version 1 is as it was and no message is stored', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { id, token } = await designIn(request);
+    // A draft's save changes version 1 in place, and adds a message each time it carries a note.
+    for (const note of ['First note.', 'Second note.']) expect((await saveWithNote(request, token, note)).status()).toBe(200);
+    expect(held(store, id)).toMatchObject({ versions: 1, messages: 2 });
+    // The 200th message is the save's own. It is stored: the count is read without the message the save makes.
+    messagesUpTo(store, id, MESSAGE_CAP - 1);
+    expect(await (await saveWithNote(request, token, 'The last place.')).json()).toEqual({ ok: true, version: 1 });
+    expect(messagesOf(store, id)).toBe(MESSAGE_CAP);
+    const before = held(store, id);
+    const versionOne = versionRow(store, id, 1);
+    // The 201st: refused, and nothing is stored.
+    const res = await saveWithNote(request, token, 'One note too many.', wording('The one over the cap'));
+    expect(res.status()).toBe(429);
+    expect(await res.json()).toEqual({ ok: false, error: 'too-many' });
+    expect(held(store, id)).toEqual(before);
+    expect(versionRow(store, id, 1)).toEqual(versionOne);
+  });
+
+  it('on a sent design, a save with a note that would add the 201st message answers 429 too-many, and no version and no message is stored', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { id, token } = await designIn(request);
+    expect((await send(request, token)).status()).toBe(200);
+    // The 200th message is the save's own. It is stored with its version: the count is read without the message the save makes.
+    messagesUpTo(store, id, MESSAGE_CAP - 1);
+    expect(await (await saveWithNote(request, token, 'The last place.')).json()).toEqual({ ok: true, version: 2 });
+    expect(held(store, id)).toMatchObject({ versions: 2, messages: MESSAGE_CAP, current_version: 2 });
+    const before = held(store, id);
+    const res = await saveWithNote(request, token, 'One note too many.', wording('The one over the cap'));
+    expect(res.status()).toBe(429);
+    expect(await res.json()).toEqual({ ok: false, error: 'too-many' });
+    // Nothing is stored: the same versions and messages, and the private link reads as it did.
+    expect(held(store, id)).toEqual(before);
+    expect(taglineOf(store, id, 2)).not.toBe('The one over the cap');
+    const state = (await (await request.get(`/api/designs/${token}`)).json()) as { versions: unknown[]; messages: unknown[] };
+    expect(state.versions).toHaveLength(2);
+    expect(state.messages).toHaveLength(MESSAGE_CAP);
+  });
+
+  it('a save with no note is never refused by this cap: a design that holds 200 messages still saves its change, with a blank note and no message', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { id, token } = await designIn(request);
+    expect((await send(request, token)).status()).toBe(200);
+    messagesUpTo(store, id, MESSAGE_CAP);
+    const res = await save(request, token, wording('Changed with no note'));
+    expect(await res.json()).toEqual({ ok: true, version: 2 });
+    expect(held(store, id)).toMatchObject({ versions: 2, messages: MESSAGE_CAP, current_version: 2 });
+    // The version is stored with a blank note, and makes no message.
+    expect(versionRow(store, id, 2)).toMatchObject({ note: null });
+    expect(taglineOf(store, id, 2)).toBe('Changed with no note');
+  });
+
+  it('after an approval a save with a note makes two messages, so at 199 it answers 429 with nothing stored; a save with no note is stored at 200, and makes the change’s message alone', async () => {
+    const { env, store } = localEnv();
+    const request = api(worker.fetch!, env);
+    const { id, token } = await designIn(request);
+    expect((await send(request, token)).status()).toBe(200);
+    expect((await approve(request, token)).status()).toBe(200);
+    // The approval's own message is one. The save would make the change's message and its note's: the 200th and the 201st.
+    messagesUpTo(store, id, MESSAGE_CAP - 1);
+    const before = held(store, id);
+    expect(before).toMatchObject({ status: 'approved', messages: MESSAGE_CAP - 1 });
+    const res = await saveWithNote(request, token, 'One note too many.', wording('The one over the cap'));
+    expect(res.status()).toBe(429);
+    expect(await res.json()).toEqual({ ok: false, error: 'too-many' });
+    expect(held(store, id)).toEqual(before);
+    // The change's message is outside this cap, as the approval's is: a save with no note is stored.
+    messagesUpTo(store, id, MESSAGE_CAP);
+    expect(await (await save(request, token)).json()).toEqual({ ok: true, version: 2 });
+    expect(held(store, id)).toMatchObject({ versions: 2, messages: MESSAGE_CAP + 1, current_version: 2, status: 'changes_requested' });
+  });
+});
+
 // ---------- The plan says the numbers the code keeps ----------
 
 const J1 = /^### J\.1 /;
@@ -530,7 +630,7 @@ const rowOf = (plan: Plan, start: string): string => section(plan, J1).lines.fin
 function unsaid(plan: Plan): string[] {
   const wrong: string[] = [];
   const rows: [string, string, string[]][] = [
-    ['PUT /api/designs/:token`', 'a save', [`${MAX_VERSIONS} versions`, `${MAX_DESIGN_BYTES / MB} MB`, '429 `too-many`', '409 `not-draft`', 'never meets a cap', 'sent before']],
+    ['PUT /api/designs/:token`', 'a save', [`${MAX_VERSIONS} versions`, `${MAX_DESIGN_BYTES / MB} MB`, `${MESSAGE_CAP} messages`, '429 `too-many`', '409 `not-draft`', 'meets no cap of versions or of bytes', 'with no note meets no cap of messages', 'sent before']],
     ['POST /api/designs/:token/submit`', 'a send', ['sent again', 'contact details are those of the new send', 'versions stay', 'is gone']],
     [
       'PUT /api/designs/:token/photos/:photoId',
@@ -561,6 +661,8 @@ describe('the plan says the numbers the code keeps', () => {
     const cases: [string, { from: string | RegExp; to: string | ((line: string) => string) }][] = [
       ['the versions of a design', { from: 'holds 20 versions already', to: 'holds 25 versions already' }],
       ['the bytes of a design', { from: '2 MB in all with that one', to: '4 MB in all with that one' }],
+      ['the messages of a design', { from: 'holds 200 messages already with those the save makes', to: 'holds 300 messages already with those the save makes' }],
+      ['the saves that meet no cap of messages', { from: 'a save with no note meets no cap of messages, and a draft', to: 'every save meets the cap of messages, and a draft' }],
       ['the answer to a save that raced a send', { from: '409 `not-draft`', to: '409 `conflict`' }],
       ['the size of a thumb', { from: 'over 300 KB for a thumb', to: 'over 400 KB for a thumb' }],
       ['the uploads of a design', { from: '60 uploads in its life', to: '100 uploads in its life' }],
