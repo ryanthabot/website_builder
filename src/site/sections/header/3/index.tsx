@@ -39,25 +39,20 @@ export default function Header3(props: LayoutProps) {
         <div class="s-header-3-strip">
           <Container class="s-header-3-info">
             {phone ? (
-              <p class="s-header-3-phone">
-                <a href={tel(phone)}>
-                  <Icon name="phone" class="s-header-3-icon" />
-                  {phone}
-                </a>
-              </p>
+              <a class="s-header-3-phone" href={tel(phone)}>
+                <Icon name="phone" class="s-header-3-icon" />
+                {phone}
+              </a>
             ) : null}
             {hours.length > 0 ? (
               <p class="s-header-3-hours">
                 <Icon name="clock" class="s-header-3-icon" />
-                {/* The rows of the hours in a column of their own, beside the icon. */}
-                <span class="s-header-3-rows">
-                  {hours.map((line, index) => (
-                    <span class="s-header-3-slot" key={index}>
-                      {index > 0 ? <span class="s-header-3-dot" aria-hidden="true"> · </span> : null}
-                      {line}
-                    </span>
-                  ))}
-                </span>
+                {hours.map((line, index) => (
+                  <span class="s-header-3-slot" key={index}>
+                    {index > 0 ? <span class="s-header-3-dot" aria-hidden="true"> · </span> : null}
+                    {line}
+                  </span>
+                ))}
               </p>
             ) : null}
           </Container>

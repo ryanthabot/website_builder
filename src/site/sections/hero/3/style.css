@@ -24,14 +24,5 @@
 @media (max-width: 639px) {
   /* On a phone the figures stand over the buttons, which share the width. */
   .s-hero-3-bar { flex-direction: column; align-items: stretch; }
-  /*
-   * The list is as tall as its figures: in the bar turned into a column its basis of 16rem would be a height, and stood
-   * the labels about 150px under their values (issue #263). Its cells are of one width, each with the same side room;
-   * the list steps out by that room, so the first value and the last label end flush with the block above.
-   */
-  .s-hero-3-facts { flex: none; margin-inline: calc(0px - var(--pad-item)); }
-  /* And each label under its own value: in a column, a row of one fraction in a cell is sized from the cell's narrowest width, and stood the label a line under a value of one line. */
-  .s-hero-3-facts .ui-figure { grid-template-rows: auto auto; align-content: start; }
-  .s-hero-3-facts .ui-figure:first-child { padding-inline-start: var(--pad-item); }
   .s-hero-3-actions .ui-btn { flex: 1 1 auto; }
 }

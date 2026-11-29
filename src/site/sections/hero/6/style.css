@@ -1,9 +1,8 @@
 /*
  * The photo fills the stage from edge to edge, and the veil lies over it. Both are only the backdrop of the card, and
- * take no pointer. The photo opens the section at its very top, as hero-2's does: no header lies over a hero, so the
- * room of a section above it would only stand as an empty dark band over the photo (issue #263).
+ * take no pointer. The section keeps its room above the photo, as hero-2 does.
  */
-.s-hero-6 { padding-block: 0; }
+.s-hero-6 { padding-block: var(--space-section) 0; }
 .s-hero-6-stage { position: relative; isolation: isolate; display: grid; }
 .s-hero-6-photo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
 .s-hero-6-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }

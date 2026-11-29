@@ -1,10 +1,9 @@
 /*
  * The photo fills the whole hero, from edge to edge, and the veil lies over it. Both are only the backdrop of the plate,
- * and take no pointer. The photo opens the section at its very top: no header lies over a hero (header-4 stands in the
- * flow above it, since issue #192), so the room a section keeps above its content would only stand as an empty dark
- * band over the photo (issue #263). The plate keeps the room under it, inside the photo.
+ * and take no pointer. The section keeps its room above the photo, so a header that lies over the hero stands on the
+ * band and never on the photo.
  */
-.s-hero-2 { padding-block: 0; }
+.s-hero-2 { padding-block: var(--space-section) 0; }
 .s-hero-2-stage { position: relative; isolation: isolate; display: grid; }
 .s-hero-2-photo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
 .s-hero-2-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }

@@ -31,9 +31,8 @@
 .s-header-5-menu { display: none; }
 
 @media (min-width: 880px) {
-  /* The list makes no box of its own, so its two halves and the button take their places in the three zones of the bar. Each names its row: the brand stands in the middle column of the first row, and a column named with no row would be placed in the NEXT row, under the cursor of the grid (issue #263: the links and the button stood 63px under the brand). */
+  /* The list makes no box of its own, so its two halves and the button take their places in the three zones of the bar. */
   .s-header-5-nav { display: contents; }
-  .s-header-5-brand, .s-header-5-left, .s-header-5-end { grid-row: 1; }
   .s-header-5-left { grid-column: 1; justify-content: flex-end; }
   .s-header-5-end { grid-column: 3; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap); }
   /* The button stands at the far right. */
