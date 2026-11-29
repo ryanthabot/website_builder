@@ -52,9 +52,9 @@ describe("the owner's legal pages", () => {
 
   it('writes the cookie table from the two lists, so it cannot drift', () => {
     const names = (tools: PageInput['tools']) => cookieTableHtml(cookieTable({ tools })).match(/<code>([^<]+)<\/code>/g)!.map((cell) => cell.slice(6, -7));
-    expect(names([])).toEqual(['wc_session']);
-    expect(names([cloudflare])).toEqual(['consent', 'wc_session']);
-    expect(SERVER_COOKIES.map((cookie) => cookie.name)).toEqual(['wc_session']);
+    expect(names([])).toEqual(['__Host-wc_session']);
+    expect(names([cloudflare])).toEqual(['consent', '__Host-wc_session']);
+    expect(SERVER_COOKIES.map((cookie) => cookie.name)).toEqual(['__Host-wc_session']);
   });
 
   it('puts the cookie banner on a page only when a tool is on, and keeps it open on the Cookie policy page', () => {
@@ -144,7 +144,7 @@ describe('what the build makes of them', () => {
 
   it("with no tool on, the Cookie policy holds only the administrator's cookie and says a visitor gets none", () => {
     const off = made('cookies');
-    expect(cookieNames(off)).toEqual(['wc_session']);
+    expect(cookieNames(off)).toEqual(['__Host-wc_session']);
     expect(off).toContain(COOKIE_TEXT.none);
     expect(off).not.toContain('cookies:table');
     expect(off).not.toContain('data-consent');
@@ -154,14 +154,14 @@ describe('what the build makes of them', () => {
     // Each cell carries the name of its column, which a phone shows above its value.
     expect(off).toMatch(
       new RegExp(
-        `<tr role="row"><td role="cell"><span class="pg-cell-name">Cookie</span><code>wc_session</code></td><td role="cell"><span class="pg-cell-name">What it is for</span>[^<]+</td><td role="cell"><span class="pg-cell-name">Kind</span>[^<]+</td><td role="cell"><span class="pg-cell-name">How long it lasts</span>${SERVER_COOKIES[0]!.lasts}</td></tr>`,
+        `<tr role="row"><td role="cell"><span class="pg-cell-name">Cookie</span><code>__Host-wc_session</code></td><td role="cell"><span class="pg-cell-name">What it is for</span>[^<]+</td><td role="cell"><span class="pg-cell-name">Kind</span>[^<]+</td><td role="cell"><span class="pg-cell-name">How long it lasts</span>${SERVER_COOKIES[0]!.lasts}</td></tr>`,
       ),
     );
   });
 
   it('with a tool on, the Cookie policy names the consent cookie and the tool, and the banner stands open at the end', () => {
     const on = made('cookies', [cloudflare]);
-    expect(cookieNames(on)).toEqual(['consent', 'wc_session']);
+    expect(cookieNames(on)).toEqual(['consent', '__Host-wc_session']);
     expect(on).toContain('<span class="pg-cell-name">Cookie</span>none (Cloudflare Web Analytics)</td>');
     expect(on).toContain(BANNER_TEXT.sentence(['Cloudflare Web Analytics']));
     expect(on).not.toContain(COOKIE_TEXT.none);

@@ -1,7 +1,9 @@
 // The session of an administrator (Task 4.6).
 //
-// The cookie `wc_session` holds `<id>`, `<expiry>` and `<wayIn>`, the value of the administrator's way in as the row
-// held it when the session was issued, and an HMAC of the three under `SESSION_SECRET`. The server stores nothing for a
+// The cookie holds `<id>`, `<expiry>` and `<wayIn>`, the value of the administrator's way in as the row held it when
+// the session was issued, and an HMAC of the three under `SESSION_SECRET`. Its name follows the deployment
+// (`sessionName`): `__Host-wc_session` over HTTPS, where a browser accepts the prefix, and `wc_session` over HTTP, as
+// the local dev runtime is (issue #309). The server stores nothing for a
 // session: the signature is what says the cookie is the server's own, and the row of the administrator is read by
 // every route that needs a session (index.ts), which keeps the session only while the row still holds that value. So
 // nothing here reads the database, and nothing is written to the log: a cookie and a secret are never logged.
@@ -11,6 +13,7 @@
 // tests/unit/server-auth.test.ts holds the result to Node's own.
 import { SERVER_COOKIES } from '../../shared/cookies';
 import { timingSafeEqual } from '../security';
+import { KDF_COUNTS } from './passwords';
 
 // SHA-256, after FIPS 180-4. The round constants (section 4.2.2) and the first hash values (section 5.3.3) are those
 // of the standard. It is written over bytes here, as an HMAC needs (a key padded with zeros and XOR-ed), where
@@ -114,9 +117,19 @@ const base64Url = (bytes: Uint8Array): string => base64(bytes).replace(/\+/g, '-
 const sign = (adminId: string, expiry: number, wayIn: number, secret: string): string => base64Url(hmacSha256(encoder.encode(secret), encoder.encode(`${adminId}.${expiry}.${wayIn}`)));
 
 /** The one cookie of the list that keeps an administrator signed in. */
-const SESSION = SERVER_COOKIES.find((cookie) => cookie.name === 'wc_session')!;
-/** The name of the session cookie, as the list of the builder's cookies gives it. */
+const SESSION = SERVER_COOKIES.find((cookie) => cookie.name === '__Host-wc_session')!;
+/** The name of the session cookie over HTTPS, as the list of the builder's cookies gives it: the `__Host-` prefix, which asks for `Secure`, `Path=/` and no `Domain`, all three of which the cookie has. */
 export const SESSION_COOKIE = SESSION.name;
+/** The prefix of the name over HTTPS, as RFC 6265bis gives it. */
+const HOST_PREFIX = '__Host-';
+
+/**
+ * The name of the session cookie for a request: the list's name over HTTPS, which the Worker at its address always
+ * is, and the same without the prefix over HTTP, as the local dev runtime is, where a browser may refuse a cookie with
+ * the prefix. A cookie is read by the name of the protocol it arrives under, so a session set over one is nobody's
+ * over the other (issue #309).
+ */
+export const sessionName = (request: Request): string => (new URL(request.url).protocol === 'https:' ? SESSION_COOKIE : SESSION_COOKIE.replace(HOST_PREFIX, ''));
 /** How long a session lasts, in milliseconds: the hours the same list gives. */
 const LIFETIME = SESSION.hours * 3_600_000;
 /** The least a secret may be long, as Stage 5 asks the owner for it: 32 characters. */
@@ -157,17 +170,23 @@ export function readSession(cookie: string, secret: string): { adminId: string; 
   return { adminId, wayIn };
 }
 
-/** The header that sets the session cookie: the plan's attributes, and the list's time in seconds. */
-export function sessionCookie(cookie: string): string {
-  return `${SESSION_COOKIE}=${cookie}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${SESSION.hours * 3600}`;
+/** The header that sets the session cookie: the plan's attributes, the list's time in seconds, and the name a request of that protocol gives it (`sessionName`), the list's by default. */
+export function sessionCookie(cookie: string, name: string = SESSION_COOKIE): string {
+  return `${name}=${cookie}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${SESSION.hours * 3600}`;
 }
 
 /** The header that clears the session cookie: the same name, path and attributes, and no time left. */
-export function clearedCookie(): string {
-  return `${SESSION_COOKIE}=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+export function clearedCookie(name: string = SESSION_COOKIE): string {
+  return `${name}=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT`;
 }
 
-/** A salt for an address that has no account: drawn from the secret, of the shape of a real one, and saying nothing. */
-export function derivedSalt(secret: string, email: string): string {
-  return base64(hmacSha256(encoder.encode(secret), encoder.encode(`login-salt:${email}`)).slice(0, 16));
+/**
+ * What is drawn from the secret for an address that has no administrator: a salt of the shape of a real one, and one
+ * of the counts rows hold (`KDF_COUNTS`), by the address. Both say nothing of their own. The sign-in's parameters are
+ * drawn for every address and used only where there is no row, so the answer is of the same shape and the same cost
+ * for any two addresses, and its count alone does not say whether there is an administrator (issue #309).
+ */
+export function drawnParams(secret: string, email: string): { salt: string; iterations: number } {
+  const digest = hmacSha256(encoder.encode(secret), encoder.encode(`login-salt:${email}`));
+  return { salt: base64(digest.slice(0, 16)), iterations: KDF_COUNTS[digest[16]! % KDF_COUNTS.length]! };
 }

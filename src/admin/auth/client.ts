@@ -11,8 +11,12 @@
 import { ApiError } from '../../shared/api';
 import { session } from '../api';
 
-/** The count of iterations the browser's PBKDF2 runs: the least the server stores (Task 4.6). */
-export const KDF_ITERATIONS = 310_000;
+/**
+ * The count of iterations the browser's PBKDF2 runs for a new password, and the least the server stores (Task 4.6).
+ * It was raised from 310,000 (issue #309): a sign-in derives with the count the server answers, so a password set
+ * before still signs in, and nobody sets it again for this.
+ */
+export const KDF_ITERATIONS = 600_000;
 
 const encoder = new TextEncoder();
 

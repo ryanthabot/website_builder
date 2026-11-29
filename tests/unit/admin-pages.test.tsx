@@ -137,7 +137,7 @@ function authKey(email: string, password: string, salt: string, iterations: numb
 
 describe('deriveAuthKey computes in the browser what authKey computes in the tests', () => {
   it('gives the same key for several addresses, passwords, salts and counts, as the base64 of 32 bytes', async () => {
-    expect(KDF_ITERATIONS).toBe(310_000);
+    expect(KDF_ITERATIONS).toBe(600_000);
     for (const [email, password, salt, iterations] of [
       ['owner@example.com', 'correct horse battery staple', randomBytes(16).toString('base64'), KDF_ITERATIONS],
       ['New.Admin@Example.com', 'a long password for a new admin', 'qL7+z/X9pQ2mR4tW6yB8cA==', KDF_ITERATIONS],

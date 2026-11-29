@@ -15,7 +15,7 @@
 // Nothing is written to the log here but the one line of an invitation's email that did not go. A key a browser derived,
 // a token of a link, a cookie and the key of the setup are never logged.
 import { db } from '../db';
-import { clearedCookie, createSession, derivedSalt, issueLink, iterationsOk, KDF_ITERATIONS, linkUrl, passwordHash, redeemInvite, redeemReset, restamp, sessionCookie, sessionSecret, signedIn, stampWayIn, verifyPassword, type NewPassword } from '../auth';
+import { clearedCookie, createSession, drawnParams, issueLink, iterationsOk, linkUrl, passwordHash, redeemInvite, redeemReset, restamp, sessionCookie, sessionName, sessionSecret, signedIn, stampWayIn, verifyPassword, type NewPassword } from '../auth';
 import { checkRate, rateKey } from '../ratelimit';
 import type { Params } from '../router';
 import { Refusal, clientIp, error, json, readJson, timingSafeEqual, tokenHash } from '../security';
@@ -38,8 +38,8 @@ async function readObject(request: Request): Promise<Record<string, unknown>> {
   return body;
 }
 
-/** The routes that are counted, each apart from the others. `link` says what a one-time link is for (Task 4.8). */
-type Counted = 'login' | 'setup' | 'accept' | 'reset' | 'invite' | 'reset-link' | 'link';
+/** The routes that are counted, each apart from the others. `link` says what a one-time link is for (Task 4.8). `login-params` is counted since issue #309: it reads the table of administrators for any address. */
+type Counted = 'login' | 'login-params' | 'setup' | 'accept' | 'reset' | 'invite' | 'reset-link' | 'link';
 
 /** Whether a request may go on: five a minute for an address and a route, on the binding of the sign-in. */
 async function limited(request: Request, env: Env, name: Counted): Promise<void> {
@@ -99,13 +99,22 @@ const NOBODY = passwordHash('a text that no browser derives a key from: the comp
 
 // ---------- Signing in and out ----------
 
-/** `GET /api/admin/login-params`: what a browser derives a key with. A real salt for an administrator, and one drawn from the secret for any other address, of the same shape. */
+/**
+ * `GET /api/admin/login-params`: what a browser derives a key with. An administrator's own salt and the count their
+ * password was derived with; for any other address, both drawn from the secret (`drawnParams`), of the same shape and
+ * at the same cost, since the drawing is done for every address and used only where there is no row. The count drawn
+ * is one of the counts rows hold, by the address, so an address that answers either may be an administrator or nobody:
+ * the answer never says whether there is an administrator (issue #309). The call is counted as the sign-in's routes
+ * are, five a minute for an address and apart, before the table is read.
+ */
 export async function loginParams(request: Request, env: Env): Promise<Response> {
   const secret = secretOf(env);
+  await limited(request, env, 'login-params');
   const email = (new URL(request.url).searchParams.get('email') ?? '').trim().toLowerCase().slice(0, 254);
   const admin = email ? await db(env).one('SELECT kdf_salt, kdf_iterations FROM admins WHERE email = ?', email) : null;
-  const salt = admin ? String(admin.kdf_salt) : derivedSalt(email, secret);
-  return json({ ok: true, salt, iterations: admin ? Number(admin.kdf_iterations) : KDF_ITERATIONS });
+  const drawn = drawnParams(secret, email);
+  const salt = admin ? String(admin.kdf_salt) : drawn.salt;
+  return json({ ok: true, salt, iterations: admin ? Number(admin.kdf_iterations) : drawn.iterations });
 }
 
 /**
@@ -126,7 +135,7 @@ export async function login(request: Request, env: Env): Promise<Response> {
   const ok = verifyPassword(admin?.auth_hash ?? NOBODY, key);
   const wayIn = typeof admin?.auth_changed_at === 'string' ? Date.parse(admin.auth_changed_at) : NaN;
   if (!admin || !ok || admin.disabled_at !== null || !Number.isFinite(wayIn)) return error(401, 'wrong-credentials');
-  return json({ ok: true, admin: { id: admin.id, email: admin.email } }, 200, { 'Set-Cookie': sessionCookie(createSession(admin.id as string, secretOf(env), wayIn)) });
+  return json({ ok: true, admin: { id: admin.id, email: admin.email } }, 200, { 'Set-Cookie': sessionCookie(createSession(admin.id as string, secretOf(env), wayIn), sessionName(request)) });
 }
 
 /**
@@ -136,7 +145,7 @@ export async function login(request: Request, env: Env): Promise<Response> {
 export async function logout(request: Request, env: Env): Promise<Response> {
   const me = await signedIn(request, env);
   if (me) await stampWayIn(env, me.id);
-  return json({ ok: true }, 200, { 'Set-Cookie': clearedCookie() });
+  return json({ ok: true }, 200, { 'Set-Cookie': clearedCookie(sessionName(request)) });
 }
 
 /** `GET /api/admin/session`: who is signed in, or 401 when nobody is. */
@@ -175,7 +184,7 @@ export async function setup(request: Request, env: Env): Promise<Response> {
   // Nothing was written: a setup that crossed this one made the first administrator a moment ago.
   if (written.meta.changes === 0) throw closed();
   // The session carries the value just stamped: no other change of this administrator's way in came before it.
-  return json({ ok: true, admin: { id, email } }, 201, { 'Set-Cookie': sessionCookie(createSession(id, secretOf(env), Date.parse(at))) });
+  return json({ ok: true, admin: { id, email } }, 201, { 'Set-Cookie': sessionCookie(createSession(id, secretOf(env), Date.parse(at)), sessionName(request)) });
 }
 
 // ---------- The team ----------
@@ -248,7 +257,7 @@ export async function acceptInvite(request: Request, env: Env): Promise<Response
   if (outcome === 'invalid-link') throw new Refusal(400, 'invalid-link');
   if (outcome === 'already-admin') throw new Refusal(409, 'already-admin');
   // The session carries the value the new administrator's row was made with.
-  return json({ ok: true, admin: { id: outcome.id, email } }, 200, { 'Set-Cookie': sessionCookie(createSession(outcome.id, secretOf(env), Date.parse(at))) });
+  return json({ ok: true, admin: { id: outcome.id, email } }, 200, { 'Set-Cookie': sessionCookie(createSession(outcome.id, secretOf(env), Date.parse(at)), sessionName(request)) });
 }
 
 /** `POST /api/admin/team/:adminId/reset-links`: a link that lasts 15 minutes and sets a new password for that administrator. The link is in the answer, to the administrator who asked. */
