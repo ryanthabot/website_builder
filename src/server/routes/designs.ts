@@ -12,7 +12,8 @@
 // checked: it stores nothing either, and a design that is gone by then, as the cleanup takes a draft a moment after it
 // was read, is nobody's. The same holds of a send.
 //
-// Nothing is written to the log here. A private link's path holds its token, and the database holds the hash of it.
+// Nothing is written to the log here but the one line of an email that did not go (`tellOfASend`). It names the route
+// and never a path: a private link's path holds its token, and the database holds the hash of it.
 import type { Content } from '../../site/spec/content';
 import { validateDesign, type Design } from '../../site/spec/design';
 import { SECTION_RULES, SITE_LISTS, SITE_RULES, type FieldRule, type FieldType, type ListRule } from '../../site/spec/schema';
@@ -25,6 +26,7 @@ import type { Params } from '../router';
 import { checkRate, rateKey, type Limiter } from '../ratelimit';
 import { BODY_LIMIT, Refusal, clientIp, json, randomToken, readJson, tokenHash } from '../security';
 import { verifyTurnstile } from '../turnstile';
+import { clientReceiptEmail, leadEmail, ownerAddress, sendMail, type Lead } from '../mailer';
 import { LIBRARY_VERSION, MAX_DESIGN_BYTES, MAX_VERSIONS } from './config';
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -471,9 +473,10 @@ export async function saveDesign(request: Request, env: Env, _ctx: ExecutionCont
  * `POST /api/designs/:token/submit`: sends a design. The wording must be complete, and the visitor must have ticked that
  * they read the terms. Stores the contact details, the time of the tick and whether they asked for news, sets `new` and
  * the time. A design that is sent again is set to `new` with the new time and the contact details of that send; its
- * versions stay as they are. No email is sent from here: the stored design is the record.
+ * versions stay as they are. Once the send is stored, its two emails go out (`tellOfASend`): a courtesy, while the
+ * stored design is the record. A design that is refused, by any check above, sends nothing.
  */
-export async function submitDesign(request: Request, env: Env, _ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
+export async function submitDesign(request: Request, env: Env, ctx: ExecutionContext | undefined, params: Params): Promise<Response> {
   const body = await readObject(request);
   await limited(request, env, 'submit');
   await human(request, env, body.turnstileToken);
@@ -483,11 +486,61 @@ export async function submitDesign(request: Request, env: Env, _ctx: ExecutionCo
   const contact = readContact(body.contact);
   const current = await db(env).one('SELECT design_json, content_json FROM versions WHERE design_id = ? AND number = ?', row.id, row.current_version);
   if (!current) throw new Error('The current version of a design could not be read.');
-  const issues = validateContent(JSON.parse(current.content_json as string), JSON.parse(current.design_json as string));
+  const design = JSON.parse(current.design_json as string) as Design;
+  const issues = validateContent(JSON.parse(current.content_json as string), design);
   if (issues.length) throw new Refusal(400, 'wording-incomplete', { issues });
   const at = now();
-  const sent = await env.DB.prepare("UPDATE designs SET status = 'new', submitted_at = ?, updated_at = ?, contact_json = ? WHERE id = ?").bind(at, at, JSON.stringify({ ...contact, agreedAt: at }), row.id).run();
+  const stored = { ...contact, agreedAt: at };
+  const sent = await env.DB.prepare("UPDATE designs SET status = 'new', submitted_at = ?, updated_at = ?, contact_json = ? WHERE id = ?").bind(at, at, JSON.stringify(stored), row.id).run();
   // Nothing was written: the design is gone, as the cleanup takes a draft a moment after this read it. It is nobody's now.
   if (sent.meta.changes === 0) throw new Refusal(404, 'not-found');
-  return json({ ok: true });
+  const answer = json({ ok: true });
+  await tellOfASend(request, env, ctx, { id: row.id as string, token: params.token ?? '', contact: stored, design });
+  return answer;
+}
+
+// ---------- The emails of a send ----------
+
+/** The pattern of `submit`, as the log names a route: never a path, which holds the token of a private link. */
+const SUBMIT = 'POST /api/designs/:token/submit';
+
+/** What a send stored, of which its two emails are made. */
+interface Stored {
+  id: string;
+  token: string;
+  contact: Record<string, string | boolean>;
+  design: Design;
+}
+
+/**
+ * The two emails of a send, a courtesy and never the record (issue #253). Only `submitDesign` calls this, and only
+ * once the send is stored and its answer made: a design that is refused sends nothing. The builders of Task 4.2 make
+ * both, so every typed value is text. `leadEmail` goes to `ADMIN_NOTIFY_EMAIL` and to no other address; the receipt
+ * goes to the address the client typed and to no other. The client's link is the request's own address as the
+ * platform gives it, then `/d/` and the token: it is built from no header, and it is the only link in a mail.
+ *
+ * The sends never hold the client's answer. The Worker's context keeps them alive after the answer (`waitUntil`);
+ * where none is given, as when a test calls a handler itself, they are awaited. A send that fails changes nothing in
+ * the answer and is one line in the log (`sendMail`): the route, the mail and why, never an address, a body or a key.
+ */
+async function tellOfASend(request: Request, env: Env, ctx: ExecutionContext | undefined, stored: Stored): Promise<void> {
+  const sending = (async (): Promise<unknown> => {
+    const origin = new URL(request.url).origin;
+    const owner = ownerAddress(env);
+    const mails: Promise<boolean>[] = [];
+    if (owner) {
+      mails.push(sendMail(env, { to: owner, ...leadEmail(stored.contact as Lead, { id: stored.id, theme: stored.design.theme, sections: stored.design.sections.length }, origin) }, SUBMIT, 'the lead email'));
+    }
+    // `readContact` made sure of the address and the name before the send was stored.
+    const { email, name } = stored.contact;
+    if (typeof email === 'string' && typeof name === 'string') {
+      mails.push(sendMail(env, { to: email, ...clientReceiptEmail(`${origin}/d/${encodeURIComponent(stored.token)}`, name) }, SUBMIT, "the client's receipt"));
+    }
+    return Promise.all(mails);
+  })().catch(() => {
+    // Nothing of a courtesy email may fail a request. This is the one line, and it holds no address: an error may.
+    console.error(`${SUBMIT}: an email was not sent, because making it failed.`);
+  });
+  if (ctx) ctx.waitUntil(sending);
+  else await sending;
 }
