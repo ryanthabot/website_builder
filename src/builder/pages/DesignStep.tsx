@@ -6,7 +6,7 @@ import { DEVICE_WIDTHS } from '../controls/DeviceToggle';
 import { addressOf } from '../photos/store';
 import { SectionControls } from '../preview/SectionControls';
 import { Toolbar } from '../preview/Toolbar';
-import { content, design, device, examples, placeOf, saveFault, selectedSectionId, step } from '../state';
+import { content, design, device, examples, emptyMarks, placeOf, saveFault, selectedSectionId, step } from '../state';
 import { useStepAction } from '../shell/ToolBar';
 import { STEPS } from '../shell/steps';
 import { Main } from '../shell/StepView';
@@ -58,7 +58,7 @@ export function DesignStep({ landmark = true }: { landmark?: boolean }) {
         <Toolbar />
         <p class="b-help">{STEPS[0]!.help}</p>
         {/* A photo the visitor added and has not saved is still in the browser: the frame reads it from there (Task 3.5). */}
-        <SectionControls design={design.value} content={content.value} examples={examples.value} mode="edit" width={DEVICE_WIDTHS[device.value]} photoUrl={addressOf} />
+        <SectionControls design={design.value} content={content.value} examples={examples.value} marks={emptyMarks.value} mode="edit" width={DEVICE_WIDTHS[device.value]} photoUrl={addressOf} />
       </Main>
     </>
   );

@@ -9,7 +9,7 @@ import { fieldId, writeAt, type FieldFault } from '../content/FieldEditor';
 import { formRules, issuesOfPart, SectionForm, sectionProgress } from '../content/SectionForm';
 import { hasPart, rulesOf, stepOfIssue, type Part } from '../content/rules';
 import { addressOf } from '../photos/store';
-import { FAULT_ALERT, content, contentMessage, design, device, examples, saveFault } from '../state';
+import { FAULT_ALERT, content, contentMessage, design, device, examples, emptyMarks, saveFault } from '../state';
 import { Canvas } from '../shell/Canvas';
 import { Sprite } from '../shell/Icon';
 import { Main, StepView } from '../shell/StepView';
@@ -142,7 +142,7 @@ export function FormsStep({ part, help, status, note, landmark = true }: {
         <div class="b-split-preview">
           {/* A photo the visitor added and has not saved is still in the browser: the frame reads it from there (Task 3.5). */}
           <Canvas width={width}>
-            <PreviewFrame design={page} content={current} examples={examples.value} mode="view" width={width} photoUrl={addressOf} />
+            <PreviewFrame design={page} content={current} examples={examples.value} marks={emptyMarks.value} mode="view" width={width} photoUrl={addressOf} />
           </Canvas>
         </div>
       </div>
