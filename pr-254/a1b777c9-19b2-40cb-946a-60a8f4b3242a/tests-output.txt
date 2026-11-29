@@ -1,0 +1,110 @@
+ISSUE #236: THE CHECKS, AS THEY RAN ON THE MERGED TREE
+
+$ git log --oneline -4
+(ended with 0)
+309d6d0 Merge remote-tracking branch 'origin/main' into codeden/tasks-2-3-and-2-a1b7
+e7f5e3e Task 2.4: the plan says that the audit reads each page at rest, as the sweep does
+993638e The cards of a row of the picker end level: one cell per card, and a reading in the browser spec
+de1e5c9 Task 2.3: the shop window is finished without any photo: eleven heroes changed, and the twenty pictures drawn again
+
+$ npm run typecheck
+(ended with 0)
+> website-creator@0.0.0 typecheck
+> tsc --noEmit
+
+$ npm run lint
+(ended with 0)
+> website-creator@0.0.0 lint
+> eslint .
+
+$ npx vitest run tests/unit/starters.test.ts tests/unit/library.test.ts tests/unit/starting-designs.test.ts tests/unit/starter-picker.test.tsx tests/unit/tool-tokens.test.ts tests/unit/contract.test.ts tests/unit/eslint-globals.test.ts tests/unit/actions.test.ts tests/unit/sweep-groups.test.ts tests/unit/plan-tool.test.ts tests/unit/plan-tasks-1-15-and-1-16.test.ts tests/unit/plan-task-order.test.ts tests/unit/plan-task-4-3-server-checks.test.ts tests/unit/plan-task-4-2.test.ts tests/unit/plan-stage-2-to-5.test.ts tests/unit/plan-read.test.ts tests/unit/plan-protected-areas.test.ts tests/unit/server-mail.test.ts tests/unit/team-page.test.tsx
+(ended with 0)
+RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/a1b777c9
+
+
+ Test Files  19 passed (19)
+      Tests  1642 passed (1642)
+   Start at  22:00:21
+   Duration  102.75s (tests 67%, import 27%, transform 7%)
+
+THE WHOLE UNIT SUITE ON THE MERGED TREE, ONCE (not run again by this script; copied from the terminal)
+$ npx vitest run
+ Test Files  107 passed (107)
+      Tests  3476 passed | 13 skipped (3489)
+   Duration  283.02s
+
+THE BROWSER SPECS OF THE REVISE ROUND, EACH RUN ONCE BEFORE THE LAST MERGE OF MAIN (not run again; copied from the terminal)
+$ npx playwright test --project=e2e --project=e2e-phone --no-deps tests/e2e/picker.spec.ts
+Running 8 tests using 8 workers
+  ok [e2e-phone] tests/e2e/picker.spec.ts:110:1 the cards of a row end level, where a name wraps on a phone, and the reading says so of a card made shorter than its row
+  ok [e2e] tests/e2e/picker.spec.ts:110:1 the cards of a row end level, where a name wraps on a phone, and the reading says so of a card made shorter than its row
+  ok [e2e] and [e2e-phone] tests/e2e/picker.spec.ts:84:1 the start screen shows the twenty starting designs as cards: four in a row on a desk and two on a phone, each one target of 44px at least
+  ok [e2e] and [e2e-phone] tests/e2e/picker.spec.ts:120:1 the start screen has no accessibility violation once its cards are drawn, and the audit says so of a picture without a description
+  ok [e2e] and [e2e-phone] tests/e2e/picker.spec.ts:135:1 choosing a card starts that design on the design step
+(the copy kept of this run is cut after the seventh line marked ok, before the eighth and the summary line)
+
+$ node scripts/sweep-groups.mjs run rest
+Running 142 tests using 8 workers
+  142 passed
+
+test-results/.last-run.json, the record of that run:{
+  "status": "passed",
+  "failedTests": []
+}
+
+THE PROOF OF THE TWO CORRECTIONS TO THE PLAN'S TEST OF TASK 2.3 (artifacts/starters-236/proof.mjs)
+The plan's test of Task 2.3 as it was, on 20 starting designs.
+  its two lines refuse 160 fields, in 20 designs.
+  the first: home-services/1 header:showPhone: the plan's line reads false; home-services/1 about:pullQuote.text: the plan's line reads undefined; home-services/1 contact:fields.phone: the plan's line reads undefined
+  of those, the switches that are rightly false: 20.
+  of those, the fields whose path holds a dot, which one key never reaches: 140. The first: home-services/1 about:pullQuote.text: the plan's line reads undefined; home-services/1 contact:fields.phone: the plan's line reads undefined.
+With the path read through its parts and a switch given when it is true or false: 0 fields refused.
+For example, home-services/1: header.showPhone is false (the business has no phone number to show yet), and its contact form asks for a date: false.
+
+THE RED OF TASK 2.4's TEST, ON MAIN'S OWN TREE (artifacts/red-24/run.mjs)
+The tree as main has it, bd4e3bf, with only tests/unit/library.test.ts added.
+vitest ended with 1.
+
+
+ RUN  v5.1.1 C:/Users/ourde/.codeden/wt/website-builder/a1b777c9/artifacts/red-24/tree
+
+ ❯ tests/unit/library.test.ts (0 test)
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  12:55:58
+   Duration  3.89s (worker 97%, environment 3%)
+
+
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/library.test.ts [ tests/unit/library.test.ts ]
+Error: Cannot find module '../../src/site/starters' imported from C:/Users/ourde/.codeden/wt/website-builder/a1b777c9/artifacts/red-24/tree/tests/unit/library.test.ts
+ ❯ tests/unit/library.test.ts:6:1
+      4| import { THEMES } from '../../src/site/themes';
+      5| import { COLOUR_PRESETS } from '../../src/site/tokens/presets';
+      6| import { STARTERS } from '../../src/site/starters';
+       | ^
+      7|
+      8| describe('the library', () => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+EACH FILE AGAINST ITS BLOCK IN THE PLAN (artifacts/starters-236/compare.mjs)
+== The files the plan gives as blocks, against their blocks ==
+Task 2.3, the interface `Starter` (made by Task 3.1 first; Task 2.3 was told to leave it as it is): src/site/starters/types.ts
+  the plan's block: 10 lines; the file: 10 lines; lines that are the same, at the same place: 10; lines that differ: 0.
+Task 2.3, its test: tests/unit/starters.test.ts
+  the plan's block: 59 lines; the file: 59 lines; lines that are the same, at the same place: 59; lines that differ: 0.
+Task 2.4, `tests/unit/library.test.ts`: tests/unit/library.test.ts
+  the plan's block: 19 lines; the file: 19 lines; lines that are the same, at the same place: 19; lines that differ: 0.
+In all: 88 lines the same and 0 that differ, of 88 lines in the files.
+
+== The files the plan only names ==
+src/site/starters/<industry>/<n>.json: 20 files, two in each of 10 folders: auto/1.json, auto/2.json, beauty/1.json, beauty/2.json, creative-events/1.json, creative-events/2.json, food/1.json, food/2.json, health/1.json, health/2.json, home-services/1.json, home-services/2.json, pets/1.json, pets/2.json, professional/1.json, professional/2.json, retail/1.json, retail/2.json, teaching/1.json, teaching/2.json
+src/site/starters/index.ts: INDUSTRIES is exported: true
+src/site/starters/index.ts: STARTERS is exported: true
+src/site/starters/index.ts: getStarter is exported: true
+tests/sweep/starters.spec.ts: built on generateProject (true), serveProject (true), WIDTHS (true) and measure (true); it names the 13 widths: true; it imports nothing from src/ as a value: true.
