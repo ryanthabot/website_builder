@@ -231,7 +231,8 @@ export async function getAdminDesign(request: Request, env: Env, _ctx: Execution
   if (!current) throw new Refusal(404, 'not-found');
   const messages = await database.all('SELECT id, author_role, visibility, section_id, version_number, body, created_at FROM messages WHERE design_id = ? ORDER BY created_at, rowid', row.id);
   const photos = await database.all('SELECT id, kind, width, height, bytes, created_at FROM photos WHERE design_id = ? AND removed_at IS NULL ORDER BY created_at, id, kind', row.id);
-  // The client's link, opened from the sealed copy. With no secret, or a seal that is not one, there is none to give.
+  // The client's link, opened from the sealed copy, which was made for this design and opens for it alone. With no
+  // secret, or a seal that is not one or was made before issue #311, there is none to give.
   const secret = sessionSecret(env);
   return json({
     ok: true,
@@ -241,7 +242,7 @@ export async function getAdminDesign(request: Request, env: Env, _ctx: Execution
     current,
     messages: messages.map((one) => messageOf(one as MessageRow)),
     photos: photos.map((one) => ({ id: one.id, kind: one.kind, width: Number(one.width), height: Number(one.height), bytes: Number(one.bytes), createdAt: one.created_at })),
-    token: secret && row.token_sealed ? unseal(secret, row.token_sealed) : null,
+    token: secret && row.token_sealed ? unseal(secret, row.token_sealed, row.id) : null,
   });
 }
 
@@ -284,13 +285,18 @@ function noteOf(value: unknown): string {
 
 /**
  * The room a change must find, read in the write itself, as a client's save finds it (issue #213): fewer than
- * `MAX_VERSIONS` versions, and `MAX_DESIGN_BYTES` in all with the new one. `designs` is the table the statement
- * writes or reads, so the same text serves each.
+ * `MAX_VERSIONS` versions, `MAX_DESIGN_BYTES` in all with the new one, and, as every message finds it (J.1), fewer than
+ * `MESSAGE_CAP` messages: a change adds one, so a design that holds 200 gets no change (issue #311, item 6). `designs`
+ * is the table the statement writes or reads, so the same text serves each.
+ *
+ * `message` is the id of the message the change makes. It is left out of the count, so nothing the batch writes changes
+ * what the condition says: it reads the same before the message's own statement and after it. So either the message,
+ * the design's row and the version are all stored, or none is.
  */
-function room(size: number): { text: string; values: unknown[] } {
+function room(size: number, message: string): { text: string; values: unknown[] } {
   return {
-    text: "(SELECT COUNT(*) FROM versions WHERE design_id = designs.id) < ? AND (SELECT COALESCE(SUM(length(CAST(design_json AS BLOB)) + length(CAST(content_json AS BLOB)) + length(CAST(COALESCE(note, '') AS BLOB))), 0) FROM versions WHERE design_id = designs.id) + ? <= ?",
-    values: [MAX_VERSIONS, size, MAX_DESIGN_BYTES],
+    text: "(SELECT COUNT(*) FROM versions WHERE design_id = designs.id) < ? AND (SELECT COALESCE(SUM(length(CAST(design_json AS BLOB)) + length(CAST(content_json AS BLOB)) + length(CAST(COALESCE(note, '') AS BLOB))), 0) FROM versions WHERE design_id = designs.id) + ? <= ? AND (SELECT COUNT(*) FROM messages WHERE design_id = designs.id AND id <> ?) < ?",
+    values: [MAX_VERSIONS, size, MAX_DESIGN_BYTES, message, MESSAGE_CAP],
   };
 }
 
@@ -300,24 +306,26 @@ function room(size: number): { text: string; values: unknown[] } {
  * to `changes_requested`, so the design is approved by nobody until the client approves again.
  *
  * The note's message, the design's row and the version are written in one transaction, and each carries the same
- * condition. So either all three are stored, or none is: at the caps nothing is written and the route answers 429.
+ * condition. So either all three are stored, or none is: at the caps, the cap of 200 messages among them, nothing is
+ * written and the route answers 429.
  */
 async function storeByAdmin(env: Env, adminId: string, id: string, design: Design, content: unknown, note: string): Promise<number> {
   const at = now();
   const designJson = JSON.stringify(design);
   const contentJson = JSON.stringify(content);
-  const space = room(bytesOf(designJson) + bytesOf(contentJson) + bytesOf(note));
+  const message = crypto.randomUUID();
+  const space = room(bytesOf(designJson) + bytesOf(contentJson) + bytesOf(note), message);
   const tail = ` WHERE id = ? AND ${space.text}`;
   const written = await env.DB.batch([
     // The message comes first, tied to the version the next statements make.
     env.DB
       .prepare("INSERT INTO messages (id, design_id, author_role, author_admin_id, visibility, section_id, version_number, body, created_at) SELECT ?, id, 'admin', ?, 'client', NULL, current_version + 1, ?, ? FROM designs" + tail)
-      .bind(crypto.randomUUID(), adminId, `We suggested a change: ${note}`, at, id, ...space.values),
+      .bind(message, adminId, `We suggested a change: ${note}`, at, id, ...space.values),
     env.DB.prepare(`UPDATE designs SET current_version = current_version + 1, updated_at = ?, status = CASE WHEN status = 'approved' THEN 'changes_requested' ELSE status END${tail}`).bind(at, id, ...space.values),
     env.DB.prepare("INSERT INTO versions (design_id, number, design_json, content_json, author_role, author_admin_id, note, created_at) SELECT id, current_version, ?, ?, 'admin', ?, ?, ? FROM designs" + tail).bind(designJson, contentJson, adminId, note, at, id, ...space.values),
   ]);
   if (!(Number(written[1]?.meta.changes) > 0)) {
-    // Nothing was written. A design that is gone is nobody's; one that is still there holds its 20 versions or 2 MB.
+    // Nothing was written. A design that is gone is nobody's; one that is still there holds its 20 versions, its 2 MB or its 200 messages.
     if ((await db(env).one('SELECT 1 FROM designs WHERE id = ?', id)) === null) throw new Refusal(404, 'not-found');
     throw new Refusal(429, 'too-many');
   }
