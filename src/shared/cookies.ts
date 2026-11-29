@@ -10,5 +10,6 @@ export interface ServerCookie {
 }
 
 export const SERVER_COOKIES: readonly ServerCookie[] = [
-  { name: 'wc_session', purpose: 'Keeps an administrator signed in to the dashboard', lasts: '12 hours', hours: 12 },
+  // The name over HTTPS, where the Worker runs: the `__Host-` prefix asks for `Secure`, `Path=/` and no `Domain`. Over HTTP, as the local dev runtime is, the server sets the same cookie without the prefix (issue #309).
+  { name: '__Host-wc_session', purpose: 'Keeps an administrator signed in to the dashboard', lasts: '12 hours', hours: 12 },
 ];

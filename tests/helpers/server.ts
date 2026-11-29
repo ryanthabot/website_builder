@@ -3,7 +3,7 @@ import { expect, type APIRequestContext } from '@playwright/test';
 import { seed } from '../fixtures/seed';
 
 export const DUMMY = 'XXXX.DUMMY.TOKEN.XXXX';
-export const ITERATIONS = 310_000;
+export const ITERATIONS = 600_000;
 export const ADMIN = { email: 'owner@example.com', password: 'correct horse battery staple' };
 
 /** A random key per test, so tests do not rate-limit each other. Ignored outside development. */
@@ -53,7 +53,7 @@ export async function uploadOnePhoto(api: APIRequestContext, token: string): Pro
  * tests that start together both try: one makes the account, the other is answered 409, and then signs in.
  */
 export async function adminSession(api: APIRequestContext) {
-  const { salt, iterations } = (await (await api.get(`/api/admin/login-params?email=${encodeURIComponent(ADMIN.email)}`)).json()) as { salt: string; iterations: number };
+  const { salt, iterations } = (await (await api.get(`/api/admin/login-params?email=${encodeURIComponent(ADMIN.email)}`, { headers: testKey() })).json()) as { salt: string; iterations: number };
   const signIn = () =>
     api.post('/api/admin/login', {
       data: { email: ADMIN.email, authKey: authKey(ADMIN.email, ADMIN.password, salt, iterations), turnstileToken: DUMMY },
