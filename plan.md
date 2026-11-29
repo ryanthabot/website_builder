@@ -7245,7 +7245,8 @@ test('sending needs the tick for the terms, then adds the contact details and ca
 test('the two legal links lead to their pages in a new tab, and news is not ticked in advance', async ({ page }) => {
   await reachSend(page);
   for (const [name, href] of [['Privacy policy', '/privacy/'], ['Terms of use', '/terms/']]) {
-    const link = page.getByRole('link', { name });
+    // Two links of one name are on the page since the footer links to each legal page (Task 3.11): the designer's own, and the footer's. This reads the designer's.
+    const link = page.getByRole('region', { name: 'The designer' }).getByRole('link', { name });
     await expect(link).toHaveAttribute('href', href!);
     await expect(link).toHaveAttribute('target', '_blank');
   }
@@ -8124,9 +8125,11 @@ git commit -m "Task 3.10: the blog"
 **Files:**
 - Create: `content/legal/privacy.md`, `terms.md`, `service-agreement.md`, `cookies.md`, `accessibility.md`
 - Create: `src/pages/legal.ts`, `src/pages/cookies.ts`, `scripts/check-blanks.mjs`
-- Modify: `src/pages/build.ts`, `src/pages/render.ts`, `content/site.ts`, `package.json`
+- Modify: `src/pages/build.ts`, `src/pages/render.ts`, `package.json`
 - Create for the tests: `tests/fixtures/legal/clean/`, `tests/fixtures/legal/with-blanks/`
 - Test: `tests/pages/legal.test.ts`
+
+This task does not change `content/site.ts` (issue #256). It reads it: the pages use the six details it already has, and no page needs another. The line below names it because it is a protected area.
 
 **Needs:** Task 3.9 and Task 4.6. **Protected:** `content/site.ts`.
 **Produces:** `LEGAL_POINTS`, `cookieTable({ tools })`, `cookieTableHtml(rows)`, `npm run check:blanks`.
@@ -8149,12 +8152,17 @@ The owner's site tells the truth about itself, the same way a client site does (
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { BANNER_TEXT, heldScripts } from '../../src/site/consent/banner';
 import { CONSENT_TOOLS } from '../../src/site/consent/tools';
-import { cookieTable, cookieTableHtml } from '../../src/pages/cookies';
-import { LEGAL_POINTS } from '../../src/pages/legal';
+import { type Post } from '../../src/pages/blog';
+import { blogListPage, content, legalPageOf, pageOf, postPage } from '../../src/pages/build';
+import { homePage } from '../../src/pages/home';
+import { COOKIE_TEXT, cookieTable, cookieTableHtml } from '../../src/pages/cookies';
+import { checkLegalPages, fillTokens, legalBody, legalInOrder, LEGAL_POINTS } from '../../src/pages/legal';
 import { type PageInput, renderPage } from '../../src/pages/render';
+import { type MarkdownFile, readMarkdownFile } from '../../src/pages/read';
 import { SERVER_COOKIES } from '../../src/shared/cookies';
-import { SITE } from '../../../content/site';
+import { SITE } from '../../content/site';
 
 const PAGES = ['privacy', 'terms', 'service-agreement', 'cookies', 'accessibility'];
 const legal = (name: string) => readFileSync(`content/legal/${name}.md`, 'utf8');
@@ -8172,9 +8180,9 @@ describe("the owner's legal pages", () => {
   });
 
   it('names every point of its checklist, and only those', () => {
-    expect(Object.keys(LEGAL_POINTS).sort()).toEqual(PAGES);
+    expect(Object.keys(LEGAL_POINTS).sort()).toEqual([...PAGES].sort());
     for (const name of PAGES) {
-      const covered = /<!-- covers: ([\s\S]*?) -->/.exec(legal(name))?.[1].split(',').map((point) => point.trim()) ?? [];
+      const covered = /<!-- covers: ([\s\S]*?) -->/.exec(legal(name))?.[1]!.split(',').map((point) => point.trim()) ?? [];
       expect(covered, name).toEqual(LEGAL_POINTS[name as keyof typeof LEGAL_POINTS]);
     }
   });
@@ -8208,7 +8216,148 @@ describe("the owner's legal pages", () => {
     expect(page('cookies/', [cloudflare])).toContain('data-consent-always');
   });
 });
+
+/**
+ * What the build makes of the five pages (Task 3.11, after the plan's block): the service that carries what the builder
+ * stores, named as issue #256 asks; a token content/site.ts does not have; the covers comment taken off; each point a
+ * heading to jump to; the table written in place; and the banner on every page the build writes.
+ */
+describe('what the build makes of them', () => {
+  const { pages, legal: onDisk, nav, legalLinks } = content();
+  const file = (name: string) => onDisk.find((page) => page.name === name)!;
+  const made = (name: string, tools: PageInput['tools'] = []) => legalPageOf(SITE, file(name), nav, legalLinks, tools);
+  /** A page of content/ as the build writes it: a legal page through `legalPageOf`, and any other through `pageOf`. */
+  const htmlOf = (page: MarkdownFile, tools: PageInput['tools'] = []): string =>
+    page.name in LEGAL_POINTS ? legalPageOf(SITE, page, nav, legalLinks, tools) : pageOf(SITE, page, nav, legalLinks, tools);
+  /** A post, for the pages the blog makes of one. */
+  const post: Post = { slug: 'a-post', title: 'A post', description: '', published: '2026-01-05', updated: '2026-01-05', author: 'A', tags: [], draft: false, body: '', folder: '' };
+  const cookieNames = (html: string): string[] => [...html.matchAll(/<code>([^<]+)<\/code>/g)].map((match) => match[1]!);
+  const headings = (html: string): string[] => [...html.matchAll(/<h2 id="([^"]+)">/g)].map((match) => match[1]!);
+
+  it('names Cloudflare and Resend as the two that carry what the builder stores, and no other service', () => {
+    const carried = legal('privacy').split('## Who carries it')[1]!.split('\n## ')[0]!;
+    expect(carried.match(/\*\*[^*]+\.\*\*/g)).toEqual(['**Cloudflare.**', '**Resend.**']);
+    expect(carried).toContain('D1');
+    expect(carried).toContain('R2');
+  });
+
+  it('stops on a token that content/site.ts does not have, and fills the ones it has', () => {
+    expect(fillTokens('Run by {{businessName}}. Write to {{contactEmail}}.', SITE)).toBe('Run by [SAMPLE: the name of the business]. Write to [SAMPLE: the email address].');
+    expect(() => fillTokens('Run by {{legalName}}.', SITE)).toThrow('"{{legalName}}"');
+    const privacy = file('privacy');
+    expect(() => legalBody({ ...privacy, body: privacy.body.replace('{{businessName}}', '{{legalName}}') }, SITE)).toThrow('content/legal/privacy.md asks for "{{legalName}}"');
+    expect(() => legalBody({ ...privacy, body: privacy.body.replace('{{businessName}}', '{{launchReady}}') }, SITE)).toThrow('content/legal/privacy.md asks for "{{launchReady}}"');
+  });
+
+  it('takes the covers comment off, gives each point a heading of its own to jump to, and says when the page was last changed', () => {
+    for (const name of PAGES) {
+      const html = made(name);
+      expect(html, name).not.toContain('covers:');
+      expect(headings(html), name).toEqual(LEGAL_POINTS[name as keyof typeof LEGAL_POINTS]);
+      expect(html, name).toMatch(/<p class="pg-updated">Last updated on <time datetime="\d{4}-\d{2}-\d{2}">[^<]+<\/time>\.<\/p>/);
+    }
+    // A blank is a highlighted mark, as it is everywhere.
+    expect(made('privacy')).toContain('<mark class="pg-blank">[SAMPLE: for how long, and until what event]</mark>');
+  });
+
+  it('stops when a page does not open with its points, has a heading for no point, or has a point with no heading', () => {
+    const privacy = file('privacy');
+    const wrong = (body: string) => (): string => legalBody({ ...privacy, body }, SITE);
+    expect(wrong(privacy.body.replace('<!-- covers: who-we-are,', '<!-- covers: who-are,'))).toThrow('content/legal/privacy.md must open with <!-- covers: who-we-are,');
+    expect(wrong(`${privacy.body}\n\n## One heading too many\n\nText.`)).toThrow('a heading with no point of its list: "One heading too many"');
+    expect(wrong(privacy.body.replace('## Contact', 'Contact'))).toThrow('names 12 points in its first line and has 11 second-level headings');
+  });
+
+  it('stops when one of the five pages is not there, when a day is not a day, and when the table has no place', () => {
+    expect(() => checkLegalPages(onDisk)).not.toThrow();
+    expect(() => checkLegalPages(onDisk.filter((page) => page.name !== 'accessibility'))).toThrow('content/legal/accessibility.md is not there');
+    const cookies = file('cookies');
+    expect(() => legalBody({ ...cookies, meta: { ...cookies.meta, updated: 'yesterday' } }, SITE)).toThrow('"updated" must be a day');
+    expect(() => legalBody({ ...cookies, body: cookies.body.replace('<!-- cookies:table -->', '') }, SITE)).toThrow('must hold <!-- cookies:table --> once');
+    expect(() => legalBody({ ...cookies, body: cookies.body.replace('## Every cookie', '<!-- cookies:table -->\n\n## Every cookie') }, SITE)).toThrow('must hold <!-- cookies:table --> once');
+    expect(() => legalBody({ ...file('privacy'), body: `${file('privacy').body}\n\n<!-- cookies:table -->` }, SITE)).toThrow('Only content/legal/cookies.md does');
+  });
+
+  it('lists the five in the footer in the order of LEGAL_POINTS, each by name', () => {
+    expect(legalInOrder(onDisk).map((page) => page.name)).toEqual(Object.keys(LEGAL_POINTS));
+    expect(legalLinks).toEqual([
+      { label: 'Privacy policy', target: 'privacy/' },
+      { label: 'Terms of use', target: 'terms/' },
+      { label: 'Service agreement', target: 'service-agreement/' },
+      { label: 'Cookie policy', target: 'cookies/' },
+      { label: 'Accessibility statement', target: 'accessibility/' },
+    ]);
+    for (const page of [...pages, ...onDisk]) {
+      for (const link of legalLinks) expect(htmlOf(page), `${page.name}: ${link.label}`).toContain(`<a href="../${link.target}">${link.label}</a>`);
+    }
+  });
+
+  it("with no tool on, the Cookie policy holds only the administrator's cookie and says a visitor gets none", () => {
+    const off = made('cookies');
+    expect(cookieNames(off)).toEqual(['wc_session']);
+    expect(off).toContain(COOKIE_TEXT.none);
+    expect(off).not.toContain('cookies:table');
+    expect(off).not.toContain('data-consent');
+    // The table sits in the box that scrolls inside the column and takes the keyboard, under the same caption and four columns as a client site's.
+    expect(off).toMatch(/<p>No statistics tool is switched on[^<]*<\/p>\n<div class="pg-table" role="region" aria-label="Table" tabindex="0">\n<table class="pg-table-stacked" role="table">\n {2}<caption>Cookies this website sets<\/caption>/);
+    for (const heading of ['Cookie', 'What it is for', 'Kind', 'How long it lasts']) expect(off).toContain(`<th scope="col" role="columnheader">${heading}</th>`);
+    // Each cell carries the name of its column, which a phone shows above its value.
+    expect(off).toMatch(
+      new RegExp(
+        `<tr role="row"><td role="cell"><span class="pg-cell-name">Cookie</span><code>wc_session</code></td><td role="cell"><span class="pg-cell-name">What it is for</span>[^<]+</td><td role="cell"><span class="pg-cell-name">Kind</span>[^<]+</td><td role="cell"><span class="pg-cell-name">How long it lasts</span>${SERVER_COOKIES[0]!.lasts}</td></tr>`,
+      ),
+    );
+  });
+
+  it('with a tool on, the Cookie policy names the consent cookie and the tool, and the banner stands open at the end', () => {
+    const on = made('cookies', [cloudflare]);
+    expect(cookieNames(on)).toEqual(['consent', 'wc_session']);
+    expect(on).toContain('<span class="pg-cell-name">Cookie</span>none (Cloudflare Web Analytics)</td>');
+    expect(on).toContain(BANNER_TEXT.sentence(['Cloudflare Web Analytics']));
+    expect(on).not.toContain(COOKIE_TEXT.none);
+    expect(on).not.toMatch(/<div class="ui-consent[^>]*tabindex="-1" hidden>/);
+    expect(on.indexOf('data-consent-always')).toBeGreaterThan(on.indexOf('id="contact"'));
+    expect(on).toContain('<script defer src="../consent.js"></script>');
+  });
+
+  it('puts the banner on every page the build writes when a tool is on, and on none when no tool is', () => {
+    const every = (tools: PageInput['tools']): string[] => [
+      ...[...pages, ...onDisk].map((page) => htmlOf(page, tools)),
+      blogListPage(SITE, [], nav, legalLinks, tools),
+      postPage(SITE, post, [], nav, legalLinks, tools),
+    ];
+    expect(every([]).every((html) => !html.includes('data-consent'))).toBe(true);
+    for (const html of every([cloudflare])) {
+      expect(html).toMatch(/ data-consent(?: data-consent-always)? role="region"/);
+      expect(html).toMatch(/consent\.js"><\/script>/);
+    }
+    expect(postPage(SITE, post, [], nav, legalLinks, [cloudflare])).toContain('<a href="../../cookies/">Cookie policy</a>');
+  });
+
+  it("holds each tool in every page that asks for it, by the library's own path, and never in the home page's shell", () => {
+    // The library's script loads a tool only from a held script (M.3): the page holds what `heldScripts` writes, and no copy of it.
+    expect(made('privacy', [cloudflare])).toContain(heldScripts([cloudflare]));
+    expect(heldScripts([cloudflare])).toContain('type="text/plain" data-consent-tool="cloudflare" src="https://static.cloudflareinsights.com/beacon.min.js"');
+    expect(heldScripts([cloudflare])).toContain('data-cf-beacon="{&quot;token&quot;: &quot;abc123&quot;}"');
+    for (const html of [pageOf(SITE, pages[0]!, nav, legalLinks, [cloudflare]), blogListPage(SITE, [], nav, legalLinks, [cloudflare]), postPage(SITE, post, [], nav, legalLinks, [cloudflare])]) {
+      expect(html).toContain(heldScripts([cloudflare]));
+    }
+    // Held last in the body, after the footer and before the consent script, as a client site's generator puts it (F.4).
+    expect(made('privacy', [cloudflare])).toMatch(new RegExp(`</footer>${heldScripts([cloudflare])}<script defer src="\\.\\./consent\\.js"></script></body>`));
+    // With no tool on, nothing is held.
+    expect(made('privacy')).not.toContain('data-consent-tool');
+    // The home page's shell is also the page of every private link and of every admin page: it holds no tool, whatever content/site.ts switches on.
+    const home = homePage({ ...SITE, tools: [{ id: 'cloudflare', account: 'abc123' }] }, readMarkdownFile('content/home.md'), [], [], nav, legalLinks);
+    for (const part of [home.head, home.before, home.after]) {
+      expect(part).not.toContain('data-consent-tool');
+      expect(part).not.toContain('data-consent');
+      expect(part).not.toContain('consent.js');
+    }
+  });
+});
 ```
+
+The first `describe` is the plan's own, with three lines corrected alongside the file because the block could not run as it was first written (issue #256): `SITE` is two folders up from `tests/pages/`, not three; the keys of `LEGAL_POINTS` are in the order of N.4, so the two sides are compared sorted; and the catch-all group of a regular expression is read as possibly empty under the project's TypeScript settings. The second `describe` came with the same issue: the privacy page names Cloudflare and Resend (the comment on the issue), a token that `content/site.ts` does not have stops the build, each point is a heading a visitor can jump to, and a tool that is on puts the banner on every page the build writes.
 
 The two fixture folders each hold a `legal/privacy.md` and a `site.ts`. `clean/` has no blank. `with-blanks/` has two.
 
@@ -8225,7 +8374,7 @@ Then make the two tests of Task 3.9 cover the legal pages: add `/privacy/`, `/te
 
 - Say only what is true of the builder. Where this plan is the source, such as "a design that is never sent is deleted after 30 days", say it plainly.
 - Use `[SAMPLE: …]` for what only the owner or a lawyer can decide: the legal name, the address, the region whose law applies, how long a sent design is kept, what a purchase includes, how many rounds of changes, the deposit and the refund terms, the day the accessibility was last checked.
-- `{{token}}` for what the owner supplies in `content/site.ts`. Add the keys the pages need to that file, each holding a blank for now.
+- `{{token}}` for what the owner supplies in `content/site.ts`. This task does not change that file (issue #256): its six details, `name`, `businessName`, `contactEmail`, `address`, `region` and `url`, are all the pages need, and a token it does not have stops the build. Where a page needs a detail none of them carries, the page itself holds the blank `[SAMPLE: …]`, and `npm run check:blanks` lists it.
 - In `cookies.md`, put `<!-- cookies:table -->` where the table goes. The build replaces it. The open banner is never typed into the page: when a tool is on, `renderPage` puts it at the end of the Cookie policy page (Appendix O.5).
 - `src/pages/cookies.ts` holds `cookieTable({ tools })`, which gives the rows, and `cookieTableHtml(rows)`, which gives the HTML. The rows are one for `consent` when a tool is on, then one for each tool, then one for each of `SERVER_COOKIES`. The Cookie policy of a client site makes the same table (Appendix N.2).
 - `scripts/check-blanks.mjs` takes a folder, reads `legal/*.md` and `site.ts` in it, and prints each `[SAMPLE: …]` with its file and line. It prints `OK. No blank is left.` and exits 0 when there are none. Otherwise it prints how many there are and exits 1.
@@ -25440,7 +25589,7 @@ Sitemap: {{url}}/sitemap.xml
 
 ```ts
 import { marked, type Tokens } from 'marked';
-import { consentBanner, type ActiveTool } from '../site/consent/banner';
+import { consentBanner, heldScripts, type ActiveTool } from '../site/consent/banner';
 import { FONTS } from '../site/fonts';
 import { rolesAsStyle } from '../site/generator/styles';
 import { THEMES } from '../site/themes';
@@ -25577,7 +25726,7 @@ export function footerOf(site: Site, path: string, nav: NavLink[], legal: NavLin
     `    <p class="pg-footer-name">${esc(site.name)}</p>`,
     // Where enquiries go, and where the business is: what the home page's structured data says of the organization is shown here.
     `    <p class="pg-footer-contact">${shown(site.address)} <span class="pg-sep" aria-hidden="true">&middot;&nbsp;</span><a href="mailto:${esc(site.contactEmail)}">${shown(site.contactEmail)}</a></p>`,
-    // A list with nothing in it is no list: the legal pages come with Task 3.11.
+    // A list with nothing in it is no list: a site with no legal page writes none. The builder's five came with Task 3.11.
     nav.length ? `    <nav class="pg-footer-nav" aria-label="Site">${links(nav, at)}</nav>` : '',
     legal.length ? `    <nav class="pg-footer-legal" aria-label="Legal">${links(legal, at)}</nav>` : '',
     '  </div>',
@@ -25596,6 +25745,12 @@ export function renderPage(input: PageInput): string {
   const waiting = tools.length && !isPolicy ? consentBanner(tools, { policyUrl: at('cookies/') }) : '';
   const open = tools.length && isPolicy ? consentBanner(tools, { open: true }) : '';
   const script = tools.length ? `<script defer src="${at('consent.js')}"></script>` : '';
+  // Each tool, held: a script the browser will not run until "Accept" turns it into a real one (M.3). Without it
+  // "Accept" writes the choice and nothing is ever loaded. It is the library's own path, the one a client site takes
+  // (N.2), so the tool's script and its account are written as the generator writes them. It goes at the end of the
+  // body, where the generator puts it (F.4), and only on a page this function writes: the home page's shell, which is
+  // also the page of every private link and of every admin page, is made by scripts/home-plugin.ts and gets none.
+  const held = tools.length ? heldScripts(tools) : '';
   return [
     '<!doctype html>',
     `<html lang="en" data-theme="${theme.id}" style="${rolesAsStyle(roles)}">`,
@@ -25605,13 +25760,13 @@ export function renderPage(input: PageInput): string {
     `<title>${esc(title)}</title>`,
     headOf(input),
     '</head>',
-    `<body class="pg">${waiting}<a class="ui-skip-link" href="#main">Skip to content</a>${headerOf(site, path, nav, input.address)}<main id="main">${input.body}${open}</main>${footerOf(site, path, nav, legal, input.address)}${script}</body>`,
+    `<body class="pg">${waiting}<a class="ui-skip-link" href="#main">Skip to content</a>${headerOf(site, path, nav, input.address)}<main id="main">${input.body}${open}</main>${footerOf(site, path, nav, legal, input.address)}${held}${script}</body>`,
     '</html>',
   ].join('\n');
 }
 ```
 
-The order inside `<body>`: the waiting banner, the skip link, the header, the main text, the footer, then `consent.js`.
+The order inside `<body>`: the waiting banner, the skip link, the header, the main text, the footer, then each tool held (`heldScripts`, what a client site's generator writes too, N.2: without it "Accept" stores the choice and nothing is ever loaded), then `consent.js`.
 
 `src/pages/home.ts` makes three strings for `index.html`:
 
@@ -26173,12 +26328,15 @@ if (!root) {
 }
 const files = [
   join(root, 'site.ts'),
-  ...readdirSync(join(root, 'legal')).filter((name) => name.endsWith('.md')).map((name) => join(root, 'legal', name)),
+  ...readdirSync(join(root, 'legal')).filter((name) => name.endsWith('.md')).sort().map((name) => join(root, 'legal', name)),
 ];
 const rows = [];
+// A blank says what is missing. "[SAMPLE: …]" on its own is how to write one, said in a note (the first line of
+// content/site.ts), and is not a blank to fill.
+const saysNothing = (blank) => /^(?:…|\.{3})$/.test(blank.slice('[SAMPLE:'.length, -1).trim());
 for (const file of files) {
   readFileSync(file, 'utf8').split('\n').forEach((line, index) => {
-    for (const [, blank] of line.matchAll(/\[SAMPLE:[^\]]*\]/g)) rows.push([file, index + 1, blank.trim()]);
+    for (const [, blank] of line.matchAll(/(\[SAMPLE:[^\]]*\])/g)) if (!saysNothing(blank)) rows.push([file, index + 1, blank.trim()]);
   });
 }
 if (rows.length === 0) {
@@ -26189,3 +26347,5 @@ if (rows.length === 0) {
 }
 process.exit(rows.length === 0 ? 0 : 1);
 ```
+
+Both expressions that read a blank capture the whole of it, `[SAMPLE: …]` included, so the list shows each blank as it is written. As the second was first written it had no capturing group, and the script threw on the first blank it met instead of listing it (issue #256). The files of `legal/` are read in the order of their names, so the list is the same on every system. A blank whose text is an ellipsis alone, as in the first line of `content/site.ts`, is how to write one and not one to fill: `tests/fixtures/legal/clean/site.ts` carries the same note, and must still come back clean.

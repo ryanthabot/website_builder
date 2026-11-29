@@ -94,6 +94,8 @@ body.pg .pg-page { padding-block: var(--space-content) var(--space-section); }
 .pg-prose code { padding: 0.1em 0.35em; border-radius: var(--radius-sm); background: var(--tint); font-family: var(--font-body); font-size: var(--text-sm); }
 .pg-prose pre { overflow-x: auto; padding: var(--pad-item); border-radius: var(--radius-md); background: var(--tint); }
 .pg-prose img { border-radius: var(--radius-md); }
+/* The first line of a legal page: the day it was last changed (src/pages/legal.ts). */
+.pg-updated { font-size: var(--text-sm); color: var(--muted); }
 /* A blank, [SAMPLE: …], is shown as a highlighted mark, so nobody mistakes it for finished text. */
 .pg-blank {
   padding: 0.05em 0.25em;
@@ -111,6 +113,32 @@ body.pg .pg-page { padding-block: var(--space-content) var(--space-section); }
 .pg-table th { font-weight: var(--weight-bold); color: var(--ink); }
 .pg-table tbody tr:last-child td { border-block-end: 0; }
 .pg-table:focus-visible { outline: 3px solid var(--action-text); outline-offset: 2px; }
+/* Below 560px a table that carries the name of each cell (the Cookie policy's, src/pages/cookies.ts) is stacked: each row is
+   a block and each cell stands under its own name, so nothing is hidden beyond the right edge of the screen. A table
+   written in Markdown has no names on its cells, and keeps its row of names and its box that scrolls inside. */
+.pg-cell-name { display: none; }
+@media (max-width: 35rem) {
+  .pg-table-stacked, .pg-table-stacked tbody, .pg-table-stacked tr, .pg-table-stacked td { display: block; }
+  .pg-table-stacked thead { display: none; }
+  /* The caption is a line of its own above the rows, whole: left as the table's caption inside a table made a block, it
+     took a narrow box of its own, one word a line, and its first word was cut by the card. */
+  .pg-table-stacked caption { display: block; padding: var(--pad-item) var(--pad-item) 0; text-align: start; }
+  .pg-table-stacked tbody tr { padding: var(--pad-item); border-block-end: var(--border-w) var(--border-style) var(--line); }
+  .pg-table-stacked tbody tr:last-child { border-block-end: 0; }
+  .pg-table-stacked td { padding: 0; border: 0; }
+  .pg-table-stacked td + td { margin-block-start: var(--space-gap); }
+  .pg-cell-name { display: block; margin-block-end: 0.15rem; font-size: var(--text-sm); color: var(--muted); font-weight: var(--weight-bold); }
+}
+
+/* ---------- The cookie banner, when a tool is switched on ---------- */
+/* The two choices are one control, drawn twice (Appendix M.4: the same size, and only the fill differs). Two rules of the
+   library stand in the way on these pages. A choice's edge is as wide as a button's, and under Sunlit a button has no
+   edge. And the edge of "Reject" takes the colour of a field from `.ui-consent-reject`, which loses by its place in the
+   cascade to `.ui-consent button`, where the edge is transparent. So "Reject", which has no fill, was plain text beside
+   a filled "Accept". Here each choice has the line's own width of edge, and "Reject" the edge of a field, which is held
+   to 3:1 on the banner's fill. */
+.ui-consent button { border-width: var(--border-w); }
+.ui-consent .ui-consent-reject { border-color: var(--input-border); }
 
 /* ---------- The home page, after the designer ---------- */
 .pg-after { display: grid; gap: var(--space-content); padding-block: var(--space-content) var(--space-section); }
