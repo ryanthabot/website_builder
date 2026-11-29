@@ -23,6 +23,23 @@ export const WORDS = {
   photo: 'Photo: add yours',
   businessName: 'Your business name',
   price: 'Price',
+  /**
+   * What a section with no wording says, by its type (issue #328), naming what the section holds and the step it is
+   * typed on, as the bar names the step. The four types the rules require nothing of are never the quiet block, and say nothing.
+   */
+  empty: {
+    hero: 'Nothing here yet. Add your headline and button in “Your wording”.',
+    offers: 'Nothing here yet. Add what you offer, with your prices, in “Your wording”.',
+    about: 'Nothing here yet. Add your story in “Your wording”.',
+    process: 'Nothing here yet. Add the steps of how you work in “Your wording”.',
+    features: 'Nothing here yet. Add what you include in “Your wording”.',
+    gallery: 'Nothing here yet. Add your photos in “Your photos”.',
+    pricing: 'Nothing here yet. Add your plans and prices in “Your wording”.',
+    reviews: 'Nothing here yet. Add your reviews in “Your wording”.',
+    faq: 'Nothing here yet. Add your questions and answers in “Your wording”.',
+    cta: 'Nothing here yet. Add a heading and a button in “Your wording”.',
+    contact: 'Nothing here yet. Add a heading in “Your wording”.',
+  } as const,
 } as const;
 
 /** The wording of the site for the facts left empty: the business name, the phone, the email, the address and one row of hours. */
@@ -114,5 +131,5 @@ export function markWording(design: Design): Content {
 
 /** What the builder gives the renderer for what is empty in a design (issue #235). */
 export function builderMarks(design: Design): Marks {
-  return { photo: WORDS.photo, wording: markWording(design) };
+  return { photo: WORDS.photo, wording: markWording(design), empty: WORDS.empty };
 }

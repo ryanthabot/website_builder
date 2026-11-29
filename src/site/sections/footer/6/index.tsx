@@ -8,7 +8,8 @@ const tel = (phone: string): string => 'tel:' + phone.replace(/[^\d+]/g, '');
 
 export default function Footer6({ design, section, content, site, ctx }: LayoutProps) {
   const footer = content as ContentOf<'footer'>;
-  const links = footer.links ?? [];
+  // A link with nowhere to go is left out: the builder's form takes its target away when nothing is chosen for it (issue #328).
+  const links = (footer.links ?? []).filter((link) => typeof link.target === 'string');
   const legal = footer.legalLinks ?? [];
   const hours = site.hours ?? [];
   const social = site.social ?? [];

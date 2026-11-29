@@ -15,6 +15,8 @@ export interface PreviewInput {
   examples?: Content;
   /** The marks of what the design leaves empty (issue #235), which the builder's own steps give and a demo or a review does not. */
   marks?: Marks;
+  /** What a section with no wording says, by its type (issue #328). A page that gives no marks gives it here, as the client's review page does: a draft may hold such a section. */
+  empty?: Marks['empty'];
   photoUrl?(photoId: string): string;
 }
 
@@ -30,6 +32,7 @@ export function previewContext(input: PreviewInput): RenderContext {
     photoSrc: (photoId) => (input.photoUrl ? input.photoUrl(photoId) : `/api/photos/${photoId}/master`),
     placeholderSrc: (shapeId, width) => `/placeholders/placeholder-${shapeId}-${width}.webp`,
     marks: input.marks,
+    empty: input.marks?.empty ?? input.empty,
   };
 }
 

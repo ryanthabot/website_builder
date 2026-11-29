@@ -35,7 +35,8 @@ export default function Cta10({ section, content, ctx }: LayoutProps) {
           {/* The ways to go, a list. */}
           <ul class="s-cta-10-actions">
             <li>
-              <Button href={address(ctx, cta.button.target)}>{cta.button.label}</Button>
+              {/* The builder's form takes the button away when nowhere is chosen for it to go and its words are cleared, so it is asked for (issue #328). */}
+              {cta.button ? <Button href={address(ctx, cta.button.target)}>{cta.button.label}</Button> : null}
             </li>
             {second ? (
               <li>

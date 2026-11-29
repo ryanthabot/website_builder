@@ -30,9 +30,12 @@ export default function Cta6({ section, content, ctx }: LayoutProps) {
           </p>
         ) : null}
         <div class="s-cta-6-action">
-          <Button class="s-cta-6-big" href={address(ctx, cta.button.target)}>
-            {cta.button.label}
-          </Button>
+          {/* The builder's form takes the button away when nowhere is chosen for it to go and its words are cleared, so it is asked for (issue #328). */}
+          {cta.button ? (
+            <Button class="s-cta-6-big" href={address(ctx, cta.button.target)}>
+              {cta.button.label}
+            </Button>
+          ) : null}
           {/* The second way to go is a quiet link beside the large button, or under it on a phone, where the button is as wide as the page. */}
           {second ? (
             <Button variant="ghost" href={address(ctx, second.target)}>

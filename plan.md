@@ -22353,6 +22353,13 @@ export function LegalLinks({ links, class: extra }: { links: { label: string; ur
 @media (min-width: 60rem) {
   .ui-action-bar { display: none; }
 }
+/* A section with no wording (issue #328): one quiet block on its own band, so the rhythm of the bands holds, with a
+   thin line inside its edge and one line of the builder's words in the muted colour of its band, as an empty photo
+   slot is marked. The renderer draws the block in a preview and in a download alike, and only a preview gives it
+   words. The band's own rule gives the block its room (D.1). */
+.ui-empty-section { box-shadow: inset 0 0 0 var(--border-w) var(--line); color: var(--muted); }
+.ui-empty-section-note { margin: 0; font-size: var(--text-sm); text-align: center; text-wrap: balance; }
+.ui-band-dark.ui-empty-section { box-shadow-color: var(--on-dark-15); color: var(--on-dark-soft); }
 ```
 
 A card is drawn on `--card-bg`, which Sunlit and Bold fill with `--surface`, one of the three page bands. So a card on the dark band is a piece of a page band set into it, and under a light-base theme it is a light card. The dark band gives a colour to a heading, a chip, the value of a figure and two of the three buttons, and its own colour to a paragraph, and those roles are held to 4.5:1 on the two dark bands only. So D.3 gives a card on the dark band the colours of a page band: the text of the card itself, and each thing the dark band colours, with the edge of a secondary button and the fill it takes under hover. Before those rules, under Sunlit with Teal and sun, a heading, a chip, the value of a figure and a secondary button were `--on-dark` on `--surface` at 1.00:1, plain text was `--on-dark-soft` on `--surface` at 1.44:1, and a ghost button was `--action-light` on `--surface` at 1.49:1. `tests/unit/card-on-dark-band.test.ts` reads, through the cascade, what each thing in a card on the dark band is drawn in and on. It holds every pair the way the verifier does, for every colour set, and holds that the card draws each thing as a card on the page band of its fill does.
@@ -23503,6 +23510,8 @@ Task 1.15 adds three things to this file:
 - `renderBody` first calls `appendLegalLinks(input.design, input.content, input.ctx.href, legal)`, from `./legal/pages`, and renders the footer from what it returns. It takes `legal` as a second argument, `true` unless it is given: the generator passes `input.legal !== false`, so a download made with `legal: false` has no legal links.
 - `renderSubPage(input, article)` writes a legal page: the design's header, then `<main id="main" class="ui-prose">` with an `h1`, the `intro` as `<p class="ui-lede">` when there is one, and the `html`; then the design's footer. It is called with a context whose `href` and photo paths start from the page's own folder (Appendix N.2). What it returns is given to `renderDocument` as `page.body`. Its footer lists the four legal pages like the home page's does, each relative to the page it is on (`../privacy/`): it renders the header and the footer from `appendLegalLinks(design, content, ctx.href)` too.
 - `renderDocument` writes the head in the order of Appendix F.4, and takes the new fields of `PageSpec`. A page with a `body` is written with that body where the skeleton has `<header>…</header><main id="main">…</main><footer>…</footer>`, after `bodyStart` and before the action bar. A page with none is written with `renderBody(input)` there.
+
+Issue #328 adds the quiet block to `renderSection`, and the block above is left as Task 1.15 gives it. A section whose wording is missing, is `{}`, or holds nothing but blank texts, empty lists and switches, is drawn as one root with its id, its band, `data-empty-section` and the class `ui-empty-section`, holding only the words the context gives for its type: `marks.empty`, which the builder gives, or `ctx.empty`, which a preview that gives no marks gives, as the client's review page does for a draft. The four types the rules require nothing of (header, trust, location and footer) are never drawn as the block, because a design that is sent may hold them empty. Before any layout reads a wording, a wording that is missing is read as one that holds nothing and every list the rules name is made a list. A layout that throws for other wording is the last line: a preview draws the block in its place with no words and `data-undrawn`, and a download still stops, as it did. A download is written without the words, and never meets the block for a design that was sent. The rules of the block are in D.3.
 
 ### F.2 The interactions
 

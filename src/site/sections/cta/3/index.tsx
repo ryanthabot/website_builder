@@ -26,7 +26,8 @@ export default function Cta3({ section, content, ctx }: LayoutProps) {
           ) : null}
         </div>
         <div class="s-cta-3-actions">
-          <Button href={address(ctx, cta.button.target)}>{cta.button.label}</Button>
+          {/* The builder's form takes the button away when nowhere is chosen for it to go and its words are cleared, so it is asked for (issue #328). */}
+          {cta.button ? <Button href={address(ctx, cta.button.target)}>{cta.button.label}</Button> : null}
           {cta.secondaryButton ? (
             <Button variant="secondary" href={address(ctx, cta.secondaryButton.target)}>
               {cta.secondaryButton.label}

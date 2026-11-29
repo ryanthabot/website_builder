@@ -16,7 +16,8 @@ function addressLines(address: SiteContent['address']): string[] {
 
 export default function Footer5({ design, section, content, site, ctx }: LayoutProps) {
   const footer = content as ContentOf<'footer'>;
-  const links = footer.links ?? [];
+  // A link with nowhere to go is left out: the builder's form takes its target away when nothing is chosen for it (issue #328).
+  const links = (footer.links ?? []).filter((link) => typeof link.target === 'string');
   const legal = footer.legalLinks ?? [];
   const hours = site.hours ?? [];
   // An optional text that is blank counts as missing (E.4), so each one is asked for before it is drawn, and a blank
