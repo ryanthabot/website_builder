@@ -28,4 +28,18 @@
 
 @media (min-width: 880px) {
   .s-features-10-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-section); }
+  /*
+   * The list closes around the items it is given (issue #266, decision A). The rule that counts them needs `:has()`, and the
+   * rule that spans an odd last item stands or falls with it: both stand where a browser that cannot read `:has()` does not
+   * draw them, so such a browser draws the list in two columns, as it was. Three items close into one row of three: in two
+   * columns the third stood alone beside an empty cell. With an odd number of items from five on, the last takes the whole row,
+   * so no cell stands empty beside it: its mark stands beside its title rather than at the far end of the row, and its line is
+   * no wider than a column. The third and the ninth end a row of their own in three columns, so they do not span.
+   */
+  @supports selector(:has(*)) {
+    .s-features-10-list:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .s-features-10-list > li:last-child:nth-child(odd):not(:nth-child(3n)) { grid-column: 1 / -1; }
+    .s-features-10-list > li:last-child:nth-child(odd):not(:nth-child(3n)) .s-features-10-title { flex: 0 1 auto; }
+    .s-features-10-list > li:last-child:nth-child(odd):not(:nth-child(3n)) .s-features-10-text { max-width: 60ch; }
+  }
 }

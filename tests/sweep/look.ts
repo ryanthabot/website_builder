@@ -33,6 +33,8 @@ export interface Probe {
   issue?: number;
   /** The theme the page is read under, when the fault shows under one that is not the default (issue #268, D: a page reads the same under all ten). */
   theme?: string;
+  /** The wording of the page, when the fault shows with one that is not the default (issue #266: one category alone in a menu). */
+  size?: 'default' | 'long' | 'min' | 'many';
 }
 
 /** Waits for the fonts and the images of the page. Runs in the page. */
@@ -275,6 +277,134 @@ export function targetsOf(layout: string): Numbers {
   return { targets: targets.length, shortest: targets.length > 0 ? round(Math.min(...targets.map((element) => box(element).height))) : 0, inside };
 }
 
+// ---------- Issue #266: the trust, the offers and the features layouts ----------
+
+/**
+ * The rows of the grid a layout lays its items in, and what each holds: how many cells, the width of each cell in the order of the
+ * page, and how far each row ends short of the grid's right edge. The grid is the one the layout is named for below, and its cells
+ * are its element children. Runs in the page.
+ */
+export function cellsOf(layout: string): Numbers {
+  // The last word of the class of the grid: ".s-trust-7-figures" is "figures".
+  const grids: Record<string, string> = { 'trust-7': 'figures', 'trust-9': 'grid', 'features-1': 'grid', 'features-4': 'grid', 'features-5': 'rows', 'features-10': 'list' };
+  const grid = document.querySelector(`[class^="s-${layout} "] .s-${layout}-${grids[layout]}`)!;
+  const edge = grid.getBoundingClientRect().right;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const cells = [...grid.children].map((cell) => cell.getBoundingClientRect());
+  // From the top: a cell stands on the row before it when its top is the top of that row's first cell.
+  const rows: DOMRect[][] = [];
+  for (const cell of cells) {
+    const row = rows.at(-1);
+    if (row && Math.abs(cell.top - row[0]!.top) <= 1) row.push(cell);
+    else rows.push([cell]);
+  }
+  return {
+    cells: cells.length,
+    perRow: rows.map((row) => row.length),
+    // The widths of the cells in the order of the page: the rows are known by `perRow`.
+    widths: rows.flat().map((cell) => round(cell.width)),
+    short: rows.map((row) => round(edge - Math.max(...row.map((cell) => cell.right)))),
+  };
+}
+
+/** What is wrong with the rows of a grid that must be alike: a row that ends short of the grid's edge, cells of different widths, rows of a different make. */
+const cellFaults =
+  (alike: boolean) =>
+  ({ cells, perRow, widths, short }: Numbers): string[] => {
+    const wrong: string[] = [];
+    const counts = perRow as number[];
+    // The widths of the cells of each row, cut out of the flat list by the count of its row.
+    let from = 0;
+    const rows = counts.map((count) => {
+      const row = (widths as number[]).slice(from, from + count);
+      from += count;
+      return row;
+    });
+    (short as number[]).forEach((gap, at) => {
+      if (gap > 1) wrong.push(`row ${at + 1} ends ${gap}px short of the grid\u2019s right edge: an empty cell stands there (${cells} items on the page, in rows of ${counts.join(', ')})`);
+    });
+    rows.forEach((row, at) => {
+      if (spread(row) > 1) wrong.push(`the cells of row ${at + 1} are not of one width: ${list(row)}`);
+    });
+    if (!alike) return wrong;
+    if (new Set(counts).size > 1) wrong.push(`the rows do not hold the same number of cells: ${counts.join(', ')}`);
+    rows.slice(1).forEach((row, at) => {
+      if (Math.abs(row[0]! - rows[0]![0]!) > 1) wrong.push(`the cells of row ${at + 2} are ${row[0]}px wide where the first row\u2019s are ${rows[0]![0]}px`);
+    });
+    return wrong;
+  };
+
+/** The strip of trust-10: the width of its row, the room that stands left of its logo, and the room that stands right of the last word of its line. Runs in the page. */
+export function stripRoom(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const row = root.querySelector(`.s-${layout}-quote`)!.getBoundingClientRect();
+  const logo = root.querySelector(`.s-${layout}-logo`)!.getBoundingClientRect();
+  const words = document.createRange();
+  words.selectNodeContents(root.querySelector(`.s-${layout}-text`)!);
+  const end = Math.max(...[...words.getClientRects()].map((rect) => rect.right));
+  return { row: round(row.width), left: round(logo.left - row.left), right: round(row.right - end) };
+}
+
+/** The columns of the menu of offers-3: how many the browser lays out, how many hold the start of a category, how tall the menu is, and the room that stands empty in each column under its last category. Runs in the page. */
+export function columnsOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const menu = root.querySelector(`.s-${layout}-menu`)!;
+  const box = menu.getBoundingClientRect();
+  const style = getComputedStyle(menu);
+  // A column is a place the categories begin: those that share their left edge stand in one column.
+  const groups = [...menu.children].map((group) => group.getBoundingClientRect());
+  const lefts = [...new Set(groups.map((group) => Math.round(group.left)))].sort((one, other) => one - other);
+  const empty = lefts.map((left) => round(box.bottom - Math.max(...groups.filter((group) => Math.round(group.left) === left).map((group) => group.bottom))));
+  return { columns: Number(style.columnCount), held: lefts.length, height: round(box.height), empty };
+}
+
+/**
+ * The logos of trust-7 on the page with the many wording, which holds eight: the eighth is taken away first, so that seven are
+ * read. The rows of their grid as `cellsOf` gives them, and the width of one cell with its gap, which is the most that may stand
+ * empty beside the last logo. Runs in the page.
+ */
+export function logosOf(layout: string): Numbers {
+  const grid = document.querySelector(`[class^="s-${layout} "] .s-${layout}-logos`) as HTMLElement;
+  grid.lastElementChild!.remove();
+  const edge = grid.getBoundingClientRect().right;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const cells = [...grid.children].map((cell) => cell.getBoundingClientRect());
+  const rows: DOMRect[][] = [];
+  for (const cell of cells) {
+    const row = rows.at(-1);
+    if (row && Math.abs(cell.top - row[0]!.top) <= 1) row.push(cell);
+    else rows.push([cell]);
+  }
+  const last = cells.at(-1)!;
+  // The gap between two cells of the first row, or none when the row holds one.
+  const gap = cells.length > 1 ? cells[1]!.left - cells[0]!.right : 0;
+  return {
+    logos: cells.length,
+    perRow: rows.map((row) => row.length),
+    first: round(cells[0]!.width),
+    last: round(last.width),
+    empty: round(edge - last.right),
+    cell: round(last.width + gap),
+  };
+}
+
+/** What is wrong with seven logos in a grid of square tiles: a first row of another number than four, or more room beside the last logo than one cell and its gap. */
+const logoFaults = ({ logos, perRow, first, last, empty, cell }: Numbers): string[] => [
+  ...((perRow as number[])[0] !== 4 ? [`the first row holds ${(perRow as number[])[0]} of ${logos} logos, not four (${first}px each)`] : []),
+  ...((empty as number) > (cell as number) + 1 ? [`the last logo stands ${last}px wide with ${empty}px empty beside it, where one cell and its gap is ${cell}px`] : []),
+];
+
+/** The two columns of the row of offers-6: how tall the large card is, how many rows stand in the list beside it, how tall the list is, and the room that stands empty under its last row. Runs in the page. */
+export function besideOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const card = root.querySelector(`.s-${layout}-card`)!.getBoundingClientRect();
+  const list = root.querySelector(`.s-${layout}-main .s-${layout}-list`)!;
+  return { cardHeight: round(card.height), rows: list.children.length, listHeight: round(list.getBoundingClientRect().height), underList: round(card.bottom - list.getBoundingClientRect().bottom) };
+}
+
 /**
  * The photo that opens hero-2, hero-6 or hero-7 against the top of its section, and the last thing drawn in the section
  * against its end: the band of the section standing empty over the one and under the other. Runs in the page.
@@ -315,6 +445,47 @@ const KNOWN_BAD_WAYS: Record<string, Numbers> = {
   'contact-7': { ways: 5, lines: 3, perLine: [2, 2, 1], lefts: [337, 337, 337, 491, 589.5], centres: [390, 438.5, 439, 594.5, 688] },
   'contact-8': { ways: 5, lines: 2, perLine: [4, 1], lefts: [90, 90, 244, 499, 751], centres: [143, 191.5, 347.5, 601, 849.5] },
 };
+
+/**
+ * What is wrong with the columns of a menu: a column that holds nothing, or one that stands more empty under its last category
+ * than the fullest one. A browser that lays columns out gives each the same room under its last category; that is not a fault.
+ */
+const columnFaults = ({ columns, held, height, empty }: Numbers): string[] => {
+  const rooms = empty as number[];
+  const fullest = Math.min(...rooms);
+  return [
+    ...((held as number) < (columns as number) ? [`${held} of ${columns} columns hold a category: ${Number(columns) - Number(held)} stand${Number(columns) - Number(held) === 1 ? 's' : ''} empty`] : []),
+    ...rooms.flatMap((room, at) => (room - fullest > 1 ? [`column ${at + 1} stands ${room}px empty under its last category, where the fullest column stands ${fullest}px (the menu is ${height}px tall)`] : [])),
+  ];
+};
+
+/** What is wrong with the list beside the large card: room standing empty under its last row. */
+const besideFaults = ({ cardHeight, rows, listHeight, underList }: Numbers): string[] =>
+  (underList as number) > 1 ? [`${underList}px of the column stands empty under the last of ${rows} rows: the list is ${listHeight}px tall and the card beside it ${cardHeight}px`] : [];
+
+/** What `cellsOf` gave on main before the fix of issue #266 (commit 55469b8, read on 29 November 2026), at 1280px. */
+const KNOWN_BAD_CELLS: Record<string, Numbers> = {
+  'trust-7': { cells: 3, perRow: [2, 1], widths: [289.5, 289.5, 289.5], short: [0, 309] },
+  'trust-9': { cells: 3, perRow: [3], widths: [260.5, 260.5, 260.5], short: [280] },
+  'features-1': { cells: 3, perRow: [3], widths: [260.5, 260.5, 260.5], short: [280] },
+  'features-4': { cells: 3, perRow: [3], widths: [260.5, 260.5, 260.5], short: [280] },
+  'features-5': { cells: 3, perRow: [2, 1], widths: [550, 550, 1100], short: [0, 0] },
+  'features-10': { cells: 3, perRow: [2, 1], widths: [499, 499, 499], short: [0, 601] },
+};
+/** How many faults `cellFaults(true)` says of each. */
+const KNOWN_BAD_CELL_FAULTS: Record<string, number> = { 'trust-7': 2, 'trust-9': 1, 'features-1': 1, 'features-4': 1, 'features-5': 2, 'features-10': 2 };
+/** The same at 390px, where the third item stood alone in a row of two cells. */
+const KNOWN_BAD_CELLS_PHONE: Record<string, Numbers> = {
+  'trust-7': { cells: 3, perRow: [2, 1], widths: [169.5, 169.5, 169.5], short: [0, 180.5] },
+  'trust-9': { cells: 3, perRow: [2, 1], widths: [169.5, 169.5, 169.5], short: [0, 180.5] },
+  'features-4': { cells: 3, perRow: [2, 1], widths: [169.5, 169.5, 169.5], short: [0, 180.5] },
+};
+/** What `columnsOf` gave for offers-3 on main before the fix, at 1280px: with the default wording, and with one category alone. */
+const KNOWN_BAD_COLUMNS: Record<string, Numbers> = { default: { columns: 2, held: 2, height: 332.5, empty: [0, 190] }, min: { columns: 2, held: 1, height: 27, empty: [0] } };
+/** What `cellsOf` gave for features-1 on main before the fix at 600px, where it keeps two columns: the third item alone in the second row. */
+const KNOWN_BAD_CELLS_TABLET: Numbers = { cells: 3, perRow: [2, 1], widths: [270.5, 270.5, 270.5], short: [0, 281.5] };
+/** What `logosOf` gave on main before the fix, at 1280px with seven logos. */
+const KNOWN_BAD_LOGOS: Numbers = { logos: 7, perRow: [3, 3, 1], first: 115, last: 115, empty: 269, cell: 134.5 };
 
 export const PROBES: Probe[] = [
   // hero-2, hero-6 and hero-7 kept the room of a section above their photo "so a header that lies over the hero stands on the band": but no header lies over a hero (header-4 stands in the flow above it since issue #192), so the band stood empty.
@@ -443,12 +614,55 @@ export const PROBES: Probe[] = [
     // This reading held nothing to fix: its known-bad is planted, a link 19.5px tall and one field with its label inside.
     knownBad: { numbers: { targets: 9, shortest: 19.5, inside: 1 }, faults: 2 },
   })),
+
+  // ---------- Issue #266: the trust, the offers and the features layouts, each on the gallery's page at 1280px under the default theme ----------
+  /*
+   * Decision A of the issue: a layout closes around what it is given, so no cell, quarter or half is left empty. Before the fix each
+   * grid kept its widest row with three items: a fourth cell stood empty (trust-9, features-1, features-4), or the third item stood
+   * alone under two (trust-7, features-5, features-10). The numbers are what `cellsOf` gave on main before the fix (commit 55469b8,
+   * read on 29 November 2026 by artifacts/look-266/pictures.mjs).
+   */
+  ...(['trust-7', 'trust-9', 'features-1', 'features-4', 'features-5', 'features-10'] as const).map((layout): Probe => ({
+    layout, width: 1280, issue: 266, title: 'the items close around what the layout is given: every row of its grid is filled, and the rows are alike', probe: cellsOf, faults: cellFaults(true),
+    knownBad: { numbers: KNOWN_BAD_CELLS[layout]!, faults: KNOWN_BAD_CELL_FAULTS[layout]! },
+  })),
+  // On a phone the same grids hold two cells to a row: the last item alone left the second cell of its row empty. It now takes the whole row.
+  ...(['trust-7', 'trust-9', 'features-4'] as const).map((layout): Probe => ({
+    layout, width: 390, issue: 266, title: 'no cell of a row of its grid stands empty', probe: cellsOf, faults: cellFaults(false),
+    knownBad: { numbers: KNOWN_BAD_CELLS_PHONE[layout]!, faults: 1 },
+  })),
+  {
+    // The one line of the strip stood beside its logo at the start of a row 1100px wide, and the rest of the row stood empty.
+    layout: 'trust-10', width: 1280, issue: 266, title: 'the logo and its line stand in the middle of the strip: no more room stands right of the line than left of the logo', probe: stripRoom,
+    faults: ({ row, left, right }) => ((right as number) - (left as number) > 1 ? [`${right}px of a row ${row}px wide stands empty right of the line, and ${left}px left of the logo`] : []),
+    knownBad: { numbers: { row: 1100, left: 0, right: 645.5 }, faults: 1 },
+  },
+  ...(['default', 'min'] as const).map((size): Probe => ({
+    // With the default wording three categories stood in two columns, the third alone in the second; with one category the second column stood empty.
+    layout: 'offers-3', width: 1280, size, issue: 266, title: 'every column of the menu holds a category, and none stands empty under its last one', probe: columnsOf, faults: columnFaults,
+    knownBad: { numbers: KNOWN_BAD_COLUMNS[size]!, faults: size === 'default' ? 1 : 1 },
+  })),
+  {
+    // The two rows of the list stood 103px tall beside a card 652.5px tall: 549.5px of their column stood empty.
+    layout: 'offers-6', width: 1280, issue: 266, title: 'the list beside the large card takes the height of the row: no room stands empty under its last row', probe: besideOf, faults: besideFaults,
+    knownBad: { numbers: { cardHeight: 652.5, rows: 2, listHeight: 103, underList: 549.5 }, faults: 1 },
+  },
+  {
+    // features-1 keeps two columns from 480px to 879px: there too the third item stood alone, and the second cell of its row empty.
+    layout: 'features-1', width: 600, issue: 266, title: 'no cell of a row of its grid stands empty: the last odd item takes the whole row', probe: cellsOf, faults: cellFaults(false),
+    knownBad: { numbers: KNOWN_BAD_CELLS_TABLET, faults: 1 },
+  },
+  {
+    // Seven logos stood in three columns, 3, 3 and 1: the seventh 115px wide with 269px empty beside it.
+    layout: 'trust-7', width: 1280, size: 'many', issue: 266, title: 'seven logos stand in four columns: four in the first row, and no more than one cell empty beside the last', probe: logosOf, faults: logoFaults,
+    knownBad: { numbers: KNOWN_BAD_LOGOS, faults: 2 },
+  },
 ];
 
-/** What the reading of one probe gives on the page it names: the page of its layout on the gallery, at its width. */
+/** What the reading of one probe gives on the page it names: the page of its layout on the gallery, at its width and with its wording. */
 export async function read(page: Page, probe: Probe, theme: string): Promise<Reading> {
   await page.setViewportSize({ width: probe.width, height: 800 });
-  await page.goto(`http://site.test/${probe.layout}/${theme}/default.html`);
+  await page.goto(`http://site.test/${probe.layout}/${theme}/${probe.size ?? 'default'}.html`);
   await page.evaluate(settle);
   const numbers = (await page.evaluate(probe.probe, probe.layout)) as Numbers;
   return { numbers, faults: probe.faults(numbers) };

@@ -1,4 +1,9 @@
 .s-features-4 { display: grid; gap: var(--space-content); }
+/*
+ * The grid closes around the tiles it is given (issue #266, decision A): a track is never wider than the share of a full row,
+ * so three tiles share a row of four between them instead of leaving a fourth cell empty, and a last row that cannot be filled
+ * takes the whole width. Tight tiles go two-up from 340px, three from 760px and four from 1024px.
+ */
 .s-features-4-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); }
 .s-features-4-tile {
   display: grid;
@@ -21,15 +26,19 @@
 .s-features-4-title { font-size: var(--text-lg); line-height: var(--leading-snug); }
 .s-features-4-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
 
-/* Tight tiles go two-up on a phone, three from 760px and four from 1024px. */
 @media (min-width: 340px) {
-  .s-features-4-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-features-4-grid { grid-template-columns: repeat(auto-fit, minmax(calc((100% - var(--space-gap)) / 2 - 1px), 1fr)); }
+}
+
+/* On a phone a last odd tile takes the whole row: auto-fit keeps a track that another row fills, so the second cell would stand empty. */
+@media (min-width: 340px) and (max-width: 759px) {
+  .s-features-4-grid > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
 @media (min-width: 760px) {
-  .s-features-4-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .s-features-4-grid { grid-template-columns: repeat(auto-fit, minmax(calc((100% - 2 * var(--space-gap)) / 3 - 1px), 1fr)); }
 }
 
 @media (min-width: 1024px) {
-  .s-features-4-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .s-features-4-grid { grid-template-columns: repeat(auto-fit, minmax(calc((100% - 3 * var(--space-gap)) / 4 - 1px), 1fr)); }
 }

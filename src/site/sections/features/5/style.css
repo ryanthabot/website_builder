@@ -31,4 +31,20 @@
   .s-features-5-row:nth-child(even) { border-inline-start: var(--border-w) var(--border-style) var(--line); padding-inline-start: var(--space-content); }
   /* With an odd number of items the last one takes the whole row, and the rule down the middle stops above it. */
   .s-features-5-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  /*
+   * Three items, or nine, close into rows of three (issue #266, decision A): in two columns the last stood alone in a row
+   * that was more than half empty. Every rule here counts the items with `:has()`, so they stand where a browser that cannot
+   * read `:has()` does not draw them: such a browser draws the rows in two columns, as they were. There every item that does
+   * not open a row keeps the rule between the columns, and no item spans: the third and the ninth end a row of their own.
+   */
+  @supports selector(:has(*)) {
+    .s-features-5-rows:has(> :nth-child(3):last-child), .s-features-5-rows:has(> :nth-child(9):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .s-features-5-rows:has(> :nth-child(3):last-child) > .s-features-5-row:last-child:nth-child(odd), .s-features-5-rows:has(> :nth-child(9):last-child) > .s-features-5-row:last-child:nth-child(odd) { grid-column: auto; }
+    .s-features-5-rows:has(> :nth-child(3):last-child) > .s-features-5-row:nth-child(even), .s-features-5-rows:has(> :nth-child(9):last-child) > .s-features-5-row:nth-child(even) { border-inline-start: 0; padding-inline-start: 0; }
+    .s-features-5-rows:has(> :nth-child(3):last-child) > .s-features-5-row:nth-child(3n), .s-features-5-rows:has(> :nth-child(3):last-child) > .s-features-5-row:nth-child(3n + 2),
+    .s-features-5-rows:has(> :nth-child(9):last-child) > .s-features-5-row:nth-child(3n), .s-features-5-rows:has(> :nth-child(9):last-child) > .s-features-5-row:nth-child(3n + 2) {
+      border-inline-start: var(--border-w) var(--border-style) var(--line);
+      padding-inline-start: var(--space-content);
+    }
+  }
 }

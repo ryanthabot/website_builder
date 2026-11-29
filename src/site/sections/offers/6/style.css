@@ -91,5 +91,13 @@
 .s-offers-6-note { font-size: var(--text-sm); color: var(--muted); }
 
 @media (min-width: 880px) {
-  .s-offers-6-main { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: var(--space-content); }
+  .s-offers-6-main { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: var(--space-content); align-items: stretch; }
+  /*
+   * The list beside the large card takes the height of the row, and its rows share it: standing at the top with two rows
+   * 103px tall beside a card 652px tall, 549px of their column stood empty (issue #266, decision A). The card keeps its own
+   * height, for the day the list is the taller one.
+   */
+  .s-offers-6-card { align-self: start; }
+  .s-offers-6-main .s-offers-6-list { grid-auto-rows: 1fr; }
+  .s-offers-6-main .s-offers-6-row { align-items: center; }
 }

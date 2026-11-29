@@ -50,3 +50,18 @@
   .s-offers-3-menu { columns: 2; column-gap: var(--space-content); }
   .s-offers-3-group { break-inside: avoid; }
 }
+
+/*
+ * The menu closes around the categories it is given (issue #266, decision A). Both rules count them with `:has()`, so they
+ * stand where a browser that cannot read `:has()` does not draw them: such a browser draws the menu in two columns, as it was.
+ */
+@supports selector(:has(*)) {
+  /* One category alone takes the whole width: in two columns the second stood empty. */
+  @media (min-width: 760px) {
+    .s-offers-3-menu:has(> .s-offers-3-group:only-child) { columns: 1; }
+  }
+  /* Three categories stand in three columns: in two, the third stood alone over a column that stood half empty. */
+  @media (min-width: 1024px) {
+    .s-offers-3-menu:has(> .s-offers-3-group:nth-child(3):last-child) { columns: 3; }
+  }
+}

@@ -12,10 +12,29 @@
   border-radius: var(--radius-md);
   background: var(--surface);
 }
+/*
+ * The grids close around what they are given (issue #266, decision A). The rules that count the items need `:has()`, so they
+ * stand where a browser that cannot read `:has()` does not draw them: such a browser draws the grids as they were, in three and
+ * in two columns. From seven logos the grid takes four columns: in three, the seventh stood alone in a third row beside two empty
+ * cells. One figure takes the row; three stand in one row of three, and on a phone, where two stand side by side, an odd last
+ * figure takes the whole row.
+ */
 .s-trust-7-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-content) var(--space-gap); }
 .s-trust-7-figure { gap: var(--space-gap); min-width: 0; }
 .s-trust-7-value { font-size: var(--text-2xl); line-height: var(--leading-tight); overflow-wrap: anywhere; }
 .s-trust-7-label { font-size: var(--text-base); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+
+@media (max-width: 879px) {
+  .s-trust-7-figure:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+@supports selector(:has(*)) {
+  .s-trust-7-logos:has(> :nth-child(n + 7)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .s-trust-7-figures:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 880px) {
+    .s-trust-7-figures:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+}
 
 @media (min-width: 880px) {
   .s-trust-7-cols { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: var(--space-section); }
