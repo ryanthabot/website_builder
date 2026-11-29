@@ -9636,7 +9636,7 @@ git commit -m "Task 4.1: server skeleton and first migration"
 
 - **Rate limits.** `checkRate` calls the binding. If the binding is missing, because the owner's plan does not have it, it counts in the database table `rate_counts`, which the migration creates (Appendix I), and says so once in the log. The database holds no address and no tracking data (`vision.md`), so a row of that table is never named by the key, which holds the address: it is named by a signature of the key under `SESSION_SECRET`. Without that secret nothing can be counted, and the request is refused. `rateKey` is `<name>:<ip>`. While `ENV` is exactly `development`, a request header `x-test-rate-key` replaces the ip, which is how the tests exercise the real limiter without slowing each other down. The header is ignored everywhere else. The upload of a photo is counted under a name of its own, `upload`, on a binding of its own, `UPLOAD_LIMITER`, sixty a minute, and on sixty in the table when the binding is missing (issue #213). The delete of a photo stays under `photo`, five a minute.
 - **The bot check.** `verifyTurnstile` returns `{ ok: true }` or `{ ok: false, reason }`. With no secret it answers `not-configured`, and so it does with Cloudflare's published test secret outside development: that secret makes the published dummy token pass at Cloudflare, so there it is no secret, and the route stays closed. In development only, and only with Cloudflare's published test secret, the published dummy token is accepted without a call. Everywhere else the token is sent to `https://challenges.cloudflare.com/turnstile/v0/siteverify`, and the hostname is compared when `TURNSTILE_EXPECTED_HOST` is set.
-- **Email.** `sendMail` calls Resend's API with the key in the header, returns `true` or `false`, and never throws. The sender is `MAIL_FROM`. Until the owner has a verified domain, Resend only delivers to the owner's own address, so a failed send to a client is logged and nothing more. Email is a courtesy. The stored design is the record.
+- **Email.** `sendMail` calls Resend's API with the key in the header, returns `true` or `false`, and never throws. The sender is `MAIL_FROM`. Until the owner has a verified domain, Resend only delivers to the owner's own address, so a failed send to a client is logged and nothing more. After the mail it takes a route's name and a mail's name (`route`, `which`), and a mail that did not go is one line in the log: the route, the mail and why, and never an address, a key or a token. Email is a courtesy. The stored design is the record.
 - **Cleanup.** Every night at 03:17 UTC the `scheduled` handler calls `runCleanup`. It deletes drafts not updated for 30 days, their photo files, and expired one-time links. A design that was sent is never removed by it: how long one is kept is the owner's to say (N.4). A draft is claimed before anything of it is touched, by one statement that takes its own row only if it is still a draft older than the cutoff, so a send that lands while it is being removed keeps the design whole, with its version and its photos; a send that read it a moment before then writes nothing and answers 404. What is left of a draft whose files the store could not remove, its row gone and its other rows still there, is found again the next night by the versions it kept. The photo files go first: when the store cannot remove them, the rows stay and the draft is tried again the next night. It refuses to run, before it reads anything, on a clock that cannot be right (a day before the migration's, far in the future, or not a moment) or on a number of days kept that is not a positive number: a wrong clock would delete every draft, or none.
 
 **Nothing leaves a test.** The tests send nothing, because `fetch` is replaced by a stub. In each test file that can reach `fetch`, the real one is put away for the whole file behind a guard that refuses, and a test puts its stub in its place. A test that forgets the stub fails, and reaches no network.
@@ -10196,7 +10196,7 @@ function localDatabase() {
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { blocks, prose, readPlan, section, testsOf, type Part, type Plan } from './plan-read';
+import { blocks, edited, prose, readPlan, section, testsOf, type Part, type Plan } from './plan-read';
 
 /**
  * Issue #183, Task 4.2. The test files the plan gives, `.dev.vars.example` and the workflow of CI are the blocks of
@@ -10206,6 +10206,10 @@ import { blocks, prose, readPlan, section, testsOf, type Part, type Plan } from 
  * CI writes the dev server's `.dev.vars` from the committed example, so that example is held to test values only: a
  * key of the sending service in it would be a key CI holds, and a Turnstile key that is not one of Cloudflare's
  * published test keys would be one of the owner's.
+ *
+ * Issue #313, item 13. The Email bullet says in one sentence what `sendMail` does with a mail that did not go, as
+ * `src/server/mailer.ts` does it since PR #255: the block of the mailer's tests and the code already agreed, and the
+ * bullet did not say it.
  */
 
 const ROOT = process.cwd();
@@ -10268,6 +10272,18 @@ const stepCount = (plan: Plan): { part: Part; line: number } => {
   return { part, line: found.line };
 };
 
+/** The sentence of the Email bullet on a mail that did not go (issue #313, item 13). */
+const SENTENCE = "After the mail it takes a route's name and a mail's name (`route`, `which`), and a mail that did not go is one line in the log: the route, the mail and why, and never an address, a key or a token.";
+
+const emailBullet = (plan: Plan): { line: number; text: string } | undefined => prose(section(plan, TASK)).find(({ text }) => text.startsWith('- **Email.**'));
+
+/** What the Email bullet of Task 4.2 does not say of `sendMail`, as a report says it. Nothing wrong gives an empty list. */
+function unsaidOfTheMail(plan: Plan): string[] {
+  const bullet = emailBullet(plan);
+  if (!bullet) return ['Task 4.2 has no line that starts with "- **Email.**".'];
+  return bullet.text.includes(SENTENCE) ? [] : [`plan.md line ${bullet.line}: the Email bullet of Task 4.2 does not say: "${SENTENCE}".`];
+}
+
 describe('the files of Task 4.2 are the plan\'s text', () => {
   it('say nothing wrong, read as they are', () => {
     expect(wrongIn(PLAN)).toEqual([]);
@@ -10316,6 +10332,27 @@ describe('the files of Task 4.2 are the plan\'s text', () => {
     expect(wrongIn(asFound)).toEqual([`plan.md line ${line}: Step 3 of Task 4.2 expects 10 tests, and the test blocks of Task 4.2 hold ${held}.`]);
   });
 });
+
+describe('the Email bullet of Task 4.2 says what sendMail does with a mail that did not go', () => {
+  it('in one sentence, which is what the mailer does', () => {
+    expect(unsaidOfTheMail(PLAN)).toEqual([]);
+    // The sentence is in the bullet once.
+    const bullet = emailBullet(PLAN)!;
+    expect(bullet.text.split(SENTENCE)).toHaveLength(2);
+    // And it is what the code does: `sendMail` takes a route and a mail after the mail itself. The log line is read by the block of `tests/unit/mailer.test.ts`, which is the file.
+    const mailer = file('src/server/mailer.ts');
+    const signature = /export async function sendMail\([^{]*\{/.exec(mailer)?.[0] ?? '';
+    expect(signature).toContain('route?: string');
+    expect(signature).toContain("which = 'an email'");
+  });
+
+  it('and reports a copy of the plan where the sentence is left out', () => {
+    const asFound = edited(PLAN, [{ from: /^- \*\*Email\.\*\* /, to: (one) => one.replace(` ${SENTENCE}`, '') }]);
+    // The fault is in the copy of the plan, and nowhere else.
+    expect(asFound).not.toEqual(PLAN);
+    expect(unsaidOfTheMail(asFound)).toEqual([`plan.md line ${emailBullet(PLAN)!.line}: the Email bullet of Task 4.2 does not say: "${SENTENCE}".`]);
+  });
+});
 ```
 
 - [ ] **Step 2: Run and see them fail**
@@ -10328,7 +10365,7 @@ Expected: FAIL, `Failed to resolve import`.
 Add `MAIL_FROM=onboarding@resend.dev` to `.dev.vars.example` and to your `.dev.vars`.
 
 Run: `npx vitest run tests/unit/ratelimit.test.ts tests/unit/turnstile.test.ts tests/unit/mailer.test.ts tests/unit/cleanup.test.ts tests/unit/plan-task-4-2.test.ts`
-Expected: PASS, 34 tests. Eleven are those the four test blocks held when this task was written (the plan first said ten), nineteen were added with them, and four are the reading file's.
+Expected: PASS, 36 tests. Eleven are those the four test blocks held when this task was written (the plan first said ten), nineteen were added with them, and six are the reading file's.
 
 - [ ] **Step 4: Commit**
 
