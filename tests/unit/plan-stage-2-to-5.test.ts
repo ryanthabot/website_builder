@@ -267,7 +267,12 @@ function recordPage(spec: string): PageRun {
   };
   load(spec, {
     '@playwright/test': { expect: expectThatHopes, test },
-    '../helpers/builder': { openBuilder: async () => undefined, fillRequiredFacts: async () => undefined },
+    '../helpers/builder': {
+      openBuilder: async () => undefined,
+      fillRequiredFacts: async () => undefined,
+      // From Task 3.9 on the designer's headings are looked up in its own region: the helper's `designer(page)` is that region.
+      designer: (page: unknown) => (page as { getByRole: (...args: unknown[]) => unknown }).getByRole('region', { name: 'The designer' }),
+    },
     '../helpers/api': api,
     // Task 3.6's block takes the double through `library` (K.3): the same double is answered from there.
     '../helpers/vite': { library: async () => api },
@@ -832,7 +837,12 @@ function refuseProblems(run: PageRun, error: string): string[] {
   const problems: string[] = [];
   if (!run.actions.some((one) => one.test === test && one.call === 'click' && stepIs(one.chain[0], 'getByRole', 'button', { name: 'Save and get a link' }))) problems.push('It does not click "Save and get a link" after that.');
   const step = error === 'invalid-design' ? 'Design' : 'Your wording';
-  if (!has('toBeVisible', (chain) => stepIs(chain[0], 'getByRole', 'heading', { name: step }))) problems.push(`It does not expect the step "${step}" to be shown.`);
+  // The step's heading is looked up on the page or, from Task 3.9 on, inside the designer's own region on the home page
+  // (`designer(page)` in tests/helpers/builder.ts): one lookup, or that region and then the heading, and nothing else.
+  const headingShown = (chain: Chain, name: string): boolean =>
+    stepIs(chain[0], 'getByRole', 'heading', { name }) ||
+    (chain.length === 2 && stepIs(chain[0], 'getByRole', 'region', { name: 'The designer' }) && stepIs(chain[1], 'getByRole', 'heading', { name }));
+  if (!has('toBeVisible', (chain) => headingShown(chain, step))) problems.push(`It does not expect the step "${step}" to be shown.`);
   if (!has('toHaveText', (chain) => stepIs(chain[0], 'getByRole', 'alert'), (value) => value === 'We could not save your design. Nothing you typed is lost.')) problems.push('It does not expect the line with role alert, "We could not save your design. Nothing you typed is lost."');
   // Where each error and each issue is shown: a control of the design step, or a field of the wording step.
   const places: { path: string; message: string; where: { pick: (chain: Chain) => boolean; said: string } | null }[] =

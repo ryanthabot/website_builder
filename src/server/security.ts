@@ -8,6 +8,11 @@
  * The five headers of the rule for every path in `public/_headers`. Cloudflare applies that file to the files it
  * serves, and never to what the Worker answers, so every answer built here carries them (Appendix H, row 7, says the
  * same of a client site's Worker). tests/unit/server-skeleton.test.ts holds this list to that rule.
+ *
+ * From Task 3.9 the file is written by `npm run pages` (from `src/pages/templates/_headers`), and the policy allows one
+ * inline script by its hash: the single line the home page runs to say which page it is, before anything is drawn
+ * (`ROUTE_SCRIPT` in `scripts/home-plugin.ts`). That line and no other runs: no `'unsafe-inline'` is given to scripts.
+ * When the line changes, run `npm run pages`, and change the hash here with it, as that test then asks.
  */
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'X-Content-Type-Options': 'nosniff',
@@ -15,7 +20,7 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'X-Frame-Options': 'DENY',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'Content-Security-Policy':
-    "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' https://challenges.cloudflare.com; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+    "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-HKmiFGGnRqNicei73NwoOrmUzigf6zGmbJzE02X+zqE=' https://challenges.cloudflare.com; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
 };
 
 /** The five, and never cached and never indexed: what an answer of JSON, and the app page, always carry. */

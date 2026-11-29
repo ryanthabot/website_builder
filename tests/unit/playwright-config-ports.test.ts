@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import config, { portOf } from '../../playwright.config';
+import weight from '../../playwright.weight.config';
 import { blocks, edited, prose, readPlan, section, type Block, type Plan } from './plan-read';
 
 /**
@@ -52,6 +53,8 @@ import { blocks, edited, prose, readPlan, section, type Block, type Plan } from 
 const ROOT = process.cwd();
 const PLAN = readPlan();
 const CONFIG = 'playwright.config.ts';
+/** The configuration of the project `weight` (Task 3.9): one spec, one server, a file of its own. */
+const WEIGHT = 'playwright.weight.config.ts';
 const VITE = 'vite.config.ts';
 /** The workflow of CI, which Task 1.1 gives as a block too (issue #220: the block and the file are held together). */
 const WORKFLOW = '.github/workflows/ci.yml';
@@ -81,16 +84,20 @@ const API_COMMENT = [
   '    // of the browser leave that folder to it and run after it (`dependencies`), because the admin pages make the',
   '    // first administrator too. A run of one spec of the browser alone may say `--no-deps`.',
 ].join('\n');
-/** The three lines Task 4.7 gives as a block: the project `api`, then the two projects of the browser with what they gained. */
+/** The three lines Task 4.7 gives as a block: the project `api`, then the two projects of the browser with what they gained. With Task 3.9 (PR #248) the two projects of the browser already leave the weight spec out, so their `testIgnore` is a list of the two: the folder of the `api` specs and that spec. */
 const API_LINES = [
   "    { name: 'api', testMatch: /tests\\/e2e\\/api\\/.*\\.spec\\.ts/, workers: 1, fullyParallel: false, use: { ...devices['Desktop Chrome']! } },",
-  "    { name: 'e2e', testMatch: /tests\\/e2e\\/.*\\.spec\\.ts/, testIgnore: /tests\\/e2e\\/api\\//, dependencies: ['api'], use: { ...devices['Desktop Chrome']! } },",
-  "    { name: 'e2e-phone', testMatch: /tests\\/e2e\\/.*\\.spec\\.ts/, testIgnore: /tests\\/e2e\\/api\\//, dependencies: ['api'], use: { ...devices['Pixel 5']! } },",
+  "    { name: 'e2e', testMatch: /tests\\/e2e\\/.*\\.spec\\.ts/, testIgnore: [/tests\\/e2e\\/api\\//, /tests\\/e2e\\/public-weight\\.spec\\.ts/], dependencies: ['api'], use: { ...devices['Desktop Chrome']! } },",
+  "    { name: 'e2e-phone', testMatch: /tests\\/e2e\\/.*\\.spec\\.ts/, testIgnore: [/tests\\/e2e\\/api\\//, /tests\\/e2e\\/public-weight\\.spec\\.ts/], dependencies: ['api'], use: { ...devices['Pixel 5']! } },",
 ];
 /** The comment and the project `api`, as the file holds them one after the other. */
 const API_PROJECT = `${API_COMMENT}\n${API_LINES[0]}\n`;
-/** What each project of the browser gains on its own line, between its `testMatch` and its `use`. */
-const ON_A_BROWSER_PROJECT = "testIgnore: /tests\\/e2e\\/api\\//, dependencies: ['api'], ";
+/** What each project of the browser holds on its own line, between its `testMatch` and its `use`: Task 4.7's `api` folder and `dependencies`, round Task 3.9's exclusion of the weight spec. */
+const ON_A_BROWSER_PROJECT = "testIgnore: [/tests\\/e2e\\/api\\//, /tests\\/e2e\\/public-weight\\.spec\\.ts/], dependencies: ['api'], ";
+/** What Task 3.9 left on that line, which the block of Task 1.1 holds (PR #248): the weight spec is not read on the dev server. */
+const WEIGHT_ON_A_BROWSER_PROJECT = 'testIgnore: /tests\\/e2e\\/public-weight\\.spec\\.ts/, ';
+/** What is said when a project of the browser reads the weight spec again. */
+const WITH_THE_WEIGHT = `${CONFIG} does not leave tests/e2e/public-weight.spec.ts out of both projects of the browser: it would be read on the dev server too, where the first screen is over the limit.`;
 /** The line above the block of Task 4.7 that gives the three lines. */
 const API_LINES_ABOVE = "The three lines `playwright.config.ts` holds for the last bullet above the steps, in the order of its list of projects. The block comes last, because the first block of TypeScript in a task is read as the task's spec:";
 /** What Task 4.7 says of the reason, in its prose: each is looked for as it is written here. */
@@ -262,6 +269,12 @@ function wrongIsolationInPlan(plan: Plan): string[] {
   return wrong;
 }
 
+/** What is wrong, as Task 3.9 says the weight of a public page is read (PR #248): each project of the browser leaves tests/e2e/public-weight.spec.ts out, since it is read on the production build by a configuration of its own. Nothing wrong gives an empty list. */
+function wrongInWeight(source: string): string[] {
+  const lines = source.split('\n').filter((line) => /name: 'e2e(-phone)?',/.test(line));
+  return lines.length === 2 && lines.every((line) => line.includes('/tests\\/e2e\\/public-weight\\.spec\\.ts/')) ? [] : [WITH_THE_WEIGHT];
+}
+
 /** What the plan says that the files do not, as a report says it. Nothing wrong gives an empty list. */
 function wrongInPlan(plan: Plan): string[] {
   const wrong: string[] = [];
@@ -281,7 +294,7 @@ function wrongInPlan(plan: Plan): string[] {
             .replace(`${BASE_URL_COMMENT}\n`, '')
             .replace(BASE_URL, '')
             .replace(API_PROJECT, '')
-            .replaceAll(ON_A_BROWSER_PROJECT, '')
+            .replaceAll(ON_A_BROWSER_PROJECT, WEIGHT_ON_A_BROWSER_PROJECT)
         : file(path);
     if (block !== onDisk) {
       const lines = [block, onDisk].map((one) => one.split('\n'));
@@ -295,6 +308,7 @@ function wrongInPlan(plan: Plan): string[] {
   for (const helper of HELPERS) wrong.push(...wrongInHelper(plan, helper));
   wrong.push(...wrongPortsIn(plan));
   wrong.push(...wrongIsolationInPlan(plan));
+  wrong.push(...wrongInWeight(file(CONFIG)));
   return wrong;
 }
 
@@ -374,6 +388,42 @@ describe('playwright.config.ts and vite.config.ts, as the repository has them', 
   it('give every end-to-end test the address of the dev server the run starts', () => {
     expect(file(CONFIG)).toContain(`use: { trace: 'retain-on-failure'${BASE_URL} },`);
     expect(config.use?.baseURL).toBe(`http://localhost:${webServer.port}`);
+  });
+
+  it('start exactly the one server it started before, and read the weight of a public page in a configuration of its own (Task 3.9)', () => {
+    // A Playwright run starts every server its configuration names. As a second server in this configuration, the
+    // preview of the production build was started by the sweep's runs and by the end-to-end runs too (CI run
+    // 46151688918: seventeen sweep jobs failed inside a minute). So this configuration names one server, the dev server.
+    expect(config.webServer && !Array.isArray(config.webServer) ? 'one server' : `several: ${JSON.stringify(config.webServer)}`).toBe('one server');
+    expect(config.projects?.map((one) => one.name)).toEqual(['sweep', 'api', 'e2e', 'e2e-phone', 'tools']);
+    // The two end-to-end projects read every spec under tests/e2e but the weight's, which is not read on the dev server.
+    for (const name of ['e2e', 'e2e-phone']) {
+      expect(config.projects?.find((one) => one.name === name)?.testMatch, name).toEqual(/tests\/e2e\/.*\.spec\.ts/);
+      expect(String(config.projects?.find((one) => one.name === name)?.testIgnore), name).toContain('public-weight');
+    }
+    // Since the merge of PR #249 the same `testIgnore` leaves the folder of the `api` specs to the project `api` (Task
+    // 4.7), and the three lines of Task 4.7 are the file's lines with both. Known-bad: the weight spec put back into the
+    // first project of the browser's line is reported, as a line the file no longer holds.
+    const three = blocks(section(PLAN, headingOfTask('4.7'))).find((one) => one.before === API_LINES_ABOVE);
+    expect(wrongInIsolation(file(CONFIG), three)).toEqual([]);
+    const again = file(CONFIG).replace('[/tests\\/e2e\\/api\\//, /tests\\/e2e\\/public-weight\\.spec\\.ts/]', '[/tests\\/e2e\\/api\\//]');
+    expect(again).not.toBe(file(CONFIG));
+    expect(wrongInWeight(file(CONFIG))).toEqual([]);
+    expect(wrongInWeight(again)).toEqual([WITH_THE_WEIGHT]);
+    // That spec has a configuration of its own: one project, one server, a preview of the production build on the port
+    // next to the dev server's, started by no run that did not start it. `npm run test:weight` runs that file alone.
+    expect(weight.projects?.map((one) => one.name)).toEqual(['weight']);
+    expect(weight.projects?.[0]?.testMatch).toEqual(/tests\/e2e\/public-weight\.spec\.ts/);
+    expect(weight.webServer && !Array.isArray(weight.webServer) ? 'one server' : `several: ${JSON.stringify(weight.webServer)}`).toBe('one server');
+    const preview = weight.webServer as Exclude<typeof weight.webServer, unknown[] | undefined>;
+    expect(preview.port).toBe(Number(webServer.port) < 65_535 ? Number(webServer.port) + 1 : Number(webServer.port) - 1);
+    expect(preview.reuseExistingServer).toBe(false);
+    expect(preview.command).toContain(`npm run build && npm run preview -- --port ${preview.port} --strictPort`);
+    expect(weight.use?.baseURL).toBe(`http://localhost:${preview.port}`);
+    // The readings of this file on that configuration too: nothing wrong as it is, and a preview a run may reuse is reported.
+    expect(wrongInPlaywrightConfig(file(WEIGHT).replace('reuseExistingServer: false,', 'reuseExistingServer: true,'), WEIGHT)).toEqual([REUSE(WEIGHT)]);
+    expect(wrongInPlaywrightConfig(file(WEIGHT), WEIGHT)).toEqual([]);
+    expect(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts['test:weight']).toBe('playwright test --config playwright.weight.config.ts');
   });
 
   it('as a run reads the config: it never uses a server it did not start, and it waits for the port it starts the dev server on', () => {
@@ -469,11 +519,18 @@ describe('the same readings, with each fault of issue #143 put back', () => {
   });
 
   it('report the block of Task 1.1 as the issue found it: one fixed port, and a server another tree started', () => {
-    const asFound = edited(PLAN, [
-      { from: GOOD_COMMAND, to: OLD_COMMAND },
-      { from: /^ {4}port,$/, to: '    port: 5199,' },
-      { from: 'reuseExistingServer: false,', to: 'reuseExistingServer: true,' },
-    ]);
+    // The reuse rule is planted in the block of playwright.config.ts alone (Task 3.9 gives the project `weight` a
+    // configuration of its own, whose block in Task 3.9 says the same rule on its own line).
+    const asFound = editedIn(
+      edited(PLAN, [
+        { from: GOOD_COMMAND, to: OLD_COMMAND },
+        { from: /^ {4}port,$/, to: '    port: 5199,' },
+      ]),
+      headingOfTask('1.1'),
+      `\`${CONFIG}\`:`,
+      '    reuseExistingServer: false,',
+      '    reuseExistingServer: true,',
+    );
     // The faults are in the copy of the plan, and nowhere else.
     expect(asFound).not.toEqual(PLAN);
     expect(file(CONFIG)).toContain('reuseExistingServer: false,');
@@ -501,7 +558,7 @@ describe('the same readings, with each fault of issue #143 put back', () => {
   });
 
   it('report the silent reuse put back in the block alone', () => {
-    expect(wrongInPlan(edited(PLAN, [{ from: 'reuseExistingServer: false,', to: 'reuseExistingServer: true,' }]))).toEqual([
+    expect(wrongInPlan(editedIn(PLAN, headingOfTask('1.1'), `\`${CONFIG}\`:`, '    reuseExistingServer: false,', '    reuseExistingServer: true,'))).toEqual([
       expect.stringMatching(/^The block of playwright\.config\.ts in Task 1\.1 is not the file, line for line\. They first differ on line \d+ of the file: /),
       REUSE(BLOCK(CONFIG)),
     ]);
@@ -526,7 +583,8 @@ describe('the same readings, with each fault of issue #143 put back', () => {
   });
 
   it('report a dev server whose inspector port is fixed again', () => {
-    const asFound = edited(PLAN, [{ from: '  plugins: [preact(), cloudflare({ inspectorPort: 0 })],', to: '  plugins: [preact(), cloudflare()],' }]);
+    // Task 3.9 adds `homePlugin()` to the same line; the fault is planted into the line as the plan now has it.
+    const asFound = edited(PLAN, [{ from: '  plugins: [preact(), cloudflare({ inspectorPort: 0 }), homePlugin()],', to: '  plugins: [preact(), cloudflare(), homePlugin()],' }]);
     expect(wrongInPlan(asFound)).toEqual([
       expect.stringMatching(/^The block of vite\.config\.ts in Task 1\.1 is not the file, line for line\. They first differ on line \d+ of the file: /),
       `${BLOCK(VITE)} calls \`cloudflare()\` with no \`inspectorPort\`. Each dev server then takes 9229 first, and of two started at once on one machine, one dies on it.`,
@@ -639,9 +697,10 @@ describe('the specs of tests/e2e/api run one after another, in a project of thei
   });
 
   it('and the block of Task 1.1 is the file again once the three lines are taken out', () => {
-    // A copy without them is the file as it was before Task 4.7: the two projects of the browser as Task 1.1 wrote them.
-    const before = file(CONFIG).replace(API_PROJECT, '').replaceAll(ON_A_BROWSER_PROJECT, '');
-    expect(before).toContain("    { name: 'e2e', testMatch: /tests\\/e2e\\/.*\\.spec\\.ts/, use: { ...devices['Desktop Chrome']! } },");
+    // A copy without them is the file as it was before Task 4.7: the two projects of the browser as Task 1.1 wrote them,
+    // with what Task 3.9 left on their lines (PR #248), which the block of Task 1.1 holds.
+    const before = file(CONFIG).replace(API_PROJECT, '').replaceAll(ON_A_BROWSER_PROJECT, WEIGHT_ON_A_BROWSER_PROJECT);
+    expect(before).toContain("    { name: 'e2e', testMatch: /tests\\/e2e\\/.*\\.spec\\.ts/, testIgnore: /tests\\/e2e\\/public-weight\\.spec\\.ts/, use: { ...devices['Desktop Chrome']! } },");
     expect(wrongInIsolation(before, blockOfTask(PLAN))).toEqual([WITHOUT_API, WITHOUT_ORDER]);
     // With them taken out, nothing else is said of the block of Task 1.1.
     expect(wrongInPlan(PLAN)).toEqual([]);

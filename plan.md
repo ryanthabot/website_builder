@@ -294,11 +294,13 @@ Expected: a lockfile with no errors. If a package will not install, use the near
 import { cloudflare } from '@cloudflare/vite-plugin';
 import preact from '@preact/preset-vite';
 import { defineConfig } from 'vite';
+import { homePlugin } from './scripts/home-plugin';
 
 export default defineConfig({
   // `inspectorPort: 0` gives the Worker's inspector any free port. Four sweeps may start a dev server on one machine at
   // once. Each would else look for 9229 first, two find it free together, and one fails on `EADDRINUSE 127.0.0.1:9229`.
-  plugins: [preact(), cloudflare({ inspectorPort: 0 })],
+  // `homePlugin()` puts the owner's home page around the designer (Task 3.9). It reads what `npm run pages` wrote.
+  plugins: [preact(), cloudflare({ inspectorPort: 0 }), homePlugin()],
 });
 ```
 
@@ -352,8 +354,11 @@ export default defineConfig({
     { name: 'sweep', testMatch: /tests\/sweep\/.*\.spec\.ts/ },
     // From Task 4.1 on, tests/e2e/api holds the end-to-end tests. The script `test:e2e` (package.json) carries no
     // flag for a project with no test: Task 4.12 took `--pass-with-no-tests` off it once the whole journey was a test.
-    { name: 'e2e', testMatch: /tests\/e2e\/.*\.spec\.ts/, use: { ...devices['Desktop Chrome']! } },
-    { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, use: { ...devices['Pixel 5']! } },
+    // Task 3.9: tests/e2e/public-weight.spec.ts is left out here. It is read on the production build, by the project
+    // `weight` of playwright.weight.config.ts. That is a configuration of its own on purpose: a Playwright run starts
+    // every server its configuration names, and this one must start exactly the dev server it always started.
+    { name: 'e2e', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: /tests\/e2e\/public-weight\.spec\.ts/, use: { ...devices['Desktop Chrome']! } },
+    { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: /tests\/e2e\/public-weight\.spec\.ts/, use: { ...devices['Pixel 5']! } },
   ],
   // `--strictPort`: a taken port stops Vite. It never moves to the next one, which no run would read.
   // `reuseExistingServer: false`: a taken port stops the run, with the port in its message. A run never tests a server
@@ -363,6 +368,8 @@ export default defineConfig({
     port,
     reuseExistingServer: false,
     timeout: 120_000,
+    // Task 3.10: the two example posts of the blog are drafts. The tests need them, and nowhere else is a draft built.
+    env: { BLOG_DRAFTS: '1' },
   },
 });
 ```
@@ -411,7 +418,9 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/**', '.wrangler/**', 'Website Redesign Kit/**', 'artifacts/**', 'gallery-out/**'] },
+  // `dist-pages/` is what `vite build --config vite.pages.config.ts` writes: the script of `npm run pages`.
+  // `public/consent.js` is written by `npm run pages` only when a tool is on: it runs in a browser page, and is not source.
+  { ignores: ['dist/**', 'dist-pages/**', 'public/consent.js', '.wrangler/**', 'Website Redesign Kit/**', 'artifacts/**', 'gallery-out/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   // `eslint .` reads every plain script as code, and a flat config assumes no globals. So each script is given the
@@ -487,11 +496,10 @@ TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Website Creator</title>
-    <meta name="robots" content="noindex" />
   </head>
   <body>
     <div id="app"></div>
-    <script type="module" src="/src/builder/main.tsx"></script>
+    <script type="module" src="/src/builder/boot.tsx"></script>
   </body>
 </html>
 ```
@@ -717,6 +725,13 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test
+      # The owner's public pages (Task 3.9): `npm run build` writes them first (`npm run pages`) and then the site. The
+      # search check on the built site reads them, and so does every end-to-end test after this.
+      - run: npm run build
+      - run: npm run test:pages
+      # The weight of a public page's first screen is read on the production build (Task 3.9): `npm run build` above ran
+      # `npm run pages` first and then the site, and the project `weight` serves that build.
+      - run: npm run test:weight
       # The end-to-end tests talk to the real local dev server, which reads its settings from `.dev.vars`. That file
       # is never committed, so it is written here from the committed example. The example holds test values only:
       # Cloudflare's published test keys, local keys made up for the tests, and no sending key at all.
@@ -749,6 +764,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # The owner's public pages are written before the sweep's dev server starts (Task 3.9).
+      - run: npm run pages
       - run: node scripts/sweep-groups.mjs run "${{ matrix.group }}"
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -2291,14 +2308,15 @@ const sheet = (css: string, theme = false): string[] => lintSheetCss(css, theme)
 type OnDisk = { file: string; css: string; theme: boolean };
 
 /**
- * Every `.css` under the two folders that hold what no layout writes, read from the disk. A stylesheet is a theme's
- * when a theme has its name: `sunlit.css` is Sunlit's, and `base.css` is no theme's.
+ * Every `.css` under the three folders that hold what no layout writes, read from the disk. A stylesheet is a theme's
+ * when a theme has its name: `sunlit.css` is Sunlit's, and `base.css` is no theme's. The owner's own pages are the third
+ * folder (Task 3.9): their stylesheet uses the tokens and nothing else, as a layout's does.
  */
 function onDisk(): OnDisk[] {
   const themes = new Set(THEMES.map((theme) => theme.id));
   const found = (folder: string): string[] =>
     readdirSync(folder, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? found(join(folder, entry.name)) : [join(folder, entry.name)]));
-  return ['src/site/themes/styles', 'src/site/parts']
+  return ['src/site/themes/styles', 'src/site/parts', 'src/pages']
     .flatMap(found)
     .filter((path) => path.endsWith('.css'))
     .sort()
@@ -2365,11 +2383,11 @@ describe('lintSheetCss', () => {
     rmSync(COPIES, { recursive: true, force: true });
   });
 
-  it('reads every stylesheet under the themes and the parts from the disk, and reports nothing', () => {
+  it('reads every stylesheet under the themes, the parts and the owner\'s pages from the disk, and reports nothing', () => {
     const found = onDisk();
-    // The premise: the three the task names were read, so the check cannot pass on an empty folder. Sunlit's is a theme's.
+    // The premise: the four the tasks name were read, so the check cannot pass on an empty folder. Sunlit's is a theme's.
     expect(found.map((one) => one.file)).toEqual(
-      expect.arrayContaining(['src/site/themes/styles/base.css', 'src/site/themes/styles/sunlit.css', 'src/site/parts/parts.css']),
+      expect.arrayContaining(['src/site/themes/styles/base.css', 'src/site/themes/styles/sunlit.css', 'src/site/parts/parts.css', 'src/pages/styles.css']),
     );
     expect(found.find((one) => one.file === 'src/site/themes/styles/sunlit.css')?.theme).toBe(true);
     for (const { file, css, theme } of found) expect(lintSheetCss(css, theme), file).toEqual([]);
@@ -6186,13 +6204,25 @@ import { stubTurnstile } from './turnstile';
 // TypeScript erases.
 const { installApiMock } = await library<typeof import('./api')>('/tests/helpers/api.ts');
 
-/** Opens the builder on a blank design, with the server and the bot check replaced by doubles. */
+/**
+ * The designer's own place on a page: the region the home page gives it (plan.md O.6, `aria-label="The designer"`). Its
+ * headings and its controls are looked for there. From Task 3.9 on the designer is one part of the owner's home page, whose
+ * own headings carry the same words ("Design your one-page website before you pay", three of its questions), so a lookup
+ * by name over the whole page took five headings for the designer's one (CI run 46146348000).
+ */
+export const designer = (page: Page) => page.getByRole('region', { name: 'The designer' });
+
+/**
+ * Opens the builder on a blank design, with the server and the bot check replaced by doubles. On the home page the
+ * designer's code loads once the page has loaded (O.6), so "Start from scratch" appears a moment later and the click
+ * waits for it, as a visitor's does.
+ */
 export async function openBuilder(page: Page, config: Partial<ApiConfig> = {}, path = '/') {
   await stubTurnstile(page);
   await installApiMock(page, config);
   await page.goto(path);
-  await page.getByRole('link', { name: 'Start from scratch' }).click();
-  await expect(page.getByRole('heading', { name: 'Design' })).toBeVisible();
+  await designer(page).getByRole('link', { name: 'Start from scratch' }).click();
+  await expect(designer(page).getByRole('heading', { name: 'Design' })).toBeVisible();
 }
 
 export const preview = (page: Page) => page.frameLocator('iframe[name="preview"]');
@@ -6208,6 +6238,18 @@ export const bringSection = (page: Page, id: string) =>
     // At once: the frame scrolls smoothly by its own stylesheet, and a place read right after the call must be the one asked for.
     el.ownerDocument.defaultView!.scrollTo({ top: el.getBoundingClientRect().top + el.ownerDocument.defaultView!.scrollY, behavior: 'instant' });
   });
+
+/** Fills the facts a blank design needs before it can be sent: the business name and three questions. */
+export async function fillRequiredFacts(page: Page) {
+  await page.getByLabel('Business name').fill('Northside Café');
+  const faq = page.getByRole('group', { name: 'FAQ', exact: true });
+  const questions: [string, string][] = [['Do you deliver?', 'Yes, within 5 km.'], ['Are you open on Sunday?', 'Yes, from 9.'], ['Can I book ahead?', 'Yes, by phone.']];
+  for (const [question, answer] of questions) {
+    await faq.getByRole('button', { name: 'Add a question' }).click();
+    await faq.getByLabel('Question').last().fill(question);
+    await faq.getByLabel('Answer').last().fill(answer);
+  }
+}
 ```
 
 `tests/e2e/start.spec.ts`:
@@ -6226,12 +6268,13 @@ test('a visitor starts from scratch and reaches the design step', async ({ page 
   await installApiMock(page);
   await page.goto('/');
   await page.getByRole('link', { name: 'Start from scratch' }).click();
-  await expect(page.getByRole('heading', { name: 'Design' })).toBeVisible();
+  // The designer's heading is looked for in the designer's own region: the home page around it has headings with "design" in their names (Task 3.9).
+  await expect(page.getByRole('region', { name: 'The designer' }).getByRole('heading', { name: 'Design' })).toBeVisible();
   await expect(page.locator('iframe[name="preview"]')).toHaveAttribute('title', 'Preview of your website');
 });
 ```
 
-The heading is looked up by name and not by level. Until Task 3.9 it is the page's `h1`. From Task 3.9 on, the home page has its own `h1`, so the step headings on that page are `h2`. On every other route they stay `h1`.
+The heading is looked up by name and not by level. Until Task 3.9 it is the page's `h1`. From Task 3.9 on, the home page has its own `h1`, so the step headings on that page are `h2`. On every other route they stay `h1`. From Task 3.9 on too, the specs look the designer's headings up inside the designer's own region (`designer(page)` in `tests/helpers/builder.ts`), because the home page around it has headings with the same words in their names: a lookup by name over the whole page took five headings for the designer's one (CI run 46146348000). The start screen stays on the home page: O.6 loads the designer there, and this task's `start.spec.ts` starts there.
 
 - [ ] **Step 2: Run and see them fail**
 
@@ -6383,6 +6426,326 @@ git commit -m "Task 3.2: the preview frame"
 - `DeviceToggle` sets the frame's width: full, 768px or 390px. It is one segmented control, a `radiogroup` named "Preview width" whose label stands inside the group; its radios are named "Desktop width", "Tablet width" and "Phone width", so that "Phone" alone is never found for one. (Issue #234.)
 - `AddSection` lists the section types not on the page, or the repeatable ones, and adds one before the footer, with its wording: what `ruleExamples` makes for that section, as "Start from scratch" does, kept in `content` and in `examples`, so the preview draws the section at once and a line that still shows its example is marked as one. (Issue #212. A layout is always given the wording of its section: added to the design alone, the section stopped the preview on the library's own `cta-1`. The loan in the spec below lends a layout that reads no wording, so the spec passed while the library had no layout of the type.)
 - (Issue #234, the builder's own look.) The tool has its own tokens, defined once in `src/builder/tool/tokens.css` and used by `tool.css` beside it, and no control takes a colour or a font of the site. The bar of the tool (`src/builder/shell/ToolBar.tsx`) holds the wordmark, the four steps and the step's primary action; `src/builder/shell/Canvas.tsx` is the framed preview; each step draws its toolbar row and its line of help (`StepView.tsx`) and gives the bar its action (`useStepAction`). Tests: `tests/e2e/look.spec.ts`, `tests/unit/steps.test.tsx` and `tests/unit/tool-tokens.test.ts`.
+
+(Task 3.9, review rounds 3 to 5.) `tests/e2e/look.spec.ts` was written for the builder as the whole page, as `/` was before Task 3.9. From Task 3.9 on, `/` is the owner's home page and the builder is one part of it (O.6), and no page is left where the tool is the whole page: on a private link its steps stand inside the review page, in a plain container. So the spec is read on the home page, and each of its readings is kept as what the plan makes of it there. The bar is found by its class inside the designer's region and read as no banner, since it stands inside the page's `<main>` (the page's own header is the one banner). While a design is open, the bar is read as the one that sticks at the top of the window, the page's header as neither sticky nor carrying "Start designing", and on each of the five steps the tool as brought to the top of the window. The step's heading is an `h2` under the page's own `h1`, so it is looked up as an `h1` or an `h2`. "Next" is in the bar and not in the tool's own container. The canvas stands under the bar and fills the window from it, and the page scrolls on under the tool. The bar shows no name a second time. The wordmark is not shown, and is read as hidden. The start screen's own title is not shown, and is read as hidden, with the three steps in their row; on the start screen the page's header is read as it is, and the card is read as standing in the page's column, its edge where the hero's title and the wordmark begin. (On CI, at `cc0e552`, ten of its readings failed, all on the home page, each on one of these lookups. A reading of two of them on a private link, tried in the third round, was wrong: that page is the review page.) From the fourth round it also scans the home page with the tool open, from the fifth on each of the five steps: one `main`, the designer's region inside it, and no accessibility violation (the project manager's decision on a `main` inside a `main`, O.6). The spec, as it stands:
+
+`tests/e2e/look.spec.ts`:
+
+```ts
+import { expect, test, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { bringSection, designer, fillRequiredFacts, openBuilder } from '../helpers/builder';
+import { library } from '../helpers/vite';
+import { stubTurnstile } from '../helpers/turnstile';
+
+// The double needs the library, so it comes through Vite too (K.3). The type is named with `typeof import(...)`, which
+// TypeScript erases.
+const { installApiMock } = await library<typeof import('../helpers/api')>('/tests/helpers/api.ts');
+
+/**
+ * The builder's own look (issue #234), for what a browser can read: the bar with the four steps, the controls of the
+ * toolbar, the canvas, the one bar of a phone, the anchors of the wording step, and the start screen. The pictures are
+ * in artifacts/234/ (artifacts/234/shots.mjs); this holds what they show.
+ *
+ * From Task 3.9 on (PR #248) `/` is the owner's home page and the builder is one part of it (plan.md O.6). There is no
+ * page left where the tool is the whole page: on a private link its steps stand inside the review page. So every reading
+ * is made on the home page, and each is kept as what the plan makes of it there. What the spec read first of the tool as
+ * the page, and what is read now:
+ * - its bar was the page's banner: it stands inside the page's <main> now, is found by its class inside the designer's
+ *   region, and is read as no banner (the page's own header is the one);
+ * - its canvas filled the window, and the page did not scroll: the canvas fills the window again, from the tool's bar at
+ *   the top of it (the one bar that sticks while a design is open), and the page, which is the owner's and goes on under
+ *   the tool, is read as scrolling;
+ * - its wordmark was shown, and had its own row on a narrow screen: on the home page it is not shown (the page's header
+ *   carries the name), and is read as hidden;
+ * - the start screen's title was shown, at most 48px (32px on a phone), balanced, with "one-page" unbroken: on the home
+ *   page it is not shown (the page's own h1 stands right above the card), and is read as hidden, with the three steps
+ *   in their row.
+ */
+
+/** The name of the current step is the heading of the step: an h2 on the home page, under the page's own h1 (an h1 wherever the tool is the page). */
+const stepHeading = (page: Page) => page.locator('[aria-current="step"] :is(h1, h2)');
+const steps = (page: Page) => page.getByRole('navigation', { name: 'Steps' });
+const bars = (page: Page) => page.locator('.b-preview [data-section-id]');
+const sideways = (page: Page): Promise<number> => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+test('the bar shows the four steps, marks the current one, and an earlier step goes back', async ({ page }) => {
+  await openBuilder(page);
+  // The four steps are in the markup on every project; on a phone only the current one is shown.
+  await expect(steps(page).locator('li')).toContainText(['Design', 'Your wording', 'Your photos', 'Review and send']);
+  // The current step is marked, and its name is the heading of the page.
+  await expect(page.locator('[aria-current="step"]')).toContainText('Design');
+  await expect(stepHeading(page)).toHaveText('Design');
+  // The name of the current step is the heading of the page, at the size of the other steps in the line.
+  expect(await stepHeading(page).evaluate((el) => getComputedStyle(el).fontSize)).toBe('14px');
+  // A later step is shown and is not a control.
+  await expect(steps(page).locator('li').nth(1).getByRole('button')).toHaveCount(0);
+  await expect(steps(page).getByRole('button', { name: 'Back to design' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await expect(stepHeading(page)).toHaveText('Your wording');
+  await page.getByRole('button', { name: 'Back to design' }).click();
+  await expect(stepHeading(page)).toHaveText('Design');
+});
+
+test('"Next" lies outside the preview, the canvas fills the window, and the frame is as wide as the canvas at 1280px', async ({ page }, testInfo) => {
+  await openBuilder(page);
+  // The bar is the tool's, found by its class inside the designer's region. On the home page it stands inside the page's
+  // <main>, so it is no banner: the page's own header is the one banner, and it holds no "Next".
+  const bar = designer(page).locator('.b-bar');
+  await expect(bar).toHaveCount(1);
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Next: your wording' })).toHaveCount(0);
+  await expect(bar.getByRole('button', { name: 'Next: your wording' })).toBeVisible();
+  // "Next" lies outside the preview: it is in the bar, and not in the tool's own container, where the preview is.
+  await expect(designer(page).locator('.b-main').getByRole('button', { name: 'Next: your wording' })).toHaveCount(0);
+  // The bar shows no name a second time: the page's own header carries the name.
+  await expect(bar.locator('.b-brand')).toBeHidden();
+  // While a design is open on the home page, the tool's bar is the one bar that sticks at the top of the window, with the
+  // step's action always at hand (issue #234, target 1). For the same time the page's own header is neither sticky nor
+  // carries "Start designing": the tool's bar carries the action. The tool says so on <html>, and on each step it brings
+  // itself to the top of the window: on the home page a step began under the page's opening before.
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'open');
+  expect(await bar.evaluate((el) => getComputedStyle(el).position)).toBe('sticky');
+  expect(await page.locator('.pg-header').evaluate((el) => getComputedStyle(el).position)).toBe('static');
+  await expect(page.locator('.pg-header .pg-start')).toBeHidden();
+  // The canvas stands under the bar, and the two fill the window from its top: the tool keeps the window's height, its
+  // bar inside it, and nothing stands over it. (Before, the page's sticky header stood over it, and the canvas's last
+  // 87px on a desk and 141px on a phone were below the fold.)
+  const barBox = (await bar.boundingBox())!;
+  expect(Math.abs(barBox.y)).toBeLessThanOrEqual(1);
+  const toolBox = (await designer(page).locator('.b-tool.b-page').boundingBox())!;
+  const canvas = (await page.locator('.b-canvas').boundingBox())!;
+  expect(canvas.y).toBeGreaterThanOrEqual(barBox.y + barBox.height - 1);
+  // The tool is the window's height to the pixel (100dvh), at the top of the window within a pixel (a scroll may stop
+  // half a pixel short of it), and the canvas ends where the tool does.
+  expect(toolBox.height).toBeCloseTo(page.viewportSize()!.height, 0);
+  expect(Math.abs(toolBox.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(canvas.y + canvas.height - (toolBox.y + toolBox.height))).toBeLessThanOrEqual(1);
+  // The page is the owner's, and goes on under the tool: it scrolls.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight)).toBeGreaterThan(0);
+  if (testInfo.project.name !== 'e2e') return;
+  const frame = page.locator('iframe[name="preview"]');
+  expect((await frame.boundingBox())!.width).toBeGreaterThanOrEqual(1100);
+  expect(await frame.evaluate((el) => getComputedStyle(el.parentElement!).boxShadow)).not.toBe('none');
+  await page.getByRole('radio', { name: 'Phone' }).check();
+  await expect(frame).toHaveCSS('width', '390px');
+  await page.getByRole('radio', { name: 'Tablet' }).check();
+  await expect(frame).toHaveCSS('width', '768px');
+});
+
+test('every control of the toolbar is a button or a radio with a name, 44px at least, with an edge or a fill', async ({ page }, testInfo) => {
+  await openBuilder(page);
+  const controls = page.locator('.b-toolbar button, .b-toolbar .b-seg-option');
+  await expect(controls).toHaveCount(6);
+  const tops: number[] = [];
+  for (let at = 0; at < 6; at++) {
+    const one = controls.nth(at);
+    const box = (await one.boundingBox())!;
+    expect(box.height, `control ${at}`).toBeGreaterThanOrEqual(43);
+    const drawn = await one.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const edge = ['Top', 'Right', 'Bottom', 'Left'].reduce((most, side) => Math.max(most, parseFloat((style as unknown as Record<string, string>)[`border${side}Width`] ?? '0')), 0);
+      return { edge, fill: style.backgroundColor, button: el.tagName === 'BUTTON', text: el.textContent?.trim() ?? '' };
+    });
+    expect(drawn.edge > 0 || drawn.fill !== 'rgba(0, 0, 0, 0)', `control ${at} has an edge or a fill`).toBe(true);
+    if (drawn.button) expect(drawn.text, `control ${at} has a name`).not.toBe('');
+    tops.push(box.y);
+  }
+  if (testInfo.project.name !== 'e2e') return;
+  // At 1280px all six stand in one row.
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2);
+});
+
+test('at 390px the toolbar wraps evenly, one section bar stands over no content and follows the nearest section, and the steps are one short line', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  try {
+    await openBuilder(page);
+    // Every row of the toolbar is filled to its right edge: nothing is orphaned or indented.
+    const rows = await page.evaluate(() => {
+      const toolbar = document.querySelector('.b-toolbar')!;
+      const right = toolbar.getBoundingClientRect().right - parseFloat(getComputedStyle(toolbar).paddingRight);
+      const byTop = new Map<number, number>();
+      for (const item of toolbar.children) {
+        const box = item.getBoundingClientRect();
+        byTop.set(Math.round(box.top), Math.max(byTop.get(Math.round(box.top)) ?? 0, box.right));
+      }
+      return { right, ends: [...byTop.values()] };
+    });
+    expect(rows.ends.length).toBeGreaterThan(1);
+    for (const end of rows.ends) expect(Math.abs(end - rows.right)).toBeLessThan(2);
+    expect(await sideways(page)).toBe(0);
+    // The one bar of a phone: above the frame, never over its content, and the bar of the section nearest the top.
+    await expect(bars(page)).toHaveCount(1);
+    await expect(bars(page)).toHaveAttribute('data-section-id', 'header');
+    const over = await page.evaluate(() => {
+      const frame = document.querySelector('iframe[name="preview"]')!.getBoundingClientRect();
+      const bar = document.querySelector('.b-preview [data-section-id]')!.getBoundingClientRect();
+      return bar.bottom > frame.top && bar.top < frame.bottom;
+    });
+    expect(over).toBe(false);
+    await bringSection(page, 'faq');
+    await expect(bars(page)).toHaveAttribute('data-section-id', 'faq');
+    await expect(bars(page)).toHaveCount(1);
+    // The steps are one short line, with one button that goes back. The bar is found by its class inside the designer's region.
+    await page.getByRole('button', { name: 'Next: your wording' }).click();
+    await expect(page.locator('[aria-current="step"]')).toContainText('Step 2 of 4:');
+    await expect(page.locator('[aria-current="step"] .b-step-of')).toBeVisible();
+    await expect(page.locator('.b-back')).toBeVisible();
+    await expect(designer(page).locator('.b-bar').getByRole('listitem')).toHaveCount(1);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the wording step has a short list of anchors that jump to their forms', async ({ page }) => {
+  await openBuilder(page);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  const anchors = page.getByRole('navigation', { name: 'Forms' }).getByRole('link');
+  await expect(anchors).toHaveText(['Your business', 'Header', 'Hero', 'FAQ', 'Contact and booking', 'Footer']);
+  await anchors.filter({ hasText: /^FAQ$/ }).click();
+  await expect(page.getByRole('group', { name: 'FAQ', exact: true })).toBeInViewport();
+  expect(new URL(page.url()).hash).toBe('#form-faq');
+  expect(await sideways(page)).toBe(0);
+});
+
+test('the start screen shows its button and three steps in one row, and on the home page its own title is not shown', async ({ page }) => {
+  await stubTurnstile(page);
+  await installApiMock(page);
+  await page.goto('/');
+  await expect(designer(page).getByRole('link', { name: 'Start from scratch' })).toBeVisible();
+  // The start screen's own title is the first heading of its block. On the home page it is not shown (plan.md O.6: the
+  // page's own h1 stands right above the card). It is read as hidden, and the page's one h1 is read as the owner's: it
+  // stands outside the designer.
+  await expect(designer(page).locator('.b-start > :is(h1, h2):first-of-type')).toBeHidden();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+  expect(await page.getByRole('heading', { level: 1 }).evaluate((el) => el.closest('[aria-label="The designer"]') === null)).toBe(true);
+  // On the start screen, with no design open, the page's header is as it is: sticky, and carrying "Start designing".
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'closed');
+  expect(await page.locator('.pg-header').evaluate((el) => getComputedStyle(el).position)).toBe('sticky');
+  await expect(page.locator('.pg-header .pg-start')).toBeVisible();
+  // The card stands in the page's column: its edge is where the hero's title and the wordmark begin.
+  const left = (selector: string): Promise<number> => page.locator(selector).evaluate((el) => Math.round(el.getBoundingClientRect().left));
+  const card = await designer(page).locator('.b-main').evaluate((el) => Math.round(el.getBoundingClientRect().left));
+  expect(Math.abs(card - (await left('.pg-wordmark'))), 'the card against the wordmark').toBeLessThanOrEqual(1);
+  expect(Math.abs(card - (await left('.pg-opening h1'))), 'the card against the title').toBeLessThanOrEqual(1);
+  // The three steps, in one row.
+  const tiles = designer(page).locator('.b-start-step');
+  await expect(tiles).toHaveCount(3);
+  await expect(tiles.first().locator('svg')).toHaveCount(1);
+  const tops = await tiles.evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().top)));
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+  expect(await sideways(page)).toBe(0);
+});
+
+test('on the home page, with the tool open, the page has one main with the designer\'s region inside it, no accessibility violation, and the tool at the top of the window: on the five steps', async ({ page }) => {
+  await stubTurnstile(page);
+  await installApiMock(page);
+  await page.goto('/');
+  const read = async (where: string, barShown: boolean): Promise<void> => {
+    // A main may not stand inside another. The owner's page has one; the tool, inside the designer's region, adds none
+    // there (src/builder/shell/StepView.tsx), and the region stands inside the page's one main.
+    expect(await page.evaluate(() => document.querySelectorAll('main').length), where).toBe(1);
+    await expect(page.getByRole('main'), where).toHaveCount(1);
+    await expect(designer(page), where).toHaveCount(1);
+    expect(await designer(page).evaluate((el) => el.closest('main') !== null), where).toBe(true);
+    // On each step the tool comes to the top of the window (src/builder/app.tsx): its bar is at the top, on a step of
+    // 5000px as on one of 800. (The bar is not drawn on the start screen.)
+    if (barShown) expect(Math.abs((await designer(page).locator('.b-bar').boundingBox())!.y), `${where}: the bar at the top`).toBeLessThanOrEqual(1);
+    // The project's tags, as every scan of these tests reads them.
+    const wcag = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(wcag.violations.map((one) => `${where}: ${one.id}: ${one.nodes.length} nodes`)).toEqual([]);
+    // The rule that holds a main inside another carries none of those tags: it is read on its own.
+    const landmarks = await new AxeBuilder({ page }).withRules(['landmark-main-is-top-level']).analyze();
+    expect(landmarks.violations.map((one) => `${where}: ${one.id}: ${one.nodes.length} nodes`)).toEqual([]);
+  };
+  await expect(designer(page).getByRole('link', { name: 'Start from scratch' })).toBeVisible();
+  await read('the start screen', false);
+  await designer(page).getByRole('link', { name: 'Start from scratch' }).click();
+  await expect(designer(page).getByRole('heading', { name: 'Design' })).toBeVisible();
+  await read('the design step', true);
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  await expect(designer(page).getByRole('heading', { name: 'Your wording' })).toBeVisible();
+  await read('the wording step', true);
+  await fillRequiredFacts(page);
+  await page.getByRole('button', { name: 'Next: your photos' }).click();
+  await expect(designer(page).getByRole('heading', { name: 'Your photos' })).toBeVisible();
+  await read('the photos step', true);
+  await page.getByRole('button', { name: 'Next: review and send' }).click();
+  await expect(designer(page).getByRole('heading', { name: 'Review and send' })).toBeVisible();
+  await read('the review step', true);
+});
+test('every icon of the tool has its drawing on the design step and on the wording step', async ({ page }, testInfo) => {
+  await openBuilder(page);
+  // What the page's icons point at and hold nowhere.
+  const missing = (): Promise<string[]> =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<SVGUseElement>('svg use')]
+        .map((use) => use.getAttribute('href') ?? '')
+        .filter((href) => href !== '' && document.getElementById(href.slice(1)) === null),
+    );
+  // The two lists that open from the toolbar (the theme, a section to add) show a caret.
+  await expect(page.locator('.b-toolbar .b-caret')).toHaveCount(2);
+  expect(await missing()).toEqual([]);
+  // Where the caret is shown, it is drawn: a `use` that points at nothing draws an empty box.
+  if (testInfo.project.name === 'e2e') {
+    expect(await page.locator('.b-toolbar .b-caret').first().evaluate((el) => (el as SVGSVGElement).getBBox().width)).toBeGreaterThan(4);
+  }
+  await page.getByRole('button', { name: 'Next: your wording' }).click();
+  expect(await missing()).toEqual([]);
+});
+
+/** What is wrong on the step that is showing, when nothing is: nothing overlaps in the bar, the name of the step and every choice of the width are inside the window and whole, and the page does not scroll sideways. Where the wordmark is shown, it is inside the window and whole too, and overlaps no step. */
+const faults = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const rect = (el: Element) => el.getBoundingClientRect();
+    const over = (a: DOMRect, b: DOMRect): boolean => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+    const out: string[] = [];
+    const brand = document.querySelector('.b-brand')!;
+    const steps = document.querySelector('.b-steps')!;
+    // On the home page the wordmark is not shown (the page's own header carries the name): it is read as hidden by the
+    // test, and is not looked for here.
+    const brandShown = rect(brand).width > 0;
+    if (brandShown && over(rect(brand), rect(steps))) out.push('the wordmark and the step line overlap');
+    for (const one of [brand, document.querySelector('[aria-current="step"] :is(h1, h2)')!, ...document.querySelectorAll('.b-seg-option')]) {
+      if (one === brand && !brandShown) continue;
+      const r = rect(one);
+      if (r.width === 0 || r.left < -0.5 || r.right > innerWidth + 0.5) out.push(`outside the window or not shown: ${(one.textContent ?? '').trim()}`);
+    }
+    const seg = document.querySelector('.b-seg')!;
+    if (seg.scrollWidth > seg.clientWidth + 1) out.push('the width of the preview is cut');
+    for (const status of document.querySelectorAll<HTMLElement>('.b-sec-status')) {
+      if (status.scrollWidth > status.clientWidth + 1) out.push('a section bar shortens what it says');
+    }
+    if (document.documentElement.scrollWidth - document.documentElement.clientWidth > 0) out.push('the page scrolls sideways');
+    return out;
+  });
+
+test('at 320px nothing is lost (WCAG 1.4.10): the step line and the action each have their own row, and the width of the preview is whole, on every step', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  try {
+    await openBuilder(page);
+    // On the home page the wordmark is not shown (the page's own header carries the name), and it is read as hidden.
+    await expect(designer(page).locator('.b-brand')).toBeHidden();
+    expect(await faults(page), 'design').toEqual([]);
+    await page.getByRole('button', { name: 'Next: your wording' }).click();
+    expect(await faults(page), 'wording').toEqual([]);
+    await fillRequiredFacts(page);
+    await page.getByRole('button', { name: 'Next: your photos' }).click();
+    expect(await faults(page), 'photos').toEqual([]);
+    await page.getByRole('button', { name: 'Next: review and send' }).click();
+    expect(await faults(page), 'review').toEqual([]);
+    // On the narrowest step line the bar has two rows here, the wordmark being hidden: the step, then the way back and the action.
+    const rows = await page.evaluate(() => {
+      const top = (selector: string): number => Math.round(document.querySelector(selector)!.getBoundingClientRect().top);
+      return [top('.b-steps'), top('.b-bar-actions')];
+    });
+    expect(rows[0]).toBeLessThan(rows[1]!);
+  } finally {
+    await context.close();
+  }
+});
+```
 
 - [ ] **Step 1: Write the failing test**
 
@@ -6834,7 +7197,7 @@ git commit -m "Task 3.5: photos"
 
 ```ts
 import { expect, test, type Page } from '@playwright/test';
-import { fillRequiredFacts, openBuilder } from '../helpers/builder';
+import { designer, fillRequiredFacts, openBuilder } from '../helpers/builder';
 import { library } from '../helpers/vite';
 
 // The double's state comes through Vite, from the same module `openBuilder` installs the double from (K.3): what a
@@ -6882,7 +7245,8 @@ test('sending needs the tick for the terms, then adds the contact details and ca
 test('the two legal links lead to their pages in a new tab, and news is not ticked in advance', async ({ page }) => {
   await reachSend(page);
   for (const [name, href] of [['Privacy policy', '/privacy/'], ['Terms of use', '/terms/']]) {
-    const link = page.getByRole('link', { name });
+    // Two links of one name are on the page since the footer links to each legal page (Task 3.11): the designer's own, and the footer's. This reads the designer's.
+    const link = page.getByRole('region', { name: 'The designer' }).getByRole('link', { name });
     await expect(link).toHaveAttribute('href', href!);
     await expect(link).toHaveAttribute('target', '_blank');
   }
@@ -6912,7 +7276,7 @@ test('a save refused for its design shows each error at its control, brings the 
     ],
   });
   await page.getByRole('button', { name: 'Save and get a link' }).click();
-  await expect(page.getByRole('heading', { name: 'Design' })).toBeVisible();
+  await expect(designer(page).getByRole('heading', { name: 'Design' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveText('We could not save your design. Nothing you typed is lost.');
   const theme = page.getByRole('button', { name: 'Theme: Sunlit' });
   await expect(theme).toHaveAccessibleDescription(/Change this and try again\./);
@@ -7171,14 +7535,14 @@ The checks a person does by hand are in Stage 5 (5.4). An agent may do them firs
 ### Task 3.9: The owner's public pages and the search check
 
 **Files:**
-- Create: `vite.pages.config.ts`, `src/pages/build.ts`, `read.ts`, `render.ts`, `home.ts`, `seo.ts`, `styles.css`, `templates/_headers`
+- Create: `vite.pages.config.ts`, `playwright.weight.config.ts` (the configuration of the project `weight`, which reads the weight of a page's first screen), `src/pages/build.ts`, `read.ts`, `render.ts`, `home.ts`, `seo.ts`, `styles.css`, `templates/_headers`
 - Create: `scripts/home-plugin.ts`, `scripts/make-pictures.mjs`, `src/builder/boot.tsx`, `public/favicon.svg`
 - Create: `content/site.ts`, `content/home.md`, `content/faq.json`, `content/pages/prices.md`, `content/pages/how-it-works.md`
-- Create by hand, once: `content/og.jpg` and `content/designer.webp`, with `scripts/make-pictures.mjs`
-- Modify: `index.html`, `vite.config.ts`, `package.json`, `.gitignore`, `eslint.config.js`, `tsconfig.json` (it takes `content` in, so `site.ts` is type-checked), `vitest.config.ts`, `playwright.config.ts`, `src/builder/main.tsx`
-- Delete: the hand-written `public/_headers` and `public/404.html`. Both are written by `npm run pages` from now on.
+- Create by hand, once: `content/og.jpg`, `content/designer.webp` and `content/designer-phone.webp`, with `scripts/make-pictures.mjs`
+- Modify: `index.html`, `vite.config.ts`, `package.json`, `.gitignore`, `eslint.config.js`, `tsconfig.json` (it takes `content` in, so `site.ts` is type-checked), `vitest.config.ts`, `playwright.config.ts`, `src/builder/main.tsx`, `src/builder/pages/StartPage.tsx`, `tests/helpers/builder.ts`, `tests/e2e/start.spec.ts`, `tests/e2e/send.spec.ts` (the designer's headings are looked up in its region) (the level of its headings follows the route, as `StepShell`'s already does), `src/server/security.ts` (its `SECURITY_HEADERS` carries the policy the build writes, the hash of the inline line included), `.github/workflows/ci.yml` (the block of Task 1.1: `build` and `test:pages` are run once, and the pages are written before the sweep), `tests/unit/lint.test.ts` (it reads `src/pages/styles.css`)
+- Written again by `npm run pages`, and kept in the tree tracked: `public/_headers` and `public/404.html`. The tree holds what the build wrote (`tests/pages/written.test.ts` reads it), so a fresh checkout's `npm run test` needs no build before it (issue #242).
 - Create for the tests: `tests/fixtures/bad/seo/`
-- Test: `tests/pages/seo.test.ts`, `tests/e2e/public.spec.ts`, `tests/e2e/public-weight.spec.ts`
+- Test: `tests/pages/seo.test.ts`, `tests/pages/written.test.ts`, `tests/pages/render.test.ts`, `tests/unit/start-page-heading.test.tsx`, `tests/e2e/public.spec.ts`, `tests/e2e/public-weight.spec.ts`
 
 **Needs:** Task 3.6 and Task 4.1. **Protected:** `content/site.ts`.
 **Produces:** `SITE`, `markdown()`, `readFolder()`, `readMarkdownFile()`, `need()`, `headOf()`, `headerOf()`, `footerOf()`, `renderPage(input)`, `homePage()`, `checkSeo(folder, site)`, `addressOf(file)`, `homePlugin()`, the scripts `pages`, `test:pages`, `check:seo` and `check:lighthouse`.
@@ -7204,6 +7568,7 @@ Appendix O has the code and the file formats.
 
 ```ts
 import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { installApiMock } from '../helpers/api';
 import { stubTurnstile } from '../helpers/turnstile';
 
@@ -7215,7 +7580,10 @@ test('the home page can be read with JavaScript switched off', async ({ browser,
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Start designing' }).first()).toHaveAttribute('href', '#designer');
-  await expect(page.getByText('The designer needs JavaScript.')).toBeVisible();
+  // Playwright's getByText reads no text inside <noscript>, so the note is looked for by its element.
+  const note = page.locator('noscript .pg-noscript');
+  await expect(note).toBeVisible();
+  await expect(note).toHaveText(/The designer needs JavaScript\./);
   for (const name of ['Prices', 'How it works']) {
     await expect(page.getByRole('contentinfo').getByRole('link', { name }), name).toBeVisible();
   }
@@ -7235,7 +7603,7 @@ test('a private link page hides the home content, and the step headings are its 
   await stubTurnstile(page);
   await installApiMock(page);
   await page.goto('/d/nope');
-  await expect(page).toHaveAttribute('html', 'data-route', 'app');
+  await expect(page.locator('html')).toHaveAttribute('data-route', 'app');
   await expect(page.locator('[data-route="home"]').first()).toBeHidden();
   await expect(page.getByRole('heading', { name: 'This link does not work', level: 1 })).toBeVisible();
 });
@@ -7260,7 +7628,10 @@ test('a wrong address answers 404 with a page a person can read', async ({ page 
 test('nothing is offered to a search engine before launch', async ({ page }) => {
   for (const path of ALL) {
     await page.goto(path);
-    await expect(page.locator('meta[name="robots"]'), path).toHaveAttribute('content', 'noindex');
+    // The dev server writes a robots meta of its own on the home page, so every one on the page is read.
+    const contents = await page.locator('meta[name="robots"]').evaluateAll((metas) => metas.map((meta) => meta.getAttribute('content')));
+    expect(contents.length, path).toBeGreaterThan(0);
+    expect(contents.every((content) => content === 'noindex'), path).toBe(true);
   }
   const robots = await (await page.request.get('/robots.txt')).text();
   expect(robots).toContain('Disallow: /');
@@ -7275,7 +7646,7 @@ test('the public pages have no accessibility violations', async ({ page }) => {
 });
 ```
 
-The import is `import AxeBuilder from '@axe-core/playwright';`. The home page is scanned with the designer still to come. Task 3.11 adds the legal pages to `ALL`, and Task 3.10 adds `/blog/` and a post.
+The home page is scanned with the designer still to come. The fixtures of the search check hold a known-bad for every rule of O.7: each bad page is one good page with one fault. Two lines of these two specs are not what they first were, each because it could not pass as written: Playwright's `getByText` reads no text inside `<noscript>`, so the note is looked for by its element; the dev server of Vite writes a robots meta of its own on the home page, so every one on the page is read. The weight spec's two corrections of the review are written under its block. Task 3.11 adds the legal pages to `ALL`, and Task 3.10 adds `/blog/` and a post.
 
 The last test is turned around in 5.5, when the owner sets `launchReady` to `true`. Task 3.11 adds the five legal pages to `PAGES`, and a check that the footer links to each of them.
 
@@ -7284,23 +7655,98 @@ The last test is turned around in 5.5, when the owner sets `launchReady` to `tru
 ```ts
 import { expect, test } from '@playwright/test';
 
+interface FirstScreen {
+  requests: number;
+  bytes: number;
+}
+
+// It runs in the project `weight`, which has a configuration of its own (playwright.weight.config.ts), against a preview
+// of the production build: the first screen is measured where a visitor gets the page. The dev server adds its own client
+// and its unbundled modules, which no visitor downloads. Each path's numbers are printed, for a report.
 for (const path of ['/', '/prices/', '/how-it-works/']) {
   test(`${path}: the first screen is at most 300 KB in 15 requests`, async ({ page }) => {
-    let bytes = 0;
-    let requests = 0;
-    page.on('response', async (response) => {
-      requests += 1;
-      bytes += (await response.body()).byteLength;
-    });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(path, { waitUntil: 'load' });
-    expect(requests, path).toBeLessThanOrEqual(15);
-    expect(bytes, path).toBeLessThanOrEqual(300 * 1024);
+    // The page is left until its network is idle, so that an answer that comes late is in the page's record. A page
+    // whose network is never idle is read as it stands after ten seconds: this wait is no check.
+    await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => undefined);
+    // The first screen is what the page asks for before its `load` event. What is asked for after it is not the first
+    // screen: on the home page that is the designer's code, which starts when the browser is idle after `load`
+    // (`src/builder/boot.tsx`). "Before" is read on the page's own clock, in the page: a file counts when it started
+    // before `loadEventStart`, the moment the load event fired. The test could not tell it from its own side: it hears
+    // of the load event a little after the page fired it, and in that gap the designer's two files were asked for.
+    // Counted on that clock, they made 8 requests in two runs of four, and 6 in the other two.
+    const first = await page.evaluate((): FirstScreen => {
+      const own = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
+      const files = (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter((one) => one.startTime < own.loadEventStart);
+      // Each file is counted with all of its bytes, from the page's own reading of the answer it got. (Read from the
+      // test's side, only the answers that had come when the test looked were counted: with three tests at once, a
+      // page's two fonts, about 85 kB, were left out of `/prices/`, which read 58,816 bytes.)
+      return { requests: 1 + files.length, bytes: own.decodedBodySize + files.reduce((total, one) => total + one.decodedBodySize, 0) };
+    });
+    console.log(`${path}: ${first.requests} requests, ${first.bytes} bytes before load.`);
+    // The page itself and its stylesheet are always asked for before `load`, so less than that is a reading that failed.
+    expect(first.requests, path).toBeGreaterThanOrEqual(2);
+    expect(first.requests, path).toBeLessThanOrEqual(15);
+    expect(first.bytes, path).toBeLessThanOrEqual(300 * 1024);
   });
 }
 ```
 
-This test is also the proof that the designer waits. If its code loaded before the `load` event, the weight would be far over.
+This test is also the proof that the designer waits. If its code loaded before the `load` event, the weight would be far over. The first screen is what the page asks for before its `load` event: a request is counted when it starts before it, and one that starts after it is not. (CI's first run counted 18 where 15 are allowed: the designer began to load after `load` while the test was still reading sizes.)
+
+**Two corrections of the review, each with what it showed.** (1) *Before `load` is read on the page's own clock.* The block first let the test decide, counting a request while it had not yet heard of the `load` event. It hears of the event a little after the page fired it, and on the home page the designer's two files are asked for in that gap, since the browser is idle at once: in two runs of four they were counted (8 requests, their bytes not yet there to be read), and in two they were not (6 requests). The page decides now: a file counts when it started before `loadEventStart`, the moment the load event fired, and a file asked for by a callback that runs after `load` never did. (2) *A file is counted with all of its bytes, or not at all.* The block first read each answer's body from the test's side, and only the answers that had come when the test looked were counted: with three tests at once, `/prices/` read 58,816 bytes, without its two fonts (about 85 kB; 143,692 with them). The page's own reading of each answer is taken now, once its network is idle.
+
+**It runs on the production build, not on the dev server.** The first screen is measured where a visitor gets the page. The dev server is not that: it adds its own client and serves every module on its own, which no visitor downloads, and it made `/` 408 kB before `load` against a limit of 300 kB, where the built page is about 180 kB (CI run on `7a7efca`, and the project manager's decision of the review). So the spec is read by one project, `weight`, in **a configuration of its own**, `playwright.weight.config.ts`, which the script `test:weight` names. Its one server is a preview of the production build (`npm run build`, which runs `npm run pages` first), on the port after the dev server's. The two end-to-end projects of `playwright.config.ts` leave the spec out (`testIgnore`), so it is never read on the dev server. **It is not a second server in `playwright.config.ts`:** a Playwright run starts every server its configuration names, and as a second server there the preview was started by the sweep's runs and by the end-to-end runs too, which build the site beside the dev server and have nothing to do with it (CI run 46151688918 on `4d5b980`: seventeen sweep jobs failed inside a minute, on `/bin/sh: 1: vite: not found`). With a file of its own, those runs start exactly the server they started before. Its command goes through npm for the same reason: a Playwright run starts a server's command in a plain shell, where `vite` is on no path; only an npm script has `node_modules/.bin` on its path. The limits stay 300 KB and 15 requests, and the three pages are still read. The workflow runs `npm run test:weight` once, after `npm run build`. Each path's numbers are printed, for a report.
+
+`playwright.weight.config.ts`:
+
+```ts
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from '@playwright/test';
+import { portOf } from './playwright.config';
+
+/**
+ * One project, `weight`, and one spec, tests/e2e/public-weight.spec.ts (Task 3.9): the weight of a public page's first
+ * screen is read where a visitor gets the page, the production build served by `vite preview`. The dev server is not
+ * that: it adds its own client and serves every module on its own, which no visitor downloads (on `/`, about 225 kB
+ * more before `load`). The script `test:weight` (package.json) runs it: `npm run test:weight`.
+ *
+ * It is a configuration of its own, and not a second server in playwright.config.ts. A Playwright run starts every
+ * server its configuration names: as a second server there, the preview was started by the sweep's runs and by the
+ * end-to-end runs too, which build the site beside the dev server and have nothing to do with it (CI run 46151688918
+ * on `4d5b980`: seventeen sweep jobs failed inside a minute). With this file those runs start exactly the server they
+ * started before, and this one starts exactly its own.
+ *
+ * The preview's port stands next to the dev server's, and follows it when `DEV_SERVER_PORT` names one, so the two are
+ * never the same and two trees on one machine draw two pairs.
+ */
+const folder = fileURLToPath(new URL('.', import.meta.url));
+const port = portOf(folder);
+const previewPort = port < 65_535 ? port + 1 : port - 1;
+
+export default defineConfig({
+  testDir: './tests',
+  fullyParallel: true,
+  retries: 0,
+  reporter: [['list']],
+  use: { trace: 'retain-on-failure', baseURL: `http://localhost:${previewPort}` },
+  projects: [{ name: 'weight', testMatch: /tests\/e2e\/public-weight\.spec\.ts/ }],
+  // The production build (`npm run pages` first, then `vite build`), served as a visitor gets it.
+  // `--strictPort`: a taken port stops Vite. `reuseExistingServer: false`: a taken port stops the run. A run never
+  // reads a server it did not start.
+  // Both halves go through npm: a Playwright run starts this command in a plain shell, where `vite` is on no path
+  // (CI run 46151688918: "/bin/sh: 1: vite: not found"). Only an npm script has node_modules/.bin on its path.
+  webServer: {
+    command: `npm run build && npm run preview -- --port ${previewPort} --strictPort`,
+    port: previewPort,
+    reuseExistingServer: false,
+    timeout: 120_000,
+  },
+});
+```
+
+From the review of the first run, Task 3.9 also changes three files of earlier tasks, each with its block: `tests/helpers/builder.ts` and the two lines of `tests/e2e/start.spec.ts` and `tests/e2e/send.spec.ts` that look the designer's heading up, which are now looked up inside the designer's region. From its third round it changes one more, `tests/e2e/look.spec.ts` (the builder's own look, issue #234), whose block stands in Task 3.3: on the home page the tool is one part of the page, so the spec is read there for what that makes different, and on a private link, where the tool is the page, for everything else. That round also changes the page itself, each in its block: the dot between the address and the address to write to is bound to what follows it, and is not shown on a phone, where the two stand on their own lines (it was left dangling at the end of the first line); and the designer's picture for a phone, `content/designer-phone.webp`, is a second picture, made by the same script and copied by the same build (O.4, O.6 and O.10).
 
 `tests/pages/seo.test.ts`:
 
@@ -7310,7 +7756,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { checkSeo } from '../../src/pages/seo';
-import { SITE } from '../../../content/site';
+import { SITE } from '../../content/site';
 
 const BAD = 'tests/fixtures/bad/seo';
 const AS_BUILT = { launchReady: false };
@@ -7332,36 +7778,75 @@ function withPage(file: string): string {
   return dir;
 }
 
-const rules = (dir: string) => checkSeo(dir, AS_BUILT).map((issue) => issue.rule);
+/** The good pages with their prices page replaced by one bad example. */
+function withPricesPage(file: string): string {
+  const dir = copyOfGood();
+  cpSync(join(BAD, file), join(dir, 'prices', 'index.html'));
+  return dir;
+}
+
+const rules = (dir: string, site: { launchReady: boolean } = AS_BUILT): string[] => checkSeo(dir, site).map((issue) => issue.rule);
 
 describe('the search check', () => {
   it('passes a good set of pages', () => {
     expect(checkSeo(join(BAD, 'good'), AS_BUILT)).toEqual([]);
   });
 
+  // Each file is the good home page with one fault, so one rule speaks and no other does.
   it.each([
     ['two-h1.html', 'one-h1'],
     ['skipped-heading.html', 'heading-order'],
     ['long-title.html', 'title-length'],
+    ['no-title.html', 'title'],
     ['no-description.html', 'description'],
     ['no-canonical.html', 'canonical'],
     ['no-share-image.html', 'share-tags'],
     ['bad-json.html', 'structured-data'],
     ['dead-link.html', 'internal-link'],
+    ['link-no-anchor.html', 'internal-link'],
     ['image-without-size.html', 'image'],
+    ['image-no-alt.html', 'image'],
+    ['image-no-file.html', 'image'],
     ['no-words.html', 'words'],
-  ])('reports %s', (file, rule) => {
-    expect(rules(withPage(file))).toContain(rule);
+    ['no-language.html', 'language'],
+    ['no-noindex.html', 'noindex'],
+  ])('reports %s, and nothing else', (file, rule) => {
+    expect(rules(withPage(file))).toEqual([rule]);
   });
 
-  it('reports a title another page uses, a page the sitemap leaves out, and a sitemap address with no page', () => {
+  it('reports a title and a description another page uses, and a link whose anchor is not on the page it leads to', () => {
+    // The good prices page links to the designer's place on the home page, as the header of every page does: that link is followed to the home page.
+    expect(rules(join(BAD, 'good'))).toEqual([]);
+    for (const [file, rule] of [['duplicate-title.html', 'title-used'], ['used-description.html', 'description'], ['no-anchor-on-home.html', 'internal-link']] as const) {
+      expect(rules(withPricesPage(file)), file).toContain(rule);
+    }
+  });
+
+  it('reports a page the sitemap leaves out, and a sitemap address with no page', () => {
     const dir = copyOfGood();
-    cpSync(join(BAD, 'duplicate-title.html'), join(dir, 'prices', 'index.html'));
-    expect(rules(dir)).toContain('title-used');
     cpSync(join(BAD, 'sitemap-missing-page.xml'), join(dir, 'sitemap.xml'));
-    expect(rules(dir)).toContain('sitemap');
+    expect(rules(dir)).toEqual(['sitemap']);
     cpSync(join(BAD, 'sitemap-extra-page.xml'), join(dir, 'sitemap.xml'));
-    expect(rules(dir)).toContain('sitemap');
+    expect(rules(dir)).toEqual(['sitemap']);
+  });
+
+  it('before launch, reports a page that does not ask not to be listed, and a robots.txt that lets a search engine in', () => {
+    // The good pages ask not to be listed and their robots.txt allows nothing: nothing is reported.
+    expect(rules(join(BAD, 'good'), { launchReady: false })).toEqual([]);
+    const dir = copyOfGood();
+    cpSync(join(BAD, 'robots-allows.txt'), join(dir, 'robots.txt'));
+    expect(rules(dir)).toEqual(['robots']);
+  });
+
+  it('after launch, reports every page that still asks not to be listed, and a robots.txt that allows nothing', () => {
+    const found = checkSeo(join(BAD, 'good'), { launchReady: true });
+    expect(found.map((issue) => `${issue.path} ${issue.rule}`).sort()).toEqual(['index.html noindex', 'prices/index.html noindex', 'privacy/index.html noindex', 'robots.txt robots']);
+    // The robots.txt the build writes after launch keeps only the private pages out. After launch it is right, and
+    // before launch it lets a search engine in.
+    const dir = copyOfGood();
+    cpSync(join(BAD, 'robots-after-launch.txt'), join(dir, 'robots.txt'));
+    expect(rules(dir, { launchReady: true })).toEqual(['noindex', 'noindex', 'noindex']);
+    expect(rules(dir, { launchReady: false })).toEqual(['robots']);
   });
 
   const built = 'dist/client';
@@ -7398,10 +7883,11 @@ Appendix O.1 to O.4 and O.6: `vite.pages.config.ts`, the four files in `src/page
 "test:pages": "vitest run tests/pages",
 "check:seo": "npm run build && vitest run tests/pages/seo.test.ts",
 "check:lighthouse": "node scripts/lighthouse.mjs",
-"check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run test:pages && npm run test:sweep"
+"test:weight": "playwright test --config playwright.weight.config.ts",
+"check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run test:pages && npm run test:weight && npm run test:sweep"
 ```
 
-- `.gitignore` gains everything `npm run pages` writes (the list is in O.4). `eslint.config.js` ignores `dist-pages/**`. `vitest.config.ts` includes `tests/pages/**/*.test.ts`.
+- `.gitignore` gains everything `npm run pages` writes but the two tracked files (the list is in O.4). `eslint.config.js` ignores `dist-pages/**`. `vitest.config.ts` includes `tests/pages/**/*.test.ts`.
 - `index.html` loses its `noindex` line. The plugin writes it while `launchReady` is false.
 - `src/builder/main.tsx`: the heading level by route, and the designer picture is removed when the designer appears.
 - `content/site.ts` and the drafts are written with `SAMPLE` where only the owner knows the answer.
@@ -7432,7 +7918,7 @@ git commit -m "Task 3.9: public pages, lazy designer and the search check"
 **Files:**
 - Create: `src/pages/blog.ts`, `src/pages/feed.ts`, `scripts/blog-image.mjs`
 - Create: `content/blog/_template.md`, `content/blog/images/`, and two example posts
-- Modify: `src/pages/build.ts`, `src/pages/render.ts`, `src/pages/seo.ts`, `playwright.config.ts`, `package.json`
+- Modify: `src/pages/build.ts`, `src/pages/render.ts`, `src/pages/seo.ts`, `src/pages/home.ts` (the line `{{posts}}` of the home page becomes the newest posts), `content/home.md` (it gains that line), `playwright.config.ts`, `package.json`
 - Create for the tests: `tests/fixtures/blog/`
 - Test: `tests/pages/blog.test.ts`, `tests/e2e/blog.spec.ts`
 
@@ -7454,11 +7940,36 @@ The blog is how the owner's site answers the questions people type into a search
 `tests/pages/blog.test.ts`:
 
 ```ts
-import { describe, expect, it } from 'vitest';
-import { postUrl, readPosts } from '../../src/pages/blog';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { SITE } from '../../content/site';
+import { postUrl, readPosts, type Post } from '../../src/pages/blog';
+import { blogListPage, pictureOf, postPage, postText, sitemapOf } from '../../src/pages/build';
 import { renderFeed } from '../../src/pages/feed';
+import { checkSeo } from '../../src/pages/seo';
 
 const POSTS = 'tests/fixtures/blog';
+/** The prepared pictures of a post, as `npm run blog:image` writes them. */
+const IMAGES = 'tests/fixtures/blog-images';
+const made: string[] = [];
+afterAll(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+
+/** A post long enough for the rule of the 300 words. */
+const post = (fields: Partial<Post> = {}): Post => ({
+  slug: 'a-post',
+  title: 'A post to be read by a check',
+  description: 'A post written for a test: it has an author, the day it was published and the day it was changed, and enough words to be read.',
+  published: '2026-01-05',
+  updated: '2026-01-07',
+  author: 'A. Person',
+  tags: ['planning'],
+  draft: false,
+  body: `The first paragraph.\n\n## A part\n\n${'word '.repeat(320)}`,
+  folder: POSTS,
+  ...fields,
+});
 
 describe('the blog', () => {
   it('lists published posts newest first, and leaves drafts out', () => {
@@ -7483,6 +7994,86 @@ describe('the blog', () => {
     expect(xml).toContain('<link>https://example.workers.dev/blog/second-post/</link>');
   });
 });
+
+describe('a post\'s page', () => {
+  const others = [post({ slug: 'other', title: 'Another post' }), post({ slug: 'third', title: 'A third post' }), post({ slug: 'fourth', title: 'A fourth post' })];
+  const html = postPage(SITE, post(), others, [], []);
+
+  it('has its title as the h1, and one line with the author and the two dates, shown and carried as data', () => {
+    expect(html).toContain('<title>A post to be read by a check | Website Creator</title>');
+    expect(html).toContain('<h1 id="pg-title">A post to be read by a check</h1>');
+    expect(html).toContain('data-author="A. Person" data-published="2026-01-05" data-updated="2026-01-07"');
+    expect(html).toContain('Published <time datetime="2026-01-05">5 January 2026</time>. Updated <time datetime="2026-01-07">7 January 2026</time>.');
+  });
+
+  it('repeats the author and the dates in its structured data, and leads home by a trail of crumbs', () => {
+    const data = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)![1]!);
+    expect(data['@graph'][0]).toMatchObject({ '@type': 'BlogPosting', headline: 'A post to be read by a check', datePublished: '2026-01-05', dateModified: '2026-01-07', author: { '@type': 'Person', name: 'A. Person' } });
+    expect(data['@graph'][1]['@type']).toBe('BreadcrumbList');
+    expect(html).toContain('Tags: planning');
+  });
+
+  it('writes its files two folders up, because it lives at /blog/<slug>/', () => {
+    expect(html).toContain('<link rel="stylesheet" href="../../pages.css" />');
+    expect(html).toContain('href="../../fonts/fraunces/');
+    expect(html).toContain('<link rel="canonical" href="https://website-creator.example.workers.dev/blog/a-post/" />');
+    expect(html).toContain('<a href="../../blog/">From the blog</a>');
+  });
+
+  it('ends with two other posts and the way to the designer', () => {
+    expect(html).toContain('<a href="../other/">Another post</a>');
+    expect(html).toContain('<a href="../third/">A third post</a>');
+    expect(html).not.toContain('A fourth post');
+    expect(html).toContain('<a class="ui-btn ui-btn-primary" href="../../#designer">Start designing</a>');
+  });
+
+  it('shows a picture of the post in its two widths, holding its size, and stops the build when it was not prepared', () => {
+    const at = (target: string): string => `../../${target}`;
+    const picture = postText(post({ body: 'Before.\n\n![What it shows](images/ready.webp)\n\nAfter.' }), at, IMAGES);
+    expect(picture).toContain('<img src="../../blog/images/ready-800.webp" srcset="../../blog/images/ready-1600.webp 1600w, ../../blog/images/ready-800.webp 800w"');
+    expect(picture).toContain('width="800" height="450" alt="What it shows" loading="lazy" decoding="async"');
+    expect(() => pictureOf('What it shows', 'never-prepared', at, IMAGES)).toThrow(/never-prepared/);
+  });
+});
+
+describe('the blog\'s list', () => {
+  const newest = post({ slug: 'newest', published: '2026-02-01' });
+  const older = post({ slug: 'older', published: '2026-01-01' });
+  const html = blogListPage(SITE, [newest, older], [], []);
+
+  it('is called "From the blog", and lists each post as its title, its dates, its author and its description', () => {
+    expect(html).toContain('<h1 id="pg-title">From the blog</h1>');
+    const first = html.indexOf('<a href="newest/">A post to be read by a check</a>');
+    const second = html.indexOf('<a href="older/">A post to be read by a check</a>');
+    expect(first).toBeGreaterThan(-1);
+    expect(first).toBeLessThan(second);
+    expect(html).toContain('By A. Person. Published <time datetime="2026-02-01">1 February 2026</time>.');
+  });
+});
+
+describe('the search check on the blog', () => {
+  /** The good fixture pages, with the blog's list and one post added, and a sitemap that names every page. */
+  function withBlog(change: (post: string) => string = (one) => one): string {
+    const dir = mkdtempSync(join(tmpdir(), 'wc-blog-'));
+    made.push(dir);
+    cpSync('tests/fixtures/bad/seo/good', dir, { recursive: true });
+    const site = { ...SITE, url: 'https://example.test' };
+    mkdirSync(join(dir, 'blog', 'a-post'), { recursive: true });
+    const written = postPage(site, post({ title: 'A post to be read by a check' }), [], [], []);
+    writeFileSync(join(dir, 'blog', 'a-post', 'index.html'), change(written).replaceAll('https://website-creator.example.workers.dev', 'https://example.test'));
+    writeFileSync(join(dir, 'blog', 'index.html'), blogListPage(site, [post()], [], []).replaceAll('https://website-creator.example.workers.dev', 'https://example.test'));
+    writeFileSync(join(dir, 'sitemap.xml'), sitemapOf(site, [['', '2026-01-05'], ['prices/', '2026-01-05'], ['privacy/', '2026-01-05'], ['blog/', '2026-01-05'], ['blog/a-post/', '2026-01-07']]));
+    return dir;
+  }
+
+  it('passes a post whose author and dates are on the page and in its structured data', () => {
+    expect(checkSeo(withBlog(), { launchReady: false })).toEqual([]);
+  });
+  it('reports a post whose author is not on the page, or not the same in its structured data', () => {
+    expect(checkSeo(withBlog((one) => one.replace(' data-author="A. Person"', '')), { launchReady: false }).map((issue) => issue.rule)).toEqual(['post']);
+    expect(checkSeo(withBlog((one) => one.replace('"dateModified":"2026-01-07"', '"dateModified":"2026-02-01"')), { launchReady: false }).map((issue) => issue.rule)).toEqual(['post']);
+  });
+});
 ```
 
 `tests/e2e/blog.spec.ts`:
@@ -7498,8 +8089,9 @@ test('the blog lists the posts, and a post can be read', async ({ page }) => {
   await expect(page).toHaveURL(/\/blog\/[\w-]+\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByRole('main').getByRole('link', { name: 'Start designing' })).toBeVisible();
-  await page.goto('/feed.xml');
-  expect(await page.textContent('xml')).toContain('<rss');
+  // A browser that shows an XML document makes no <xml> element to read, so the feed is read as the text the server sends.
+  const feed = await (await page.request.get('/feed.xml')).text();
+  expect(feed).toContain('<rss');
 });
 ```
 
@@ -7509,6 +8101,8 @@ Run: `npx vitest run tests/pages/blog.test.ts`
 Expected: FAIL, `Failed to resolve import` for `../../src/pages/blog`.
 
 - [ ] **Step 3: Write the blog**
+
+The spec's last lines read the feed as the text the server sends: a browser that shows an XML document makes no `<xml>` element to read, so `page.textContent('xml')` waited for it until the test ran out of time (the run of issue #231).
 
 Appendix O.8. `playwright.config.ts` passes `env: { BLOG_DRAFTS: '1' }` to the web server, so the two example posts exist in tests and nowhere else. Create `tests/fixtures/bad/blog/short-description/` and `tests/fixtures/bad/blog/no-author/` with one post each. `package.json` gains `"blog:image": "node scripts/blog-image.mjs"`.
 
@@ -7531,9 +8125,11 @@ git commit -m "Task 3.10: the blog"
 **Files:**
 - Create: `content/legal/privacy.md`, `terms.md`, `service-agreement.md`, `cookies.md`, `accessibility.md`
 - Create: `src/pages/legal.ts`, `src/pages/cookies.ts`, `scripts/check-blanks.mjs`
-- Modify: `src/pages/build.ts`, `src/pages/render.ts`, `content/site.ts`, `package.json`
+- Modify: `src/pages/build.ts`, `src/pages/render.ts`, `package.json`
 - Create for the tests: `tests/fixtures/legal/clean/`, `tests/fixtures/legal/with-blanks/`
 - Test: `tests/pages/legal.test.ts`
+
+This task does not change `content/site.ts` (issue #256). It reads it: the pages use the six details it already has, and no page needs another. The line below names it because it is a protected area.
 
 **Needs:** Task 3.9 and Task 4.6. **Protected:** `content/site.ts`.
 **Produces:** `LEGAL_POINTS`, `cookieTable({ tools })`, `cookieTableHtml(rows)`, `npm run check:blanks`.
@@ -7556,12 +8152,17 @@ The owner's site tells the truth about itself, the same way a client site does (
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { BANNER_TEXT, heldScripts } from '../../src/site/consent/banner';
 import { CONSENT_TOOLS } from '../../src/site/consent/tools';
-import { cookieTable, cookieTableHtml } from '../../src/pages/cookies';
-import { LEGAL_POINTS } from '../../src/pages/legal';
+import { type Post } from '../../src/pages/blog';
+import { blogListPage, content, legalPageOf, pageOf, postPage } from '../../src/pages/build';
+import { homePage } from '../../src/pages/home';
+import { COOKIE_TEXT, cookieTable, cookieTableHtml } from '../../src/pages/cookies';
+import { checkLegalPages, fillTokens, legalBody, legalInOrder, LEGAL_POINTS } from '../../src/pages/legal';
 import { type PageInput, renderPage } from '../../src/pages/render';
+import { type MarkdownFile, readMarkdownFile } from '../../src/pages/read';
 import { SERVER_COOKIES } from '../../src/shared/cookies';
-import { SITE } from '../../../content/site';
+import { SITE } from '../../content/site';
 
 const PAGES = ['privacy', 'terms', 'service-agreement', 'cookies', 'accessibility'];
 const legal = (name: string) => readFileSync(`content/legal/${name}.md`, 'utf8');
@@ -7579,9 +8180,9 @@ describe("the owner's legal pages", () => {
   });
 
   it('names every point of its checklist, and only those', () => {
-    expect(Object.keys(LEGAL_POINTS).sort()).toEqual(PAGES);
+    expect(Object.keys(LEGAL_POINTS).sort()).toEqual([...PAGES].sort());
     for (const name of PAGES) {
-      const covered = /<!-- covers: ([\s\S]*?) -->/.exec(legal(name))?.[1].split(',').map((point) => point.trim()) ?? [];
+      const covered = /<!-- covers: ([\s\S]*?) -->/.exec(legal(name))?.[1]!.split(',').map((point) => point.trim()) ?? [];
       expect(covered, name).toEqual(LEGAL_POINTS[name as keyof typeof LEGAL_POINTS]);
     }
   });
@@ -7615,7 +8216,148 @@ describe("the owner's legal pages", () => {
     expect(page('cookies/', [cloudflare])).toContain('data-consent-always');
   });
 });
+
+/**
+ * What the build makes of the five pages (Task 3.11, after the plan's block): the service that carries what the builder
+ * stores, named as issue #256 asks; a token content/site.ts does not have; the covers comment taken off; each point a
+ * heading to jump to; the table written in place; and the banner on every page the build writes.
+ */
+describe('what the build makes of them', () => {
+  const { pages, legal: onDisk, nav, legalLinks } = content();
+  const file = (name: string) => onDisk.find((page) => page.name === name)!;
+  const made = (name: string, tools: PageInput['tools'] = []) => legalPageOf(SITE, file(name), nav, legalLinks, tools);
+  /** A page of content/ as the build writes it: a legal page through `legalPageOf`, and any other through `pageOf`. */
+  const htmlOf = (page: MarkdownFile, tools: PageInput['tools'] = []): string =>
+    page.name in LEGAL_POINTS ? legalPageOf(SITE, page, nav, legalLinks, tools) : pageOf(SITE, page, nav, legalLinks, tools);
+  /** A post, for the pages the blog makes of one. */
+  const post: Post = { slug: 'a-post', title: 'A post', description: '', published: '2026-01-05', updated: '2026-01-05', author: 'A', tags: [], draft: false, body: '', folder: '' };
+  const cookieNames = (html: string): string[] => [...html.matchAll(/<code>([^<]+)<\/code>/g)].map((match) => match[1]!);
+  const headings = (html: string): string[] => [...html.matchAll(/<h2 id="([^"]+)">/g)].map((match) => match[1]!);
+
+  it('names Cloudflare and Resend as the two that carry what the builder stores, and no other service', () => {
+    const carried = legal('privacy').split('## Who carries it')[1]!.split('\n## ')[0]!;
+    expect(carried.match(/\*\*[^*]+\.\*\*/g)).toEqual(['**Cloudflare.**', '**Resend.**']);
+    expect(carried).toContain('D1');
+    expect(carried).toContain('R2');
+  });
+
+  it('stops on a token that content/site.ts does not have, and fills the ones it has', () => {
+    expect(fillTokens('Run by {{businessName}}. Write to {{contactEmail}}.', SITE)).toBe('Run by [SAMPLE: the name of the business]. Write to [SAMPLE: the email address].');
+    expect(() => fillTokens('Run by {{legalName}}.', SITE)).toThrow('"{{legalName}}"');
+    const privacy = file('privacy');
+    expect(() => legalBody({ ...privacy, body: privacy.body.replace('{{businessName}}', '{{legalName}}') }, SITE)).toThrow('content/legal/privacy.md asks for "{{legalName}}"');
+    expect(() => legalBody({ ...privacy, body: privacy.body.replace('{{businessName}}', '{{launchReady}}') }, SITE)).toThrow('content/legal/privacy.md asks for "{{launchReady}}"');
+  });
+
+  it('takes the covers comment off, gives each point a heading of its own to jump to, and says when the page was last changed', () => {
+    for (const name of PAGES) {
+      const html = made(name);
+      expect(html, name).not.toContain('covers:');
+      expect(headings(html), name).toEqual(LEGAL_POINTS[name as keyof typeof LEGAL_POINTS]);
+      expect(html, name).toMatch(/<p class="pg-updated">Last updated on <time datetime="\d{4}-\d{2}-\d{2}">[^<]+<\/time>\.<\/p>/);
+    }
+    // A blank is a highlighted mark, as it is everywhere.
+    expect(made('privacy')).toContain('<mark class="pg-blank">[SAMPLE: for how long, and until what event]</mark>');
+  });
+
+  it('stops when a page does not open with its points, has a heading for no point, or has a point with no heading', () => {
+    const privacy = file('privacy');
+    const wrong = (body: string) => (): string => legalBody({ ...privacy, body }, SITE);
+    expect(wrong(privacy.body.replace('<!-- covers: who-we-are,', '<!-- covers: who-are,'))).toThrow('content/legal/privacy.md must open with <!-- covers: who-we-are,');
+    expect(wrong(`${privacy.body}\n\n## One heading too many\n\nText.`)).toThrow('a heading with no point of its list: "One heading too many"');
+    expect(wrong(privacy.body.replace('## Contact', 'Contact'))).toThrow('names 12 points in its first line and has 11 second-level headings');
+  });
+
+  it('stops when one of the five pages is not there, when a day is not a day, and when the table has no place', () => {
+    expect(() => checkLegalPages(onDisk)).not.toThrow();
+    expect(() => checkLegalPages(onDisk.filter((page) => page.name !== 'accessibility'))).toThrow('content/legal/accessibility.md is not there');
+    const cookies = file('cookies');
+    expect(() => legalBody({ ...cookies, meta: { ...cookies.meta, updated: 'yesterday' } }, SITE)).toThrow('"updated" must be a day');
+    expect(() => legalBody({ ...cookies, body: cookies.body.replace('<!-- cookies:table -->', '') }, SITE)).toThrow('must hold <!-- cookies:table --> once');
+    expect(() => legalBody({ ...cookies, body: cookies.body.replace('## Every cookie', '<!-- cookies:table -->\n\n## Every cookie') }, SITE)).toThrow('must hold <!-- cookies:table --> once');
+    expect(() => legalBody({ ...file('privacy'), body: `${file('privacy').body}\n\n<!-- cookies:table -->` }, SITE)).toThrow('Only content/legal/cookies.md does');
+  });
+
+  it('lists the five in the footer in the order of LEGAL_POINTS, each by name', () => {
+    expect(legalInOrder(onDisk).map((page) => page.name)).toEqual(Object.keys(LEGAL_POINTS));
+    expect(legalLinks).toEqual([
+      { label: 'Privacy policy', target: 'privacy/' },
+      { label: 'Terms of use', target: 'terms/' },
+      { label: 'Service agreement', target: 'service-agreement/' },
+      { label: 'Cookie policy', target: 'cookies/' },
+      { label: 'Accessibility statement', target: 'accessibility/' },
+    ]);
+    for (const page of [...pages, ...onDisk]) {
+      for (const link of legalLinks) expect(htmlOf(page), `${page.name}: ${link.label}`).toContain(`<a href="../${link.target}">${link.label}</a>`);
+    }
+  });
+
+  it("with no tool on, the Cookie policy holds only the administrator's cookie and says a visitor gets none", () => {
+    const off = made('cookies');
+    expect(cookieNames(off)).toEqual(['wc_session']);
+    expect(off).toContain(COOKIE_TEXT.none);
+    expect(off).not.toContain('cookies:table');
+    expect(off).not.toContain('data-consent');
+    // The table sits in the box that scrolls inside the column and takes the keyboard, under the same caption and four columns as a client site's.
+    expect(off).toMatch(/<p>No statistics tool is switched on[^<]*<\/p>\n<div class="pg-table" role="region" aria-label="Table" tabindex="0">\n<table class="pg-table-stacked" role="table">\n {2}<caption>Cookies this website sets<\/caption>/);
+    for (const heading of ['Cookie', 'What it is for', 'Kind', 'How long it lasts']) expect(off).toContain(`<th scope="col" role="columnheader">${heading}</th>`);
+    // Each cell carries the name of its column, which a phone shows above its value.
+    expect(off).toMatch(
+      new RegExp(
+        `<tr role="row"><td role="cell"><span class="pg-cell-name">Cookie</span><code>wc_session</code></td><td role="cell"><span class="pg-cell-name">What it is for</span>[^<]+</td><td role="cell"><span class="pg-cell-name">Kind</span>[^<]+</td><td role="cell"><span class="pg-cell-name">How long it lasts</span>${SERVER_COOKIES[0]!.lasts}</td></tr>`,
+      ),
+    );
+  });
+
+  it('with a tool on, the Cookie policy names the consent cookie and the tool, and the banner stands open at the end', () => {
+    const on = made('cookies', [cloudflare]);
+    expect(cookieNames(on)).toEqual(['consent', 'wc_session']);
+    expect(on).toContain('<span class="pg-cell-name">Cookie</span>none (Cloudflare Web Analytics)</td>');
+    expect(on).toContain(BANNER_TEXT.sentence(['Cloudflare Web Analytics']));
+    expect(on).not.toContain(COOKIE_TEXT.none);
+    expect(on).not.toMatch(/<div class="ui-consent[^>]*tabindex="-1" hidden>/);
+    expect(on.indexOf('data-consent-always')).toBeGreaterThan(on.indexOf('id="contact"'));
+    expect(on).toContain('<script defer src="../consent.js"></script>');
+  });
+
+  it('puts the banner on every page the build writes when a tool is on, and on none when no tool is', () => {
+    const every = (tools: PageInput['tools']): string[] => [
+      ...[...pages, ...onDisk].map((page) => htmlOf(page, tools)),
+      blogListPage(SITE, [], nav, legalLinks, tools),
+      postPage(SITE, post, [], nav, legalLinks, tools),
+    ];
+    expect(every([]).every((html) => !html.includes('data-consent'))).toBe(true);
+    for (const html of every([cloudflare])) {
+      expect(html).toMatch(/ data-consent(?: data-consent-always)? role="region"/);
+      expect(html).toMatch(/consent\.js"><\/script>/);
+    }
+    expect(postPage(SITE, post, [], nav, legalLinks, [cloudflare])).toContain('<a href="../../cookies/">Cookie policy</a>');
+  });
+
+  it("holds each tool in every page that asks for it, by the library's own path, and never in the home page's shell", () => {
+    // The library's script loads a tool only from a held script (M.3): the page holds what `heldScripts` writes, and no copy of it.
+    expect(made('privacy', [cloudflare])).toContain(heldScripts([cloudflare]));
+    expect(heldScripts([cloudflare])).toContain('type="text/plain" data-consent-tool="cloudflare" src="https://static.cloudflareinsights.com/beacon.min.js"');
+    expect(heldScripts([cloudflare])).toContain('data-cf-beacon="{&quot;token&quot;: &quot;abc123&quot;}"');
+    for (const html of [pageOf(SITE, pages[0]!, nav, legalLinks, [cloudflare]), blogListPage(SITE, [], nav, legalLinks, [cloudflare]), postPage(SITE, post, [], nav, legalLinks, [cloudflare])]) {
+      expect(html).toContain(heldScripts([cloudflare]));
+    }
+    // Held last in the body, after the footer and before the consent script, as a client site's generator puts it (F.4).
+    expect(made('privacy', [cloudflare])).toMatch(new RegExp(`</footer>${heldScripts([cloudflare])}<script defer src="\\.\\./consent\\.js"></script></body>`));
+    // With no tool on, nothing is held.
+    expect(made('privacy')).not.toContain('data-consent-tool');
+    // The home page's shell is also the page of every private link and of every admin page: it holds no tool, whatever content/site.ts switches on.
+    const home = homePage({ ...SITE, tools: [{ id: 'cloudflare', account: 'abc123' }] }, readMarkdownFile('content/home.md'), [], [], nav, legalLinks);
+    for (const part of [home.head, home.before, home.after]) {
+      expect(part).not.toContain('data-consent-tool');
+      expect(part).not.toContain('data-consent');
+      expect(part).not.toContain('consent.js');
+    }
+  });
+});
 ```
+
+The first `describe` is the plan's own, with three lines corrected alongside the file because the block could not run as it was first written (issue #256): `SITE` is two folders up from `tests/pages/`, not three; the keys of `LEGAL_POINTS` are in the order of N.4, so the two sides are compared sorted; and the catch-all group of a regular expression is read as possibly empty under the project's TypeScript settings. The second `describe` came with the same issue: the privacy page names Cloudflare and Resend (the comment on the issue), a token that `content/site.ts` does not have stops the build, each point is a heading a visitor can jump to, and a tool that is on puts the banner on every page the build writes.
 
 The two fixture folders each hold a `legal/privacy.md` and a `site.ts`. `clean/` has no blank. `with-blanks/` has two.
 
@@ -7632,7 +8374,7 @@ Then make the two tests of Task 3.9 cover the legal pages: add `/privacy/`, `/te
 
 - Say only what is true of the builder. Where this plan is the source, such as "a design that is never sent is deleted after 30 days", say it plainly.
 - Use `[SAMPLE: …]` for what only the owner or a lawyer can decide: the legal name, the address, the region whose law applies, how long a sent design is kept, what a purchase includes, how many rounds of changes, the deposit and the refund terms, the day the accessibility was last checked.
-- `{{token}}` for what the owner supplies in `content/site.ts`. Add the keys the pages need to that file, each holding a blank for now.
+- `{{token}}` for what the owner supplies in `content/site.ts`. This task does not change that file (issue #256): its six details, `name`, `businessName`, `contactEmail`, `address`, `region` and `url`, are all the pages need, and a token it does not have stops the build. Where a page needs a detail none of them carries, the page itself holds the blank `[SAMPLE: …]`, and `npm run check:blanks` lists it.
 - In `cookies.md`, put `<!-- cookies:table -->` where the table goes. The build replaces it. The open banner is never typed into the page: when a tool is on, `renderPage` puts it at the end of the Cookie policy page (Appendix O.5).
 - `src/pages/cookies.ts` holds `cookieTable({ tools })`, which gives the rows, and `cookieTableHtml(rows)`, which gives the HTML. The rows are one for `consent` when a tool is on, then one for each tool, then one for each of `SERVER_COOKIES`. The Cookie policy of a client site makes the same table (Appendix N.2).
 - `scripts/check-blanks.mjs` takes a folder, reads `legal/*.md` and `site.ts` in it, and prints each `[SAMPLE: …]` with its file and line. It prints `OK. No blank is left.` and exits 0 when there are none. Otherwise it prints how many there are and exits 1.
@@ -7719,7 +8461,7 @@ The `assets` block of `wrangler.jsonc` becomes:
 
 `not_found_handling` is not set. With it, the asset layer answers an address that matches nothing itself, before the Worker is asked, and that answer comes without the security headers in the local dev runtime (which applies `_headers` only behind an experimental switch). Without it, the runtime calls the Worker for every such address, and the Worker answers the not-found page itself (`notFoundPage`), with the headers as every other answer.
 
-`public/404.html` is short here: the heading "Page not found", one line, and the link "Go to the home page". Task 3.9 writes it again with the owner's own pages and the owner's look.
+`public/404.html` is short here: the heading "Page not found", one line, and the link "Go to the home page". Task 3.9 writes it again with the owner's own pages and the owner's look: from then on the pages build writes it (`npm run pages`, O.4), the file stays tracked, and it keeps its heading and its link. From then on too, `SECURITY_HEADERS` in `src/server/security.ts` carries the same policy as the written `_headers`, the hash of the home page's one inline line included, and this task's `tests/unit/server-skeleton.test.ts` is the guard that the two cannot disagree.
 
 `appPage` asks the `ASSETS` binding for `/`, which is the page of `/index.html`. Asked for `/index.html` itself the binding answers a redirect to `/`, as Cloudflare's `html_handling` says, so the app page would never arrive.
 
@@ -7813,7 +8555,10 @@ test('a browser that opens a private link or an admin page is given the app page
   // A browser's request carries `Sec-Fetch-Mode: navigate`, which the asset layer answers itself unless the path runs
   // the Worker first. So `/admin` must be in `run_worker_first` on its own: `/admin/*` does not match it.
   for (const path of ['/d/anything', '/admin', '/admin/designs/abc']) {
-    const res = await page.goto(path);
+    // The answer is read when the browser has it, not when the page has loaded: an admin page without a session sends
+    // the visitor to the login page as soon as the server has answered, and from Task 3.9 on (PR #248) every app page
+    // carries the home page's head, so that answer comes before `load` and the redirect would abort this navigation.
+    const res = await page.goto(path, { waitUntil: 'commit' });
     expect(res?.status(), path).toBe(200);
     expect(res?.headers()['x-robots-tag'], path).toBe('noindex');
     await expect(page.locator('#app'), path).toBeVisible();
@@ -15334,12 +16079,14 @@ git add src/server tests
 git commit -m "Task 4.7: admin API"
 ```
 
+With Task 3.9 (PR #248), the two projects of the browser already leave `tests/e2e/public-weight.spec.ts` out, which is read on the production build by a configuration of its own. So what they hold on their own lines is a list of the two in `testIgnore`, the folder of the `api` specs and that spec, with `dependencies`; the block of Task 1.1 holds Task 3.9's part alone, and the lines below are as the file holds them once this task is done.
+
 The three lines `playwright.config.ts` holds for the last bullet above the steps, in the order of its list of projects. The block comes last, because the first block of TypeScript in a task is read as the task's spec:
 
 ```ts
     { name: 'api', testMatch: /tests\/e2e\/api\/.*\.spec\.ts/, workers: 1, fullyParallel: false, use: { ...devices['Desktop Chrome']! } },
-    { name: 'e2e', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: /tests\/e2e\/api\//, dependencies: ['api'], use: { ...devices['Desktop Chrome']! } },
-    { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: /tests\/e2e\/api\//, dependencies: ['api'], use: { ...devices['Pixel 5']! } },
+    { name: 'e2e', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: [/tests\/e2e\/api\//, /tests\/e2e\/public-weight\.spec\.ts/], dependencies: ['api'], use: { ...devices['Desktop Chrome']! } },
+    { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: [/tests\/e2e\/api\//, /tests\/e2e\/public-weight\.spec\.ts/], dependencies: ['api'], use: { ...devices['Pixel 5']! } },
 ```
 
 ### Task 4.8: The admin pages for setup, login, invitations and resets
@@ -25164,6 +25911,26 @@ src/builder/boot.tsx   what index.html loads: it brings in the designer when it 
 
 ```ts
 /** The owner's own details and choices. Change a value here and run `npm run pages`. A blank is written [SAMPLE: …]. */
+
+/** What the pages read of the owner's details. `SITE` below is one. */
+export interface Site {
+  /** The name on the builder. */
+  name: string;
+  businessName: string;
+  contactEmail: string;
+  address: string;
+  region: string;
+  /** The builder's public address, with https:// and no trailing slash. */
+  url: string;
+  /** False until the owner signs off Stage 5. */
+  launchReady: boolean;
+  /** The theme and the colour set of the owner's own pages, from the library. */
+  theme: string;
+  colours: { preset: string };
+  /** Statistics tools switched on for the builder. Each one waits for a visitor's yes. */
+  tools: { id: string; account: string }[];
+}
+
 export const SITE = {
   /** The name on the builder. */
   name: 'Website Creator',
@@ -25201,6 +25968,8 @@ Every file starts with its details between two lines of three dashes. Each line 
 
 **A blank** is written `[SAMPLE: what is missing]`. The build shows it as a highlighted mark, so nobody mistakes it for finished text.
 
+**HTML written in a Markdown file is shown as text**, as a block or inside a line, and never becomes markup on the page: these files are the owner's, but a page is built from them without a person reading every line. `tests/pages/render.test.ts` reads it. `content/site.ts` also exports `Site`, the type of `SITE`, which `render.ts` and `feed.ts` import.
+
 `src/pages/read.ts`:
 
 ```ts
@@ -25236,7 +26005,7 @@ export function readMarkdownFile(path: string): MarkdownFile {
 
 /** Every Markdown file in a folder that does not start with an underscore, by file name. A folder that does not exist is empty. */
 export function readFolder(folder: string): MarkdownFile[] {
-  let names: string[] = [];
+  let names: string[];
   try {
     names = readdirSync(folder).filter((name) => name.endsWith('.md') && !name.startsWith('_')).sort();
   } catch {
@@ -25258,14 +26027,16 @@ export function need(file: MarkdownFile, key: string): string {
 `vite build --config vite.pages.config.ts` bundles `src/pages/build.ts` to `dist-pages/build.js`. Then Node runs it.
 
 ```ts
-// vite.pages.config.ts
 import preact from '@preact/preset-vite';
 import { defineConfig } from 'vite';
 
 // A server-side build of the pages. It is separate from the main build, which is the Worker and the designer.
+// `ssr.noExternal` stands on its own, and not inside `build`: `build.ssr` is the entry (a string), and a second `ssr`
+// in the same object would replace it (plan.md O.4, issue #231).
 export default defineConfig({
   plugins: [preact()],
-  build: { ssr: 'src/pages/build.ts', outDir: 'dist-pages', emptyOutDir: true, minify: false, target: 'node22', ssr: { noExternal: ['preact', 'preact-render-to-string'] } },
+  ssr: { noExternal: ['preact', 'preact-render-to-string'] },
+  build: { ssr: 'src/pages/build.ts', outDir: 'dist-pages', emptyOutDir: true, minify: false, target: 'node22' },
 });
 ```
 
@@ -25273,19 +26044,19 @@ export default defineConfig({
 
 | File | What it is |
 |---|---|
-| `dist-pages/home.json` | The home page's title, its head, and the two halves that go around the designer. `scripts/home-plugin.ts` reads it |
+| `dist-pages/home.json` | The home page's title, its head, its theme and its colour roles (which the plugin writes on `<html>`, before any script runs), and the two halves that go around the designer. `scripts/home-plugin.ts` reads it |
 | `dist-pages/site.json` | `{ "launchReady": … }`, for the search check |
 | `public/<name>/index.html` | One page for each Markdown file in `content/pages/` and `content/legal/` |
 | `public/blog/index.html`, `public/blog/<slug>/index.html` | The blog (Task 3.10) |
 | `public/blog/images/*` | The blog's pictures, copied (Task 3.10) |
-| `public/404.html` | The "Page not found" page. It always carries `noindex` |
+| `public/404.html` | The "Page not found" page. It always carries `noindex`, its links are written from the root (the Worker answers it at any address), and the file stays tracked |
 | `public/pages.css` | The styles of the owner's pages |
-| `public/og.jpg` | Copied from `content/og.jpg` |
+| `public/og.jpg`, `public/designer.webp`, `public/designer-phone.webp` | Copied from `content/` |
 | `public/robots.txt`, `public/sitemap.xml`, `public/feed.xml` | For search engines |
-| `public/_headers` | The security policy, from `src/pages/templates/_headers` |
+| `public/_headers` | The security policy, from `src/pages/templates/_headers`. The file stays tracked, and `SECURITY_HEADERS` in `src/server/security.ts` carries the same policy |
 | `public/consent.js` | Only when a tool is on. Made with `buildClientScript(['consent'])` |
 
-All of those under `public/` are in `.gitignore`, along with `dist-pages/`. They are made anew on every `npm run dev` and every `npm run build`.
+All of those under `public/` are in `.gitignore`, along with `dist-pages/`, but for two: `public/404.html` and `public/_headers` stay in the tree, tracked, so that a fresh checkout holds them and `npm run test` needs no build before it. Every one is made anew on every `npm run dev` and every `npm run build`, and the tree holds what was written: `tests/pages/written.test.ts` holds the two tracked files equal to what the build writes, and is red when a change of the content, of a tool or of the inline line was not followed by `npm run pages`. The workflow of Task 1.1 runs `npm run build` (which runs `pages`) and `npm run test:pages` once each in its `check` job, and `npm run pages` before the sweep.
 
 In order, the build:
 
@@ -25324,21 +26095,40 @@ Sitemap: {{url}}/sitemap.xml
 `src/pages/render.ts` uses template strings, so the pages need no components. It uses the library's tokens, fonts and colour maths, so the lint for raw colours applies to `src/pages/styles.css` as well.
 
 ```ts
-import { marked } from 'marked';
-import { consentBanner, type ActiveTool } from '../site/consent/banner';
+import { marked, type Tokens } from 'marked';
+import { consentBanner, heldScripts, type ActiveTool } from '../site/consent/banner';
 import { FONTS } from '../site/fonts';
-import { relativeTo } from '../site/generator/head';
 import { rolesAsStyle } from '../site/generator/styles';
-import { THEMES, fontFaces } from '../site/themes';
+import { THEMES } from '../site/themes';
 import { resolveColourSet } from '../site/tokens/presets';
 import type { Site } from '../../content/site';
 import type { NavLink } from './read';
 
-marked.use({ gfm: true, breaks: false });
+marked.use({
+  gfm: true,
+  breaks: false,
+  // HTML written in a Markdown file is shown as text, as a block or inside a line, and never becomes markup on the
+  // page: these files are the owner's, but a page is built from them without a person reading every line.
+  renderer: { html: (token: Tokens.Generic): string => esc(token.raw) },
+});
 
-/** Markdown to HTML. Headings in the source start at the second level: each page has one h1, and it is the page's title. */
-export const markdown = (text: string): string => marked.parse(text, { async: false }) as string;
 export const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/** Each blank, "[SAMPLE: …]", becomes a highlighted mark, so nobody mistakes it for finished text. */
+const marks = (html: string): string => html.replace(/\[SAMPLE:[^\]]*\]/g, (blank) => `<mark class="pg-blank">${blank}</mark>`);
+
+/** A text of the content as a page shows it outside its Markdown: escaped, and with each blank as a highlighted mark. */
+export const shown = (text: string): string => marks(esc(text));
+
+/**
+ * Markdown to HTML. Headings in the source start at the second level: each page has one h1, and it is the page's title.
+ * A blank is a highlighted mark, as it is everywhere.
+ */
+export const markdown = (text: string): string => marks(marked.parse(text, { async: false }));
+
+/** The Markdown of a page's text. A table sits in a box that scrolls inside the column, so a wide table never widens the page. */
+export const prose = (text: string): string =>
+  markdown(text).replace(/(<table>[\s\S]*?<\/table>)/g, '<div class="pg-table" role="region" aria-label="Table" tabindex="0">$1</div>');
 
 export interface PageInput {
   site: Site;
@@ -25357,6 +26147,14 @@ export interface PageInput {
   legal?: NavLink[];
   /** The tools switched on for the site. */
   tools?: ActiveTool[];
+  /**
+   * How the page writes its links and its files. `relative` (the default) to its own folder. `root` as paths from the
+   * root: the home page is also the page of every private link and of every admin page, answered at another address,
+   * so a relative file of its own would be asked for under that address. `absolute` for the not-found page, which the
+   * Worker answers at any address and which has no canonical address of its own: `path` only says where its file lives.
+   * A link to a place on the same page (`#designer`) stays a bare anchor under `root`.
+   */
+  address?: 'relative' | 'root' | 'absolute';
 }
 
 function lookOf(site: Site) {
@@ -25365,13 +26163,29 @@ function lookOf(site: Site) {
   return { theme, roles: resolveColourSet(site.colours, theme.base).roles };
 }
 
+/**
+ * An address relative to a page: "" for the home page, "prices/" for a page in a folder, "blog/<slug>/" for a post.
+ * Each folder of the page's own address is one step up, so a post, two folders deep, asks for `../../pages.css`.
+ */
+function relativeToPage(path: string, target: string): string {
+  const up = '../'.repeat(path.split('/').length - 1);
+  return target.startsWith('#') ? `${up}${target}` : `${up}${target.replace(/^\//, '')}`;
+}
+
+/** An address as a page writes it: relative to the page, from the root, or from the root with its anchors too. */
+function addressOfPage(input: Pick<PageInput, 'path' | 'address'>, target: string): string {
+  if (input.address === 'absolute') return target.startsWith('#') ? `/${target}` : `/${target.replace(/^\//, '')}`;
+  if (input.address === 'root') return target.startsWith('#') ? target : `/${target.replace(/^\//, '')}`;
+  return relativeToPage(input.path, target);
+}
+
 const links = (items: NavLink[], at: (target: string) => string): string => items.map((item) => `<a href="${at(item.target)}">${esc(item.label)}</a>`).join('');
 
 /** Everything that goes into <head> after the title, in the kit's order. */
 export function headOf(input: PageInput): string {
   const { site, path } = input;
   const { theme, roles } = lookOf(site);
-  const at = (target: string): string => relativeTo(path, target);
+  const at = (target: string): string => addressOfPage(input, target);
   const picture = input.ogImage ?? { path: 'og.jpg', alt: site.name };
   const fonts = [...new Set([theme.fonts.display, theme.fonts.body])].map((id) => at(`fonts/${id}/${FONTS[id]!.file}`));
   const json = input.structuredData ? JSON.stringify(input.structuredData).replace(/</g, '\\u003c') : '';
@@ -25380,12 +26194,13 @@ export function headOf(input: PageInput): string {
     site.launchReady ? '' : '<meta name="robots" content="noindex" />',
     `<meta name="theme-color" content="${roles.bg}" />`,
     `<link rel="icon" href="${at('favicon.svg')}" type="image/svg+xml" />`,
-    `<link rel="canonical" href="${site.url}/${path}" />`,
+    // A page answered at any address has no address of its own to be the one true copy.
+    input.address === 'absolute' ? '' : `<link rel="canonical" href="${site.url}/${path}" />`,
     '<meta property="og:type" content="website" />',
     `<meta property="og:site_name" content="${esc(site.name)}" />`,
     `<meta property="og:title" content="${esc(input.title)}" />`,
     `<meta property="og:description" content="${esc(input.description)}" />`,
-    `<meta property="og:url" content="${site.url}/${path}" />`,
+    `<meta property="og:url" content="${site.url}/${input.address === 'absolute' ? '' : path}" />`,
     `<meta property="og:image" content="${site.url}/${picture.path}" />`,
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
@@ -25397,24 +26212,31 @@ export function headOf(input: PageInput): string {
   ].filter(Boolean).join('\n');
 }
 
-export function headerOf(site: Site, path: string, nav: NavLink[]): string {
-  const at = (target: string): string => relativeTo(path, target);
+export function headerOf(site: Site, path: string, nav: NavLink[], address: 'relative' | 'root' | 'absolute' = 'relative'): string {
+  const at = (target: string): string => addressOfPage({ path, address }, target);
   return [
     '<header class="pg-header">',
-    `  <a class="pg-wordmark" href="${at('')}">${esc(site.name)}</a>`,
-    `  <nav class="pg-nav" aria-label="Main">${links(nav, at)}</nav>`,
-    `  <a class="ui-btn ui-btn-primary pg-start" href="${at('#designer')}">Start designing</a>`,
+    `  <div class="ui-container pg-header-inner">`,
+    `    <a class="pg-wordmark" href="${at('')}">${esc(site.name)}</a>`,
+    `    <nav class="pg-nav" aria-label="Main">${links(nav, at)}</nav>`,
+    `    <a class="ui-btn ui-btn-primary pg-start" href="${at('#designer')}">Start designing</a>`,
+    '  </div>',
     '</header>',
   ].join('\n');
 }
 
-export function footerOf(site: Site, path: string, nav: NavLink[], legal: NavLink[]): string {
-  const at = (target: string): string => relativeTo(path, target);
+export function footerOf(site: Site, path: string, nav: NavLink[], legal: NavLink[], address: 'relative' | 'root' | 'absolute' = 'relative'): string {
+  const at = (target: string): string => addressOfPage({ path, address }, target);
   return [
     '<footer class="pg-footer">',
-    `  <p class="pg-footer-name">${esc(site.name)}</p>`,
-    `  <nav class="pg-footer-nav" aria-label="Site">${links(nav, at)}</nav>`,
-    `  <nav class="pg-footer-legal" aria-label="Legal">${links(legal, at)}</nav>`,
+    '  <div class="ui-container pg-footer-inner">',
+    `    <p class="pg-footer-name">${esc(site.name)}</p>`,
+    // Where enquiries go, and where the business is: what the home page's structured data says of the organization is shown here.
+    `    <p class="pg-footer-contact">${shown(site.address)} <span class="pg-sep" aria-hidden="true">&middot;&nbsp;</span><a href="mailto:${esc(site.contactEmail)}">${shown(site.contactEmail)}</a></p>`,
+    // A list with nothing in it is no list: a site with no legal page writes none. The builder's five came with Task 3.11.
+    nav.length ? `    <nav class="pg-footer-nav" aria-label="Site">${links(nav, at)}</nav>` : '',
+    legal.length ? `    <nav class="pg-footer-legal" aria-label="Legal">${links(legal, at)}</nav>` : '',
+    '  </div>',
     '</footer>',
   ].join('\n');
 }
@@ -25423,13 +26245,19 @@ export function footerOf(site: Site, path: string, nav: NavLink[], legal: NavLin
 export function renderPage(input: PageInput): string {
   const { site, path, tools = [], nav = [], legal = [] } = input;
   const { theme, roles } = lookOf(site);
-  const at = (target: string): string => relativeTo(path, target);
+  const at = (target: string): string => addressOfPage(input, target);
   const title = path === '' ? input.title : `${input.title} | ${site.name}`;
   const isPolicy = path === 'cookies/';
   // The banner waits on every page but the Cookie policy page. There it is part of the text, and open.
   const waiting = tools.length && !isPolicy ? consentBanner(tools, { policyUrl: at('cookies/') }) : '';
   const open = tools.length && isPolicy ? consentBanner(tools, { open: true }) : '';
   const script = tools.length ? `<script defer src="${at('consent.js')}"></script>` : '';
+  // Each tool, held: a script the browser will not run until "Accept" turns it into a real one (M.3). Without it
+  // "Accept" writes the choice and nothing is ever loaded. It is the library's own path, the one a client site takes
+  // (N.2), so the tool's script and its account are written as the generator writes them. It goes at the end of the
+  // body, where the generator puts it (F.4), and only on a page this function writes: the home page's shell, which is
+  // also the page of every private link and of every admin page, is made by scripts/home-plugin.ts and gets none.
+  const held = tools.length ? heldScripts(tools) : '';
   return [
     '<!doctype html>',
     `<html lang="en" data-theme="${theme.id}" style="${rolesAsStyle(roles)}">`,
@@ -25439,13 +26267,13 @@ export function renderPage(input: PageInput): string {
     `<title>${esc(title)}</title>`,
     headOf(input),
     '</head>',
-    `<body class="pg">${waiting}<a class="ui-skip-link" href="#main">Skip to content</a>${headerOf(site, path, nav)}<main id="main">${input.body}${open}</main>${footerOf(site, path, nav, legal)}${script}</body>`,
+    `<body class="pg">${waiting}<a class="ui-skip-link" href="#main">Skip to content</a>${headerOf(site, path, nav, input.address)}<main id="main">${input.body}${open}</main>${footerOf(site, path, nav, legal, input.address)}${held}${script}</body>`,
     '</html>',
   ].join('\n');
 }
 ```
 
-The order inside `<body>`: the waiting banner, the skip link, the header, the main text, the footer, then `consent.js`.
+The order inside `<body>`: the waiting banner, the skip link, the header, the main text, the footer, then each tool held (`heldScripts`, what a client site's generator writes too, N.2: without it "Accept" stores the choice and nothing is ever loaded), then `consent.js`.
 
 `src/pages/home.ts` makes three strings for `index.html`:
 
@@ -25480,12 +26308,51 @@ The questions are a list. Each question is an `h3` inside the section's `h2`, so
 import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
 
+/**
+ * The one line of script the home page runs before anything is drawn. It says which page this is, so the stylesheet
+ * can hide the home page's content on a private link or an admin page. `src/pages/build.ts` hashes this very text for
+ * the Content-Security-Policy of `public/_headers`, which lets this line run and no other.
+ */
+export const ROUTE_SCRIPT = "document.documentElement.dataset.route=location.pathname==='/'?'home':'app'";
+
 interface Home {
   title: string;
   noindex: boolean;
+  theme: string;
+  roles: string;
   head: string;
   before: string;
   after: string;
+}
+
+/** `html` with `from` changed to `to`. It stops when `from` is not there once, so a page is never served half-made. */
+function swap(html: string, from: string, to: string, what: string): string {
+  if (html.split(from).length !== 2) throw new Error(`index.html no longer holds ${from} exactly once, so ${what} cannot be put on the home page.`);
+  // A replacement is passed as a function, so that nothing in the home page's own text is read as a special pattern.
+  return html.replace(from, () => to);
+}
+
+/** The home page's body: the page around the designer. Each half comes from `npm run pages`, and each is whole in itself. */
+function bodyOf(home: Home): string {
+  return [
+    // One wrapper, opened in the first half and closed in the second, with the designer's balanced section in between:
+    // so the page's <main>, opened in the first half, holds the opening, the designer's place and the rest of the page.
+    home.before,
+    // The designer's place. Until its code arrives, the visitor sees a picture of it: one for a desk, and on a phone its own,
+    // the designer at the width of a phone, whose writing can be read there.
+    '<section class="pg-designer" id="designer" aria-label="The designer">',
+    '  <div class="pg-designer-fallback" id="designer-fallback" data-route="home">',
+    '    <picture>',
+    // The pictures are asked for from the root: this page is also the page of every private link.
+    '      <source media="(max-width: 48rem)" srcset="/designer-phone.webp" width="780" height="1040" />',
+    '      <img src="/designer.webp" alt="A website being designed: a page with arrows beside each section to change its look" width="1280" height="800" decoding="async" />',
+    '    </picture>',
+    '    <noscript><p class="pg-noscript">The designer needs JavaScript. Everything else on this page can be read without it.</p></noscript>',
+    '  </div>',
+    '  <div id="app"></div>',
+    '</section>',
+    home.after,
+  ].join('\n');
 }
 
 /** Puts the owner's home page around the designer. Its content comes from `npm run pages`. */
@@ -25501,31 +26368,37 @@ export function homePlugin(): Plugin {
         } catch {
           throw new Error('The home page content is missing. Run `npm run pages` first.');
         }
-        return html
-          .replace(
-            '<title>Website Creator</title>',
-            `<title>${home.title}</title>\n${home.noindex ? '<meta name="robots" content="noindex" />\n' : ''}<script>document.documentElement.dataset.route=location.pathname==='/'?'home':'app'</script>\n${home.head}`,
-          )
-          .replace(
-            '<div id="app"></div>',
-            [
-              `<div data-route="home">${home.before}</div>`,
-              // The designer's place. Until its code arrives, the visitor sees a picture of it.
-              '<section class="pg-designer" id="designer" aria-label="The designer">',
-              '  <div class="pg-designer-fallback" id="designer-fallback" data-route="home">',
-              '    <img src="designer.webp" alt="A website being designed: a page with arrows beside each section to change its look" width="1280" height="800" decoding="async" />',
-              '    <noscript><p class="pg-noscript">The designer needs JavaScript. Everything else on this page can be read without it.</p></noscript>',
-              '  </div>',
-              '  <div id="app"></div>',
-              '</section>',
-              `<div data-route="home">${home.after}</div>`,
-            ].join('\n'),
-          );
+        return swap(
+          swap(
+            swap(
+              swap(
+                html,
+                '<title>Website Creator</title>',
+                `<title>${home.title}</title>\n${home.noindex ? '<meta name="robots" content="noindex" />\n' : ''}<script>${ROUTE_SCRIPT}</script>\n${home.head}`,
+                'the title, the head and the line that says which page this is',
+              ),
+              '<html lang="en">',
+              // The theme's tokens are declared under its [data-theme], and the home page has no head of the library's own.
+              `<html lang="en" data-theme="${home.theme}" style="${home.roles}">`,
+              'the theme and the colours',
+            ),
+            '<body>',
+            '<body class="pg">',
+            'the class of a public page',
+          ),
+          '<div id="app"></div>',
+          bodyOf(home),
+          'the home page around the designer',
+        );
       },
     },
   };
 }
 ```
+
+The page's `<main>` opens in the first half, before its first wrapper, and closes in the second, after its last. Three wrappers are marked as the home page's content (`data-route="home"`): the header and the opening, the rest of the page, and the footer. Each opens and closes inside one half. The designer's section, which the plugin puts between the halves, is inside the `<main>` and outside every wrapper, so a private link and an admin page, which hide the wrappers, show the designer alone. The first build put that section inside a wrapper, and hid the app itself on every private link and admin page (CI run 46146348000; `tests/pages/render.test.ts` reads it now). The home page is also the page of every private link and of every admin page, so its links and its files are paths from the root (`address: 'root'` in O.5), and a bare anchor stays a bare anchor. The measure of a page of words is the plan's own for one (D.3, `.ui-prose`): one column, 42rem wide (68ch at the size of the body), in the middle. A page's title stands in a box of the same 42rem, in the same place, so it stands exactly over its text; its lead is kept to 36em, as the kit keeps a section's lead (the starter's `styles.css`, line 181), and a hero's copy to 40rem (line 492). A list of pages (the blog's) and a post's "Read next" keep the same width. The box of a text is wider than its text by the gutter on each side (`calc(42rem + 2 * var(--gutter))`), because `.ui-container` pads it by the gutter: with the box at 42rem the text stood one gutter (40px at 1280) to the right of the title (the review of PR #248, third round). "Read next" has the same box. **A rule of the page that meets a rule of the library's base is written under `body.pg`:** on the home page the designer's code loads the base again, after the page's stylesheet, and `.ui-container` there sets the width of the same element; written with one class alone the page's rule lost to it by order (the text after the designer ran as wide as the page). Under `body.pg` the page wins whatever the order.
+
+With the builder's own look (issue #234) the tool's bar carries the steps and each step's action. On the home page the bar stays and shows no name a second time. **While a design is open there, the tool's bar is the one bar that sticks at the top of the window, with the step's action always at hand** (issue #234, target 1: the wording step is more than 5000px tall, and its one "Next" stood at the top only, out of reach at the foot). For the same time the page's own header is neither sticky nor carries "Start designing" (the page showed it twice, there and in the hero): the tool's bar carries the action. On the start screen, with no design open, the header is as it is, and the bar is not drawn. The tool says which it is on `<html>` (`data-design="open"`, `src/builder/app.tsx`), and on each step it brings itself to the top of the window: on the home page a step began under the page's opening, and on a phone three buttons of the page stood above a sliver of the canvas. The design step keeps the window's height, its bar inside it, as the tool made it: nothing stands over it now, and the canvas ends at the foot of the window (before, the page's sticky header stood over it, and the canvas's last 87px on a desk and 141px on a phone were below the fold). (The fifth round of the review of PR #248.) the start screen is the card, with its sentence and its button centred; the tool's start screen does not ask for the window's height there; and the start screen's own title is not shown, whatever its level. While the start screen shows, and until the designer arrives, the designer's place is the page's column, the room a `.ui-container` leaves its content, and the card and the picture that stands in its place are as wide as that column: their edge is where the hero's title and the wordmark begin. (In the third round of the review of PR #248 the place had the gutter alone and the card was held to 72rem and centred; a card with automatic side margins is only as wide as its content, so on a desk it stood 13px inside the column.) From the first step on the tool has the whole width, as it had before. (In that round the gutter went round the steps too: the preview was then 80px narrower at 1280, and `tests/e2e/preview.spec.ts`, which reads a scroll position to the pixel, read the view one pixel off.) On the start screen the bar has nothing to carry there (no step, no action, and no name), so it is not drawn until a step is chosen.
 
 One rule in `src/pages/styles.css` decides what is seen:
 
@@ -25558,11 +26431,14 @@ if (location.pathname === '/') {
 Two changes in `src/builder/main.tsx`:
 
 - When the designer appears on the home page, it removes `#designer-fallback`. From then on the picture is gone and the designer is in its place.
-- The level of the step headings depends on the route: `h2` when `document.documentElement.dataset.route === 'home'`, and `h1` otherwise. The tests look the headings up by name, so they pass either way.
+- The level of the step headings depends on the route: `h2` when `document.documentElement.dataset.route === 'home'`, and `h1` otherwise. The tests look the headings up by name, inside the designer's region, so they pass either way and never take a heading of the home page for one of the designer's. On the home page the start screen's own title is not shown (`src/pages/styles.css`): the hero's `h1` stands right above it.
+- **The root of the tool is a `main` only where the tool is the page** (a private link, an admin page). On the home page the tool stands inside the owner's page, which has a `main` of its own, and a `main` may not stand inside another: there the root is a plain container, and the designer's region (`aria-label="The designer"`) is a region landmark inside the page's one `main`. Nothing else of the page's landmarks changes. The rule lives with the tool and is decided by the route, as the headings are (`src/builder/shell/StepView.tsx`, `Main`, which the start screen and every step use: the steps pass `landmark` on without a default of their own, and the review page alone says `false`). On the home page the tool draws no skip link of its own either: the page's own skip link goes to the page's `main`, which holds the designer's region (`src/builder/app.tsx`). `tests/e2e/look.spec.ts` reads it with an axe scan of the home page with the tool open, on the start screen and on the design step: one `main`, and no violation. (Found in the review of PR #248, third round, and decided by the project manager.)
 
-The hash in `public/_headers` is the hash of the one line the plugin writes, `document.documentElement.dataset.route=location.pathname==='/'?'home':'app'`. The pages build writes both, so they cannot disagree.
+The picture the visitor sees until the designer arrives is one of two, chosen by the page itself (a `<picture>` whose source is taken under 48rem): `content/designer.webp` for a desk, 1280 by 800 and at most 80 KB, and on a phone `content/designer-phone.webp`, the designer at the width of a phone, 780 by 1040 and at most 48 KB. The desk's picture shrunk to the width of a phone was soft, and its writing could not be read there (the review of PR #248, third round). The phone's is lighter, so the first screen of a phone weighs less than before; and the picture's box has the phone's shape before the picture arrives (`src/pages/styles.css`), so nothing moves when it does.
 
-`scripts/make-pictures.mjs` is run by hand, once: it opens the running designer with Playwright, saves `content/designer.webp` (at most 80 KB) and draws `content/og.jpg` (1200 by 630) from the name and the colours, the way `ogImage` does for a client site.
+The hash in `public/_headers` is the hash of `ROUTE_SCRIPT`, the one line the plugin writes. `src/pages/build.ts` imports that constant and hashes it, so the file and the page cannot disagree; `SECURITY_HEADERS` in `src/server/security.ts` carries the same policy, and Task 4.1's `tests/unit/server-skeleton.test.ts` holds the two equal. When the line changes: run `npm run pages`, and put the new hash in `security.ts`.
+
+`scripts/make-pictures.mjs` is run by hand, once: it opens the running designer with Playwright, saves `content/designer.webp` (at most 80 KB) and `content/designer-phone.webp`, the designer at the width of a phone (780 by 1040, at most 48 KB) and draws `content/og.jpg` (1200 by 630) from the name and the colours, the way `ogImage` does for a client site.
 
 ### O.7 The search check
 
@@ -25584,11 +26460,14 @@ export const addressOf = (file: string): string => file.replace(/index\.html$/, 
 const decode = (text: string): string =>
   text.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const attr = (element: string, name: string): string | undefined => new RegExp(`\\s${name}="([^"]*)"`).exec(element)?.[1];
+const elsewhere = /^[a-z][a-z0-9+.-]*:/i;
 
-function filesUnder(folder: string): string[] {
+/** Every file under a folder, as its path from the root of the folder, with "/" between names: "prices/index.html". */
+function filesUnder(folder: string, prefix = ''): string[] {
   return readdirSync(folder).flatMap((name) => {
     const full = join(folder, name);
-    return statSync(full).isDirectory() ? filesUnder(full) : [full.slice(folder.length + 1).replace(/\\/g, '/')];
+    const path = `${prefix}${name}`;
+    return statSync(full).isDirectory() ? filesUnder(full, `${path}/`) : [path];
   });
 }
 
@@ -25596,6 +26475,7 @@ export function checkSeo(folder: string, site: { launchReady: boolean }): SeoIss
   const issues: SeoIssue[] = [];
   const add = (path: string, rule: string, detail: string) => issues.push({ path, rule, detail });
   const files = filesUnder(folder);
+  const onDisk = new Set(files);
   const pages = files.filter((file) => file.endsWith('.html') && file !== '404.html');
   const addresses = new Set(pages.map(addressOf));
   const text = (file: string): string => readFileSync(join(folder, file), 'utf8');
@@ -25604,6 +26484,16 @@ export function checkSeo(folder: string, site: { launchReady: boolean }): SeoIss
   const listed = new Set([...text('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!));
   const origin = listed.size ? new URL([...listed][0]!).origin : 'http://unknown.test';
   const expected = (address: string): string => `${origin}/${address}`;
+
+  /**
+   * Where a link or a picture leads on this site, as the path of its file from the root of the folder: "" for the home
+   * page and "prices/" for a folder. Null for another site, and a throw for an address that cannot be read.
+   */
+  const sitePath = (target: string, from: string): string | null => {
+    const url = new URL(target, expected(from));
+    if (url.origin !== origin) return null;
+    return decodeURIComponent(url.pathname === '/' ? '' : url.pathname.slice(1));
+  };
 
   const titled = new Map<string, string>();
   const described = new Map<string, string>();
@@ -25654,27 +26544,62 @@ export function checkSeo(folder: string, site: { launchReady: boolean }): SeoIss
 
     if (!/<html\s[^>]*lang="[a-z]{2}(-[A-Za-z]{2})?"/.test(html)) add(file, 'language', 'The page does not say which language it is written in.');
 
-    const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!));
     for (const [, href] of html.matchAll(/<a\b[^>]*\shref="([^"]*)"/g)) {
       const target = decode(href!);
       if (target === '#') { add(file, 'internal-link', 'A link goes nowhere: href="#".'); continue; }
-      if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('//')) continue;
-      const url = new URL(target, expected(path));
-      if (url.origin !== origin) continue;
-      const to = url.pathname === '/' ? '' : url.pathname.slice(1);
-      if (!addresses.has(to)) { add(file, 'internal-link', `The link "${target}" leads to no page.`); continue; }
-      if (url.hash && to !== '' && !text(`${to}index.html`).includes(`id="${url.hash.slice(1)}"`)) add(file, 'internal-link', `The link "${target}" has no target on the page it leads to.`);
-      if (url.hash && to === '' && !ids.has(url.hash.slice(1))) add(file, 'internal-link', `The link "${target}" has no target on this page.`);
+      if (elsewhere.test(target) || target.startsWith('//')) continue;
+      // A link with an anchor is followed to the page it leads to, which may be another page of this site: the header
+      // of every page links to the designer's place on the home page.
+      let leads: string | null;
+      try {
+        leads = sitePath(target, path);
+      } catch {
+        add(file, 'internal-link', `The link "${target}" is not an address.`);
+        continue;
+      }
+      if (leads === null) continue;
+      if (!addresses.has(leads)) { add(file, 'internal-link', `The link "${target}" leads to no page.`); continue; }
+      const hash = new URL(target, expected(path)).hash;
+      if (hash && !text(`${leads}index.html`).includes(`id="${hash.slice(1)}"`)) add(file, 'internal-link', `The link "${target}" has no target on the page it leads to.`);
     }
 
     for (const [image] of html.matchAll(/<img\b[^>]*>/g)) {
       if (attr(image!, 'alt') === undefined) add(file, 'image', 'A picture has no description.');
       if (!attr(image!, 'width') || !attr(image!, 'height')) add(file, 'image', 'A picture has no width and height, so the page moves while it loads.');
+      // Every file the picture names, in its src and in each step of its srcset, is on the site.
+      const sources = [attr(image!, 'src') ?? '', ...(attr(image!, 'srcset') ?? '').split(',').map((step) => step.trim().split(/\s+/)[0]!)];
+      for (const source of sources) {
+        if (!source || elsewhere.test(source) || source.startsWith('//') || source.startsWith('#')) continue;
+        let leads: string | null;
+        try {
+          leads = sitePath(source, path);
+        } catch {
+          leads = '';
+        }
+        if (leads !== null && !onDisk.has(leads)) add(file, 'image', `The picture "${source}" leads to no file.`);
+      }
     }
 
     const main = /<main\b[^>]*>([\s\S]*?)<\/main>/.exec(html)?.[1] ?? '';
     const words = main.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').split(/\s+/).filter((word) => /[a-z0-9]/i.test(word)).length;
     if (path !== 'blog/' && words < 300) add(file, 'words', `The page has ${words} words. It needs 300, so a search engine has something to read.`);
+
+    // A post (O.8): its author and its two dates are on the page, as data- attributes, and in its structured data, and the two say the same.
+    if (/^blog\/[^/]+\/$/.test(path)) {
+      const shown = { author: attr(html, 'data-author'), published: attr(html, 'data-published'), updated: attr(html, 'data-updated') };
+      const nodes = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap(([, block]) => {
+        try {
+          const parsed = JSON.parse(block!) as { '@graph'?: unknown } | { '@type'?: string };
+          return (Array.isArray((parsed as { '@graph'?: unknown })['@graph']) ? ((parsed as { '@graph': unknown[] })['@graph']) : [parsed]) as { '@type'?: string; author?: { name?: string }; datePublished?: string; dateModified?: string }[];
+        } catch {
+          return [];
+        }
+      });
+      const posting = nodes.find((node) => node['@type'] === 'BlogPosting');
+      const same =
+        shown.author && shown.published && shown.updated && posting?.author?.name === decode(shown.author) && posting.datePublished === shown.published && posting.dateModified === shown.updated;
+      if (!same) add(file, 'post', 'The author or a date of the post is missing from the page or from its structured data, or the two do not say the same.');
+    }
   }
 
   for (const address of addresses) if (!listed.has(expected(address))) add(address || 'index.html', 'sitemap', 'The page is missing from the sitemap.');
@@ -25682,10 +26607,17 @@ export function checkSeo(folder: string, site: { launchReady: boolean }): SeoIss
     if (!addresses.has(address.slice(origin.length + 1))) add('sitemap.xml', 'sitemap', `The sitemap lists ${address}, and there is no such page.`);
   }
 
-  if (site.launchReady) {
-    for (const file of pages) if (text(file).includes('name="robots" content="noindex"')) add(file, 'noindex', 'The site is ready to be listed, but this page asks not to be.');
-    if (text('robots.txt').includes('Disallow: /')) add('robots.txt', 'robots', 'The site is ready to be listed, but robots.txt allows nothing.');
+  // Before launch nothing is offered to a search engine, and after it nothing still asks not to be listed.
+  for (const file of pages) {
+    const asks = text(file).includes('name="robots" content="noindex"');
+    if (site.launchReady && asks) add(file, 'noindex', 'The site is ready to be listed, but this page asks not to be.');
+    if (!site.launchReady && !asks) add(file, 'noindex', 'The site is not ready to be listed, and this page does not ask not to be.');
   }
+  // "Allows nothing" is one line that is exactly "Disallow: /": after launch the same file also carries a line such as
+  // "Disallow: /d/", which lets the rest of the site be read.
+  const allowsNothing = text('robots.txt').split(/\r?\n/).some((line) => line.trim() === 'Disallow: /');
+  if (site.launchReady && allowsNothing) add('robots.txt', 'robots', 'The site is ready to be listed, but robots.txt allows nothing.');
+  if (!site.launchReady && !allowsNothing) add('robots.txt', 'robots', 'The site is not ready to be listed, and robots.txt does not say "Disallow: /".');
   return issues;
 }
 ```
@@ -25701,11 +26633,12 @@ The rules, in one list, so the vision and the code say the same thing:
 | `share-tags` | A missing tag for link previews |
 | `structured-data` | Structured data that does not parse |
 | `language` | A page that does not say its language |
-| `internal-link` | A link that leads nowhere, or to an anchor that is not there |
-| `image` | A picture without a description, or without its width and height |
+| `internal-link` | A link that leads nowhere, or to an anchor that is not there on the page it leads to |
+| `image` | A picture without a description, without its width and height, or one that leads to no file |
 | `words` | Fewer than 300 words in the main text, except on the blog's list |
+| `post` | (Task 3.10) A post whose author or dates are missing from its page or from its structured data, or say different things in the two |
 | `sitemap` | A public page the sitemap leaves out, or a sitemap address with no page |
-| `noindex`, `robots` | After launch: a page still asking not to be listed, or a `robots.txt` that allows nothing |
+| `noindex`, `robots` | Before launch: a page that does not ask not to be listed, or a `robots.txt` that does not say `Disallow: /`. After launch: a page still asking not to be listed, or a `robots.txt` that allows nothing |
 
 A client site has its own versions of these in the structure check (Appendix K.1). They are looser there, because a client's wording cannot be forced into a length: a title may not be over 60 characters, and a description that does not fit is left out and listed.
 
@@ -25836,7 +26769,7 @@ export function renderFeed(posts: Post[], site: Pick<Site, 'name' | 'url'>): str
 **A post's page** is `renderPage` with `<article class="pg-post">` as its body:
 
 - the title as the page's `h1`;
-- one line with the author and the two dates. It carries them as `data-author`, `data-published` and `data-updated`, and shows them as `<time datetime="…">`;
+- one line with the author and the two dates. It carries them as `data-author`, `data-published` and `data-updated`, and shows them as `<time datetime="…">`. The author, while it is still a blank, is shown as every blank is, a highlighted mark;
 - the cover, when there is one, as the page's link-preview picture too;
 - the Markdown;
 - the tags as plain words;
@@ -25845,6 +26778,8 @@ export function renderFeed(posts: Post[], site: Pick<Site, 'name' | 'url'>): str
 Its structured data is a `@graph` of two: `BlogPosting` with `headline`, `description`, `datePublished`, `dateModified`, `author` as a `Person`, `image` when there is a cover, and `mainEntityOfPage`; and a `BreadcrumbList` of the home page, the blog and the post. The author and the dates are the same three values as the `data-` attributes. The search check fails a post where they differ, or where any is missing.
 
 **The list of posts** is `/blog/`. Its `h1` is "From the blog". Each entry is the title as a link, the date, the author and the description.
+
+Three things the build does, which the task's text did not say. The list, the feed and the header's link to the blog are written whether or not a post is published: a tracked file (`public/404.html` carries the header) must not depend on `BLOG_DRAFTS`. A post's page is two folders deep, and the generator's `relativeTo` goes up one folder whatever the page, so `render.ts` has its own `relativeToPage`, one step up for each folder of the page's address. And a post links to two other posts, the newest first, which `postPage` keeps to two whatever it is given. `tests/pages/blog.test.ts` reads each of them, and the `post` rule of the search check with them.
 
 
 ### O.9 Lighthouse
@@ -25882,7 +26817,7 @@ If the installed `chrome-launcher` names its function differently, use the name 
 
 ### O.10 The two pictures and the blank check
 
-- `scripts/make-pictures.mjs` makes `content/og.jpg` and `content/designer.webp` once, by hand.
+- `scripts/make-pictures.mjs` makes `content/og.jpg`, `content/designer.webp` and `content/designer-phone.webp` once, by hand.
 - `scripts/blog-image.mjs` prepares a blog picture.
 - `scripts/check-blanks.mjs` is the launcher's list of blanks:
 
@@ -25900,12 +26835,15 @@ if (!root) {
 }
 const files = [
   join(root, 'site.ts'),
-  ...readdirSync(join(root, 'legal')).filter((name) => name.endsWith('.md')).map((name) => join(root, 'legal', name)),
+  ...readdirSync(join(root, 'legal')).filter((name) => name.endsWith('.md')).sort().map((name) => join(root, 'legal', name)),
 ];
 const rows = [];
+// A blank says what is missing. "[SAMPLE: …]" on its own is how to write one, said in a note (the first line of
+// content/site.ts), and is not a blank to fill.
+const saysNothing = (blank) => /^(?:…|\.{3})$/.test(blank.slice('[SAMPLE:'.length, -1).trim());
 for (const file of files) {
   readFileSync(file, 'utf8').split('\n').forEach((line, index) => {
-    for (const [, blank] of line.matchAll(/\[SAMPLE:[^\]]*\]/g)) rows.push([file, index + 1, blank.trim()]);
+    for (const [, blank] of line.matchAll(/(\[SAMPLE:[^\]]*\])/g)) if (!saysNothing(blank)) rows.push([file, index + 1, blank.trim()]);
   });
 }
 if (rows.length === 0) {
@@ -25916,3 +26854,5 @@ if (rows.length === 0) {
 }
 process.exit(rows.length === 0 ? 0 : 1);
 ```
+
+Both expressions that read a blank capture the whole of it, `[SAMPLE: …]` included, so the list shows each blank as it is written. As the second was first written it had no capturing group, and the script threw on the first blank it met instead of listing it (issue #256). The files of `legal/` are read in the order of their names, so the list is the same on every system. A blank whose text is an ellipsis alone, as in the first line of `content/site.ts`, is how to write one and not one to fill: `tests/fixtures/legal/clean/site.ts` carries the same note, and must still come back clean.

@@ -27,7 +27,7 @@ const FONT_FACES = [...new Set(THEMES.flatMap((theme) => [theme.fonts.display, t
  * It is mounted on its own, by any page that lets a design be changed: the builder, the review page and, later, the
  * admin panel. It draws the main region, the toolbar row and the help line; the bar above it is the page's.
  */
-export function DesignStep({ landmark = true }: { landmark?: boolean }) {
+export function DesignStep({ landmark }: { landmark?: boolean }) {
   useStepAction({ label: 'Next: your wording', run: () => (step.value = 'wording') });
   // After the step is drawn: the first place of the refusal is brought into view and given the focus. A section is
   // brought to the top of the preview first, as a link to it would, and its bar follows it there.
