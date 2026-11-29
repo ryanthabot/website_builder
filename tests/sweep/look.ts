@@ -1116,7 +1116,9 @@ const spreadOf = (values: number[]): number => Math.max(...values) - Math.min(..
  * that no item covers. The part read is the grid of each layout: its name is in the table. Runs in the page.
  */
 export function freeOf(layout: string): Numbers {
-  const part = { 'gallery-1': 'grid', 'gallery-2': 'cols', 'gallery-6': 'sets', 'gallery-10': 'grid', 'pricing-3': 'grid', 'pricing-6': 'plans', 'pricing-9': 'grid', 'reviews-10': 'rest' }[layout];
+  // The part of pricing-6 is the panel of the period that is open. It is not always the first period: since issue #299 the
+  // page writes open the period that holds the marked plan, and the first period's panel is shut and has no box to read.
+  const part = { 'gallery-1': 'grid', 'gallery-2': 'cols', 'gallery-6': 'sets', 'gallery-10': 'grid', 'pricing-3': 'grid', 'pricing-6': 'view[open] > .s-pricing-6-plans', 'pricing-9': 'grid', 'reviews-10': 'rest' }[layout];
   const half = (value: number): number => Math.round(value * 2) / 2;
   const row = document.querySelector(`[class^="s-${layout} "] .s-${layout}-${part}`);
   if (!row) return { missing: 1 };

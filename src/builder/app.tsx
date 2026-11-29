@@ -24,7 +24,7 @@ import { SendStep } from './pages/SendStep';
 import { StartPage } from './pages/StartPage';
 import { ToolBar, pageBar } from './shell/ToolBar';
 import { STEPS } from './shell/steps';
-import { onHomePage } from './shell/StepView';
+import { onHomePage, stepChanged } from './shell/StepView';
 
 /**
  * The shell of the page that is not one of the builder's steps: the review page of Task 3.7. It keeps the kit's own look
@@ -135,15 +135,9 @@ function Builder() {
   // On the owner's home page (plan.md O.6), while a design is open the page gives way to the tool: its own header is
   // neither sticky nor carries "Start designing", and the tool's bar is the one bar that sticks at the top of the window,
   // with the step's action always at hand (issue #234, target 1). The page's stylesheet reads this on <html>. On the
-  // start screen, with no design open, the header is as it is.
-  useEffect(() => effect(() => {
-    if (typeof document === 'undefined') return;
-    const open = step.value !== 'start';
-    document.documentElement.dataset.design = open ? 'open' : 'closed';
-    // And on each step the tool comes to the top of the window: on the home page it stands under the page's opening,
-    // and a step began out of view (on a phone, three buttons of the page stood above a sliver of the canvas).
-    if (open) tool.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
-  }), []);
+  // start screen, with no design open, the header is as it is. And on each step, on the home page alone, the tool comes
+  // to the very top of the window (`stepChanged`, src/builder/shell/StepView.tsx: issue #258, item 3).
+  useEffect(() => effect(() => stepChanged(step.value !== 'start', tool)), []);
 
   // What the server says of itself (J.1): the bot check's site key, and the most photos. Until it has answered, and
   // still then when it could not, no site key is set, so nothing that needs the bot check can be sent.
