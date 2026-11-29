@@ -22,3 +22,9 @@
 .s-cta-1 .ui-btn-primary { background: var(--dark); color: var(--on-dark); }
 .s-cta-1 .ui-btn-primary:hover { background: var(--deeper); }
 .s-cta-1 .ui-btn-ghost { color: var(--on-highlight); min-width: var(--tap-min); }
+
+/* The ring of the keyboard focus is drawn outside what has the focus, on the block. The base draws it in --ink, and on a
+   dark base --ink is nearly as light as the highlight: 1.32:1 under Bold and 1.21:1 under Creative (issue #288). So the
+   block gives the ring the one colour the verifier holds on the highlight, as it does its words and as hero-10 does.
+   tests/sweep/focus-ring.spec.ts reads it in a browser, with Tab presses. */
+.s-cta-1-block :focus-visible { outline-color: var(--on-highlight); }
