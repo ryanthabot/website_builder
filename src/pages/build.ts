@@ -18,6 +18,7 @@ import { renderFeed } from './feed';
 import { checkLegalPages, legalBody, legalInOrder } from './legal';
 import { need, readFolder, readMarkdownFile, type MarkdownFile, type NavLink } from './read';
 import { esc, prose, renderPage, shown } from './render';
+import { appShell } from './shell';
 import headersTemplate from './templates/_headers?raw';
 import ownStyles from './styles.css?raw';
 
@@ -407,7 +408,6 @@ export function build(): string[] {
   for (const page of pages) written.push(write(`public/${page.name}/index.html`, pageOf(site, page, nav, legalLinks, tools)));
   // The legal pages (Task 3.11): filled from content/site.ts, each point a heading, the Cookie policy's table written in.
   for (const page of legal) written.push(write(`public/${page.name}/index.html`, legalPageOf(site, page, nav, legalLinks, tools)));
-  const home_ = homePage(site, home, faq, posts.slice(0, 3), nav, legalLinks);
   // The blog (Task 3.10): the list, each post, the feed, and the pictures.
   written.push(write('public/blog/index.html', blogListPage(site, posts, nav, legalLinks, tools)));
   for (const post of posts) written.push(write(`public/${postUrl(post)}index.html`, postPage(site, post, posts.filter((one) => one !== post), nav, legalLinks, tools)));
@@ -416,7 +416,11 @@ export function build(): string[] {
     cpSync('content/blog/images', 'public/blog/images', { recursive: true });
     written.push('public/blog/images/');
   }
-  written.push(write('dist-pages/home.json', `${JSON.stringify(home_)}\n`));
+  // The home page (issue #298): a page `renderPage` writes, with the banner and the consent behaviour when a tool is on,
+  // and the designer's place in its main. The shell of the private links and of the admin pages is a file of its own,
+  // which takes no tools. `scripts/home-plugin.ts` serves each as its HTML entry.
+  written.push(write('dist-pages/home.html', `${homePage(site, home, faq, posts.slice(0, 3), nav, legalLinks, tools)}\n`));
+  written.push(write('dist-pages/app.html', `${appShell(site)}\n`));
   written.push(write('dist-pages/site.json', `${JSON.stringify({ launchReady: site.launchReady })}\n`));
   written.push(write('public/404.html', notFoundPage(site, nav, legalLinks)));
   written.push(write('public/robots.txt', robotsOf(site)));
@@ -429,7 +433,7 @@ export function build(): string[] {
   written.push('public/og.jpg');
   copy('content/designer.webp', 'public/designer.webp');
   written.push('public/designer.webp');
-  // The same picture at the width of a phone, sharp there (home-plugin.ts chooses it on one).
+  // The same picture at the width of a phone, sharp there (home.ts chooses it on one).
   copy('content/designer-phone.webp', 'public/designer-phone.webp');
   written.push('public/designer-phone.webp');
   // Only when a tool is on: the consent script the banner waits for.

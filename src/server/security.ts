@@ -10,8 +10,8 @@
  * same of a client site's Worker). tests/unit/server-skeleton.test.ts holds this list to that rule.
  *
  * From Task 3.9 the file is written by `npm run pages` (from `src/pages/templates/_headers`), and the policy allows one
- * inline script by its hash: the single line the home page runs to say which page it is, before anything is drawn
- * (`ROUTE_SCRIPT` in `scripts/home-plugin.ts`). That line and no other runs: no `'unsafe-inline'` is given to scripts.
+ * inline script by its hash: the single line the home page and the shell run to say which page it is, before anything
+ * is drawn (`ROUTE_SCRIPT` in `scripts/home-plugin.ts`). That line and no other runs: no `'unsafe-inline'` is given to scripts.
  * When the line changes, run `npm run pages`, and change the hash here with it, as that test then asks.
  */
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
@@ -240,14 +240,29 @@ export function randomToken(): string {
 }
 
 /**
- * The page of `/index.html`, for a private link (`/d/*`) or an admin page (`/admin/*`): the app draws the rest. It is
- * never cached and never indexed, so a private link stays out of search engines even if its address leaks.
- *
- * The binding is asked for `/`, which is that page. Asked for `/index.html` it answers a redirect to `/`, as
- * Cloudflare's `html_handling` says.
+ * A page file read through the binding. Asked for by its name (`/404.html`), the binding of Cloudflare may answer a
+ * redirect (`html_handling`), where the local dev runtime serves the file. So one redirect is followed, and only to
+ * the same origin. The answer is given back as it is, with its status.
+ */
+async function pageFile(request: Request, env: Pick<Env, 'ASSETS'>, path: string): Promise<Response> {
+  const origin = new URL(request.url).origin;
+  let page = await env.ASSETS.fetch(new Request(new URL(path, request.url)));
+  const location = page.headers.get('Location');
+  if (page.status >= 300 && page.status < 400 && location) {
+    const target = new URL(location, request.url);
+    if (target.origin === origin) page = await env.ASSETS.fetch(new Request(target));
+  }
+  return page;
+}
+
+/**
+ * The shell of the app's pages, for a private link (`/d/*`) or an admin page (`/admin/*`): the designer draws the rest.
+ * It is the file `app.html` (src/pages/shell.ts), never the home page (issue #298): so no tool and no banner ever reach
+ * a private link, whatever is switched on. It is never cached and never indexed, so a private link stays out of search
+ * engines even if its address leaks.
  */
 export async function appPage(request: Request, env: Pick<Env, 'ASSETS'>): Promise<Response> {
-  const page = await env.ASSETS.fetch(new Request(new URL('/', request.url)));
+  const page = await pageFile(request, env, '/app.html');
   if (!page.ok) throw new Error(`The page of the app could not be read: the asset layer answered ${page.status}.`);
   return new Response(page.body, { status: 200, headers: { ...NEVER, 'Content-Type': 'text/html; charset=utf-8' } });
 }
@@ -262,18 +277,11 @@ const LAST_RESORT =
  * itself, before the Worker is asked, and without `_headers` in the local dev runtime. So that setting is not set, and
  * the runtime calls the Worker for every such address.
  *
- * The page is read through the binding. Asked for `/404.html`, the binding of Cloudflare answers a redirect to `/404`
- * (`html_handling`), and the one of the local dev runtime serves the file. So one redirect is followed, and only to
- * the same origin. When the page cannot be read, a few lines of the same meaning are sent in its place.
+ * The page is read through the binding (`pageFile`). When it cannot be read, a few lines of the same meaning are sent
+ * in its place.
  */
 export async function notFoundPage(request: Request, env: Pick<Env, 'ASSETS'>): Promise<Response> {
-  const origin = new URL(request.url).origin;
-  let page = await env.ASSETS.fetch(new Request(new URL('/404.html', request.url)));
-  const location = page.headers.get('Location');
-  if (page.status >= 300 && page.status < 400 && location) {
-    const target = new URL(location, request.url);
-    if (target.origin === origin) page = await env.ASSETS.fetch(new Request(target));
-  }
+  const page = await pageFile(request, env, '/404.html');
   const html = page.ok ? await page.text() : LAST_RESORT;
   return new Response(request.method === 'HEAD' ? null : html, { status: 404, headers: { ...NEVER, 'Content-Type': 'text/html; charset=utf-8' } });
 }

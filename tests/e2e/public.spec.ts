@@ -43,12 +43,15 @@ test('the designer appears once the page has loaded, and works', async ({ page }
   await expect(page.getByRole('heading', { name: 'Design', level: 2 })).toBeVisible();
 });
 
-test('a private link page hides the home content, and the step headings are its own h1', async ({ page }) => {
+test('a private link page is the shell alone, with nothing of the home page and no banner, and the step headings are its own h1', async ({ page }) => {
   await stubTurnstile(page);
   await installApiMock(page);
   await page.goto('/d/nope');
   await expect(page.locator('html')).toHaveAttribute('data-route', 'app');
-  await expect(page.locator('[data-route="home"]').first()).toBeHidden();
+  // The shell of the private links and of the admin pages is a file of its own (issue #298): it holds none of the home
+  // page, which used to be hidden here by a script, and no banner, whatever is switched on.
+  await expect(page.locator('[data-route="home"]')).toHaveCount(0);
+  await expect(page.locator('.pg-header, .pg-footer, .pg-designer, [data-consent]')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'This link does not work', level: 1 })).toBeVisible();
 });
 

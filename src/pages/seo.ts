@@ -29,7 +29,10 @@ export function checkSeo(folder: string, site: { launchReady: boolean }): SeoIss
   const add = (path: string, rule: string, detail: string) => issues.push({ path, rule, detail });
   const files = filesUnder(folder);
   const onDisk = new Set(files);
-  const pages = files.filter((file) => file.endsWith('.html') && file !== '404.html');
+  // Every .html file is a public page but two: the not-found page, and the shell of the private links and of the admin
+  // pages (issue #298), which the Worker answers at /d/* and at /admin/* and which is no page of the site. Both are
+  // known by their names: any other .html file is read as a page, whatever it holds.
+  const pages = files.filter((file) => file.endsWith('.html') && file !== '404.html' && file !== 'app.html');
   const addresses = new Set(pages.map(addressOf));
   const text = (file: string): string => readFileSync(join(folder, file), 'utf8');
 
