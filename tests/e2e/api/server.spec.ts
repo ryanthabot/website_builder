@@ -88,15 +88,21 @@ test('a browser that opens a private link or an admin page is given the app page
     // The answer is read when the browser has it, not when the page has loaded: an admin page without a session sends
     // the visitor to the login page as soon as the server has answered, and from Task 3.9 on (PR #248) every app page
     // carries the home page's head, so that answer comes before `load` and the redirect would abort this navigation.
-    // The page that is open may also leave later, at any moment (issue #279): while the NEXT navigation is on its way,
-    // that aborts the next one instead (ERR_ABORTED at /admin/designs/abc, in three runs of CI). So the frame is
-    // emptied first: about:blank has no script to leave. The answer is read at the navigation's commit, its own status
-    // and headers, however late the server answers; and the document is read once it is there: `#app` is in the markup
-    // of every app page, whichever one the page went to.
-    await page.goto('about:blank');
-    const res = await page.goto(path, { waitUntil: 'commit' });
-    expect(res?.status(), path).toBe(200);
-    expect(res?.headers()['x-robots-tag'], path).toBe('noindex');
-    await expect(page.locator('#app'), path).toBeVisible();
+    // Each path is opened in a page of its own, of the same context, closed once it is read (issue #279): a page that
+    // is open may leave at any moment, and a page that leaves while a navigation of its frame is on its way aborts
+    // that one, be it to the next path or to about:blank first. A page just opened has no script to leave. The answer
+    // is read at the navigation's commit, its own status and headers, however late the server answers; then the
+    // document that settles is read: the page is left alone until its network is idle, with the time a navigation
+    // has, so a page that leaves at once is read on the page it went to, and `#app` is drawn there as on every page.
+    const tab = await page.context().newPage();
+    try {
+      const res = await tab.goto(path, { waitUntil: 'commit' });
+      expect(res?.status(), path).toBe(200);
+      expect(res?.headers()['x-robots-tag'], path).toBe('noindex');
+      await tab.waitForLoadState('networkidle');
+      await expect(tab.locator('#app'), path).toBeVisible();
+    } finally {
+      await tab.close();
+    }
   }
 });
