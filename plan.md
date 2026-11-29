@@ -21819,7 +21819,8 @@ export default {
   --chip-border: var(--line-strong);
   --field-radius: var(--radius-md);
   --field-pad: 0.85rem 1rem;
-  --header-bg: var(--bg-90);
+  /* Opaque: the header sticks, and a see-through fill let the text scrolled under it show through the bar (issue #314). */
+  --header-bg: var(--bg);
   --header-ink: var(--ink);
   --reveal-distance: 16px;
   --reveal-time: 0.55s;
@@ -21829,6 +21830,8 @@ export default {
 /* Links: a quiet underline that appears on hover. */
 [data-theme="sunlit"] a.ui-link:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 ```
+
+`--header-bg` is opaque under every theme (issue #314, item 30 of #245). Sunlit, Luxury & Elegant, Nature & Organic, Bold & Edgy and Creative & Artistic fill the header with `--bg`; Warm & Inviting, Playful & Fun, Clean & Modern, Corporate & Professional and Retro & Nostalgic with `--surface`. Until then seven themes filled it with a see-through step of the role (`--bg-90`, `--surface-90`, `--bg-85`), as the kit's own bar is (the starter's `styles.css`, line 225: `rgba(251, 250, 247, 0.9)`), but the kit blurs what stands behind its bar (`backdrop-filter`, lines 226 and 227) and no rule of the library did: on a page that scrolls, the text of a section under the sticky header stayed readable behind the business name. A blur was not added instead, because `backdrop-filter` makes the header the containing block of what is fixed inside it, and header-7's tab bar is fixed inside its header. The reading is `barOf` in `tests/sweep/look.ts`: on a built page, scrolled until a section's text lies under the bar, the bar's computed background is opaque or a blur stands behind it.
 
 ### D.3 The shared parts
 
@@ -22513,7 +22516,8 @@ Its default colour set is `ember`: `src/site/tokens/presets/ember.ts`, which Tas
   --chip-border: var(--line-strong);
   --field-radius: var(--radius-sm);
   --field-pad: 0.85rem 1rem;
-  --header-bg: var(--bg-85);
+  /* Opaque: the header sticks, and a see-through fill let the text scrolled under it show through the bar (issue #314). */
+  --header-bg: var(--bg);
   --header-ink: var(--ink);
   --reveal-distance: 24px;
   --reveal-time: 0.4s;

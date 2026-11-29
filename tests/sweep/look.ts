@@ -46,6 +46,17 @@ export interface Probe {
   size?: 'default' | 'long' | 'min' | 'many';
   /** The row is read with one, two or three items (issue #283). Two is the page of the minimum; one is kept from it. */
   items?: 1 | 2 | 3;
+  /**
+   * The reading is taken on a built page, not on the gallery's: the project of the fixture with the layout of the probe in
+   * the place of its type, scrolled until the text of a section lies under the header (issue #314, item 30). `look.spec.ts`
+   * serves it through `built`.
+   */
+  built?: boolean;
+  /**
+   * The reading is taken on the sheet's look of the page (issue #265): the layout as the builder draws it, with the marks of
+   * what a slot leaves empty (issue #314, item 37). The gallery serves it at `<size>-sheet.html`.
+   */
+  sheet?: boolean;
 }
 
 /** Waits for the fonts and the images of the page. Runs in the page. */
@@ -1610,16 +1621,105 @@ const LOOK_287: Probe[] = [
 ];
 PROBES.push(...LOOK_287);
 
-/** What the reading of one probe gives on the page it names: the page of its layout on the gallery, at its width and with its wording. */
-export async function read(page: Page, probe: Probe, theme: string): Promise<Reading> {
+/**
+ * Issue #314, item 30 of #245: the bar of a header that sticks lets the text under it show through. Seven themes filled the
+ * header with a see-through step of a role (`--bg-90`, `--surface-90`, `--bg-85`), as the kit's own bar is filled, and the kit
+ * blurs what stands behind its bar; no rule of the library did. So on a page that scrolled, the words of a section that passed
+ * under the bar stayed readable behind the business name. It was seen on a BUILT page (`artifacts/layout-holes/pictures.mjs`,
+ * item 30): the same as in the builder's preview, so the cure is where the fault is, in the token of the theme: the fill is opaque.
+ * The reading is taken on a built page because only there does something pass under the bar: on the gallery's page the layout
+ * is alone. Header-3 and header-8 stand on the surface band and never paint the token, and three themes fill it with an opaque
+ * role already: for them the reading held nothing to fix, and their known-bad is planted.
+ */
+
+/**
+ * The bar of a header that sticks, on a page scrolled until the text of a section lies under it: how many lines of text lie
+ * under the bar, where its top stands (0 at the top of the window), the share of its computed background that is opaque (1 when
+ * it hides what is under it), and the blur behind it in px (0 when none). Runs in the page.
+ */
+export function barOf(layout: string): Numbers {
+  const bar = document.querySelector(`[class^="s-${layout} "]`)!;
+  const box = bar.getBoundingClientRect();
+  let under = 0;
+  for (const el of document.querySelectorAll('main *, footer *')) {
+    if (el.children.length > 0 || (el.textContent ?? '').trim() === '') continue;
+    const one = el.getBoundingClientRect();
+    if (one.width > 0 && one.height > 0 && one.bottom > box.top + 2 && one.top < box.bottom - 2 && one.right > box.left && one.left < box.right) under++;
+  }
+  const style = getComputedStyle(bar);
+  // A colour with a share, as "color(srgb 0.98 0.98 0.97 / 0.9)" or "rgba(0, 0, 0, 0)", gives its share; one without is opaque.
+  const share = /\/\s*([\d.]+)\s*\)$/.exec(style.backgroundColor);
+  const blur = /blur\(([\d.]+)px\)/.exec(style.backdropFilter);
+  return { under, top: Math.round(box.top * 2) / 2, alpha: share ? Number(share[1]) : 1, blur: blur ? Number(blur[1]) : 0 };
+}
+
+/** What is wrong with a bar that sticks while text lies under it: nothing read under it, a bar that is not stuck, and a fill that lets it show through. */
+const barFaults =
+  ({ under, top, alpha, blur }: Numbers): string[] => [
+    ...((under as number) === 0 ? ['nothing lies under the bar: 0 lines of text were read under it'] : []),
+    ...((top as number) !== 0 ? [`the bar is not stuck at the top of the window: its top stands at ${top}px`] : []),
+    ...((alpha as number) < 1 && (blur as number) < 8 ? [`the bar\u2019s fill is see-through (alpha ${alpha}) and no blur stands behind it (${blur}px), with ${under} lines of text under it`] : []),
+  ];
+
+/** What `barOf` gave on main before the fix (349d9a3, read on 29 November 2026 by artifacts/layout-holes/pictures.mjs): header-1 under Sunlit, at 1280px. */
+const KNOWN_BAD_BAR: Numbers = { under: 9, top: 0, alpha: 0.9, blur: 0 };
+/** The headers that paint the token of the theme, and so showed the fault under those themes. */
+const PAINTING = ['header-1', 'header-2', 'header-4', 'header-5', 'header-6', 'header-7', 'header-9', 'header-10'];
+
+const LOOK_314: Probe[] = [
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((number): Probe => {
+    const layout = `header-${number}`;
+    // What the reading gave on main under a theme: the fault where the theme's token was see-through and the header paints it; the numbers of the fault where it stood right, so that its known-bad is planted.
+    const seen = PAINTING.includes(layout);
+    return {
+      layout, width: 1280, built: true, issue: 314, title: 'the bar that sticks hides the text that passes under it: its fill is opaque, or a blur stands behind it', probe: barOf, faults: barFaults,
+      // Red on main under Sunlit, Warm & Inviting, Luxury & Elegant, Playful & Fun and Nature & Organic (alpha 0.9) and under Bold & Edgy and Creative & Artistic (0.85); held as they stood under the other three themes, and by header-3 and header-8 under all ten.
+      knownBad: seen
+        ? [{ theme: 'sunlit', numbers: { ...KNOWN_BAD_BAR, alpha: 0.9 }, faults: 1 }, { theme: 'bold', numbers: { ...KNOWN_BAD_BAR, alpha: 0.85 }, faults: 1 }]
+        : { numbers: KNOWN_BAD_BAR, faults: 1 },
+    };
+  }),
+];
+PROBES.push(...LOOK_314);
+
+/**
+ * Prepares the built page of a reading that needs one (issue #314): serves the project of the fixture with the layout of the
+ * probe in the place of its type, under the theme, and opens it. Given by `look.spec.ts`, which loads the generator through Vite.
+ */
+export type Built = (page: Page, layout: string, theme: string) => Promise<void>;
+
+/** What the reading of one probe gives on the page it names: the page of its layout on the gallery, at its width and with its wording; or its built page. */
+export async function read(page: Page, probe: Probe, theme: string, built?: Built): Promise<Reading> {
   await page.setViewportSize({ width: probe.width, height: 800 });
-  // The page of the wording the reading names, the default one otherwise; the page of the minimum when it names one or two items. Three
-  // plans of pricing-6 with no period are read on the page of the minimum too, with its last plan written once more.
-  const least = probe.items === 1 || probe.items === 2 || (probe.items === 3 && probe.layout === 'pricing-6');
-  await page.goto(`http://site.test/${probe.layout}/${theme}/${least ? 'min' : (probe.size ?? 'default')}.html`);
-  if (probe.items === 1) await page.evaluate(keepFirst, probe.layout);
-  if (probe.layout === 'pricing-6' && probe.items === 3) await page.evaluate(writeAgain);
-  await page.evaluate(settle);
+  if (probe.built) {
+    await built!(page, probe.layout, theme);
+    await page.evaluate(settle);
+    // The page is scrolled until the heading of the contact section lies under the bar, and the page is given two frames to draw: the script of a header marks it as scrolled on the scroll event, which comes with the next frame.
+    await page.evaluate(
+      () =>
+        new Promise<void>((done) => {
+          const heading = document.querySelector('main > section:nth-of-type(3) h2')!;
+          window.scrollTo({ top: heading.getBoundingClientRect().top + window.scrollY - 24, behavior: 'instant' });
+          requestAnimationFrame(() =>
+            // A header that changes its fill once the page has scrolled (header-4) draws that change as a transition: the reading waits until the transitions of the header have run, never a fixed time. An animation is not waited for: a drawer's may never start while its panel is shut.
+            Promise.all(
+              [...document.querySelectorAll('header')]
+                .flatMap((one) => one.getAnimations({ subtree: true }))
+                .filter((animation) => animation instanceof CSSTransition)
+                .map((animation) => animation.finished.catch(() => undefined)),
+            ).then(() => done()),
+          );
+        }),
+    );
+  } else {
+    // The page of the wording the reading names, the default one otherwise; the page of the minimum when it names one or two items. Three
+    // plans of pricing-6 with no period are read on the page of the minimum too, with its last plan written once more.
+    const least = probe.items === 1 || probe.items === 2 || (probe.items === 3 && probe.layout === 'pricing-6');
+    await page.goto(`http://site.test/${probe.layout}/${theme}/${probe.sheet ? `${probe.size ?? 'default'}-sheet` : least ? 'min' : (probe.size ?? 'default')}.html`);
+    if (probe.items === 1) await page.evaluate(keepFirst, probe.layout);
+    if (probe.layout === 'pricing-6' && probe.items === 3) await page.evaluate(writeAgain);
+    await page.evaluate(settle);
+  }
   const numbers = (await page.evaluate(probe.probe, probe.layout)) as Numbers;
   return { numbers, faults: probe.faults(numbers) };
 }

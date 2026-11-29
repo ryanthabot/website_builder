@@ -31,7 +31,7 @@ export async function serveProject(page: Page, files: ProjectFile[], transform: 
   });
 }
 
-/** Serves one layout at http://site.test/<layout>/<theme>/<size>.html, a sheet at /__sheet/<theme>/<type>, and the example photographs of the sheets at /__photo/<n>.jpg. */
+/** Serves one layout at http://site.test/<layout>/<theme>/<size>.html, at /<layout>/<theme>/<size>-sheet.html as the builder draws it, a sheet at /__sheet/<theme>/<type>, and the example photographs of the sheets at /__photo/<n>.jpg. */
 export async function serveGallery(page: Page, transform: (html: string) => string = (html) => html): Promise<void> {
   await page.route('http://site.test/**', (route) => {
     const parts = new URL(route.request().url()).pathname.split('/').filter(Boolean);
@@ -47,7 +47,9 @@ export async function serveGallery(page: Page, transform: (html: string) => stri
     if (disk) return route.fulfill({ status: 200, contentType: typeOf(parts.at(-1) ?? ''), body: disk });
     if (parts.length === 3 && parts[0] && parts[1] && parts[2] && LAYOUTS.has(parts[0]) && THEMES.some((one) => one.id === parts[1])) {
       const size = parts[2].replace(/\.html$/, '');
-      return route.fulfill({ contentType: MIME.html!, body: transform(layoutDocument(parts[0], parts[1], size as never)) });
+      // The sheet's look of a page (issue #314): "<size>-sheet.html" is the layout as the builder draws it, with the marks of what is empty.
+      const sheet = /-sheet$/.test(size);
+      return route.fulfill({ contentType: MIME.html!, body: transform(layoutDocument(parts[0], parts[1], size.replace(/-sheet$/, '') as never, sheet ? 'sheet' : 'alone')) });
     }
     return route.fulfill({ status: 404, body: 'Not found' });
   });
