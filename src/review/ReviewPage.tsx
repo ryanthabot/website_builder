@@ -3,6 +3,7 @@ import { signal } from '@preact/signals';
 import { ApiError, approveDesign, deleteDesign, getDesign, type DesignState } from '../shared/api';
 import { DeleteDialog } from '../shared/DeleteDialog';
 import { DEVICE_WIDTHS } from '../builder/controls/DeviceToggle';
+import { WORDS } from '../builder/marks';
 import type { Device } from '../builder/state';
 import { PreviewFrame } from '../shared/preview/PreviewFrame';
 import { ApproveDialog, approveFailure } from './ApproveDialog';
@@ -343,7 +344,7 @@ export function ReviewPage({ token }: { token: string }) {
             </div>
           </fieldset>
           <p class="r-showing" role="status">{shownNumber === current ? `Showing version ${current}` : `Showing version ${shownNumber}`}</p>
-          <PreviewFrame design={shown.design} content={shown.content} mode="view" width={DEVICE_WIDTHS[size]} />
+          <PreviewFrame design={shown.design} content={shown.content} empty={WORDS.empty} mode="view" width={DEVICE_WIDTHS[size]} />
         </section>
         <div class="r-side">
           <section class="r-approve" aria-label="Approve the design">

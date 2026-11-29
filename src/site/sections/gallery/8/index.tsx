@@ -16,7 +16,8 @@ export default function Gallery8({ section, content, ctx }: LayoutProps) {
   const cards = (list: PhotoRef[]) => (
     <ul class="s-gallery-8-cards" role="list">
       {list.map((photo, index) => {
-        const caption = shown(photo.alt);
+        // A slot the builder marks empty holds no photo (issue #235), as the three of an empty gallery do: there is no caption to read (issue #328).
+        const caption = shown(photo?.alt);
         return (
           <li key={index}>
             <figure class="ui-card s-gallery-8-card">

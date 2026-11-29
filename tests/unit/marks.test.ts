@@ -81,7 +81,7 @@ describe('the marks of what is empty', () => {
     expect((all.sections.offers as ContentOf<'offers'>).items).toHaveLength(3);
     expect((all.sections.offers as ContentOf<'offers'>).items[0]).toEqual({ name: marked('Name of the service or dish'), description: marked('A short line about it.'), price: { kind: 'fixed', amount: marked(WORDS.price) }, highlighted: false });
     expect((all.sections.pricing as ContentOf<'pricing'>).plans![0]).toMatchObject({ name: marked('Name of the plan'), features: Array.from({ length: 3 }, () => marked('One thing the plan includes')) });
-    expect(builderMarks(design)).toEqual({ photo: WORDS.photo, wording: marks });
+    expect(builderMarks(design)).toEqual({ photo: WORDS.photo, wording: marks, empty: WORDS.empty });
   });
 
   it('show an empty list as its examples, each marked as an example on the element that holds it', () => {

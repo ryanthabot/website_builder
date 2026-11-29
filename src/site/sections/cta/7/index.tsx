@@ -31,7 +31,8 @@ export default function Cta7({ section, content, ctx }: LayoutProps) {
         {/* The two ways to go, a list of two: each button as wide as the other and as tall, across the block. With one button it takes one item and no more. */}
         <ul class={second ? 's-cta-7-pair' : 's-cta-7-pair s-cta-7-one'}>
           <li>
-            <Button href={address(ctx, cta.button.target)}>{cta.button.label}</Button>
+            {/* The builder's form takes the button away when nowhere is chosen for it to go and its words are cleared, so it is asked for (issue #328). */}
+            {cta.button ? <Button href={address(ctx, cta.button.target)}>{cta.button.label}</Button> : null}
           </li>
           {second ? (
             <li>

@@ -31,7 +31,8 @@ export default function Cta5({ section, content, ctx }: LayoutProps) {
             </p>
           ) : null}
           <div class={second ? 's-cta-5-actions' : 's-cta-5-actions s-cta-5-one'}>
-            <Button href={address(ctx, cta.button.target)}>{cta.button.label}</Button>
+            {/* The builder's form takes the button away when nowhere is chosen for it to go and its words are cleared, so it is asked for (issue #328). */}
+            {cta.button ? <Button href={address(ctx, cta.button.target)}>{cta.button.label}</Button> : null}
             {second ? <Button variant="secondary" href={address(ctx, second.target)}>{second.label}</Button> : null}
           </div>
         </Card>

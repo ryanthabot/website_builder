@@ -21,6 +21,8 @@ export interface PreviewFrameProps {
   examples?: Content;
   /** The marks of what the design leaves empty (issue #235): given by the builder's steps, and by no demo and no review. */
   marks?: Marks;
+  /** What a section with no wording says, by its type (issue #328), where no marks are given: the client's review page gives it for a draft. */
+  empty?: Marks['empty'];
   /** `edit` when the page's controls reach into the preview, `view` when it only shows the site (Task 3.3, Task 3.7). */
   mode: 'edit' | 'view';
   /** The frame's width in pixels, or the whole of what holds it. */
@@ -39,9 +41,9 @@ export interface PreviewFrameProps {
  * A link or a form in the preview goes nowhere: there is nowhere to go (E.1), and a click that moved the frame would
  * lose its document.
  */
-export function PreviewFrame({ design, content, examples, marks, mode, width = 'full', photoUrl, onReady }: PreviewFrameProps) {
+export function PreviewFrame({ design, content, examples, marks, empty, mode, width = 'full', photoUrl, onReady }: PreviewFrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
-  const first = useRef<PreviewInput>({ design, content, examples, marks, photoUrl });
+  const first = useRef<PreviewInput>({ design, content, examples, marks, empty, photoUrl });
   const shown = useRef<PreviewInput>(first.current);
   const loaded = useRef(false);
   const pending = useRef<PreviewInput | null>(null);
@@ -138,13 +140,13 @@ export function PreviewFrame({ design, content, examples, marks, mode, width = '
   }, []);
 
   useEffect(() => {
-    const input = { design, content, examples, marks, photoUrl };
+    const input = { design, content, examples, marks, empty, photoUrl };
     if (!loaded.current) {
       pending.current = input;
       return;
     }
     apply(input, shown.current);
-  }, [design, content, examples, marks, photoUrl]);
+  }, [design, content, examples, marks, empty, photoUrl]);
 
   const handle = (): PreviewHandle => ({
     sectionRects() {

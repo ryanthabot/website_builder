@@ -546,7 +546,8 @@ const tel = (phone: string): string => 'tel:' + phone.replace(/[^\d+]/g, '');
 
 export default function Footer1({ design, section, content, site, ctx }: LayoutProps) {
   const footer = content as ContentOf<'footer'>;
-  const links = footer.links ?? [];
+  // A link with nowhere to go is left out: the builder's form takes its target away when nothing is chosen for it (issue #328).
+  const links = (footer.links ?? []).filter((link) => typeof link.target === 'string');
   const hours = site.hours ?? [];
   const social = site.social ?? [];
   // An optional text that is blank counts as missing (E.4), so each one is asked for before it is drawn, and a blank
