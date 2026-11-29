@@ -14,9 +14,12 @@ const files = [
   ...readdirSync(join(root, 'legal')).filter((name) => name.endsWith('.md')).sort().map((name) => join(root, 'legal', name)),
 ];
 const rows = [];
+// A blank says what is missing. "[SAMPLE: …]" on its own is how to write one, said in a note (the first line of
+// content/site.ts), and is not a blank to fill.
+const saysNothing = (blank) => /^(?:…|\.{3})$/.test(blank.slice('[SAMPLE:'.length, -1).trim());
 for (const file of files) {
   readFileSync(file, 'utf8').split('\n').forEach((line, index) => {
-    for (const [, blank] of line.matchAll(/(\[SAMPLE:[^\]]*\])/g)) rows.push([file, index + 1, blank.trim()]);
+    for (const [, blank] of line.matchAll(/(\[SAMPLE:[^\]]*\])/g)) if (!saysNothing(blank)) rows.push([file, index + 1, blank.trim()]);
   });
 }
 if (rows.length === 0) {

@@ -1,4 +1,4 @@
-/** A folder with no blank left: the clean example for scripts/check-blanks.mjs. The names are made up. */
+/** The owner's own details. A blank is written [SAMPLE: …]. The names below are made up: the clean example for scripts/check-blanks.mjs, and the note on this line is not a blank. */
 export const SITE = {
   name: 'Example',
   businessName: 'Example Limited',

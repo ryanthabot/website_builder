@@ -145,15 +145,20 @@ describe('what the build makes of them', () => {
     expect(off).not.toContain('cookies:table');
     expect(off).not.toContain('data-consent');
     // The table sits in the box that scrolls inside the column and takes the keyboard, under the same caption and four columns as a client site's.
-    expect(off).toMatch(/<p>No statistics tool is switched on[^<]*<\/p>\n<div class="pg-table" role="region" aria-label="Table" tabindex="0">\n<table>\n {2}<caption>Cookies this website sets<\/caption>/);
-    for (const heading of ['Cookie', 'What it is for', 'Kind', 'How long it lasts']) expect(off).toContain(`<th scope="col">${heading}</th>`);
-    expect(off).toMatch(new RegExp(`<tr><td><code>wc_session</code></td><td>[^<]+</td><td>[^<]+</td><td>${SERVER_COOKIES[0]!.lasts}</td></tr>`));
+    expect(off).toMatch(/<p>No statistics tool is switched on[^<]*<\/p>\n<div class="pg-table" role="region" aria-label="Table" tabindex="0">\n<table class="pg-table-stacked" role="table">\n {2}<caption>Cookies this website sets<\/caption>/);
+    for (const heading of ['Cookie', 'What it is for', 'Kind', 'How long it lasts']) expect(off).toContain(`<th scope="col" role="columnheader">${heading}</th>`);
+    // Each cell carries the name of its column, which a phone shows above its value.
+    expect(off).toMatch(
+      new RegExp(
+        `<tr role="row"><td role="cell"><span class="pg-cell-name">Cookie</span><code>wc_session</code></td><td role="cell"><span class="pg-cell-name">What it is for</span>[^<]+</td><td role="cell"><span class="pg-cell-name">Kind</span>[^<]+</td><td role="cell"><span class="pg-cell-name">How long it lasts</span>${SERVER_COOKIES[0]!.lasts}</td></tr>`,
+      ),
+    );
   });
 
   it('with a tool on, the Cookie policy names the consent cookie and the tool, and the banner stands open at the end', () => {
     const on = made('cookies', [cloudflare]);
     expect(cookieNames(on)).toEqual(['consent', 'wc_session']);
-    expect(on).toContain('<td>none (Cloudflare Web Analytics)</td>');
+    expect(on).toContain('<span class="pg-cell-name">Cookie</span>none (Cloudflare Web Analytics)</td>');
     expect(on).toContain(BANNER_TEXT.sentence(['Cloudflare Web Analytics']));
     expect(on).not.toContain(COOKIE_TEXT.none);
     expect(on).not.toMatch(/<div class="ui-consent[^>]*tabindex="-1" hidden>/);

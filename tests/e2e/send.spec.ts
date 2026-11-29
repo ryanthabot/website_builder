@@ -47,7 +47,8 @@ test('sending needs the tick for the terms, then adds the contact details and ca
 test('the two legal links lead to their pages in a new tab, and news is not ticked in advance', async ({ page }) => {
   await reachSend(page);
   for (const [name, href] of [['Privacy policy', '/privacy/'], ['Terms of use', '/terms/']]) {
-    const link = page.getByRole('link', { name });
+    // Two links of one name are on the page since the footer links to each legal page (Task 3.11): the designer's own, and the footer's. This reads the designer's.
+    const link = page.getByRole('region', { name: 'The designer' }).getByRole('link', { name });
     await expect(link).toHaveAttribute('href', href!);
     await expect(link).toHaveAttribute('target', '_blank');
   }

@@ -7245,7 +7245,8 @@ test('sending needs the tick for the terms, then adds the contact details and ca
 test('the two legal links lead to their pages in a new tab, and news is not ticked in advance', async ({ page }) => {
   await reachSend(page);
   for (const [name, href] of [['Privacy policy', '/privacy/'], ['Terms of use', '/terms/']]) {
-    const link = page.getByRole('link', { name });
+    // Two links of one name are on the page since the footer links to each legal page (Task 3.11): the designer's own, and the footer's. This reads the designer's.
+    const link = page.getByRole('region', { name: 'The designer' }).getByRole('link', { name });
     await expect(link).toHaveAttribute('href', href!);
     await expect(link).toHaveAttribute('target', '_blank');
   }
@@ -8293,15 +8294,20 @@ describe('what the build makes of them', () => {
     expect(off).not.toContain('cookies:table');
     expect(off).not.toContain('data-consent');
     // The table sits in the box that scrolls inside the column and takes the keyboard, under the same caption and four columns as a client site's.
-    expect(off).toMatch(/<p>No statistics tool is switched on[^<]*<\/p>\n<div class="pg-table" role="region" aria-label="Table" tabindex="0">\n<table>\n {2}<caption>Cookies this website sets<\/caption>/);
-    for (const heading of ['Cookie', 'What it is for', 'Kind', 'How long it lasts']) expect(off).toContain(`<th scope="col">${heading}</th>`);
-    expect(off).toMatch(new RegExp(`<tr><td><code>wc_session</code></td><td>[^<]+</td><td>[^<]+</td><td>${SERVER_COOKIES[0]!.lasts}</td></tr>`));
+    expect(off).toMatch(/<p>No statistics tool is switched on[^<]*<\/p>\n<div class="pg-table" role="region" aria-label="Table" tabindex="0">\n<table class="pg-table-stacked" role="table">\n {2}<caption>Cookies this website sets<\/caption>/);
+    for (const heading of ['Cookie', 'What it is for', 'Kind', 'How long it lasts']) expect(off).toContain(`<th scope="col" role="columnheader">${heading}</th>`);
+    // Each cell carries the name of its column, which a phone shows above its value.
+    expect(off).toMatch(
+      new RegExp(
+        `<tr role="row"><td role="cell"><span class="pg-cell-name">Cookie</span><code>wc_session</code></td><td role="cell"><span class="pg-cell-name">What it is for</span>[^<]+</td><td role="cell"><span class="pg-cell-name">Kind</span>[^<]+</td><td role="cell"><span class="pg-cell-name">How long it lasts</span>${SERVER_COOKIES[0]!.lasts}</td></tr>`,
+      ),
+    );
   });
 
   it('with a tool on, the Cookie policy names the consent cookie and the tool, and the banner stands open at the end', () => {
     const on = made('cookies', [cloudflare]);
     expect(cookieNames(on)).toEqual(['consent', 'wc_session']);
-    expect(on).toContain('<td>none (Cloudflare Web Analytics)</td>');
+    expect(on).toContain('<span class="pg-cell-name">Cookie</span>none (Cloudflare Web Analytics)</td>');
     expect(on).toContain(BANNER_TEXT.sentence(['Cloudflare Web Analytics']));
     expect(on).not.toContain(COOKIE_TEXT.none);
     expect(on).not.toMatch(/<div class="ui-consent[^>]*tabindex="-1" hidden>/);
@@ -26294,9 +26300,12 @@ const files = [
   ...readdirSync(join(root, 'legal')).filter((name) => name.endsWith('.md')).sort().map((name) => join(root, 'legal', name)),
 ];
 const rows = [];
+// A blank says what is missing. "[SAMPLE: …]" on its own is how to write one, said in a note (the first line of
+// content/site.ts), and is not a blank to fill.
+const saysNothing = (blank) => /^(?:…|\.{3})$/.test(blank.slice('[SAMPLE:'.length, -1).trim());
 for (const file of files) {
   readFileSync(file, 'utf8').split('\n').forEach((line, index) => {
-    for (const [, blank] of line.matchAll(/(\[SAMPLE:[^\]]*\])/g)) rows.push([file, index + 1, blank.trim()]);
+    for (const [, blank] of line.matchAll(/(\[SAMPLE:[^\]]*\])/g)) if (!saysNothing(blank)) rows.push([file, index + 1, blank.trim()]);
   });
 }
 if (rows.length === 0) {
@@ -26308,4 +26317,4 @@ if (rows.length === 0) {
 process.exit(rows.length === 0 ? 0 : 1);
 ```
 
-Both expressions that read a blank capture the whole of it, `[SAMPLE: …]` included, so the list shows each blank as it is written. As the second was first written it had no capturing group, and the script threw on the first blank it met instead of listing it (issue #256). The files of `legal/` are read in the order of their names, so the list is the same on every system.
+Both expressions that read a blank capture the whole of it, `[SAMPLE: …]` included, so the list shows each blank as it is written. As the second was first written it had no capturing group, and the script threw on the first blank it met instead of listing it (issue #256). The files of `legal/` are read in the order of their names, so the list is the same on every system. A blank whose text is an ellipsis alone, as in the first line of `content/site.ts`, is how to write one and not one to fill: `tests/fixtures/legal/clean/site.ts` carries the same note, and must still come back clean.
