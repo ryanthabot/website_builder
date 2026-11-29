@@ -1,0 +1,73 @@
+{
+  "id": "food/1",
+  "industry": "food",
+  "name": "Café",
+  "design": {
+    "v": 1,
+    "theme": "warm",
+    "colours": { "preset": "berry" },
+    "sections": [
+      { "id": "header", "type": "header", "layout": 10 },
+      { "id": "hero", "type": "hero", "layout": 3 },
+      { "id": "about", "type": "about", "layout": 8, "navLabel": "Who we are" },
+      { "id": "cta", "type": "cta", "layout": 1 },
+      { "id": "process", "type": "process", "layout": 7, "navLabel": "Lunch" },
+      { "id": "contact", "type": "contact", "layout": 3 },
+      { "id": "footer", "type": "footer", "layout": 4 }
+    ]
+  },
+  "examples": {
+    "site": { "businessName": "" },
+    "sections": {
+      "header": {
+        "announcement": "Weekend breakfast rolls are back",
+        "button": { "label": "See how lunch works", "target": "#process" },
+        "showPhone": false
+      },
+      "hero": {
+        "eyebrow": "Coffee, lunch and a warm welcome",
+        "headline": "Good coffee. Honest food. Stay a while.",
+        "subheadline": "A small café on the corner, where the bread is baked in the morning and the soup changes with the season.",
+        "primaryButton": { "label": "Plan a visit", "target": "#contact" },
+        "secondaryButton": { "label": "Who we are", "target": "#about" }
+      },
+      "about": {
+        "heading": "A note from us",
+        "paragraphs": [
+          "We opened with two tables, a borrowed grinder and a stubborn belief that a neighbourhood needs somewhere to sit.",
+          "The bread is baked here each morning, the vegetables come from the market, and the coffee is roasted a few streets away. If it is not good enough for our own lunch, it does not go on the counter."
+        ],
+        "pullQuote": { "text": "A café is a living room the whole street shares." },
+        "values": [
+          { "title": "Baked here", "text": "The ovens go on before the shutters come up." },
+          { "title": "Bought nearby", "text": "Market vegetables and coffee roasted round the corner." },
+          { "title": "No rush", "text": "Sit as long as your tea stays warm." }
+        ]
+      },
+      "cta": {
+        "heading": "Fancy joining us for lunch?",
+        "text": "Tell us when you are coming, especially if you are a table of friends.",
+        "button": { "label": "Get in touch", "target": "#contact" },
+        "secondaryButton": { "label": "How lunch works", "target": "#process" }
+      },
+      "process": {
+        "heading": "How lunch works",
+        "intro": "Simple, on purpose. Order at the counter and we do the rest.",
+        "steps": [
+          { "title": "Come in and say hello", "text": "Grab a seat anywhere, or order first if you are in a hurry.", "icon": "utensils" },
+          { "title": "Order at the counter", "text": "Today's board is chalked up fresh each morning.", "icon": "check" },
+          { "title": "We bring it over", "text": "Find a table and we will find you with your food.", "icon": "heart" },
+          { "title": "Linger as long as you like", "text": "There is no rush. Refills are waiting at the counter.", "icon": "clock" }
+        ],
+        "cta": { "label": "Plan a visit", "target": "#contact" }
+      },
+      "contact": {
+        "heading": "Say hello",
+        "intro": "For table requests, cakes to order or anything else, drop us a line.",
+        "fields": { "phone": false, "service": false, "date": false, "time": false, "partySize": false, "message": true },
+        "successText": "Message received. We read everything and will reply before your visit."
+      },
+      "footer": { "tagline": "Coffee, lunch and a warm welcome." }
+    }
+  }
+}

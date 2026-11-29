@@ -1,0 +1,77 @@
+{
+  "id": "beauty/1",
+  "industry": "beauty",
+  "name": "Hair salon",
+  "design": {
+    "v": 1,
+    "theme": "clean-modern",
+    "colours": { "preset": "ocean" },
+    "sections": [
+      { "id": "header", "type": "header", "layout": 8 },
+      { "id": "hero", "type": "hero", "layout": 10 },
+      { "id": "about", "type": "about", "layout": 10, "navLabel": "The salon" },
+      { "id": "process", "type": "process", "layout": 10, "navLabel": "Your visit" },
+      { "id": "cta", "type": "cta", "layout": 5 },
+      { "id": "contact", "type": "contact", "layout": 6, "navLabel": "Book" },
+      { "id": "footer", "type": "footer", "layout": 7 }
+    ]
+  },
+  "examples": {
+    "site": { "businessName": "" },
+    "sections": {
+      "header": {
+        "announcement": "Fresh looks, kind hands",
+        "button": { "label": "Book an appointment", "target": "#contact" },
+        "showPhone": false
+      },
+      "hero": {
+        "eyebrow": "Hair, honestly done",
+        "headline": "Leave with hair you can actually do at home.",
+        "subheadline": "Cuts, colour and care that suit your life, with proper advice on how to keep it looking good between visits.",
+        "primaryButton": { "label": "Book an appointment", "target": "#contact" },
+        "secondaryButton": { "label": "What to expect", "target": "#process" }
+      },
+      "about": {
+        "heading": "Why people sit in our chairs",
+        "paragraphs": [
+          "We are a calm, chatty salon where the consultation matters as much as the cut. We listen first, then we pick up the scissors.",
+          "We use what we sell and we sell only what we believe in. If a product will not work for your hair, we will say so, even if it is the cheaper one."
+        ],
+        "pullQuote": { "text": "Great hair should look good on a Tuesday, not just tonight." },
+        "values": [
+          { "title": "Listen first", "text": "A proper consultation before a single snip." },
+          { "title": "Honest advice", "text": "What will work for your hair, and what will not." },
+          { "title": "Easy to live with", "text": "A style you can recreate at home in minutes." }
+        ]
+      },
+      "process": {
+        "heading": "Your appointment, step by step",
+        "intro": "From the hello at the door to the blow-dry at the end.",
+        "steps": [
+          { "title": "We talk it through", "text": "Your hair, your routine and how much time you really have.", "icon": "heart" },
+          { "title": "We cut and colour", "text": "With a running commentary, so you always know why.", "icon": "scissors" },
+          { "title": "We show you the finish", "text": "How to style it yourself, with no fancy tools needed.", "icon": "sparkles" }
+        ],
+        "cta": { "label": "Book an appointment", "target": "#contact" }
+      },
+      "cta": {
+        "heading": "Due a change? Come and see us.",
+        "text": "Bring a photo of what you like, or just bring yourself and we will work it out together.",
+        "button": { "label": "Book an appointment", "target": "#contact" },
+        "secondaryButton": { "label": "About the salon", "target": "#about" }
+      },
+      "contact": {
+        "heading": "Book in",
+        "intro": "Tell us what you would like done and when suits you.",
+        "fields": { "phone": true, "service": false, "date": true, "time": true, "partySize": false, "message": true },
+        "steps": [
+          { "title": "Call or write", "text": "Tell us what you are after." },
+          { "title": "We find a time", "text": "We offer you an appointment that fits." },
+          { "title": "Come and relax", "text": "Put your feet up and leave the rest to us." }
+        ],
+        "successText": "Message received. We have your request and will confirm your appointment soon."
+      },
+      "footer": { "tagline": "Hair, honestly done." }
+    }
+  }
+}

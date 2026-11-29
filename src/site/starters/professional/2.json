@@ -1,0 +1,77 @@
+{
+  "id": "professional/2",
+  "industry": "professional",
+  "name": "Law office",
+  "design": {
+    "v": 1,
+    "theme": "luxury",
+    "colours": { "preset": "ink" },
+    "sections": [
+      { "id": "header", "type": "header", "layout": 1 },
+      { "id": "hero", "type": "hero", "layout": 10 },
+      { "id": "about", "type": "about", "layout": 2, "navLabel": "The practice" },
+      { "id": "process", "type": "process", "layout": 1 },
+      { "id": "cta", "type": "cta", "layout": 5 },
+      { "id": "contact", "type": "contact", "layout": 7 },
+      { "id": "footer", "type": "footer", "layout": 6 }
+    ]
+  },
+  "examples": {
+    "site": { "businessName": "" },
+    "sections": {
+      "header": {
+        "announcement": "Here to help with life's legal moments",
+        "button": { "label": "Request a consultation", "target": "#contact" },
+        "showPhone": false
+      },
+      "hero": {
+        "eyebrow": "Family and property law",
+        "headline": "Clear advice when it matters most.",
+        "subheadline": "A calm, confidential space to talk through a separation, a property purchase or a will, with a lawyer who explains every step.",
+        "primaryButton": { "label": "Request a consultation", "target": "#contact" },
+        "secondaryButton": { "label": "How a matter proceeds", "target": "#process" }
+      },
+      "about": {
+        "heading": "A practice built on listening",
+        "paragraphs": [
+          "We are a small law office with a simple way of working: hear the whole story first, explain the options in ordinary language and only then talk about what to do next.",
+          "Clients come to us at difficult moments. We keep the process as clear and as calm as we can, so that you always know where your matter stands and what it will cost."
+        ],
+        "pullQuote": { "text": "Good advice begins with understanding, not with a letter." },
+        "values": [
+          { "title": "Heard first", "text": "We listen before we advise." },
+          { "title": "In plain words", "text": "Your options, explained without the jargon." },
+          { "title": "Kept informed", "text": "You always know where your matter stands." }
+        ]
+      },
+      "process": {
+        "heading": "How a matter proceeds",
+        "intro": "Three steps, and no surprises along the way.",
+        "steps": [
+          { "title": "An initial conversation", "text": "Tell us your situation. We tell you whether we can help.", "icon": "phone" },
+          { "title": "A clear plan in writing", "text": "Your options, our advice and an estimate of the cost.", "icon": "briefcase" },
+          { "title": "We act for you", "text": "With regular updates in words that make sense.", "icon": "check" }
+        ],
+        "cta": { "label": "Request a consultation", "target": "#contact" }
+      },
+      "cta": {
+        "heading": "Talk to someone who can explain it.",
+        "text": "The first conversation is without obligation.",
+        "button": { "label": "Request a consultation", "target": "#contact" },
+        "secondaryButton": { "label": "About the practice", "target": "#about" }
+      },
+      "contact": {
+        "heading": "Request a consultation",
+        "intro": "Tell us briefly what you need help with. Everything you tell us is confidential.",
+        "fields": { "phone": true, "service": false, "date": false, "time": false, "partySize": false, "message": true },
+        "steps": [
+          { "title": "Write to us", "text": "A short outline of your situation is enough to begin." },
+          { "title": "We reply in confidence", "text": "We suggest a time to talk, by phone or in person." },
+          { "title": "We take it from there", "text": "Clear advice on your options and the next steps." }
+        ],
+        "successText": "Received. It is held in confidence and we will reply shortly."
+      },
+      "footer": { "tagline": "Clear advice when it matters most." }
+    }
+  }
+}

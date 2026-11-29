@@ -1,0 +1,72 @@
+{
+  "id": "retail/1",
+  "industry": "retail",
+  "name": "Florist",
+  "design": {
+    "v": 1,
+    "theme": "playful",
+    "colours": { "preset": "copper" },
+    "sections": [
+      { "id": "header", "type": "header", "layout": 9 },
+      { "id": "hero", "type": "hero", "layout": 10 },
+      { "id": "process", "type": "process", "layout": 8, "navLabel": "Ordering" },
+      { "id": "cta", "type": "cta", "layout": 7 },
+      { "id": "about", "type": "about", "layout": 5 },
+      { "id": "contact", "type": "contact", "layout": 8 },
+      { "id": "footer", "type": "footer", "layout": 6 }
+    ]
+  },
+  "examples": {
+    "site": { "businessName": "" },
+    "sections": {
+      "header": {
+        "announcement": "Wedding season bouquets now being booked",
+        "button": { "label": "Order flowers", "target": "#contact" },
+        "showPhone": false
+      },
+      "hero": {
+        "eyebrow": "Flowers for every day",
+        "headline": "Bring a little of the outdoors in.",
+        "subheadline": "Hand-tied bunches, wedding flowers and the bunch you buy yourself on a Tuesday. All made up in our little shop.",
+        "primaryButton": { "label": "Order flowers", "target": "#contact" },
+        "secondaryButton": { "label": "How ordering works", "target": "#process" }
+      },
+      "process": {
+        "heading": "From stem to vase",
+        "intro": "Ordering flowers should be as lovely as getting them.",
+        "steps": [
+          { "title": "Tell us the occasion", "text": "A birthday, a wedding or just because. We will suggest stems to suit.", "icon": "flower-2" },
+          { "title": "We make it up by hand", "text": "Each bunch is arranged in the shop and wrapped in paper, not plastic.", "icon": "sparkles" },
+          { "title": "Collect or we deliver", "text": "Pick it up from the shop or have it sent to their door.", "icon": "truck" }
+        ],
+        "cta": { "label": "Order flowers", "target": "#contact" }
+      },
+      "cta": {
+        "heading": "Need flowers by the weekend?",
+        "text": "Tell us what you have in mind and we will make it up.",
+        "button": { "label": "Order flowers", "target": "#contact" },
+        "secondaryButton": { "label": "Our story", "target": "#about" }
+      },
+      "about": {
+        "heading": "How our little shop grew",
+        "paragraphs": [
+          "We started with a barrow outside the station and a fridge we bought at auction. Now there is a shop, a small team and still the same rule: nothing leaves here unless we would take it home ourselves.",
+          "We buy at the flower market before dawn, choose with the seasons rather than against them, and are always happy to talk you through what will last longest in a warm room."
+        ],
+        "pullQuote": { "text": "Flowers should look picked, not planted." },
+        "values": [
+          { "title": "Market fresh", "text": "Bought at dawn, in the shop by the afternoon." },
+          { "title": "Made by hand", "text": "Every bunch arranged to order, never off the shelf." },
+          { "title": "Wrapped in paper", "text": "No cellophane, and nothing that sits in a bin for a century." }
+        ]
+      },
+      "contact": {
+        "heading": "Order flowers",
+        "intro": "Tell us what you need and when, and we will take it from there.",
+        "fields": { "phone": true, "service": false, "date": false, "time": false, "partySize": false, "message": true },
+        "successText": "Got it. We have your request and will be in touch to confirm."
+      },
+      "footer": { "tagline": "Flowers for every day." }
+    }
+  }
+}

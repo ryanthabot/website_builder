@@ -5865,8 +5865,10 @@ describe('the starting designs', () => {
       for (const section of starter.design.sections) {
         for (const field of SECTION_RULES[section.type].fields) {
           if (field.kind === 'fact' || field.path.includes('*')) continue;
-          const value = (starter.examples.sections[section.id] as Record<string, unknown>)[field.path];
-          expect(value, `${starter.id} ${section.id}:${field.path}`).toBeTruthy();
+          // (Issue #236.) A path is read through its parts, as validateContent reaches it: "fields.message" is not one key.
+          const value = field.path.split('.').reduce<unknown>((at, key) => (typeof at === 'object' && at !== null ? (at as Record<string, unknown>)[key] : undefined), starter.examples.sections[section.id]);
+          // A switch is given when it is true or false: the example of its rule may be "false" (B.2), as a form that asks for no date.
+          expect(field.type === 'boolean' ? typeof value === 'boolean' : Boolean(value), `${starter.id} ${section.id}:${field.path}`).toBe(true);
         }
       }
     }
@@ -5942,7 +5944,7 @@ describe('the library', () => {
 });
 ```
 
-`tests/sweep/starters.spec.ts` sweeps every starting design as a whole page at the 13 widths, with its example wording. Build it on `generateProject`, `serveProject`, `WIDTHS` and `measure` from Stage 1.
+`tests/sweep/starters.spec.ts` sweeps every starting design as a whole page at the 13 widths, with its example wording. Build it on `generateProject`, `serveProject`, `WIDTHS` and `measure` from Stage 1. Its accessibility audit reads each page as a visitor who has asked for less motion gets it, so that a slideshow never cross-fades while it is read (issue #236).
 
 - [ ] **Step 2: Run**
 

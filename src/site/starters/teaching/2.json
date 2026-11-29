@@ -1,0 +1,77 @@
+{
+  "id": "teaching/2",
+  "industry": "teaching",
+  "name": "Tutor",
+  "design": {
+    "v": 1,
+    "theme": "retro",
+    "colours": { "preset": "copper" },
+    "sections": [
+      { "id": "header", "type": "header", "layout": 10 },
+      { "id": "hero", "type": "hero", "layout": 1 },
+      { "id": "cta", "type": "cta", "layout": 7 },
+      { "id": "about", "type": "about", "layout": 9, "navLabel": "About me" },
+      { "id": "process", "type": "process", "layout": 7, "navLabel": "Tutoring" },
+      { "id": "contact", "type": "contact", "layout": 2 },
+      { "id": "footer", "type": "footer", "layout": 4 }
+    ]
+  },
+  "examples": {
+    "site": { "businessName": "" },
+    "sections": {
+      "header": {
+        "announcement": "Now taking pupils for the new school year",
+        "button": { "label": "Book a session", "target": "#contact" },
+        "showPhone": false
+      },
+      "hero": {
+        "eyebrow": "Maths and English tutoring",
+        "headline": "Confidence first. Grades follow.",
+        "subheadline": "One-to-one tutoring that finds the gap, fills it and shows a child what they can do. In your home or online.",
+        "primaryButton": { "label": "Book a session", "target": "#contact" },
+        "secondaryButton": { "label": "How tutoring works", "target": "#process" }
+      },
+      "cta": {
+        "heading": "Let us find out what they really need.",
+        "text": "A first session is a conversation, not a test.",
+        "button": { "label": "Book a session", "target": "#contact" },
+        "secondaryButton": { "label": "About me", "target": "#about" }
+      },
+      "about": {
+        "heading": "Why I tutor",
+        "paragraphs": [
+          "I was the child who 'just wasn't a maths person' until a teacher showed me that nobody is. That moment is why I do this: to show a child that the subject they dread can become the one they are proud of.",
+          "I teach maths and English to primary and secondary pupils, and I work closely with parents so that everyone knows what we are working towards."
+        ],
+        "pullQuote": { "text": "Every child can do this. Some just have not been shown how yet." },
+        "values": [
+          { "title": "Find the gap", "text": "We go back to where it stopped making sense." },
+          { "title": "Small steps", "text": "Progress you can see, week by week." },
+          { "title": "Parents in the loop", "text": "A short note after every session." }
+        ]
+      },
+      "process": {
+        "heading": "How tutoring works",
+        "intro": "A simple path from stuck to sure.",
+        "steps": [
+          { "title": "We have a chat", "text": "You tell me what is going on, and what you would like to change.", "icon": "phone" },
+          { "title": "I find the gap", "text": "A relaxed look at where the understanding broke down.", "icon": "check" },
+          { "title": "We build it back", "text": "Weekly sessions, small steps and visible progress.", "icon": "graduation-cap" }
+        ],
+        "cta": { "label": "Book a session", "target": "#contact" }
+      },
+      "contact": {
+        "heading": "Book a session",
+        "intro": "Tell me about your child and what they are finding hard.",
+        "fields": { "phone": true, "service": false, "date": false, "time": false, "partySize": false, "message": true },
+        "steps": [
+          { "title": "Write to me", "text": "Your child's year group and the subject." },
+          { "title": "I call you back", "text": "A chat about what is going on at school." },
+          { "title": "We begin", "text": "A first session, and a plan from there." }
+        ],
+        "successText": "Good to hear from you. I will be in touch very soon."
+      },
+      "footer": { "tagline": "Confidence first. Grades follow." }
+    }
+  }
+}

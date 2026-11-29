@@ -1,0 +1,84 @@
+{
+  "id": "beauty/2",
+  "industry": "beauty",
+  "name": "Barbershop",
+  "design": {
+    "v": 1,
+    "theme": "bold",
+    "colours": { "preset": "ember" },
+    "sections": [
+      { "id": "header", "type": "header", "layout": 6 },
+      { "id": "hero", "type": "hero", "layout": 3 },
+      { "id": "about", "type": "about", "layout": 3, "navLabel": "The shop" },
+      { "id": "cta-2", "type": "cta", "layout": 3 },
+      { "id": "process", "type": "process", "layout": 5, "navLabel": "The chair" },
+      { "id": "cta", "type": "cta", "layout": 6 },
+      { "id": "contact", "type": "contact", "layout": 9, "navLabel": "Book" },
+      { "id": "footer", "type": "footer", "layout": 9 }
+    ]
+  },
+  "examples": {
+    "site": { "businessName": "" },
+    "sections": {
+      "header": {
+        "announcement": "Walk-ins when the chair is free",
+        "button": { "label": "Book a chair", "target": "#contact" },
+        "showPhone": false
+      },
+      "hero": {
+        "eyebrow": "Traditional and modern cuts",
+        "headline": "A proper cut. A straight razor. No fuss.",
+        "subheadline": "Skin fades, classic scissor cuts and a hot towel finish, in a shop built for people who like to get on with their day.",
+        "primaryButton": { "label": "Book a chair", "target": "#contact" },
+        "secondaryButton": { "label": "How it works here", "target": "#process" }
+      },
+      "about": {
+        "heading": "A barbershop, the way it should be",
+        "paragraphs": [
+          "Two chairs, good conversation and nobody trying to sell you a ten-step routine. We cut hair well and we tell you the truth about it.",
+          "We learned by cutting hair, lots of it, every single day. Come in with a photo on your phone or just say 'tidy it up'."
+        ],
+        "pullQuote": { "text": "Look sharp. Feel sharper." },
+        "values": [
+          { "title": "No frills", "text": "A great cut and a straight answer, nothing else." },
+          { "title": "Take your time", "text": "We book fewer cuts so yours is never rushed." },
+          { "title": "Know your hair", "text": "Advice on what to ask for next time you sit down." }
+        ]
+      },
+      "cta-2": {
+        "heading": "First time in the shop?",
+        "text": "Here is what to expect from the chair.",
+        "button": { "label": "How it works here", "target": "#process" },
+        "secondaryButton": { "label": "Book a chair", "target": "#contact" }
+      },
+      "process": {
+        "heading": "How it works here",
+        "intro": "In, looked after, out the door feeling good.",
+        "steps": [
+          { "title": "Book or walk in", "text": "Book ahead for a set time, or drop by and see if a chair is free.", "icon": "calendar" },
+          { "title": "Tell us what you want", "text": "One photo or two words is usually enough.", "icon": "scissors" },
+          { "title": "Cut, finish, done", "text": "A hot towel and a straight neckline to finish.", "icon": "check" }
+        ],
+        "cta": { "label": "Book a chair", "target": "#contact" }
+      },
+      "cta": {
+        "heading": "Walk out sharper.",
+        "text": "Book a chair or take your chances walking in.",
+        "button": { "label": "Book a chair", "target": "#contact" },
+        "secondaryButton": { "label": "About the shop", "target": "#about" }
+      },
+      "contact": {
+        "heading": "Book a chair",
+        "intro": "Pick a time and we will see you there.",
+        "fields": { "phone": true, "service": false, "date": true, "time": true, "partySize": false, "message": true },
+        "steps": [
+          { "title": "Choose a time", "text": "Tell us when you would like to come in." },
+          { "title": "Tell us the cut", "text": "Fade, crop, beard trim or just a tidy up." },
+          { "title": "We see you then", "text": "You will get a message to confirm your chair." }
+        ],
+        "successText": "Cheers. Your booking is in and we will confirm it shortly."
+      },
+      "footer": { "tagline": "Traditional and modern cuts." }
+    }
+  }
+}
