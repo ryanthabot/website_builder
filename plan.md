@@ -6050,7 +6050,7 @@ The section names are: Header, Hero, Trust, Offers, About, How it works, Feature
 **Files:**
 - Create: `src/builder/main.tsx`, `src/builder/app.tsx`, `src/builder/blank.ts`
 - Create: `src/builder/state/index.ts`, `src/builder/state/actions.ts`, `src/builder/state/draft.ts`
-- Create: `src/builder/pages/StartPage.tsx`, `src/builder/pages/StepShell.tsx`
+- Create: `src/builder/pages/StartPage.tsx`, `src/builder/pages/StepShell.tsx` (StepShell was taken out again in issue #258: nothing has used it since PR #247 put the name of a step in the bar, where `ToolBar` places its level by the route)
 - Create: `src/shared/api.ts`, `src/site/starters/types.ts` (already there when Task 2.3 has made it, and left as it is then; made here when it has not, because the builder needs `Starter` on its first day)
 - Create: `tests/helpers/turnstile.ts`, `tests/helpers/api.ts`, `tests/helpers/builder.ts`, `tests/fixtures/starter.ts`
 - Test: `tests/unit/actions.test.ts`, `tests/e2e/start.spec.ts`
@@ -6432,7 +6432,7 @@ git commit -m "Task 3.2: the preview frame"
 `tests/e2e/look.spec.ts`:
 
 ```ts
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { bringSection, designer, fillRequiredFacts, openBuilder } from '../helpers/builder';
 import { library } from '../helpers/vite';
@@ -6741,6 +6741,160 @@ test('at 320px nothing is lost (WCAG 1.4.10): the step line and the action each 
       return [top('.b-steps'), top('.b-bar-actions')];
     });
     expect(rows[0]).toBeLessThan(rows[1]!);
+  } finally {
+    await context.close();
+  }
+});
+
+/** The widths the keyboard is read at: a desk, and a phone (as the test of the toolbar above makes its own context). */
+const KEYBOARD_WIDTHS = [
+  { width: 1280, height: 720, mobile: false },
+  { width: 390, height: 844, mobile: true },
+];
+
+/** Where the control that has the focus stands against the tool's bar: whether it is one of the wording step's form, whether it lies under the bar, and whether it is whole from the top of the window (what this reading is about: the bar stands at the top). */
+const focusAgainstBar = (page: Page): Promise<{ name: string; inForm: boolean; under: boolean; below: boolean }> =>
+  page.evaluate(() => {
+    const el = document.activeElement!;
+    const r = el.getBoundingClientRect();
+    const bar = document.querySelector('.b-bar')!.getBoundingClientRect();
+    const name = el.getAttribute('aria-label') ?? (el as HTMLInputElement).labels?.[0]?.textContent?.trim() ?? (el.textContent ?? '').trim().slice(0, 40);
+    return { name, inForm: el.closest('.b-split-form') !== null, under: r.top < bar.bottom - 0.5, below: r.top < -0.5 };
+  });
+
+/**
+ * Walks the wording step with the keyboard from its first control and from its last, and names every stop of its form
+ * where the focused control lies under the tool's bar or above the top of the window. The page scrolls smoothly, and
+ * scrolls at once for a visitor who asked for less motion: with that emulated, a stop is read where it ends, which is
+ * where the smooth scroll ends too. The foot of the window is not read: coming forward with Tab, the browser shows the
+ * first lines of a text area at the foot and leaves its last ones below it, as it does on any page.
+ */
+async function focusUnderTheBar(page: Page): Promise<string[]> {
+  const faults: string[] = [];
+  const controls = page.locator('.b-split-form :is(input, textarea, button, select, a):visible');
+  for (const [key, from] of [['Tab', controls.first()], ['Shift+Tab', controls.last()]] as const) {
+    await from.focus();
+    let stops = 0;
+    for (let at = 0; at < 150; at++) {
+      await page.keyboard.press(key);
+      const one = await focusAgainstBar(page);
+      if (!one.inForm) break;
+      stops++;
+      if (one.under) faults.push(`${key}: "${one.name}" stops under the bar`);
+      if (one.below) faults.push(`${key}: "${one.name}" stops above the top of the window`);
+    }
+    // The walk went through the form, and did not end at its first control: otherwise it holds nothing.
+    if (stops < 40) faults.push(`${key}: the walk left the form after ${stops} stops`);
+  }
+  return faults;
+}
+
+// Issue #258, item 1. While a design is open on the home page the tool's bar is the one bar that sticks at the top of
+// the window. Going back up the wording step with Shift+Tab, a browser brings the control it focuses to the top edge of
+// the window: 15 stops of the form lay under the 57px bar at 1280px, and 14 under the 107px bar at 390px (read on main).
+// Now each control of the tool under the bar keeps the bar's height above itself when it is scrolled into view
+// (scroll-margin-top, from the tool's own token). The room is not kept by the page (scroll-padding-top): room kept there
+// reached into the preview, and a click inside the frame scrolled the page until the frame stood under the bar
+// (tests/e2e/phone.spec.ts).
+for (const width of KEYBOARD_WIDTHS) {
+  test(`with the keyboard, a focused control of the wording step never stops under the tool's bar, at ${width.width}px`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: width.width, height: width.height }, hasTouch: width.mobile, isMobile: width.mobile, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    try {
+      await openBuilder(page);
+      await page.getByRole('button', { name: 'Next: your wording' }).click();
+      await expect(designer(page).getByRole('heading', { name: 'Your wording' })).toBeVisible();
+      // Every control of the form keeps the bar's height at least above itself (its scroll margin: the token, plus the
+      // room for the ring of the focus), and the page itself keeps none.
+      const kept = await page.evaluate(() => {
+        const bar = document.querySelector('.b-bar')!.getBoundingClientRect().height;
+        const margins = [...document.querySelectorAll('.b-split-form :is(input, textarea, button, select, a)')].map((one) => parseFloat(getComputedStyle(one).scrollMarginTop));
+        return { bar, least: Math.min(...margins), page: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) };
+      });
+      expect(kept.bar).toBeGreaterThan(0);
+      expect(kept.least, 'the room a control keeps under the bar').toBeGreaterThanOrEqual(kept.bar);
+      expect(kept.page, 'the room the page keeps').toBe(0);
+      expect(await focusUnderTheBar(page)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+/** Every target of the designer that is not whole: cut by an edge of the window, or by a box of the tool that hides what runs past it. A target that is not shown is not read. */
+const cutTargets = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    const name = (el: Element): string => el.getAttribute('aria-label') ?? (el as HTMLInputElement).labels?.[0]?.textContent?.trim() ?? (el.textContent ?? '').trim().slice(0, 40);
+    // The edge of the window is the width the page is laid out in (the root's client width): on a phone `innerWidth`
+    // grows with what runs past the edge, and says nothing of it.
+    const edge = document.documentElement.clientWidth;
+    for (const el of document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [role="button"], [role="radio"], [role="checkbox"], [role="switch"]')) {
+      if (!el.closest('[aria-label="The designer"]')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      let cut = r.left < -0.5 || r.right > edge + 0.5 ? 'the edge of the window' : '';
+      for (let box = el.parentElement; box && !cut; box = box.parentElement) {
+        if (!/(hidden|clip)/.test(getComputedStyle(box).overflowX)) continue;
+        const b = box.getBoundingClientRect();
+        if (r.left < b.left - 0.5 || r.right > b.right + 0.5) cut = 'a box that hides what runs past it';
+      }
+      if (cut) out.push(`${el.tagName.toLowerCase()} "${name(el)}" is cut by ${cut}`);
+    }
+    return out;
+  });
+
+/** Opens the home page in a frame 320px wide, a phone: the narrowest a page must lose nothing at (WCAG 1.4.10). */
+async function openNarrow(browser: Browser) {
+  const context = await browser.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await stubTurnstile(page);
+  await installApiMock(page);
+  await page.goto('/');
+  await expect(designer(page).getByRole('link', { name: 'Start from scratch' })).toBeVisible();
+  return { context, page };
+}
+
+// Issue #258, item 7: a 320px frame among the builder's readings, on the start screen and the four steps.
+test('at 320px, on the start screen and the four steps, the page does not scroll sideways and every target of the designer is whole', async ({ browser }) => {
+  const { context, page } = await openNarrow(browser);
+  try {
+    const read = async (where: string): Promise<void> => {
+      expect(await sideways(page), `${where}: the page scrolls sideways`).toBe(0);
+      expect(await cutTargets(page), where).toEqual([]);
+    };
+    await read('the start screen');
+    await designer(page).getByRole('link', { name: 'Start from scratch' }).click();
+    await expect(designer(page).getByRole('heading', { name: 'Design' })).toBeVisible();
+    await read('the design step');
+    await page.getByRole('button', { name: 'Next: your wording' }).click();
+    await expect(designer(page).getByRole('heading', { name: 'Your wording' })).toBeVisible();
+    await read('the wording step');
+    await fillRequiredFacts(page);
+    await page.getByRole('button', { name: 'Next: your photos' }).click();
+    await expect(designer(page).getByRole('heading', { name: 'Your photos' })).toBeVisible();
+    await read('the photos step');
+    await page.getByRole('button', { name: 'Next: review and send' }).click();
+    await expect(designer(page).getByRole('heading', { name: 'Review and send' })).toBeVisible();
+    await read('the review step');
+  } finally {
+    await context.close();
+  }
+});
+
+test('the reader of a cut target reports one planted beyond the edge of the window, and nothing once it is gone', async ({ browser }) => {
+  const { context, page } = await openNarrow(browser);
+  try {
+    await page.evaluate(() => {
+      const planted = document.createElement('a');
+      planted.href = '#';
+      planted.textContent = 'Planted past the edge';
+      planted.style.cssText = 'position:absolute;left:300px;width:60px';
+      document.querySelector('[aria-label="The designer"]')!.appendChild(planted);
+    });
+    expect(await cutTargets(page)).toEqual(['a "Planted past the edge" is cut by the edge of the window']);
+    await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[aria-label="The designer"] > a')].find((one) => one.textContent === 'Planted past the edge')?.remove());
+    expect(await cutTargets(page)).toEqual([]);
   } finally {
     await context.close();
   }
@@ -7337,6 +7491,8 @@ test('a save refused for its wording shows each issue at its field, brings the f
   await expect(page.getByLabel('Your private link')).toHaveValue(/\/d\/[\w-]+$/);
 });
 ```
+
+(Issue #258, item 5, adds a seventh test to `tests/e2e/send.spec.ts`: a save refused for a photo lands on the photos step. It is not in the block above, because the tests of this block are run against stand-ins by `tests/unit/plan-stage-2-to-5.test.ts`, and this one adds a photo from a file.)
 
 - [ ] **Step 2: Run and see them fail**
 
@@ -26772,7 +26928,7 @@ export function homePlugin(): Plugin {
 
 The page's `<main>` opens in the first half, before its first wrapper, and closes in the second, after its last. Three wrappers are marked as the home page's content (`data-route="home"`): the header and the opening, the rest of the page, and the footer. Each opens and closes inside one half. The designer's section, which the plugin puts between the halves, is inside the `<main>` and outside every wrapper, so a private link and an admin page, which hide the wrappers, show the designer alone. The first build put that section inside a wrapper, and hid the app itself on every private link and admin page (CI run 46146348000; `tests/pages/render.test.ts` reads it now). The home page is also the page of every private link and of every admin page, so its links and its files are paths from the root (`address: 'root'` in O.5), and a bare anchor stays a bare anchor. The measure of a page of words is the plan's own for one (D.3, `.ui-prose`): one column, 42rem wide (68ch at the size of the body), in the middle. A page's title stands in a box of the same 42rem, in the same place, so it stands exactly over its text; its lead is kept to 36em, as the kit keeps a section's lead (the starter's `styles.css`, line 181), and a hero's copy to 40rem (line 492). A list of pages (the blog's) and a post's "Read next" keep the same width. The box of a text is wider than its text by the gutter on each side (`calc(42rem + 2 * var(--gutter))`), because `.ui-container` pads it by the gutter: with the box at 42rem the text stood one gutter (40px at 1280) to the right of the title (the review of PR #248, third round). "Read next" has the same box. **A rule of the page that meets a rule of the library's base is written under `body.pg`:** on the home page the designer's code loads the base again, after the page's stylesheet, and `.ui-container` there sets the width of the same element; written with one class alone the page's rule lost to it by order (the text after the designer ran as wide as the page). Under `body.pg` the page wins whatever the order.
 
-With the builder's own look (issue #234) the tool's bar carries the steps and each step's action. On the home page the bar stays and shows no name a second time. **While a design is open there, the tool's bar is the one bar that sticks at the top of the window, with the step's action always at hand** (issue #234, target 1: the wording step is more than 5000px tall, and its one "Next" stood at the top only, out of reach at the foot). For the same time the page's own header is neither sticky nor carries "Start designing" (the page showed it twice, there and in the hero): the tool's bar carries the action. On the start screen, with no design open, the header is as it is, and the bar is not drawn. The tool says which it is on `<html>` (`data-design="open"`, `src/builder/app.tsx`), and on each step it brings itself to the top of the window: on the home page a step began under the page's opening, and on a phone three buttons of the page stood above a sliver of the canvas. The design step keeps the window's height, its bar inside it, as the tool made it: nothing stands over it now, and the canvas ends at the foot of the window (before, the page's sticky header stood over it, and the canvas's last 87px on a desk and 141px on a phone were below the fold). (The fifth round of the review of PR #248.) the start screen is the card, with its sentence and its button centred; the tool's start screen does not ask for the window's height there; and the start screen's own title is not shown, whatever its level. While the start screen shows, and until the designer arrives, the designer's place is the page's column, the room a `.ui-container` leaves its content, and the card and the picture that stands in its place are as wide as that column: their edge is where the hero's title and the wordmark begin. (In the third round of the review of PR #248 the place had the gutter alone and the card was held to 72rem and centred; a card with automatic side margins is only as wide as its content, so on a desk it stood 13px inside the column.) From the first step on the tool has the whole width, as it had before. (In that round the gutter went round the steps too: the preview was then 80px narrower at 1280, and `tests/e2e/preview.spec.ts`, which reads a scroll position to the pixel, read the view one pixel off.) On the start screen the bar has nothing to carry there (no step, no action, and no name), so it is not drawn until a step is chosen.
+With the builder's own look (issue #234) the tool's bar carries the steps and each step's action. On the home page the bar stays and shows no name a second time. **While a design is open there, the tool's bar is the one bar that sticks at the top of the window, with the step's action always at hand** (issue #234, target 1: the wording step is more than 5000px tall, and its one "Next" stood at the top only, out of reach at the foot). For the same time the page's own header is neither sticky nor carries "Start designing" (the page showed it twice, there and in the hero): the tool's bar carries the action. On the start screen, with no design open, the header is as it is, and the bar is not drawn. The tool says which it is on `<html>` (`data-design="open"`, `src/builder/app.tsx`), and on each step it brings itself to the top of the window, on the home page alone (issue #258, item 3: `stepChanged` in `src/builder/shell/StepView.tsx`; where the tool is the whole page it starts at its top, and there is nothing to bring): on the home page a step began under the page's opening, and on a phone three buttons of the page stood above a sliver of the canvas. And each control of the tool under the bar keeps the height of the bar, and 8px more, above itself when it is scrolled into view by the keyboard's focus (`scroll-margin-top` on the controls of `.b-main`, in `src/builder/tool/tool.css`, from the tool's own token `--b-bar`; issue #258, item 1): going back up the wording step with the keyboard, the browser brought each control it focused to the top edge of the window, under the bar, at 15 stops at 1280px and 14 at 390px. A text area is brought under the bar by the step when it receives the focus (`src/builder/pages/FormsStep.tsx`, on the home page alone): the browser brings a text area to the line of its caret, a box inside the control, which the room a control keeps does not reach. The room is not kept by the page (`scroll-padding-top` stays 0 there, as below): room kept by the page reached into the preview, and a click inside the frame scrolled the page until the frame stood under the bar (`tests/e2e/phone.spec.ts`). The bar sticks by the tool's own rule alone (`.b-bar` in `tool.css`): the page's stylesheet restated the rule until issue #258 (item 2), and two copies of one rule can drift apart. The design step keeps the window's height, its bar inside it, as the tool made it: nothing stands over it now, and the canvas ends at the foot of the window (before, the page's sticky header stood over it, and the canvas's last 87px on a desk and 141px on a phone were below the fold). (The fifth round of the review of PR #248.) the start screen is the card, with its sentence and its button centred; the tool's start screen does not ask for the window's height there; and the start screen's own title is not shown, whatever its level. While the start screen shows, and until the designer arrives, the designer's place is the page's column, the room a `.ui-container` leaves its content, and the card and the picture that stands in its place are as wide as that column: their edge is where the hero's title and the wordmark begin. (In the third round of the review of PR #248 the place had the gutter alone and the card was held to 72rem and centred; a card with automatic side margins is only as wide as its content, so on a desk it stood 13px inside the column.) From the first step on the tool has the whole width, as it had before. (In that round the gutter went round the steps too: the preview was then 80px narrower at 1280, and `tests/e2e/preview.spec.ts`, which reads a scroll position to the pixel, read the view one pixel off.) On the start screen the bar has nothing to carry there (no step, no action, and no name), so it is not drawn until a step is chosen.
 
 One rule in `src/pages/styles.css` decides what is seen:
 

@@ -336,7 +336,8 @@ describe('"Change the design"', () => {
     expect(examples.value).toBeUndefined();
     expect(step.value).toBe('design');
     expect(saved.value).toBeUndefined();
-    // The step heading is placed by the route (StepShell), which reads the root of the document.
+    // The step heading is the name of the step in the bar, placed by the route (`headingLevel` of ToolBar), which reads
+    // the root of the document.
     vi.stubGlobal('document', { documentElement: { dataset: {} } });
     const root = edit();
     expect(all(root, (one) => one.name === 'h1').map((one) => text(one))).toEqual(['Design']);

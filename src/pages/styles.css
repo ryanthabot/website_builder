@@ -202,21 +202,24 @@ html[data-route="home"] .b-main:has(> .b-start-wrap) {
   box-shadow: var(--shadow-card);
 }
 /* The tool's bar carries the steps and each step's action, so it stays on the home page, and shows no name a second time:
-   the page's own header carries the name. The designer's headings sit one level under the page's own h1 (StepShell and
+   the page's own header carries the name. The designer's headings sit one level under the page's own h1 (the bar and
    StartPage place them by the route). */
 html[data-route="home"] .b-bar .b-brand { display: none; }
 /* While a design is open on the home page (the tool says so on <html>, `data-design="open"`: src/builder/app.tsx), the
    tool's bar is the one bar that sticks at the top of the window, with the step's action always at hand (issue #234,
    target 1): the wording step is more than 5000px tall, and its one "Next" stood at the top only, out of reach at the
-   foot. For the same time the page's own header is neither sticky nor carries "Start designing" (the page showed it
-   twice, there and in the hero): the tool's bar carries the action. On the start screen, with no design open, the header
-   is as it is, and the bar is not drawn. The design step keeps the window's height, its bar inside it, as the tool made
-   it: nothing stands over it now, and the tool brings itself to the top of the window on each step. */
-html[data-route="home"][data-design="open"] .b-bar { position: sticky; top: 0; }
+   foot. It sticks by the tool's own rule (`.b-bar` in src/builder/tool/tool.css), which holds on every page the tool is
+   on: this stylesheet restated it here until issue #258, and two copies of one rule can drift apart. For the same time
+   the page's own header is neither sticky nor carries "Start designing" (the page showed it twice, there and in the
+   hero): the tool's bar carries the action. On the start screen, with no design open, the header is as it is, and the
+   bar is not drawn. The design step keeps the window's height, its bar inside it, as the tool made it: nothing stands
+   over it now, and the tool brings itself to the top of the window on each step, on this page alone. */
 html[data-route="home"][data-design="open"] .pg-header { position: static; }
 html[data-route="home"][data-design="open"] .pg-header .pg-start { display: none; }
 /* And the page keeps no room under its own header for what is scrolled into view (the library's base leaves 5.5rem):
-   the tool's bar is the first thing in the tool, and it comes to the top of the window itself. */
+   the tool's bar is the first thing in the tool, and it comes to the top of the window itself. A control of the tool
+   keeps its own room under the bar (`scroll-margin-top`, src/builder/tool/tool.css); the page keeps none, because room
+   kept by the page reached into the preview and moved the page under the bar (issue #258, item 1). */
 html[data-route="home"][data-design="open"] { scroll-padding-top: 0; }
 /* On the start screen the bar has nothing to carry: no step, no action, and no name (hidden just above). There it is not
    drawn, so no empty band stands over the card; from the first step on, it carries the steps and is back. */

@@ -27,6 +27,18 @@ export function StepView({ help, toolbar, toolbarEnd = false }: {
 export const onHomePage = (): boolean => typeof document !== 'undefined' && document.documentElement.dataset.route === 'home';
 
 /**
+ * What the tool does when the step changes, or when a design opens (src/builder/app.tsx). While a design is open the root
+ * of the document says so (`data-design="open"`): the owner's home page and the tool's stylesheet read it. And on the
+ * home page, where the tool sits inside a long page, the tool comes to the top of the window: a step began under the
+ * page's opening, and on a phone three buttons of the page stood above a sliver of the canvas. On no other page: where
+ * the tool is the whole page it starts at its top, and there is nothing to bring (issue #258, item 3).
+ */
+export function stepChanged(open: boolean, tool?: { current: HTMLElement | null }): void {
+  document.documentElement.dataset.design = open ? 'open' : 'closed';
+  if (open && onHomePage()) tool?.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+}
+
+/**
  * Where a step is drawn. Where the tool is the page (a private link, an admin page), it is the main region of the page,
  * which a skip link goes to. Where the page already has one, it is a plain container (`landmark` left out): the review
  * page, around its steps, and the owner's home page, whose one `main` holds the designer's region, a region landmark.

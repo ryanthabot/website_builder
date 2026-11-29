@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { bringSection, designer, fillRequiredFacts, openBuilder } from '../helpers/builder';
 import { library } from '../helpers/vite';
@@ -307,6 +307,160 @@ test('at 320px nothing is lost (WCAG 1.4.10): the step line and the action each 
       return [top('.b-steps'), top('.b-bar-actions')];
     });
     expect(rows[0]).toBeLessThan(rows[1]!);
+  } finally {
+    await context.close();
+  }
+});
+
+/** The widths the keyboard is read at: a desk, and a phone (as the test of the toolbar above makes its own context). */
+const KEYBOARD_WIDTHS = [
+  { width: 1280, height: 720, mobile: false },
+  { width: 390, height: 844, mobile: true },
+];
+
+/** Where the control that has the focus stands against the tool's bar: whether it is one of the wording step's form, whether it lies under the bar, and whether it is whole from the top of the window (what this reading is about: the bar stands at the top). */
+const focusAgainstBar = (page: Page): Promise<{ name: string; inForm: boolean; under: boolean; below: boolean }> =>
+  page.evaluate(() => {
+    const el = document.activeElement!;
+    const r = el.getBoundingClientRect();
+    const bar = document.querySelector('.b-bar')!.getBoundingClientRect();
+    const name = el.getAttribute('aria-label') ?? (el as HTMLInputElement).labels?.[0]?.textContent?.trim() ?? (el.textContent ?? '').trim().slice(0, 40);
+    return { name, inForm: el.closest('.b-split-form') !== null, under: r.top < bar.bottom - 0.5, below: r.top < -0.5 };
+  });
+
+/**
+ * Walks the wording step with the keyboard from its first control and from its last, and names every stop of its form
+ * where the focused control lies under the tool's bar or above the top of the window. The page scrolls smoothly, and
+ * scrolls at once for a visitor who asked for less motion: with that emulated, a stop is read where it ends, which is
+ * where the smooth scroll ends too. The foot of the window is not read: coming forward with Tab, the browser shows the
+ * first lines of a text area at the foot and leaves its last ones below it, as it does on any page.
+ */
+async function focusUnderTheBar(page: Page): Promise<string[]> {
+  const faults: string[] = [];
+  const controls = page.locator('.b-split-form :is(input, textarea, button, select, a):visible');
+  for (const [key, from] of [['Tab', controls.first()], ['Shift+Tab', controls.last()]] as const) {
+    await from.focus();
+    let stops = 0;
+    for (let at = 0; at < 150; at++) {
+      await page.keyboard.press(key);
+      const one = await focusAgainstBar(page);
+      if (!one.inForm) break;
+      stops++;
+      if (one.under) faults.push(`${key}: "${one.name}" stops under the bar`);
+      if (one.below) faults.push(`${key}: "${one.name}" stops above the top of the window`);
+    }
+    // The walk went through the form, and did not end at its first control: otherwise it holds nothing.
+    if (stops < 40) faults.push(`${key}: the walk left the form after ${stops} stops`);
+  }
+  return faults;
+}
+
+// Issue #258, item 1. While a design is open on the home page the tool's bar is the one bar that sticks at the top of
+// the window. Going back up the wording step with Shift+Tab, a browser brings the control it focuses to the top edge of
+// the window: 15 stops of the form lay under the 57px bar at 1280px, and 14 under the 107px bar at 390px (read on main).
+// Now each control of the tool under the bar keeps the bar's height above itself when it is scrolled into view
+// (scroll-margin-top, from the tool's own token). The room is not kept by the page (scroll-padding-top): room kept there
+// reached into the preview, and a click inside the frame scrolled the page until the frame stood under the bar
+// (tests/e2e/phone.spec.ts).
+for (const width of KEYBOARD_WIDTHS) {
+  test(`with the keyboard, a focused control of the wording step never stops under the tool's bar, at ${width.width}px`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: width.width, height: width.height }, hasTouch: width.mobile, isMobile: width.mobile, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    try {
+      await openBuilder(page);
+      await page.getByRole('button', { name: 'Next: your wording' }).click();
+      await expect(designer(page).getByRole('heading', { name: 'Your wording' })).toBeVisible();
+      // Every control of the form keeps the bar's height at least above itself (its scroll margin: the token, plus the
+      // room for the ring of the focus), and the page itself keeps none.
+      const kept = await page.evaluate(() => {
+        const bar = document.querySelector('.b-bar')!.getBoundingClientRect().height;
+        const margins = [...document.querySelectorAll('.b-split-form :is(input, textarea, button, select, a)')].map((one) => parseFloat(getComputedStyle(one).scrollMarginTop));
+        return { bar, least: Math.min(...margins), page: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) };
+      });
+      expect(kept.bar).toBeGreaterThan(0);
+      expect(kept.least, 'the room a control keeps under the bar').toBeGreaterThanOrEqual(kept.bar);
+      expect(kept.page, 'the room the page keeps').toBe(0);
+      expect(await focusUnderTheBar(page)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+/** Every target of the designer that is not whole: cut by an edge of the window, or by a box of the tool that hides what runs past it. A target that is not shown is not read. */
+const cutTargets = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    const name = (el: Element): string => el.getAttribute('aria-label') ?? (el as HTMLInputElement).labels?.[0]?.textContent?.trim() ?? (el.textContent ?? '').trim().slice(0, 40);
+    // The edge of the window is the width the page is laid out in (the root's client width): on a phone `innerWidth`
+    // grows with what runs past the edge, and says nothing of it.
+    const edge = document.documentElement.clientWidth;
+    for (const el of document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [role="button"], [role="radio"], [role="checkbox"], [role="switch"]')) {
+      if (!el.closest('[aria-label="The designer"]')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      let cut = r.left < -0.5 || r.right > edge + 0.5 ? 'the edge of the window' : '';
+      for (let box = el.parentElement; box && !cut; box = box.parentElement) {
+        if (!/(hidden|clip)/.test(getComputedStyle(box).overflowX)) continue;
+        const b = box.getBoundingClientRect();
+        if (r.left < b.left - 0.5 || r.right > b.right + 0.5) cut = 'a box that hides what runs past it';
+      }
+      if (cut) out.push(`${el.tagName.toLowerCase()} "${name(el)}" is cut by ${cut}`);
+    }
+    return out;
+  });
+
+/** Opens the home page in a frame 320px wide, a phone: the narrowest a page must lose nothing at (WCAG 1.4.10). */
+async function openNarrow(browser: Browser) {
+  const context = await browser.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await stubTurnstile(page);
+  await installApiMock(page);
+  await page.goto('/');
+  await expect(designer(page).getByRole('link', { name: 'Start from scratch' })).toBeVisible();
+  return { context, page };
+}
+
+// Issue #258, item 7: a 320px frame among the builder's readings, on the start screen and the four steps.
+test('at 320px, on the start screen and the four steps, the page does not scroll sideways and every target of the designer is whole', async ({ browser }) => {
+  const { context, page } = await openNarrow(browser);
+  try {
+    const read = async (where: string): Promise<void> => {
+      expect(await sideways(page), `${where}: the page scrolls sideways`).toBe(0);
+      expect(await cutTargets(page), where).toEqual([]);
+    };
+    await read('the start screen');
+    await designer(page).getByRole('link', { name: 'Start from scratch' }).click();
+    await expect(designer(page).getByRole('heading', { name: 'Design' })).toBeVisible();
+    await read('the design step');
+    await page.getByRole('button', { name: 'Next: your wording' }).click();
+    await expect(designer(page).getByRole('heading', { name: 'Your wording' })).toBeVisible();
+    await read('the wording step');
+    await fillRequiredFacts(page);
+    await page.getByRole('button', { name: 'Next: your photos' }).click();
+    await expect(designer(page).getByRole('heading', { name: 'Your photos' })).toBeVisible();
+    await read('the photos step');
+    await page.getByRole('button', { name: 'Next: review and send' }).click();
+    await expect(designer(page).getByRole('heading', { name: 'Review and send' })).toBeVisible();
+    await read('the review step');
+  } finally {
+    await context.close();
+  }
+});
+
+test('the reader of a cut target reports one planted beyond the edge of the window, and nothing once it is gone', async ({ browser }) => {
+  const { context, page } = await openNarrow(browser);
+  try {
+    await page.evaluate(() => {
+      const planted = document.createElement('a');
+      planted.href = '#';
+      planted.textContent = 'Planted past the edge';
+      planted.style.cssText = 'position:absolute;left:300px;width:60px';
+      document.querySelector('[aria-label="The designer"]')!.appendChild(planted);
+    });
+    expect(await cutTargets(page)).toEqual(['a "Planted past the edge" is cut by the edge of the window']);
+    await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[aria-label="The designer"] > a')].find((one) => one.textContent === 'Planted past the edge')?.remove());
+    expect(await cutTargets(page)).toEqual([]);
   } finally {
     await context.close();
   }

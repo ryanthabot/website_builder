@@ -12,7 +12,7 @@ import { addressOf } from '../photos/store';
 import { FAULT_ALERT, content, contentMessage, design, device, examples, emptyMarks, saveFault } from '../state';
 import { Canvas } from '../shell/Canvas';
 import { Sprite } from '../shell/Icon';
-import { Main, StepView } from '../shell/StepView';
+import { Main, onHomePage, StepView } from '../shell/StepView';
 
 /**
  * A step that holds forms drawn from the rules (B.2), with the preview beside it: the wording step and the photos step
@@ -64,6 +64,24 @@ export function FormsStep({ part, help, status, note, landmark }: {
     field.scrollIntoView({ block: 'center' });
     (control ?? field).focus({ preventScroll: true });
   }, [saveFault.value]);
+
+  // On the home page, where the tool's bar sticks at the top of the window, a text area that receives the focus is
+  // brought under the bar (issue #258, item 1). The browser brings a text area to the line of its caret, a box inside
+  // the control, and the room a control keeps above itself (scroll-margin, tool.css) does not reach that scroll. An
+  // area is brought whole, once, when it receives the focus, if it fits under the bar; a taller one is left where the
+  // caret was put.
+  useEffect(() => {
+    if (!onHomePage()) return;
+    const bring = (event: FocusEvent): void => {
+      const area = event.target;
+      if (!(area instanceof HTMLTextAreaElement)) return;
+      const bar = document.querySelector('.b-bar')?.getBoundingClientRect().height ?? 0;
+      if (area.getBoundingClientRect().height + bar + 8 > window.innerHeight) return;
+      area.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    };
+    document.addEventListener('focusin', bring);
+    return () => document.removeEventListener('focusin', bring);
+  }, []);
 
   /** Writes one field, where it stands in the whole wording. */
   const patch = (path: string, value: unknown): void => {

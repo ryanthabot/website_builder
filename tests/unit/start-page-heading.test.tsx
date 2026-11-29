@@ -4,9 +4,9 @@ import { StartPage } from '../../src/builder/pages/StartPage';
 
 /**
  * The level of the designer's headings depends on the route (Task 3.9). On the home page the page's own h1 stands above
- * the designer, so the start screen's title is an h2 there; on a private link or an admin page it is the h1. StepShell
- * does the same for a step (tests/unit/review-page.test.tsx reads it); before this the start screen's title was written
- * as an h1 on every route, a second one on the home page.
+ * the designer, so the start screen's title is an h2 there; on a private link or an admin page it is the h1. The bar
+ * does the same for the name of a step (`headingLevel` of ToolBar; tests/unit/review-page.test.tsx reads it); before
+ * this the start screen's title was written as an h1 on every route, a second one on the home page.
  *
  * The title is read from the rendered page as it stands, with the markup the start screen gives it (its look is issue
  * #234's: a word kept whole in a span of its own), not through a reader of the markup: a reader that joins an element's

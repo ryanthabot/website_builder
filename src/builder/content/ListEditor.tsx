@@ -76,6 +76,9 @@ export function newItem(fields: FieldRule[], rulePath: string, design: Design): 
   return item;
 }
 
+/** The article before a word: "an" before a vowel letter, and "a" before all else. That is right for every name a list has (`itemLabel` in the schema): none begins with a letter that is not sounded, or with a "u" said as "you" (issue #258, item 12: the features list said "Add a item"). */
+const articleFor = (word: string): string => (/^[aeiou]/i.test(word) ? 'an' : 'a');
+
 export interface ListEditorProps {
   /** The list, as the rules name it: "items", or "items.*.tags". */
   rulePath: string;
@@ -182,7 +185,7 @@ export function ListEditor({ rulePath, rule, fields, lists, path, value, beside 
     <div class="b-list">
       {items.length > 0 ? <ul class="b-list-items">{items.map(item)}</ul> : null}
       <button type="button" class="b-btn b-add" disabled={items.length >= rule.max} onClick={() => set([...items, newItem(fields, rulePath, scope.design)])}>
-        Add a {lower}
+        Add {articleFor(lower)} {lower}
       </button>
     </div>
   );
