@@ -3,12 +3,17 @@
 // The token is in the address of the page, and goes to the plan's client alone: into no log, no store of the browser,
 // no message and no other host. It leaves the address as soon as the page has read it (issue #310, item 1 of #245), and
 // lives on in memory alone: in no history entry, no bookmark and no address that is shared. A reload finds none, and the
-// page says so, and where to go (`NoLink`). It leaves the address too once the link is spent or refused (`forget`).
+// page says so, and where to go (`NoLink`). It leaves the address too once the link is spent (`forget`).
+//
+// A first call that fails is not always a spent link (issue #329): a network fault, the limit of five calls a minute
+// or a fault of the server may pass, and the token is still in the memory of the page, where a reload cannot find it.
+// So the page tells the one from the other, as its submit does (`SPENT`): a spent link says so for good, and any
+// other failure offers "Try again", which asks the server again with the same token (`LinkNotOpened`).
 //
 // A key is derived with an address, and only the server knows which address an invitation was made for. So the page
 // asks first (`POST /api/admin/team/link`), which spends nothing, and derives with the address it answers. The
 // password lives in the fields for the submit alone.
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { ApiError } from '../../shared/api';
 import { acceptInvite, link } from '../api';
 import { AuthShell, NewPasswordForm } from '../AdminShell';
@@ -62,6 +67,38 @@ export function InvalidLink({ notice }: { notice: string }) {
 }
 
 /**
+ * The page of a link that could not be opened just now (issue #329): the server was not reached, the limit of five
+ * calls a minute was met, or the server failed. None of that says the link is bad, and the token is still in the
+ * memory of the page alone, so the page asks again on "Try again". The words are a status the first time, so a reader
+ * is told without being interrupted, and an alert after a try that failed, since the person then asked for the link to
+ * be opened.
+ */
+export function LinkNotOpened({ notice, again, onTry }: { notice: string; again: boolean; onTry: () => void }) {
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    // After a try that failed, the focus goes back to its button: that button left the page while the server was asked.
+    if (again) button.current?.focus();
+  }, [again]);
+  return (
+    <AuthShell>
+      <h1>We could not open your link</h1>
+      <p class="a-lede">Your link could not be opened just now. This often passes in a moment, so try again here. Do not reload this page: the link is no longer in its address.</p>
+      <p class={again ? 'a-alert' : 'a-status'} role={again ? 'alert' : 'status'}>
+        {notice}
+      </p>
+      <p class="a-actions">
+        <button type="button" class="ui-btn ui-btn-secondary" ref={button} onClick={onTry}>
+          Try again
+        </button>
+      </p>
+    </AuthShell>
+  );
+}
+
+/** Whether the page shows a link that could not be opened just now. */
+export const notOpened = (state: unknown): state is { failed: { notice: string; again: boolean } } => typeof state === 'object' && state !== null && 'failed' in state;
+
+/**
  * Redeems an invitation with a new password. Answers `signed-in` (the route signs the new administrator in), or the
  * sentence the page shows and whether the link is spent, in which case `spent` is called.
  */
@@ -82,8 +119,35 @@ export async function acceptInvitation(token: string, password: string, spent: (
 }
 
 export function AcceptPage({ token }: { token: string }) {
-  /** The address the link was made for, `invalid` for a link that does not work, `no-link` for an address that holds none, and nothing until the server said. */
-  const [state, setState] = useState<{ email: string } | 'invalid' | 'no-link' | undefined>(undefined);
+  /** The address the link was made for, `invalid` for a link that does not work, `no-link` for an address that holds none, `failed` for a link that could not be opened just now (issue #329), and nothing until the server said. */
+  const [state, setState] = useState<{ email: string } | 'invalid' | 'no-link' | { failed: { notice: string; again: boolean } } | undefined>(undefined);
+  /** False once the page is gone: an answer of the link that comes then sets no state. */
+  const live = useRef(true);
+
+  /**
+   * Asks the server what the link is for: as the page opens, and again on "Try again", with the token the page holds
+   * in memory alone. A spent link will never work in this browser, so the page says so. Any other refusal may pass,
+   * and the page keeps the token for another try.
+   */
+  const open = (): void => {
+    // The words of a failure are an alert once a try was made: the person asked for the link to be opened.
+    const again = notOpened(state);
+    setState(undefined);
+    link(token).then(
+      (answer) => {
+        if (live.current) setState({ email: answer.email });
+      },
+      (error: unknown) => {
+        if (!live.current) return;
+        if (error instanceof ApiError && SPENT.includes(error.code)) {
+          forget('/admin/accept');
+          setState('invalid');
+          return;
+        }
+        setState({ failed: { notice: failure(error), again } });
+      },
+    );
+  };
 
   useEffect(() => {
     document.title = 'Create your password · Website Creator';
@@ -94,18 +158,10 @@ export function AcceptPage({ token }: { token: string }) {
     }
     // The page has read the token: it leaves the address now, before the server is asked, and lives on in the prop alone.
     forget('/admin/accept');
-    let live = true;
-    link(token).then(
-      (answer) => {
-        if (live) setState({ email: answer.email });
-      },
-      () => {
-        forget('/admin/accept');
-        if (live) setState('invalid');
-      },
-    );
+    live.current = true;
+    open();
     return () => {
-      live = false;
+      live.current = false;
     };
   }, [token]);
 
@@ -122,6 +178,7 @@ export function AcceptPage({ token }: { token: string }) {
   if (state === 'invalid') {
     return <InvalidLink notice={failure(new ApiError(400, 'invalid-link'))} />;
   }
+  if (notOpened(state)) return <LinkNotOpened notice={state.failed.notice} again={state.failed.again} onTry={open} />;
   const email = state.email;
   return (
     <AuthShell>
