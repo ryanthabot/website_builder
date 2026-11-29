@@ -6,7 +6,8 @@ import type { APIRequestContext } from '@playwright/test';
 import { seed } from '../fixtures/seed';
 import worker from '../../src/server/index';
 import { SECURITY_HEADERS, tokenHash } from '../../src/server/security';
-import { seal, unseal } from '../../src/server/auth/sealing';
+import { seal, sealKey, unseal } from '../../src/server/auth/sealing';
+import { hmacSha256, readSession } from '../../src/server/auth/sessions';
 import { api, closeTheNetwork, loadModule, loadSpec, localEnv, LOCAL_SESSION_SECRET, mutated, ORIGIN, runSpec, type LocalStore, type Routes } from './server-local';
 import { blocks, edited, prose, readPlan, section, table, testsOf, type Block, type Plan } from './plan-read';
 
@@ -21,7 +22,8 @@ import { blocks, edited, prose, readPlan, section, table, testsOf, type Block, t
  * 401 without a session and 403 from another site, whatever its method; that no hostile body gets a 500; that the
  * log says the route and never a path, a body or a secret; what the list, the search, a change of status and a
  * download store; that the owner's message route takes the client's cap; that the private link is stored sealed
- * and nowhere in clear.
+ * and nowhere in clear, opens for its own design alone and under a key apart from the session's, with a seal made
+ * before issue #311 closed; that an administrator's save keeps the cap of 200 messages (issue #311).
  */
 
 // No route may reach the network. `fetch` is replaced before any test runs, and each test ends by checking that nothing tried.
@@ -481,6 +483,32 @@ describe('what the owner reads', () => {
   });
 });
 
+/** Bytes of a text, and bytes as the URL-safe base64 a session's signature is written in (`sessions.ts`). */
+const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
+const base64Url = (of: Uint8Array): string => btoa(String.fromCharCode(...of)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+/**
+ * A seal as it was made before issue #311, written here as that code wrote it: a stream and a tag by HMAC under the
+ * session's own key (the secret itself), over a nonce drawn by chance, and bound to no design. A design made before
+ * that change holds one.
+ */
+function sealOfBefore(secret: string, text: string): string {
+  const key = bytes(secret);
+  const nonce = crypto.getRandomValues(new Uint8Array(16));
+  const plain = bytes(text);
+  const cipher = new Uint8Array(plain.length);
+  const joined = (...parts: Uint8Array[]): Uint8Array => Uint8Array.from(parts.flatMap((one) => Array.from(one)));
+  const four = (number: number): Uint8Array => new Uint8Array([(number >>> 24) & 255, (number >>> 16) & 255, (number >>> 8) & 255, number & 255]);
+  for (let at = 0, block = 0; at < plain.length; at += 32, block++) {
+    const drawn = hmacSha256(key, joined(Uint8Array.of(0x01), nonce, four(block)));
+    for (let i = 0; i < 32 && at + i < plain.length; i++) cipher[at + i] = plain[at + i]! ^ drawn[i]!;
+  }
+  return btoa(String.fromCharCode(...joined(nonce, cipher, hmacSha256(key, joined(Uint8Array.of(0x02), nonce, cipher)))));
+}
+
+/** A session cookie as `createSession` writes it, with its signature drawn under a key of the test's choosing. */
+const cookieSigned = (adminId: string, expiry: number, wayIn: number, key: Uint8Array): string => `${adminId}.${expiry}.${wayIn}.${base64Url(hmacSha256(key, bytes(`${adminId}.${expiry}.${wayIn}`)))}`;
+
 describe('the private link is stored sealed, and answered to the administrator alone', () => {
   it('the row holds its hash and a sealed copy, and neither is the link; the sealed copy opens under its secret only', async () => {
     const { store, request } = await asAdmin();
@@ -489,14 +517,14 @@ describe('the private link is stored sealed, and answered to the administrator a
     expect(row.token_hash).toBe(tokenHash(token));
     expect(row.token_sealed).not.toContain(token);
     expect(row.token_sealed).not.toContain(token.slice(0, 12));
-    expect(unseal(LOCAL_SESSION_SECRET, row.token_sealed)).toBe(token);
-    expect(unseal('another-secret-another-secret-another', row.token_sealed)).toBeNull();
-    expect(unseal('', row.token_sealed)).toBeNull();
+    expect(unseal(LOCAL_SESSION_SECRET, row.token_sealed, id)).toBe(token);
+    expect(unseal('another-secret-another-secret-another', row.token_sealed, id)).toBeNull();
+    expect(unseal('', row.token_sealed, id)).toBeNull();
     const changed = row.token_sealed.slice(0, -6) + (row.token_sealed.at(-6) === 'A' ? 'B' : 'A') + row.token_sealed.slice(-5);
     expect(changed).not.toBe(row.token_sealed);
-    expect(unseal(LOCAL_SESSION_SECRET, changed)).toBeNull();
-    expect(unseal(LOCAL_SESSION_SECRET, 'not a sealed text at all!')).toBeNull();
-    expect(seal(LOCAL_SESSION_SECRET, token)).not.toBe(row.token_sealed);
+    expect(unseal(LOCAL_SESSION_SECRET, changed, id)).toBeNull();
+    expect(unseal(LOCAL_SESSION_SECRET, 'not a sealed text at all!', id)).toBeNull();
+    expect(seal(LOCAL_SESSION_SECRET, token, id)).not.toBe(row.token_sealed);
     const read = (await (await request.get(`/api/admin/designs/${id}`)).json()) as { token: string };
     expect(read.token).toBe(token);
   });
@@ -507,6 +535,59 @@ describe('the private link is stored sealed, and answered to the administrator a
     expect(made.status, JSON.stringify(made.body)).toBe(201);
     const row = store.sqlite.prepare('SELECT token_sealed FROM designs WHERE id = ?').get(made.body.id as string) as { token_sealed: string | null };
     expect(row.token_sealed).toBeNull();
+  });
+
+  // Issue #311, item 5: a seal opens for its own design alone, and under a key apart from the session's.
+  it('a seal opens for its own design alone: read for another design, it is null', async () => {
+    const { store, request } = await asAdmin();
+    const a = await helpers.createDesign(forHelper(request));
+    const b = await helpers.createDesign(forHelper(request));
+    const sealed = (id: string): string => (store.sqlite.prepare('SELECT token_sealed FROM designs WHERE id = ?').get(id) as { token_sealed: string }).token_sealed;
+    expect(sealed(a.id)).not.toBe(sealed(b.id));
+    expect(unseal(LOCAL_SESSION_SECRET, sealed(a.id), a.id)).toBe(a.token);
+    expect(unseal(LOCAL_SESSION_SECRET, sealed(a.id), b.id)).toBeNull();
+  });
+
+  it('a seal moved to another design’s row gives the panel no link there: token is null, and never the other design’s', async () => {
+    const { store, request } = await asAdmin();
+    const a = await helpers.createDesign(forHelper(request));
+    const b = await helpers.createDesign(forHelper(request));
+    const sealed = (store.sqlite.prepare('SELECT token_sealed FROM designs WHERE id = ?').get(a.id) as { token_sealed: string }).token_sealed;
+    store.sqlite.prepare('UPDATE designs SET token_sealed = ? WHERE id = ?').run(sealed, b.id);
+    const read = await request.get(`/api/admin/designs/${b.id}`);
+    expect(read.status()).toBe(200);
+    const body = await read.json();
+    expect(body).toMatchObject({ ok: true, token: null });
+    expect(JSON.stringify(body)).not.toContain(a.token);
+    // The design the seal was made for keeps its link.
+    expect(((await (await request.get(`/api/admin/designs/${a.id}`)).json()) as { token: string }).token).toBe(a.token);
+  });
+
+  it('a seal made under the session’s own key, as before issue #311, opens nothing', () => {
+    expect(unseal(LOCAL_SESSION_SECRET, sealOfBefore(LOCAL_SESSION_SECRET, 'a-link-of-before'), 'design-a')).toBeNull();
+    // The reading can pass: under the same secret, a seal made as this code makes one opens.
+    expect(unseal(LOCAL_SESSION_SECRET, seal(LOCAL_SESSION_SECRET, 'a-link', 'design-a'), 'design-a')).toBe('a-link');
+  });
+
+  it('the key of a seal signs no session, both ways: under the secret a cookie is a session, and under the seal’s key it is nobody’s', () => {
+    const key = sealKey(LOCAL_SESSION_SECRET);
+    expect(key).toHaveLength(32);
+    const expiry = Date.now() + 3_600_000;
+    expect(readSession(cookieSigned('admin-1', expiry, 5, bytes(LOCAL_SESSION_SECRET)), LOCAL_SESSION_SECRET)).toEqual({ adminId: 'admin-1', wayIn: 5 });
+    expect(readSession(cookieSigned('admin-1', expiry, 5, key), LOCAL_SESSION_SECRET)).toBeNull();
+  });
+
+  it('a seal made before issue #311 is closed on purpose: the panel answers token: null and never 500, and the client’s link still opens', async () => {
+    const { store, request } = await asAdmin();
+    const { id, token } = await helpers.createDesign(forHelper(request));
+    const before = sealOfBefore(LOCAL_SESSION_SECRET, token);
+    store.sqlite.prepare('UPDATE designs SET token_sealed = ? WHERE id = ?').run(before, id);
+    const read = await request.get(`/api/admin/designs/${id}`);
+    expect(read.status()).toBe(200);
+    expect(await read.json()).toMatchObject({ ok: true, token: null });
+    // A sealed text was never a link, before or after: as one it is unknown, 404. The link itself is matched by its hash, which this change leaves alone.
+    expect((await request.get(`/api/designs/${encodeURIComponent(before)}`)).status()).toBe(404);
+    expect((await request.get(`/api/designs/${token}`)).status()).toBe(200);
   });
 });
 
@@ -586,5 +667,23 @@ describe("an admin's change is checked as a client's save, and meets the client'
     ]);
     const version = store.sqlite.prepare('SELECT author_role, author_admin_id FROM versions WHERE design_id = ? AND number = 2').get(id) as Record<string, unknown>;
     expect(version).toMatchObject({ author_role: 'admin', author_admin_id: expect.any(String) });
+  });
+
+  // Issue #311, item 6: the message a save adds takes the cap of 200, as a client's message does.
+  it('a save that would add the 201st message answers 429 and nothing is stored; the one that adds the 200th is stored with its version', async () => {
+    const { request, store } = await asAdmin();
+    const { id } = await sentDesign(request);
+    const insert = store.sqlite.prepare("INSERT INTO messages (id, design_id, author_role, visibility, body, created_at) VALUES (?, ?, 'client', 'client', ?, ?)");
+    for (let at = 0; at < 199; at++) insert.run(`m-${at}`, id, `Message ${at}`, '2026-11-01T10:00:00.000Z');
+    const stored = (): unknown => store.sqlite.prepare('SELECT (SELECT COUNT(*) FROM versions WHERE design_id = ?) AS versions, (SELECT COUNT(*) FROM messages WHERE design_id = ?) AS messages, (SELECT current_version FROM designs WHERE id = ?) AS current, (SELECT status FROM designs WHERE id = ?) AS status').get(id, id, id, id);
+    // The 200th message is the save's own. It is stored with its version: the count is read without the message the save makes.
+    const twoHundredth = await request.put(`/api/admin/designs/${id}/content`, { data: { ...helpers.sentDesign(), note: 'The last place.' } });
+    expect(await twoHundredth.json()).toEqual({ ok: true, version: 2 });
+    expect(stored()).toEqual({ versions: 2, messages: 200, current: 2, status: 'new' });
+    // The 201st: refused, and no version and no message is stored.
+    const res = await request.put(`/api/admin/designs/${id}/content`, { data: { ...helpers.sentDesign(), note: 'One change too many.' } });
+    expect(res.status()).toBe(429);
+    expect(await res.json()).toEqual({ ok: false, error: 'too-many' });
+    expect(stored()).toEqual({ versions: 2, messages: 200, current: 2, status: 'new' });
   });
 });

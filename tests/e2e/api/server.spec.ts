@@ -59,9 +59,9 @@ function securityHeaders(): Record<string, string> {
   return Object.fromEntries(rule.map((line) => [line.slice(0, line.indexOf(':')).trim().toLowerCase(), line.slice(line.indexOf(':') + 1).trim()]));
 }
 
-test('every answer the server gives carries the five security headers of `_headers`', async ({ request }) => {
+test('every answer the server gives carries the security headers of `_headers`', async ({ request }) => {
   const wanted = securityHeaders();
-  expect(Object.keys(wanted).sort()).toEqual(['content-security-policy', 'permissions-policy', 'referrer-policy', 'x-content-type-options', 'x-frame-options']);
+  expect(Object.keys(wanted).sort()).toEqual(['content-security-policy', 'permissions-policy', 'referrer-policy', 'strict-transport-security', 'x-content-type-options', 'x-frame-options']);
   // `_headers` is applied to the files Cloudflare serves and never to what the Worker answers, so the Worker adds them itself.
   // The kinds of answer are: a JSON answer, each refusal, the app page, and the not-found page, which the Worker answers.
   const answers: [string, () => Promise<APIResponse>][] = [

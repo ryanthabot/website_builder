@@ -15,9 +15,29 @@ const kindOf = (pathname: string): string => (isApi(pathname) ? 'the API' : isAp
 /** "1 draft", "2 photo files". */
 const count = (howMany: number, noun: string): string => `${howMany} ${noun}${howMany === 1 ? '' : 's'}`;
 
+/** The hosts that stay on HTTP: the dev runtime, the preview of the build and the browser tests. Exactly these, with or without a port. */
+const LOCAL_HOSTS: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/**
+ * A request that came over HTTP, from a host that is not local, is answered here, before any answer is made: 308 to the
+ * same address over HTTPS, its path and its query whole, with the method and the body kept (issue #318). Over HTTP a
+ * sign-in would send its key in the clear, and the pages that sell the sites would be answered where the address bar
+ * says "Not secure". A file is the asset layer's to answer without the Worker: the zone's own "Always Use HTTPS" sends
+ * those over too (Part 5). A local request and one over HTTPS give null, and go on as before.
+ */
+const toHttps = (url: URL): Response | null => {
+  if (url.protocol !== 'http:' || LOCAL_HOSTS.has(url.hostname)) return null;
+  const target = new URL(url);
+  target.protocol = 'https:';
+  return new Response(null, { status: 308, headers: { Location: target.href } });
+};
+
 export default {
   async fetch(request, env, ctx): Promise<Response> {
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    const away = toHttps(url);
+    if (away) return away;
+    const { pathname } = url;
     try {
       if (isApi(pathname)) return await handle(request, env, ctx);
       // The app page is never cached and never indexed, so a private link or an admin page stays out of search engines.

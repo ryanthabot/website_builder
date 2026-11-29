@@ -8642,9 +8642,10 @@ Three rules hold for the whole server:
 **Produces:** `route(method, path, handler)`, `handle(request, env, ctx)`, `json(data, status?, headers?)`, `error(status, code, extra?)`, `readJson(request, maxBytes)`, `sameOrigin(request)`, `clientIp(request)`, `timingSafeEqual(a, b)`, `randomToken()`, `tokenHash(token)`, `appPage(request, env)`.
 
 - `router.ts` matches `:name` segments. A path that exists with another method answers 405, with `Allow`. An unknown `/api/` path answers 404 as JSON. For every method that changes something, `handle` checks two things before any handler runs, in the order of Part 4: a body that the request declares over its route's limit (`route` takes `{ maxBytes }`) answers 413 `too-large`, then a request from another site answers 403 `cross-origin`. A route that declares no limit takes no body. `readJson` counts the bytes as the handler reads, so a body that declares nothing is refused too. A refusal a handler throws (a `Refusal`, as `readJson` does) becomes its answer, and any other failure becomes 500 `server-error`, which tells the visitor nothing. HEAD is answered as the GET of the path, without a body and with every header. No answer leaves while a request's body is still arriving: a refusal drains the body first, up to 8 MiB and for two seconds at the most, and then cancels it, because the local dev runtime otherwise answers with its own error instead. A failure is logged with the route's pattern and the status, never the path: a private link's path holds its token. `GET /api/config` comes from `routes/config.ts`. `POST /api/designs` is registered from this task on, with a stand-in that answers 501 `not-implemented` and stores nothing: this task's own test reads 405, 403 and 413 on that path. Task 4.3 gives the route its handler.
-- `security.ts`: `json` always adds `Cache-Control: no-store`, `X-Robots-Tag: noindex` and the five security headers of the rule for every path in `public/_headers`: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy` and `Content-Security-Policy` (issue #8, and `vision.md`: "Security headers are present on every page and file"). Cloudflare applies `_headers` to the files it serves and never to what the Worker answers, so `secured` puts the same five on every answer that leaves the Worker, and a test holds the list to that rule. From issue #310 (item 7 of #245) the rule's `Referrer-Policy` is `same-origin`, where it was `strict-origin-when-cross-origin`: the address of a private link, and of the page of a one-time link (`/admin/accept?token=…`), holds a token, and no page of the builder sends a referrer to another site, so a link on such a page sends the token to nobody. The header is set in two places, which change together: `public/_headers`, which the pages build writes from `src/pages/templates/_headers` for the files the asset layer serves, and `SECURITY_HEADERS` for every answer of the Worker, the app page of `/d/*` and `/admin/*` included (`_headers` never reaches those paths: they are `run_worker_first`). `no-referrer` was not chosen: a request to the builder's own site keeps the address, where the token is sent in the body of its own call anyway, so a statistics tool that is switched on can still tell where a visitor came from. `readJson` counts the bytes as it reads and throws a 413 over the limit. `sameOrigin` refuses a request whose `Sec-Fetch-Site` is set to anything but `same-origin` or `none`, or whose `Origin` is set to another host, or to something that is not a web address, such as `null`, or that is empty. A request that carries neither header did not come from a browser page, so it is allowed.
+- `security.ts`: `json` always adds `Cache-Control: no-store`, `X-Robots-Tag: noindex` and the six security headers of the rule for every path in `public/_headers`: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`, `Strict-Transport-Security` and `Content-Security-Policy` (issue #8, and `vision.md`: "Security headers are present on every page and file"). Cloudflare applies `_headers` to the files it serves and never to what the Worker answers, so `secured` puts the same six on every answer that leaves the Worker, and a test holds the list to that rule. From issue #310 (item 7 of #245) the rule's `Referrer-Policy` is `same-origin`, where it was `strict-origin-when-cross-origin`: the address of a private link, and of the page of a one-time link (`/admin/accept?token=…`), holds a token, and no page of the builder sends a referrer to another site, so a link on such a page sends the token to nobody. The header is set in two places, which change together: `public/_headers`, which the pages build writes from `src/pages/templates/_headers` for the files the asset layer serves, and `SECURITY_HEADERS` for every answer of the Worker, the app page of `/d/*` and `/admin/*` included (`_headers` never reaches those paths: they are `run_worker_first`). `no-referrer` was not chosen: a request to the builder's own site keeps the address, where the token is sent in the body of its own call anyway, so a statistics tool that is switched on can still tell where a visitor came from. From issue #318 the rule also carries `Strict-Transport-Security: max-age=31536000`: a browser that has come over HTTPS keeps to the site over HTTPS for a year. Without `includeSubDomains`, because the owner's domain may have other hosts, and no preload. A browser reads the header from an answer over HTTPS alone (RFC 6797, 8.1.1), so the dev runtime and the browser tests, which stay on local HTTP, are not held to it. `readJson` counts the bytes as it reads and throws a 413 over the limit. `sameOrigin` refuses a request whose `Sec-Fetch-Site` is set to anything but `same-origin` or `none`, or whose `Origin` is set to another host, or to something that is not a web address, such as `null`, or that is empty. A request that carries neither header did not come from a browser page, so it is allowed.
 - `db.ts` wraps `env.DB` with `one(sql, ...params)` and `all(sql, ...params)`. `tokenHash` is SHA-256 in hex, so the database never holds a usable private link.
 - The migration is Appendix I. Apply it locally with `npm run db:migrate:local`.
+- **HTTPS first.** Before any answer is made, a request that came over `http:` from a host that is not a local one is answered 308 to the same address over `https:`, its path and its query whole (issue #318). 308 keeps the method and the body, so a form sent over HTTP is sent again over HTTPS and is not lost. Over HTTP a sign-in would send its key in the clear, and the pages that sell the sites would be answered where the address bar says "Not secure". A local host is exactly `localhost`, `127.0.0.1` or `[::1]`, with or without a port: the dev runtime, the preview of the build and the browser tests stay on HTTP, and nothing else is local (`localhost.example.com` is not). No handler runs over HTTP, so no mail's link is built from an `http` origin. The 308 is the Worker's own answer, with `Location` and nothing else. A file is the asset layer's to answer without the Worker, so the zone's own "Always Use HTTPS" sends those over too (Part 5, 5.1).
 - **Three kinds of path.** `/api/*` goes to the router. `/d/*` and `/admin/*` are the app's own pages: `appPage` sends the shell of the app's pages (`app.html`, since issue #298; before it, the page of `/index.html`) for them, never cached and with `X-Robots-Tag: noindex`. So a private link or an admin page is kept out of search engines even if its address leaks. Everything else is a file or a page in `public/`, which the asset layer answers. An address that matches nothing is the Worker's own answer: 404 with `public/404.html`, read through the binding at `/404.html` (one redirect is followed, to the same origin only), and a few lines of the same meaning if the page cannot be read.
 
 The `assets` block of `wrangler.jsonc` becomes:
@@ -8728,9 +8729,9 @@ function securityHeaders(): Record<string, string> {
   return Object.fromEntries(rule.map((line) => [line.slice(0, line.indexOf(':')).trim().toLowerCase(), line.slice(line.indexOf(':') + 1).trim()]));
 }
 
-test('every answer the server gives carries the five security headers of `_headers`', async ({ request }) => {
+test('every answer the server gives carries the security headers of `_headers`', async ({ request }) => {
   const wanted = securityHeaders();
-  expect(Object.keys(wanted).sort()).toEqual(['content-security-policy', 'permissions-policy', 'referrer-policy', 'x-content-type-options', 'x-frame-options']);
+  expect(Object.keys(wanted).sort()).toEqual(['content-security-policy', 'permissions-policy', 'referrer-policy', 'strict-transport-security', 'x-content-type-options', 'x-frame-options']);
   // `_headers` is applied to the files Cloudflare serves and never to what the Worker answers, so the Worker adds them itself.
   // The kinds of answer are: a JSON answer, each refusal, the app page, and the not-found page, which the Worker answers.
   const answers: [string, () => Promise<APIResponse>][] = [
@@ -8832,7 +8833,8 @@ import { block, blocks, edited, prose, readPlan, section, type Plan } from './pl
 
 const ROOT = process.cwd();
 const PLAN = readPlan();
-const ORIGIN = 'http://builder.test';
+// A local host, on HTTP as the dev runtime is: the Worker sends a request over HTTP from any other host to HTTPS (issue #318).
+const ORIGIN = 'http://localhost:8777';
 const SPEC = 'tests/e2e/api/server.spec.ts';
 const THIS = 'tests/unit/server-skeleton.test.ts';
 const MIGRATION = 'migrations/0001_init.sql';
@@ -9052,7 +9054,7 @@ describe('the end-to-end spec of Task 4.1, run against the Worker in Node', () =
       'a body over the limit is refused',
       'the app page is served for private links and admin pages, and is never indexed or cached',
       'an address that matches nothing answers 404 with the not-found page',
-      'every answer the server gives carries the five security headers of `_headers`',
+      'every answer the server gives carries the security headers of `_headers`',
       'a browser that opens a private link or an admin page is given the app page, never the not-found page',
     ]);
     expect(spec.filter((one) => !inNode(one)).map((one) => one.fixtures)).toEqual([['page']]);
@@ -9087,7 +9089,7 @@ describe('sameOrigin', () => {
       ['Sec-Fetch-Site: cross-site', at('/api/designs', { 'sec-fetch-site': 'cross-site' }), false],
       ['the same Origin', at('/api/designs', { origin: own }), true],
       ['another host', at('/api/designs', { origin: 'http://evil.test' }), false],
-      ['another port', at('/api/designs', { origin: 'http://builder.test:8787' }), false],
+      ['another port', at('/api/designs', { origin: 'http://localhost:8787' }), false],
       ['another scheme', at('/api/designs', { origin: 'https://builder.test' }), false],
       ['Origin: null', at('/api/designs', { origin: 'null' }), false],
       ['Origin: empty', at('/api/designs', { origin: '' }), false],
@@ -9202,9 +9204,9 @@ describe('the hash, the comparison and the token', () => {
 });
 
 describe('the security headers', () => {
-  it('are the five of the rule for every path in public/_headers, in its order', () => {
+  it('are the six of the rule for every path in public/_headers, in its order', () => {
     expect(Object.entries(SECURITY_HEADERS)).toEqual(ruleForEveryPath(file(HEADERS)));
-    expect(Object.keys(SECURITY_HEADERS)).toEqual(['X-Content-Type-Options', 'Referrer-Policy', 'X-Frame-Options', 'Permissions-Policy', 'Content-Security-Policy']);
+    expect(Object.keys(SECURITY_HEADERS)).toEqual(['X-Content-Type-Options', 'Referrer-Policy', 'X-Frame-Options', 'Permissions-Policy', 'Strict-Transport-Security', 'Content-Security-Policy']);
   });
 
   it('would be reported, if the two drifted apart', () => {
@@ -9233,6 +9235,18 @@ describe('the security headers', () => {
     const asFound = file(HEADERS).replace('Referrer-Policy: same-origin', 'Referrer-Policy: strict-origin-when-cross-origin');
     expect(asFound).not.toBe(file(HEADERS));
     expect(Object.fromEntries(ruleForEveryPath(asFound))['Referrer-Policy']).toBe('strict-origin-when-cross-origin');
+  });
+
+  // Issue #318. A browser that has come over HTTPS is told to keep to it for a year. Without `includeSubDomains`, because
+  // the owner's domain may have other hosts, and no preload. A browser reads the header from an answer over HTTPS alone
+  // (RFC 6797, 8.1.1), so the dev runtime and the browser tests, which stay on local HTTP, are not held to it.
+  it('tell a browser that has come over HTTPS to keep to it, in both lists', () => {
+    expect(SECURITY_HEADERS['Strict-Transport-Security']).toBe('max-age=31536000');
+    expect(headersFor('/index.html').get('strict-transport-security')).toBe('max-age=31536000');
+    // The file as it was until then, which said nothing, is told apart.
+    const asFound = file(HEADERS).replace(/^ {2}Strict-Transport-Security:.*\n/m, '');
+    expect(asFound).not.toBe(file(HEADERS));
+    expect(Object.entries(SECURITY_HEADERS)).not.toEqual(ruleForEveryPath(asFound));
   });
 
   it('are put on any answer that lacks them, with noindex, and no-store unless the answer says how to cache', () => {
@@ -9434,6 +9448,47 @@ describe('drain', () => {
 });
 
 describe('the Worker', () => {
+  // Issue #318. Over HTTP a sign-in would send its key in the clear, and the pages that sell the sites would be answered
+  // where the address bar says "Not secure". So a request that came over HTTP, from a host that is not local, is sent to
+  // the same address over HTTPS before any answer is made: 308 keeps the method and the body. No handler runs over HTTP,
+  // so no mail's link (the one-time links of `linkUrl`, the client's link in the receipt) is built from an `http` origin.
+  it('sends a request that came over HTTP to the same address over HTTPS, 308, and never from a local host', async () => {
+    for (const [address, location] of [
+      ['http://example.com/x?y=1', 'https://example.com/x?y=1'],
+      ['http://example.com/a%2Fb?x=%20y&z=1', 'https://example.com/a%2Fb?x=%20y&z=1'],
+      ['http://example.com:80/x?y=1', 'https://example.com/x?y=1'],
+      ['http://localhost.example.com/x', 'https://localhost.example.com/x'],
+    ] as const) {
+      const res = await worker.fetch!(toWorker(new Request(address)), environment(), ctx as never);
+      expect(res.status, address).toBe(308);
+      expect(res.headers.get('location'), address).toBe(location);
+    }
+    // A local host stays on HTTP, as the dev runtime, the preview of the build and the browser tests need: answered as before.
+    for (const origin of ['http://localhost:8777', 'http://127.0.0.1:8777', 'http://[::1]:8777', 'http://localhost', 'http://127.0.0.1', 'http://[::1]']) {
+      const res = await worker.fetch!(toWorker(new Request(`${origin}/x?y=1`)), environment(), ctx as never);
+      expect(res.status, origin).toBe(404);
+      expect(await res.text(), origin).toContain('Page not found');
+      expect(res.headers.get('location'), origin).toBeNull();
+      expect((await worker.fetch!(toWorker(new Request(`${origin}/api/config`)), environment(), ctx as never)).status, origin).toBe(200);
+    }
+    // Over HTTPS nothing moves.
+    const secure = await worker.fetch!(toWorker(new Request('https://example.com/x?y=1')), environment(), ctx as never);
+    expect(secure.status).toBe(404);
+    expect(secure.headers.get('location')).toBeNull();
+    // No handler runs over HTTP: a route is asked for with a body, and it is never called. Over HTTPS it is.
+    let ran = 0;
+    route('POST', '/api/https-probe', () => {
+      ran++;
+      return json({ ok: true });
+    });
+    const sent = await worker.fetch!(toWorker(new Request('http://example.com/api/https-probe?y=1', { method: 'POST', body: '{}' })), environment(), ctx as never);
+    expect(sent.status).toBe(308);
+    expect(sent.headers.get('location')).toBe('https://example.com/api/https-probe?y=1');
+    expect(ran).toBe(0);
+    expect((await worker.fetch!(toWorker(new Request('https://example.com/api/https-probe', { method: 'POST' })), environment(), ctx as never)).status).toBe(200);
+    expect(ran).toBe(1);
+  });
+
   it('sends /api/* to the router, /d/* and /admin/* to the app page, and everything else to the files', async () => {
     const layer = assetLayer();
     const env = environment({ ASSETS: layer });
@@ -10661,7 +10716,8 @@ import { expect, vi } from 'vitest';
  *   a refusal is made by the check the plan says it is (Task 4.3, Step 4).
  */
 
-export const ORIGIN = 'http://builder.test';
+/** Where the tests come from: a local host, on HTTP as the dev runtime is. The Worker sends a request over HTTP from any other host to HTTPS (issue #318). */
+export const ORIGIN = 'http://localhost:8777';
 /** Cloudflare's published test secret. With it, in development only, the published dummy token passes without a call. */
 export const TEST_SECRET = '1x0000000000000000000000000000000AA';
 /** A key made up for these tests, as `.dev.vars.example` gives one: it names the rows of the database's rate limit. */
@@ -12912,7 +12968,7 @@ describe('the routes of Task 4.4', () => {
     // One byte more, with no declared size: counted as it is read, and refused.
     const too = Buffer.concat([full, Buffer.from('x')]);
     const sent = await worker.fetch!(
-      new Request(`http://builder.test/api/designs/${token}/photos/too?kind=master&width=1&height=1`, {
+      new Request(`${ORIGIN}/api/designs/${token}/photos/too?kind=master&width=1&height=1`, {
         method: 'PUT',
         body: new Blob([too]).stream(),
         duplex: 'half',
@@ -15685,8 +15741,8 @@ git commit -m "Task 4.6: admin sign-in"
 - `PATCH` changes `status` and `paidStatus`. Setting `status` to `approved` is refused with 400.
 - `PUT …/content` saves an admin's change as a new version by `admin`. Its note, 1 to 500 characters, becomes a message to the client: "We suggested a change: <note>". The server checks it as it checks a client's save (Task 4.3): the body must be one JSON object and `note` a text (400 `invalid-json`), and `checkBody` runs on the design and the wording (400 `invalid-design`, 400 `invalid-content`). Nothing is stored on a refusal, so the version is the same after.
 - `POST …/downloads` records the version and the time, and adds one to the count. The zip itself is built in the browser.
-- **What the routes refuse and store, which J.2 leaves to this task.** Every route needs a session and a same-site request, whatever its method: the router answers 403 `cross-origin` to a request from another site before any handler runs, and a route answers 401 `unauthorized` without a session, before its body is read. Who acts is the administrator the session names, never a name in the body. What is acted on is found by the design's id in the database: a wrong or unknown id answers 404 `not-found`, and a version the design does not hold too. Only a design that was sent is in the inbox and among the overview's newest: a draft is not before the owner yet, and has no contact details. The search looks at the id, the contact name, the email and the business name, with `instr`: a term is found as it was typed. `page` is a whole number from 1 and `status` one of the four statuses of a sent design; anything else answers 400 `invalid-json`. `PATCH` reads the two names alone, and at least one of them: `draft` is not a status an administrator sets, and `paidStatus` is `unpaid`, `deposit` or `paid`. An administrator's change always makes the next version, on a draft too, within the caps of a client's save (429 `too-many` at 20 versions or 2 MB, with nothing stored); after an approval it sets the status to `changes_requested`. A message names its `visibility`, `client` or `internal`: a note for the team that reached the client by mistake cannot be taken back. `POST …/downloads` names a version the design holds. The owner's message route takes the same cap of 200 messages as the client's, counted in the insert itself. A body of these routes may hold 512 KB, as a client's save.
-- **The private link, answered to the administrator.** J.2 makes `GET /api/admin/designs/:id` answer `token`, the client's link, and Appendix I stored only its hash, which cannot be read back. So `designs` gains `token_sealed`: the link sealed under `SESSION_SECRET` (`seal` and `unseal` in `src/server/auth/sealing.ts`: a stream drawn from the secret by HMAC over a nonce drawn by chance, and a tag over the nonce and the cipher text). A copy of the database without the secret opens nothing: another secret, a changed byte or no secret at all gives null. A design made while no secret is set keeps none, and the answer holds `token: null`.
+- **What the routes refuse and store, which J.2 leaves to this task.** Every route needs a session and a same-site request, whatever its method: the router answers 403 `cross-origin` to a request from another site before any handler runs, and a route answers 401 `unauthorized` without a session, before its body is read. Who acts is the administrator the session names, never a name in the body. What is acted on is found by the design's id in the database: a wrong or unknown id answers 404 `not-found`, and a version the design does not hold too. Only a design that was sent is in the inbox and among the overview's newest: a draft is not before the owner yet, and has no contact details. The search looks at the id, the contact name, the email and the business name, with `instr`: a term is found as it was typed. `page` is a whole number from 1 and `status` one of the four statuses of a sent design; anything else answers 400 `invalid-json`. `PATCH` reads the two names alone, and at least one of them: `draft` is not a status an administrator sets, and `paidStatus` is `unpaid`, `deposit` or `paid`. An administrator's change always makes the next version, on a draft too, within the caps of a client's save (429 `too-many` at 20 versions or 2 MB, with nothing stored) and within the cap of messages too: the message a change adds may be the design's 200th, and a change that would add the 201st is refused the same way, with no version and no message stored (issue #311, item 6); after an approval it sets the status to `changes_requested`. A message names its `visibility`, `client` or `internal`: a note for the team that reached the client by mistake cannot be taken back. `POST …/downloads` names a version the design holds. The owner's message route takes the same cap of 200 messages as the client's, counted in the insert itself. A body of these routes may hold 512 KB, as a client's save.
+- **The private link, answered to the administrator.** J.2 makes `GET /api/admin/designs/:id` answer `token`, the client's link, and Appendix I stored only its hash, which cannot be read back. So `designs` gains `token_sealed`: the link sealed (`seal` and `unseal` in `src/server/auth/sealing.ts`) under a key drawn from `SESSION_SECRET` for the seal alone, an HMAC of the secret under a purpose text of its own, and bound to the design's id: a stream drawn by HMAC under that key over a nonce drawn by chance and the id, and a tag over the nonce, the id and the cipher text (issue #311, item 5). That key is apart from the session's, which is the secret itself: the secret signs a session and opens no seal, and the seal's key opens a seal and signs no session. A seal opens for the design it was made for alone: moved to another design's row, it gives that design no link. A copy of the database without the secret opens nothing: another secret, a changed byte or no secret at all gives null. A design made while no secret is set keeps none, and the answer holds `token: null`. A seal made before issue #311 is closed on purpose: it opens nothing, so for such a design the answer holds `token: null`, while the client's link itself still opens because it is matched by its hash and never by the seal; the builder is not deployed, so no such design exists.
 - **`adminSession` in the helper.** On a database with no administrator it makes `ADMIN` through the setup, which answers 201 and signs the first administrator in. The plan first wrote that it then expected 200, so it threw on every fresh database, wherever it was called first (the ten tests below, each on a store of its own: `expected 201 to be 200`). The block of Task 4.3 is corrected with the file.
 - **The specs of `tests/e2e/api` run one after another, in a project of their own (PR #243).** They talk to one database, the dev server's, so they cannot run at once: on the head of PR #243 CI ran two files together and both failed. One made the first administrator while `admin-auth.spec.ts` asked whether any existed, and the counts changed under `admin-data.spec.ts` while another file sent a design. So `playwright.config.ts` gains the project `api`, with `workers: 1` and `fullyParallel: false`: one worker runs the files one after another, in the order of their names. `admin-auth.spec.ts` comes first by its name: it is the only file that may find no administrator, and it makes the first one. A spec of that folder must not depend on what an earlier file left, except on the first administrator. The specs of the dashboard to come (issue #240) join that project. The two projects of the browser leave the folder to it (`testIgnore`) and run after it (`dependencies`), because the admin pages make the first administrator too. A project that others depend on is run whole and first, even when the command names other projects with `--project`; a run of one spec of the browser alone may say `--no-deps`. No assertion is loosened and no test is skipped: each spec of the folder runs once, where it ran once per browser device before. The block of Task 1.1 stays as Task 1.1 wrote it, as it does for the project `tools` (K.3) and for `baseURL` (Task 4.1): `tests/unit/playwright-config-ports.test.ts` reads the file against it with these lines taken out, and reads them against the block at the end of this task.
 
@@ -15830,7 +15886,8 @@ import type { APIRequestContext } from '@playwright/test';
 import { seed } from '../fixtures/seed';
 import worker from '../../src/server/index';
 import { SECURITY_HEADERS, tokenHash } from '../../src/server/security';
-import { seal, unseal } from '../../src/server/auth/sealing';
+import { seal, sealKey, unseal } from '../../src/server/auth/sealing';
+import { hmacSha256, readSession } from '../../src/server/auth/sessions';
 import { api, closeTheNetwork, loadModule, loadSpec, localEnv, LOCAL_SESSION_SECRET, mutated, ORIGIN, runSpec, type LocalStore, type Routes } from './server-local';
 import { blocks, edited, prose, readPlan, section, table, testsOf, type Block, type Plan } from './plan-read';
 
@@ -15845,7 +15902,8 @@ import { blocks, edited, prose, readPlan, section, table, testsOf, type Block, t
  * 401 without a session and 403 from another site, whatever its method; that no hostile body gets a 500; that the
  * log says the route and never a path, a body or a secret; what the list, the search, a change of status and a
  * download store; that the owner's message route takes the client's cap; that the private link is stored sealed
- * and nowhere in clear.
+ * and nowhere in clear, opens for its own design alone and under a key apart from the session's, with a seal made
+ * before issue #311 closed; that an administrator's save keeps the cap of 200 messages (issue #311).
  */
 
 // No route may reach the network. `fetch` is replaced before any test runs, and each test ends by checking that nothing tried.
@@ -16305,6 +16363,32 @@ describe('what the owner reads', () => {
   });
 });
 
+/** Bytes of a text, and bytes as the URL-safe base64 a session's signature is written in (`sessions.ts`). */
+const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
+const base64Url = (of: Uint8Array): string => btoa(String.fromCharCode(...of)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+/**
+ * A seal as it was made before issue #311, written here as that code wrote it: a stream and a tag by HMAC under the
+ * session's own key (the secret itself), over a nonce drawn by chance, and bound to no design. A design made before
+ * that change holds one.
+ */
+function sealOfBefore(secret: string, text: string): string {
+  const key = bytes(secret);
+  const nonce = crypto.getRandomValues(new Uint8Array(16));
+  const plain = bytes(text);
+  const cipher = new Uint8Array(plain.length);
+  const joined = (...parts: Uint8Array[]): Uint8Array => Uint8Array.from(parts.flatMap((one) => Array.from(one)));
+  const four = (number: number): Uint8Array => new Uint8Array([(number >>> 24) & 255, (number >>> 16) & 255, (number >>> 8) & 255, number & 255]);
+  for (let at = 0, block = 0; at < plain.length; at += 32, block++) {
+    const drawn = hmacSha256(key, joined(Uint8Array.of(0x01), nonce, four(block)));
+    for (let i = 0; i < 32 && at + i < plain.length; i++) cipher[at + i] = plain[at + i]! ^ drawn[i]!;
+  }
+  return btoa(String.fromCharCode(...joined(nonce, cipher, hmacSha256(key, joined(Uint8Array.of(0x02), nonce, cipher)))));
+}
+
+/** A session cookie as `createSession` writes it, with its signature drawn under a key of the test's choosing. */
+const cookieSigned = (adminId: string, expiry: number, wayIn: number, key: Uint8Array): string => `${adminId}.${expiry}.${wayIn}.${base64Url(hmacSha256(key, bytes(`${adminId}.${expiry}.${wayIn}`)))}`;
+
 describe('the private link is stored sealed, and answered to the administrator alone', () => {
   it('the row holds its hash and a sealed copy, and neither is the link; the sealed copy opens under its secret only', async () => {
     const { store, request } = await asAdmin();
@@ -16313,14 +16397,14 @@ describe('the private link is stored sealed, and answered to the administrator a
     expect(row.token_hash).toBe(tokenHash(token));
     expect(row.token_sealed).not.toContain(token);
     expect(row.token_sealed).not.toContain(token.slice(0, 12));
-    expect(unseal(LOCAL_SESSION_SECRET, row.token_sealed)).toBe(token);
-    expect(unseal('another-secret-another-secret-another', row.token_sealed)).toBeNull();
-    expect(unseal('', row.token_sealed)).toBeNull();
+    expect(unseal(LOCAL_SESSION_SECRET, row.token_sealed, id)).toBe(token);
+    expect(unseal('another-secret-another-secret-another', row.token_sealed, id)).toBeNull();
+    expect(unseal('', row.token_sealed, id)).toBeNull();
     const changed = row.token_sealed.slice(0, -6) + (row.token_sealed.at(-6) === 'A' ? 'B' : 'A') + row.token_sealed.slice(-5);
     expect(changed).not.toBe(row.token_sealed);
-    expect(unseal(LOCAL_SESSION_SECRET, changed)).toBeNull();
-    expect(unseal(LOCAL_SESSION_SECRET, 'not a sealed text at all!')).toBeNull();
-    expect(seal(LOCAL_SESSION_SECRET, token)).not.toBe(row.token_sealed);
+    expect(unseal(LOCAL_SESSION_SECRET, changed, id)).toBeNull();
+    expect(unseal(LOCAL_SESSION_SECRET, 'not a sealed text at all!', id)).toBeNull();
+    expect(seal(LOCAL_SESSION_SECRET, token, id)).not.toBe(row.token_sealed);
     const read = (await (await request.get(`/api/admin/designs/${id}`)).json()) as { token: string };
     expect(read.token).toBe(token);
   });
@@ -16331,6 +16415,59 @@ describe('the private link is stored sealed, and answered to the administrator a
     expect(made.status, JSON.stringify(made.body)).toBe(201);
     const row = store.sqlite.prepare('SELECT token_sealed FROM designs WHERE id = ?').get(made.body.id as string) as { token_sealed: string | null };
     expect(row.token_sealed).toBeNull();
+  });
+
+  // Issue #311, item 5: a seal opens for its own design alone, and under a key apart from the session's.
+  it('a seal opens for its own design alone: read for another design, it is null', async () => {
+    const { store, request } = await asAdmin();
+    const a = await helpers.createDesign(forHelper(request));
+    const b = await helpers.createDesign(forHelper(request));
+    const sealed = (id: string): string => (store.sqlite.prepare('SELECT token_sealed FROM designs WHERE id = ?').get(id) as { token_sealed: string }).token_sealed;
+    expect(sealed(a.id)).not.toBe(sealed(b.id));
+    expect(unseal(LOCAL_SESSION_SECRET, sealed(a.id), a.id)).toBe(a.token);
+    expect(unseal(LOCAL_SESSION_SECRET, sealed(a.id), b.id)).toBeNull();
+  });
+
+  it('a seal moved to another design’s row gives the panel no link there: token is null, and never the other design’s', async () => {
+    const { store, request } = await asAdmin();
+    const a = await helpers.createDesign(forHelper(request));
+    const b = await helpers.createDesign(forHelper(request));
+    const sealed = (store.sqlite.prepare('SELECT token_sealed FROM designs WHERE id = ?').get(a.id) as { token_sealed: string }).token_sealed;
+    store.sqlite.prepare('UPDATE designs SET token_sealed = ? WHERE id = ?').run(sealed, b.id);
+    const read = await request.get(`/api/admin/designs/${b.id}`);
+    expect(read.status()).toBe(200);
+    const body = await read.json();
+    expect(body).toMatchObject({ ok: true, token: null });
+    expect(JSON.stringify(body)).not.toContain(a.token);
+    // The design the seal was made for keeps its link.
+    expect(((await (await request.get(`/api/admin/designs/${a.id}`)).json()) as { token: string }).token).toBe(a.token);
+  });
+
+  it('a seal made under the session’s own key, as before issue #311, opens nothing', () => {
+    expect(unseal(LOCAL_SESSION_SECRET, sealOfBefore(LOCAL_SESSION_SECRET, 'a-link-of-before'), 'design-a')).toBeNull();
+    // The reading can pass: under the same secret, a seal made as this code makes one opens.
+    expect(unseal(LOCAL_SESSION_SECRET, seal(LOCAL_SESSION_SECRET, 'a-link', 'design-a'), 'design-a')).toBe('a-link');
+  });
+
+  it('the key of a seal signs no session, both ways: under the secret a cookie is a session, and under the seal’s key it is nobody’s', () => {
+    const key = sealKey(LOCAL_SESSION_SECRET);
+    expect(key).toHaveLength(32);
+    const expiry = Date.now() + 3_600_000;
+    expect(readSession(cookieSigned('admin-1', expiry, 5, bytes(LOCAL_SESSION_SECRET)), LOCAL_SESSION_SECRET)).toEqual({ adminId: 'admin-1', wayIn: 5 });
+    expect(readSession(cookieSigned('admin-1', expiry, 5, key), LOCAL_SESSION_SECRET)).toBeNull();
+  });
+
+  it('a seal made before issue #311 is closed on purpose: the panel answers token: null and never 500, and the client’s link still opens', async () => {
+    const { store, request } = await asAdmin();
+    const { id, token } = await helpers.createDesign(forHelper(request));
+    const before = sealOfBefore(LOCAL_SESSION_SECRET, token);
+    store.sqlite.prepare('UPDATE designs SET token_sealed = ? WHERE id = ?').run(before, id);
+    const read = await request.get(`/api/admin/designs/${id}`);
+    expect(read.status()).toBe(200);
+    expect(await read.json()).toMatchObject({ ok: true, token: null });
+    // A sealed text was never a link, before or after: as one it is unknown, 404. The link itself is matched by its hash, which this change leaves alone.
+    expect((await request.get(`/api/designs/${encodeURIComponent(before)}`)).status()).toBe(404);
+    expect((await request.get(`/api/designs/${token}`)).status()).toBe(200);
   });
 });
 
@@ -16410,6 +16547,24 @@ describe("an admin's change is checked as a client's save, and meets the client'
     ]);
     const version = store.sqlite.prepare('SELECT author_role, author_admin_id FROM versions WHERE design_id = ? AND number = 2').get(id) as Record<string, unknown>;
     expect(version).toMatchObject({ author_role: 'admin', author_admin_id: expect.any(String) });
+  });
+
+  // Issue #311, item 6: the message a save adds takes the cap of 200, as a client's message does.
+  it('a save that would add the 201st message answers 429 and nothing is stored; the one that adds the 200th is stored with its version', async () => {
+    const { request, store } = await asAdmin();
+    const { id } = await sentDesign(request);
+    const insert = store.sqlite.prepare("INSERT INTO messages (id, design_id, author_role, visibility, body, created_at) VALUES (?, ?, 'client', 'client', ?, ?)");
+    for (let at = 0; at < 199; at++) insert.run(`m-${at}`, id, `Message ${at}`, '2026-11-01T10:00:00.000Z');
+    const stored = (): unknown => store.sqlite.prepare('SELECT (SELECT COUNT(*) FROM versions WHERE design_id = ?) AS versions, (SELECT COUNT(*) FROM messages WHERE design_id = ?) AS messages, (SELECT current_version FROM designs WHERE id = ?) AS current, (SELECT status FROM designs WHERE id = ?) AS status').get(id, id, id, id);
+    // The 200th message is the save's own. It is stored with its version: the count is read without the message the save makes.
+    const twoHundredth = await request.put(`/api/admin/designs/${id}/content`, { data: { ...helpers.sentDesign(), note: 'The last place.' } });
+    expect(await twoHundredth.json()).toEqual({ ok: true, version: 2 });
+    expect(stored()).toEqual({ versions: 2, messages: 200, current: 2, status: 'new' });
+    // The 201st: refused, and no version and no message is stored.
+    const res = await request.put(`/api/admin/designs/${id}/content`, { data: { ...helpers.sentDesign(), note: 'One change too many.' } });
+    expect(res.status()).toBe(429);
+    expect(await res.json()).toEqual({ ok: false, error: 'too-many' });
+    expect(stored()).toEqual({ versions: 2, messages: 200, current: 2, status: 'new' });
   });
 });
 ```
@@ -19475,6 +19630,8 @@ Nothing here is done by an agent. This part is a checklist for the owner, in the
 - [ ] Open `/admin/setup` and create the first account with `ADMIN_SETUP_KEY`. Then remove that secret from the settings.
 - [ ] Open the home page with JavaScript switched off in the browser. The words, the prices and the five legal links must all be there.
 - [ ] Open a private link and an admin page, and look at the headers in the browser's tools. Each must carry `X-Robots-Tag: noindex`. A wrong address must answer 404.
+- [ ] When the builder has a domain of your own: in that domain's zone in Cloudflare, under SSL/TLS, Edge Certificates, switch on "Always Use HTTPS". The Worker sends a visitor who comes over HTTP to HTTPS itself, but a page or a file that Cloudflare answers without the Worker needs this setting.
+- [ ] Type the site's address with `http://` in front of it, in a browser. It must land on the same address with `https://`.
 
 ### 5.2 Try it as a visitor would
 
@@ -24627,7 +24784,7 @@ Every answer is JSON with `ok`. A failure is `{ ok: false, error: "<code>" }` wi
 | `PUT /api/designs/:token/photos/:photoId?kind=master\|thumb&width=…&height=…` | the file's bytes | 201 `{ ok, id, kind, width, height, bytes }` | 415 `wrong-type` when the bytes are not a WebP or a JPEG. 413 `too-large` over 4 MB, and over 300 KB for a thumb. 409 `too-many` at the 31st photo. 400 `bad-request` for another kind, an id of another shape, a size out of 1 to 8000 or an empty body. 409 `taken` when another design already holds the id. A photo is never replaced under its id: an id and kind that is stored is refused as above, by the design that holds it too, and the other size of the same id is still accepted. A wrong or unknown private link answers 404. Counted on the rate limit before the body is read, under a name of its own (`upload`): 60 a minute for a visitor, so the 61st in a minute answers 429 `too-many`; the delete keeps five. A design takes 60 uploads in its life, and the 61st answers 429 `too-many`: a delete gives a place back, never an upload. The photo store takes 1 GB a day over the whole service: an upload past it answers 429 `too-many`, and nothing is stored. The day is counted only after an upload is stored (issue #213). A spent day answers with `Retry-After`, the seconds to the next day in UTC, and an upload whose declared length is more than the day has left is refused before its body is read |
 | `GET /api/photos/:photoId/:kind` | none | the file | Public by its unguessable id. Cached for a year: a stored photo is never replaced under its id, so what is read there never changes. |
 | `DELETE /api/designs/:token/photos/:photoId` | none | `{ ok }` | Removes both sizes, behind the rate limit (429 `too-many`, five a minute). Only through the private link of the design that holds the photo. The rows stay, marked as removed: the id and each size stay taken for the design's life, so an upload under them afterwards answers 409 `taken` (issue #213) |
-| `POST /api/designs/:token/messages` | `{ body, sectionId? }` | 201 `{ ok, id, createdAt }` | By `client`, for the client to see. 1 to 4,000 characters. A design holds at most 200 messages: the 201st answers 429 `too-many` and nothing is stored, and `POST /api/admin/designs/:id/messages` (J.2) takes the same cap |
+| `POST /api/designs/:token/messages` | `{ body, sectionId? }` | 201 `{ ok, id, createdAt }` | By `client`, for the client to see. 1 to 4,000 characters. A design holds at most 200 messages: the 201st answers 429 `too-many` and nothing is stored, and `POST /api/admin/designs/:id/messages` (J.2) takes the same cap, as does the message that `PUT /api/admin/designs/:id/content` adds (issue #311) |
 | `POST /api/designs/:token/approve` | `{ version, confirmFacts, confirmPhotos }` | `{ ok, version }` | 409 `not-current` for a version that is not the current one. 400 `not-confirmed` when a confirmation is missing. Only a design that was sent can be approved: a draft answers 409 with the code for a wrong state, `not-draft` |
 | `DELETE /api/designs/:token` | none | `{ ok }` | (Task 4.13) Removes the design, every version, every message and every photo. Same site (403) and the rate limit (429). No bot check, because a delete makes nothing public |
 
@@ -24655,14 +24812,14 @@ A wrong or unknown token answers 404 `not-found`, the same as a missing route, s
 | `GET /api/admin/designs/:id` | none | `{ ok, design, contact, versions, current, messages, photos, token }` | `messages` holds the internal notes too. `token` is the client's link, read back from the sealed copy the create stored (`token_sealed`), or null |
 | `GET /api/admin/designs/:id?version=N` | none | the same, with that version as `current` | |
 | `PATCH /api/admin/designs/:id` | `{ status?, paidStatus? }` | `{ ok }` | `status` to `approved` is refused (400 `not-by-admin`) |
-| `PUT /api/admin/designs/:id/content` | `{ design, content, note }` | `{ ok, version }` | By `admin`. The server runs the same checks as for `PUT /api/designs/:token` (`validateDesign`, `validateContent` and the shape): 400 `invalid-design` or 400 `invalid-content`, and nothing is stored. The body is read as for `PUT` too: a body that is not JSON or not an object, or a `note` that is not a text, answers 400 `invalid-json`, and nothing is stored. The note, 1 to 500 characters, becomes "We suggested a change: <note>" |
+| `PUT /api/admin/designs/:id/content` | `{ design, content, note }` | `{ ok, version }` | By `admin`. The server runs the same checks as for `PUT /api/designs/:token` (`validateDesign`, `validateContent` and the shape): 400 `invalid-design` or 400 `invalid-content`, and nothing is stored. The body is read as for `PUT` too: a body that is not JSON or not an object, or a `note` that is not a text, answers 400 `invalid-json`, and nothing is stored. The note, 1 to 500 characters, becomes "We suggested a change: <note>", which may be the design's 200th message: a change that would add the 201st is refused with 429 `too-many`, and no version and no message is stored (issue #311) |
 | `POST /api/admin/designs/:id/messages` | `{ body, sectionId?, visibility: 'client' \| 'internal' }` | 201 `{ ok, id, createdAt }` | |
 | `POST /api/admin/designs/:id/downloads` | `{ version }` | `{ ok }` | Adds one to the count, and records the version and the time |
 | `GET /api/admin/designs/:id/photos/:photoId/master` | none | the file | |
 | `GET /api/admin/designs/:id/export` | none | a JSON file, `design-<id>.json` | (Task 4.13) Everything stored about the design: the design, the contact details with the agreement, every version, every message including team notes, and the list of photos with their addresses. `Cache-Control: no-store` |
 | `DELETE /api/admin/designs/:id` | none | `{ ok }` | (Task 4.13) Removes the design, every version, every message and every photo |
 
-Every route from `GET /api/admin/team` to the end needs a session and a same-site request, whatever its method. Without a session it answers 401, and from another site 403 `cross-origin`, before any handler runs. With no `SESSION_SECRET` set, every admin route answers 503 `not-configured`. A route of this table that reads JSON answers 400 `invalid-json` to a body that is not JSON or not an object, as J.1 says, and never a 500. The private link that `GET /api/admin/designs/:id` answers is read back from `token_sealed` (Appendix I), a copy sealed under `SESSION_SECRET`: a copy of the database without the secret opens nothing.
+Every route from `GET /api/admin/team` to the end needs a session and a same-site request, whatever its method. Without a session it answers 401, and from another site 403 `cross-origin`, before any handler runs. With no `SESSION_SECRET` set, every admin route answers 503 `not-configured`. A route of this table that reads JSON answers 400 `invalid-json` to a body that is not JSON or not an object, as J.1 says, and never a 500. The private link that `GET /api/admin/designs/:id` answers is read back from `token_sealed` (Appendix I), a copy sealed under a key drawn from `SESSION_SECRET` for the seal alone and bound to the design's id (issue #311): a copy of the database without the secret opens nothing, a seal opens for its own design alone, the session's key opens no seal and the seal's key signs no session, and a seal made before issue #311 is closed on purpose, so for such a design the answer holds `token: null` while the client's link itself still opens.
 
 A session is that administrator's only while the value of their way in that its cookie carries, signed together with the id and the expiry (`wayIn`, Task 4.6), is the value their row holds (`auth_changed_at`). `POST /api/admin/login` writes the row's value into the session it issues. `POST /api/admin/team/reset`, an enable by `PATCH /api/admin/team/:adminId` and `POST /api/admin/logout` each write a value later than the one the row holds, so a session issued before any of them is nobody's, in the same millisecond too: the check of a session is an equality of two values, never an order between two moments (issue #274).
 

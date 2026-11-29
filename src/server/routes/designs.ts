@@ -411,10 +411,11 @@ export async function createDesign(request: Request, env: Env): Promise<Response
   const token = randomToken();
   const at = now();
   // The private link is stored as its hash, and sealed too when a session secret is set: the owner's panel reads it
-  // back (J.2, Task 4.7), and a copy of the database without the secret opens nothing.
+  // back (J.2, Task 4.7), and a copy of the database without the secret opens nothing. The seal is made for this
+  // design's id, and opens for it alone (issue #311).
   const secret = sessionSecret(env);
   await env.DB.batch([
-    env.DB.prepare('INSERT INTO designs (id, token_hash, token_sealed, status, library_version, industry, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, tokenHash(token), secret ? seal(secret, token) : null, 'draft', LIBRARY_VERSION, industry, at, at),
+    env.DB.prepare('INSERT INTO designs (id, token_hash, token_sealed, status, library_version, industry, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, tokenHash(token), secret ? seal(secret, token, id) : null, 'draft', LIBRARY_VERSION, industry, at, at),
     env.DB.prepare("INSERT INTO versions (design_id, number, design_json, content_json, author_role, note, created_at) VALUES (?, 1, ?, ?, 'client', NULL, ?)").bind(id, JSON.stringify(design), JSON.stringify(content), at),
   ]);
   return json({ ok: true, id, token }, 201);
