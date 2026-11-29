@@ -192,7 +192,7 @@ function eventsOf(by: string, text: string): [string, Record<string, unknown>][]
   const sender = user(by);
   return [
     ['issues', { action: 'opened', issue: issue(40, by, text), sender }],
-    ['pull_request', { action: 'opened', pull_request: pull(41, by, text), sender }],
+    ['pull_request_target', { action: 'opened', pull_request: pull(41, by, text), sender }],
     ['issue_comment', { action: 'created', issue: threadOf('issue', 42), comment: comment(430, by, text), sender }],
     ['pull_request_review_comment', { action: 'created', pull_request: pull(43, OWNER), comment: comment(440, by, text), sender }],
     ['pull_request_review', { action: 'submitted', pull_request: pull(44, OWNER), review: { id: 450, body: text, state: 'COMMENTED', user: user(by), submitted_at: '2026-11-29T16:02:29Z' }, sender }],
@@ -211,8 +211,8 @@ describe('the decision of the guard, from the author alone', () => {
   });
 
   it('locks a new pull request opened by an approved account, and does nothing more', async () => {
-    expect(decide('pull_request', { action: 'opened', pull_request: pull(41, OWNER), sender: user(OWNER) })).toEqual({
-      event: 'pull_request',
+    expect(decide('pull_request_target', { action: 'opened', pull_request: pull(41, OWNER), sender: user(OWNER) })).toEqual({
+      event: 'pull_request_target',
       thread: { kind: 'pull request', number: 41 },
       author: OWNER,
       approved: true,
@@ -231,8 +231,8 @@ describe('the decision of the guard, from the author alone', () => {
   });
 
   it('closes as not planned, with one line first, and locks, a pull request opened by an account that is not approved', async () => {
-    expect(decide('pull_request', { action: 'opened', pull_request: pull(41, OTHER), sender: user(OTHER) })).toEqual({
-      event: 'pull_request',
+    expect(decide('pull_request_target', { action: 'opened', pull_request: pull(41, OTHER), sender: user(OTHER) })).toEqual({
+      event: 'pull_request_target',
       thread: { kind: 'pull request', number: 41 },
       author: OTHER,
       approved: false,
@@ -243,7 +243,7 @@ describe('the decision of the guard, from the author alone', () => {
   it('treats a thread that is reopened as a new one, whoever reopens it', async () => {
     const reopened = { action: 'reopened', issue: { ...issue(40, OTHER) }, sender: user(OTHER) };
     expect(decide('issues', reopened)?.actions).toEqual([{ do: 'note', about: 'thread' }, { do: 'close' }, { do: 'lock' }]);
-    expect(decide('pull_request', { action: 'reopened', pull_request: pull(41, OWNER), sender: user(OWNER) })?.actions).toEqual([{ do: 'lock' }]);
+    expect(decide('pull_request_target', { action: 'reopened', pull_request: pull(41, OWNER), sender: user(OWNER) })?.actions).toEqual([{ do: 'lock' }]);
   });
 
   it('removes a comment by an account that is not approved on an issue, then writes one line on the thread', async () => {
@@ -324,6 +324,9 @@ describe('the decision of the guard, from the author alone', () => {
     expect(decide('issue_comment', { action: 'deleted', issue: threadOf('issue', 42), comment: comment(430, OTHER), sender: user(OTHER) })).toMatchObject(nothing);
     expect(decide('pull_request_review', { action: 'dismissed', pull_request: pull(44, OWNER), review: { id: 450 }, sender: user(OTHER) })).toMatchObject(nothing);
     expect(decide('push', { after: '0000', sender: user(OTHER) })).toMatchObject(nothing);
+    // A pull request is read on pull_request_target alone: the pull_request event decides nothing, and synchronize is not asked for.
+    expect(decide('pull_request', { action: 'opened', pull_request: pull(41, OWNER), sender: user(OWNER) })).toMatchObject(nothing);
+    expect(decide('pull_request_target', { action: 'synchronize', pull_request: pull(41, OTHER), sender: user(OTHER) })).toMatchObject(nothing);
     expect(decide('issues', {})).toMatchObject(nothing);
     expect(decide('issues', null)).toMatchObject(nothing);
     expect(decide(undefined, {})).toMatchObject(nothing);
@@ -404,7 +407,7 @@ describe('the guard at work, with the network replaced by the server of the test
   });
 
   it('closes a thread by an account that is not approved as not planned: one line, then close, then lock', async () => {
-    const { ran, calls: made } = await act('pull_request', { action: 'opened', pull_request: pull(41, OTHER, LURE), sender: user(OTHER) });
+    const { ran, calls: made } = await act('pull_request_target', { action: 'opened', pull_request: pull(41, OTHER, LURE), sender: user(OTHER) });
     expect(ran.status, ran.err).toBe(0);
     expect(made.map((one) => `${one.method} ${one.path}`)).toEqual([
       `POST /repos/${REPOSITORY}/issues/41/comments`,
@@ -419,7 +422,7 @@ describe('the guard at work, with the network replaced by the server of the test
     expect(note).not.toMatch(/example\.invalid|attached helper/);
     const lines = ran.out.split(/\r?\n/).filter((line) => line.startsWith('REMOVED: '));
     expect(lines.slice(0, 3)).toEqual([
-      'REMOVED: pull request #41 (id 20041) by someone-else at 2026-11-29T16:02:29Z: closed as not planned and locked (event pull_request opened)',
+      'REMOVED: pull request #41 (id 20041) by someone-else at 2026-11-29T16:02:29Z: closed as not planned and locked (event pull_request_target opened)',
       'REMOVED: title: The title of a pull request',
       'REMOVED: [TeamMailLinkCheck.zip](https://example.invalid/a-release/patch_win.zip)',
     ]);
@@ -527,7 +530,7 @@ describe('the guard at work, with the network replaced by the server of the test
 /** The five events and their types, as the issue names them. */
 const WANTED: [string, string[]][] = [
   ['issues', ['opened', 'reopened']],
-  ['pull_request', ['opened', 'reopened']],
+  ['pull_request_target', ['opened', 'reopened']],
   ['issue_comment', ['created']],
   ['pull_request_review_comment', ['created']],
   ['pull_request_review', ['submitted']],
@@ -574,7 +577,7 @@ function wrongIn(text: string): string[] {
   for (const [name, types] of WANTED) {
     if (name in triggers && triggers[name]!.join(', ') !== types.join(', ')) wrong.push(`${name} runs on ${triggers[name]!.join(', ') || 'no type'}.`);
   }
-  if ('pull_request_target' in triggers) wrong.push('The workflow runs on pull_request_target.');
+  if ('pull_request' in triggers) wrong.push('The workflow runs on pull_request: its run takes the workflow file from the pull request, and for a fork its token cannot write.');
   const permissions = blockOf(text, 'permissions').map((one) => one.trim().replace(/\s+/g, ' '));
   if (permissions.join(', ') !== 'issues: write, pull-requests: write') wrong.push(`The permissions are ${permissions.join(', ') || 'none'}.`);
   if (/^# /m.test(text)) wrong.push('A line of the workflow starts with "# ", which the readers of plan.md take for a heading.');
@@ -605,8 +608,11 @@ describe('.github/workflows/guard.yml', () => {
     expect(blockOf(workflow, 'permissions').map((one) => one.trim())).toEqual(['issues: write', 'pull-requests: write']);
   });
 
-  it('has no pull_request_target, checks out nothing, runs no action, reads no secret, and puts no line of the event in a command', async () => {
-    expect(workflow).not.toMatch(/pull_request_target/);
+  it('runs on pull_request_target and on no pull_request, checks out nothing, runs no action, reads no secret, and puts no line of the event in a command', async () => {
+    // pull_request_target gives the run the token the workflow declares, for a pull request from a fork as for any other, and it
+    // takes the workflow file from the base branch. It is right here because nothing below runs a pull request's code.
+    expect(workflow).toMatch(/^ {2}pull_request_target:\s*$/m);
+    expect(workflow).not.toMatch(/^ {2}pull_request:\s*$/m);
     expect(workflow).not.toMatch(/checkout/i);
     expect(workflow).not.toMatch(/uses:/);
     expect(workflow).not.toMatch(/secrets\./);
@@ -627,18 +633,26 @@ describe('.github/workflows/guard.yml', () => {
   });
 
   // Each fault is one known-bad copy of the workflow, and each is reported. So the readings can fail.
-  it('reports a workflow that runs on another event, on another type, or on pull_request_target', async () => {
+  it('reports a workflow that runs on pull_request, on another type of pull_request_target, or on another event', async () => {
     const more = workflow.replace('  issue_comment:\n    types: [created]\n', '  issue_comment:\n    types: [created, edited]\n');
     expect(more).not.toBe(workflow);
     expect(wrongIn(more)).toEqual(['issue_comment runs on created, edited.']);
-    const target = workflow.replace('  pull_request_review:\n    types: [submitted]\n', '  pull_request_review:\n    types: [submitted]\n  pull_request_target:\n    types: [opened]\n');
-    expect(target).not.toBe(workflow);
-    expect(wrongIn(target)).toEqual(
-      expect.arrayContaining(['The workflow runs on pull_request_target.', 'The workflow runs on issue_comment, issues, pull_request, pull_request_review, pull_request_review_comment, pull_request_target.']),
+    // pull_request is the trigger whose run takes the workflow file from the pull request: the guard must not run on it.
+    const fromThePullRequest = workflow.replace('  pull_request_review:\n    types: [submitted]\n', '  pull_request_review:\n    types: [submitted]\n  pull_request:\n    types: [opened]\n');
+    expect(fromThePullRequest).not.toBe(workflow);
+    expect(wrongIn(fromThePullRequest)).toEqual(
+      expect.arrayContaining([
+        'The workflow runs on pull_request: its run takes the workflow file from the pull request, and for a fork its token cannot write.',
+        'The workflow runs on issue_comment, issues, pull_request, pull_request_review, pull_request_review_comment, pull_request_target.',
+      ]),
     );
+    // pull_request_target with a type that was not asked for.
+    const synchronised = workflow.replace('  pull_request_target:\n    types: [opened, reopened]\n', '  pull_request_target:\n    types: [opened, reopened, synchronize]\n');
+    expect(synchronised).not.toBe(workflow);
+    expect(wrongIn(synchronised)).toEqual(['pull_request_target runs on opened, reopened, synchronize.']);
     const fewer = workflow.replace('  issue_comment:\n    types: [created]\n', '');
     expect(fewer).not.toBe(workflow);
-    expect(wrongIn(fewer)).toEqual(['The workflow runs on issues, pull_request, pull_request_review, pull_request_review_comment.']);
+    expect(wrongIn(fewer)).toEqual(['The workflow runs on issues, pull_request_review, pull_request_review_comment, pull_request_target.']);
   });
 
   it('reports a permission that is not one of the two writes, and one of the two that is gone', async () => {
@@ -648,6 +662,7 @@ describe('.github/workflows/guard.yml', () => {
   });
 
   it('reports a checkout, an action, a secret, a line of the event or a ref in a command, and a script taken from anywhere but main', async () => {
+    // Under pull_request_target a checkout would run a pull request's code with a token that can write: reported like any action.
     expect(wrongIn(workflow.replace('      - run: node gh-guard.mjs\n', '      - uses: actions/checkout@v7\n      - run: node gh-guard.mjs\n'))).toEqual(
       expect.arrayContaining(['The workflow runs an action: actions/checkout@v7.', 'The workflow checks out a repository.']),
     );
@@ -675,6 +690,7 @@ describe('.github/workflows/guard.yml', () => {
     expect(given?.body.join('\n')).toBe(workflow.replace(/\n$/, ''));
     expect(given?.before).toContain('`APPROVED_LOGINS`');
     expect(given?.before).toContain('`ryanthabot`');
+    expect(given?.before).toContain('`pull_request_target`');
     // Known-bad: a line of the file that the plan does not have is a drift.
     expect(workflow.replace(/\n$/, '') === given?.body.join('\n')).toBe(true);
     expect(`${given?.body.join('\n')}\n# a line the file does not have\n`.replace(/\n$/, '') === workflow.replace(/\n$/, '')).toBe(false);

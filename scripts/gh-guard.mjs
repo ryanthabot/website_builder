@@ -9,6 +9,10 @@
 // is written to the log after "REMOVED: " and nowhere else, because the guard removes in seconds and the log is the one place
 // where the text survives. Every line has that prefix, so that no line of a text can be read as a command of the workflow.
 //
+// A pull request is read on the event pull_request_target, and never on pull_request: that event gives the run the token the
+// workflow declares, for a pull request from a fork as for any other, and it takes the workflow file from the base branch. It is
+// right for this script because nothing here runs a pull request's code.
+//
 // The approved accounts are the repository's Actions variable APPROVED_LOGINS: logins separated by commas, without case. When
 // it is not set or holds nothing, the list is the one account FALLBACK holds, the owner's. A second account is added to the
 // variable by the owner (Settings, Secrets and variables, Actions, Variables).
@@ -68,8 +72,9 @@ function decide(name, event, approved) {
   const action = textOf(data.action);
   const nothing = (author) => ({ event: name ?? null, thread: null, author, approved: false, actions: [] });
 
-  // A thread opened or reopened: an issue, or the conversation of a pull request.
-  if (name === 'issues' || name === 'pull_request') {
+  // A thread opened or reopened: an issue, or the conversation of a pull request. A pull request is read on pull_request_target,
+  // whose payload has the shape of pull_request; the pull_request event itself decides nothing.
+  if (name === 'issues' || name === 'pull_request_target') {
     const thread = data[name === 'issues' ? 'issue' : 'pull_request'];
     if (thread === null || typeof thread !== 'object' || (action !== 'opened' && action !== 'reopened')) return nothing(sender);
     const author = loginOf(thread.user);
@@ -162,7 +167,7 @@ async function guard(name, event) {
   const written = Object.hasOwn(WRITTEN, name) ? WRITTEN[name] : undefined;
 
   // The evidence is written before the first call, so that the text is kept even when the API refuses.
-  if (!answer.approved && (name === 'issues' || name === 'pull_request')) {
+  if (!answer.approved && (name === 'issues' || name === 'pull_request_target')) {
     const opened = data[name === 'issues' ? 'issue' : 'pull_request'];
     evidence(
       `${where} (id ${opened.id ?? 'none'}) by ${by} at ${textOf(opened.created_at) || 'no time'}: closed as not planned and locked (event ${name} ${textOf(data.action)})`,

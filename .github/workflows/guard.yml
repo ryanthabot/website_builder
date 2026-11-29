@@ -8,9 +8,14 @@
   # What the run may do is the least that allows this: to write on issues and on pull requests, and nothing else. It has no
   # secret: its token is the one GitHub gives the run, and it reads the one variable.
   #
-  # It checks out nothing and runs no action. The code of a pull request never runs here: the script is fetched from main,
-  # whatever branch or ref the event names, so a pull request cannot change what guards it. Until the pull request that adds the
-  # script is on main, main has none: the run says so and does nothing more.
+  # It checks out nothing and runs no action. The script is fetched from main, whatever branch or ref the event names, so a
+  # pull request cannot change what guards it. Until the pull request that adds the script is on main, main has none: the run
+  # says so and does nothing more.
+  #
+  # A pull request is read on pull_request_target, and never on pull_request: that event gives the run the token this workflow
+  # declares, for a pull request from a fork as for any other, and it takes the workflow file from the base branch, so the pull
+  # request cannot change the guard either. It is right for this workflow alone, because nothing here runs a pull request's code;
+  # a workflow that checks a pull request out, or runs anything from it, must never use it.
   #
   # The event reaches the script as a file, at the path GitHub keeps in GITHUB_EVENT_PATH. No line of the event is written into
   # a command.
@@ -22,7 +27,7 @@ name: Guard
 on:
   issues:
     types: [opened, reopened]
-  pull_request:
+  pull_request_target:
     types: [opened, reopened]
   issue_comment:
     types: [created]
