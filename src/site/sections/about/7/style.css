@@ -40,12 +40,20 @@
 
 /*
  * One person alone, and two on a wide page, close into tracks no wider than the share of a row of four, and stand in the middle of
- * the page: closed into the whole width, one photograph would be 1100px square; on a phone the track is narrower than that share, and
- * the one person takes all of it. The rules that count them need `:has()`, so they stand where a browser that cannot read `:has()`
- * does not draw them: such a browser draws the grid as it was.
+ * the page: closed into the whole width, one photograph would be 1100px square; on a phone the one person takes the whole track. The rules
+ * that count them need `:has()`, so they stand where a browser that cannot read `:has()` does not draw them: such a browser draws the
+ * grid as it was.
  */
 @supports selector(:has(*)) {
-  .s-about-7-grid:has(> :only-child) { grid-template-columns: minmax(0, 22rem); justify-content: center; }
+  /*
+   * On a phone one person alone takes the whole track, whatever the theme's gutter (issue #304). The cap of 22rem is for a wide page: it stood
+   * on a phone too, and under Bold & Edgy, whose gutter is narrower, the track at 390px is 358px, so the one person stood 352px wide with 3px
+   * empty on each side, where the track under Sunlit is 350px and the cap never reached. So the cap stands from 640px, and under it the one
+   * person's track is the grid's own column.
+   */
+  @media (min-width: 640px) {
+    .s-about-7-grid:has(> :only-child) { grid-template-columns: minmax(0, 22rem); justify-content: center; }
+  }
 
   @media (min-width: 1024px) {
     .s-about-7-grid:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 22rem)); justify-content: center; }

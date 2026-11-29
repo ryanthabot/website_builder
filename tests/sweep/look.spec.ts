@@ -20,22 +20,31 @@ const { PROBES, read, settle } = await library<Look>('/tests/sweep/look.ts');
  * names. Each is given first the numbers it gave on main before the fix, and must report its fault: so a reading that reads nothing cannot
  * pass. Then the page as it is must stand right.
  * A test runs in the group of its layout's section type: its title names the layout (scripts/sweep-groups.mjs).
+ * Issue #304: taken under one theme alone, a reading held nothing under the other nine, which change the type scale, the fonts, the borders and
+ * the room. So every reading is taken under each of the ten themes, in a test of its own, and the title names the theme. What a theme itself
+ * draws is let through where the reading says so.
  */
 for (const probe of PROBES) {
-  test(`${probe.layout} at ${probe.width}px${probe.size ? ` with the ${probe.size} wording` : ''}: ${probe.title} (issue #${probe.issue ?? 263})`, async ({ page }) => {
-    // The reading reports the fault it was written for, from the numbers measured before the fix.
-    const planted = probe.faults(probe.knownBad.numbers);
-    expect(planted, `${probe.layout}: the reading does not report the numbers measured before the fix`).toHaveLength(probe.knownBad.faults);
-    for (const one of planted) expect(one, `${probe.layout}: a fault is said with its numbers`).toMatch(/\d/);
+  for (const theme of THEMES) {
+    const place = `${probe.layout} at ${probe.width}px${probe.size ? ` with the ${probe.size} wording` : ''}`;
+    test(`${place}, under ${theme.name}: ${probe.title} (issue #${probe.issue ?? 263})`, async ({ page }) => {
+      // The reading reports the fault it was written for, from the numbers measured before the fix, under the theme each was read in.
+      const planted = [probe.knownBad].flat().flatMap((bad) => {
+        const faults = probe.faults(bad.numbers);
+        expect(faults, `${probe.layout}${bad.theme ? ` under ${bad.theme}` : ''}: the reading does not report the numbers measured before the fix`).toHaveLength(bad.faults);
+        return faults;
+      });
+      for (const one of planted) expect(one, `${probe.layout}: a fault is said with its numbers`).toMatch(/\d/);
 
-    await serveGallery(page);
-    const { numbers, faults } = await read(page, probe, probe.theme ?? THEMES[0]!.id);
-    // What was read is said, so that a report can quote it.
-    console.log(`${probe.layout} at ${probe.width}px${probe.size ? ` with the ${probe.size} wording` : ''}, read: ${JSON.stringify(numbers)}`);
-    expect(faults, `${probe.layout} at ${probe.width}px: ${faults.join('; ')}`).toEqual([]);
-    // And the reading read something: every number is a number.
-    for (const value of Object.values(numbers)) for (const one of typeof value === 'number' ? [value] : value) expect(Number.isFinite(one), `${probe.layout} at ${probe.width}px: read ${JSON.stringify(numbers)}`).toBe(true);
-  });
+      await serveGallery(page);
+      const { numbers, faults } = await read(page, probe, theme.id);
+      // What was read is said, so that a report can quote it.
+      console.log(`${place}, under ${theme.id}, read: ${JSON.stringify(numbers)}`);
+      expect(faults, `${place} under ${theme.name}: ${faults.join('; ')}`).toEqual([]);
+      // And the reading read something: every number is a number.
+      for (const value of Object.values(numbers)) for (const one of typeof value === 'number' ? [value] : value) expect(Number.isFinite(one), `${place} under ${theme.name}: read ${JSON.stringify(numbers)}`).toBe(true);
+    });
+  }
 }
 
 test('the gallery\u2019s page runs no script, as the readings of the menu suppose (issue #263)', async ({ page }) => {
