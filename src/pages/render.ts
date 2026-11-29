@@ -136,7 +136,7 @@ export function footerOf(site: Site, path: string, nav: NavLink[], legal: NavLin
     `    <p class="pg-footer-name">${esc(site.name)}</p>`,
     // Where enquiries go, and where the business is: what the home page's structured data says of the organization is shown here.
     `    <p class="pg-footer-contact">${shown(site.address)} <span class="pg-sep" aria-hidden="true">&middot;&nbsp;</span><a href="mailto:${esc(site.contactEmail)}">${shown(site.contactEmail)}</a></p>`,
-    // A list with nothing in it is no list: the legal pages come with Task 3.11.
+    // A list with nothing in it is no list: a site with no legal page writes none. The builder's five came with Task 3.11.
     nav.length ? `    <nav class="pg-footer-nav" aria-label="Site">${links(nav, at)}</nav>` : '',
     legal.length ? `    <nav class="pg-footer-legal" aria-label="Legal">${links(legal, at)}</nav>` : '',
     '  </div>',
