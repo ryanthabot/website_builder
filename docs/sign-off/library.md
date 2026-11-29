@@ -1,6 +1,6 @@
 # Library sign-off: every layout under every theme
 
-**The sheets were made on 28 November 2026, and they show `main` at commit `2647037` (`2647037820983af8cb764ce973813604d6322a12`).**
+**The sheets were made on 29 November 2026, and they show `main` at commit `4aa503847e56987dd7f0a6e6692d57d93261c726`, drawn by the tool of issue #265.**
 
 No layout ships until a person has looked at it under all ten themes. This sheet is for that look. An agent made the sheets and screened them first. An agent never approves: the owner does.
 
@@ -12,22 +12,34 @@ Signing means that you have looked at every one of the 150 layouts under each of
 
 The sheets are pictures, so they are not in the repository. They were copied for you into `C:\Users\ourde\AppData\Local\Temp\opencode\library-sign-off\`. Keep a copy of that folder somewhere of your own: a temp folder can be emptied.
 
-- `contact\<theme>.jpg` is one long picture with the fifteen sheets of a theme at half size, three across and five rows down, each layout with its name above it, to find your way around.
 - `sheets\<theme>\<section type>-1280.png` is one sheet: the ten layouts of one section type under one theme, one under another, each with its name above it, at a computer's width. The same sheet at a phone's width ends in `-390.png`.
-- `gallery\index.html` lists every layout under every theme as a page of its own, with four wordings (default, long, minimum, many), and every sheet as a page. Opened straight from the folder, a page draws with the computer's own fonts in place of the theme's fonts. The sheets show the theme's fonts.
+- Each layout is shown whole, as a visitor sees it on the builder: its frame is as tall as the layout, a photograph stands in every photo slot, a header's menu has its links, and a button is a button. The photographs are example photographs of the tool, not the business's own: they are houses, work in a home and people, for the example business of the wording. The phone number on a sheet is one reserved for fiction, so that the links that need a number are there.
+- A downloaded site is another matter: a photo slot a visitor leaves empty carries the plan's own grey placeholder there, by design, until the owner fills it.
+- `gallery\index.html` lists every layout under every theme as a page of its own, with four wordings (default, long, minimum, many), and every sheet as a page. The pages of a layout are the pages the sweep measures, and each gives the layout one section on its own, with a flat square in a photo slot: open a sheet to see a layout as it stands on a page. Opened straight from the folder, a page draws with the computer's own fonts in place of the theme's fonts. The sheets show the theme's fonts.
+- `old-2026-11-28\` holds what was left in this folder from 28 November 2026 and is not current: the long contact pictures of the earlier sheets, which were cut at 1,400px, and the report, the template and the tools of that day. Nothing was deleted.
 
-To make the sheets and the gallery again, be at commit `2647037` and run `npm run sheets`, then `npm run gallery`.
+To make the sheets and the gallery again, be at commit `4aa503847e56987dd7f0a6e6692d57d93261c726` with the tool of issue #265, run `node scripts/sheets-photos.mjs` once for the photographs, then `npm run sheets`, then `npm run gallery`.
 
-Three things on a sheet are not faults of a layout, so do not look for them there:
+## Left for the owner
 
-- **A pale band beside a grey square.** Where a photo would be, a sheet shows a flat grey-blue square. The square is always square, so a pale band shows beside it wherever a layout's photo frame has another shape. A real photo is cut to the frame's shape and fills it.
-- **An empty pale block where a photo should be.** The picture was taken before that image was drawn. Six layouts that show this on their sheets were opened in a browser at the same width, and the photo was there in every one (`hero-5`, `about-9` and `gallery-6` at 390px; `about-6`, `about-7` and `gallery-7` at 1280px). The gallery shows the same.
-- **A layout cut off at the bottom of its sheet.** A sheet gives each layout a frame 1,400px tall. A taller layout is cut off there, so its bottom is not on the sheet: open the layout's own page in the gallery instead, at `gallery\<layout>\<theme>\default.html`. These are the ones:
+Things the screening saw that a person must decide on. One line each: the layout, and what to look at.
 
-- At 1280px: `contact-6` (Bold & Edgy, Creative & Artistic, Luxury & Elegant, Playful & Fun, Warm & Inviting); `offers-8` (all ten themes); `pricing-3` (Bold & Edgy, Clean & Modern, Creative & Artistic, Luxury & Elegant, Playful & Fun, Warm & Inviting); `hero-8` (Creative & Artistic); `contact-4` (Luxury & Elegant); `location-10` (Nature & Organic).
-- At 390px: `contact-1` (Bold & Edgy, Creative & Artistic, Luxury & Elegant, Nature & Organic, Playful & Fun, Sunlit, Warm & Inviting); `contact-2` (all ten themes); `contact-4` (all but Warm & Inviting); `contact-6` (all ten themes); `contact-10` (Bold & Edgy, Creative & Artistic, Luxury & Elegant, Nature & Organic, Playful & Fun, Retro & Nostalgic, Sunlit, Warm & Inviting); `offers-1` (all ten themes); `offers-8` (all but Luxury & Elegant); `pricing-3` (Bold & Edgy, Corporate & Professional, Creative & Artistic, Luxury & Elegant, Nature & Organic, Playful & Fun, Warm & Inviting); `pricing-4` (all but Playful & Fun); `pricing-8` (all ten themes); `pricing-1` (Creative & Artistic, Luxury & Elegant, Warm & Inviting); `footer-5` (Luxury & Elegant); `pricing-9` (Luxury & Elegant, Warm & Inviting).
+footer-7 and footer-9 looked alike on the earlier sheets, where footer-9 had no photograph to draw. On these sheets footer-9 has a band of photograph above its footer and no button, and footer-7 has its call button at the right and no band, as a look at the sheets under Sunlit, Bold & Edgy and Luxury & Elegant shows: the pair is off this list.
 
-A header on a sheet shows no menu links, or only a few. A sheet gives a layout one section, and the menu lists the sections of a site.
+- `trust-1 and trust-5`: they look alike.
+- `offers-1 and offers-10`: they look alike.
+- `faq-1 and faq-8`: they look alike.
+- `cta-4 and cta-5`: they look alike.
+- `hero-9`: the right half of the page is empty.
+- `hero-10`: at 390px, the width of a phone.
+- `hero-4`: under Bold & Edgy and under Creative & Artistic.
+- `about-7`: with six or more people.
+- `The last row of a grid`: a row that cannot be filled: 5 or 7 items in rows of four, and the 8 logo squares.
+- `features-6`: the empty cell beside its third group.
+- `location-2`: the empty space at 1280px.
+- `contact-7`: its sheet shows a photograph in its slot, although the content format cannot carry one for a client's site today: a client's site draws the placeholder there until the format can.
+- `footer-5 and footer-6`: footer-5's column of links from 880px, and footer-6's four columns. The plan's brief in Appendix L keeps them.
+- `pricing-10`: its list, with an empty cell.
 
 ## How to ask for a change
 
@@ -51,6 +63,161 @@ Each change you ask for is made, checked by `npm run check`, and drawn on a new 
 | 3 | | |
 | 4 | | |
 | 5 | | |
+
+## The layouts
+
+One line per layout: its name, its section type, and the file of its sheet under each theme folder.
+
+- `header-1` Sticky bar with a pill menu: Header. `sheets/<theme>/header-1280.png` and `sheets/<theme>/header-390.png`.
+- `header-2` Split bar: Header. `sheets/<theme>/header-1280.png` and `sheets/<theme>/header-390.png`.
+- `header-3` Info strip and slim bar: Header. `sheets/<theme>/header-1280.png` and `sheets/<theme>/header-390.png`.
+- `header-4` Transparent over the hero: Header. `sheets/<theme>/header-1280.png` and `sheets/<theme>/header-390.png`.
+- `header-5` Centre logo: Header. `sheets/<theme>/header-1280.png` and `sheets/<theme>/header-390.png`.
+- `header-6` Side drawer: Header. `sheets/<theme>/header-1280.png` and `sheets/<theme>/header-390.png`.
+- `header-7` Bottom tabs: Header. `sheets/<theme>/header-1280.png` and `sheets/<theme>/header-390.png`.
+- `header-8` Two-tier bar: Header. `sheets/<theme>/header-1280.png` and `sheets/<theme>/header-390.png`.
+- `header-9` Big wordmark: Header. `sheets/<theme>/header-1280.png` and `sheets/<theme>/header-390.png`.
+- `header-10` Announcement bar and minimal bar: Header. `sheets/<theme>/header-1280.png` and `sheets/<theme>/header-390.png`.
+- `hero-1` Text beside a photo: Hero. `sheets/<theme>/hero-1280.png` and `sheets/<theme>/hero-390.png`.
+- `hero-2` Full-bleed image: Hero. `sheets/<theme>/hero-1280.png` and `sheets/<theme>/hero-390.png`.
+- `hero-3` Giant headline: Hero. `sheets/<theme>/hero-1280.png` and `sheets/<theme>/hero-390.png`.
+- `hero-4` Split colour block: Hero. `sheets/<theme>/hero-1280.png` and `sheets/<theme>/hero-390.png`.
+- `hero-5` Centred stack: Hero. `sheets/<theme>/hero-1280.png` and `sheets/<theme>/hero-390.png`.
+- `hero-6` Card on photo: Hero. `sheets/<theme>/hero-1280.png` and `sheets/<theme>/hero-390.png`.
+- `hero-7` Slideshow: Hero. `sheets/<theme>/hero-1280.png` and `sheets/<theme>/hero-390.png`.
+- `hero-8` Phone-first stack: Hero. `sheets/<theme>/hero-1280.png` and `sheets/<theme>/hero-390.png`.
+- `hero-9` Editorial: Hero. `sheets/<theme>/hero-1280.png` and `sheets/<theme>/hero-390.png`.
+- `hero-10` Offer-led: Hero. `sheets/<theme>/hero-1280.png` and `sheets/<theme>/hero-390.png`.
+- `trust-1` Figure row: Trust. `sheets/<theme>/trust-1280.png` and `sheets/<theme>/trust-390.png`.
+- `trust-2` Logo strip: Trust. `sheets/<theme>/trust-1280.png` and `sheets/<theme>/trust-390.png`.
+- `trust-3` Badge row: Trust. `sheets/<theme>/trust-1280.png` and `sheets/<theme>/trust-390.png`.
+- `trust-4` Tinted band: Trust. `sheets/<theme>/trust-1280.png` and `sheets/<theme>/trust-390.png`.
+- `trust-5` Dark strip: Trust. `sheets/<theme>/trust-1280.png` and `sheets/<theme>/trust-390.png`.
+- `trust-6` Divider line: Trust. `sheets/<theme>/trust-1280.png` and `sheets/<theme>/trust-390.png`.
+- `trust-7` Two columns: Trust. `sheets/<theme>/trust-1280.png` and `sheets/<theme>/trust-390.png`.
+- `trust-8` Stacked list: Trust. `sheets/<theme>/trust-1280.png` and `sheets/<theme>/trust-390.png`.
+- `trust-9` Card grid: Trust. `sheets/<theme>/trust-1280.png` and `sheets/<theme>/trust-390.png`.
+- `trust-10` Quote strip: Trust. `sheets/<theme>/trust-1280.png` and `sheets/<theme>/trust-390.png`.
+- `offers-1` Photo cards: Offers. `sheets/<theme>/offers-1280.png` and `sheets/<theme>/offers-390.png`.
+- `offers-2` Numbered rows: Offers. `sheets/<theme>/offers-1280.png` and `sheets/<theme>/offers-390.png`.
+- `offers-3` Menu list: Offers. `sheets/<theme>/offers-1280.png` and `sheets/<theme>/offers-390.png`.
+- `offers-4` Icon tiles: Offers. `sheets/<theme>/offers-1280.png` and `sheets/<theme>/offers-390.png`.
+- `offers-5` Grouped lists: Offers. `sheets/<theme>/offers-1280.png` and `sheets/<theme>/offers-390.png`.
+- `offers-6` Featured and list: Offers. `sheets/<theme>/offers-1280.png` and `sheets/<theme>/offers-390.png`.
+- `offers-7` Image-led grid: Offers. `sheets/<theme>/offers-1280.png` and `sheets/<theme>/offers-390.png`.
+- `offers-8` Alternating rows: Offers. `sheets/<theme>/offers-1280.png` and `sheets/<theme>/offers-390.png`.
+- `offers-9` Price table: Offers. `sheets/<theme>/offers-1280.png` and `sheets/<theme>/offers-390.png`.
+- `offers-10` Carousel: Offers. `sheets/<theme>/offers-1280.png` and `sheets/<theme>/offers-390.png`.
+- `about-1` Portrait over tint block: About. `sheets/<theme>/about-1280.png` and `sheets/<theme>/about-390.png`.
+- `about-2` Story columns: About. `sheets/<theme>/about-1280.png` and `sheets/<theme>/about-390.png`.
+- `about-3` Compact band: About. `sheets/<theme>/about-1280.png` and `sheets/<theme>/about-390.png`.
+- `about-4` Split with values: About. `sheets/<theme>/about-1280.png` and `sheets/<theme>/about-390.png`.
+- `about-5` Timeline: About. `sheets/<theme>/about-1280.png` and `sheets/<theme>/about-390.png`.
+- `about-6` Big photo band: About. `sheets/<theme>/about-1280.png` and `sheets/<theme>/about-390.png`.
+- `about-7` Team grid: About. `sheets/<theme>/about-1280.png` and `sheets/<theme>/about-390.png`.
+- `about-8` A note from the owner: About. `sheets/<theme>/about-1280.png` and `sheets/<theme>/about-390.png`.
+- `about-9` Dark band: About. `sheets/<theme>/about-1280.png` and `sheets/<theme>/about-390.png`.
+- `about-10` Figures and story: About. `sheets/<theme>/about-1280.png` and `sheets/<theme>/about-390.png`.
+- `process-1` Three numbered cards: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
+- `process-2` Vertical timeline: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
+- `process-3` Horizontal step bar: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
+- `process-4` Alternating rows: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
+- `process-5` Steps on a dark band: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
+- `process-6` Chevron path: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
+- `process-7` Simple list: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
+- `process-8` Icon tiles: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
+- `process-9` Sticky heading: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
+- `process-10` Photo steps: Process. `sheets/<theme>/process-1280.png` and `sheets/<theme>/process-390.png`.
+- `features-1` Icon grid: Features. `sheets/<theme>/features-1280.png` and `sheets/<theme>/features-390.png`.
+- `features-2` Checklist card: Features. `sheets/<theme>/features-1280.png` and `sheets/<theme>/features-390.png`.
+- `features-3` Text and list: Features. `sheets/<theme>/features-1280.png` and `sheets/<theme>/features-390.png`.
+- `features-4` Tinted tiles: Features. `sheets/<theme>/features-1280.png` and `sheets/<theme>/features-390.png`.
+- `features-5` Icon rows: Features. `sheets/<theme>/features-1280.png` and `sheets/<theme>/features-390.png`.
+- `features-6` Two groups: Features. `sheets/<theme>/features-1280.png` and `sheets/<theme>/features-390.png`.
+- `features-7` Chips: Features. `sheets/<theme>/features-1280.png` and `sheets/<theme>/features-390.png`.
+- `features-8` Numbered grid: Features. `sheets/<theme>/features-1280.png` and `sheets/<theme>/features-390.png`.
+- `features-9` Cards on a dark band: Features. `sheets/<theme>/features-1280.png` and `sheets/<theme>/features-390.png`.
+- `features-10` Expand and close: Features. `sheets/<theme>/features-1280.png` and `sheets/<theme>/features-390.png`.
+- `gallery-1` Grid: Gallery. `sheets/<theme>/gallery-1280.png` and `sheets/<theme>/gallery-390.png`.
+- `gallery-2` Mixed heights: Gallery. `sheets/<theme>/gallery-1280.png` and `sheets/<theme>/gallery-390.png`.
+- `gallery-3` Carousel: Gallery. `sheets/<theme>/gallery-1280.png` and `sheets/<theme>/gallery-390.png`.
+- `gallery-4` Before and after: Gallery. `sheets/<theme>/gallery-1280.png` and `sheets/<theme>/gallery-390.png`.
+- `gallery-5` Full-width strip: Gallery. `sheets/<theme>/gallery-1280.png` and `sheets/<theme>/gallery-390.png`.
+- `gallery-6` One large, two small: Gallery. `sheets/<theme>/gallery-1280.png` and `sheets/<theme>/gallery-390.png`.
+- `gallery-7` Slideshow: Gallery. `sheets/<theme>/gallery-1280.png` and `sheets/<theme>/gallery-390.png`.
+- `gallery-8` Tilted cards: Gallery. `sheets/<theme>/gallery-1280.png` and `sheets/<theme>/gallery-390.png`.
+- `gallery-9` By group: Gallery. `sheets/<theme>/gallery-1280.png` and `sheets/<theme>/gallery-390.png`.
+- `gallery-10` Thumbnails: Gallery. `sheets/<theme>/gallery-1280.png` and `sheets/<theme>/gallery-390.png`.
+- `pricing-1` Three plan cards: Pricing. `sheets/<theme>/pricing-1280.png` and `sheets/<theme>/pricing-390.png`.
+- `pricing-2` Comparison table: Pricing. `sheets/<theme>/pricing-1280.png` and `sheets/<theme>/pricing-390.png`.
+- `pricing-3` Two cards: Pricing. `sheets/<theme>/pricing-1280.png` and `sheets/<theme>/pricing-390.png`.
+- `pricing-4` Price list rows: Pricing. `sheets/<theme>/pricing-1280.png` and `sheets/<theme>/pricing-390.png`.
+- `pricing-5` Offer band: Pricing. `sheets/<theme>/pricing-1280.png` and `sheets/<theme>/pricing-390.png`.
+- `pricing-6` Monthly and one-time: Pricing. `sheets/<theme>/pricing-1280.png` and `sheets/<theme>/pricing-390.png`.
+- `pricing-7` Simple rows: Pricing. `sheets/<theme>/pricing-1280.png` and `sheets/<theme>/pricing-390.png`.
+- `pricing-8` Cards on a dark band: Pricing. `sheets/<theme>/pricing-1280.png` and `sheets/<theme>/pricing-390.png`.
+- `pricing-9` Range cards: Pricing. `sheets/<theme>/pricing-1280.png` and `sheets/<theme>/pricing-390.png`.
+- `pricing-10` One plan in the spotlight: Pricing. `sheets/<theme>/pricing-1280.png` and `sheets/<theme>/pricing-390.png`.
+- `reviews-1` Card grid: Reviews. `sheets/<theme>/reviews-1280.png` and `sheets/<theme>/reviews-390.png`.
+- `reviews-2` Carousel: Reviews. `sheets/<theme>/reviews-1280.png` and `sheets/<theme>/reviews-390.png`.
+- `reviews-3` One large quote: Reviews. `sheets/<theme>/reviews-1280.png` and `sheets/<theme>/reviews-390.png`.
+- `reviews-4` Mixed heights: Reviews. `sheets/<theme>/reviews-1280.png` and `sheets/<theme>/reviews-390.png`.
+- `reviews-5` Source on top: Reviews. `sheets/<theme>/reviews-1280.png` and `sheets/<theme>/reviews-390.png`.
+- `reviews-6` Split: Reviews. `sheets/<theme>/reviews-1280.png` and `sheets/<theme>/reviews-390.png`.
+- `reviews-7` Dark band: Reviews. `sheets/<theme>/reviews-1280.png` and `sheets/<theme>/reviews-390.png`.
+- `reviews-8` Short rows: Reviews. `sheets/<theme>/reviews-1280.png` and `sheets/<theme>/reviews-390.png`.
+- `reviews-9` Two columns: Reviews. `sheets/<theme>/reviews-1280.png` and `sheets/<theme>/reviews-390.png`.
+- `reviews-10` First one large: Reviews. `sheets/<theme>/reviews-1280.png` and `sheets/<theme>/reviews-390.png`.
+- `location-1` Address card: Location. `sheets/<theme>/location-1280.png` and `sheets/<theme>/location-390.png`.
+- `location-2` Hours table: Location. `sheets/<theme>/location-1280.png` and `sheets/<theme>/location-390.png`.
+- `location-3` Area pills: Location. `sheets/<theme>/location-1280.png` and `sheets/<theme>/location-390.png`.
+- `location-4` Address and hours: Location. `sheets/<theme>/location-1280.png` and `sheets/<theme>/location-390.png`.
+- `location-5` Details on a dark band: Location. `sheets/<theme>/location-1280.png` and `sheets/<theme>/location-390.png`.
+- `location-6` One line: Location. `sheets/<theme>/location-1280.png` and `sheets/<theme>/location-390.png`.
+- `location-7` Directions callout: Location. `sheets/<theme>/location-1280.png` and `sheets/<theme>/location-390.png`.
+- `location-8` Three cards: Location. `sheets/<theme>/location-1280.png` and `sheets/<theme>/location-390.png`.
+- `location-9` Several locations: Location. `sheets/<theme>/location-1280.png` and `sheets/<theme>/location-390.png`.
+- `location-10` Photo backdrop: Location. `sheets/<theme>/location-1280.png` and `sheets/<theme>/location-390.png`.
+- `faq-1` Single column list: FAQ. `sheets/<theme>/faq-1280.png` and `sheets/<theme>/faq-390.png`.
+- `faq-2` Two columns, heading stays in view: FAQ. `sheets/<theme>/faq-1280.png` and `sheets/<theme>/faq-390.png`.
+- `faq-3` Grid of open cards: FAQ. `sheets/<theme>/faq-1280.png` and `sheets/<theme>/faq-390.png`.
+- `faq-4` By group: FAQ. `sheets/<theme>/faq-1280.png` and `sheets/<theme>/faq-390.png`.
+- `faq-5` Index and answers: FAQ. `sheets/<theme>/faq-1280.png` and `sheets/<theme>/faq-390.png`.
+- `faq-6` Divided list: FAQ. `sheets/<theme>/faq-1280.png` and `sheets/<theme>/faq-390.png`.
+- `faq-7` On a dark band: FAQ. `sheets/<theme>/faq-1280.png` and `sheets/<theme>/faq-390.png`.
+- `faq-8` In a tinted card: FAQ. `sheets/<theme>/faq-1280.png` and `sheets/<theme>/faq-390.png`.
+- `faq-9` Numbered: FAQ. `sheets/<theme>/faq-1280.png` and `sheets/<theme>/faq-390.png`.
+- `faq-10` Short and long: FAQ. `sheets/<theme>/faq-1280.png` and `sheets/<theme>/faq-390.png`.
+- `cta-1` Highlight band: Call to action. `sheets/<theme>/cta-1280.png` and `sheets/<theme>/cta-390.png`.
+- `cta-2` Dark band: Call to action. `sheets/<theme>/cta-1280.png` and `sheets/<theme>/cta-390.png`.
+- `cta-3` Text and button: Call to action. `sheets/<theme>/cta-1280.png` and `sheets/<theme>/cta-390.png`.
+- `cta-4` Photo with scrim: Call to action. `sheets/<theme>/cta-1280.png` and `sheets/<theme>/cta-390.png`.
+- `cta-5` Card: Call to action. `sheets/<theme>/cta-1280.png` and `sheets/<theme>/cta-390.png`.
+- `cta-6` Big button: Call to action. `sheets/<theme>/cta-1280.png` and `sheets/<theme>/cta-390.png`.
+- `cta-7` Two buttons: Call to action. `sheets/<theme>/cta-1280.png` and `sheets/<theme>/cta-390.png`.
+- `cta-8` Bordered box: Call to action. `sheets/<theme>/cta-1280.png` and `sheets/<theme>/cta-390.png`.
+- `cta-9` With an icon: Call to action. `sheets/<theme>/cta-1280.png` and `sheets/<theme>/cta-390.png`.
+- `cta-10` Rounded band: Call to action. `sheets/<theme>/cta-1280.png` and `sheets/<theme>/cta-390.png`.
+- `contact-1` Dark band with a form card: Contact and booking. `sheets/<theme>/contact-1280.png` and `sheets/<theme>/contact-390.png`.
+- `contact-2` Form left, details right: Contact and booking. `sheets/<theme>/contact-1280.png` and `sheets/<theme>/contact-390.png`.
+- `contact-3` Short form in the middle: Contact and booking. `sheets/<theme>/contact-1280.png` and `sheets/<theme>/contact-390.png`.
+- `contact-4` Form on a surface: Contact and booking. `sheets/<theme>/contact-1280.png` and `sheets/<theme>/contact-390.png`.
+- `contact-5` Booking card: Contact and booking. `sheets/<theme>/contact-1280.png` and `sheets/<theme>/contact-390.png`.
+- `contact-6` Cards above the form: Contact and booking. `sheets/<theme>/contact-1280.png` and `sheets/<theme>/contact-390.png`.
+- `contact-7` Photo backdrop: Contact and booking. `sheets/<theme>/contact-1280.png` and `sheets/<theme>/contact-390.png`.
+- `contact-8` One line: Contact and booking. `sheets/<theme>/contact-1280.png` and `sheets/<theme>/contact-390.png`.
+- `contact-9` Narrow form: Contact and booking. `sheets/<theme>/contact-1280.png` and `sheets/<theme>/contact-390.png`.
+- `contact-10` Numbered parts: Contact and booking. `sheets/<theme>/contact-1280.png` and `sheets/<theme>/contact-390.png`.
+- `footer-1` Three columns: Footer. `sheets/<theme>/footer-1280.png` and `sheets/<theme>/footer-390.png`.
+- `footer-2` One row: Footer. `sheets/<theme>/footer-1280.png` and `sheets/<theme>/footer-390.png`.
+- `footer-3` Large wordmark: Footer. `sheets/<theme>/footer-1280.png` and `sheets/<theme>/footer-390.png`.
+- `footer-4` Centred stack: Footer. `sheets/<theme>/footer-1280.png` and `sheets/<theme>/footer-390.png`.
+- `footer-5` Contact block: Footer. `sheets/<theme>/footer-1280.png` and `sheets/<theme>/footer-390.png`.
+- `footer-6` Four columns: Footer. `sheets/<theme>/footer-1280.png` and `sheets/<theme>/footer-390.png`.
+- `footer-7` With a button: Footer. `sheets/<theme>/footer-1280.png` and `sheets/<theme>/footer-390.png`.
+- `footer-8` Light footer: Footer. `sheets/<theme>/footer-1280.png` and `sheets/<theme>/footer-390.png`.
+- `footer-9` Photo strip: Footer. `sheets/<theme>/footer-1280.png` and `sheets/<theme>/footer-390.png`.
+- `footer-10` Call to action above: Footer. `sheets/<theme>/footer-1280.png` and `sheets/<theme>/footer-390.png`.
 
 ## The sheets
 

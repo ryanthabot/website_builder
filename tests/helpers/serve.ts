@@ -31,12 +31,17 @@ export async function serveProject(page: Page, files: ProjectFile[], transform: 
   });
 }
 
-/** Serves one layout at http://site.test/<layout>/<theme>/<size>.html, and a sheet at /__sheet/<theme>/<type>. */
+/** Serves one layout at http://site.test/<layout>/<theme>/<size>.html, a sheet at /__sheet/<theme>/<type>, and the example photographs of the sheets at /__photo/<n>.jpg. */
 export async function serveGallery(page: Page, transform: (html: string) => string = (html) => html): Promise<void> {
   await page.route('http://site.test/**', (route) => {
     const parts = new URL(route.request().url()).pathname.split('/').filter(Boolean);
     if (parts[0] === '__sheet' && parts[1] && parts[2]) {
       return route.fulfill({ contentType: MIME.html!, body: transform(sheetDocument(parts[1], parts[2])) });
+    }
+    // The example photographs of the sheets, under artifacts/ and never committed (issue #265).
+    if (parts[0] === '__photo' && parts.length === 2 && /^\d+\.jpg$/.test(parts[1]!)) {
+      const photo = fromDisk(join('artifacts', 'sheets-photos', parts[1]!));
+      return photo ? route.fulfill({ status: 200, contentType: MIME.jpg!, body: photo }) : route.fulfill({ status: 404, body: 'Not found' });
     }
     const disk = fromDisk(join('public', ...parts));
     if (disk) return route.fulfill({ status: 200, contentType: typeOf(parts.at(-1) ?? ''), body: disk });
