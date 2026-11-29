@@ -38,6 +38,10 @@
 
 .s-contact-10-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pad-item); }
 .s-contact-10-message { display: grid; gap: var(--pad-item); }
+/* The button and the note, under the last field of the form. On a phone the parts are divided by the form's own gap, which
+   is wider than the room between the fields of a part: the difference is taken back, so the button stands as near the
+   message as a field stands to a field. */
+.s-contact-10-actions { display: grid; gap: var(--pad-item); margin-block-start: calc(var(--pad-item) - var(--space-content)); }
 .s-contact-10-send { justify-self: start; }
 .s-contact-10 textarea { resize: vertical; }
 .s-contact-10 .ui-form-note { min-height: 1.5em; font-size: var(--text-sm); color: var(--body); }
@@ -56,4 +60,6 @@
   }
   /* Each part is one narrow column: its fields stand one under another. */
   .s-contact-10-fields { grid-template-columns: minmax(0, 1fr); }
+  /* The button and the note take a row of their own under the three parts. */
+  .s-contact-10-actions { grid-column: 1 / -1; margin-block-start: 0; }
 }

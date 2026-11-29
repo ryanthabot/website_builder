@@ -1,8 +1,9 @@
 .s-contact-6-inner { display: grid; gap: var(--space-content); }
 
 /* A card for each way to reach the business: an icon tile, its name and what the client gave. One column on a phone,
-   two from 560px, three from 880px. */
-.s-contact-6-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); }
+   two from 560px, three from 880px. Each card is as tall as what it holds: stretched to the tallest of its row, the card
+   to call and the card to write held a blank half under one line (issue #268, decision A). */
+.s-contact-6-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); align-items: start; }
 .s-contact-6-card { display: grid; gap: var(--space-gap); align-content: start; justify-items: start; min-width: 0; }
 .s-contact-6-tile {
   display: inline-grid;

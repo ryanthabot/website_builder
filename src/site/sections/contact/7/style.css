@@ -12,8 +12,9 @@
 .s-contact-7 textarea { resize: vertical; }
 .s-contact-7 .ui-form-note { min-height: 1.5em; font-size: var(--text-sm); color: var(--body); }
 
-/* The ways to make contact under the form. A link is a target of the least size. */
-.s-contact-7-ways { display: flex; flex-wrap: wrap; gap: 0 var(--space-content); font-weight: var(--weight-medium); color: var(--ink); }
+/* The ways to make contact under the form, one under another as the kit's own contact block draws them: a row that wraps
+   broke unevenly, 2, 2 and 1 with the example wording (issue #268). A link is a target of the least size. */
+.s-contact-7-ways { display: grid; justify-items: start; gap: 0; font-weight: var(--weight-medium); color: var(--ink); }
 .s-contact-7-ways li { display: inline-flex; align-items: center; min-height: var(--tap-min); overflow-wrap: anywhere; }
 .s-contact-7-link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: inherit; }
 .s-contact-7-link:hover { color: var(--action-text); }

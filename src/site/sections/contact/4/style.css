@@ -39,7 +39,9 @@
 .s-contact-4 textarea { resize: vertical; }
 .s-contact-4 .ui-form-note { min-height: 1.5em; font-size: var(--text-sm); color: var(--body); }
 
-.s-contact-4-details { display: flex; flex-wrap: wrap; gap: var(--space-gap) var(--space-content); }
+/* The contact details under the form, one under another as the kit's own contact block draws them: a row that wraps broke
+   unevenly, 4 and then 2 with the address (issue #268). */
+.s-contact-4-details { display: grid; justify-items: start; gap: 0; }
 .s-contact-4-details li { display: inline-flex; align-items: start; gap: 0.5rem; min-height: var(--tap-min); color: var(--ink); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
 .s-contact-4-details .ui-icon { flex: none; margin-block-start: 0.3em; color: var(--action-text); }
 /* A link takes a target of the least size. Its room reaches above and below its words, which keeps their place. */
