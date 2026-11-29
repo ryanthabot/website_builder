@@ -7,8 +7,17 @@
 .s-hero-1-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
 .s-hero-1-facts { display: flex; flex-wrap: wrap; gap: var(--pad-item) var(--space-content); padding-block-start: var(--space-gap); }
 .s-hero-1-media { display: grid; }
-.s-hero-1-media .ui-photo { border-radius: var(--radius-lg); aspect-ratio: 4 / 5; }
+/*
+ * The photo comes at two shapes, so it is a picture that holds the image. The crop is written on the image, which is what a browser
+ * crops: on the picture it only sized and rounded the box, and the photograph stood in it whole, with a blank band under a wide one
+ * (issue #287). The box takes the ratio of each shape as the slot names it, four by three on a phone and four by five from 880px, so a
+ * download shows each of its files as it was cut. The picture keeps the radius for a slot left empty in the builder, whose mark wraps
+ * the picture and carries the class of the photo.
+ */
+.s-hero-1-media .ui-photo { border-radius: var(--radius-lg); }
+.s-hero-1-media .ui-photo > img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-lg); }
 
 @media (min-width: 880px) {
   .s-hero-1-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 45%); }
+  .s-hero-1-media .ui-photo > img { aspect-ratio: 4 / 5; }
 }
