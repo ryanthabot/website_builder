@@ -55,10 +55,12 @@ export default function Header8(props: LayoutProps) {
         {phone || social.length > 0 ? (
           <div class="s-header-8-info">
             {phone ? (
-              <a class="s-header-8-phone" href={tel(phone)}>
-                <Icon name="phone" class="s-header-8-icon" />
-                {phone}
-              </a>
+              <p class="s-header-8-phone">
+                <a href={tel(phone)}>
+                  <Icon name="phone" class="s-header-8-icon" />
+                  {phone}
+                </a>
+              </p>
             ) : null}
             {social.length > 0 ? (
               <ul class="s-header-8-social">

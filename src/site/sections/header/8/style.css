@@ -2,13 +2,13 @@
 .s-header-8 { position: sticky; top: 0; z-index: 50; color: var(--header-ink); }
 .s-header-8-announcement { padding-block: 0.5rem; background: var(--action); color: var(--on-action); font-size: var(--text-sm); font-weight: var(--weight-medium); text-align: center; }
 
-/* The first row: the name at the start, the phone and the social links at the end. Each wraps when the row is full. */
+/* The first row: the name at the start, the phone and the social links at the end. Each wraps when the row is full, and the line under the name stands a gap below it: with none, the logo touched the phone icon on a phone (issue #263). */
 .s-header-8-top {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0 var(--space-content);
+  gap: var(--space-gap) var(--space-content);
   padding-block: 0.25rem;
   border-block-end: var(--border-w) var(--border-style) var(--line);
 }
@@ -27,8 +27,10 @@
 .s-header-8-logo { width: 2rem; height: 2rem; border-radius: var(--radius-pill); }
 .s-header-8-home { display: inline-flex; align-items: center; gap: 0.6rem; min-width: 0; color: inherit; }
 .s-header-8-info { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-content); min-width: 0; font-size: var(--text-sm); }
+/* The phone: the icon and the number as one link, in a box of their own, so they stand together when the renderer writes a number that may not be dialled as text (B.3), as on the gallery's page (issue #263). */
 .s-header-8-phone { display: inline-flex; align-items: center; gap: 0.45em; min-height: var(--tap-min); font-weight: var(--weight-medium); color: var(--action-text); }
-.s-header-8-phone:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.s-header-8-phone a { display: inline-flex; align-items: center; gap: 0.45em; min-height: var(--tap-min); color: inherit; }
+.s-header-8-phone a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 .s-header-8-icon { color: var(--action-text); }
 .s-header-8-social { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-gap); }
 .s-header-8-social a { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--header-ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 0.2em; }

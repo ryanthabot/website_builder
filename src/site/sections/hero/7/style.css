@@ -1,4 +1,5 @@
-.s-hero-7 { padding-block-start: var(--space-section); }
+/* The photos open the section at its very top, and the bar of words ends it: no header lies over a hero (header-4 stands in the flow above it), so the room of a section above the one and under the other only stood as two empty dark bands (issue #263). The next section brings its own room. */
+.s-hero-7 { padding-block: 0; }
 /* The stage holds the two layers of the slideshow, one over the other. It clips what the closer framing adds at its edges. */
 .s-hero-7-stage { position: relative; isolation: isolate; display: grid; overflow: hidden; }
 .s-hero-7-layer { display: block; grid-area: 1 / 1; min-width: 0; }
