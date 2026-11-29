@@ -8,7 +8,7 @@
     "colours": { "preset": "berry" },
     "sections": [
       { "id": "header", "type": "header", "layout": 10 },
-      { "id": "hero", "type": "hero", "layout": 5 },
+      { "id": "hero", "type": "hero", "layout": 3 },
       { "id": "about", "type": "about", "layout": 8, "navLabel": "Who we are" },
       { "id": "cta", "type": "cta", "layout": 1 },
       { "id": "process", "type": "process", "layout": 7, "navLabel": "Lunch" },

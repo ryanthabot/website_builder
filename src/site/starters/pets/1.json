@@ -8,7 +8,7 @@
     "colours": { "preset": "copper" },
     "sections": [
       { "id": "header", "type": "header", "layout": 4 },
-      { "id": "hero", "type": "hero", "layout": 7 },
+      { "id": "hero", "type": "hero", "layout": 3 },
       { "id": "process", "type": "process", "layout": 2, "navLabel": "Your dog" },
       { "id": "cta", "type": "cta", "layout": 6 },
       { "id": "about", "type": "about", "layout": 5, "navLabel": "The salon" },

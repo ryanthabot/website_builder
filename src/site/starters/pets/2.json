@@ -8,7 +8,7 @@
     "colours": { "preset": "forest" },
     "sections": [
       { "id": "header", "type": "header", "layout": 8 },
-      { "id": "hero", "type": "hero", "layout": 5 },
+      { "id": "hero", "type": "hero", "layout": 10 },
       { "id": "about", "type": "about", "layout": 8, "navLabel": "About me" },
       { "id": "process", "type": "process", "layout": 4 },
       { "id": "contact", "type": "contact", "layout": 7 },

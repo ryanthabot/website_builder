@@ -58,7 +58,7 @@
         "heading": "Overgrown? We can soon fix that.",
         "text": "Send a photo of the garden and we will tell you how we would tackle it.",
         "button": { "label": "Ask for a quote", "target": "#contact" },
-        "secondaryButton": { "label": "About the team", "target": "#about" }
+        "secondaryButton": { "label": "Who we are", "target": "#about" }
       },
       "contact": {
         "heading": "Tell us about your garden",

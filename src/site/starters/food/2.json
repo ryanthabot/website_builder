@@ -8,7 +8,7 @@
     "colours": { "preset": "ink" },
     "sections": [
       { "id": "header", "type": "header", "layout": 5 },
-      { "id": "hero", "type": "hero", "layout": 2 },
+      { "id": "hero", "type": "hero", "layout": 3 },
       { "id": "about", "type": "about", "layout": 9, "navLabel": "The kitchen" },
       { "id": "cta-2", "type": "cta", "layout": 8 },
       { "id": "process", "type": "process", "layout": 4, "navLabel": "Your evening" },

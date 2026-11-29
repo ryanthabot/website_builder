@@ -49,7 +49,7 @@
         "heading": "Want to know what happens on the day?",
         "text": "Three steps, and your sink is back in service.",
         "button": { "label": "How a visit goes", "target": "#process" },
-        "secondaryButton": { "label": "Meet the team", "target": "#about" }
+        "secondaryButton": { "label": "Our story", "target": "#about" }
       },
       "process": {
         "heading": "How a visit goes",
