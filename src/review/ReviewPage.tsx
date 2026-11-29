@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { ApiError, approveDesign, getDesign, type DesignState } from '../shared/api';
+import { ApiError, approveDesign, deleteDesign, getDesign, type DesignState } from '../shared/api';
+import { DeleteDialog } from '../shared/DeleteDialog';
 import { DEVICE_WIDTHS } from '../builder/controls/DeviceToggle';
 import type { Device } from '../builder/state';
 import { PreviewFrame } from '../shared/preview/PreviewFrame';
@@ -73,8 +74,12 @@ const REVIEW_CSS = `
 `;
 
 export const NOT_FOUND_HEADING = 'This link does not work';
+/** Said in place of the page once the design is deleted (Task 4.13). */
+export const DELETED_HEADING = 'Your design is deleted';
+/** What the question says will be gone, in the page's own words. */
+export const WHAT_GOES = 'Your design, its versions, the messages and the photos will be deleted for good. This cannot be undone.';
 
-export type ReviewStatus = 'loading' | 'ready' | 'not-found' | 'failed';
+export type ReviewStatus = 'loading' | 'ready' | 'not-found' | 'failed' | 'deleted';
 
 /** What the server answered for the design of this page (J.1), or nothing until it has. */
 export const review = signal<DesignState | undefined>(undefined);
@@ -114,6 +119,17 @@ export function openFailure(error: unknown): string {
   return error instanceof ApiError && error.code === 'too-many'
     ? 'We received too many requests from this address in a minute, so please wait a minute and open the link again.'
     : 'We could not open your design just now: check your connection and open the link again.';
+}
+
+/**
+ * One sentence, which a person understands, for a way the server answered a delete other than well (J.3). The code
+ * decides the words: what a server wrote is never shown, and no token is in them.
+ */
+export function deleteFailure(error: unknown): string {
+  if (!(error instanceof ApiError)) return 'We could not reach the server, so nothing was deleted: check your connection and try again.';
+  return error.code === 'too-many'
+    ? 'We received too many requests from this address in a minute, so please wait a minute and try again.'
+    : 'We could not delete the design just now: check your connection and try again.';
 }
 
 /**
@@ -166,6 +182,9 @@ export function ReviewPage({ token }: { token: string }) {
   const [approveOpen, setApproveOpen] = useState(false);
   const [approveBusy, setApproveBusy] = useState(false);
   const [approveNotice, setApproveNotice] = useState('');
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteNotice, setDeleteNotice] = useState('');
 
   const approve = async (): Promise<void> => {
     if (approveBusy) return;
@@ -202,6 +221,32 @@ export function ReviewPage({ token }: { token: string }) {
     });
   };
 
+  /**
+   * Sends the delete the client asked for in the question (Task 4.13). The page says the design is gone only once the
+   * server does: 404 says so too, since the design is nobody's now. Any other answer is said in the question, which
+   * stays open, and the page keeps the design.
+   */
+  const remove = async (): Promise<void> => {
+    if (deleteBusy) return;
+    setDeleteBusy(true);
+    try {
+      await deleteDesign(token);
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 404)) {
+        setDeleteNotice(deleteFailure(error));
+        return;
+      }
+    } finally {
+      setDeleteBusy(false);
+    }
+    review.value = undefined;
+    shownVersion.value = undefined;
+    editing.value = false;
+    reviewStatus.value = 'deleted';
+    // The words that take the page's place are where the focus goes: the button that opened the question is gone with the design.
+    requestAnimationFrame(() => document.getElementById('r-deleted')?.focus());
+  };
+
   const posted: Posted = async (body, sectionId) => {
     const message = await sendMessage(token, body, sectionId);
     // The message joins the conversation as the server stored it.
@@ -227,6 +272,18 @@ export function ReviewPage({ token }: { token: string }) {
       <>
         <style>{REVIEW_CSS}</style>
         <p class="r-status" role="status">We are opening your design…</p>
+      </>
+    );
+  }
+  if (status === 'deleted') {
+    return (
+      <>
+        <style>{REVIEW_CSS}</style>
+        <div class="r-broken">
+          <h1 id="r-deleted" tabIndex={-1}>{DELETED_HEADING}</h1>
+          <p>Nothing of it is left on our server: not the design, not the messages, not the photos.</p>
+          <a class="ui-btn ui-btn-primary" href="/">Start a new design</a>
+        </div>
       </>
     );
   }
@@ -320,6 +377,24 @@ export function ReviewPage({ token }: { token: string }) {
           <p class="r-change">
             <button type="button" class="ui-btn ui-btn-secondary" onClick={() => changeDesign(state)}>Change the design</button>
           </p>
+          {/* A quiet button, under the versions: deleting is never the page's main action. It asks first (Task 4.13). */}
+          <p class="r-change">
+            <button id="r-delete" type="button" class="ui-btn ui-btn-secondary" onClick={() => { setDeleteNotice(''); setDeleteOpen(true); }}>
+              Delete this design
+            </button>
+          </p>
+          {/* Last in the page, so that the question of the approve step stays the page's first dialog. */}
+          <DeleteDialog
+            open={deleteOpen}
+            what={WHAT_GOES}
+            busy={deleteBusy}
+            notice={deleteOpen ? deleteNotice : ''}
+            onClose={() => {
+              setDeleteOpen(false);
+              setDeleteNotice('');
+            }}
+            onConfirm={remove}
+          />
         </div>
       </div>
     </>

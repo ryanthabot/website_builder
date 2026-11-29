@@ -32,6 +32,21 @@ export async function submitDesign(api: APIRequestContext, token: string) {
   expect(res.status(), await res.text()).toBe(200);
 }
 
+/** A WebP of one pixel, in the 44 bytes its file needs: the smallest photo the server takes. */
+const ONE_PIXEL_WEBP = Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA', 'base64');
+
+/**
+ * Uploads one small WebP as a thumb, the way the photo spec of Task 4.4 uploads one, and gives back the photo's id
+ * (Task 4.13). The id is drawn by chance, as the browser draws one: a photo is read by its id alone (J.1), so an id
+ * fixed here would be held by the first design that took it, on the one database the project `api` shares.
+ */
+export async function uploadOnePhoto(api: APIRequestContext, token: string): Promise<string> {
+  const id = `p-${randomBytes(6).toString('hex')}`;
+  const res = await api.put(`/api/designs/${token}/photos/${id}?kind=thumb&width=1&height=1`, { data: ONE_PIXEL_WEBP, headers: { 'content-type': 'image/webp', ...testKey() } });
+  expect(res.status(), await res.text()).toBe(201);
+  return id;
+}
+
 /**
  * Signs in as `ADMIN` and keeps the cookie on the context, so a test can call the routes that need a session. On a
  * database with no administrator it sets that account up first, with the key `.dev.vars.example` gives (made up). Two

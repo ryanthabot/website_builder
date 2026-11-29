@@ -5,6 +5,8 @@ import { PHOTO_LIMIT, deletePhoto, getPhoto, putPhoto } from './routes/photos';
 import { approveDesign, postMessage } from './routes/review';
 import { AUTH_BODY_LIMIT, acceptInvite, invite, link, login, loginParams, logout, needsSetup, resetLink, resetPassword, session, setDisabled, setup, team } from './routes/admin-auth';
 import { getAdminDesign, listDesigns, overview, patchDesign, postAdminMessage, recordDownload, saveAdminContent } from './routes/admin-data';
+import { deleteAnyDesign, exportDesign } from './routes/admin-data';
+import { deleteDesign } from './routes/erase';
 import { sessionSecret } from './auth';
 
 /** What a handler is given: the request, the bindings, the context (absent in a test that calls the Worker in Node), and the `:name` segments of its path. */
@@ -66,6 +68,11 @@ route('PATCH', '/api/admin/designs/:id', patchDesign, { maxBytes: BODY_LIMIT });
 route('PUT', '/api/admin/designs/:id/content', saveAdminContent, { maxBytes: BODY_LIMIT });
 route('POST', '/api/admin/designs/:id/messages', postAdminMessage, { maxBytes: BODY_LIMIT });
 route('POST', '/api/admin/designs/:id/downloads', recordDownload, { maxBytes: BODY_LIMIT });
+// Task 4.13 (J.1, J.2). A design can be deleted through its private link, and by an administrator, who can export
+// everything stored about it first. None of the three takes a body, and the router's own checks come before the handler's.
+route('DELETE', '/api/designs/:token', deleteDesign);
+route('GET', '/api/admin/designs/:id/export', exportDesign);
+route('DELETE', '/api/admin/designs/:id', deleteAnyDesign);
 
 // ---------- Dispatching ----------
 

@@ -363,7 +363,9 @@ describe('the page of one design, as tests/e2e/admin-design.spec.ts finds it', (
     for (const words of ['Jo Smith', 'jo@example.com', '+44 20 7946 0000', 'Northside', 'A café by the park.', 'agreed', 'news and offers']) expect(said.toLowerCase(), words).toContain(words.toLowerCase());
     expect(all(root, (one) => one.name === 'a').filter((one) => named(one).startsWith('Change')).length).toBe(seeded.design.sections.length);
     expect(all(root, (one) => one.name === 'a').filter((one) => named(one) === 'Export everything stored').map((one) => one.attrs)).toEqual([expect.objectContaining({ href: '/api/admin/designs/d1/export', download: '' })]);
-    expect(all(root, (one) => one.name === 'a').filter((one) => named(one) === 'Delete this design').map((one) => one.attrs['aria-disabled'])).toEqual(['true']);
+    // Task 4.13 gives "Delete this design" its action: a button of the tool that asks, where the link that did nothing stood. No link goes to a delete.
+    expect(all(root, (one) => one.name === 'a').filter((one) => named(one) === 'Delete this design')).toEqual([]);
+    expect(all(root, (one) => one.name === 'button').filter((one) => named(one) === 'Delete this design').map((one) => one.attrs)).toEqual([expect.objectContaining({ type: 'button' })]);
     for (const href of hrefs(root)) expect(href.startsWith('/') || href.startsWith('mailto:') || href.startsWith('tel:'), href).toBe(true);
     expect(html).not.toContain(TOKEN);
   });
