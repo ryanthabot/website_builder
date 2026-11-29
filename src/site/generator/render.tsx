@@ -3,9 +3,10 @@ import { render as toHtml } from 'preact-render-to-string';
 import { resolveBands } from '../contract/bands';
 import { getLayout } from '../contract/catalog';
 import { PHOTO_SHAPES, type Band, type LayoutProps, type RenderContext } from '../contract/section';
-import type { Content } from '../spec/content';
-import type { Design, SectionInstance } from '../spec/design';
+import type { Content, SectionContent } from '../spec/content';
+import { isBlank, type Design, type SectionInstance, type SectionType } from '../spec/design';
 import { markInHtml, quietPlaceholders, withMarks } from '../spec/marks';
+import { SECTION_RULES } from '../spec/schema';
 import { BandContext } from '../parts';
 import { iconSymbols } from '../icons';
 import { FONTS } from '../fonts';
@@ -28,6 +29,62 @@ const moduleFor = (section: SectionInstance) => {
   if (!mod) throw new Error(`There is no layout ${section.type}-${section.layout}.`);
   return mod;
 };
+
+/**
+ * The names of the format that hold no wording: the kind of a price, where a button goes, the name of an icon, the
+ * group an item is sorted by and the point of a photo that stays in frame (B.1).
+ */
+const NOT_WORDING: ReadonlySet<string> = new Set(['kind', 'target', 'icon', 'group', 'focus']);
+
+/**
+ * Whether a wording holds nothing (issue #328): no text that is not blank, no photo, no date, and no item of a list
+ * that holds anything. A switch counts for nothing either way, as a blank text does.
+ */
+export function holdsNothing(value: unknown): boolean {
+  if (value === undefined || value === null || typeof value === 'boolean') return true;
+  if (typeof value === 'string') return isBlank(value);
+  if (Array.isArray(value)) return value.every(holdsNothing);
+  if (typeof value === 'object') return Object.entries(value).every(([key, one]) => NOT_WORDING.has(key) || holdsNothing(one));
+  return false;
+}
+
+/**
+ * The four section types the rules require nothing of (B.2): header, trust, location and footer. A design that is
+ * sent may hold them empty, so they are never the quiet block, in the builder or in a download: a header, a location
+ * and a footer then draw the details of the site, as they always do.
+ */
+const NOTHING_REQUIRED: ReadonlySet<SectionType> = new Set(['header', 'trust', 'location', 'footer']);
+
+/** Whether a section is empty (issue #328): its wording is missing or holds nothing, and the rules require something of its type. */
+export const isEmptySection = (section: SectionInstance, wording: unknown): boolean => !NOTHING_REQUIRED.has(section.type) && holdsNothing(wording);
+
+/**
+ * The wording of a section as a layout may read it (issue #328): one that is missing is read as one that holds
+ * nothing, and every list the rules name is a list, as the builder's own wording always has them (B.5). Nothing of
+ * the wording given is changed.
+ */
+export function readable(section: SectionInstance, given: SectionContent | undefined): Record<string, unknown> {
+  const wording: Record<string, unknown> = { ...(given ?? {}) };
+  for (const key of Object.keys(SECTION_RULES[section.type].lists)) if (!key.includes('.*.') && !Array.isArray(wording[key])) wording[key] = [];
+  return wording;
+}
+
+/**
+ * A section with no wording, as one quiet block (issue #328): a root with its id, its band and the mark of its type,
+ * and nothing in it but the words the context gives for its type. It carries no class of a layout, so no rule of a
+ * stylesheet reaches it but the shared part's own (D.3). A layout that read a list or a button its wording did not
+ * hold threw here, and a frame that first drew such a section, as a draft's private link does, stayed blank.
+ *
+ * It is a mark of the builder, like the quiet slot of a photo. A download is written without its words, and never
+ * meets the block for a design that was sent, whose wording is complete. `undrawn` marks the last line: a layout
+ * that threw for wording which holds something is not allowed to take the page down with it in a preview, and the
+ * block is drawn in its place with no words, because the section is not empty and the words would not be true.
+ */
+function emptySection(section: SectionInstance, band: Band, ctx: RenderContext, undrawn = false): string {
+  const said = undrawn ? '' : (ctx.marks?.empty?.[section.type] ?? ctx.empty?.[section.type]);
+  const words = said ? `<div class="ui-container"><p class="ui-empty-section-note">${written(said)}</p></div>` : '';
+  return `<section id="${section.id}" class="ui-empty-section ui-band-${band}" data-band="${band}" data-section="${section.type}" data-empty-section${undrawn ? ' data-undrawn=""' : ''}>${words}</section>`;
+}
 
 /**
  * Where a link may go: the four places B.3 lets a target point to. A browser drops tabs and line breaks before it
@@ -93,20 +150,34 @@ function withoutLinksNotGiven(html: string, input: RenderInput): string {
  *
  * The builder alone gives marks for what is empty (issue #235): the wording of its slots is put in where the visitor's
  * is empty, and each text of it is marked `data-sample` on the element that holds it. A download is written with none.
+ *
+ * A section whose wording is missing or holds nothing is drawn as one quiet block before any layout reads it (issue
+ * #328), in a preview and in a download alike. A save stores such a section, and 140 of the 150 layouts threw on a
+ * missing wording, 20 on `{}`. It is asked for before the marks, so the examples the marks give an empty list are
+ * still drawn where the section holds anything else, as a heading. A layout that throws for other wording is the
+ * last line: a preview draws the quiet block in its place, and a download still stops, as it did.
  */
 export function renderSection(input: RenderInput, section: SectionInstance, band?: Band): string {
   const mod = moduleFor(section);
   const ctx: RenderContext = { ...input.ctx, mode: input.mode, examples: input.examples };
-  let content = input.content.sections[section.id];
+  const held = readable(section, input.content.sections[section.id]);
+  if (isEmptySection(section, input.content.sections[section.id])) return emptySection(section, band ?? mod.meta.band, ctx);
+  let content: SectionContent = held as SectionContent;
   let site = input.content.site;
   if (ctx.marks) {
-    const marked = withMarks(input.content, input.design, ctx.marks.wording);
-    content = marked.sections[section.id];
+    const marked = withMarks({ ...input.content, sections: { ...input.content.sections, [section.id]: content } }, input.design, ctx.marks.wording);
+    content = marked.sections[section.id]!;
     site = marked.site;
   }
   // A layout is given the whole design, so a header can list the other sections.
   const props = { design: input.design, section, content, site, ctx } as LayoutProps;
-  const html = toHtml(<BandContext.Provider value={band ?? mod.meta.band}>{h(mod.default, props)}</BandContext.Provider>);
+  let html: string;
+  try {
+    html = toHtml(<BandContext.Provider value={band ?? mod.meta.band}>{h(mod.default, props)}</BandContext.Provider>);
+  } catch (error) {
+    if (ctx.mode !== 'preview') throw error;
+    return emptySection(section, band ?? mod.meta.band, ctx, true);
+  }
   const linked = withoutLinksNotGiven(html, input);
   if (!ctx.marks) return linked;
   const files = new Set(Object.values(PHOTO_SHAPES).flatMap((shape) => shape.srcset.map((width) => ctx.placeholderSrc!(shape.id, width))));

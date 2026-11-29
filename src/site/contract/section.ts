@@ -76,6 +76,11 @@ export interface RenderContext {
    * is empty is left out of it.
    */
   marks?: Marks;
+  /**
+   * What a section with no wording says, by its type (issue #328), as the marks give it for the builder. A preview
+   * that gives no marks, as a draft's private link, gives it here, so its quiet block says the same. A download gives none.
+   */
+  empty?: Marks['empty'];
 }
 
 /** What the builder gives the renderer for what is empty (issue #235). */
@@ -84,6 +89,11 @@ export interface Marks {
   photo: string;
   /** The wording of what is empty, by section id as the wording of a page is. */
   wording: Content;
+  /**
+   * What a section with no wording says, by its type (issue #328). A context that gives none draws the quiet block
+   * with no words.
+   */
+  empty?: Readonly<Partial<Record<SectionType, string>>>;
 }
 
 export interface LayoutProps {

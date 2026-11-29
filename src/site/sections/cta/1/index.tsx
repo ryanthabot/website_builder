@@ -25,7 +25,8 @@ export default function Cta1({ section, content, ctx }: LayoutProps) {
             </p>
           ) : null}
           <div class="s-cta-1-actions">
-            <Button href={address(ctx, cta.button.target)}>{cta.button.label}</Button>
+            {/* The builder's form takes the button away when nowhere is chosen for it to go and its words are cleared, so it is asked for (issue #328). */}
+            {cta.button ? <Button href={address(ctx, cta.button.target)}>{cta.button.label}</Button> : null}
             {/* The second way to go is a quiet link beside the first, inside the block: a button belongs to its block (issue #269, decision B). */}
             {cta.secondaryButton ? (
               <Button variant="ghost" href={address(ctx, cta.secondaryButton.target)}>
