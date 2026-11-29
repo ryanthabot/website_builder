@@ -3,8 +3,9 @@
 /*
  * One person per row on the narrowest phone, two side by side from 340px, three from 640px and four from 1024px. The grid closes
  * around the people it is given (issue #269, decision A): a track is never wider than the share of a full row, so three people share
- * a row of four between them instead of leaving its fourth empty. Where two stand side by side and a last one is left alone under them,
- * that one stands in the middle of the row, as wide as the others: a photograph that took the whole row would be twice theirs.
+ * a row of four between them instead of leaving its fourth empty. Where a full row is followed by one person alone, that person stands
+ * in the middle of the row, as wide as the others: a photograph that took the whole row would be twice theirs. One person alone takes
+ * the whole track, as below.
  */
 .s-about-7-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-content) var(--space-gap); }
 .s-about-7-person { display: grid; gap: var(--space-gap); align-content: start; min-width: 0; }
@@ -17,22 +18,31 @@
   .s-about-7-grid { grid-template-columns: repeat(auto-fit, minmax(calc((100% - var(--space-gap)) / 2 - 1px), 1fr)); }
 }
 
+/* In two: the third, the fifth, the seventh, each alone under a full row. */
 @media (min-width: 340px) and (max-width: 639px) {
-  .s-about-7-person:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc((100% - var(--space-gap)) / 2); }
+  .s-about-7-person:last-child:nth-child(odd):not(:only-child) { grid-column: 1 / -1; justify-self: center; width: calc((100% - var(--space-gap)) / 2); }
 }
 
 @media (min-width: 640px) {
   .s-about-7-grid { grid-template-columns: repeat(auto-fit, minmax(calc((100% - 2 * var(--space-gap)) / 3 - 1px), 1fr)); }
 }
 
+/* In three: the fourth, the seventh. The rule ends at 1023px, where the row holds four and the fourth closes its own row. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .s-about-7-person:last-child:nth-child(3n + 1):not(:only-child) { grid-column: 1 / -1; justify-self: center; width: calc((100% - 2 * var(--space-gap)) / 3); }
+}
+
 @media (min-width: 1024px) {
   .s-about-7-grid { grid-template-columns: repeat(auto-fit, minmax(calc((100% - 3 * var(--space-gap)) / 4 - 1px), 1fr)); }
+  /* In four: the fifth, the ninth. */
+  .s-about-7-person:last-child:nth-child(4n + 1):not(:only-child) { grid-column: 1 / -1; justify-self: center; width: calc((100% - 3 * var(--space-gap)) / 4); }
 }
 
 /*
  * One person alone, and two on a wide page, close into tracks no wider than the share of a row of four, and stand in the middle of
- * the page: closed into the whole width, one photograph would be 1100px square. The rules that count them need `:has()`, so they
- * stand where a browser that cannot read `:has()` does not draw them: such a browser draws the grid as it was.
+ * the page: closed into the whole width, one photograph would be 1100px square; on a phone the track is narrower than that share, and
+ * the one person takes all of it. The rules that count them need `:has()`, so they stand where a browser that cannot read `:has()`
+ * does not draw them: such a browser draws the grid as it was.
  */
 @supports selector(:has(*)) {
   .s-about-7-grid:has(> :only-child) { grid-template-columns: minmax(0, 22rem); justify-content: center; }
