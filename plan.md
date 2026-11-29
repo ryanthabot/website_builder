@@ -20814,23 +20814,30 @@ export function LegalLinks({ links, class: extra }: { links: { label: string; ur
 .ui-consent-text a { color: var(--action-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
 .ui-consent-state { margin: 0; font-weight: 600; color: var(--ink); }
 .ui-consent-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
-/* The two choices have the same size. Only the fill differs. Each starts from 8rem, so that the two share one line
+/* The two choices are one control, drawn twice: the same height, the same font size and the same width, on one line
+   from 320px, and only the fill differs (issue #271). "Accept" is filled. "Reject" has the edge of a field and the
+   page's text colour, so it is a control and not a line of text. Each starts from 8rem, so that the two share one line
    from the narrowest width the sweep names, 320px, where the banner over the window is 280px wide inside its padding
    in Sunlit and 288px in Bold. On the Cookie policy page the banner is narrower, and its choices start from less:
-   the rule with data-consent-always below says by how much. */
+   the rule with data-consent-always below says by how much. No choice is smaller than the least target, --tap-min.
+   Two rules stood in the way of "Reject" on every client site. A choice's edge was as wide as a button's, and under
+   Sunlit, Warm, Playful, Nature and Corporate a button has no edge; so each choice has the line's own width of edge.
+   And the edge of "Reject" lost its colour to the rule above it, which makes the edge transparent and, with its
+   element, is the heavier selector; so "Reject" is read under the banner's class, which outweighs it. The edge is
+   --input-border on the banner's fill, --surface, a pair the colour rules hold to 3:1, as they hold a field's. */
 .ui-consent button {
   flex: 1 1 8rem;
-  min-block-size: 44px;
+  min-block-size: var(--tap-min);
   padding: var(--pad-btn-y) var(--pad-btn-x);
   font: inherit;
   font-weight: var(--btn-weight);
   border-radius: var(--btn-radius);
-  border: var(--btn-border-w) var(--border-style) transparent;
+  border: var(--border-w) var(--border-style) transparent;
   cursor: pointer;
 }
 .ui-consent-accept { background: var(--action); color: var(--on-action); }
 .ui-consent-accept:hover { background: var(--action-hover); }
-.ui-consent-reject { background: transparent; color: var(--ink); border-color: var(--input-border); }
+.ui-consent .ui-consent-reject { background: transparent; color: var(--ink); border-color: var(--input-border); }
 .ui-consent-reject:hover { background: var(--ink-08); }
 /* On the Cookie policy page the banner is part of the text, not over the window. */
 .ui-consent[data-consent-always] {
@@ -24422,23 +24429,30 @@ These rules stand in `src/site/parts/parts.css` and in the block of D.3 that giv
 .ui-consent-text a { color: var(--action-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
 .ui-consent-state { margin: 0; font-weight: 600; color: var(--ink); }
 .ui-consent-actions { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
-/* The two choices have the same size. Only the fill differs. Each starts from 8rem, so that the two share one line
+/* The two choices are one control, drawn twice: the same height, the same font size and the same width, on one line
+   from 320px, and only the fill differs (issue #271). "Accept" is filled. "Reject" has the edge of a field and the
+   page's text colour, so it is a control and not a line of text. Each starts from 8rem, so that the two share one line
    from the narrowest width the sweep names, 320px, where the banner over the window is 280px wide inside its padding
    in Sunlit and 288px in Bold. On the Cookie policy page the banner is narrower, and its choices start from less:
-   the rule with data-consent-always below says by how much. */
+   the rule with data-consent-always below says by how much. No choice is smaller than the least target, --tap-min.
+   Two rules stood in the way of "Reject" on every client site. A choice's edge was as wide as a button's, and under
+   Sunlit, Warm, Playful, Nature and Corporate a button has no edge; so each choice has the line's own width of edge.
+   And the edge of "Reject" lost its colour to the rule above it, which makes the edge transparent and, with its
+   element, is the heavier selector; so "Reject" is read under the banner's class, which outweighs it. The edge is
+   --input-border on the banner's fill, --surface, a pair the colour rules hold to 3:1, as they hold a field's. */
 .ui-consent button {
   flex: 1 1 8rem;
-  min-block-size: 44px;
+  min-block-size: var(--tap-min);
   padding: var(--pad-btn-y) var(--pad-btn-x);
   font: inherit;
   font-weight: var(--btn-weight);
   border-radius: var(--btn-radius);
-  border: var(--btn-border-w) var(--border-style) transparent;
+  border: var(--border-w) var(--border-style) transparent;
   cursor: pointer;
 }
 .ui-consent-accept { background: var(--action); color: var(--on-action); }
 .ui-consent-accept:hover { background: var(--action-hover); }
-.ui-consent-reject { background: transparent; color: var(--ink); border-color: var(--input-border); }
+.ui-consent .ui-consent-reject { background: transparent; color: var(--ink); border-color: var(--input-border); }
 .ui-consent-reject:hover { background: var(--ink-08); }
 /* On the Cookie policy page the banner is part of the text, not over the window. */
 .ui-consent[data-consent-always] {
