@@ -34,3 +34,6 @@
   .s-hero-7-inner { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .s-hero-7-actions { justify-content: flex-end; }
 }
+
+/* The stage is drawn on the dark band, and no word stands on it: a slot left empty takes the quiet fill of a page band there, not the colour of the band, which left two empty dark strips in the builder (issue #235). */
+.s-hero-7-stage .s-hero-7-layer .ui-photo-placeholder { background: var(--tint); box-shadow: inset 0 0 0 var(--border-w) var(--line); color: var(--muted); }

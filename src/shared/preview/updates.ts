@@ -56,7 +56,7 @@ export function updateDocument(doc: Document, before: PreviewInput | undefined, 
 
   const outlineChanged = !before || outlineOf(before.design) !== outlineOf(after.design);
   const siteChanged = !before || before.content.site !== after.content.site;
-  const sharedChanged = !before || before.examples !== after.examples || before.photoUrl !== after.photoUrl;
+  const sharedChanged = !before || before.examples !== after.examples || before.marks !== after.marks || before.photoUrl !== after.photoUrl;
   if (siteChanged) {
     // The name of the business is in the head of every page (F.4).
     const name = after.content.site.businessName;

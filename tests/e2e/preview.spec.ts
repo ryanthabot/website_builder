@@ -5,6 +5,8 @@ import { library } from '../helpers/vite';
 // are named with `typeof import(...)`, which TypeScript erases.
 const { renderBody } = await library<typeof import('../../src/site/generator/render')>('/src/site/generator/render.tsx');
 const { blankDesign, ruleExamples } = await library<typeof import('../../src/builder/blank')>('/src/builder/blank.ts');
+const { builderMarks } = await library<typeof import('../../src/builder/marks')>('/src/builder/marks.ts');
+const { previewContext } = await library<typeof import('../../src/shared/preview/context')>('/src/shared/preview/context.ts');
 const { bringSection, openBuilder, previewHtml } = await library<typeof import('../helpers/builder')>('/tests/helpers/builder.ts');
 
 /** Two writings of the same markup differ only in these, which a browser rewrites when it reads markup: an attribute written with no value comes back as `name=""`, a tag closed with a slash comes back without it, and the four attributes below are filled in. */
@@ -24,8 +26,17 @@ test('the preview writes the page a download would write', async ({ page }) => {
   });
   // What `renderBody` wrote inside <main>: the header stands before it and the footer after it.
   const open = '<main id="main">';
-  const inside = exported.slice(exported.indexOf(open) + open.length, exported.lastIndexOf('</main>'));
-  expect(normalise(await previewHtml(page))).toBe(normalise(inside));
+  const inside = (body: string): string => body.slice(body.indexOf(open) + open.length, body.lastIndexOf('</main>'));
+  // The builder marks what the design leaves empty, and a download leaves the marks out (issue #235). The frame shows the page the renderer writes with the marks of the builder…
+  const context = previewContext({ design, content, examples: content, marks: builderMarks(design) });
+  const marked = renderBody({ design, content, mode: 'preview', examples: content, ctx: context });
+  expect(normalise(await previewHtml(page))).toBe(normalise(inside(marked)));
+  // …and the same page without the marks is the page a download writes.
+  const unmarked = renderBody({ design, content, mode: 'preview', examples: content, ctx: { ...context, marks: undefined } });
+  expect(normalise(inside(unmarked))).toBe(normalise(inside(exported)));
+  // So the marks are what the frame shows beside the page a download writes, and nothing else is.
+  expect(marked).toContain('data-sample=""');
+  expect(inside(exported)).not.toContain('data-sample=""');
 });
 
 test('a link in the preview does not leave the preview', async ({ page, context }) => {

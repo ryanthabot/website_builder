@@ -101,7 +101,6 @@ export { meta };
   border-radius: var(--btn-radius);
   font-weight: var(--btn-weight);
 }
-.js .s-header-1-toggle { display: inline-flex; }
 .s-header-1-panel[hidden] { display: none; }
 
 @media (min-width: 880px) {
@@ -109,6 +108,8 @@ export { meta };
 }
 
 @media (max-width: 879px) {
+  /* With the script the button opens the panel on a phone alone: from 880px the links stand in the bar, and a button that opens a shut panel beside them said "Menu" for a menu that was already there (issue #235). */
+  .js .s-header-1-toggle { display: inline-flex; }
   .s-header-1-nav, .s-header-1 .ui-btn { display: none; }
   /* With no script no button opens the panel, and nothing is hidden unless JavaScript is running: the list stands under the bar as the kit's dropdown card does on a phone, and the button stays beside the name. The header does not stick then: the card takes its own height, the header scrolls away with the page, and nothing of the page's content is covered (issue #196). */
   html:not(.js) .s-header-1 { position: static; }
@@ -210,7 +211,9 @@ export default function Hero1({ section, content, ctx }: LayoutProps) {
 export { meta };
 `,
 
-  'src/site/sections/hero/1/style.css': String.raw`.s-hero-1-grid { display: grid; gap: var(--space-content); align-items: center; }
+  'src/site/sections/hero/1/style.css': String.raw`/* The hero stands close under the header, as the kit's own hero does (01-design-system.md, section 5): a section's room above is for the sections that follow, and under the header it read as nothing before the page began (issue #235). */
+.s-hero-1 { padding-block: var(--space-gap) var(--space-content); }
+.s-hero-1-grid { display: grid; gap: var(--space-content); align-items: center; }
 .s-hero-1-text { display: grid; gap: var(--space-gap); justify-items: start; }
 .s-hero-1-title { max-width: 18ch; }
 .s-hero-1-lede { max-width: 55ch; font-size: var(--text-lg); color: var(--body); }
@@ -453,7 +456,8 @@ export { meta };
 `,
 
   'src/site/sections/contact/1/style.css': String.raw`.s-contact-1-grid { display: grid; gap: var(--space-content); align-items: start; }
-.s-contact-1-side { display: grid; gap: var(--space-content); }
+/* The column of text is as tall as the card beside it, and what it holds is spread from its heading to its details: a short column beside a tall card is a void (issue #235). When the column is the taller one, it stands as it is. */
+.s-contact-1-side { display: grid; gap: var(--space-content); align-self: stretch; align-content: space-between; }
 
 .s-contact-1-steps { display: grid; gap: var(--pad-item); }
 .s-contact-1-step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--pad-item); align-items: start; }
@@ -469,16 +473,15 @@ export { meta };
   font-weight: var(--weight-bold);
 }
 .s-contact-1-step > div { display: grid; gap: 0.25rem; }
-.s-contact-1-step-title { color: var(--ink); font-weight: var(--weight-bold); }
+.s-contact-1-step-title { color: var(--ink); font-size: var(--text-lg); font-weight: var(--weight-bold); }
 .s-contact-1-step-text { color: var(--body); }
 
 .s-contact-1-details { display: grid; gap: var(--space-gap); }
-.s-contact-1-details li { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--tap-min); color: var(--body); }
+.s-contact-1-details li { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--tap-min); color: var(--body); font-size: var(--text-lg); }
 .s-contact-1-details a:hover { color: var(--action-text); }
 
-/* A form card on a dark band is a light card, and sets its own text colours. */
-.s-contact-1-card { padding: var(--pad-card); }
-.s-contact-1 .ui-form-card { display: grid; gap: var(--pad-item); background: var(--surface); color: var(--body); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+/* A form card on a dark band is a light card, and sets its own text colours. The card's room is inside the card: over its first label stands at least the label's own height and the gap under it, so the label is never cut by the card's top edge (issue #235). From 560px two short fields share a row, as the kit's form does; the message, the button and the note take the whole width. */
+.s-contact-1 .ui-form-card { display: grid; gap: var(--pad-item); padding: max(var(--pad-card), calc(var(--text-sm) * var(--leading-normal) + var(--pad-item))); background: var(--surface); color: var(--body); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
 .s-contact-1 select, .s-contact-1 textarea {
   width: 100%;
   padding: var(--field-pad);
@@ -491,8 +494,14 @@ export { meta };
 .s-contact-1 textarea { resize: vertical; }
 .s-contact-1 .ui-form-note { min-height: 1.5em; font-size: var(--text-sm); color: var(--body); }
 
+@media (min-width: 560px) {
+  .s-contact-1 .ui-form-card { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-contact-1 .ui-form-card > .ui-field:last-of-type, .s-contact-1 .ui-form-card > .ui-btn, .s-contact-1 .ui-form-note { grid-column: 1 / -1; }
+}
+
 @media (min-width: 880px) {
-  .s-contact-1-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  /* The card takes a little more than its half: the form is what the band is for. */
+  .s-contact-1-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
 }
 
 /* The section asks for the dark band, and the rhythm gives it the page band when the section above is dark (E.2). So
@@ -518,7 +527,7 @@ export const meta: LayoutMeta = {
 };
 `,
 
-  'src/site/sections/footer/1/index.tsx': String.raw`import { Container, Icon, NavLinks, Section, isSample, shown } from '../../../parts';
+  'src/site/sections/footer/1/index.tsx': String.raw`import { Container, Icon, LegalLinks, NavLinks, Section, isSample, shown } from '../../../parts';
 import type { LayoutProps } from '../../../contract/section';
 import type { ContentOf } from '../../../spec/content';
 import { meta } from './meta';
@@ -558,6 +567,7 @@ export default function Footer1({ design, section, content, site, ctx }: LayoutP
           ) : (
             <NavLinks design={design.sections} ctx={ctx} class="s-footer-1-list" />
           )}
+          {footer.legalLinks && footer.legalLinks.length > 0 ? <LegalLinks links={footer.legalLinks} class="s-footer-1-list" /> : null}
         </nav>
         <div class="s-footer-1-contact">
           <ul class="s-footer-1-details">
@@ -606,12 +616,15 @@ export { meta };
 .s-footer-1-name { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-xl); color: var(--ink); }
 .s-footer-1-tagline { color: var(--body); }
 
-/* A link in the footer is body text. The shared part gives a link in the header a colour of its own. */
+/* A link in the footer is body text. The shared part gives a link in the header a colour of its own. On a phone the
+   links stand one under the other. */
 .s-footer-1 .ui-nav { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
 .s-footer-1 .ui-nav a { color: var(--body); }
 .s-footer-1 .ui-nav a:hover { color: var(--action-text); }
 
 .s-footer-1-contact { display: grid; gap: var(--space-gap); align-content: start; }
+/* Each detail stands on a line of its own, on a phone as on a desk: three run together on one line read as one address that cannot be tapped. */
+.s-footer-1-details { display: grid; }
 .s-footer-1-details li, .s-footer-1-social a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--tap-min); color: var(--body); overflow-wrap: anywhere; }
 .s-footer-1-details a:hover, .s-footer-1-social a:hover { color: var(--action-text); }
 .s-footer-1-copy {
@@ -620,6 +633,15 @@ export { meta };
   border-top: var(--border-w) var(--border-style) var(--line);
   font-size: var(--text-sm);
   color: var(--body);
+}
+
+/* From 560px the links of the page and the legal links flow as one row that wraps, as the kit's footer does: a column
+   of five links under a name is a list, not a footer, and two lists each wrapped on their own broke them one over four
+   (issue #235). The two lists stay two lists to a reader; only their items share the row, close enough together to
+   break three over two on a desk. */
+@media (min-width: 560px) {
+  .s-footer-1-links { display: flex; flex-wrap: wrap; column-gap: var(--space-gap); }
+  .s-footer-1 .ui-nav { display: contents; }
 }
 
 @media (min-width: 880px) {

@@ -1,6 +1,7 @@
 // Makes the pictures of the starting designs, by hand, when the library or a design changes (issue #236):
 //   src/builder/starters/pictures/<industry>-<n>.webp   the top of each design, 640 by 480, as the builder's own
-//                                                        frame draws it (src/shared/preview/context.ts)
+//                                                        frame draws it (src/shared/preview/context.ts), with the
+//                                                        marks of what it leaves empty (issue #235)
 // Usage, from the root of the project:   node scripts/make-starter-pictures.mjs
 // It changes nothing else. The start screen shows these pictures on its cards, and nothing live there: one preview
 // document is about 370 KB of styles, and twenty would be about 7 MB on the first screen a visitor sees.
@@ -33,6 +34,7 @@ const server = await createServer({
 try {
   const { STARTERS } = await server.ssrLoadModule('/src/site/starters/index.ts');
   const { applyStarter } = await server.ssrLoadModule('/src/builder/state/actions.ts');
+  const { builderMarks } = await server.ssrLoadModule('/src/builder/marks.ts');
   const { previewDocument } = await server.ssrLoadModule('/src/shared/preview/context.ts');
   const { asWithScript } = await server.ssrLoadModule('/src/shared/preview/updates.ts');
 
@@ -74,7 +76,8 @@ try {
   let total = 0;
   for (const starter of STARTERS) {
     const applied = applyStarter(starter);
-    html = previewDocument({ design: applied.design, content: applied.content, examples: applied.examples });
+    // The marks of what a starting design leaves empty (issue #235): every fact of one is empty, and the builder's frame shows the marks in the empty slots.
+    html = previewDocument({ design: applied.design, content: applied.content, examples: applied.examples, marks: builderMarks(applied.design) });
     await page.goto('http://site.test/');
     // The frame runs no script: what the client site's script does at its start, the builder does for it.
     await page.evaluate(`(${asWithScript.toString()})(document)`);

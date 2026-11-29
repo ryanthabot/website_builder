@@ -70,6 +70,20 @@ export interface RenderContext {
   placeholderSrc: (shapeId: string, width: number) => string;
   /** The starter's example wording, to mark marketing lines that still show it. */
   examples?: Content;
+  /**
+   * The marks of what is empty, which the builder alone gives (issue #235): the wording shown for a slot a visitor
+   * left empty, each text marked, and the words of a photo slot left empty. A download is written with none, so what
+   * is empty is left out of it.
+   */
+  marks?: Marks;
+}
+
+/** What the builder gives the renderer for what is empty (issue #235). */
+export interface Marks {
+  /** What a photo slot left empty says, as "Photo: add yours". */
+  photo: string;
+  /** The wording of what is empty, by section id as the wording of a page is. */
+  wording: Content;
 }
 
 export interface LayoutProps {
