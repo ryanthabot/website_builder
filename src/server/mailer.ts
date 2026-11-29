@@ -3,6 +3,9 @@
 // The key is read from the Worker's settings and goes only into the header of one request. It is never logged, and
 // neither is an address. Until the owner has a verified domain, Resend only delivers to the owner's own address, so a
 // send to a client that fails is logged and nothing more.
+//
+// The routes that send are Task 4.3 (`submit`) and Task 4.6 (an invitation), issue #253. Each asks `sendMail` after its
+// work is stored, and names itself: a mail that did not go is then one line in the log, with the route and why.
 
 const RESEND = 'https://api.resend.com/emails';
 
@@ -19,16 +22,35 @@ export type Draft = Omit<Mail, 'to'>;
 
 export type MailEnv = Pick<Env, 'RESEND_API_KEY' | 'MAIL_FROM'>;
 
+/** The settings whose absence was already said in this Worker's log: once each, and not on every request. */
+const said = new Set<string>();
+
+/** Says a line the first time only, for what it is about. */
+function sayOnce(about: string, line: string): void {
+  if (said.has(about)) return;
+  said.add(about);
+  console.log(line);
+}
+
 /**
  * Sends one email through Resend. It answers `true` when the service took it, and `false` for any other reason: no
  * key, no sender, a service that refuses or cannot be reached. It never throws, and nothing it writes in the log
  * holds the key or an address.
+ *
+ * A route names itself in `route`, as the log names a route (`POST /api/designs/:token/submit`, never a path, which
+ * may hold a token), and says in `which` of its emails this is. Then a mail that did not go is one line in the log,
+ * with the route, the mail and why: the status the sending service answered, or the setting that is missing. A
+ * missing setting is said once.
  */
-export async function sendMail(env: MailEnv, mail: Mail): Promise<boolean> {
+export async function sendMail(env: MailEnv, mail: Mail, route?: string, which = 'an email'): Promise<boolean> {
   const key = env.RESEND_API_KEY;
   const from = env.MAIL_FROM;
   // Fail closed: with no key or no sender, nothing is sent.
-  if (!key || !from) return false;
+  if (!key || !from) {
+    const setting = key ? 'MAIL_FROM' : 'RESEND_API_KEY';
+    if (route) sayOnce(setting, `${route}: ${which} was not sent, because ${setting} is not set.`);
+    return false;
+  }
   try {
     const res = await fetch(RESEND, {
       method: 'POST',
@@ -37,12 +59,28 @@ export async function sendMail(env: MailEnv, mail: Mail): Promise<boolean> {
       signal: AbortSignal.timeout(10_000),
     });
     if (res.ok) return true;
-    console.error(`An email could not be sent: the sending service answered ${res.status}.`);
+    notSent(route, which, `the sending service answered ${res.status}.`);
     return false;
   } catch {
-    console.error('An email could not be sent: the sending service could not be reached.');
+    notSent(route, which, 'the sending service could not be reached.');
     return false;
   }
+}
+
+/** One line in the log for a mail that did not go. A route that asked for it is named; no address ever is. */
+function notSent(route: string | undefined, which: string, why: string): void {
+  console.error(route ? `${route}: ${which} was not sent, because ${why}` : `An email could not be sent: ${why}`);
+}
+
+/**
+ * The address the owner is told at (`ADMIN_NOTIFY_EMAIL`), or null while the setting is empty. Then no lead email is
+ * sent: the feature stays off, and that is said once in the log.
+ */
+export function ownerAddress(env: Pick<Env, 'ADMIN_NOTIFY_EMAIL'>): string | null {
+  const address = typeof env.ADMIN_NOTIFY_EMAIL === 'string' ? env.ADMIN_NOTIFY_EMAIL.trim() : '';
+  if (address) return address;
+  sayOnce('ADMIN_NOTIFY_EMAIL', 'ADMIN_NOTIFY_EMAIL is not set, so the owner is not told by email when a design is sent.');
+  return null;
 }
 
 /** Typed text as text. What a visitor or a client typed is never markup, on the page or in an email. */

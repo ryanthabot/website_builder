@@ -12,17 +12,21 @@
 // password itself never arrives here. The browser derives a key from it (PBKDF2) and sends that, and the server
 // stores the hash of the key (auth/passwords.ts).
 //
-// Nothing is written to the log here. A key a browser derived, a token of a link, a cookie and the key of the setup
-// are never logged.
+// Nothing is written to the log here but the one line of an invitation's email that did not go. A key a browser derived,
+// a token of a link, a cookie and the key of the setup are never logged.
 import { db } from '../db';
 import { clearedCookie, createSession, derivedSalt, issueLink, iterationsOk, KDF_ITERATIONS, linkUrl, passwordHash, redeemInvite, redeemReset, sessionCookie, sessionSecret, signedIn, stampWayIn, verifyPassword, type NewPassword } from '../auth';
 import { checkRate, rateKey } from '../ratelimit';
 import type { Params } from '../router';
 import { Refusal, clientIp, error, json, readJson, timingSafeEqual, tokenHash } from '../security';
 import { verifyTurnstile } from '../turnstile';
+import { linkEmail, sendMail } from '../mailer';
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const now = (): string => new Date().toISOString();
+
+/** The pattern of the route of an invitation, as the log names a route. */
+const INVITES = 'POST /api/admin/team/invites';
 
 /** The most bytes the body of these routes may have: an address, a salt, a key and a token are a few hundred. */
 export const AUTH_BODY_LIMIT = 16 * 1024;
@@ -201,17 +205,25 @@ export async function team(request: Request, env: Env): Promise<Response> {
   return json({ ok: true, admins: rows.map((one) => ({ id: one.id, email: one.email, createdAt: one.created_at, disabledAt: one.disabled_at ?? null })) });
 }
 
-/** `POST /api/admin/team/invites`: a link that lasts 24 hours and makes whoever holds it an administrator with this address. The link is in the answer, to the administrator who asked. */
+/**
+ * `POST /api/admin/team/invites`: a link that lasts 24 hours and makes whoever holds it an administrator with this address. The link is in the answer, to the administrator who asked.
+ *
+ * With `send: true` the link also goes by email, to the invited address alone (issue #253). `linkEmail` makes it (Task 4.2), never a subject or a body by hand, and it holds that link and no other. The answer says whether it went (`sent`), so the send is awaited: this is an administrator's answer, not a visitor's. A send that fails changes nothing else in the answer, and is one line in the log (`sendMail`). With no `RESEND_API_KEY` nothing is sent, and `sent` says so: the page then offers the owner's own mail program (Task 4.12). An invitation that is refused sends nothing.
+ */
 export async function invite(request: Request, env: Env): Promise<Response> {
   const body = await readObject(request);
   await limited(request, env, 'invite');
   const me = await signedIn(request, env);
   if (!me) throw new Refusal(401, 'unauthorized');
   const email = emailOf(body.email);
+  // The box of the team page: a boolean, or left out. Anything else is not a body the route reads.
+  if (body.send !== undefined && typeof body.send !== 'boolean') throw new Refusal(400, 'invalid-json');
   // An address that has an account is not invited again: the link could never be used.
   if ((await db(env).one('SELECT 1 FROM admins WHERE email = ?', email)) !== null) throw new Refusal(409, 'already-admin');
   const link = await issueLink(env.DB, 'invite', email, null);
-  return json({ ok: true, url: linkUrl(new URL(request.url).origin, 'invite', link.token), expiresAt: link.expiresAt }, 201);
+  const url = linkUrl(new URL(request.url).origin, 'invite', link.token);
+  const sent = body.send === true ? await sendMail(env, { to: email, ...linkEmail(url, 'invite') }, INVITES, 'the invitation') : false;
+  return json({ ok: true, url, expiresAt: link.expiresAt, sent }, 201);
 }
 
 /** `POST /api/admin/team/accept`: redeems an invitation. The link is the key: no session is needed. The new administrator is made and signed in. */
