@@ -17,8 +17,8 @@
   color: var(--header-ink);
 }
 .s-header-6-logo { width: 2.25rem; height: 2.25rem; border-radius: var(--radius-pill); }
-/* The phone number as a link. It wraps when it is long. */
-.s-header-6-call { margin: 0; min-width: 0; font-size: var(--text-sm); font-weight: var(--weight-medium); }
+/* The phone number as a link, in a box of its own: the icon and the number stand together when the renderer writes a number that may not be dialled as text (B.3), as on the gallery's page (issue #263). It wraps when it is long. */
+.s-header-6-call { display: inline-flex; align-items: center; gap: 0.45em; margin: 0; min-width: 0; font-size: var(--text-sm); font-weight: var(--weight-medium); }
 .s-header-6-call a { display: inline-flex; align-items: center; gap: 0.45em; min-height: var(--tap-min); color: var(--action-text); }
 .s-header-6-call a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 .s-header-6-call-icon { color: var(--action-text); }
