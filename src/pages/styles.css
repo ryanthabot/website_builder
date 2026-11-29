@@ -213,12 +213,12 @@ html[data-route="home"] .b-bar .b-brand { display: none; }
    the page's own header is neither sticky nor carries "Start designing" (the page showed it twice, there and in the
    hero): the tool's bar carries the action. On the start screen, with no design open, the header is as it is, and the
    bar is not drawn. The design step keeps the window's height, its bar inside it, as the tool made it: nothing stands
-   over it now, and the tool brings itself to the top of the window on each step. */
+   over it now, and the tool brings itself to the top of the window on each step, on this page alone. */
 html[data-route="home"][data-design="open"] .pg-header { position: static; }
 html[data-route="home"][data-design="open"] .pg-header .pg-start { display: none; }
-/* And the page keeps no room under its own header for what is scrolled into view (the library's base leaves 5.5rem):
-   the tool's bar is the first thing in the tool, and it comes to the top of the window itself. */
-html[data-route="home"][data-design="open"] { scroll-padding-top: 0; }
+/* The room the page keeps for what is scrolled into view while a design is open is the bar's height: the tool sets it on
+   the document by the same mark (`scroll-padding-top` in src/builder/tool/tool.css). This stylesheet sets none: its
+   own header has left the window, and it may not name a token of the tool (the layout lint). */
 /* On the start screen the bar has nothing to carry: no step, no action, and no name (hidden just above). There it is not
    drawn, so no empty band stands over the card; from the first step on, it carries the steps and is back. */
 html[data-route="home"] .b-tool.b-page:has(.b-start-wrap) > .b-bar { display: none; }

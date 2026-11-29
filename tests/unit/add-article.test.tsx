@@ -22,7 +22,7 @@ export function articleFaults(words: string): string[] {
 
 const addButtonNames = (): string[] => {
   const root: Markup = parse(render(<ContentStep />));
-  return roles(root, 'button').map(named).filter((one) => /^Add (a|an) \S+$/.test(one));
+  return roles(root, 'button').map((one) => named(one)).filter((one) => /^Add (a|an) \S+$/.test(one));
 };
 
 beforeEach(() => {

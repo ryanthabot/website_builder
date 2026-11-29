@@ -33,24 +33,29 @@
   --b-shadow-pop: 0 12px 32px -8px rgb(23 24 28 / 0.32), 0 1px 3px rgb(23 24 28 / 0.14);
   /* The tool's type: the system's own, so a control never loads a font of the site. */
   --b-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  /* Sizes. */
-  --b-bar: 56px;
   --b-tap: 44px;
   --b-radius: 8px;
   --b-radius-sm: 6px;
   color-scheme: light;
 }
 
+/* The height of the bar, at the widths where the bar changes shape. It is declared on the root of the document and not on
+   the tool alone: the rule of tool.css that makes the document keep this room under the sticky bar, for what is scrolled
+   into view, stands on <html> and reads it there (issue #258, item 1). The tool inherits it, as everything does. */
+:root {
+  --b-bar: 56px;
+}
+
 /* On a phone the bar has two rows: the wordmark and the step, then the way back and the action. */
 @media (max-width: 47.99rem) {
-  .b-tool {
+  :root {
     --b-bar: 112px;
   }
 }
 
 /* Under 22rem the step line has its own row: three. */
 @media (max-width: 21.99rem) {
-  .b-tool {
+  :root {
     --b-bar: 152px;
   }
 }
