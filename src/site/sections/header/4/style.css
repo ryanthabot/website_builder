@@ -87,6 +87,9 @@
   /* With no script the header stands in the flow, and its open panel with it, as header-1's card does: so it covers none of the page, however short the window. The nav and the menu make no box of their own, so the button of the menu stays beside the name, and the open panel takes a line of its own under the two. */
   html:not(.js) .s-header-4 { position: static; }
   html:not(.js) .s-header-4-nav, html:not(.js) .s-header-4-menu { display: contents; }
+  /* The panel is held in a box of the browser's own inside the menu, and that box is what stands in the bar: shut, it must be gone, or the shut menu keeps a box for its panel (issue #263); open it takes a line of its own, so the card spans the bar. */
+  html:not(.js) .s-header-4-menu:not([open])::details-content { display: none; }
+  html:not(.js) .s-header-4-menu::details-content { flex-basis: 100%; min-width: 0; }
   html:not(.js) .s-header-4-panel {
     position: static;
     flex-basis: 100%;
