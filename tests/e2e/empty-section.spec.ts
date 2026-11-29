@@ -57,7 +57,8 @@ async function bring(page: Page, id: string): Promise<void> {
 function contrastOf(page: Page, id: string): Promise<number> {
   return frame(page).locator(`#${id}`).evaluate((block) => {
     const luminance = (color: string): number => {
-      const [r, g, b] = color.match(/[\d.]+/g)!.slice(0, 3).map((channel) => Number(channel) / 255).map((s) => (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4));
+      // A colour with fewer than three numbers reads as black, and never as a fault of this reading.
+      const [r = 0, g = 0, b = 0] = (color.match(/[\d.]+/g) ?? []).slice(0, 3).map((channel) => Number(channel) / 255).map((s) => (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4));
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
     const words = luminance(getComputedStyle(block.querySelector('.ui-empty-section-note')!).color);
