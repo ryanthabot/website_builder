@@ -20,6 +20,14 @@ export interface Reading {
 type Numbers = Record<string, number | number[]>;
 /** A reading that runs in the page: `layout` is the name of the layout, as "header-2". */
 export type InPage = (layout: string) => Numbers;
+/** What a reading gave before its fix, under one theme, and how many faults `faults` must say of it. */
+export interface KnownBad {
+  /** The theme the numbers were read under, when they were read under one that is not the default. */
+  theme?: string;
+  numbers: Numbers;
+  /** How many faults `faults` must say of them. */
+  faults: number;
+}
 export interface Probe {
   layout: string;
   width: number;
@@ -27,12 +35,13 @@ export interface Probe {
   title: string;
   probe: InPage;
   faults: (numbers: Numbers) => string[];
-  /** The numbers the reading gave before the fix, and how many faults `faults` must say of them. */
-  knownBad: { numbers: Numbers; faults: number };
+  /**
+   * The numbers the reading gave before the fix, and how many faults `faults` must say of them: those it was written for, and, for a reading that
+   * showed a fault under another theme (issue #304), those read under that theme on main before its fix. One, or several.
+   */
+  knownBad: KnownBad | KnownBad[];
   /** The issue the reading is written for, as the test's title says it. The readings of issue #263 name none. */
   issue?: number;
-  /** The theme the page is read under, when the fault shows under one that is not the default (issue #268, D: a page reads the same under all ten). */
-  theme?: string;
   /** The wording of the page, when the fault shows with one that is not the default (issue #266: one category alone in a menu). */
   size?: 'default' | 'long' | 'min' | 'many';
   /** The row is read with one, two or three items (issue #283). Two is the page of the minimum; one is kept from it. */
@@ -47,18 +56,23 @@ export function settle(): Promise<void> {
     .then(() => undefined);
 }
 
-/** The figures of hero-3: the width of each cell, and how far each label stands under the last line of its value. Runs in the page. */
+/**
+ * The figures of hero-3: the width of each cell, the line that stands at the start of each, and how far each label stands under the last line of
+ * its value. Runs in the page.
+ */
 export function figuresOf(layout: string): Numbers {
   const root = document.querySelector(`[class^="s-${layout} "]`)!;
   const cells: number[] = [];
+  const lines: number[] = [];
   const gaps: number[] = [];
   for (const figure of root.querySelectorAll('li.ui-figure')) {
     cells.push(Math.round(figure.getBoundingClientRect().width * 2) / 2);
+    lines.push(Math.round(parseFloat(getComputedStyle(figure).borderInlineStartWidth) * 2) / 2);
     const range = document.createRange();
     range.selectNodeContents(figure.querySelector('.ui-figure-value')!);
     gaps.push(Math.round((figure.querySelector('.ui-figure-label')!.getBoundingClientRect().top - range.getBoundingClientRect().bottom) * 2) / 2);
   }
-  return { cells, gaps };
+  return { cells, lines, gaps };
 }
 
 /** The two outer zones of header-5 against its brand: the centre of each, and the height of the bar. Runs in the page. */
@@ -409,24 +423,47 @@ export function besideOf(layout: string): Numbers {
 
 /**
  * The photo that opens hero-2, hero-6 or hero-7 against the top of its section, and the last thing drawn in the section
- * against its end: the band of the section standing empty over the one and under the other. Runs in the page.
+ * against its end: the band of the section standing over the one and under the other, and the border the theme draws at
+ * the top and at the end of the band. Runs in the page.
  */
 export function photoAtTheTop(layout: string): Numbers {
   const root = document.querySelector(`[class^="s-${layout} "]`)!;
   const section = root.getBoundingClientRect();
+  const style = getComputedStyle(root);
   const round = (value: number): number => Math.round(value * 2) / 2;
   const first = root.querySelector('img')!.getBoundingClientRect();
   const last = Math.max(...[...root.querySelectorAll('img, .ui-card, [class$="-bar"]')].map((el) => el.getBoundingClientRect().bottom));
-  return { above: round(first.top - section.top), below: round(section.bottom - last) };
+  return { above: round(first.top - section.top), below: round(section.bottom - last), borderTop: parseFloat(style.borderTopWidth), borderBottom: parseFloat(style.borderBottomWidth) };
 }
 
 const list = (values: number[]): string => values.map((value) => `${value}px`).join(', ');
 const spread = (values: number[]): number => Math.max(...values) - Math.min(...values);
 
-const bandFaults = ({ above, below }: Numbers): string[] => [
-  ...((above as number) > 1 ? [`an empty band of the section stands ${above}px over the photo that opens it`] : []),
-  ...((below as number) > 1 ? [`an empty band of the section stands ${below}px under the last thing drawn in it`] : []),
-];
+/*
+ * Issue #304: what a theme itself draws is let through, and nothing else. The line between two cells of hero-3 is a border at the start of the
+ * second cell, as wide as the theme's own line (`--border-w`: 1px under six themes, 2px under Bold & Edgy, Playful & Fun, Retro & Nostalgic and
+ * Creative & Artistic). It stands inside the box of every cell but the first, so under the four themes the boxes of the cells differ by 2px, as
+ * they differ by 1px under Sunlit, where the rule let that through. A visitor sees none of it: the figures stand at one pitch and each text
+ * column is as wide as the next (96.66px each under Bold at 390px, 102.66px under Sunlit). So a cell is read without its line. Cells that differ
+ * by more than their lines are still not of one width.
+ */
+const withoutLines = (cells: number[], lines: number[] | undefined): number[] => cells.map((cell, at) => Math.round((cell - (lines?.[at] ?? 0)) * 2) / 2);
+
+/*
+ * Issue #304: what the theme itself draws at the edge of a band is let through, and nothing else. Retro & Nostalgic gives every band a border
+ * above and below (`src/site/themes/styles/retro.css`, `--border-w`: 2px). The photo of these heroes stands directly under that border and the
+ * last thing drawn directly over it: what the reading gave on main under Retro, 2px over the photo and 2px under the last thing, was the border
+ * and not an empty band. So `above` is read from under the band's top border and `below` to over its bottom one, each the border as the theme's
+ * token draws it on the band. A band with no border is read as before.
+ */
+const bandFaults = ({ above, below, borderTop, borderBottom }: Numbers): string[] => {
+  const over = (above as number) - Number(borderTop ?? 0);
+  const under = (below as number) - Number(borderBottom ?? 0);
+  return [
+    ...(over > 1 ? [`an empty band of the section stands ${over}px over the photo that opens it`] : []),
+    ...(under > 1 ? [`an empty band of the section stands ${under}px under the last thing drawn in it`] : []),
+  ];
+};
 
 /** The ways to make contact that do not stand one under another: on more lines than there are ways, or not across one line (`centres` or `lefts`). */
 const wayFaults =
@@ -794,15 +831,30 @@ export const PROBES: Probe[] = [
   // hero-2, hero-6 and hero-7 kept the room of a section above their photo "so a header that lies over the hero stands on the band": but no header lies over a hero (header-4 stands in the flow above it since issue #192), so the band stood empty.
   ...[2, 6, 7].map((number): Probe => ({
     layout: `hero-${number}`, width: 1280, title: 'the photo that opens it stands at the top of the section, and no empty band stands under the last thing drawn', probe: photoAtTheTop, faults: bandFaults,
-    knownBad: { numbers: { above: 102.5, below: number === 7 ? 102.5 : 0 }, faults: number === 7 ? 2 : 1 },
+    knownBad: [
+      { numbers: { above: 102.5, below: number === 7 ? 102.5 : 0 }, faults: number === 7 ? 2 : 1 },
+      // Issue #304: the same reading under Retro & Nostalgic on main (36a841f). The 2px were that theme's own border above and below the band; `bandFaults` says what it lets through.
+      { theme: 'retro', numbers: { above: 2, below: 2 }, faults: 2 },
+    ],
   })),
   {
     layout: 'hero-3', width: 390, title: 'each figure\u2019s label stands under its value, and the cells are of one width', probe: figuresOf,
-    faults: ({ cells, gaps }) => [
+    faults: ({ cells, lines, gaps }) => [
       ...(gaps as number[]).flatMap((gap, at) => (gap > 8 ? [`the label of figure ${at + 1} stands ${gap}px under the last line of its value`] : [])),
-      ...(spread(cells as number[]) > 1 ? [`the cells of the figures are not of one width: ${list(cells as number[])}`] : []),
+      // Each cell without the theme's line at its start (`withoutLines`).
+      ...(spread(withoutLines(cells as number[], lines as number[] | undefined)) > 1 ? [`the cells of the figures are not of one width: ${list(cells as number[])}`] : []),
     ],
-    knownBad: { numbers: { cells: [105.5, 122.5, 122.5], gaps: [142, 174, 142] }, faults: 4 },
+    knownBad: [
+      { numbers: { cells: [105.5, 122.5, 122.5], gaps: [142, 174, 142] }, faults: 4 },
+      /*
+       * Issue #304: the same reading at 390px under the four themes whose line is 2px, on main (36a841f). Their cells' boxes differ by that line, which
+       * stands inside the box of every cell but the first; `figuresOf` says what it lets through.
+       */
+      { theme: 'bold', numbers: { cells: [128.5, 130.5, 130.5], gaps: [3, 3, 3] }, faults: 1 },
+      { theme: 'playful', numbers: { cells: [126, 128, 128], gaps: [-5, -5, -5] }, faults: 1 },
+      { theme: 'retro', numbers: { cells: [126, 128, 128], gaps: [-1.5, -1.5, -1.5] }, faults: 1 },
+      { theme: 'creative', numbers: { cells: [126, 128, 128], gaps: [2, 2, 2] }, faults: 1 },
+    ],
   },
   {
     layout: 'header-5', width: 1280, title: 'the two halves of the links and the button stand in the row of the brand', probe: zonesOf,
@@ -846,7 +898,13 @@ export const PROBES: Probe[] = [
       ...(spread(lefts as number[]) > 1 ? [`the rows of the hours do not begin at one place: ${list(lefts as number[])}`] : []),
       ...((lefts as number[]).some((left) => left < (iconRight as number)) ? [`a row of the hours begins under its icon (the icon ends at ${iconRight}px)`] : []),
     ],
-    knownBad: { numbers: { iconRight: 37, lefts: [42, 20, 20] }, faults: 2 },
+    knownBad: [
+      { numbers: { iconRight: 37, lefts: [42, 20, 20] }, faults: 2 },
+      // Issue #304: the same reading at 390px under the three themes whose small type lets two rows share a line, on main (36a841f): the second row stood beside the first, and the third wrapped with its dot.
+      { theme: 'luxury', numbers: { iconRight: 40.5, lefts: [47, 195.5, 47] }, faults: 1 },
+      { theme: 'bold', numbers: { iconRight: 33, lefts: [39.5, 201, 39.5] }, faults: 1 },
+      { theme: 'corporate', numbers: { iconRight: 36.5, lefts: [43, 203.5, 43] }, faults: 1 },
+    ],
   },
   ...[['header-3'], ['header-6'], ['header-8']].map(([layout]): Probe => ({
     layout: layout!, width: 1280, title: 'the icon of the phone stands beside its words', probe: phoneOf,
@@ -873,9 +931,9 @@ export const PROBES: Probe[] = [
   },
   {
     // The lone digit shows where the type is the widest: under Warm at 1280px, "Test street address 0" broke before its 0.
-    layout: 'location-8', width: 1280, theme: 'warm', issue: 268, title: 'no line of the address ends on a line of its own that holds a lone digit', probe: orphansOf,
+    layout: 'location-8', width: 1280, issue: 268, title: 'no line of the address ends on a line of its own that holds a lone digit', probe: orphansOf,
     faults: ({ orphans }) => ((orphans as number) > 0 ? [`${orphans} runs of text wrap onto a last line of three characters or fewer`] : []),
-    knownBad: { numbers: { orphans: 1 }, faults: 1 },
+    knownBad: { theme: 'warm', numbers: { orphans: 1 }, faults: 1 },
   },
   ...['contact-6', 'location-8'].map((layout): Probe => ({
     layout, width: 1280, issue: 268, title: 'each card closes around what it holds: no blank stands under the last thing in a card', probe: cardRoom,
@@ -1026,7 +1084,14 @@ const LOOK_269: Probe[] = [
    */
   ...([390, 768, 1280] as const).map((width): Probe => ({
     layout: 'about-7', width, size: 'many', issue: 269, title: 'one person takes the whole track, and a last person alone under a full row stands in the middle of it', probe: teamOf, faults: teamFaults,
-    knownBad: { numbers: KNOWN_BAD_TEAM[width]!, faults: 1 },
+    knownBad: [
+      { numbers: KNOWN_BAD_TEAM[width]!, faults: 1 },
+      /*
+       * Issue #304: on a phone under Bold & Edgy on main (36a841f), the one person stood 352px wide in a track of 358px. The track was capped at 22rem for a wide page, and that theme's narrower
+       * gutter left the track of a phone wider than the cap.
+       */
+      ...(width === 390 ? [{ theme: 'bold', numbers: { items: 1, track: 358, perRow: [1], widths: [352], before: [3], after: [3] }, faults: 1 }] : []),
+    ],
   })),
   /*
    * The quiet way to go of cta-1 and cta-6, a link of two letters in the fixture: 39px wide. A target is 44px at least (the kit's own rule,
@@ -1518,9 +1583,9 @@ const LOOK_267: Probe[] = [
   },
   ...([['footer-2', 1280, 'bold'], ['footer-5', 1280, 'creative'], ['footer-5', 1024, 'creative']] as [string, number, string][]).map(([layout, width, theme]): Probe => ({
     // Under Bold the copyright of footer-2 ended on a lone "0"; under Creative an address line of footer-5 ended on a lone "0" at 1280px, and the address to write to broke a letter short of its line at 1024px.
-    layout: layout!, width: width!, theme: theme!, issue: 267, title: 'no run of text wraps onto a last line of three characters or fewer', probe: orphansOf,
+    layout: layout!, width: width!, issue: 267, title: 'no run of text wraps onto a last line of three characters or fewer', probe: orphansOf,
     faults: ({ orphans }) => ((orphans as number) > 0 ? [`${orphans} runs of text wrap onto a last line of three characters or fewer`] : []),
-    knownBad: { numbers: { orphans: 1 }, faults: 1 },
+    knownBad: { theme: theme!, numbers: { orphans: 1 }, faults: 1 },
   })),
 ];
 PROBES.push(...LOOK_267);
