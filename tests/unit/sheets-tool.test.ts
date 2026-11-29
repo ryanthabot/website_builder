@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { WORDS } from '../../src/builder/marks';
-import type { Design } from '../../src/site/spec/design';
 import { layoutDocument } from '../sweep/sweep';
 import { blocks, readPlan, section, type Block, type Plan } from './plan-read';
 

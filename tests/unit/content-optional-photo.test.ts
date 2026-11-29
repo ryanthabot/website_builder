@@ -61,7 +61,7 @@ const wording = <T extends SectionType>(content: Content, type: T): ContentOf<T>
 /** A photo the client chose, as the form writes one, with the point that stays in frame. */
 const PHOTO: PhotoRef = { photoId: 'a-chosen-photo', alt: 'The workshop', focus: { x: 30, y: 40 } };
 /** The two layouts, and the one rule each waited for. */
-const LAYOUTS_OF: [SectionType, number][] = [['contact', 7], ['footer', 9]];
+const LAYOUTS_OF = [['contact', 7], ['footer', 9]] as const;
 
 /** A page of one layout with the wording of a size, as a download writes it, or as the builder shows what is empty. */
 const pageOf = (type: SectionType, layout: number, size: Size = 'default', look: 'download' | 'builder' = 'download', set: (content: Content) => void = () => undefined): string => {
