@@ -43,8 +43,11 @@ export default function Pricing3({ section, content, ctx }: LayoutProps) {
             const text = shown(plan.text);
             const period = shown(plan.period);
             const features = plan.features ?? [];
+            // The last plan, when it stands alone on its row: it takes the whole row, so no quarter of the panel stands
+            // empty (issue #264).
+            const alone = index === plans.length - 1 && index % 2 === 0;
             return (
-              <li class={`s-pricing-3-card${marked ? ' s-pricing-3-marked' : ''}`} key={index}>
+              <li class={`s-pricing-3-card${marked ? ' s-pricing-3-marked' : ''}${alone ? ' s-pricing-3-wide' : ''}`} key={index}>
                 <h3 class="s-pricing-3-name">{plan.name}</h3>
                 <p class="s-pricing-3-price">
                   <span class="s-pricing-3-amount">{priceText(plan.price)}</span>

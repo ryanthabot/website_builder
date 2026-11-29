@@ -73,4 +73,20 @@
   .s-pricing-3-card + .s-pricing-3-card { border-block-start-width: 0; }
   .s-pricing-3-card:nth-child(odd) { border-inline-end: var(--border-w) var(--border-style) var(--line); }
   .s-pricing-3-card:nth-child(n + 3) { border-block-start: var(--border-w) var(--border-style) var(--line); }
+  /* A plan that stands alone on the last row takes the whole row, with what it includes beside its name, its price and
+     its button: so no quarter of the panel stands empty (issue #264). */
+  .s-pricing-3-card.s-pricing-3-wide {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "name list" "price list" "text list" "btn list";
+    align-content: start;
+    column-gap: var(--space-content);
+    border-inline-end: 0;
+  }
+  .s-pricing-3-wide > .s-pricing-3-name { grid-area: name; }
+  .s-pricing-3-wide > .s-pricing-3-price { grid-area: price; }
+  .s-pricing-3-wide > .s-pricing-3-text { grid-area: text; }
+  .s-pricing-3-wide > .s-pricing-3-list { grid-area: list; }
+  .s-pricing-3-wide > .s-pricing-3-btn { grid-area: btn; align-self: start; justify-self: start; }
 }

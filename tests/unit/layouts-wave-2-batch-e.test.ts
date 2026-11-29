@@ -438,7 +438,9 @@ function ownWords(html: string, content: Content): string[] {
  * which the sizes never do. The reading of words draws those two states itself.
  */
 const INTERFACE = [
-  '125 to 175', 'to', 'From 75', 'Free quote', 'Show more',
+  // "to" on its own was the word of the scale pricing-9 drew between the two figures of a range; since issue #264 the
+  // range is one text, "125 to 175", and no layout of the batch writes "to" apart from it.
+  '125 to 175', 'From 75', 'Free quote', 'Show more',
   'Name', 'Email', 'Phone', 'What do you need?', 'Message', 'Choose', 'Send request',
   'Date', 'Time', 'How many people?', 'Address', 'Hours',
   'Contact details', 'Your request', 'Your message',

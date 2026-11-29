@@ -12,8 +12,8 @@ export default function Gallery2({ section, content, ctx }: LayoutProps) {
     <Section section={section} meta={meta}>
       <Container class="s-gallery-2-inner">
         {heading ? <SectionHeading id={section.id} section={section} ctx={ctx} heading={heading} /> : null}
-        {/* The photos flow down the columns, a tall one and a wide one by turns. */}
-        <div class="s-gallery-2-cols">
+        {/* The photos flow down the columns, a tall one and a wide one by turns. The class tells the row how many columns to close around. */}
+        <div class={`s-gallery-2-cols${photos.length > 0 && photos.length < 4 ? ` s-gallery-2-few-${photos.length}` : ''}`}>
           {photos.map((photo, index) => (
             <Photo ctx={ctx} photo={photo} slot={meta.slots[index % 2]} class="s-gallery-2-photo" key={index} />
           ))}

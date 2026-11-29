@@ -56,10 +56,13 @@
 .s-pricing-4-note { font-size: var(--text-sm); color: var(--muted); }
 
 @media (min-width: 880px) {
-  /* The column of the prices is as wide as the widest of them, so a price never breaks, and the words take the rest. */
+  /* The column of the prices is one column for every row: each row is a subgrid of the list, so the column is as wide as
+     the widest price of all the rows, a price never breaks, and the words of every row start at one place (issue #264). */
+  .s-pricing-4-list { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-content); }
   .s-pricing-4-row {
+    grid-column: 1 / -1;
     grid-template-areas: "price text";
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: subgrid;
     column-gap: var(--space-content);
     padding-block: var(--space-gap);
   }

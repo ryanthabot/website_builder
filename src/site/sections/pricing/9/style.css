@@ -1,7 +1,8 @@
 .s-pricing-9-inner { display: grid; gap: var(--space-content); }
 
-/* A card per plan. One column on a phone, two from 560px, three from 880px and four on a wide screen. The card of a
-   plan stretches to its row, so the buttons stand on one line. */
+/* A card per plan. One column on a phone, two from 560px, three from 880px and four on a wide screen. With fewer plans
+   than columns, the row has as many columns as plans, so no quarter of it stands empty (issue #264): the layout gives
+   the row a class by its count. The card of a plan stretches to its row, so the buttons stand on one line. */
 .s-pricing-9-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-gap); }
 .s-pricing-9-plan { display: grid; min-width: 0; }
 .s-pricing-9-card { display: flex; flex-direction: column; gap: var(--space-gap); }
@@ -11,9 +12,10 @@
 .s-pricing-9-word { padding-inline: 0.3rem; margin-inline: -0.3rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .s-pricing-9-marked .s-pricing-9-word { background: var(--highlight); color: var(--on-highlight); }
 
-/* The price as a scale: the figures in the size of a card title, and between them the word "to" on a rule. In a narrow
-   card a larger figure pushed the second one onto its own line (seen at 1280px under Sunlit, three cards abreast). The
-   row wraps only under a long figure, and the rule takes what is left of the row. */
+/* The price is one text, as the kit writes it (01-design-system.md, "The estimate panel"): a range runs from the lowest
+   to the highest with "to", a starting price says "From", and one priced by quote shows the kit's own line. It stands
+   at one size whatever its kind, so a row of cards keeps its lines level (issue #264). It may wrap at its spaces, as any
+   text may, and never inside a figure. */
 .s-pricing-9-price {
   display: flex;
   flex-wrap: wrap;
@@ -25,27 +27,8 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.s-pricing-9-figure { font-size: var(--text-xl); overflow-wrap: anywhere; }
-.s-pricing-9-from { font-size: var(--text-lg); }
-.s-pricing-9-between {
-  display: flex;
-  flex: 1 1 3rem;
-  align-items: center;
-  align-self: center;
-  gap: 0.5rem;
-  min-width: 0;
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  line-height: var(--leading-normal);
-  color: var(--muted);
-}
-/* The rule on each side of "to". For a price that runs on it is drawn on one side only: nothing marks where it ends. */
-.s-pricing-9-between::before,
-.s-pricing-9-between::after { content: ""; flex: 1 1 0; border-block-start: var(--border-w) var(--border-style) var(--line-strong); }
-.s-pricing-9-onward::before { content: none; }
+.s-pricing-9-figure { font-size: var(--text-xl); }
 .s-pricing-9-period {
-  flex-basis: 100%;
   font-family: var(--font-body);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
@@ -64,14 +47,22 @@
 
 .s-pricing-9-note { font-size: var(--text-sm); color: var(--muted); text-align: center; }
 
+/* A class of the count is written after the rule of the row of its own block, so that it wins there: a class written
+   in one block alone lost to the rule of a wider screen (issue #283). */
 @media (min-width: 560px) {
   .s-pricing-9-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-pricing-9-few-1 { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (min-width: 880px) {
   .s-pricing-9-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .s-pricing-9-few-1 { grid-template-columns: minmax(0, 1fr); }
+  .s-pricing-9-few-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (min-width: 1240px) {
   .s-pricing-9-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .s-pricing-9-few-1 { grid-template-columns: minmax(0, 1fr); }
+  .s-pricing-9-few-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-pricing-9-few-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

@@ -11,7 +11,11 @@
   scrollbar-color: var(--line-strong) transparent;
 }
 .s-gallery-7-slide { min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
-.s-gallery-7-slide .ui-photo { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-lg); }
+/* The crop is set where the photo is. The photo comes at two shapes, so it is a <picture> around an <img> with no class
+   of its own: the crop set on the <picture> alone sized the box and left the photograph inside it at its own shape, with
+   an empty band under it (issue #264). So the rule names both. */
+.s-gallery-7-slide .ui-photo,
+.s-gallery-7-slide .ui-photo > img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-lg); }
 /*
  * The cross-fade: where a browser can tie an animation to the scroll, each photo is whole while it fills the track and
  * gives way as the next one comes. Elsewhere, and for a visitor who has asked for less motion, the photos slide.
@@ -69,7 +73,8 @@
 .s-gallery-7-more[open] > .s-gallery-7-toggle { margin-block-end: var(--space-content); }
 .s-gallery-7-more[open] > .s-gallery-7-toggle .s-gallery-7-more-icon { rotate: 45deg; }
 .s-gallery-7-rest { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: var(--space-gap); }
-.s-gallery-7-rest .ui-photo { display: block; aspect-ratio: 4 / 3; object-fit: cover; }
+.s-gallery-7-rest .ui-photo,
+.s-gallery-7-rest .ui-photo > img { display: block; aspect-ratio: 4 / 3; object-fit: cover; }
 
 @media (prefers-reduced-motion: no-preference) {
   .s-gallery-7-track { scroll-behavior: smooth; }
