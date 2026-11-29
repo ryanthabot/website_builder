@@ -484,10 +484,10 @@ for (const width of HEADING_WIDTHS) {
       });
       expect(skippedLevels(await headingsMet(page))).toEqual([expect.stringMatching(/^an h4 \("Or start from one of these"\) follows an h1 \(/)]);
       expect(await audit()).toEqual(['heading-order: 1 nodes']);
-      // The picker's title is an h3 again, and the audit says nothing.
+      // The picker's title is an h2 again (it was one before #302 made it so, over the hidden h2 of the start screen), and the audit says nothing.
       await page.evaluate(() => {
         const demoted = document.querySelector('.b-pick-title')!;
-        const title = document.createElement('h3');
+        const title = document.createElement('h2');
         title.className = demoted.className;
         title.textContent = demoted.textContent;
         demoted.replaceWith(title);
