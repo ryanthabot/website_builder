@@ -931,7 +931,7 @@ PROBES.push(...LOOK_266);
  * rule of a wider screen lost to it there. The rules ask for two photos and two plans at the least, so the page of the
  * minimum holds two: a reading of one keeps the first item and gives the row the class its layout gives one, which is
  * what the layout draws for one. `knownBad` is what each reading gave on 3bef2db, the head of PR #280, read by
- * `artifacts/look-283/counts.mjs`.
+ * `artifacts/look-283/counts.mjs`; two readings held nothing to fix at their width, and theirs is planted.
  */
 
 /** Keeps the first item of the row of a layout that closes around its items, and gives the row the class its layout gives one. The table is written inside, as the page runs the function alone. Runs in the page. */
@@ -987,6 +987,10 @@ const KNOWN_BAD_283: Record<string, Probe['knownBad']> = {
   'pricing-9-one-1280': { numbers: { items: 1, columns: 4, share: 23.7, column: 23.7, free: 75 }, faults: 1 },
   'pricing-9-one-900': { numbers: { items: 1, columns: 3, share: 32.2, column: 32.2, free: 66.7 }, faults: 1 },
   'gallery-2-two-1280': { numbers: { items: 2, columns: 4, share: 23.7, column: 23.7, free: 50 }, faults: 1 },
+  // Under 880px one plan of pricing-9 already took the row before the fix, and two plans keep two columns at every width: these two readings held nothing
+  // to fix there, and their known-bad is planted, with what the reading would give if the count class lost at that width.
+  'pricing-9-one-700': { numbers: { items: 1, columns: 2, share: 48.8, column: 48.8, free: 50 }, faults: 1 },
+  'pricing-9-two-1280': { numbers: { items: 2, columns: 4, share: 23.7, column: 23.7, free: 50 }, faults: 1 },
 };
 
 const LOOK_283: Probe[] = [
@@ -999,6 +1003,15 @@ const LOOK_283: Probe[] = [
     layout: 'pricing-9', width, items: 1, issue: 283, title: 'with one plan, the row closes around it, and no quarter of it stands empty', probe: countOf,
     faults: countFaults('plans'), knownBad: KNOWN_BAD_283[`pricing-9-one-${width}`]!,
   })),
+  // Held as they stand, with a planted known-bad: under 880px one plan already took the row, and two plans keep two columns at every width.
+  {
+    layout: 'pricing-9', width: 700, items: 1, issue: 283, title: 'with one plan, the row closes around it, and no half of it stands empty', probe: countOf,
+    faults: countFaults('plans'), knownBad: KNOWN_BAD_283['pricing-9-one-700']!,
+  },
+  {
+    layout: 'pricing-9', width: 1280, items: 2, issue: 283, title: 'with two plans, the row closes around them, and no half of it stands empty', probe: countOf,
+    faults: countFaults('plans'), knownBad: KNOWN_BAD_283['pricing-9-two-1280']!,
+  },
   {
     layout: 'gallery-2', width: 1280, items: 2, issue: 283, title: 'with two photos, the row closes around them, and no half of it stands empty', probe: countOf,
     faults: countFaults('photos'), knownBad: KNOWN_BAD_283['gallery-2-two-1280']!,
