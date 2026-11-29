@@ -1,9 +1,10 @@
 // The session of an administrator (Task 4.6).
 //
-// The cookie `wc_session` holds `<id>.<expiry>` and an HMAC of both under `SESSION_SECRET`. The server stores nothing
-// for a session: the signature is what says the cookie is the server's own, and the row of the administrator is read by
-// every route that needs a session (index.ts). So nothing here reads the database, and nothing is written to the log:
-// a cookie and a secret are never logged.
+// The cookie `wc_session` holds `<id>`, `<expiry>` and `<wayIn>`, the value of the administrator's way in as the row
+// held it when the session was issued, and an HMAC of the three under `SESSION_SECRET`. The server stores nothing for a
+// session: the signature is what says the cookie is the server's own, and the row of the administrator is read by
+// every route that needs a session (index.ts), which keeps the session only while the row still holds that value. So
+// nothing here reads the database, and nothing is written to the log: a cookie and a secret are never logged.
 //
 // The HMAC is written here, after RFC 2104, over a SHA-256 of bytes that runs without `await`: the plan gives
 // `createSession` and `readSession` as plain functions, and a route reads a cookie in the same breath as it answers.
@@ -109,8 +110,8 @@ const base64 = (bytes: Uint8Array): string => {
 /** Bytes as URL-safe base64 without padding: 32 bytes give 43 characters. */
 const base64Url = (bytes: Uint8Array): string => base64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-/** The signature of a session: the HMAC of its id and its expiry, under the secret. */
-const sign = (adminId: string, expiry: number, secret: string): string => base64Url(hmacSha256(encoder.encode(secret), encoder.encode(`${adminId}.${expiry}`)));
+/** The signature of a session: the HMAC of its id, its expiry and the value of the way in it carries, under the secret. */
+const sign = (adminId: string, expiry: number, wayIn: number, secret: string): string => base64Url(hmacSha256(encoder.encode(secret), encoder.encode(`${adminId}.${expiry}.${wayIn}`)));
 
 /** The one cookie of the list that keeps an administrator signed in. */
 const SESSION = SERVER_COOKIES.find((cookie) => cookie.name === 'wc_session')!;
@@ -124,30 +125,36 @@ export const MIN_SECRET = 32;
 /** The secret of sessions, when one is set that is long enough to be one. Null otherwise, and nothing of the admin works then. */
 export const sessionSecret = (env: Pick<Env, 'SESSION_SECRET'>): string | null => (env.SESSION_SECRET && env.SESSION_SECRET.length >= MIN_SECRET ? env.SESSION_SECRET : null);
 
-/** A session for an administrator: `<id>.<expiry>.<signature>`, the expiry in milliseconds from the epoch. */
-export function createSession(adminId: string, secret: string, now = Date.now()): string {
+/**
+ * A session for an administrator: `<id>.<expiry>.<wayIn>.<signature>`. The expiry is in milliseconds from the epoch, and
+ * `wayIn` is the value of the administrator's way in (`admins.auth_changed_at`) as the row held it when the session was
+ * issued, in milliseconds from the epoch.
+ */
+export function createSession(adminId: string, secret: string, wayIn: number, now = Date.now()): string {
   const expiry = now + LIFETIME;
-  return `${adminId}.${expiry}.${sign(adminId, expiry, secret)}`;
+  return `${adminId}.${expiry}.${wayIn}.${sign(adminId, expiry, wayIn, secret)}`;
 }
 
 /**
- * The administrator a session cookie names, and when it was issued, or null. A cookie that was changed, signed under
- * another secret, too old, or read under no secret at all is nobody's. The moment it was issued is the expiry less the
- * lifetime, so the cookie keeps the plan's shape; a route compares it with the moment the administrator's way in last
- * changed, and a session issued before that is nobody's either (index.ts).
+ * The administrator a session cookie names, and the value of their way in it was issued under, or null. A cookie that
+ * was changed, signed under another secret, too old, or read under no secret at all is nobody's, and so is one of three
+ * parts, as cookies were written before issue #274. A route reads the administrator's row and keeps the session only
+ * while the row still holds that value (index.ts).
  */
-export function readSession(cookie: string, secret: string): { adminId: string; issuedAt: number } | null {
+export function readSession(cookie: string, secret: string): { adminId: string; wayIn: number } | null {
   if (secret.length < MIN_SECRET) return null;
   const first = cookie.indexOf('.');
   const last = cookie.lastIndexOf('.');
   if (first <= 0 || last === first) return null;
   const adminId = cookie.slice(0, first);
-  const expiryText = cookie.slice(first + 1, last);
-  if (!/^\d{1,16}$/.test(expiryText)) return null;
-  const expiry = Number(expiryText);
-  if (!timingSafeEqual(sign(adminId, expiry, secret), cookie.slice(last + 1))) return null;
+  // Between the id and the signature: the expiry and the value of the way in, two numbers.
+  const times = /^(\d{1,16})\.(\d{1,16})$/.exec(cookie.slice(first + 1, last));
+  if (!times) return null;
+  const expiry = Number(times[1]);
+  const wayIn = Number(times[2]);
+  if (!timingSafeEqual(sign(adminId, expiry, wayIn, secret), cookie.slice(last + 1))) return null;
   if (expiry <= Date.now()) return null;
-  return { adminId, issuedAt: expiry - LIFETIME };
+  return { adminId, wayIn };
 }
 
 /** The header that sets the session cookie: the plan's attributes, and the list's time in seconds. */
