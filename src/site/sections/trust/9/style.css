@@ -1,8 +1,12 @@
 .s-trust-9-inner { display: grid; gap: var(--space-content); }
 
-/* A grid of small cards. Two side by side on a phone, four on a wide page. Each card opens with a short rule in the
-   action colour and holds its figure to the left. */
-.s-trust-9-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-gap); }
+/*
+ * A grid of small cards: two side by side on a phone and four on a wide page. Each card opens with a short rule in the action
+ * colour and holds its figure to the left. The grid closes around the cards it is given (issue #266, decision A): a track is
+ * never wider than the share of a full row, so three cards share the row between them instead of leaving a fourth cell empty,
+ * and a last row that cannot be filled takes the whole width.
+ */
+.s-trust-9-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc((100% - var(--space-gap)) / 2 - 1px), 1fr)); gap: var(--space-gap); }
 .s-trust-9-card {
   display: grid;
   gap: var(--space-gap);
@@ -14,7 +18,12 @@
 .s-trust-9-value { font-size: var(--text-2xl); line-height: var(--leading-tight); overflow-wrap: anywhere; }
 .s-trust-9-label { font-size: var(--text-sm); line-height: var(--leading-snug); overflow-wrap: anywhere; }
 
+/* On a phone a last odd card takes the whole row: auto-fit keeps a track that another row fills, so the second cell would stand empty. */
+@media (max-width: 759px) {
+  .s-trust-9-grid > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
 @media (min-width: 760px) {
-  .s-trust-9-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .s-trust-9-grid { grid-template-columns: repeat(auto-fit, minmax(calc((100% - 3 * var(--space-gap)) / 4 - 1px), 1fr)); }
   .s-trust-9-card { padding: var(--pad-card); }
 }
