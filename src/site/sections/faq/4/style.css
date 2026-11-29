@@ -42,3 +42,17 @@
 @media (min-width: 880px) {
   .s-faq-4-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-section) var(--space-content); }
 }
+
+/*
+ * The groups close around the questions the layout is given (issue #269, decision A). The rules that count them need `:has()`, so they
+ * stand where a browser that cannot read `:has()` does not draw them: such a browser draws the groups in two columns, as they were.
+ * One group alone takes the whole width: in two columns it took the left half and the right half stood empty. Three stand in one row
+ * of three. With an odd number from five on, the last takes the whole row, so no cell stands empty beside it.
+ */
+@supports selector(:has(*)) {
+  @media (min-width: 880px) {
+    .s-faq-4-groups:has(> .s-faq-4-group:only-child) { grid-template-columns: minmax(0, 1fr); }
+    .s-faq-4-groups:has(> .s-faq-4-group:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .s-faq-4-groups:has(> .s-faq-4-group:nth-child(odd):last-child):not(:has(> .s-faq-4-group:nth-child(3):last-child)) > .s-faq-4-group:last-child { grid-column: 1 / -1; }
+  }
+}
