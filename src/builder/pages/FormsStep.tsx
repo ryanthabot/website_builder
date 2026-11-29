@@ -1,4 +1,4 @@
-import { useEffect } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { ICON_NAMES } from '../../site/icons';
 import { SECTION_NAMES } from '../../site/contract/section';
@@ -9,7 +9,7 @@ import { fieldId, pickerLoaded, writeAt, type FieldFault } from '../content/Fiel
 import { formRules, issuesOfPart, SectionForm, sectionProgress } from '../content/SectionForm';
 import { hasPart, rulesOf, stepOfIssue, type Part } from '../content/rules';
 import { addressOf } from '../photos/store';
-import { FAULT_ALERT, content, contentMessage, design, device, examples, emptyMarks, saveFault } from '../state';
+import { FAULT_ALERT, content, contentMessage, design, device, examples, emptyMarks, saveFault, type SaveFault } from '../state';
 import { Canvas } from '../shell/Canvas';
 import { Sprite } from '../shell/Icon';
 import { Main, onHomePage, StepView } from '../shell/StepView';
@@ -72,16 +72,29 @@ export function FormsStep({ part, help, status, note, landmark }: {
   // control until its picker is loaded (PhotoField, FieldEditor.tsx), so a refusal that lands here before that finds
   // nothing, and the landing is made when the picker is there. It is made once: the effect runs again when
   // `pickerLoaded` changes, and that changes once (issue #315).
+  // That second landing takes the focus from nobody. A visitor may have gone on between the two, with the keyboard or
+  // the pointer: who holds a control then is left there, and the page is not scrolled under them. The first landing,
+  // on the step's first draw, is made as it always was: the control that had the focus went with the step left behind.
+  // And a refusal is landed on once: the run the picker brings is the second for the same refusal, never a third.
+  const last = useRef<{ refused: SaveFault | undefined; landed: boolean }>({ refused: undefined, landed: false });
   useEffect(() => {
     const refused = saveFault.value;
+    // The same refusal as the run before: the picker is what brought the effect here.
+    const again = last.current.refused === refused && last.current.refused !== undefined;
+    const landedBefore = last.current.landed;
+    last.current = { refused, landed: false };
     if (!refused || refused.first.kind !== 'content') return;
     const { sectionId, path } = refused.first;
     const field = document.querySelector<HTMLElement>(`#form-${sectionId} [data-field="${path}"]`);
     if (!field) return;
     const control = landingControl(field);
     if (!control) return;
+    const held = document.activeElement;
+    if (again && landedBefore) return;
+    if (again && held && held !== document.body && !field.contains(held)) return;
     field.scrollIntoView({ block: 'center' });
     control.focus({ preventScroll: true });
+    last.current.landed = true;
   }, [saveFault.value, pickerLoaded.value]);
 
   // On the home page, where the tool's bar sticks at the top of the window, a text area that receives the focus is

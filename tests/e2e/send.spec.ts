@@ -206,6 +206,18 @@ test('a save refused for a photo lands on the photos step, shows the issue at it
   expect(place.bottom, 'the description above the foot of the window').toBeLessThanOrEqual(place.foot);
 });
 
+/**
+ * Opens the page again on the review step, from the kept draft (the start screen's "Keep working on it"). The draft is
+ * kept in the browser as soon as the step changes: it is read until the review step is in it.
+ */
+async function openAgainOnTheReviewStep(page: Page): Promise<void> {
+  const path = '/src/builder/state/draft.ts';
+  await expect.poll(() => page.evaluate(async (module) => ((await (await import(module)).loadLatestDraft())?.step ?? ''), path)).toBe('review');
+  await page.reload();
+  await designer(page).getByRole('link', { name: 'Keep working on it' }).click();
+  await expect(designer(page).getByRole('heading', { name: 'Review and send' })).toBeVisible();
+}
+
 // Issue #315, the other way in. A visit that comes back to its kept draft opens on the step it left (the start screen's
 // "Keep working on it"), so the photos step is not drawn until a refusal lands on it: the picker was never loaded in
 // this page, and the photo field is the stand-in on the step's first commit. The landing waits for the picker, and is
@@ -214,13 +226,7 @@ test('a save refused for a photo lands on the description when the photos step w
   const { refuseNextSave } = await double;
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const typed = await reachReviewWithAPhoto(page);
-  // The draft is kept in the browser as soon as the step changes. It is read until the review step is in it, then the
-  // page is opened again, and the builder with it.
-  const path = '/src/builder/state/draft.ts';
-  await expect.poll(() => page.evaluate(async (module) => ((await (await import(module)).loadLatestDraft())?.step ?? ''), path)).toBe('review');
-  await page.reload();
-  await designer(page).getByRole('link', { name: 'Keep working on it' }).click();
-  await expect(designer(page).getByRole('heading', { name: 'Review and send' })).toBeVisible();
+  await openAgainOnTheReviewStep(page);
   refuseNextSave(PHOTO_REFUSAL);
   await page.getByRole('button', { name: 'Save and get a link' }).click();
   await expect(designer(page).getByRole('heading', { name: 'Your photos' })).toBeVisible();
@@ -229,4 +235,46 @@ test('a save refused for a photo lands on the description when the photos step w
   await expect(description).toBeInViewport({ ratio: 1 });
   await expect(description).toHaveValue(typed);
   await expect(description).toHaveAttribute('aria-invalid', 'true');
+});
+
+// Issue #315, the hold. Between the landing that finds the stand-in and the one made when the picker is there, a
+// visitor may go on with the keyboard. That second landing takes the focus from nobody: who holds another control
+// then is left there, and the page is not scrolled under them. The picker's file is held back by the page's route
+// until the visitor has moved on, so the order is the one read, every time.
+test('the landing made when the picker arrives takes the focus from nobody: a visitor who has moved on keeps it', async ({ page }) => {
+  const { refuseNextSave } = await double;
+  await reachReviewWithAPhoto(page);
+  // The picker's file is held back from now on. The page that holds the photo has loaded it already; the one opened
+  // again asks for it when the photos step is drawn, and waits.
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/src\/builder\/content\/PhotoPicker\.ts/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await openAgainOnTheReviewStep(page);
+  refuseNextSave(PHOTO_REFUSAL);
+  await page.getByRole('button', { name: 'Save and get a link' }).click();
+  // The photos step, and its photo field as the stand-in: the picker's file is still held.
+  await expect(designer(page).getByText('Photo: photos cannot be added yet.', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Photo description')).toHaveCount(0);
+  // The visitor goes on with the keyboard: Tab, from where the page was left.
+  await page.keyboard.press('Tab');
+  const moved = await page.evaluate(() => {
+    const el = document.activeElement!;
+    el.setAttribute('data-moved-to', 'yes');
+    return { body: el === document.body, scrollY: Math.round(scrollY) };
+  });
+  expect(moved.body, 'Tab took the focus to a control').toBe(false);
+  // The picker arrives.
+  release();
+  const description = page.getByLabel('Photo description');
+  await expect(description).toBeAttached();
+  // A landing, if one were made, comes after that draw: the frame after the next one, at the latest.
+  await description.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))));
+  await expect(page.locator('[data-moved-to="yes"]')).toBeFocused();
+  await expect(description).not.toBeFocused();
+  expect(await page.evaluate(() => Math.round(scrollY)), 'the page scrolled under the visitor').toBe(moved.scrollY);
 });
