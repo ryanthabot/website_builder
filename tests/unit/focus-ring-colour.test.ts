@@ -1,8 +1,14 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { chromium, type Browser } from '@playwright/test';
 import postcss, { type Declaration, type Root } from 'postcss';
-import { describe, expect, it } from 'vitest';
-import type { ColourChoice } from '../../src/site/spec/design';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { LAYOUTS, layoutCss } from '../../src/site/contract/catalog';
+import { buildExportStyles, rolesAsStyle } from '../../src/site/generator/styles';
+import { renderBody } from '../../src/site/generator/render';
+import type { ColourChoice, SectionType } from '../../src/site/spec/design';
+import { buildFixtureContent } from '../../src/site/spec/fixtures';
+import { getTheme } from '../../src/site/themes';
 import { contrast, fromLch } from '../../src/site/tokens/colour';
 import { COLOUR_PRESETS, resolveColourSet } from '../../src/site/tokens/presets';
 import { COLOUR_ROLES, REQUIRED_PAIRS, type Role } from '../../src/site/tokens/roles';
@@ -62,6 +68,14 @@ import { REFERENCE_LAYOUTS } from './plan-reference-layouts';
  * heading and a stylesheet by its file, never by line number.
  *
  * Not read here: a field that stands directly on the dark band with no card around it.
+ *
+ * Issue #288, at the end of this file. A layout can fill a box with `--highlight` and hold in it something that takes
+ * the focus: the ring is then drawn on the highlight, where no rule of the base or of the shared parts gives it a
+ * colour. Before the fix the ring of cta-1 and of pricing-5 was `--ink` on `--highlight`, a pair no rule of the verifier
+ * holds, at 1.32:1 under Bold and at 1.21:1 under Creative. The layouts are not listed by hand: every layout is drawn
+ * in Chromium with the wording of its fixture, and a thing is found when the nearest fill behind it is the colour of
+ * `--highlight`. The ring of each thing found is then read here through the cascade, with the stylesheet of its layout
+ * in the stack after the shared parts, as F.5 stacks it, and is held as the rings above are.
  */
 
 const ROOT = process.cwd();
@@ -475,23 +489,25 @@ function splitOutline(value: string): Record<RingPart, string> {
   return out;
 }
 
-/** A stylesheet, or a scratch copy of one, as the check takes it. */
+/** A stylesheet, or a scratch copy of one, as the check takes it. `layout` is the stylesheet of the one layout a page holds, stacked after the shared parts (F.5). */
 interface Styles {
   base?: string;
   parts?: string;
+  layout?: string;
   contact?: string;
 }
 
 /**
  * The stylesheets that draw a ring and what is behind it, parsed, in the order F.5 stacks them: the theme, the base,
- * the shared parts and the stylesheet of contact-1, which holds the form card. The base, the shared parts and
- * contact-1 are given as text, so that a scratch copy can be read in their place.
+ * the shared parts, the stylesheet of the layout and the stylesheet of contact-1, which holds the form card. The base,
+ * the shared parts, the layout and contact-1 are given as text, so that a scratch copy can be read in their place.
  */
 function sheetsOf(theme: Theme, styles: Styles = {}): Root[] {
   return [
     postcss.parse(theme.css),
     postcss.parse(styles.base ?? baseCss()),
     postcss.parse(styles.parts ?? partsCss()),
+    postcss.parse(styles.layout ?? ''),
     postcss.parse(styles.contact ?? contactCss()),
   ];
 }
@@ -1104,5 +1120,177 @@ describe("the same check on a scratch copy of a theme's stylesheet that fills th
     expect(() => ringsIn(ON_ITS_PAGE_BAND, {}, [withCardBg('sunlit', '--deeper')])).toThrow(
       'This check cannot compare a card filled with --deeper, under "sunlit": no page band has that fill.'
     );
+  });
+});
+
+// ---------- The layouts that fill a box with --highlight around something that takes the focus (issue #288) ----------
+
+/** An element as Chromium shows it, from the <html> down to a thing that takes the focus: its tag, its classes and its attributes. The thing carries its words. */
+interface Shown extends Pick<El, 'tag' | 'classes' | 'attrs'> {
+  text?: string;
+}
+
+/** A thing that takes the focus in a box its layout fills with --highlight: the layout, and what the thing stands in. */
+interface OnHighlight {
+  layout: string;
+  chain: Shown[];
+}
+
+/**
+ * Runs in Chromium, on the page of one layout: every thing that takes the focus whose nearest fill behind it is the
+ * colour of `--highlight`, each with what it stands in, from the <html> down to the thing. A fill that lets what is
+ * behind it show through is no fill. What a `::before` or an `::after` paints is not read.
+ */
+function shownOnTheHighlight(): Shown[][] {
+  // The colour of --highlight as Chromium writes a colour: the role is set on the <html>, as "#rrggbb".
+  const value = getComputedStyle(document.documentElement).getPropertyValue('--highlight').trim();
+  const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(value);
+  if (!hex) throw new Error(`This reading reads --highlight as "#rrggbb", and the page gives "${value}".`);
+  const highlight = `rgb(${Number.parseInt(hex[1]!, 16)}, ${Number.parseInt(hex[2]!, 16)}, ${Number.parseInt(hex[3]!, 16)})`;
+  const out: Shown[][] = [];
+  for (const thing of document.querySelectorAll('a[href], button')) {
+    const chain: Shown[] = [];
+    let on = false;
+    for (let node: Element | null = thing; node; node = node.parentElement) {
+      chain.unshift({ tag: node.localName, classes: [...node.classList], attrs: Object.fromEntries([...node.attributes].map((one) => [one.name, one.value])), ...(node === thing ? { text: node.textContent?.trim() } : {}) });
+      if (node === thing) continue;
+      const fill = getComputedStyle(node).backgroundColor;
+      if (fill === 'transparent' || fill === 'rgba(0, 0, 0, 0)') continue;
+      on = fill === highlight;
+      break;
+    }
+    if (on) out.push(chain);
+  }
+  return out;
+}
+
+/** The page of one layout under Sunlit with its own preset, as a downloaded site stacks its styles (F.5): the layout with the wording of its fixture, and nothing else on the page. */
+function pageOf(layout: string): string {
+  const mod = LAYOUTS.get(layout)!;
+  const theme = getTheme('sunlit')!;
+  const design = { v: 1 as const, theme: theme.id, colours: { preset: theme.colours.preset } as const, sections: [{ id: mod.meta.type, type: mod.meta.type, layout: mod.meta.layout }] };
+  const body = renderBody({
+    design,
+    content: buildFixtureContent(design, 'default'),
+    mode: 'preview',
+    ctx: { mode: 'preview', href: (target: string) => target, photoSrc: () => '', placeholderSrc: () => '' },
+  });
+  const styles = buildExportStyles(design, theme.id).join('\n');
+  return `<!doctype html><html lang="en" data-theme="${theme.id}" style="${rolesAsStyle(resolveColourSet(design.colours, theme.base).roles)}"><head><meta charset="utf-8" /><style>${styles}</style></head><body>${body}</body></html>`;
+}
+
+/** The stylesheet of a layout, as the generator stacks it. */
+function sheetOf(layout: string): string {
+  const cut = layout.lastIndexOf('-');
+  return layoutCss(layout.slice(0, cut) as SectionType, Number(layout.slice(cut + 1)));
+}
+
+/** A thing found, as the places above are: where it stands, and what it is. It is read as the tag Chromium shows it in. */
+function placeOf(one: OnHighlight): Place {
+  const thing = one.chain.at(-1)!;
+  let el: El | undefined;
+  for (const shown of one.chain.slice(0, -1)) el = { ...shown, parent: el };
+  return {
+    name: `the box ${one.layout} fills with --highlight`,
+    named: () => `the box ${one.layout} fills with --highlight`,
+    things: [{ name: `${thing.tag} "${thing.text}"`, tags: [thing.tag], classes: thing.classes }],
+    where: () => ({ band: 'page', el: el! }),
+  };
+}
+
+let browser: Browser | undefined;
+let notStarted: string | undefined;
+/** Every thing found, in every layout: the layout and what the thing stands in. Looked for once, before the tests below. */
+const SHOWN: OnHighlight[] = [];
+
+beforeAll(async () => {
+  try {
+    browser = await chromium.launch();
+  } catch (error) {
+    notStarted = error instanceof Error ? error.message : String(error);
+  }
+  if (!browser) return;
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  for (const layout of LAYOUTS.keys()) {
+    await page.setContent(pageOf(layout));
+    for (const chain of await page.evaluate(shownOnTheHighlight)) SHOWN.push({ layout, chain });
+  }
+  await page.close();
+});
+
+afterAll(async () => {
+  await browser?.close();
+});
+
+/** Where the check stops when Chromium could not be started: a check that was not run is never a pass. */
+const notRun = (): string => `Not run: Chromium could not be started, so no layout was drawn and no box was looked for. Install it with "npx playwright install chromium". ${notStarted ?? ''}`.trim();
+
+/** The ring of every thing found, under every theme, read through the cascade with the stylesheet of its layout in the stack. `sheets` stands in for the stylesheet of a layout. */
+const readShown = (sheets: Record<string, string> = {}): Reading[] =>
+  themes().flatMap((theme) =>
+    SHOWN.flatMap((one) => {
+      const place = placeOf(one);
+      return place.things.flatMap((thing) => thing.tags.map((tag) => readRing(theme, place, thing, tag, { layout: sheets[one.layout] ?? sheetOf(one.layout) })));
+    })
+  );
+
+describe('the focus ring on a box a layout fills with --highlight', () => {
+  it('finds every layout that fills a box with --highlight around something that takes the focus, from what each layout renders in Chromium and from no list written by hand', () => {
+    if (!browser) throw new Error(notRun());
+    // What was found is said, so that a report can quote it.
+    for (const one of SHOWN) console.log(`Found: "${one.layout}" holds ${one.chain.at(-1)!.tag}.${one.chain.at(-1)!.classes.join('.')} ("${one.chain.at(-1)!.text}") in a box filled with --highlight.`);
+    const found = new Set(SHOWN.map((one) => one.layout));
+    // The two layouts of the issue are among them, and so is the layout that drew its ring right.
+    for (const layout of ['cta-1', 'pricing-5', 'hero-10']) expect(found.has(layout), `"${layout}" was not found, and it holds something that takes the focus in a box filled with --highlight.`).toBe(true);
+  });
+
+  it('is drawn in a role the verifier holds to 3:1 on --highlight, for everything found, in every theme', () => {
+    if (!browser) throw new Error(notRun());
+    const found = readShown();
+    for (const one of found) console.log(said(one));
+    // What Chromium found filled with --highlight is filled with it through the cascade too.
+    expect([...new Set(found.map((one) => one.ground))]).toEqual(['highlight']);
+    expect(ringProblems(found)).toEqual([]);
+  });
+
+  it('reaches 3:1 on --highlight for every preset and common brand colour, on the base of each theme', () => {
+    if (!browser) throw new Error(notRun());
+    expect(presetProblems(readShown())).toEqual([]);
+  });
+
+  it('reaches 3:1 on --highlight for 10,000 random brand colours, on the base of each theme', () => {
+    if (!browser) throw new Error(notRun());
+    expect(randomProblems(readShown())).toEqual([]);
+  });
+});
+
+// The fault as it was on `main`: the rule of the ring taken out of a scratch copy of each stylesheet found. The
+// stylesheets on disk are never touched.
+describe('the same reading on scratch copies of the stylesheets of the layouts found, with the rule of the ring taken out', () => {
+  it('fails as before the fix: the ring is --ink on --highlight, which no pair of the verifier holds, and on a dark base it is under 3:1', () => {
+    if (!browser) throw new Error(notRun());
+    const before: Record<string, string> = {};
+    for (const layout of new Set(SHOWN.map((one) => one.layout))) before[layout] = withoutTheRule(sheetOf(layout), /^\.s-[\w-]+ :focus-visible \{ outline-color: var\(--on-highlight\); \}/);
+    const found = readShown(before);
+    expect(new Set(found.map((one) => `${one.ring} on ${one.ground}`))).toEqual(new Set(['ink on highlight']));
+    expect(ringProblems(found)).toHaveLength(found.length);
+    const notHeld = ringProblems(found);
+    // The two layouts of the issue are named, each with the ring of the base on the highlight.
+    for (const layout of ['cta-1', 'pricing-5']) {
+      expect(
+        notHeld.some((line) =>
+          new RegExp(`^Under "bold", the ring of a "[^"]+" in the box ${layout} fills with --highlight is --ink on --highlight, the fill behind it, and the verifier holds no pair for --ink on --highlight at 3:1$`).test(line)
+        ),
+        `${layout}: ${notHeld.filter((line) => line.includes(`in the box ${layout} `)).join(' | ') || 'no line names the layout'}`
+      ).toBe(true);
+    }
+    // Measured as the issue measured it: under the two themes with a dark base some colour set is under 3:1, and under the eight with a light base none is.
+    const dark = colourSets('dark');
+    const light = colourSets('light');
+    const run = runs(found);
+    expect(new Set(run.map((one) => one.base))).toEqual(new Set(['dark', 'light']));
+    for (const one of run) expect(measure(one.base === 'dark' ? dark : light, one.ring, one.ground).under > 0, one.label).toBe(one.base === 'dark');
+    expect(measure(randomOn('dark'), 'ink', 'highlight').under).toBeGreaterThan(0);
+    expect(measure(randomOn('light'), 'ink', 'highlight').under).toBe(0);
   });
 });
