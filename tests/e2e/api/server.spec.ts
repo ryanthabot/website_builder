@@ -85,7 +85,14 @@ test('a browser that opens a private link or an admin page is given the app page
   // A browser's request carries `Sec-Fetch-Mode: navigate`, which the asset layer answers itself unless the path runs
   // the Worker first. So `/admin` must be in `run_worker_first` on its own: `/admin/*` does not match it.
   for (const path of ['/d/anything', '/admin', '/admin/designs/abc']) {
-    const res = await page.goto(path);
+    // The page that is open may leave on its own at any moment (issue #279): the admin shell, opened with no session,
+    // goes to the login page once the server says that nobody is signed in, which can be after its load. A page that
+    // leaves while the next navigation is on its way aborts that navigation, and that reads as a fault of the server.
+    // So the frame is emptied first: about:blank has no script to leave. The answer is then read at the navigation's
+    // commit, its own status and headers, however late the server answers; and the document is read once it is there:
+    // `#app` is in the markup of every app page, whichever one the page went to.
+    await page.goto('about:blank');
+    const res = await page.goto(path, { waitUntil: 'commit' });
     expect(res?.status(), path).toBe(200);
     expect(res?.headers()['x-robots-tag'], path).toBe('noindex');
     await expect(page.locator('#app'), path).toBeVisible();
