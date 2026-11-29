@@ -49,7 +49,8 @@ import { block, blocks, edited, prose, readPlan, section, type Plan } from './pl
 
 const ROOT = process.cwd();
 const PLAN = readPlan();
-const ORIGIN = 'http://builder.test';
+// A local host, on HTTP as the dev runtime is: the Worker sends a request over HTTP from any other host to HTTPS (issue #318).
+const ORIGIN = 'http://localhost:8777';
 const SPEC = 'tests/e2e/api/server.spec.ts';
 const THIS = 'tests/unit/server-skeleton.test.ts';
 const MIGRATION = 'migrations/0001_init.sql';
@@ -269,7 +270,7 @@ describe('the end-to-end spec of Task 4.1, run against the Worker in Node', () =
       'a body over the limit is refused',
       'the app page is served for private links and admin pages, and is never indexed or cached',
       'an address that matches nothing answers 404 with the not-found page',
-      'every answer the server gives carries the five security headers of `_headers`',
+      'every answer the server gives carries the security headers of `_headers`',
       'a browser that opens a private link or an admin page is given the app page, never the not-found page',
     ]);
     expect(spec.filter((one) => !inNode(one)).map((one) => one.fixtures)).toEqual([['page']]);
@@ -304,7 +305,7 @@ describe('sameOrigin', () => {
       ['Sec-Fetch-Site: cross-site', at('/api/designs', { 'sec-fetch-site': 'cross-site' }), false],
       ['the same Origin', at('/api/designs', { origin: own }), true],
       ['another host', at('/api/designs', { origin: 'http://evil.test' }), false],
-      ['another port', at('/api/designs', { origin: 'http://builder.test:8787' }), false],
+      ['another port', at('/api/designs', { origin: 'http://localhost:8787' }), false],
       ['another scheme', at('/api/designs', { origin: 'https://builder.test' }), false],
       ['Origin: null', at('/api/designs', { origin: 'null' }), false],
       ['Origin: empty', at('/api/designs', { origin: '' }), false],
@@ -419,9 +420,9 @@ describe('the hash, the comparison and the token', () => {
 });
 
 describe('the security headers', () => {
-  it('are the five of the rule for every path in public/_headers, in its order', () => {
+  it('are the six of the rule for every path in public/_headers, in its order', () => {
     expect(Object.entries(SECURITY_HEADERS)).toEqual(ruleForEveryPath(file(HEADERS)));
-    expect(Object.keys(SECURITY_HEADERS)).toEqual(['X-Content-Type-Options', 'Referrer-Policy', 'X-Frame-Options', 'Permissions-Policy', 'Content-Security-Policy']);
+    expect(Object.keys(SECURITY_HEADERS)).toEqual(['X-Content-Type-Options', 'Referrer-Policy', 'X-Frame-Options', 'Permissions-Policy', 'Strict-Transport-Security', 'Content-Security-Policy']);
   });
 
   it('would be reported, if the two drifted apart', () => {
@@ -450,6 +451,18 @@ describe('the security headers', () => {
     const asFound = file(HEADERS).replace('Referrer-Policy: same-origin', 'Referrer-Policy: strict-origin-when-cross-origin');
     expect(asFound).not.toBe(file(HEADERS));
     expect(Object.fromEntries(ruleForEveryPath(asFound))['Referrer-Policy']).toBe('strict-origin-when-cross-origin');
+  });
+
+  // Issue #318. A browser that has come over HTTPS is told to keep to it for a year. Without `includeSubDomains`, because
+  // the owner's domain may have other hosts, and no preload. A browser reads the header from an answer over HTTPS alone
+  // (RFC 6797, 8.1.1), so the dev runtime and the browser tests, which stay on local HTTP, are not held to it.
+  it('tell a browser that has come over HTTPS to keep to it, in both lists', () => {
+    expect(SECURITY_HEADERS['Strict-Transport-Security']).toBe('max-age=31536000');
+    expect(headersFor('/index.html').get('strict-transport-security')).toBe('max-age=31536000');
+    // The file as it was until then, which said nothing, is told apart.
+    const asFound = file(HEADERS).replace(/^ {2}Strict-Transport-Security:.*\n/m, '');
+    expect(asFound).not.toBe(file(HEADERS));
+    expect(Object.entries(SECURITY_HEADERS)).not.toEqual(ruleForEveryPath(asFound));
   });
 
   it('are put on any answer that lacks them, with noindex, and no-store unless the answer says how to cache', () => {
@@ -651,6 +664,47 @@ describe('drain', () => {
 });
 
 describe('the Worker', () => {
+  // Issue #318. Over HTTP a sign-in would send its key in the clear, and the pages that sell the sites would be answered
+  // where the address bar says "Not secure". So a request that came over HTTP, from a host that is not local, is sent to
+  // the same address over HTTPS before any answer is made: 308 keeps the method and the body. No handler runs over HTTP,
+  // so no mail's link (the one-time links of `linkUrl`, the client's link in the receipt) is built from an `http` origin.
+  it('sends a request that came over HTTP to the same address over HTTPS, 308, and never from a local host', async () => {
+    for (const [address, location] of [
+      ['http://example.com/x?y=1', 'https://example.com/x?y=1'],
+      ['http://example.com/a%2Fb?x=%20y&z=1', 'https://example.com/a%2Fb?x=%20y&z=1'],
+      ['http://example.com:80/x?y=1', 'https://example.com/x?y=1'],
+      ['http://localhost.example.com/x', 'https://localhost.example.com/x'],
+    ] as const) {
+      const res = await worker.fetch!(toWorker(new Request(address)), environment(), ctx as never);
+      expect(res.status, address).toBe(308);
+      expect(res.headers.get('location'), address).toBe(location);
+    }
+    // A local host stays on HTTP, as the dev runtime, the preview of the build and the browser tests need: answered as before.
+    for (const origin of ['http://localhost:8777', 'http://127.0.0.1:8777', 'http://[::1]:8777', 'http://localhost', 'http://127.0.0.1', 'http://[::1]']) {
+      const res = await worker.fetch!(toWorker(new Request(`${origin}/x?y=1`)), environment(), ctx as never);
+      expect(res.status, origin).toBe(404);
+      expect(await res.text(), origin).toContain('Page not found');
+      expect(res.headers.get('location'), origin).toBeNull();
+      expect((await worker.fetch!(toWorker(new Request(`${origin}/api/config`)), environment(), ctx as never)).status, origin).toBe(200);
+    }
+    // Over HTTPS nothing moves.
+    const secure = await worker.fetch!(toWorker(new Request('https://example.com/x?y=1')), environment(), ctx as never);
+    expect(secure.status).toBe(404);
+    expect(secure.headers.get('location')).toBeNull();
+    // No handler runs over HTTP: a route is asked for with a body, and it is never called. Over HTTPS it is.
+    let ran = 0;
+    route('POST', '/api/https-probe', () => {
+      ran++;
+      return json({ ok: true });
+    });
+    const sent = await worker.fetch!(toWorker(new Request('http://example.com/api/https-probe?y=1', { method: 'POST', body: '{}' })), environment(), ctx as never);
+    expect(sent.status).toBe(308);
+    expect(sent.headers.get('location')).toBe('https://example.com/api/https-probe?y=1');
+    expect(ran).toBe(0);
+    expect((await worker.fetch!(toWorker(new Request('https://example.com/api/https-probe', { method: 'POST' })), environment(), ctx as never)).status).toBe(200);
+    expect(ran).toBe(1);
+  });
+
   it('sends /api/* to the router, /d/* and /admin/* to the app page, and everything else to the files', async () => {
     const layer = assetLayer();
     const env = environment({ ASSETS: layer });

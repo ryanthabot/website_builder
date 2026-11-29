@@ -357,7 +357,7 @@ describe('the routes of Task 4.4', () => {
     // One byte more, with no declared size: counted as it is read, and refused.
     const too = Buffer.concat([full, Buffer.from('x')]);
     const sent = await worker.fetch!(
-      new Request(`http://builder.test/api/designs/${token}/photos/too?kind=master&width=1&height=1`, {
+      new Request(`${ORIGIN}/api/designs/${token}/photos/too?kind=master&width=1&height=1`, {
         method: 'PUT',
         body: new Blob([too]).stream(),
         duplex: 'half',
