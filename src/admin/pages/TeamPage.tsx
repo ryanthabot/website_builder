@@ -9,7 +9,12 @@
 // the server emails the link to the invited address when it has a key for the sending service. The answer says whether
 // it went (`sent`). The link stays in its read-only field whatever the answer. When the mail was not sent, the owner's
 // own mail program is offered with the link written in.
-import { useEffect, useRef, useState } from 'preact/hooks';
+//
+// A mail that was asked for and did not go is said to be not sent (issue #313, item 11): before, the page said only
+// "Made for …", the same as when nothing was asked, and the owner could believe the invitation had gone by email.
+// The link's field wraps (issue #313, item 12): an `<input>` is one line that never wraps, and the link was cut by the
+// right edge of its field at 390px and at 1280px.
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { TargetedEvent } from 'preact';
 import { ApiError } from '../../shared/api';
 import { invite, resetLink, session, setDisabled, team, type Admin, type TeamAdmin } from '../api';
@@ -19,16 +24,21 @@ import { asked, signInAgain, TOOL_CSS } from './DashboardPage';
 /** An email address as a mail program takes it, and nothing that could carry markup. */
 const EMAIL = /^[^\s<>@"']+@[^\s<>@"']+\.[^\s<>@"']+$/;
 
-/** A link the server answered, who it is for, and for an invitation whether the server sent it by email (issue #253). */
+/** A link the server answered, who it is for, whether the page asked the server to send it by email (`asked`, issue #313), and for an invitation whether the server sent it by email (issue #253). */
 export interface Made {
   kind: 'invite' | 'reset';
   email: string;
   url: string;
+  /** The page asked the server to send this link by email. Then a mail that did not go is said to be not sent. Left out when nothing was asked. */
+  asked?: boolean;
   sent?: boolean;
 }
 
-/** An invitation the server made, as the page keeps it (issue #253): the link, who it is for, and `sent` from the answer. An answer that does not say is one whose mail did not go. */
-export const invitation = (email: string, answer: { url: string; sent?: boolean }): Made => ({ kind: 'invite', email, url: answer.url, sent: answer.sent === true });
+/**
+ * An invitation the server made, as the page keeps it (issue #253): the link, who it is for, and `sent` from the answer. An answer that does not say is one whose mail did not go.
+ * `send` says whether the page asked for the mail, as the box "Send the link by email" was ticked (issue #313, item 11): then `asked` is true, and else it is left out.
+ */
+export const invitation = (email: string, answer: { url: string; sent?: boolean }, send = false): Made => ({ kind: 'invite', email, url: answer.url, ...(send ? { asked: true } : {}), sent: answer.sent === true });
 
 /** Whether the owner's own mail program is offered for a link: an invitation that was not sent by email, to an address a mail program takes. */
 const mailProgramOffered = (made: Made): boolean => made.kind === 'invite' && made.sent !== true && EMAIL.test(made.email);
@@ -37,25 +47,65 @@ const mailProgramOffered = (made: Made): boolean => made.kind === 'invite' && ma
 const LIFETIME: Record<Made['kind'], string> = { invite: 'The link works once and lasts 24 hours.', reset: 'The link works once and lasts 15 minutes.' };
 const NAME: Record<Made['kind'], string> = { invite: 'Invitation link', reset: 'Reset link' };
 
-/** The email the owner's mail program is offered with: the words of the mailer's own draft (G.6), and the link. Nothing when the address is not one. */
+/**
+ * The email the owner's mail program is offered with: the words of the mailer's own draft (G.6), and the link. Nothing when the address is not one.
+ * The address is the one invited; the subject and the body are a query built by `URLSearchParams`, so each part is written once, encoded.
+ */
 function mailto(made: Made): string | null {
   if (made.kind !== 'invite' || !EMAIL.test(made.email)) return null;
   const subject = 'Your invitation to the Website Creator panel';
   const text = `You were invited to the Website Creator panel. The link below sets your password and signs you in.\n\n${made.url}\n\n${LIFETIME.invite} Keep it to yourself.`;
-  return `mailto:${made.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+  return `mailto:${made.email}?${new URLSearchParams({ subject, body: text })}`;
 }
 
-/** What the page shows of a link the server made: the link in a read-only field, how long it lasts, whether it went by email (issue #253), and the owner's mail program when it did not. */
+/**
+ * What the page says of the link: whether the mail went. A mail that was asked for and did not go is said to be not sent,
+ * with the way to send it yourself (issue #313, item 11). Nothing asked for is "Made for …", as a reset link is, which never goes by email.
+ */
+function saidOf(made: Made): string {
+  if (made.sent) return `Sent by email to ${made.email}.`;
+  if (made.asked) return `The email to ${made.email} was not sent. Send the link yourself: copy it, or write the email in your mail program.`;
+  return `Made for ${made.email}.`;
+}
+
+/**
+ * The link in a read-only field that wraps, so the whole link can be read and selected at any width (issue #313, item 12).
+ * A text area wraps its text where an `<input>` keeps it on one line. It is as tall as its text: the height is read from
+ * the text once the field is drawn, when the page's fonts are in, and whenever the field's width changes, so that no
+ * line of the link is out of sight. A focus selects the whole link.
+ */
+function LinkField({ value }: { value: string }) {
+  const field = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const own = field.current;
+    if (!own) return;
+    // Short first, so that the height read is the text's and not the one the field had. The field is sized with its
+    // borders inside (`border-box`), and a scroll height leaves them out: they are added, or the last line is 2px out.
+    const fit = (): void => {
+      own.style.height = 'auto';
+      own.style.height = `${own.scrollHeight + own.offsetHeight - own.clientHeight}px`;
+    };
+    fit();
+    void document.fonts?.ready.then(fit);
+    // Whatever changes the field's width (the window, the shell of the panel) makes its text wrap anew: the field is watched, and follows.
+    const watch = new ResizeObserver(fit);
+    watch.observe(own);
+    return () => watch.disconnect();
+  }, [value]);
+  return <textarea id="a-made-link" ref={field} readonly rows={2} value={value} onFocus={(event) => event.currentTarget.select()} />;
+}
+
+/** What the page shows of a link the server made: the link in a read-only field that wraps, whether the mail went (issue #253, issue #313), and the owner's mail program when it did not. */
 export function MadeLink({ made, copied, onCopy }: { made: Made; copied: string; onCopy: () => void }) {
   const offered = mailProgramOffered(made) ? mailto(made) : null;
   return (
     <div class="a-made">
       <div class="ui-field">
         <label for="a-made-link">{NAME[made.kind]}</label>
-        <input id="a-made-link" readonly value={made.url} onFocus={(event) => event.currentTarget.select()} />
+        <LinkField value={made.url} />
       </div>
       <p class="a-said" role="status">
-        {made.sent ? 'Sent by email to' : 'Made for'} {made.email}. {LIFETIME[made.kind]}
+        {saidOf(made)} {LIFETIME[made.kind]}
         {copied}
       </p>
       <p class="a-actions a-made-tools">
@@ -127,7 +177,7 @@ export function TeamPage() {
     try {
       // The box goes with the request: the server emails the link when it is ticked, and says whether it went.
       const address = email.trim();
-      setMade(invitation(address, await invite(address, send)));
+      setMade(invitation(address, await invite(address, send), send));
       setEmail('');
     } catch (error) {
       fail(error, 'the invitation');
@@ -318,6 +368,8 @@ const TEAM_CSS = `
 .a-check:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
 .a-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:0;padding:0}
 .a-made{display:grid;gap:.4rem;padding:.85rem;border:var(--border-w) var(--border-style) var(--line-strong);border-radius:8px;background:var(--tint);max-width:34rem}
+/* The link's field (issue #313, item 12): a text area that wraps its text at any character, as tall as its text and no taller, with no handle to drag. */
+.a-made textarea{display:block;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
 .a-said{margin:0;font-size:var(--text-sm);font-weight:var(--weight-medium);color:var(--ink);overflow-wrap:anywhere}
 .a-team-table{width:100%;border-collapse:collapse;font-size:var(--text-sm);color:var(--ink)}
 .a-team-table th{padding:.5rem .6rem;border-block-end:var(--border-w) var(--border-style) var(--line-strong);font-family:var(--font-body);font-size:var(--text-xs);font-weight:var(--weight-bold);letter-spacing:var(--tracking-wide);text-transform:var(--eyebrow-transform);color:var(--muted);text-align:start}
