@@ -1,0 +1,10 @@
+of 9 tests, 9 failed on main:
+a visitor deletes their own design through the private link, and nothing is left: expected 405 to be 200 // Object.is equality
+the photos of a deleted design are gone from the store too: expected 405 to be 200 // Object.is equality
+a delete asked from another site is refused: expected 405 to be 403 // Object.is equality
+an admin exports everything stored about a design, then deletes it: expected 404 to be 200 // Object.is equality
+someone who is not signed in can neither export nor delete as an admin: expected 405 to be 401 // Object.is equality
+the export holds the contact details with the time the client agreed, the team’s notes and each photo’s address: expected [ 'error', 'ok' ] to deeply equal [ 'contact', 'design', …(3) ]
+a photo that is gone already is no error: what is left of it goes with the design: expected 405 to be 200 // Object.is equality
+a delete is counted, five a minute from one address, and a wrong link is counted too: expected [ 405, 405, 405, 405, 405 ] to deeply equal [ 404, 404, 404, 404, 404 ]
+a wrong link, a second delete and a missing route answer alike, so nothing can be told from the answer: expected 405 to be 200 // Object.is equality

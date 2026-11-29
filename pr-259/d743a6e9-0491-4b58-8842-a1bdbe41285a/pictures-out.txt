@@ -1,0 +1,37 @@
+--- the client's question at 390x844
+focused: dialog
+question: Delete this design? |  | Your design, its versions, the messages and the photos will be deleted for good. This cannot be undone. |  | Keep it | Delete
+dialog: 350x207 at 20,318; inside the 390px page: true
+controls: [{"name":"Keep it","height":59.5625,"width":113.109375,"type":"button"},{"name":"Delete","height":59.5625,"width":107.09375,"type":"button"}]
+text: 18px the question, 17px the sentence, Inter
+sideways scroll: {"scroll":390,"inner":390}
+closed by "Keep it": the link still answers 200
+--- the Summary tab at 390x844
+beside the export: 20x381, the export link: 20x331; the button: {"x":20,"y":458.953125,"width":177.734375,"height":45.1875}
+--- the owner's question at 390x844
+focused: dialog
+question: Delete this design? |  | This design, its versions, the conversation and the photos will be deleted for good. This cannot be undone. |  | Keep it | Delete
+dialog: 350x220 at 20,312; inside the 390px page: true
+controls: [{"name":"Keep it","height":45.1875,"width":88.484375,"type":"button"},{"name":"Delete","height":45.1875,"width":82.515625,"type":"button"}]
+text: 18px the question, 17px the sentence, Inter
+sideways scroll: {"scroll":390,"inner":390}
+closed by Escape: the design still answers 200
+--- the client's question at 1280x800
+focused: dialog
+question: Delete this design? |  | Your design, its versions, the messages and the photos will be deleted for good. This cannot be undone. |  | Keep it | Delete
+dialog: 480x231 at 400,284; inside the 1280px page: true
+controls: [{"name":"Keep it","height":59.5625,"width":113.109375,"type":"button"},{"name":"Delete","height":59.5625,"width":107.09375,"type":"button"}]
+text: 18px the question, 17px the sentence, Inter
+sideways scroll: {"scroll":1280,"inner":1280}
+closed by "Keep it": the link still answers 200
+--- the Summary tab at 1280x800
+beside the export: 824x506, the export link: 824x455; the button: {"x":824,"y":559.625,"width":177.734375,"height":45.1875}
+--- the owner's question at 1280x800
+focused: dialog
+question: Delete this design? |  | This design, its versions, the conversation and the photos will be deleted for good. This cannot be undone. |  | Keep it | Delete
+dialog: 480x216 at 400,291; inside the 1280px page: true
+controls: [{"name":"Keep it","height":45.1875,"width":88.484375,"type":"button"},{"name":"Delete","height":45.1875,"width":82.515625,"type":"button"}]
+text: 18px the question, 17px the sentence, Inter
+sideways scroll: {"scroll":1280,"inner":1280}
+closed by Escape: the design still answers 200
+copied to C:\Users\ourde\AppData\Local\Temp\opencode\look-admin
