@@ -1,6 +1,7 @@
 .s-location-8-inner { display: grid; gap: var(--space-content); }
-/* One, two or three across as the width allows; the cards of a row are as tall as the tallest. */
-.s-location-8-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-gap); align-items: stretch; }
+/* One, two or three across as the width allows. Each card is as tall as what it holds: a card stretched to the tallest of
+   its row held a blank half under one line (issue #268, decision A). */
+.s-location-8-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-gap); align-items: start; }
 .s-location-8-card { display: grid; gap: var(--space-gap); align-content: start; min-width: 0; }
 /* The tile is sized in em, and the glyph in it has room on every side whatever the theme's type scale. */
 .s-location-8-tile {
@@ -25,6 +26,9 @@
   color: var(--ink);
   overflow-wrap: anywhere;
 }
+/* A line of the address never ends on a line of its own that holds one short word, as the digit of an example: the browser
+   that knows `pretty` breaks the line one word sooner; one that does not wraps as before (issue #268). */
+.s-location-8-line { text-wrap: pretty; }
 /* The link is a target of its own: no shorter than a touch target, its words centred in that height. */
 .s-location-8-phone {
   display: inline-flex;

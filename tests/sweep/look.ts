@@ -252,13 +252,8 @@ export function rowRoom(layout: string): Numbers {
   const round = (value: number): number => Math.round(value * 2) / 2;
   const extra = [...root.querySelectorAll(`.s-${layout}-details > li`)].map((row) => {
     const style = getComputedStyle(row);
-    // The target of the row is its link or its line; for a phone written as text it is the height of the words.
-    let inner = row.firstElementChild ? row.firstElementChild.getBoundingClientRect().height : 0;
-    if (!row.firstElementChild) {
-      const range = document.createRange();
-      range.selectNodeContents(row);
-      inner = range.getBoundingClientRect().height;
-    }
+    // The target of the row is its link or its line; a phone written as text has no box of its own, and its row holds a line box.
+    const inner = row.firstElementChild ? row.firstElementChild.getBoundingClientRect().height : parseFloat(style.lineHeight);
     const own = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
     return round(row.getBoundingClientRect().height - inner - own);
   });
@@ -429,11 +424,13 @@ export const PROBES: Probe[] = [
     layout: 'contact-9', width: 1280, issue: 268, title: 'each row of the ways to make contact is as tall as its own target', probe: rowRoom,
     faults: ({ extra }) => {
       const rooms = extra as number[];
+      const least = Math.min(...rooms);
       const most = Math.max(...rooms);
-      return most > 1 ? [`${rooms.length} rows hold ${Math.min(...rooms)}px to ${most}px of blank under their target`] : [];
+      if (most <= 1) return [];
+      return [`${rooms.length} rows hold ${least === most ? `${most}px` : `${least}px to ${most}px`} of blank under their target`];
     },
     // Before the fix the list of rows was stretched to the height of the form card beside it, and its rows shared the room.
-    knownBad: { numbers: { extra: [71.5, 64.5, 64.5, 64.5, 64.5] }, faults: 1 },
+    knownBad: { numbers: { extra: [64.5, 64.5, 64.5, 64.5, 64.5] }, faults: 1 },
   },
   // The rule of the issue for every contact layout, held as it stands: contact-1 is issue #235's and is not read here.
   ...['contact-2', 'contact-3', 'contact-4', 'contact-5', 'contact-6', 'contact-7', 'contact-8', 'contact-9', 'contact-10'].map((layout): Probe => ({

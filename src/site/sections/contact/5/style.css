@@ -30,8 +30,9 @@
 .s-contact-5 textarea { resize: vertical; }
 .s-contact-5 .ui-form-note { min-height: 1.5em; font-size: var(--text-sm); color: var(--body); }
 
-/* The ways to make contact under the card. A link is a target of the least size. */
-.s-contact-5-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-content); font-weight: var(--weight-medium); color: var(--ink); text-align: center; }
+/* The ways to make contact under the card, one under another as the kit's own contact block draws them: a row that wraps
+   broke unevenly, 4 and then 1 alone (issue #268). A link is a target of the least size. */
+.s-contact-5-ways { display: grid; justify-items: center; gap: 0; font-weight: var(--weight-medium); color: var(--ink); text-align: center; }
 .s-contact-5-ways li { display: inline-flex; align-items: center; min-height: var(--tap-min); overflow-wrap: anywhere; }
 .s-contact-5-link { display: inline-flex; align-items: center; min-height: var(--tap-min); color: inherit; }
 .s-contact-5-link:hover { color: var(--action-text); }
