@@ -154,7 +154,7 @@ Questions for the owner: <only when blocked>
 | `npm run lint` | Lint only |
 | `npm run test` | Unit tests and generated-site tests |
 | `npm run test:sweep` | Layout sweep and accessibility in a browser |
-| `npm run test:e2e` | The whole journey in a browser, on a desktop size and on a phone size. A second run on a tree that was run before needs an empty local database first (the `.wrangler/state` folder), then `npm run db:migrate:local` again: the first administrator of the earlier run is still there, and `admin-auth.spec.ts` answers 409 where it expects 403 |
+| `npm run test:e2e` | The whole journey in a browser, on a desktop size and on a phone size. A second run on a tree that was run before needs an empty local database first (the `.wrangler/state` folder), then `npm run db:migrate:local` again: the first administrator of the earlier run is still there, and `admin-auth.spec.ts` answers 409 where it expects 403. The run starts its server on a settings file of its own, `.dev.vars.e2e`, which it writes from `.dev.vars.example` before the server starts and removes when the run ends, so the file it reads is never a developer's `.dev.vars` |
 | `npm run check` | Typecheck, lint, tests, sweep, a build and the search check. This is what CI runs |
 | `npm run pages` | Writes the owner's public pages, the blog, the sitemap and the not-found page from `content/` |
 | `npm run blog:image -- <file>` | Prepares a picture for a blog post, in two sizes |
@@ -364,16 +364,25 @@ export default defineConfig({
     { name: 'e2e', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: /tests\/e2e\/public-weight\.spec\.ts/, use: { ...devices['Desktop Chrome']! } },
     { name: 'e2e-phone', testMatch: /tests\/e2e\/.*\.spec\.ts/, testIgnore: /tests\/e2e\/public-weight\.spec\.ts/, use: { ...devices['Pixel 5']! } },
   ],
+  // Issue #326: the dev server of a run reads `.dev.vars.e2e` and never a developer's `.dev.vars`, where a real sending
+  // key may be. `scripts/dev-vars.mjs` is both the first step of the command below, which writes that file from the
+  // committed example before the server starts, and this teardown, which removes it when the run is over.
+  globalTeardown: 'scripts/dev-vars.mjs',
   // `--strictPort`: a taken port stops Vite. It never moves to the next one, which no run would read.
   // `reuseExistingServer: false`: a taken port stops the run, with the port in its message. A run never tests a server
   // it did not start.
   webServer: {
-    command: `npm run dev -- --port ${port} --strictPort`,
+    // The first step writes the run's own settings file. It runs before the server starts, as `globalSetup` would not:
+    // Playwright starts the server first.
+    command: `node scripts/dev-vars.mjs write && npm run dev -- --port ${port} --strictPort`,
     port,
     reuseExistingServer: false,
     timeout: 120_000,
     // Task 3.10: the two example posts of the blog are drafts. The tests need them, and nowhere else is a draft built.
-    env: { BLOG_DRAFTS: '1' },
+    // Issue #326: `CLOUDFLARE_ENV` is the environment the server runs under. With a name, the plugin's loader reads
+    // `.dev.vars.<name>` first and that file alone when it exists. It goes in `env`, which is the same on Windows and on
+    // Linux; a prefix in the command would not be.
+    env: { BLOG_DRAFTS: '1', CLOUDFLARE_ENV: 'e2e' },
   },
 });
 ```
@@ -490,6 +499,8 @@ ADMIN_NOTIFY_EMAIL=you@example.com
 TURNSTILE_SITE_KEY=1x00000000000000000000AA
 TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
 ```
+
+**A run of Playwright never reads a developer's own settings file (issue #326).** The dev server that `playwright.config.ts` starts reads its settings through the loader of `@cloudflare/vite-plugin`, and with no environment name that loader reads `.dev.vars` from the root of the tree. Measured on `main`: with a made-up key in that file the server said "Using secrets defined in .dev.vars". So on a machine whose `.dev.vars` held a real sending key, `npm run test:e2e` would send real mail from the specs that send a design. The run now gives the server the environment name `e2e` (`CLOUDFLARE_ENV` in the `env` of `webServer`). With a name the loader reads `.dev.vars.<name>` first, and that file alone when it exists; it falls back to `.dev.vars` only when that file is missing (wrangler 4.168.0, `loadDotDevDotVars`). So the file must be there before the server starts: the first step of the command of the dev server, `node scripts/dev-vars.mjs write`, writes `.dev.vars.e2e` from this example, and it holds test values only. The step refuses an example that holds a sending key, and leaves alone a file that already holds the example. It is not written by `globalSetup`, which Playwright runs only after the server is up. The same script is the `globalTeardown` of the run: it removes `.dev.vars.e2e` in a handler of the runner's `exit`, which runs after Playwright has stopped the server, because a server that is alive when its file goes restarts on a developer's file. A run whose server fails to start runs no teardown hook, and leaves the file: test values only, covered by the ignore rule `.dev.vars*`, and written again by the next run. A developer's `.dev.vars` is never read, moved or written. `wrangler.jsonc` gains no `env.e2e` block: a name with no block is one warning when the server starts ("No environment found in configuration with name "e2e""), and the top-level environment stays the one in use, with its bindings and its `main`. The workflow of CI keeps its step that copies the example to `.dev.vars`; the run no longer reads that file. The weight project starts a preview of the build, not this server, and opens public pages only, so no route that sends mail is asked of it. `tests/unit/playwright-config-ports.test.ts` holds all of this.
 
 `index.html`:
 
