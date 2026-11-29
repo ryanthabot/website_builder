@@ -1,13 +1,14 @@
 .s-gallery-1-inner { display: grid; gap: var(--space-content); }
-.s-gallery-1-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-gap); }
+/* The columns close around the photos there are: with fewer photos than columns, none stands empty (issue #264). */
+.s-gallery-1-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--space-gap); }
 .s-gallery-1-item { min-width: 0; }
 /* A square: the photo is cropped into it from the point the visitor chose to keep in frame. */
 .s-gallery-1-item .ui-photo { display: block; aspect-ratio: 1 / 1; object-fit: cover; border-radius: var(--radius-md); }
 
 @media (min-width: 640px) {
-  .s-gallery-1-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .s-gallery-1-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr)); }
 }
 
 @media (min-width: 1024px) {
-  .s-gallery-1-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-content) var(--space-gap); }
+  .s-gallery-1-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr)); gap: var(--space-content) var(--space-gap); }
 }

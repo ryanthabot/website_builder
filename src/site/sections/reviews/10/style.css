@@ -16,7 +16,8 @@
 .s-reviews-10-name { font-weight: var(--weight-bold); color: var(--ink); }
 .s-reviews-10-context, .s-reviews-10-date { color: var(--muted); overflow-wrap: anywhere; }
 
-/* The others: small, each with a rule over it, in a row from 640px and three from 900px. */
+/* The others: small, each with a rule over it, in a row from 640px and three from 900px. The columns close around the
+   reviews there are: with fewer reviews than columns, none stands empty (issue #264). */
 .s-reviews-10-rest { display: grid; gap: var(--space-gap); }
 .s-reviews-10-item { display: grid; gap: var(--space-gap); align-content: start; min-width: 0; padding-block-start: var(--space-gap); border-block-start: var(--border-w) var(--border-style) var(--line-strong); }
 .s-reviews-10-small { font-size: var(--text-base); line-height: var(--leading-normal); color: var(--ink); overflow-wrap: anywhere; }
@@ -25,10 +26,10 @@
 .s-reviews-10-small-context, .s-reviews-10-small-date { color: var(--muted); overflow-wrap: anywhere; }
 
 @media (min-width: 640px) {
-  .s-reviews-10-rest { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-content) var(--space-section); }
+  .s-reviews-10-rest { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-content) var(--space-section); }
 }
 
 @media (min-width: 900px) {
   .s-reviews-10-lead { grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem); column-gap: var(--space-section); align-items: end; }
-  .s-reviews-10-rest { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .s-reviews-10-rest { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
 }

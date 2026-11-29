@@ -1,4 +1,4 @@
-.s-gallery-5-head { display: grid; }
+.s-gallery-5-head { display: grid; padding-block-end: var(--space-content); }
 /* The strip: wide photos, flush, from edge to edge. It scrolls by itself and snaps each photo to its start. */
 .s-gallery-5-strip {
   display: flex;

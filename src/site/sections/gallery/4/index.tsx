@@ -17,14 +17,21 @@ export default function Gallery4({ section, content, ctx }: LayoutProps) {
   const heading = shown(gallery.heading);
   const rest = pairUp(photos.slice(OPEN));
   // The first photo of a pair is "before" and the second is "after". The label stands under the photo, never on it.
+  // A last photo on its own has no "after" to stand beside, so it takes no label: it is a photo, not half a pair.
+  // It stands in the middle of the row, as wide as one photo of a pair, and a last pair on its own row does the same,
+  // so no half of a row stands empty (issue #264).
   const pairs = (list: [PhotoRef, PhotoRef | undefined][]) => (
     <ul class="s-gallery-4-pairs">
       {list.map(([before, after], at) => {
+        const last = at === list.length - 1;
+        const classes = ['s-gallery-4-pair'];
+        if (after === undefined) classes.push('s-gallery-4-single');
+        if (last && list.length > 1 && list.length % 2 === 1) classes.push('s-gallery-4-lone');
         return (
-          <li class="s-gallery-4-pair" key={at}>
+          <li class={classes.join(' ')} key={at}>
             <figure class="s-gallery-4-shot">
               <Photo ctx={ctx} photo={before} slot={meta.slots[0]} />
-              <figcaption class="s-gallery-4-label">Before</figcaption>
+              {after ? <figcaption class="s-gallery-4-label">Before</figcaption> : null}
             </figure>
             {after ? (
               <figure class="s-gallery-4-shot">

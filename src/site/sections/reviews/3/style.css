@@ -38,7 +38,7 @@
   scroll-snap-stop: always;
 }
 .s-reviews-3-mark { width: 2rem; height: 2rem; color: var(--action-text); }
-.s-reviews-3-quote { max-width: 44ch; font-family: var(--font-display); font-size: var(--text-xl); font-weight: var(--weight-display); line-height: var(--leading-snug); letter-spacing: var(--tracking-heading); color: var(--ink); }
+.s-reviews-3-quote { max-width: 44ch; font-family: var(--font-display); font-size: var(--text-2xl); font-weight: var(--weight-display); line-height: var(--leading-snug); letter-spacing: var(--tracking-heading); color: var(--ink); }
 .s-reviews-3-who { display: grid; gap: 0.15rem; font-size: var(--text-sm); }
 .s-reviews-3-name { font-weight: var(--weight-bold); color: var(--ink); }
 .s-reviews-3-context, .s-reviews-3-date { color: var(--muted); }
@@ -73,6 +73,6 @@
 }
 
 @media (min-width: 640px) {
-  .s-reviews-3-carousel { grid-template-areas: "prev track next"; grid-template-columns: auto minmax(0, 1fr) auto; }
+  .s-reviews-3-carousel { grid-template-areas: "prev track next"; grid-template-columns: auto minmax(0, 1fr) auto; max-width: 56rem; margin-inline: auto; }
   .s-reviews-3-rest { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

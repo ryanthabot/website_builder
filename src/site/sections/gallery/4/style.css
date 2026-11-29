@@ -14,6 +14,8 @@
   color: var(--muted);
 }
 .s-gallery-4-after { color: var(--action-text); }
+/* A photo on its own, and a last pair on its own row: each stands in the middle, as wide as its neighbours (issue #264). */
+.s-gallery-4-single > .s-gallery-4-shot { grid-column: 1 / -1; width: calc(50% - var(--space-gap) / 2); justify-self: center; }
 
 /* The rest of the pairs, behind a box a visitor opens and closes. It works with no script. */
 .s-gallery-4-more { display: grid; }
@@ -40,4 +42,5 @@
 @media (min-width: 1024px) {
   /* Two pairs on a row. */
   .s-gallery-4-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-content) var(--space-gap); }
+  .s-gallery-4-lone { grid-column: 1 / -1; width: calc(50% - var(--space-gap) / 2); justify-self: center; }
 }

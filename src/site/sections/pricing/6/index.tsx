@@ -92,10 +92,11 @@ export default function Pricing6({ section, content, ctx }: LayoutProps) {
                 <span class="s-pricing-6-label">{period}</span>
                 <Icon name="plus" class="s-pricing-6-icon" />
               </summary>
-              <ul class="s-pricing-6-plans">{entries.map(card)}</ul>
+              {/* A period with one plan: the plan takes the whole width of the panel, so no half of it stands empty (issue #264). */}
+              <ul class={`s-pricing-6-plans${entries.length === 1 ? ' s-pricing-6-one' : ''}`}>{entries.map(card)}</ul>
             </details>
           ))}
-          {loose.length > 0 ? <ul class="s-pricing-6-plans s-pricing-6-loose">{loose.map(card)}</ul> : null}
+          {loose.length > 0 ? <ul class={`s-pricing-6-plans s-pricing-6-loose${loose.length === 1 ? ' s-pricing-6-one' : ''}`}>{loose.map(card)}</ul> : null}
         </div>
         {note ? (
           <p class="s-pricing-6-note" {...isSample(ctx, section.id, 'note', note)}>

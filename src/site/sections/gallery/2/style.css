@@ -1,12 +1,19 @@
 .s-gallery-2-inner { display: grid; gap: var(--space-content); }
 .s-gallery-2-cols { columns: 2; column-gap: var(--space-gap); }
 .s-gallery-2-photo { display: block; width: 100%; margin-block-end: var(--space-gap); break-inside: avoid; border-radius: var(--radius-md); }
+/* Fewer photos than columns: the columns close around them, so none stands empty (issue #264). One photo stands in the
+   middle, as wide as one column of two. The layout gives the row a class by its count. */
+.s-gallery-2-few-1 { columns: 1; }
+.s-gallery-2-few-1 > .ui-photo { width: calc(50% - var(--space-gap) / 2); margin-inline: auto; }
 
 @media (min-width: 640px) {
   .s-gallery-2-cols { columns: 3; }
+  .s-gallery-2-few-2 { columns: 2; }
 }
 
 @media (min-width: 1024px) {
   .s-gallery-2-cols { columns: 4; }
+  .s-gallery-2-few-3 { columns: 3; }
   .s-gallery-2-photo { margin-block-end: var(--space-content); }
+  .s-gallery-2-few-1 > .ui-photo { width: calc(25% - var(--space-gap) * 3 / 4); }
 }
