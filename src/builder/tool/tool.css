@@ -685,7 +685,10 @@
   font-size: 14px;
 }
 /* With a pointer that can hover: a bar floats inside the frame, over the top corner of its section, and shows when
-   the pointer is over the section or the bar, or when the bar has the focus. It is out of the flow: it pushes nothing. */
+   the pointer is over the section or the bar, or when the bar has the focus. It is out of the flow: it pushes nothing.
+   A bar that is not shown takes no pointer (issue #279): while the frame scrolls, the rule of `barTop` keeps a
+   section's bar inside the frame, over the row of the header, and a bar that is not shown must not take the press of
+   the header's button there. */
 .b-sec-float {
   position: absolute;
   z-index: 2;
@@ -693,11 +696,13 @@
   left: 8px;
   max-width: calc(100% - 16px);
   opacity: 0;
+  pointer-events: none;
   transition: opacity 0.12s ease-out;
 }
 .b-sec-float.is-hover,
 .b-sec-float:focus-within {
   opacity: 1;
+  pointer-events: auto;
 }
 /* On a phone: one bar, in the flow above the frame, for the section nearest the top of the frame. */
 .b-sec-one {
