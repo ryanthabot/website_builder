@@ -353,7 +353,7 @@ test('known-bad, the two choices on the Cookie policy page: with the rule that l
 //
 // The reading of the sizes above passed on main while "Reject" was a line of text beside a filled "Accept": its edge
 // was transparent under every theme, because the rule for both choices made it so and was the heavier selector, and
-// 0px wide under five. So the rule is read whole, and each fault is put back once below: the reading must name it.
+// 0px wide under five. So the rule is read whole, and each fault is put back on its own below: the reading must name it.
 
 /** The widths the two choices are read at: the narrowest width the sweep names, a phone, and a desktop. */
 const CONTROL_WIDTHS = [320, 390, 1280] as const;
@@ -416,7 +416,7 @@ test('Accept and Reject are one control, drawn twice: the same height and the sa
   }
 });
 
-test('known-bad, the two choices (#271): a Reject made half as wide is reported, and so is the Reject of main, a line of text with no edge', async ({ page }) => {
+test('known-bad, the two choices (#271): a Reject made half as wide is reported, and so are the two rules of main, each put back on its own: an edge 0px wide, and an edge made transparent', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await siteWithTool(page);
   await expect(page.getByRole('region', BANNER)).toBeVisible();
@@ -430,19 +430,43 @@ test('known-bad, the two choices (#271): a Reject made half as wide is reported,
   const narrow = await oneControlDrawnTwice(page);
   expect(narrow, 'the reading let a Reject half as wide pass').toHaveLength(1);
   expect(narrow[0]).toMatch(new RegExp(`^"Reject" is ${half}px wide and "Accept" \\d+(\\.\\d+)?px$`));
-  // The known-bad of the edge: the two rules as main wrote them, a choice's edge as wide as a button's (0px under
-  // Sunlit, the theme here), and "Reject" read by its own class, so the rule above it makes its edge transparent.
-  let put = 0;
-  await siteWithFault(page, 'public/styles.css', (css) => {
-    const old = css
-      .replace(/(\.ui-consent button \{[^}]*?)border: var\(--border-w\) var\(--border-style\) transparent;/, '$1border: var(--btn-border-w) var(--border-style) transparent;')
-      .replace('.ui-consent .ui-consent-reject { background: transparent;', '.ui-consent-reject { background: transparent;');
-    put += old === css ? 0 : 1;
-    return old;
-  });
-  expect(put, 'the known-bad found neither of the two rules in styles.css').toBe(1);
-  await expect(page.getByRole('region', BANNER)).toBeVisible();
-  expect(await oneControlDrawnTwice(page), 'the reading let the Reject of main, a line of text, pass').toEqual(['"Reject" has no edge: it is a line of text']);
+  // The known-bads of the edge: the two rules of main, each put back on its own, so that the reading is asked of the
+  // width alone and then of the colour alone. Under Sunlit, the theme here, the first gives a choice's edge the width
+  // of a button's, 0px, and the second lets the rule for both choices make the edge of "Reject" transparent, 1px wide.
+  // Each is read back from the page before the reading runs, so each is the one fault it says.
+  const edgeOfReject = (): Promise<{ width: number; shown: boolean }> =>
+    page.getByRole('button', { name: 'Reject' }).evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { width: parseFloat(style.borderTopWidth), shown: style.borderTopColor !== 'transparent' && style.borderTopColor !== 'rgba(0, 0, 0, 0)' };
+    });
+  const rulesOfMain = [
+    {
+      fault: "a choice's edge as wide as a button's",
+      zeroWidth: true,
+      colourShown: true,
+      change: (css: string) => css.replace(/(\.ui-consent button \{[^}]*?)border: var\(--border-w\) var\(--border-style\) transparent;/, '$1border: var(--btn-border-w) var(--border-style) transparent;'),
+    },
+    {
+      fault: 'the edge of "Reject" made transparent by the rule above it',
+      zeroWidth: false,
+      colourShown: false,
+      change: (css: string) => css.replace('.ui-consent .ui-consent-reject { background: transparent;', '.ui-consent-reject { background: transparent;'),
+    },
+  ];
+  for (const { fault, zeroWidth, colourShown, change } of rulesOfMain) {
+    let found = 0;
+    await siteWithFault(page, 'public/styles.css', (css) => {
+      const old = change(css);
+      found += old === css ? 0 : 1;
+      return old;
+    });
+    expect(found, `the known-bad of ${fault} did not find its rule in styles.css`).toBe(1);
+    await expect(page.getByRole('region', BANNER)).toBeVisible();
+    const edge = await edgeOfReject();
+    expect(edge.width === 0, `${fault}: the edge is ${edge.width}px wide`).toBe(zeroWidth);
+    expect(edge.shown, `${fault}: the colour of the edge is ${edge.shown ? 'drawn' : 'transparent'}`).toBe(colourShown);
+    expect(await oneControlDrawnTwice(page), `the reading let ${fault} pass`).toEqual(['"Reject" has no edge: it is a line of text']);
+  }
 });
 
 /**
