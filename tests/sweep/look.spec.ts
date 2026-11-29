@@ -8,23 +8,24 @@ type Look = typeof import('./look');
 // A test in Playwright gets the library through Vite, never by importing it (K.3).
 const { serveGallery } = await library<Serve>('/tests/helpers/serve.ts');
 const { THEMES } = await library<Themes>('/src/site/themes/index.ts');
-// The readings of the look of the header and hero layouts (issue #263), each inside the root of its layout alone.
+// The readings of the look of the header and hero layouts (issue #263) and of the location and contact layouts (issue #268), each inside the root of its layout alone.
 const { PROBES, read, settle } = await library<Look>('/tests/sweep/look.ts');
 
 /*
- * Issue #263: the look of the library, the header and the hero. Each reading is taken on the gallery's page (K.3), at
- * the width its note names, under the default theme. Each is given first the numbers it gave on main before the fix, and
- * must report its fault: so a reading that reads nothing cannot pass. Then the page as it is must stand right.
+ * Issue #263: the look of the library, the header and the hero; issue #268: the location and the contact. Each reading is taken
+ * on the gallery's page (K.3), at the width its note names, under the default theme or under the one its note names. Each is given
+ * first the numbers it gave on main before the fix, and must report its fault: so a reading that reads nothing cannot pass. Then
+ * the page as it is must stand right.
  */
 for (const probe of PROBES) {
-  test(`${probe.layout} at ${probe.width}px: ${probe.title} (issue #263)`, async ({ page }) => {
+  test(`${probe.layout} at ${probe.width}px: ${probe.title} (issue #${probe.issue ?? 263})`, async ({ page }) => {
     // The reading reports the fault it was written for, from the numbers measured before the fix.
     const planted = probe.faults(probe.knownBad.numbers);
     expect(planted, `${probe.layout}: the reading does not report the numbers measured before the fix`).toHaveLength(probe.knownBad.faults);
     for (const one of planted) expect(one, `${probe.layout}: a fault is said with its numbers`).toMatch(/\d/);
 
     await serveGallery(page);
-    const { numbers, faults } = await read(page, probe, THEMES[0]!.id);
+    const { numbers, faults } = await read(page, probe, probe.theme ?? THEMES[0]!.id);
     // What was read is said, so that a report can quote it.
     console.log(`${probe.layout} at ${probe.width}px, read: ${JSON.stringify(numbers)}`);
     expect(faults, `${probe.layout} at ${probe.width}px: ${faults.join('; ')}`).toEqual([]);

@@ -29,6 +29,10 @@ export interface Probe {
   faults: (numbers: Numbers) => string[];
   /** The numbers the reading gave before the fix, and how many faults `faults` must say of them. */
   knownBad: { numbers: Numbers; faults: number };
+  /** The issue the reading is written for, as the test's title says it. The readings of issue #263 name none. */
+  issue?: number;
+  /** The theme the page is read under, when the fault shows under one that is not the default (issue #268, D: a page reads the same under all ten). */
+  theme?: string;
 }
 
 /** Waits for the fonts and the images of the page. Runs in the page. */
@@ -146,6 +150,136 @@ export function phoneOf(layout: string): Numbers {
   return { iconRight: Math.round(icon.right * 2) / 2, iconCentre: Math.round((icon.top + icon.height / 2) * 2) / 2, wordsLeft: Math.round(left * 2) / 2, wordsCentre: Math.round(((top + bottom) / 2) * 2) / 2, em: parseFloat(getComputedStyle(box).fontSize) };
 }
 
+// ---------- Issue #268: the location and the contact layouts ----------
+
+/** The room the columns of location-4 take of their own on a phone: over its first label and under its last row. Runs in the page. */
+export function columnRoom(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const grid = root.querySelector(`.s-${layout}-grid`)!.getBoundingClientRect();
+  const first = root.querySelector(`.s-${layout}-label`)!.getBoundingClientRect();
+  const last = [...root.querySelectorAll(`.s-${layout}-rows li, .s-${layout}-line`)].pop()!.getBoundingClientRect();
+  return { above: round(first.top - grid.top), below: round(grid.bottom - last.bottom) };
+}
+
+/** The blank under the last thing each card of a row holds, beyond the room the card gives itself. Runs in the page. */
+export function cardRoom(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const blank = [...root.querySelectorAll(`.s-${layout}-card`)].map((card) => {
+    const style = getComputedStyle(card);
+    const room = parseFloat(style.paddingBottom) + parseFloat(style.borderBottomWidth);
+    return round(card.getBoundingClientRect().bottom - room - card.lastElementChild!.getBoundingClientRect().bottom);
+  });
+  return { blank };
+}
+
+/**
+ * The ways to make contact of a contact layout: how many there are, on how many lines they stand, how many on each line, and
+ * where each stands across. Runs in the page.
+ */
+export function waysOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const list = root.querySelector(`.s-${layout}-ways, .s-${layout}-details`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  // Each child of the list is a way: an element, or words the renderer wrote as text, because their link goes nowhere on this page.
+  const items: DOMRect[] = [];
+  for (const child of list.childNodes) {
+    if (child.nodeType === 3) {
+      if (child.textContent!.trim() === '') continue;
+      const range = document.createRange();
+      range.selectNodeContents(child);
+      items.push(range.getBoundingClientRect());
+    } else if (child.nodeType === 1) items.push((child as Element).getBoundingClientRect());
+  }
+  // From the top: a way stands on the line before it when it begins before that line has ended.
+  const lines: DOMRect[][] = [];
+  for (const item of [...items].sort((one, other) => one.top - other.top)) {
+    const line = lines.at(-1);
+    if (line && item.top < Math.max(...line.map((one) => one.bottom)) - 1) line.push(item);
+    else lines.push([item]);
+  }
+  const ascending = (one: number, other: number): number => one - other;
+  return {
+    ways: items.length,
+    lines: lines.length,
+    perLine: lines.map((line) => line.length),
+    lefts: items.map((item) => round(item.left)).sort(ascending),
+    centres: items.map((item) => round(item.left + item.width / 2)).sort(ascending),
+  };
+}
+
+/** The send button of a form against its last field: where the one begins and where the other ends. Runs in the page. */
+export function sendOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const drawn = [...root.querySelectorAll('input, select, textarea')].filter((field) => field.getBoundingClientRect().height > 0);
+  return {
+    buttonTop: round(root.querySelector('button[type="submit"]')!.getBoundingClientRect().top),
+    lastFieldBottom: round(Math.max(...drawn.map((field) => field.getBoundingClientRect().bottom))),
+  };
+}
+
+/** The runs of text that wrap onto a last line of three characters or fewer: a lone digit. Runs in the page. */
+export function orphansOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  let orphans = 0;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node.textContent!;
+    if (text.trim() === '') continue;
+    // One line for each place a character begins its height at, within 3px.
+    const lines: { top: number; text: string }[] = [];
+    for (let at = 0; at < text.length; at++) {
+      if (/\s/.test(text[at]!)) continue;
+      const range = document.createRange();
+      range.setStart(node, at);
+      range.setEnd(node, at + 1);
+      const rect = range.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) continue;
+      const line = lines.find((one) => Math.abs(one.top - rect.top) <= 3);
+      if (line) line.text += text[at];
+      else lines.push({ top: rect.top, text: text[at]! });
+    }
+    if (lines.length > 1 && lines.at(-1)!.text.trim().length <= 3) orphans += 1;
+  }
+  return { orphans };
+}
+
+/** The rows of the ways to make contact of contact-9: the room each row holds beyond its own target and its own padding. Runs in the page. */
+export function rowRoom(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const extra = [...root.querySelectorAll(`.s-${layout}-details > li`)].map((row) => {
+    const style = getComputedStyle(row);
+    // The target of the row is its link or its line; for a phone written as text it is the height of the words.
+    let inner = row.firstElementChild ? row.firstElementChild.getBoundingClientRect().height : 0;
+    if (!row.firstElementChild) {
+      const range = document.createRange();
+      range.selectNodeContents(row);
+      inner = range.getBoundingClientRect().height;
+    }
+    const own = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+    return round(row.getBoundingClientRect().height - inner - own);
+  });
+  return { extra };
+}
+
+/** The least height of the links and the fields of a contact layout, and the fields a label sits inside. Runs in the page. */
+export function targetsOf(layout: string): Numbers {
+  const root = document.querySelector(`[class^="s-${layout} "]`)!;
+  const round = (value: number): number => Math.round(value * 2) / 2;
+  const box = (element: Element): DOMRect => element.getBoundingClientRect();
+  const drawn = (selector: string): Element[] => [...root.querySelectorAll(selector)].filter((element) => box(element).height > 0);
+  const targets = drawn('a[href], button, input, select, textarea');
+  const labels = drawn('label').map(box);
+  const inside = drawn('input, select, textarea').filter((field) => {
+    const rect = box(field);
+    return labels.some((label) => label.left < rect.right && label.right > rect.left && label.top < rect.bottom && label.bottom > rect.top);
+  }).length;
+  return { targets: targets.length, shortest: targets.length > 0 ? round(Math.min(...targets.map((element) => box(element).height))) : 0, inside };
+}
+
 /**
  * The photo that opens hero-2, hero-6 or hero-7 against the top of its section, and the last thing drawn in the section
  * against its end: the band of the section standing empty over the one and under the other. Runs in the page.
@@ -166,6 +300,26 @@ const bandFaults = ({ above, below }: Numbers): string[] => [
   ...((above as number) > 1 ? [`an empty band of the section stands ${above}px over the photo that opens it`] : []),
   ...((below as number) > 1 ? [`an empty band of the section stands ${below}px under the last thing drawn in it`] : []),
 ];
+
+/** The ways to make contact that do not stand one under another: on more lines than there are ways, or not across one line (`centres` or `lefts`). */
+const wayFaults =
+  (across: 'centres' | 'lefts') =>
+  ({ ways, lines, perLine, centres, lefts }: Numbers): string[] => {
+    const wrong: string[] = [];
+    if ((ways as number) > 0 && (lines as number) !== (ways as number)) wrong.push(`the ${ways} ways to make contact stand on ${lines} lines: ${(perLine as number[]).join(', ')}`);
+    const apart = spread((across === 'centres' ? (centres as number[]) : (lefts as number[])).filter((one) => Number.isFinite(one)));
+    if (apart > 1) wrong.push(`the ways to make contact do not stand one under another: their ${across === 'centres' ? 'centres' : 'left edges'} lie ${apart}px apart`);
+    return wrong;
+  };
+
+/** What `waysOf` gave on main before the fix of issue #268 (commit b9e8591, read on 29 November 2026): a row that wraps. */
+const KNOWN_BAD_WAYS: Record<string, Numbers> = {
+  'contact-3': { ways: 5, lines: 3, perLine: [2, 2, 1], lefts: [415.5, 459.5, 538.5, 613.5, 668], centres: [512.5, 517.5, 640, 717, 766] },
+  'contact-4': { ways: 6, lines: 2, perLine: [4, 2], lefts: [90, 90, 271.5, 369, 554, 834], centres: [157, 205.5, 388.5, 517.5, 670, 946] },
+  'contact-5': { ways: 5, lines: 2, perLine: [4, 1], lefts: [211, 365, 538.5, 620, 872.5], centres: [264, 468.5, 640, 722, 970.5] },
+  'contact-7': { ways: 5, lines: 3, perLine: [2, 2, 1], lefts: [337, 337, 337, 491, 589.5], centres: [390, 438.5, 439, 594.5, 688] },
+  'contact-8': { ways: 5, lines: 2, perLine: [4, 1], lefts: [90, 90, 244, 499, 751], centres: [143, 191.5, 347.5, 601, 849.5] },
+};
 
 export const PROBES: Probe[] = [
   // hero-2, hero-6 and hero-7 kept the room of a section above their photo "so a header that lies over the hero stands on the band": but no header lies over a hero (header-4 stands in the flow above it since issue #192), so the band stood empty.
@@ -236,6 +390,61 @@ export const PROBES: Probe[] = [
     },
     // Before the fix: at 1280px header-3 and header-8 had no box of their own (the link alone was the box, written as text), and in header-6 the icon stood above its words.
     knownBad: { numbers: layout === 'header-6' ? { iconRight: 107, wordsLeft: 107, iconCentre: 56, wordsCentre: 74, em: 14.6 } : { missing: 1 }, faults: 1 },
+  })),
+
+  // ---------- Issue #268: the location and the contact layouts, each on the gallery's page at the width its note names ----------
+  {
+    layout: 'location-4', width: 390, issue: 268, title: 'the columns take no room of their own over the first label and under the last row', probe: columnRoom,
+    faults: ({ above, below }) => [
+      ...((above as number) > 1 ? [`${above}px of a column\u2019s own room stands over the first label, under the gap that follows the heading`] : []),
+      ...((below as number) > 1 ? [`${below}px of a column\u2019s own room stands under the last row, over the gap that precedes the note`] : []),
+    ],
+    // Before the fix each column had a block padding of its own on a phone, which stood twice at the top of the first and at the bottom of the last.
+    knownBad: { numbers: { above: 32, below: 32 }, faults: 2 },
+  },
+  {
+    // The lone digit shows where the type is the widest: under Warm at 1280px, "Test street address 0" broke before its 0.
+    layout: 'location-8', width: 1280, theme: 'warm', issue: 268, title: 'no line of the address ends on a line of its own that holds a lone digit', probe: orphansOf,
+    faults: ({ orphans }) => ((orphans as number) > 0 ? [`${orphans} runs of text wrap onto a last line of three characters or fewer`] : []),
+    knownBad: { numbers: { orphans: 1 }, faults: 1 },
+  },
+  ...['contact-6', 'location-8'].map((layout): Probe => ({
+    layout, width: 1280, issue: 268, title: 'each card closes around what it holds: no blank stands under the last thing in a card', probe: cardRoom,
+    faults: ({ blank }) => (blank as number[]).flatMap((room, at) => (room > 1 ? [`card ${at + 1} holds ${room}px of blank under the last thing in it`] : [])),
+    // Before the fix the cards of a row were stretched to the tallest of them, and what they held stood at their top.
+    knownBad: { numbers: { blank: layout === 'contact-6' ? [251.5, 234.5, 0] : [0, 282, 101.5] }, faults: 2 },
+  })),
+  ...([['contact-3', 'centres'], ['contact-4', 'lefts'], ['contact-5', 'centres'], ['contact-7', 'lefts'], ['contact-8', 'lefts']] as [string, 'centres' | 'lefts'][]).map(([layout, across]): Probe => ({
+    layout, width: 1280, issue: 268, title: 'the ways to make contact stand one under another, as the kit\u2019s own contact block draws them', probe: waysOf, faults: wayFaults(across),
+    // Before the fix the ways stood in a row that wraps, and its last lines held fewer than the first.
+    knownBad: { numbers: KNOWN_BAD_WAYS[layout]!, faults: 2 },
+  })),
+  ...['contact-8', 'contact-10'].map((layout): Probe => ({
+    layout, width: 1280, issue: 268, title: 'the send button stands under the last field of the form, never beside it', probe: sendOf,
+    faults: ({ buttonTop, lastFieldBottom }) =>
+      (buttonTop as number) < (lastFieldBottom as number) - 1 ? [`the send button stands at y=${buttonTop}, beside the form: its last field ends at y=${lastFieldBottom}`] : [],
+    knownBad: { numbers: layout === 'contact-8' ? { buttonTop: 384.5, lastFieldBottom: 442 } : { buttonTop: 482.5, lastFieldBottom: 714 }, faults: 1 },
+  })),
+  {
+    layout: 'contact-9', width: 1280, issue: 268, title: 'each row of the ways to make contact is as tall as its own target', probe: rowRoom,
+    faults: ({ extra }) => {
+      const rooms = extra as number[];
+      const most = Math.max(...rooms);
+      return most > 1 ? [`${rooms.length} rows hold ${Math.min(...rooms)}px to ${most}px of blank under their target`] : [];
+    },
+    // Before the fix the list of rows was stretched to the height of the form card beside it, and its rows shared the room.
+    knownBad: { numbers: { extra: [71.5, 64.5, 64.5, 64.5, 64.5] }, faults: 1 },
+  },
+  // The rule of the issue for every contact layout, held as it stands: contact-1 is issue #235's and is not read here.
+  ...['contact-2', 'contact-3', 'contact-4', 'contact-5', 'contact-6', 'contact-7', 'contact-8', 'contact-9', 'contact-10'].map((layout): Probe => ({
+    layout, width: 390, issue: 268, title: 'each link and each field is a target of the least size, and no label sits inside its field', probe: targetsOf,
+    faults: ({ targets, shortest, inside }) => [
+      ...((targets as number) === 0 ? ['0 links and fields were found under the layout'] : []),
+      ...((shortest as number) < 44 ? [`a link or a field is ${shortest}px tall, under the least target of 44px`] : []),
+      ...((inside as number) > 0 ? [`${inside} fields have a label inside them`] : []),
+    ],
+    // This reading held nothing to fix: its known-bad is planted, a link 19.5px tall and one field with its label inside.
+    knownBad: { numbers: { targets: 9, shortest: 19.5, inside: 1 }, faults: 2 },
   })),
 ];
 
